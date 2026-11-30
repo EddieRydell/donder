@@ -36,6 +36,12 @@ pub enum ImportError {
         path: Utf8PathBuf,
         message: String,
     },
+    Write {
+        path: Utf8PathBuf,
+        message: String,
+    },
+    /// A sequence cannot be imported as it is.
+    Sequence(String),
     /// The project already has fixtures, routes or controllers.
     NotEmpty,
     /// The imported objects do not make a valid project.
@@ -78,6 +84,8 @@ impl fmt::Display for ImportError {
                 "{path} holds both an xLights profile and a Vixen profile. choose the folder of one."
             ),
             Self::Read { path, message } => write!(f, "Could not read {path}: {message}"),
+            Self::Write { path, message } => write!(f, "Could not write {path}: {message}"),
+            Self::Sequence(message) => write!(f, "The sequence cannot be imported: {message}."),
             Self::Xml { path, message } => write!(f, "{path} is not readable XML: {message}"),
             Self::NotEmpty => write!(
                 f,

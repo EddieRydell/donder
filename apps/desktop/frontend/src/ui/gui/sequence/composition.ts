@@ -15,8 +15,8 @@ export type CompositionEditing = {
   layerUses: (layerId: number) => number;
   /** Resolves to null when the edit was not applied. */
   apply: (edit: CompositionGuiEdit, origin?: GuiDocumentRequest | null) => Promise<GuiEditUpdate | null>;
-  /** Sequences bind operator parameters to their envelopes; consoles link them to controls. */
-  automation: { envelopes: GuiClip[] } | null;
+  /** Sequences bind operator parameters to their automations; consoles link them to controls. */
+  automation: { automations: GuiClip[] } | null;
   /** A console links operator parameters to its knobs instead, and says which are linked. */
   operatorParamControl: ((nodeId: number, param: string, range: SequenceParamRange | null) => { control: ReactNode; linked: boolean }) | null;
 };

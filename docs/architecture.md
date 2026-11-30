@@ -112,7 +112,7 @@ Every domain rule lives once
 in the model's validation. A broken rule is a `ProjectValidationError`: the
 object it concerns and a typed `ValidationProblem`; its sentence is written
 once, in `Display`. Every place in a project has one address, a `Site`
-(`site.rs`): an object, a `Member` of it (a clip, layer, envelope, event,
+(`site.rs`): an object, a `Member` of it (a clip, layer, automation clip, event,
 control, port, route, layout item, ...) and a `Field` of either.
 `ProjectValidationError::site` says where a problem lies, repairs and edits
 name where they change, and `DonderProject::member` finds what a site names. The
@@ -125,7 +125,7 @@ exhaustively in `validation/repair.rs`), so a new rule must say it: a
 `Forget`), applied to a member the edit left alone, until the project is
 valid. A member the edit added or changed
 never gives way; when it breaks a rule, or no repair answers a problem, the
-edit is refused. In a conflict, such as overlapping outputs or two envelopes
+edit is refused. In a conflict, such as overlapping outputs or two automation clips
 on one parameter, the untouched side gives way. Repairs only remove or shrink,
 so they end. `DonderProject::take_repairs` returns what an edit repaired; a
 repair that removes or changes something the person made needs confirmation,

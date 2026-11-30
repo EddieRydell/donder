@@ -32,6 +32,7 @@ pub use report::{
     SkippedGroup, TYPICAL_PIXEL_SPACING, Unrouted, UnroutedReason,
 };
 pub use setup::ImportError;
+pub use vixen::sequence::{Drop, VixenSequenceOptions, VixenSequenceReport, import_vixen_sequence};
 
 /// The program a profile folder comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

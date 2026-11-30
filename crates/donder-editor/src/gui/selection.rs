@@ -1,5 +1,5 @@
 /// `selection` of a sequence as clipboard text: the sequence with only the
-/// selected clips and marks, envelopes keeping the bindings of the copied
+/// selected clips and marks, automations keeping the bindings of the copied
 /// clips and of the graph's nodes. None when nothing was copied.
 pub(super) fn copy_sequence_selection(
     session: &ProjectSession,
@@ -26,14 +26,16 @@ pub(super) fn copy_sequence_selection(
                 .retain(|clip| ids.contains(&clip.id.0));
             for clip in &mut copied.composition.clips {
                 let copies = |target: &AutomationTarget| !matches!(target, AutomationTarget::ClipParam { clip_id, .. } if !ids.contains(&clip_id.0));
-                if clip.envelope().is_some_and(|envelope| {
-                    !envelope
+                if clip.automation().is_some_and(|automation| {
+                    !automation
                         .bindings
                         .iter()
                         .all(|binding| copies(&binding.target))
-                }) && let Some(envelope) = std::sync::Arc::make_mut(clip).envelope_mut()
+                }) && let Some(automation) = std::sync::Arc::make_mut(clip).automation_mut()
                 {
-                    envelope.bindings.retain(|binding| copies(&binding.target));
+                    automation
+                        .bindings
+                        .retain(|binding| copies(&binding.target));
                 }
             }
             for collection in &mut copied.composition.marks {
@@ -112,8 +114,8 @@ pub(super) fn delete_sequence_selection(
 /// Paste the clipboard's `text` at `anchor`: its clips from the anchor's lane
 /// and time, each effect on this sequence's layer of its layer's name, or
 /// else its marks into this sequence's collections of the same names. An
-/// envelope keeps the bindings of the clips pasted with it, and of this
-/// sequence's graph nodes that no envelope it overlaps binds.
+/// automation keeps the bindings of the clips pasted with it, and of this
+/// sequence's graph nodes that no automation it overlaps binds.
 pub(super) fn paste_sequence_clipboard(
     session: &mut ProjectSession,
     resolved: &ResolvedGuiObject,
@@ -222,9 +224,9 @@ fn paste_clips(
             ClipContent::Effect(effect) => {
                 effect.layer = pasted_layer(sequence, pasted, effect.layer.clone())?;
             }
-            ClipContent::Envelope(envelope) => {
+            ClipContent::Automation(automation) => {
                 let composition = &sequence.composition;
-                envelope
+                automation
                     .bindings
                     .retain_mut(|binding| match &mut binding.target {
                         AutomationTarget::ClipParam { clip_id, .. } => match id_map.get(clip_id) {
@@ -245,7 +247,7 @@ fn paste_clips(
                                 && !composition.clips[..existing].iter().any(|other| {
                                     other.overlaps(&placed)
                                         && other
-                                            .envelope()
+                                            .automation()
                                             .is_some_and(|other| other.binding(target).is_some())
                                 })
                         }
@@ -427,7 +429,7 @@ pub(super) fn resize_clip_selection(
             (start.clone(), duration.clone())
         };
         resize(&mut start, &mut duration)?;
-        // An effect plays as long as its clip; an envelope's curve is cropped
+        // An effect plays as long as its clip; an automation's curve is cropped
         // or stretched.
         match automation {
             SequenceAutomationResize::Crop => clip.crop(start, duration),

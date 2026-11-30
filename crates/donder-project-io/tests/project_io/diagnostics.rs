@@ -458,29 +458,6 @@ fn wrong_field_type_reports_bad_value_range() {
 }
 
 #[test]
-fn integers_are_not_floats_in_data() {
-    let text = common::MINIMAL_SEQUENCE.replace("position: (0.0, 0.0)", "position: (0, 0.0)");
-    let diagnostic = sequence_diagnostic(&text, "float");
-    assert_eq!(
-        diagnostic.range.as_ref().unwrap().start.line,
-        range_of(&text, "(0, 0.0)").0
-    );
-}
-
-#[test]
-fn non_canonical_literals_name_their_canonical_spelling() {
-    for (before, after, canonical) in [
-        ("duration: 1s", "duration: 1.50s", "1.5s"),
-        ("position: (0.0, 0.0)", "position: (0.50, 0.0)", "0.5"),
-    ] {
-        let text = common::MINIMAL_SEQUENCE.replace(before, after);
-        let diagnostic = sequence_diagnostic(&text, canonical);
-        assert_eq!(diagnostic.code, IoDiagnosticCode::DataSyntax);
-        assert!(diagnostic.range.is_some());
-    }
-}
-
-#[test]
 fn unknown_declaration_type_reports_that_name_range() {
     let text = "Nope main { description: none }\n";
     let diagnostic = sequence_diagnostic(text, "Nope");

@@ -107,10 +107,10 @@ pub fn try_invoke(
                 )
         })
         .collect();
-    definition.invoke(
-        program_values(definition.params(), values, &[]),
-        Box::new([]),
-    )
+    let mut values = program_values(definition.params(), values, &[]);
+    // Each audio analysis reads a track after the parameters.
+    values.extend(definition.audio().iter().map(|_| half_level_track()));
+    definition.invoke(values, Box::new([]))
 }
 
 /// `instance` lowered and bound.
@@ -153,6 +153,17 @@ pub fn show(
         }
         Some(signal)
     })
+}
+
+/// An analysis track at half level for 20 seconds: one channel of 100
+/// samples a second, so effects that follow the song's level light.
+pub fn half_level_track() -> donder_runtime_types::Value {
+    donder_runtime_types::Value::Track(std::sync::Arc::new(donder_runtime_types::Track::new(
+        donder_runtime_types::Shared::from(vec![128_u8; 2_000]),
+        1,
+        false,
+        100,
+    )))
 }
 
 pub fn time(frame: usize) -> SampleTime {

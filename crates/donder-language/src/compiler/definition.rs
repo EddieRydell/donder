@@ -90,6 +90,12 @@ impl CompiledDefinition {
         &self.0.params
     }
 
+    /// Whether parameter `index` sets an audio analysis, which is fixed per
+    /// clip, so nothing can automate it.
+    pub fn sets_audio(&self, index: usize) -> bool {
+        sets_audio(&self.0, index)
+    }
+
     /// The signal inputs an operator declares; an effect has none.
     pub fn inputs(&self) -> &[OperatorInputDecl] {
         &self.0.inputs
@@ -155,6 +161,13 @@ impl CompiledDefinition {
     }
 }
 
+fn sets_audio(definition: &Definition, index: usize) -> bool {
+    definition
+        .audio
+        .iter()
+        .any(|spec| spec.params().any(|param| param == index))
+}
+
 fn check_values(
     definition: &Definition,
     values: &[Value],
@@ -168,15 +181,9 @@ fn check_values(
         });
     }
     check_ranges(params.iter().copied(), &values[..params.len()])?;
-    let sets_audio = |index: usize| {
-        definition
-            .audio
-            .iter()
-            .any(|spec| spec.params().any(|param| param == index))
-    };
     if let Some(binding) = automation
         .iter()
-        .find(|binding| sets_audio(usize::from(binding.param_index)))
+        .find(|binding| sets_audio(definition, usize::from(binding.param_index)))
     {
         return Err(BindingError {
             message: format!(

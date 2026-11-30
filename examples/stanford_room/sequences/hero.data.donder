@@ -1261,11 +1261,11 @@ Sequence hero {
       },
     },
     Clip {
-      name: envelope,
+      name: automation,
       description: none,
       targets: [desk],
       placement: Timed { start: 61.125797272s, duration: 36.798931122s },
-      content: Envelope {
+      content: Automation {
         curve: Curve {
           points: [
             (0.018230757, 0.077), (0.092281826, 0.022), (0.1511425, 0.0), (0.18640064, 0.0),
@@ -1288,11 +1288,11 @@ Sequence hero {
       },
     },
     Clip {
-      name: envelope_2,
+      name: automation_2,
       description: none,
       targets: [desk],
       placement: Timed { start: 64.443359s, duration: 39.604469s },
-      content: Envelope {
+      content: Automation {
         curve: Curve {
           points: [
             (0.0, 0.0), (0.13066296, 1.0), (0.20126168, 0.546), (0.29100838, 0.077),
@@ -1307,21 +1307,21 @@ Sequence hero {
       },
     },
     Clip {
-      name: envelope_3,
+      name: automation_3,
       description: none,
       targets: [desk],
       placement: Timed { start: 54.79399537s, duration: 12.928729889s },
-      content: Envelope {
+      content: Automation {
         curve: Curve { points: [(0.0, 0.046), (0.7888914, 0.488), (0.9418507, 1.0), (1.0, 1.0)] },
         bindings: [Bound { binding: NodeParam { node: dim, param: amount }, window: (0.0, 1.0) }],
       },
     },
     Clip {
-      name: envelope_4,
+      name: automation_4,
       description: none,
       targets: [desk],
       placement: Timed { start: 54.755928302s, duration: 12.916355382s },
-      content: Envelope {
+      content: Automation {
         curve: Curve { points: [(0.0, 1.0), (1.0, 0.744)] },
         bindings: [
           Bound { binding: NodeParam { node: saturate, param: amount }, window: (0.0, 1.0) },

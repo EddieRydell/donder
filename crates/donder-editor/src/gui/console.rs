@@ -58,7 +58,7 @@ pub(super) fn project_console(
                 &console.composition.graph,
                 |_, _, _| None,
             ),
-            // The console editor shows its effects; its envelopes are edited as text.
+            // The console editor shows its effects; its automations are edited as text.
             clips: console
                 .composition
                 .clips

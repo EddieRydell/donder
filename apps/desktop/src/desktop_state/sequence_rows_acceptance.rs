@@ -36,12 +36,12 @@ fn moving_and_resizing_a_mixed_selection_is_atomic_and_never_rebinds_automation(
         .iter()
         .find(|clip| clip.id.0 == timeline.effect)
         .unwrap();
-    let automation = envelope(&moved, timeline.automation);
+    let moved_automation = automation(&moved, timeline.automation);
     assert_eq!(clip.targets[0].0, timeline.targets()[1].fixture);
-    assert_eq!(automation.targets, clip.targets);
+    assert_eq!(moved_automation.targets, clip.targets);
     assert_eq!(
-        automation.envelope(),
-        envelope(&before, timeline.automation).envelope()
+        moved_automation.automation(),
+        automation(&before, timeline.automation).automation()
     );
     timeline.state.undo_active_edit();
     assert_eq!(timeline.sequence(), before);
@@ -68,12 +68,12 @@ fn moving_and_resizing_a_mixed_selection_is_atomic_and_never_rebinds_automation(
         clip.timing().unwrap().1.as_seconds_f64() + 1.0
     );
     assert_eq!(
-        envelope(&resized, timeline.automation)
+        automation(&resized, timeline.automation)
             .timing()
             .unwrap()
             .1
             .as_seconds_f64(),
-        automation.timing().unwrap().1.as_seconds_f64() + 1.0
+        moved_automation.timing().unwrap().1.as_seconds_f64() + 1.0
     );
     timeline.state.undo_active_edit();
     assert_eq!(timeline.sequence(), moved);
@@ -121,13 +121,13 @@ impl Timeline {
                 initial_color: sequence.composition.layers[0].color.to_hex(),
             },
         );
-        timeline.edit(SequenceGuiEdit::AddEnvelopeFor {
+        timeline.edit(SequenceGuiEdit::AddAutomationFor {
             target: SequenceAutomationTarget::ClipParam {
                 clip_id: timeline.effect,
                 param: "level".into(),
             },
         });
-        timeline.automation = timeline.sequence().composition.clips.iter().find(|clip| clip.envelope().is_some_and(|envelope| envelope.bindings.iter().any(|binding|
+        timeline.automation = timeline.sequence().composition.clips.iter().find(|clip| clip.automation().is_some_and(|automation| automation.bindings.iter().any(|binding|
             matches!(&binding.target, AutomationTarget::ClipParam { clip_id, .. } if clip_id.0 == timeline.effect)
         ))).unwrap().id.0;
         timeline
@@ -215,14 +215,14 @@ impl Timeline {
             .clone()
     }
 
-    /// The effect clip and envelope ids of a clip selection.
+    /// The effect clip and automation ids of a clip selection.
     fn ids(&self, selection: SequenceSelection) -> (Vec<u32>, Vec<u32>) {
         let SequenceSelection::Clips { ids } = selection else {
             panic!("clip selection missing")
         };
         let sequence = self.sequence();
         ids.into_iter()
-            .partition(|id| envelope_of(&sequence, *id).envelope().is_none())
+            .partition(|id| automation_of(&sequence, *id).automation().is_none())
     }
 
     fn selection(&self) -> SequenceSelection {
@@ -274,11 +274,11 @@ fn mixed_clipboard_remaps_bindings_and_is_one_undoable_persisted_edit() {
         .iter()
         .find(|clip| clip.id.0 == clip_ids[0])
         .unwrap();
-    let automation = envelope(&pasted, automation_ids[0]);
+    let automation = automation(&pasted, automation_ids[0]);
     assert_eq!(clip.targets[0].0, target.fixture);
     assert_eq!(automation.targets, clip.targets);
     assert!(
-        matches!(&automation.envelope().unwrap().bindings[0].target, AutomationTarget::ClipParam { clip_id, .. } if clip_id == &clip.id)
+        matches!(&automation.automation().unwrap().bindings[0].target, AutomationTarget::ClipParam { clip_id, .. } if clip_id == &clip.id)
     );
     assert_ne!(clip.id.0, timeline.effect);
     assert_ne!(automation.id.0, timeline.automation);
@@ -325,28 +325,28 @@ fn out_of_bounds_paste_is_atomic_and_does_not_consume_history() {
 }
 
 #[test]
-fn an_envelope_copied_or_cut_without_its_clip_pastes_unbound() {
+fn an_automation_copied_or_cut_without_its_clip_pastes_unbound() {
     let timeline = Timeline::new();
     let selection = || clips(vec![], vec![timeline.automation]);
     timeline.copy(selection());
     let (_, automation_ids) = timeline.ids(timeline.paste(1));
     let sequence = timeline.sequence();
     assert!(
-        envelope(&sequence, automation_ids[0])
-            .envelope()
+        automation(&sequence, automation_ids[0])
+            .automation()
             .unwrap()
             .bindings
             .is_empty()
     );
-    let original = envelope(&sequence, timeline.automation);
+    let original = automation(&sequence, timeline.automation);
     timeline.cut(selection());
     let (_, automation_ids) = timeline.ids(timeline.paste(2));
     let pasted = timeline.sequence();
-    let moved = envelope(&pasted, automation_ids[0]);
-    assert!(moved.envelope().unwrap().bindings.is_empty());
+    let moved = automation(&pasted, automation_ids[0]);
+    assert!(moved.automation().unwrap().bindings.is_empty());
     assert_eq!(
-        moved.envelope().unwrap().curve,
-        original.envelope().unwrap().curve
+        moved.automation().unwrap().curve,
+        original.automation().unwrap().curve
     );
 }
 
@@ -436,7 +436,7 @@ fn shared_members_have_a_lane_per_group_and_move_from_the_nearest_copy() {
     assert_eq!(clip_target(), 100);
 }
 
-/// A selection of effect clips and envelopes.
+/// A selection of effect clips and automations.
 fn clips(effects: Vec<u32>, automation: Vec<u32>) -> SequenceSelection {
     SequenceSelection::Clips {
         ids: clip_refs(effects, automation),
@@ -448,7 +448,7 @@ fn clip_refs(effects: Vec<u32>, automation: Vec<u32>) -> Vec<u32> {
 }
 
 /// Clip `id` of `sequence`.
-fn envelope_of(sequence: &Sequence, id: u32) -> &donder_model::Clip {
+fn automation_of(sequence: &Sequence, id: u32) -> &donder_model::Clip {
     sequence
         .composition
         .clips
@@ -457,9 +457,9 @@ fn envelope_of(sequence: &Sequence, id: u32) -> &donder_model::Clip {
         .unwrap()
 }
 
-/// Envelope `id` of `sequence`.
-fn envelope(sequence: &Sequence, id: u32) -> &donder_model::Clip {
-    let clip = envelope_of(sequence, id);
-    assert!(clip.envelope().is_some());
+/// Automation `id` of `sequence`.
+fn automation(sequence: &Sequence, id: u32) -> &donder_model::Clip {
+    let clip = automation_of(sequence, id);
+    assert!(clip.automation().is_some());
     clip
 }

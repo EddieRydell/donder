@@ -413,7 +413,7 @@ fn automated_sources_and_consumers_fuse_with_their_automation() {
     let automation = || {
         Box::new([PreparedAutomation {
             param_index: 0,
-            source: donder_runtime_types::AutomationSource::Envelope {
+            source: donder_runtime_types::AutomationSource::Curve {
                 start: SampleTime::from_ticks(0),
                 duration: SampleDuration::from_ticks(8_000_000),
                 curve: Curve {

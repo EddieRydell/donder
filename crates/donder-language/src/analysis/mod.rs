@@ -57,13 +57,14 @@ pub enum SymbolKind {
     Let,
     Index,
     EnumOption,
+    Enum,
 }
 
 impl SymbolKind {
     /// The rule a new name for this symbol must follow.
     pub fn name_kind(self) -> NameKind {
         match self {
-            Self::Effect | Self::Operator => NameKind::Definition,
+            Self::Effect | Self::Operator | Self::Enum => NameKind::Definition,
             Self::Function => NameKind::Function,
             Self::Param | Self::Input => NameKind::Member,
             Self::Argument | Self::Let | Self::Index => NameKind::Value,

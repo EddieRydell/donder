@@ -32,11 +32,16 @@ pub(crate) fn parse_partial(source: &str) -> (Module, Vec<Diagnostic>) {
     };
     let mut declarations = Vec::new();
     let mut functions = Vec::new();
+    let mut enums = Vec::new();
     let mut diagnostics = Vec::new();
     while parser.peek().kind != TokenKind::Eof {
         parser.depth = 0;
         let parsed = if parser.at(TokenKind::Keyword(Keyword::Fn)) {
             parser.function().map(|function| functions.push(function))
+        } else if parser.at_enum() {
+            parser
+                .enum_declaration()
+                .map(|declaration| enums.push(declaration))
         } else {
             parser
                 .declaration()
@@ -51,6 +56,7 @@ pub(crate) fn parse_partial(source: &str) -> (Module, Vec<Diagnostic>) {
         Module {
             declarations,
             functions,
+            enums,
         },
         diagnostics,
     )
@@ -142,9 +148,45 @@ impl Parser<'_> {
         while !matches!(
             self.peek().kind,
             TokenKind::Eof | TokenKind::Keyword(Keyword::Effect | Keyword::Operator | Keyword::Fn)
-        ) {
+        ) && !self.at_enum()
+        {
             self.advance();
         }
+    }
+
+    /// `enum Name` at the top level, where `enum` starts a declaration.
+    fn at_enum(&self) -> bool {
+        let token = self.peek();
+        token.kind == TokenKind::Identifier
+            && self.text(token.span) == crate::compiler::builtins::ENUM_WORD
+            && self.peek_at(1).kind == TokenKind::Identifier
+    }
+
+    fn enum_declaration(&mut self) -> Parsed<EnumDeclaration> {
+        let start = self.advance().span;
+        let name = self.name("an enum name")?;
+        let description = self.description()?;
+        let options = self.enum_options()?;
+        Ok(EnumDeclaration {
+            name,
+            description,
+            options,
+            span: start.to(self.previous_span()),
+        })
+    }
+
+    /// `{ Option, Option { field: type = default }, ... }`.
+    fn enum_options(&mut self) -> Parsed<Vec<EnumOption>> {
+        self.expect(TokenKind::LeftBrace, "`{`")?;
+        let mut options = vec![self.enum_option()?];
+        while self.eat(TokenKind::Comma) {
+            if self.at(TokenKind::RightBrace) {
+                break;
+            }
+            options.push(self.enum_option()?);
+        }
+        self.expect(TokenKind::RightBrace, "`}`")?;
+        Ok(options)
     }
 
     fn name(&mut self, what: &str) -> Parsed<Name> {
@@ -161,7 +203,7 @@ impl Parser<'_> {
         let kind = match self.peek().kind {
             TokenKind::Keyword(Keyword::Effect) => DeclarationKind::Effect,
             TokenKind::Keyword(Keyword::Operator) => DeclarationKind::Operator,
-            _ => return Err(self.unexpected("`effect`, `operator` or `fn`")),
+            _ => return Err(self.unexpected("`effect`, `operator`, `fn` or `enum`")),
         };
         self.advance();
         let name = self.name("a declaration name")?;
@@ -283,20 +325,32 @@ impl Parser<'_> {
     }
 
     fn type_expr(&mut self) -> Parsed<TypeExpr> {
+        if self.at(TokenKind::LeftParen) {
+            let start = self.advance().span;
+            self.nest()?;
+            let mut items = vec![self.type_expr()?];
+            while self.eat(TokenKind::Comma) {
+                if self.at(TokenKind::RightParen) {
+                    break;
+                }
+                items.push(self.type_expr()?);
+            }
+            self.depth -= 1;
+            let end = self.expect(TokenKind::RightParen, "`)`")?.span;
+            if items.len() < 2 {
+                return Err(Diagnostic::new(
+                    start.to(end),
+                    "a tuple type has at least two items, like `(float, float)`",
+                ));
+            }
+            return Ok(TypeExpr {
+                kind: TypeKind::Tuple(items),
+                span: start.to(end),
+            });
+        }
         let name = self.name("a type")?;
         let kind = match name.name.as_str() {
-            crate::compiler::builtins::ENUM_WORD => {
-                self.expect(TokenKind::LeftBrace, "`{`")?;
-                let mut options = vec![self.enum_option()?];
-                while self.eat(TokenKind::Comma) {
-                    if self.at(TokenKind::RightBrace) {
-                        break;
-                    }
-                    options.push(self.enum_option()?);
-                }
-                self.expect(TokenKind::RightBrace, "`}`")?;
-                TypeKind::Enum(options)
-            }
+            crate::compiler::builtins::ENUM_WORD => TypeKind::Enum(self.enum_options()?),
             crate::compiler::builtins::ARRAY_WORD => {
                 self.expect(TokenKind::Less, "`<`")?;
                 self.nest()?;
@@ -400,7 +454,7 @@ impl Parser<'_> {
             match self.peek().kind {
                 TokenKind::Keyword(Keyword::Let) => {
                     self.advance();
-                    let name = self.name("a binding name")?;
+                    let pattern = self.pattern()?;
                     let ty = if self.eat(TokenKind::Colon) {
                         Some(self.type_expr()?)
                     } else {
@@ -409,7 +463,7 @@ impl Parser<'_> {
                     self.expect(TokenKind::Equals, "`=`")?;
                     let value = self.expression()?;
                     self.expect(TokenKind::Semicolon, "`;`")?;
-                    statements.push(Statement::Let { name, ty, value });
+                    statements.push(Statement::Let { pattern, ty, value });
                 }
                 TokenKind::Keyword(Keyword::Guard) => {
                     let keyword = self.advance().span;
@@ -443,6 +497,36 @@ impl Parser<'_> {
             result: Box::new(result),
             span: start.to(end.span),
         })
+    }
+
+    /// A `let` pattern: `name`, `_` or `(pattern, pattern, ...)`.
+    fn pattern(&mut self) -> Parsed<Pattern> {
+        if !self.at(TokenKind::LeftParen) {
+            let name = self.name("a binding name or `(`")?;
+            return Ok(if name.name.as_str() == WILDCARD {
+                Pattern::Ignore
+            } else {
+                Pattern::Name(name)
+            });
+        }
+        let start = self.advance().span;
+        self.nest()?;
+        let mut items = vec![self.pattern()?];
+        while self.eat(TokenKind::Comma) {
+            if self.at(TokenKind::RightParen) {
+                break;
+            }
+            items.push(self.pattern()?);
+        }
+        self.depth -= 1;
+        let end = self.expect(TokenKind::RightParen, "`)`")?.span;
+        if items.len() < 2 {
+            return Err(Diagnostic::new(
+                start.to(end),
+                "a tuple pattern has at least two items, like `(x, y)`",
+            ));
+        }
+        Ok(Pattern::Tuple(items, start.to(end)))
     }
 
     fn expression(&mut self) -> Parsed<Expr> {
@@ -488,7 +572,7 @@ impl Parser<'_> {
         let op = match self.peek().kind {
             TokenKind::Minus => UnaryOp::Negate,
             TokenKind::Bang => UnaryOp::Not,
-            _ => return self.postfix(),
+            _ => return self.power(),
         };
         let start = self.advance().span;
         self.nest()?;
@@ -497,6 +581,23 @@ impl Parser<'_> {
         let span = start.to(operand.span);
         Ok(Expr {
             kind: ExprKind::Unary(op, Box::new(operand)),
+            span,
+        })
+    }
+
+    /// `base ** exponent`, binding tighter than a sign before the base and
+    /// grouping to the right: `-x ** 2` is `-(x ** 2)`.
+    fn power(&mut self) -> Parsed<Expr> {
+        let base = self.postfix()?;
+        if !self.eat(TokenKind::StarStar) {
+            return Ok(base);
+        }
+        self.nest()?;
+        let exponent = self.unary()?;
+        self.depth -= 1;
+        let span = base.span.to(exponent.span);
+        Ok(Expr {
+            kind: ExprKind::Binary(BinaryOp::Power, Box::new(base), Box::new(exponent)),
             span,
         })
     }
@@ -517,12 +618,38 @@ impl Parser<'_> {
                     span,
                 };
             } else if self.eat(TokenKind::Dot) {
-                let member = self.name("a field name")?;
-                let span = expr.span.to(member.span);
-                expr = Expr {
-                    kind: ExprKind::Field(Box::new(expr), member),
-                    span,
-                };
+                let token = self.peek();
+                match token.kind {
+                    // `pair.0`, or `nested.0.1`, which lexes as one float.
+                    TokenKind::Integer | TokenKind::Float => {
+                        self.advance();
+                        let text = self.text(token.span);
+                        let mut offset = token.span.start;
+                        for part in text.split('.') {
+                            let span = TextSpan {
+                                start: offset,
+                                end: offset + part.len(),
+                            };
+                            offset = span.end + 1;
+                            let index = part.parse::<usize>().map_err(|_| {
+                                Diagnostic::new(span, format!("invalid item number `{part}`"))
+                            })?;
+                            let whole = expr.span.to(span);
+                            expr = Expr {
+                                kind: ExprKind::Item(Box::new(expr), index, span),
+                                span: whole,
+                            };
+                        }
+                    }
+                    _ => {
+                        let member = self.name("a field name or an item number")?;
+                        let span = expr.span.to(member.span);
+                        expr = Expr {
+                            kind: ExprKind::Field(Box::new(expr), member),
+                            span,
+                        };
+                    }
+                }
             } else {
                 self.depth = depth;
                 return Ok(expr);
@@ -575,9 +702,23 @@ impl Parser<'_> {
             TokenKind::LeftParen => {
                 self.advance();
                 let inner = self.expression()?;
+                if !self.at(TokenKind::Comma) {
+                    let end = self.expect(TokenKind::RightParen, "`)`")?.span;
+                    return Ok(Expr {
+                        kind: inner.kind,
+                        span: token.span.to(end),
+                    });
+                }
+                let mut items = vec![inner];
+                while self.eat(TokenKind::Comma) {
+                    if self.at(TokenKind::RightParen) {
+                        break;
+                    }
+                    items.push(self.expression()?);
+                }
                 let end = self.expect(TokenKind::RightParen, "`)`")?.span;
                 Ok(Expr {
-                    kind: inner.kind,
+                    kind: ExprKind::Tuple(items),
                     span: token.span.to(end),
                 })
             }

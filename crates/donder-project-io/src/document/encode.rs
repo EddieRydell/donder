@@ -550,7 +550,7 @@ impl Encoder<'_> {
     /// One clip of a sequence or console. An effect clip's text depends only on
     /// the clip, its composition's layers and mark collections, the layouts and
     /// definitions it names, and the imports of the document being written; an
-    /// envelope's also on the names of what it binds.
+    /// automation's also on the names of what it binds.
     pub(crate) fn clip(
         &self,
         composition: &Composition,
@@ -591,9 +591,9 @@ impl Encoder<'_> {
                         &effect.params,
                     )?,
                 },
-                ClipContent::Envelope(envelope) => types::ClipContent::Envelope {
-                    curve: curve_value(&envelope.curve),
-                    bindings: envelope
+                ClipContent::Automation(automation) => types::ClipContent::Automation {
+                    curve: curve_value(&automation.curve),
+                    bindings: automation
                         .bindings
                         .iter()
                         .map(|bound| types::Bound {

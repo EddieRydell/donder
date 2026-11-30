@@ -3,7 +3,7 @@ import type { FixtureTarget, PersistedSequenceViewportState, SequenceLane } from
 import { clamp, roundToNanosecond } from "../shared";
 import { THEME_METRICS } from "../../../theme";
 
-/** Every lane has a row of effect clips and a row of envelopes. */
+/** Every lane has a row of effect clips and a row of automations. */
 export type SequenceRowKind = "clips" | "automation";
 export type SequenceRowHeightMap = Record<number, Record<SequenceRowKind, number>>;
 
@@ -16,7 +16,7 @@ export type SequenceRowLayout = {
   bottom: number;
 };
 
-/** The least height a row of this kind keeps: an envelope row needs room to edit its curve. */
+/** The least height a row of this kind keeps: an automation row needs room to edit its curve. */
 export function minRowHeight(kind: SequenceRowKind): number {
   return kind === "automation" ? THEME_METRICS.automationRowMinHeight : THEME_METRICS.sequenceMinLaneHeight;
 }
@@ -50,9 +50,9 @@ export function rowHeightAt(rowHeights: SequenceRowHeightMap, target: FixtureTar
   return rowHeights[target.fixture]?.[kind] ?? defaultHeight;
 }
 
-/** A target's envelope row shows when it holds an envelope, or when `revealAutomation` shows them all. */
-export function sequenceRowLayout(lanes: SequenceLane[], envelopeTargets: FixtureTarget[], rowHeights: SequenceRowHeightMap, defaultMainRowHeight: number, defaultAutomationRowHeight: number, revealAutomation: boolean): SequenceRowLayout[] {
-  const occupied = new Set(envelopeTargets.map((target) => target.fixture));
+/** A target's automation row shows when it holds an automation, or when `revealAutomation` shows them all. */
+export function sequenceRowLayout(lanes: SequenceLane[], automationTargets: FixtureTarget[], rowHeights: SequenceRowHeightMap, defaultMainRowHeight: number, defaultAutomationRowHeight: number, revealAutomation: boolean): SequenceRowLayout[] {
+  const occupied = new Set(automationTargets.map((target) => target.fixture));
   const rows: SequenceRowLayout[] = [];
   let top = 0;
   for (const [laneIndex, lane] of lanes.entries()) {
@@ -140,7 +140,7 @@ export function collapsedLanes(lanes: SequenceLane[], collapsedGroups: ReadonlyS
   return hidden;
 }
 
-/** Rows of lanes inside collapsed groups take no height, nor does a collapsed group's envelope
+/** Rows of lanes inside collapsed groups take no height, nor does a collapsed group's automation
  * row; the rows below move up. */
 export function collapseRows(rows: SequenceRowLayout[], lanes: SequenceLane[], collapsedGroups: ReadonlySet<number>): SequenceRowLayout[] {
   if (collapsedGroups.size === 0) return rows;

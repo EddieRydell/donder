@@ -165,8 +165,8 @@ An action is one of:
   range), maps onto the parameter's declared range, as sequence automation
   does, and the parameter rests at the window's low end, where an axis not
   yet moved or a released button puts it, until the first `Set`. One control sets a parameter, by any of its
-  events, and neither a played value nor an envelope also sets it; of an
-  envelope and a `Set` on one parameter, the side an edit left alone gives way.
+  events, and neither a played value nor an automation clip also sets it; of an
+  automation clip and a `Set` on one parameter, the side an edit left alone gives way.
 
 A clip is played either by `Play` actions or by `Start`, `Toggle` and `always`,
 not both; `Stop` stops either. A `Move` runs only `Set` actions.

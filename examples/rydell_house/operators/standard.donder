@@ -252,3 +252,22 @@ operator Grit {
     rgb(crush(red(light), levels), crush(green(light), levels), crush(blue(light), levels))
   }
 }
+
+operator HueMap {
+  input source;
+  input gradient;
+
+  sample { hsv(hue(gradient), saturation(source), intensity(source)) }
+}
+
+operator Saturate {
+  input source;
+  param amount: float in -1.0..1.0 = 0.0 "Positive pulls colors toward full saturation, negative toward white.";
+
+  -- Moves saturation the fraction `amount` of the way to fully saturated
+  -- (positive) or to white (negative), so 1 and -1 reach the ends.
+  sample {
+    let end = if amount > 0.0 { 1.0 } else { 0.0 };
+    hsv(hue(source), mix(saturation(source), end, abs(amount)), intensity(source))
+  }
+}

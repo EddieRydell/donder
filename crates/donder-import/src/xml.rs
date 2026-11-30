@@ -48,7 +48,7 @@ pub(crate) fn read_kept(
 
 pub(crate) struct Element {
     pub(crate) name: String,
-    attributes: Vec<(String, String)>,
+    pub(crate) attributes: Vec<(String, String)>,
     pub(crate) children: Vec<Element>,
     /// The text directly inside the element, its references resolved.
     pub(crate) text: String,

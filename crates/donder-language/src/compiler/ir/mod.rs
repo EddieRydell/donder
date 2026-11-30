@@ -211,8 +211,8 @@ pub(crate) enum Unary {
 /// Operations of two operands. The operands' types choose the semantics:
 /// int arithmetic wraps, an int `Divide` is the floored quotient with
 /// division by zero giving zero, color arithmetic works per channel, and a
-/// color `Multiply` by a float scales it. `Power` raises a float to an int
-/// count of multiplications or to a float exponent.
+/// color `Multiply` by a float scales it. `Power` raises a float to a float
+/// exponent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum Binary {
     Add,
@@ -343,6 +343,12 @@ pub(crate) enum Op {
     Quaternary(Quaternary, Node, Node, Node, Node),
     /// Pure choice. Whether an arm is evaluated lazily is a scheduling decision.
     Select(Node, Node, Node),
+    /// Pure multi-way choice by an enum value: arm `k` is option `k`'s.
+    /// Options sharing an arm repeat it.
+    Switch {
+        index: Node,
+        arms: Box<[Node]>,
+    },
     Reduce(LoopId),
     /// An operator input at this frame and a pixel.
     Read {
@@ -418,6 +424,11 @@ impl Op {
             Self::Pick { index, ref items } => {
                 let mut operands = vec![index];
                 operands.extend_from_slice(items);
+                operands
+            }
+            Self::Switch { index, ref arms } => {
+                let mut operands = vec![index];
+                operands.extend(distinct(arms));
                 operands
             }
             Self::Tap {
@@ -603,6 +614,9 @@ impl Graph {
     pub(crate) fn select(&mut self, condition: Node, yes: Node, no: Node) -> Node {
         self.add(Op::Select(condition, yes, no))
     }
+    pub(crate) fn switch(&mut self, index: Node, arms: Box<[Node]>) -> Node {
+        self.add(Op::Switch { index, arms })
+    }
     /// `a && b`: a choice, so `b` stays lazy where scheduling branches.
     pub(crate) fn and(&mut self, a: Node, b: Node) -> Node {
         let no = self.bool(false);
@@ -684,6 +698,7 @@ impl Graph {
             Op::Quaternary(Quaternary::GlyphCoverage, ..) => (Type::Float, none),
             Op::Quaternary(Quaternary::ImageColor, ..) => (Type::Color, none),
             Op::Select(_, a, _) => (self.ty(*a).clone(), none),
+            Op::Switch { arms, .. } => (self.ty(arms[0]).clone(), none),
             Op::Items(items) => (Type::array(self.ty(items[0]).clone()), none),
             Op::Pick { items, .. } => (self.ty(items[0]).clone(), none),
             Op::Read { .. } => (
@@ -772,6 +787,29 @@ impl Graph {
         }
         self.intern(Op::Reduce(id))
     }
+}
+
+/// A switch's arms, each once, in the order of their first option.
+pub(crate) fn distinct(arms: &[Node]) -> Vec<Node> {
+    let mut seen = Vec::new();
+    for &arm in arms {
+        if !seen.contains(&arm) {
+            seen.push(arm);
+        }
+    }
+    seen
+}
+
+/// The arm of a switch on `index` that the enum option `value` takes.
+pub(crate) fn chosen(graph: &Graph, index: Node, arms: &[Node], value: &Value) -> Node {
+    let (Type::Enum(options), Value::Enum(name)) = (graph.ty(index), value) else {
+        unreachable!("switches choose by an enum option")
+    };
+    let option = options
+        .iter()
+        .position(|option| option == name)
+        .unwrap_or_else(|| unreachable!("an enum value is one of its options"));
+    arms[option]
 }
 
 fn value_type(value: &Value) -> Type {

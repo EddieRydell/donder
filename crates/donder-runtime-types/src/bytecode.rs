@@ -776,6 +776,18 @@ pub enum Instruction {
         then_len: u16,
         else_len: u16,
     },
+    /// A multi-way branch on the int `index`, an enum's option. The next
+    /// `len` words are `cases` [`Instruction::Case`]s, one for each index from
+    /// `base`, then the arms' code: each pixel runs the arm its index's case
+    /// names. Arms are laid out in the order of their first case.
+    Switch {
+        index: Slot,
+        base: u16,
+        cases: u8,
+        len: u16,
+    },
+    /// A switch's case: its arm is `len` words from word `start` of the arms.
+    Case { start: u16, len: u16 },
     /// A reduction into `acc` of `bank`, which holds its identity or default.
     /// Each iteration runs the next `loop_len` words with `index` set, then,
     /// where the bool `filter` holds (or always when it is absent), the
@@ -1228,6 +1240,8 @@ impl Instruction {
                 v(*bank, dst, Write);
             }
             I::Branch { condition, .. } => v(Bool, condition, Read),
+            I::Switch { index, .. } => v(Int, index, Read),
+            I::Case { .. } => {}
             I::Reduce {
                 bank,
                 acc,
@@ -1309,6 +1323,7 @@ impl Instruction {
             Self::Branch {
                 then_len, else_len, ..
             } => u32::from(then_len) + u32::from(else_len),
+            Self::Switch { len, .. } => u32::from(len),
             Self::Reduce {
                 loop_len,
                 contribute_len,

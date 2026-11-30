@@ -29,12 +29,12 @@ fn sparse_clips_match_full_domain_samples_and_survive_archive_roundtrips() {
             // The reference uses full playback; the decoded sequence uses sparse sampling.
             let mut reference_project = project.clone();
             let mut reference = sequence.clone();
-            // The authored clip and the envelopes that drive it.
+            // The authored clip and the automations that drive it.
             reference.composition.clips = sequence
                 .composition
                 .clips
                 .iter()
-                .filter(|clip| clip.envelope().is_some() || clip.id == authored.id)
+                .filter(|clip| clip.automation().is_some() || clip.id == authored.id)
                 .cloned()
                 .collect();
             reference
@@ -75,8 +75,8 @@ fn sparse_clips_match_full_domain_samples_and_survive_archive_roundtrips() {
                 input: None,
             }];
             for clip in &mut reference.composition.clips {
-                if let Some(envelope) = std::sync::Arc::make_mut(clip).envelope_mut() {
-                    envelope.bindings.retain(|binding| {
+                if let Some(automation) = std::sync::Arc::make_mut(clip).automation_mut() {
+                    automation.bindings.retain(|binding| {
                         matches!(&binding.target,
                             AutomationTarget::ClipParam { clip_id, .. } if *clip_id == authored.id
                         )
@@ -84,8 +84,8 @@ fn sparse_clips_match_full_domain_samples_and_survive_archive_roundtrips() {
                 }
             }
             reference.composition.clips.retain(|clip| {
-                clip.envelope()
-                    .is_none_or(|envelope| !envelope.bindings.is_empty())
+                clip.automation()
+                    .is_none_or(|automation| !automation.bindings.is_empty())
             });
             reference_project.put((sequence_id, reference)).unwrap();
             let mut workspace = prepare(&reference_project, &sequence_id, Retain::All)

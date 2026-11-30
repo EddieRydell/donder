@@ -299,7 +299,12 @@ impl Reads {
         }
         matches!(
             graph.op(node),
-            Op::Unary(..) | Op::Binary(..) | Op::Ternary(..) | Op::Quaternary(..) | Op::Select(..)
+            Op::Unary(..)
+                | Op::Binary(..)
+                | Op::Ternary(..)
+                | Op::Quaternary(..)
+                | Op::Select(..)
+                | Op::Switch { .. }
         ) && graph
             .op(node)
             .operands()
@@ -340,6 +345,14 @@ fn weight_of(graph: &mut Graph, node: Node, sample: Node, memo: &mut HashMap<Nod
             let yes = weight_of(graph, yes, sample, memo);
             let no = weight_of(graph, no, sample, memo);
             graph.select(condition, yes, no)
+        }
+        Op::Switch { index, arms } => {
+            let index = weight_of(graph, index, sample, memo);
+            let arms = arms
+                .iter()
+                .map(|&arm| weight_of(graph, arm, sample, memo))
+                .collect();
+            graph.switch(index, arms)
         }
         _ => unreachable!("neighbor factors are arithmetic"),
     };

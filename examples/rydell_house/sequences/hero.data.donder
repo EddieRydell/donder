@@ -449,7 +449,30 @@ Sequence hero {
           offset_seconds: -0.1,
           wipe_seconds: 0.3,
           pulse_width: 0.3,
-          linear: -1.0,
+          direction_angle: Curve {
+            points: [
+              (0.0, 0.0), (0.2961753, 0.782), (0.33446783, 0.282), (0.4946003, 0.749),
+              (0.6582139, 0.391), (0.7289971, 0.857), (0.7580066, 0.032), (1.0, 1.0),
+            ],
+          },
+          linear: Curve {
+            points: [(0.0, 0.0), (0.26716578, 0.674), (0.5220398, 0.099), (1.0, 1.0)],
+          },
+          saddle: Curve {
+            points: [
+              (0.0, 0.0), (0.1139956, 0.716), (0.19522221, 0.382), (0.29849604, 0.857),
+              (0.4829965, 0.116), (0.7707708, 0.791), (0.7881765, 0.349), (1.0, 1.0),
+            ],
+          },
+          radial: Curve {
+            points: [
+              (0.0, 0.0), (0.11898961, 0.716), (0.17584823, 0.216), (0.2071785, 0.849),
+              (0.2547541, 0.299), (0.30929196, 1.0), (0.36731097, 0.191), (0.400962, 0.866),
+              (0.43809417, 0.466), (0.4705848, 0.832), (0.5053962, 0.424), (0.54949063, 0.999),
+              (0.56109446, 0.074), (0.60286814, 0.891), (0.6701702, 0.257), (0.7084627, 0.832),
+              (0.74443454, 0.057), (0.8569914, 0.774), (0.91849154, 0.182), (1.0, 1.0),
+            ],
+          },
           wipe_positions: [Curve { points: [(0.0, 0.0), (1.0, 1.0)] }],
           pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
           overlap_marks: true,
@@ -457,11 +480,11 @@ Sequence hero {
       },
     },
     Clip {
-      name: envelope,
+      name: automation,
       description: none,
       targets: [house_and_trees],
       placement: Timed { start: 63.883301869s, duration: 37.762129549s },
-      content: Envelope {
+      content: Automation {
         curve: Curve {
           points: [
             (0.0, 0.0), (0.107450284, 0.0), (0.27459517, 1.0), (0.3580862, 0.521),
@@ -471,75 +494,6 @@ Sequence hero {
         },
         bindings: [
           Bound { binding: NodeParam { node: hue_shift_2, param: shift }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_2,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 67.556560902s, duration: 27.111698471s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.2961753, 0.782), (0.33446783, 0.282), (0.4946003, 0.749),
-            (0.6582139, 0.391), (0.7289971, 0.857), (0.7580066, 0.032), (1.0, 1.0),
-          ],
-        },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_field_wipe, param: direction_angle },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_3,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 67.556560902s, duration: 27.111698471s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.26716578, 0.674), (0.5220398, 0.099), (1.0, 1.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: mark_field_wipe, param: linear }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_4,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 67.556560902s, duration: 27.111698471s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.1139956, 0.716), (0.19522221, 0.382), (0.29849604, 0.857),
-            (0.4829965, 0.116), (0.7707708, 0.791), (0.7881765, 0.349), (1.0, 1.0),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: mark_field_wipe, param: saddle }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_5,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 67.556560902s, duration: 27.111698471s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.11898961, 0.716), (0.17584823, 0.216), (0.2071785, 0.849),
-            (0.2547541, 0.299), (0.30929196, 1.0), (0.36731097, 0.191), (0.400962, 0.866),
-            (0.43809417, 0.466), (0.4705848, 0.832), (0.5053962, 0.424), (0.54949063, 0.999),
-            (0.56109446, 0.074), (0.60286814, 0.891), (0.6701702, 0.257), (0.7084627, 0.832),
-            (0.74443454, 0.057), (0.8569914, 0.774), (0.91849154, 0.182), (1.0, 1.0),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: mark_field_wipe, param: radial }, window: (0.0, 1.0) },
         ],
       },
     },

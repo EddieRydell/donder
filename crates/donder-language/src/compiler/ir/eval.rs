@@ -70,7 +70,6 @@ pub(super) fn binary(op: Binary, left: &Value, right: &Value, ty: &Type) -> Opti
     use Binary::*;
     let floats = || Some((as_float(left)?, as_float(right)?));
     let ints = || Some((as_int(left)?, as_int(right)?));
-    let colors = || Some((as_color(left)?, as_color(right)?));
     let int_left = matches!(left, Value::Int(_));
     Some(match op {
         Add | Subtract | Multiply | Divide | Remainder | Min | Max if int_left => {
@@ -85,14 +84,32 @@ pub(super) fn binary(op: Binary, left: &Value, right: &Value, ty: &Type) -> Opti
                 _ => a.max(b),
             })
         }
-        Add | Multiply | Max if matches!(left, Value::Color(_)) => match (op, right) {
-            (Add, _) => colors().and_then(|(a, b)| folded(sampling::add_colors(a, b)))?,
-            (Max, _) => colors().and_then(|(a, b)| folded(sampling::max_colors(a, b)))?,
-            (_, Value::Color(_)) => {
-                colors().and_then(|(a, b)| folded(sampling::multiply_colors(a, b)))?
-            }
-            _ => folded(sampling::scale_color(as_color(left)?, as_float(right)?))?,
-        },
+        // Per channel, by a color or by one float for every channel.
+        Add | Subtract | Multiply | Divide | Min | Max if matches!(left, Value::Color(_)) => {
+            let a = as_color(left)?;
+            let b = match right {
+                Value::Color(b) => *b,
+                _ => {
+                    let scale = as_float(right)?;
+                    Color {
+                        red: scale,
+                        green: scale,
+                        blue: scale,
+                    }
+                }
+            };
+            let op = match op {
+                Add => FloatBinary::Add,
+                Subtract => FloatBinary::Subtract,
+                Multiply => FloatBinary::Multiply,
+                Divide => FloatBinary::Divide,
+                Min => FloatBinary::Min,
+                _ => FloatBinary::Max,
+            };
+            folded(sampling::per_channel(a, b, |a, b| {
+                sampling::float_binary(op, a, b)
+            }))?
+        }
         Add => floats().map(|(a, b)| Value::Float(a + b))?,
         Subtract => floats().map(|(a, b)| Value::Float(a - b))?,
         Multiply => floats().map(|(a, b)| Value::Float(a * b))?,
@@ -174,7 +191,8 @@ pub(super) fn binary(op: Binary, left: &Value, right: &Value, ty: &Type) -> Opti
             )),
             _ => return None,
         },
-        Power => Value::Float(power(as_float(left)?, as_int(right)?)),
+        // The general power is transcendental, so playback computes it.
+        Power => return None,
         Atan2 => return None,
     })
 }
@@ -246,15 +264,6 @@ pub(super) fn ternary(op: Ternary, a: &Value, b: &Value, c: &Value) -> Option<Va
             _ => return None,
         },
     })
-}
-
-/// `x` multiplied into one, `n` times; a nonpositive count gives one.
-fn power(x: f32, n: i32) -> f32 {
-    let mut result = 1.0;
-    for _ in 0..n.max(0) {
-        result *= x;
-    }
-    result
 }
 
 /// The value of a reduction with no contributions. `first` and `last` use
@@ -390,6 +399,10 @@ impl<'a> Evaluator<'a> {
                 } else {
                     self.value(*no)
                 }
+            }
+            Op::Switch { index, arms } => {
+                let option = self.value(*index)?;
+                self.value(super::chosen(graph, *index, arms, &option))
             }
             Op::Reduce(id) => self.reduce(*id),
         }

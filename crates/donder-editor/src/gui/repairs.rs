@@ -19,7 +19,7 @@ pub fn repair_changes(before: &ProjectSession, repairs: &[Repair]) -> Vec<String
             Some(Field::Param(_)) => "parameter",
             Some(Field::Played(_)) => "played value",
             Some(Field::Set(_)) => "parameter control",
-            Some(Field::Binding(_)) => "envelope binding",
+            Some(Field::Binding(_)) => "automation binding",
             _ => member.noun(),
         };
         let object = before.address_of(site.object).object().to_string();

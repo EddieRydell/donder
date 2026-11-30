@@ -103,12 +103,10 @@ pub(crate) fn map_curves(param: &ParamDecl, value: Value) -> Value {
 }
 
 impl ParamDecl {
-    /// Every type but an enum whose options carry fields.
+    /// Whether an automation, a console's `Set` or a curve of its own can
+    /// drive it: it has an [`Self::automation_mapping`].
     pub fn supports_automation(&self) -> bool {
-        matches!(
-            self.ty,
-            Type::Float | Type::Int | Type::Bool | Type::Enum(_) | Type::Curve
-        ) && !self.has_fields()
+        self.automation_mapping().is_some()
     }
 
     /// Whether an option of this enum parameter carries fields.

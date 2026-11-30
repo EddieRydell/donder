@@ -11,7 +11,7 @@ export type GuiFocus =
   | { type: "consoleAction"; on: number; index: number }
   | null;
 
-/** The parameter an envelope is being chosen for, by clicking one on the timeline. */
+/** The parameter an automation is being chosen for, by clicking one on the timeline. */
 export type BindingChooser = { target: SequenceAutomationTarget } | null;
 
 /** What the open sequence's or console's editor shows beside its document, until another document opens. */

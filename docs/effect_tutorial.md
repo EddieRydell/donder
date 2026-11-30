@@ -45,23 +45,24 @@ parameter has no literal default, so every placed effect chooses one.
 ```text
 effect Rainbow {
   -- Turns of hue per second.
-  param speed: float in 0.0..4.0 = 0.25;
+  param speed: float in 0..4 = 0.25;
 
-  sample { hsv(pixel.fraction + time * speed, 1.0, 1.0) }
+  sample { hsv(pixel.fraction + time * speed, 1, 1) }
 }
 ```
 
 `time` is seconds since the clip started. `hsv` takes a hue in turns, so adding
 `time * speed` scrolls the rainbow; hues wrap past 1. Comments start with `--`.
 Numeric parameters declare a range with `in`, and values outside it are
-rejected rather than clamped.
+rejected rather than clamped. Whole numbers need no `.0`: an int works
+wherever a float does.
 
 ## 4. Shaping over the clip
 
 ```text
 effect Swell {
   param colors: gradient;
-  param level: curve in 0.0..1.0;
+  param level: curve in 0..1;
 
   sample { colors[pixel.fraction] * level[progress] }
 }
@@ -79,7 +80,7 @@ effect Sweep {
   param direction: enum { Forward, Backward } = Forward;
 
   sample {
-    let position = if direction == Forward { progress } else { 1.0 - progress };
+    let position = if direction == Forward { progress } else { 1 - progress };
     colors[fract(pixel.fraction + position)]
   }
 }
@@ -94,15 +95,15 @@ parameter offers its options in the inspector and compares by name. Options are
 ```text
 effect Dot {
   param color: color = #ffffff;
-  param width: float in 0.01..1.0 = 0.1;
+  param width: float in 0.01..1 = 0.1;
   -- Trips along the target per second.
-  param speed: float in 0.0..4.0 = 0.5;
+  param speed: float in 0..4 = 0.5;
 
   sample {
     let head = fract(time * speed);
     let distance = abs(pixel.fraction - head);
     guard distance < width;
-    color * (1.0 - distance / width)
+    color * (1 - distance / width)
   }
 }
 ```
@@ -119,7 +120,7 @@ effect Stripes {
   param width: int in 1..64 = 4;
 
   sample {
-    let band = (pixel.index + int(time * 8.0)) // width;
+    let band = (pixel.index + floor(time * 8)) // width;
     if band % 2 == 0 { a } else { b }
   }
 }
@@ -128,28 +129,30 @@ effect Stripes {
 `pixel.index` counts pixels from zero. `//` divides and rounds down, so every
 `width` pixels share a band; `%` is the remainder, here alternating between two
 colors. `/` always divides exactly, so `7 / 2` is 3.5 while `7 // 2` is 3.
-`int(...)` turns a float into a whole number.
+A float rounds down wherever a whole number is needed, such as an int
+argument or `let n: int = width / 2;`.
 
 ## 8. Randomness
 
 ```text
 effect Twinkle {
   param color: color = #ffffff;
-  param seed: float in 0.0..1000.0 = 1.0;
-  param rate: float in 0.5..30.0 = 6.0;
+  param seed: float in 0..1000 = 1;
+  param rate: float in 0.5..30 = 6;
 
   sample {
     let moment = floor(time * rate);
-    let chance = rand((seed * 31.0 + pixel.index) * 31.0 + moment);
+    let chance = rand(seed, pixel.index, moment);
     guard chance > 0.9;
     color
   }
 }
 ```
 
-`rand` hashes its seed to a number in `[0, 1)`. The same seed always gives the
-same number, so the twinkle looks identical on every controller and every replay.
-Mixing in the pixel and a time bucket gives each pixel its own pattern.
+`rand` hashes its arguments to a number in `[0, 1)`. The same arguments always
+give the same number, so the twinkle looks identical on every controller and
+every replay. Passing the pixel and a time bucket beside the seed gives each
+pixel its own pattern.
 
 ## 9. Repetition
 
@@ -164,7 +167,7 @@ effect Dots {
       let head = fract(time * 0.25 + dot / count);
       let distance = abs(pixel.fraction - head);
       guard distance < width;
-      color * (1.0 - distance / width)
+      color * (1 - distance / width)
     }
   }
 }
@@ -181,12 +184,12 @@ prove a reduction's length, here from `count`'s range.
 effect Flash {
   param color: color = #ffffff;
   param beats: marks;
-  param decay: float in 0.05..2.0 = 0.3;
+  param decay: float in 0.05..2 = 0.3;
 
   sample {
     let age = time - mark_at(beats, mark_last_index(beats, time));
     guard age < decay;
-    color * (1.0 - age / decay)
+    color * (1 - age / decay)
   }
 }
 ```
@@ -200,7 +203,7 @@ comparison with NaN is false, so the guard keeps those pixels black.
 
 ```text
 fn glow "Brightness of a soft dot of `width` around `head`." (position: float, head: float, width: float) -> float {
-  max(0.0, 1.0 - abs(position - head) / width)
+  max(0, 1 - abs(position - head) / width)
 }
 
 effect TwoDots {
@@ -228,7 +231,7 @@ parameters take one too (`effect TwoDots "Two dots chasing." {`,
 ```text
 operator Echo {
   input source;
-  param fade: float in 0.0..1.0 = 0.5;
+  param fade: float in 0..1 = 0.5;
 
   sample { max(source, source[pixel.index - 3] * fade) }
 }

@@ -69,8 +69,8 @@ impl DocumentTextCache {
         }
         let mut texts = Vec::with_capacity(sequence.composition.clips.len());
         for clip in &sequence.composition.clips {
-            // An envelope's text names what it binds, so it is printed every time.
-            if clip.envelope().is_some() {
+            // An automation's text names what it binds, so it is printed every time.
+            if clip.automation().is_some() {
                 texts.push(
                     list_item(
                         &encoder.clip(&sequence.composition, clip)?.encode(),

@@ -1,10 +1,10 @@
 import type { SequenceCurvePoint } from "../../../types";
 
-import { clamp, envelopeOf, roundToNanosecond } from "../shared";
+import { clamp, automationOf, roundToNanosecond } from "../shared";
 import { THEME_COLORS, THEME_METRICS, THEME_TYPOGRAPHY } from "../../../theme";
 import type { SequenceClipLayout } from "./sequenceSelection";
 
-/** An envelope's curve while it is edited, by clip id. */
+/** An automation's curve while it is edited, by clip id. */
 export type AutomationCurveDraft = {
   id: number;
   curve: SequenceCurvePoint[];
@@ -16,7 +16,7 @@ export type AutomationGuide = { time: number | null; value: number | null };
 
 type CanvasRect = { x: number; y: number; width: number; height: number };
 
-export type EnvelopeVisualState = {
+export type AutomationVisualState = {
   label: string;
   selected: boolean;
   hovered: boolean;
@@ -28,13 +28,13 @@ export type EnvelopeVisualState = {
 };
 
 function curveOf(layout: SequenceClipLayout): SequenceCurvePoint[] {
-  return envelopeOf(layout.clip)?.curve ?? [];
+  return automationOf(layout.clip)?.curve ?? [];
 }
 
 /** The curve spans the full clip width so curve time matches timeline time. */
 function automationCurveGraphRect(rect: CanvasRect) {
   const padding = Math.min(THEME_METRICS.automationGraphPaddingMax, Math.max(THEME_METRICS.automationGraphPaddingMin, rect.height * THEME_METRICS.automationGraphPaddingRatio));
-  const headerHeight = Math.min(THEME_METRICS.envelopeHeaderHeight, rect.height);
+  const headerHeight = Math.min(THEME_METRICS.automationHeaderHeight, rect.height);
   return {
     x: rect.x,
     y: rect.y + headerHeight + padding,
@@ -62,7 +62,7 @@ export function hitAutomationCurvePoint(clip: SequenceClipLayout, x: number, y: 
   return null;
 }
 
-/** The curve point under the cursor in any envelope, found before the envelopes themselves so a point on a clip's edge is grabbed, not the edge. */
+/** The curve point under the cursor in any automation, found before the automations themselves so a point on a clip's edge is grabbed, not the edge. */
 export function hitAutomationPoint<T extends SequenceClipLayout>(clips: T[], x: number, y: number): { layout: T; index: number } | null {
   for (let clipIndex = clips.length - 1; clipIndex >= 0; clipIndex -= 1) {
     const layout = clips[clipIndex];
@@ -114,27 +114,27 @@ export function alignAutomationCurvePoint(curve: SequenceCurvePoint[], index: nu
   return { point: { time: time ?? point.time, value: value ?? point.value }, guide: { time, value } };
 }
 
-export function drawEnvelope(
+export function drawAutomation(
   ctx: CanvasRenderingContext2D,
   layout: SequenceClipLayout,
-  state: EnvelopeVisualState
+  state: AutomationVisualState
 ) {
   const { rect } = layout;
   const curve = curveOf(layout);
-  const bindings = envelopeOf(layout.clip)?.bindings ?? [];
+  const bindings = automationOf(layout.clip)?.bindings ?? [];
   const graph = automationCurveGraphRect(rect);
   const curveGraph = automationCurveGraphRect(layout.curveRect);
-  const headerHeight = Math.min(THEME_METRICS.envelopeHeaderHeight, rect.height);
-  const radius = Math.min(THEME_METRICS.envelopeRadius, rect.width / 2, rect.height / 2);
+  const headerHeight = Math.min(THEME_METRICS.automationHeaderHeight, rect.height);
+  const radius = Math.min(THEME_METRICS.automationRadius, rect.width / 2, rect.height / 2);
 
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(rect.x, rect.y, rect.width, rect.height, radius);
   ctx.clip();
 
-  ctx.fillStyle = THEME_COLORS.envelopeSurface;
+  ctx.fillStyle = THEME_COLORS.automationSurface;
   ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
-  ctx.fillStyle = state.selected ? THEME_COLORS.envelopeHeaderSelected : THEME_COLORS.envelopeHeader;
+  ctx.fillStyle = state.selected ? THEME_COLORS.automationHeaderSelected : THEME_COLORS.automationHeader;
   ctx.fillRect(rect.x, rect.y, rect.width, headerHeight);
   ctx.fillStyle = THEME_COLORS.automationGraph;
   ctx.fillRect(rect.x, rect.y + headerHeight, rect.width, Math.max(0, rect.height - headerHeight));
@@ -211,7 +211,7 @@ export function drawEnvelope(
     if (activePoint !== undefined && activeValue !== undefined) {
       const label = `${Math.round(activeValue * 100)}%`;
       ctx.font = THEME_TYPOGRAPHY.canvasLabel;
-      ctx.fillStyle = THEME_COLORS.envelopeLabel;
+      ctx.fillStyle = THEME_COLORS.automationLabel;
       ctx.textBaseline = "middle";
       const width = ctx.measureText(label).width;
       const rightX = activePoint.x + THEME_METRICS.automationValueLabelOffset;
@@ -231,13 +231,13 @@ export function drawEnvelope(
     ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
   }
 
-  if (rect.width >= THEME_METRICS.envelopeLabelMinWidth) {
+  if (rect.width >= THEME_METRICS.automationLabelMinWidth) {
     ctx.font = THEME_TYPOGRAPHY.canvasLabel;
-    ctx.fillStyle = bindings.length > 0 ? THEME_COLORS.envelopeLabel : THEME_COLORS.envelopeLabelMuted;
+    ctx.fillStyle = bindings.length > 0 ? THEME_COLORS.automationLabel : THEME_COLORS.automationLabelMuted;
     ctx.textBaseline = "alphabetic";
-    const labelX = rect.x + THEME_METRICS.envelopeLabelInset;
-    const labelWidth = Math.max(0, rect.x + rect.width - THEME_METRICS.envelopeLabelInset - labelX);
-    ctx.fillText(fitCanvasLabel(ctx, state.label, labelWidth), labelX, rect.y + THEME_METRICS.envelopeLabelBaseline);
+    const labelX = rect.x + THEME_METRICS.automationLabelInset;
+    const labelWidth = Math.max(0, rect.x + rect.width - THEME_METRICS.automationLabelInset - labelX);
+    ctx.fillText(fitCanvasLabel(ctx, state.label, labelWidth), labelX, rect.y + THEME_METRICS.automationLabelBaseline);
   }
 
   ctx.restore();

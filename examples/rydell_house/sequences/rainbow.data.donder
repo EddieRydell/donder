@@ -4906,7 +4906,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9703, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -4993,7 +4993,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 8,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9727, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -5037,7 +5037,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 8,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9727, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -5058,7 +5058,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9727, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -5145,7 +5145,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9703, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -5166,7 +5166,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9727, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -5220,7 +5220,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9727, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -5274,7 +5274,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9727, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -5295,7 +5295,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9727, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -5316,7 +5316,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9727, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -21231,7 +21231,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -21252,7 +21252,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -21273,7 +21273,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -21294,7 +21294,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -21315,7 +21315,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -21336,7 +21336,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -21357,7 +21357,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -21378,7 +21378,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -21399,7 +21399,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -21420,7 +21420,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -21441,7 +21441,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -21462,7 +21462,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -21483,7 +21483,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -22228,7 +22228,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -22249,7 +22249,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -22270,7 +22270,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -22317,7 +22317,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
         },
       },
     },
@@ -22338,7 +22338,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
         },
       },
     },
@@ -22359,7 +22359,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
         },
       },
     },
@@ -22380,7 +22380,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
         },
       },
     },
@@ -22401,7 +22401,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
         },
       },
     },
@@ -22422,7 +22422,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
         },
       },
     },
@@ -22443,7 +22443,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
         },
       },
     },
@@ -22464,7 +22464,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
         },
       },
     },
@@ -22485,7 +22485,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
         },
       },
     },
@@ -22506,7 +22506,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
         },
       },
     },
@@ -22527,7 +22527,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
         },
       },
     },
@@ -22548,7 +22548,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
         },
       },
     },
@@ -22569,7 +22569,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
         },
       },
     },
@@ -22590,7 +22590,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
         },
       },
     },
@@ -22611,7 +22611,7 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
         },
       },
     },
@@ -22632,569 +22632,8 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
         },
-      },
-    },
-    Clip {
-      name: envelope,
-      description: none,
-      targets: [house_and_trees],
-      placement: Timed { start: 24.181s, duration: 7.592s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9703, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_4, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_2,
-      description: none,
-      targets: [r_meteors],
-      placement: Timed { start: 24.702664s, duration: 6.507s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9727, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_5, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_3,
-      description: none,
-      targets: [l_meteors, pauls_balls],
-      placement: Timed { start: 24.76109s, duration: 6.507s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9727, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_6, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_5,
-      description: none,
-      targets: [bushes],
-      placement: Timed { start: 24.761747s, duration: 6.507s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9727, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_8, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_6,
-      description: none,
-      targets: [left_magnolia, plum_1, small_spiral],
-      placement: Timed { start: 24.913s, duration: 6.86s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9703, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_9, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_9,
-      description: none,
-      targets: [star_rings],
-      placement: Timed { start: 25.064166s, duration: 6.296124s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9727, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_12, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_10,
-      description: none,
-      targets: [big_spiral, plum_2, right_magnolia],
-      placement: Timed { start: 25.263s, duration: 6.507s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9727, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_13, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_13,
-      description: none,
-      targets: [left_magnolia_truck, right_magnolia_truck],
-      placement: Timed { start: 25.29536s, duration: 6.507s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9727, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_16, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_15,
-      description: none,
-      targets: [far_left_wall_top, front_lines, mailbox, pilasters, right_wall_top],
-      placement: Timed { start: 25.63s, duration: 6.507s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9727, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_18, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_20,
-      description: none,
-      targets: [left_pot, left_pot_circle, right_pot, right_pot_circle],
-      placement: Timed { start: 25.64734s, duration: 6.507s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9727, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_23, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_24,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 86.305683s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_33, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_25,
-      description: none,
-      targets: [inside_tree, mega_tree, house_number],
-      placement: Timed { start: 86.307s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_34, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_27,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 87.781683s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_36, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_28,
-      description: none,
-      targets: [inside_tree, mega_tree, house_number],
-      placement: Timed { start: 87.783s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_37, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_30,
-      description: none,
-      targets: [star_points],
-      placement: Timed { start: 89.238226s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_39, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_31,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 89.258683s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_40, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_32,
-      description: none,
-      targets: [inside_tree, mega_tree, house_number],
-      placement: Timed { start: 89.26s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_41, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_34,
-      description: none,
-      targets: [star_points],
-      placement: Timed { start: 90.618226s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_43, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_35,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 90.638683s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_44, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_36,
-      description: none,
-      targets: [inside_tree, mega_tree, house_number],
-      placement: Timed { start: 90.64s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_45, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_38,
-      description: none,
-      targets: [star_points],
-      placement: Timed { start: 92.038226s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_47, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_39,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 92.058683s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_48, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_40,
-      description: none,
-      targets: [inside_tree, mega_tree, house_number],
-      placement: Timed { start: 92.06s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_49, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_42,
-      description: none,
-      targets: [star_points, above_garage_wreath],
-      placement: Timed { start: 94.881226s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_104, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_43,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 94.881683s, duration: 1.213s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_105, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_44,
-      description: none,
-      targets: [inside_tree, mega_tree, grass, house_number],
-      placement: Timed { start: 94.883s, duration: 1.213s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_106, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_46,
-      description: none,
-      targets: [mega_tree_01, mega_tree_02],
-      placement: Timed { start: 96.96s, duration: 5.336s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_108, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_48,
-      description: none,
-      targets: [mega_tree_03, mega_tree_04],
-      placement: Timed { start: 96.99028s, duration: 5.336s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_110, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_50,
-      description: none,
-      targets: [mega_tree_05, mega_tree_06],
-      placement: Timed { start: 97.02355s, duration: 5.336s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_112, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_52,
-      description: none,
-      targets: [mega_tree_07, mega_tree_08],
-      placement: Timed { start: 97.05196s, duration: 5.336s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_114, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_54,
-      description: none,
-      targets: [mega_tree_09, mega_tree_10],
-      placement: Timed { start: 97.08168s, duration: 5.336s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_116, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_56,
-      description: none,
-      targets: [mega_tree_11, mega_tree_12],
-      placement: Timed { start: 97.11224s, duration: 5.336s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_118, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_58,
-      description: none,
-      targets: [mega_tree_13, mega_tree_14],
-      placement: Timed { start: 97.13794s, duration: 5.336s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_120, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_60,
-      description: none,
-      targets: [mega_tree_15, mega_tree_16],
-      placement: Timed { start: 97.17037s, duration: 5.336s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_122, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_62,
-      description: none,
-      targets: [mega_tree_17, mega_tree_18],
-      placement: Timed { start: 97.20467s, duration: 5.336s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_124, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_64,
-      description: none,
-      targets: [mega_tree_19, mega_tree_20],
-      placement: Timed { start: 97.23159s, duration: 5.336s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_126, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_66,
-      description: none,
-      targets: [mega_tree_21, mega_tree_22],
-      placement: Timed { start: 97.280296s, duration: 5.336s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_128, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_68,
-      description: none,
-      targets: [mega_tree_23, mega_tree_24],
-      placement: Timed { start: 97.328497s, duration: 5.336s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_130, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_70,
-      description: none,
-      targets: [mega_tree_25, mega_tree_26],
-      placement: Timed { start: 97.346572s, duration: 5.336s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_132, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_72,
-      description: none,
-      targets: [mega_tree_27, mega_tree_28],
-      placement: Timed { start: 97.388747s, duration: 5.336s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_134, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_74,
-      description: none,
-      targets: [mega_tree_29, mega_tree_30],
-      placement: Timed { start: 97.503223s, duration: 5.336s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_136, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_76,
-      description: none,
-      targets: [mega_tree_31, mega_tree_32],
-      placement: Timed { start: 97.617699s, duration: 5.336s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_138, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -23214,23 +22653,8 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
-      },
-    },
-    Clip {
-      name: envelope_30_garage_wreath,
-      description: none,
-      targets: [above_garage_wreath],
-      placement: Timed { start: 89.238226s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_39_garage_wreath, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -23250,23 +22674,8 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
-      },
-    },
-    Clip {
-      name: envelope_34_garage_wreath,
-      description: none,
-      targets: [above_garage_wreath],
-      placement: Timed { start: 90.618226s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_43_garage_wreath, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -23286,23 +22695,8 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
-      },
-    },
-    Clip {
-      name: envelope_38_garage_wreath,
-      description: none,
-      targets: [above_garage_wreath],
-      placement: Timed { start: 92.038226s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_47_garage_wreath, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -23322,23 +22716,8 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
-      },
-    },
-    Clip {
-      name: envelope_26_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 86.307s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_35_grass, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -23358,23 +22737,8 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
-      },
-    },
-    Clip {
-      name: envelope_29_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 87.783s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_38_grass, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -23394,23 +22758,8 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
-      },
-    },
-    Clip {
-      name: envelope_33_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 89.26s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_42_grass, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -23430,23 +22779,8 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
-      },
-    },
-    Clip {
-      name: envelope_37_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 90.64s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_46_grass, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -23466,23 +22800,8 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
-      },
-    },
-    Clip {
-      name: envelope_41_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 92.06s, duration: 1.156s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_50_grass, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -24590,23 +23909,196 @@ Sequence rainbow {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [
+              (0.0, 1.0), (0.80622697, 0.0076), (0.8399681, 0.0), (0.89026827, 0.0), (1.0, 0.0),
+            ],
+          },
         },
       },
     },
     Clip {
-      name: envelope_46_grass,
+      name: wristband_broadcast,
       description: none,
-      targets: [grass],
-      placement: Timed { start: 96.96s, duration: 5.336s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9056, 0.0076), (0.9435, 0.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_108_grass, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
+      targets: [wristband_broadcast],
+      placement: Timed { start: 0s, duration: 103.366s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.33333334), (1.0, 0.33333334)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_1,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 0.17352s, duration: 31.96348s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Alternating,
+        params: {
+          colors: [
+            Gradient { space: LinearRgb, stops: [(0.0, #8001ff)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #ff8000)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #ffff00)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
+          ],
+          levels: [
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          ],
+          interval_ms: 500.0,
+          enable_static: false,
+          group_level: 1,
+          interval_skip_count: 1,
+        },
+      },
+    },
+    Clip {
+      name: wristbands_2,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 32.137s, duration: 16.3387207s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Alternating,
+        params: {
+          colors: [
+            Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          ],
+          levels: [
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          ],
+          interval_ms: 200.0,
+          enable_static: false,
+          group_level: 1,
+          interval_skip_count: 1,
+        },
+      },
+    },
+    Clip {
+      name: wristbands_3,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 49.45s, duration: 11.253s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Wipe,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
+          gradient_mode: PerPulse,
+          pulse_width: 0.0889,
+          direction_angle: 0.0,
+          passes: 1,
+          wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          reverse: false,
+          extend_to_start: false,
+          extend_to_end: false,
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.5, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_4,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 60.75s, duration: 5.74s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 60750.0,
+        },
+      },
+    },
+    Clip {
+      name: wristbands_5,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 66.53528s, duration: 30.5946s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Alternating,
+        params: {
+          colors: [
+            Gradient { space: LinearRgb, stops: [(0.0, #8001ff)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #ff8000)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #ffff00)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
+          ],
+          levels: [
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          ],
+          interval_ms: 500.0,
+          enable_static: false,
+          group_level: 1,
+          interval_skip_count: 1,
+        },
+      },
+    },
+    Clip {
+      name: wristbands_6,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 97.20976s, duration: 3.13752s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Alternating,
+        params: {
+          colors: [
+            Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #ffa700)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #ecec0d)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #8f07cb)] },
+          ],
+          levels: [
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          ],
+          interval_ms: 100.0,
+          enable_static: false,
+          group_level: 1,
+          interval_skip_count: 1,
+        },
       },
     },
   ],

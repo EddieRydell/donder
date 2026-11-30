@@ -20,7 +20,7 @@ import { useCollapsedGroups, useObjectViewState } from "../../../viewStatePersis
 import type { AppSettings, SequenceClipArrangement, SequenceClipMatch, SequenceSelection, SequenceClipParamMatch, GuiDocumentRequest, FixtureTarget, PersistedSequenceViewportState, PlaybackRange, SequenceCurvePoint, SequenceFollowMode, SequenceAutomationTarget, SequenceGuiDocument, SequenceClipScope, SequenceEffectDefinition, SequenceGuiEdit } from "../../../types";
 
 
-import { clamp, envelopeOf, formatSeconds, roundToNanosecond, type AudioTransportViewSnapshot } from "../shared";
+import { clamp, automationOf, formatSeconds, roundToNanosecond, type AudioTransportViewSnapshot } from "../shared";
 
 import { activeMarkCollection, defaultMarkColor, drawSequenceMarks, committedMarkDrafts } from "./marks";
 
@@ -31,7 +31,7 @@ import { drawClipRaster, useSequenceClipRasters } from "./sequenceClipRasters";
 import { sequenceTransportCommands, useSequenceTransport } from "./SequenceTransportControls";
 import {
   automationCurvePointFromCanvas,
-  drawEnvelope,
+  drawAutomation,
   fitCanvasLabel,
   removeAutomationCurvePoint,
   insertAutomationCurvePoint,
@@ -265,13 +265,13 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
   const top = audioStripBottom + markRulerHeight;
   const targetMarkCollectionKey = activeMarkCollection(document.markCollections, activeMarkCollectionKey)?.name ?? null;
   const automationRowHeight = automationLaneRowHeight(initialSequenceLaneHeight(settings));
-  const envelopeTargets = useMemo(() => document.clips.filter((clip) => clip.content.type === "envelope").flatMap((clip) => clip.targets), [document.clips]);
-  // Group lanes collapse like folders in a file tree; their members and envelopes take no rows.
+  const automationTargets = useMemo(() => document.clips.filter((clip) => clip.content.type === "automation").flatMap((clip) => clip.targets), [document.clips]);
+  // Group lanes collapse like folders in a file tree; their members and automations take no rows.
   const [collapsedGroups, saveCollapsedGroups] = useCollapsedGroups();
   const layoutRows = useCallback(
     (rowHeights: SequenceRowHeightMap, reveal: boolean) =>
-      collapseRows(sequenceRowLayout(document.targets, envelopeTargets, rowHeights, initialSequenceLaneHeight(settings), automationRowHeight, reveal), document.targets, collapsedGroups),
-    [document.targets, envelopeTargets, settings, automationRowHeight, collapsedGroups]
+      collapseRows(sequenceRowLayout(document.targets, automationTargets, rowHeights, initialSequenceLaneHeight(settings), automationRowHeight, reveal), document.targets, collapsedGroups),
+    [document.targets, automationTargets, settings, automationRowHeight, collapsedGroups]
   );
   const rows = useMemo(() => layoutRows(viewport.rowHeights, revealAutomation), [layoutRows, viewport.rowHeights, revealAutomation]);
   const visibleMarkCollections = useMemo(
@@ -555,7 +555,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
     return visibleClips
       .filter((clip) => clip.clip.content.type === "effect" && clip.rect.x + clip.rect.width >= left && clip.rect.x <= canvasSize.width && clip.rect.y + clip.rect.height >= top && clip.rect.y <= canvasSize.height);
   }, [canvasSize.height, canvasSize.width, left, top, visibleClips]);
-  const visibleEnvelopes = useMemo(() => visibleClips.filter((layout) => layout.clip.content.type === "envelope"), [visibleClips]);
+  const visibleAutomations = useMemo(() => visibleClips.filter((layout) => layout.clip.content.type === "automation"), [visibleClips]);
   const clipRasters = useSequenceClipRasters(document, visibleRasterClips);
   /** The slice tool's cut line, while the tool is on. */
   const activeSlice = () => tool === "slice" ? sliceGuideRef.current : null;
@@ -569,16 +569,16 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
       && clip.clip.placement.startSeconds < slice.seconds && slice.seconds < clip.clip.placement.startSeconds + clip.clip.placement.durationSeconds);
   };
   const selectedClipIds = useMemo(() => new Set<number>(sequenceSelection?.type === "clips" ? sequenceSelection.ids : []), [sequenceSelection]);
-  // The clips the focused or hovered envelope drives.
+  // The clips the focused or hovered automation drives.
   const automationTargetClipIds = (hover: SequenceHover) => {
-    const envelopeIds = new Set<number>();
+    const automationIds = new Set<number>();
     const focused = focusedClipId(selected);
-    if (focused !== null) envelopeIds.add(focused);
-    if (hover?.kind === "clip") envelopeIds.add(hover.clipId);
+    if (focused !== null) automationIds.add(focused);
+    if (hover?.kind === "clip") automationIds.add(hover.clipId);
     const clipIds = new Set<number>();
     for (const clip of document.clips) {
-      if (!envelopeIds.has(clip.id)) continue;
-      for (const binding of envelopeOf(clip)?.bindings ?? []) {
+      if (!automationIds.has(clip.id)) continue;
+      for (const binding of automationOf(clip)?.bindings ?? []) {
         if (binding.target.type === "clipParam") clipIds.add(binding.target.clipId);
       }
     }
@@ -650,7 +650,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
       ctx.fillStyle = row.kind === "clips" ? SEQUENCE_COLORS.textMuted : SEQUENCE_COLORS.automation;
       const lane = document.targets[row.laneIndex];
       if (lane === undefined) throw new Error("Timeline row has no lane.");
-      const label = row.kind === "clips" ? lane.label : "Envelopes";
+      const label = row.kind === "clips" ? lane.label : "Automations";
       const labelLayout = laneLabelLayout(lane);
       const labelY = y + row.height / 2;
       if (row.kind === "clips" && lane.kind === "group") {
@@ -736,11 +736,11 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
         continue;
       }
       const hoverResize = hover?.kind === "clip" && hover.clipId === clip.clip.id ? hover.resize : null;
-      const envelope = envelopeOf(clip.clip);
-      if (envelope !== null) {
+      const automation = automationOf(clip.clip);
+      if (automation !== null) {
         const activePointIndex = drag.current?.kind === "automationPoint" && drag.current.clipId === clip.clip.id ? drag.current.index : null;
-        drawEnvelope(ctx, clip, {
-          label: envelopeLabel(document, envelope.bindings),
+        drawAutomation(ctx, clip, {
+          label: automationLabel(document, automation.bindings),
           selected: selectedClipIds.has(clip.clip.id),
           hovered: hoverResize !== null,
           choosing: bindingChooser !== null,
@@ -854,7 +854,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
     ({ startSeconds: Math.min(anchorSeconds, seconds), endSeconds: Math.max(anchorSeconds, seconds) });
   /** What the canvas draws where, for hit testing a point. */
   const canvasLayout = (): CanvasLayout => ({
-    left, top, audioStripTop, audioStripBottom, viewport, rows, lanes: document.targets, clips: visibleClips, envelopes: visibleEnvelopes,
+    left, top, audioStripTop, audioStripBottom, viewport, rows, lanes: document.targets, clips: visibleClips, automations: visibleAutomations,
     marks: visibleMarkCollections, activeMarks: targetMarkCollectionKey, transport: useAppStore.getState().snapshot?.audioTransport ?? null
   });
   /** What a drag reads as `event` moves or releases it. */
@@ -864,7 +864,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
     pxPerSecond: viewport.pxPerSecond,
     laneAt: (y) => laneIndexFromCanvasY(y, top, viewport.scrollY, document.targets.length, rows),
     clipDelta: (state, x, destinationLane) => clipGestureDelta(state, x, event.altKey, destinationLane),
-    envelopeResize: hasPrimaryModifier(event) ? "stretch" : "crop",
+    automationResize: hasPrimaryModifier(event) ? "stretch" : "crop",
     sliced: () => sliceTargetsOf(activeSlice()).map((clip) => clip.clip.id)
   });
   const effectTree = useMemo(
@@ -938,18 +938,18 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
       // A tap on a document that is no longer a sequence is dropped; later taps still run.
       .catch((error: unknown) => { console.error(error); });
   };
-  const addEnvelopeFromContextMenu = async (menu: LaneContextMenu) => {
+  const addAutomationFromContextMenu = async (menu: LaneContextMenu) => {
     await runGuiEditCommand((request) =>
       commands.applyGuiEdit(request, { type: "sequence", edit: {
         type: "addClip",
         target: targetAtLane(document, menu.laneIndex),
         startSeconds: menu.startSeconds,
         durationSeconds: Math.min(2, Math.max(MIN_CLIP_DURATION_SECONDS, document.durationSeconds - menu.startSeconds)),
-        content: { type: "envelope" }
+        content: { type: "automation" }
       } })
     );
   };
-  const bindEnvelope = (clip: number) => {
+  const bindAutomation = (clip: number) => {
     if (bindingChooser === null) return;
     const chooser = bindingChooser;
     void runGuiEditCommand((request) =>
@@ -1001,7 +1001,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
   const dragAutomationPoint = (layout: SequenceClipLayout, index: number, x: number, y: number, modifiers: { shiftKey: boolean; altKey: boolean }) => {
     const { clip } = layout;
     const { startSeconds, durationSeconds } = clip.placement;
-    const curve = envelopeOf(clip)?.curve ?? [];
+    const curve = automationOf(clip)?.curve ?? [];
     let point = automationCurvePointFromCanvas(layout.curveRect, x, y);
     let guide: AutomationGuide = { time: null, value: null };
     if (snaps(modifiers.altKey)) {
@@ -1038,7 +1038,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
     return [
       { type: "action", label: "Set Playhead", onSelect: () => { void runSnapshotCommand(() => commands.audioSeek(menu.startSeconds)); } },
       { type: "submenu", label: "Add Mark", entries: markEntries },
-      ...(laneContextMenu === null ? [] : [{ type: "action", label: "Add Envelope", onSelect: () => { void addEnvelopeFromContextMenu(laneContextMenu); } } satisfies MenuEntry])
+      ...(laneContextMenu === null ? [] : [{ type: "action", label: "Add Automation", onSelect: () => { void addAutomationFromContextMenu(laneContextMenu); } } satisfies MenuEntry])
     ];
   };
   /** The context menu's items for the object right-clicked. */
@@ -1225,7 +1225,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
         }
         const x = event.nativeEvent.offsetX;
         const y = event.nativeEvent.offsetY;
-        const target = bindingChooser === null ? hit(canvasLayout(), { x, y }, { curves: true, envelopesOnly: false }) : { type: "none" as const };
+        const target = bindingChooser === null ? hit(canvasLayout(), { x, y }, { curves: true, automationsOnly: false }) : { type: "none" as const };
         const startSeconds = timeFromCanvasX(x);
         switch (target.type) {
           case "markRuler":
@@ -1277,7 +1277,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
         const y = event.nativeEvent.offsetY;
         if (tool === "slice" && y >= top) return;
         // Double-clicking empty mark ruler adds a mark to the active collection.
-        if (hit(canvasLayout(), { x, y }, { curves: false, envelopesOnly: false }).type === "markRuler") void addMark(null, timeFromCanvasX(x));
+        if (hit(canvasLayout(), { x, y }, { curves: false, automationsOnly: false }).type === "markRuler") void addMark(null, timeFromCanvasX(x));
       }}
       onPointerDown={(event) => {
         gestureRequest.current = useAppStore.getState().guiRequest;
@@ -1286,8 +1286,8 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
         const y = event.nativeEvent.offsetY;
         const layout = canvasLayout();
         if (isSecondaryClick(event) && bindingChooser === null) {
-          const sweep = hit(layout, { x, y }, { curves: true, envelopesOnly: false });
-          const sweptCurve = sweep.type === "curvePoint" ? envelopeOf(sweep.layout.clip)?.curve ?? [] : [];
+          const sweep = hit(layout, { x, y }, { curves: true, automationsOnly: false });
+          const sweptCurve = sweep.type === "curvePoint" ? automationOf(sweep.layout.clip)?.curve ?? [] : [];
           if (sweep.type === "curvePoint" && sweptCurve.length > 1) {
             event.currentTarget.setPointerCapture(event.pointerId);
             drag.current = { kind: "automationErase", clipId: sweep.layout.clip.id, laneIndex: sweep.layout.laneIndex };
@@ -1302,7 +1302,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
         setBadgeHover(null);
         // A curve is edited by a plain click on one clip.
         const editsCurve = !event.shiftKey && !event.ctrlKey && !event.metaKey && (sequenceSelection?.type !== "clips" || selectionCount(sequenceSelection) <= 1);
-        const target = hit(layout, { x, y }, { curves: editsCurve, envelopesOnly: bindingChooser !== null });
+        const target = hit(layout, { x, y }, { curves: editsCurve, automationsOnly: bindingChooser !== null });
         if (target.type === "stripResize") {
           event.preventDefault();
           drag.current = { kind: "stripResize", strip: target.strip, startY: y, initialHeight: viewport[TIMELINE_STRIPS[target.strip].height], active: false };
@@ -1319,7 +1319,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
           if (target.type === "clip") {
             event.preventDefault();
             event.stopPropagation();
-            bindEnvelope(target.hit.clip.id);
+            bindAutomation(target.hit.clip.id);
           }
           return;
         }
@@ -1418,15 +1418,15 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
           return;
         }
         if (target.type === "curvePoint" || target.type === "curve") {
-          const envelope = target.type === "curvePoint" ? target.layout : target.hit;
-          updateSequenceSelection({ type: "clips", ids: [envelope.clip.id] });
+          const automation = target.type === "curvePoint" ? target.layout : target.hit;
+          updateSequenceSelection({ type: "clips", ids: [automation.clip.id] });
           let index = target.type === "curvePoint" ? target.index : 0;
           if (target.type === "curve") {
-            const added = insertAutomationCurvePoint(envelopeOf(envelope.clip)?.curve ?? [], automationCurvePointFromCanvas(envelope.curveRect, x, y));
-            setAutomationCurveDraft({ id: envelope.clip.id, curve: added.curve, guide: { time: null, value: null } });
+            const added = insertAutomationCurvePoint(automationOf(automation.clip)?.curve ?? [], automationCurvePointFromCanvas(automation.curveRect, x, y));
+            setAutomationCurveDraft({ id: automation.clip.id, curve: added.curve, guide: { time: null, value: null } });
             index = added.index;
           }
-          drag.current = { kind: "automationPoint", clipId: envelope.clip.id, laneIndex: envelope.laneIndex, index, active: false, inserted: target.type === "curve" };
+          drag.current = { kind: "automationPoint", clipId: automation.clip.id, laneIndex: automation.laneIndex, index, active: false, inserted: target.type === "curve" };
           return;
         }
         if (target.type === "clip") {
@@ -1458,7 +1458,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
         const y = event.nativeEvent.offsetY;
         const current = drag.current;
         if (current === null) {
-          const target = hit(canvasLayout(), { x, y }, { curves: true, envelopesOnly: bindingChooser !== null });
+          const target = hit(canvasLayout(), { x, y }, { curves: true, automationsOnly: bindingChooser !== null });
           setStripResizeHover(target.type === "stripResize" ? target.strip : null);
           setGutterResizeHover(target.type === "gutterResize");
           setSeekHover(target.type === "seek" ? { target: target.target, seconds: seekTimeFromCanvasX(x) } : null);
@@ -1558,22 +1558,22 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
             return;
           }
           case "automationErase": {
-            const layout = visibleEnvelopes.find((candidate) => candidate.clip.id === state.clipId && candidate.laneIndex === state.laneIndex);
+            const layout = visibleAutomations.find((candidate) => candidate.clip.id === state.clipId && candidate.laneIndex === state.laneIndex);
             if (layout === undefined) return;
-            const before = envelopeOf(layout.clip)?.curve ?? [];
+            const before = automationOf(layout.clip)?.curve ?? [];
             const curve = eraseAutomationCurvePoints(before, layout, x, y);
             if (curve.length !== before.length) setAutomationCurveDraft({ id: layout.clip.id, curve, guide: { time: null, value: null } });
             return;
           }
           case "automationPoint": {
-            const layout = visibleEnvelopes.find((candidate) => candidate.clip.id === state.clipId && candidate.laneIndex === state.laneIndex);
+            const layout = visibleAutomations.find((candidate) => candidate.clip.id === state.clipId && candidate.laneIndex === state.laneIndex);
             if (layout !== undefined) dragAutomationPoint(layout, state.index, x, y, event);
             return;
           }
           case "sequence": {
             const selection = sequenceSelectionRef.current;
             const grabbed = document.clips.find((clip) => clip.id === state.id);
-            if (started && state.resize === "none" && grabbed !== undefined && selection?.type === "clips" && document.clips.some((clip) => clip.content.type === "envelope" && selection.ids.includes(clip.id))) {
+            if (started && state.resize === "none" && grabbed !== undefined && selection?.type === "clips" && document.clips.some((clip) => clip.content.type === "automation" && selection.ids.includes(clip.id))) {
               const sourceKind = clipRowKind(grabbed);
               const before = rows.find((row) => row.laneIndex === state.laneIndex && row.kind === sourceKind);
               const expanded = layoutRows(viewport.rowHeights, true);
@@ -1952,9 +1952,9 @@ function SequenceTransportMarkers({
   );
 }
 
-function envelopeLabel(document: SequenceGuiDocument, bindings: NonNullable<ReturnType<typeof envelopeOf>>["bindings"]) {
+function automationLabel(document: SequenceGuiDocument, bindings: NonNullable<ReturnType<typeof automationOf>>["bindings"]) {
   const primary = bindings[0];
-  if (primary === undefined) return "Unassigned envelope";
+  if (primary === undefined) return "Unassigned automation";
   const label = automationTargetLabel(document, primary.target);
   return bindings.length > 1 ? `${label} +${bindings.length - 1}` : label;
 }

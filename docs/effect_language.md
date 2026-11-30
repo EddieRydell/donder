@@ -27,7 +27,7 @@ effect Wash "A gradient across the target, faded by a curve." {
   param bands: int in 1..16 = 4;
 
   sample {
-    let position = if direction == Backward { 1.0 - pixel.fraction } else { pixel.fraction };
+    let position = if direction == Backward { 1 - pixel.fraction } else { pixel.fraction };
     colors[position] * level[progress]
   }
 }
@@ -39,7 +39,7 @@ operator Mirror "The input reversed across the target." {
 }
 ```
 
-A script may hold effects, operators and functions in any mix; each
+A script may hold effects, operators, functions and enums in any mix; each
 declaration's keyword says what it is. Comments start with `--` and run to the
 end of the line. Because of that, a subtracted negation needs a space: `a - -b`.
 
@@ -50,12 +50,12 @@ Strings are double-quoted with the escapes `\"`, `\\`, `\n` and `\t`.
 
 An effect computes one color for each pixel of its target in every frame. An
 operator does the same over its `input` signals. Parameter types are `int`,
-`float`, `bool`, `color`, `enum { ... }`, `curve`, `gradient`, `marks`, `text`,
-`font`, `image` and `array<T>` of any of those but arrays, texts, fonts and
-images. Required parameters have no default and must be supplied by every
+`float`, `bool`, `color`, `enum { ... }` or a [named enum](#named-enums),
+`curve`, `gradient`, `marks`, `text`, `font`, `image` and `array<T>` of any
+of those but arrays, texts, fonts and images. Required parameters have no default and must be supplied by every
 instance.
 
-Effects, operators and enum options are `PascalCase` (`Forward`,
+Effects, operators, enums and enum options are `PascalCase` (`Forward`,
 `AcrossItems`); parameters, inputs, functions, arguments, `let` bindings and
 reduction indexes are `snake_case`. A name in the wrong case is an error with a
 fix. Parameters and inputs appear in data documents, so they also cannot be
@@ -63,6 +63,24 @@ fix. Parameters and inputs appear in data documents, so they also cannot be
 expected: as a parameter's default and in comparisons with a value of that
 enum, such as `direction == Backward`. In data documents a clip's value for an
 enum parameter is the same bare option.
+
+### Named enums
+
+An enum several parameters or functions share is declared once and named:
+
+```text
+enum GradientMode { ThroughEffect, AcrossItems, PerPulse }
+
+effect Chase {
+  param gradient_mode: GradientMode = PerPulse;
+  ...
+}
+```
+
+A named enum is the same type as its options listed in place, so data
+documents and the inspector see no difference. Its options may carry fields,
+which only a parameter of that type uses. A function argument, result or
+annotated `let` may name an enum without fields.
 
 ### Options with fields
 
@@ -118,7 +136,9 @@ expression it produces.
 
 - `let name = expression;` binds an immutable value. A later `let` may reuse
   the name, so `let v = v + sin(x);` refines a value step by step. `let name:
-  float = 1;` converts an int.
+  float = 1;` converts an int, and `let count: int = width / 2;` rounds a
+  float down. `let (x, y) = point;` takes a [tuple](#tuples) apart, and `_`
+  skips an item.
 - `if condition { a } else { b }` is an expression and always has an `else`;
   chain conditions with `else if`.
 - `guard condition;` continues only when the condition holds. Otherwise the
@@ -132,8 +152,13 @@ expression it produces.
   gradient[age / decay]
   ```
 - Array literals such as `[a, b, c]` may be indexed (`[a, b, c][i]`, clamped)
-  or measured with `len()`; they hold numbers, bools or colors.
+  or measured with `len()`; they hold numbers, bools or colors, or bare
+  options of the one [named enum](#named-enums) that has every one of them, as
+  in `[Arrow, Circle, Star][k]`.
 - `match` chooses by an enum's option; see [Match](#match).
+- `a ** b` raises `a` to `b`, like `pow(a, b)`. It binds tighter than a
+  sign before it and groups to the right: `-x ** 2` is `-(x ** 2)` and `2 ** 3
+  ** 2` is `2 ** 9`.
 
 ### Match
 
@@ -154,8 +179,8 @@ let revolution_ms = match speed_format {
   binds fields; a `let` copy or a function argument has only the option.
 - Arms are values like `if` branches: they produce one type, an int widening
   to a float, and a `guard` in an arm's block skips as it would in an `if`.
-- A match is a chain of comparisons with the option, so it costs what the
-  same `if` chain does.
+- A match jumps straight to its option's arm, however many options there are,
+  rather than comparing with each in turn as an `if` chain does.
 
 Curves and gradients are indexed by a normalized position: `level[0.5]`,
 `colors[t]`. `curve_integral(rate, progress) * duration` accumulates a curve
@@ -165,13 +190,50 @@ element, so `colors[position * len(colors)]` picks a color directly; a float
 index rounds down. An empty array yields the element type's default, and
 `len()` is zero. Comparisons do not chain; combine them with `&&` and `||`.
 
+### Tuples
+
+A tuple holds two or more values of any types, so a point, a pair of results
+or several table columns travel together:
+
+```text
+fn turned(point: (float, float), degrees: float) -> (float, float) {
+  rotate(point, radians(degrees))
+}
+
+effect Ripple {
+  param center: float in -1..1 = 0;
+  sample {
+    let (x, y) = turned((pixel.x, pixel.y) * 2 - 1, 30);
+    let ring = fract(distance((x, y), (center, 0)) * 4 - time);
+    hsv(ring, 1, 1)
+  }
+}
+```
+
+- `(a, b)` makes a tuple, `pair.0` reads an item counting from 0, and `let
+  (x, y) = pair;` takes one apart. Tuples nest: `nested.1.0`.
+- Function arguments and results, and annotated `let`s, may have tuple types
+  such as `(float, color)`. Parameters and array items cannot.
+- `+`, `-`, `*`, `/`, `//`, `%` and `**` work item by item, and a value
+  that is no tuple goes to every item: `(x, y) * 2 - 1`. `-` negates every
+  item. `==` and `!=` compare every item; ordering does not apply to tuples.
+- A builtin of numbers applies item by item to tuple arguments of one length:
+  `floor(point)`, `mix(a, b, t)`, `clamp(point)`. `length`, `distance`,
+  `dot`, `normalize` and `rotate` treat a tuple of numbers as a point.
+- `if` and `match` branches may produce tuples of one shape.
+- A tuple is never a value at playback: each item is computed as if it were
+  written on its own, so a tuple costs nothing.
+
 ## Numbers
 
-`int` and `float` mix freely, and an int never silently loses its fraction:
+`int` and `float` mix freely, so whole numbers need no `.0`:
 
 - An int widens to a float wherever a float is expected: in arithmetic with a
   float, in arguments, annotated lets and `if` branches. `==` and `!=` compare an
   int with a float as floats.
+- A float rounds down to an int wherever an int is expected: an int argument,
+  an annotated `let`, a reduction bound or an index. An int parameter's range
+  and default may be written `1.0`.
 - `/` is always real division: `7 / 2` is 3.5.
 - `//` is floored division: `7 // 2` is 3 and `-7 // 2` is -4. Two ints give an
   int (division by zero gives zero); otherwise it is `floor(a / b)`.
@@ -181,9 +243,9 @@ index rounds down. An empty array yields the element type's default, and
   bits.
 - `min`, `max`, `clamp`, `abs` and `sign` keep ints as ints when every argument
   is an int, and work on floats otherwise.
-- `int(x)` is the only conversion from float to int: it truncates toward zero,
-  saturates at the int range and turns NaN into zero. `floor`, `ceil` and
-  `round` round but keep a float.
+- `int(x)` truncates toward zero, saturates at the int range and turns NaN
+  into zero. `floor`, `ceil` and `round` round but keep a float, and
+  `float(x)` converts an int, or a bool to 1 or 0.
 
 ## Functions
 
@@ -192,7 +254,7 @@ declaration in the document can call them, and functions can call each other:
 
 ```text
 fn ease_out "How far `t` has eased out, sharper for a larger power." (t: float, power: int) -> float {
-  1.0 - pow(1.0 - clamp(t, 0.0, 1.0), power)
+  1 - (1 - clamp(t)) ** power
 }
 
 effect Fade {
@@ -201,8 +263,8 @@ effect Fade {
 }
 ```
 
-Arguments and the result have explicit types; an int argument widens to a float
-argument. The body is an ordinary block, except that a `guard` needs an `else`.
+Arguments and the result have explicit types, which may be [tuples](#tuples);
+numbers convert as they do everywhere. The body is an ordinary block, except that a `guard` needs an `else`.
 A function sees its arguments and the context values (`time`, `pixel`, `target`,
 ...), which belong to whichever effect or operator calls it. It cannot read the
 caller's parameters or inputs, so pass them as arguments. Calls are expanded
@@ -228,6 +290,12 @@ Repeated work is a reduction over an integer range: `a..b` excludes `b` and
 A `guard` in the body skips an iteration. For colors, `first` and `last`
 default to black without an `else`. Only they take an `else`, so in
 `guard all for i in 0..n { c } else value;` the `else` belongs to the guard.
+
+A body may produce a [tuple](#tuples). Each item then reduces in a loop of its
+own, so it costs what that many reductions do. `max` and `min` compare the
+first item and take the other items from the first index where it is reached:
+`max for i in 0..n { (score(i), i) }` is the best score and where it is.
+`any`, `all` and `around` reductions produce one value.
 
 ### Layout and structure
 
@@ -297,7 +365,8 @@ heights[pixel.index % bars]
   cannot read the pixel, an operator input, another reduction or an
   enclosing reduction's index, and it cannot skip an index with `guard`.
 - Entries are ints, floats, bools or colors (running sums: ints, floats or
-  colors).
+  colors), or tuples of them: `table for k in 0..n { (x, y) }` is a table of
+  each item, indexed together as `points[k].0`.
 - A table spans at most 128 indices (a running sum at most 127), proven from
   literals and parameter ranges.
 - Tables are indexed and measured like arrays: `t[k]` clamps `k` to the
@@ -308,7 +377,7 @@ heights[pixel.index % bars]
 
 A `text` is up to 64 characters: a string literal (`"Merry Christmas"`), a
 text parameter, a mark's label (`mark_text`), a number (`number_text`) or
-two joined (`concat`). `t[k]` is the code of character `k` and
+several joined (`concat(a, b, c)`). `t[k]` is the code of character `k` and
 `text_length(t)` counts them. A `font` parameter names a font file and a line
 height in pixels; preparation rasterizes it on the host, antialiased, for
 printable ASCII and every character of the program's literals, its text
@@ -356,7 +425,7 @@ effect Picture {
   param picture: image;
   sample {
     let scale = image_height(picture) / (target.max_y - target.min_y);
-    let shown = int(time * image_rate(picture));
+    let shown = time * image_rate(picture);
     image_color(picture, shown, (pixel.x - target.min_x) * scale, (pixel.y - target.min_y) * scale)
   }
 }
@@ -436,10 +505,10 @@ The compiler bounds each range's length from literals, parameter ranges, `len()`
 of array and marks parameters, and enclosing indices, through arithmetic, `min`,
 `max`, `clamp`, `abs`, `floor`, `ceil` and `int`. A range
 with no such bound, or a bound above 10,000, is rejected. A bound that depends
-on a length is checked when an instance supplies its values. Write bounds as
-ints; `int(...)` or `//` converts a float. `pow(x, n)` with an int `n` bounded
-the same way, and at least zero, multiplies `x` into one `n` times; other
-exponents use the general power function.
+on a length is checked when an instance supplies its values. A float bound
+rounds down. `pow(x, n)` and `x ** n` with a literal `n` of 0 to 4 multiply
+`x` by itself that many times, exactly; other exponents use the general power
+function.
 
 ## Context and builtins
 
@@ -457,8 +526,9 @@ fixture transforms.
 **Colors** are three 32-bit floats, red, green and blue, where 0 is off and 1
   is full brightness, in programs and frames alike. Nothing clamps
   them between operations: light can add past 1 or go negative, and NaN
-  follows IEEE 754 arithmetic. Color `+` adds, `*` of two colors multiplies
-  channels, and `*` with a number scales. Authored hex colors are 8-bit per
+  follows IEEE 754 arithmetic. Color `+` and `-` add and subtract channels,
+  `*` of two colors multiplies them, and `*` and `/` by a number scale.
+  `min` and `max` of colors take each channel's smallest or largest. Authored hex colors are 8-bit per
   channel (`#ff8000` is 1, 0.502, 0). Only output to controllers converts:
   each channel is clamped to 0..1 and becomes a byte through the route's gamma
   and brightness, rounded or dithered, so NaN and negative light are off. Hue is measured in turns and `hsv` wraps it in both directions.
@@ -487,8 +557,8 @@ fragment is prepared, even if they are patched elsewhere; see
   `rand`, and every NaN comparison is false. `clamp` with `min > max` also
   returns NaN.
 - A NaN color channel is written as zero; the other channels keep their values.
-- `value_or` computes both arguments; write `if is_nan(x) { y } else { x }` when
-  the replacement is expensive, so it is computed only when needed.
+- `value_or` computes every argument; write `if is_nan(x) { y } else { x }`
+  when the replacement is expensive, so it is computed only when needed.
 - Integer `//` and `%` by zero return zero, and `i32::MIN // -1` wraps; float
   remainder by zero is NaN. Integer comparisons stay in integers.
 - Real-number algebra may change intermediate rounding: division by a value that
@@ -540,11 +610,19 @@ checked once when they compile; a show is trusted when it loads.
 - RadialWipe, FieldWipe and MarkFieldWipe.
 - Effects ported from Vixen 3: SetLevel, Alternating, Strobe, Candle, Twinkle,
   Dissolve, Pinwheel, Butterfly, Colorwash, Plasma, Bars, Border, Spiral,
-  Shockwave, Garlands, Curtain, Spirograph, Fire, Fireworks, Meteors,
-  Snowflakes, Text, Ball and Shapes. [Vixen effects](vixen_effects.md) maps Vixen's effects and
-  settings onto them.
+  Shockwave, Garlands, Curtain, Spirograph, Circles, Tree, Morph, Weave,
+  Whirlpool, Wave, Fire, Fireworks, Meteors, Snowflakes, SnowStorm, Text,
+  Countdown, Picture, Meter, MeterBar, MeterHistory, Ball and Shapes.
+  [Vixen effects](vixen_effects.md) maps Vixen's effects and settings onto
+  them.
 
-- **Spin** wraps a chase position extended by `revolutions` onto the strand.
+- **Chase** with `dwell` lights each item while the chase position is over it,
+  plus the overlap, so a slowing chase lengthens its pulses; `hold_before` and
+  `hold_after` keep an item at its pulse's first or last level outside the
+  pulse, and `group_size` lights that many consecutive pixels as one item.
+- **Spin** sends pulses around a ring of items an equal share of a turn apart,
+  starting over `revolutions` turns (fractional allowed), the last pulse ending
+  with the clip; `group_size` groups pixels into items as in Chase.
 - **Wipe** projects pixel positions onto `direction_angle` (degrees; 0 is +X,
   90 is +Y) across the target's bounding rectangle, independent of pixel order.
   `pulse_width` is the fraction of the clip each pixel's pulse lasts, and

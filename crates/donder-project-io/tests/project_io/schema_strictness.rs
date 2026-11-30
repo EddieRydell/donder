@@ -230,7 +230,6 @@ fn misspelled_params_cannot_load_as_defaults() {
 #[test]
 fn parameter_values_are_typed_by_their_definitions() {
     assert_rejected(&[
-        ("level: 0.5", "level: 1", "a float"),
         ("level: 0.5", "level: #ffffff", "a float"),
         ("level: 0.5", "level: [0.5]", "a float"),
         ("level: 0.5", "level: 0.5, tint: 0.5", "a color"),

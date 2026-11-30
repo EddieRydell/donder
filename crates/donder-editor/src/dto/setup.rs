@@ -142,7 +142,7 @@ pub enum GuiValue {
     Param {
         value: SequenceParamValue,
     },
-    /// The part of an envelope a binding uses.
+    /// The part of an automation a binding uses.
     Window {
         window: GuiWindow,
     },

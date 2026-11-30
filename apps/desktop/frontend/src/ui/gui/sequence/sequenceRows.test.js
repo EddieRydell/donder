@@ -18,10 +18,10 @@ const { THEME_METRICS } = await server.ssrLoadModule("/src/theme.ts");
 const mainHeight = THEME_METRICS.sequenceInitialLaneHeight;
 const automationHeight = layout.automationLaneRowHeight(mainHeight);
 const lanes = [10, 20, 30].map((fixture) => ({ target: { fixture }, label: String(fixture) }));
-/** An envelope over `fixture`'s envelope row. */
+/** An automation over `fixture`'s automation row. */
 const clip = (id, fixture, startSeconds = 2) => ({
   id, targets: [{ fixture }], placement: { type: "timed", startSeconds, durationSeconds: 3 },
-  content: { type: "envelope", curve: [], bindings: [] }
+  content: { type: "automation", curve: [], bindings: [] }
 });
 const effect = (id, fixture) => ({
   id, targets: [{ fixture }], placement: { type: "timed", startSeconds: 1, durationSeconds: 4 },
@@ -50,7 +50,7 @@ test("each target retains exactly two logical rows and hidden automation heights
   assert.ok(revealed.every((row) => row.height > 0));
 });
 
-test("multiple envelopes share one target row and draft movement does not redefine hit-test geometry", () => {
+test("multiple automations share one target row and draft movement does not redefine hit-test geometry", () => {
   const clips = [clip(1, 10), clip(2, 10)];
   const document = { durationSeconds: 30, targets: lanes, clips, markCollections: [] };
   const rows = layout.sequenceRowLayout(lanes, targets(clips), heights(), mainHeight, automationHeight, true);

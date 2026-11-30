@@ -2,7 +2,7 @@
 
 <!-- Generated from crates/donder-language/src/compiler/builtins.rs by `pnpm generate:builtins`; do not edit. -->
 
-Every builtin function, context value and signal method of the [effect language](effect_language.md). A call takes a signature its arguments fit exactly, and otherwise one they fit with int arguments widened to floats, so an int is accepted wherever a float is expected and signatures with int forms keep ints as ints when every argument is an int.
+Every builtin function, context value and signal method of the [effect language](effect_language.md). A call takes a signature its arguments fit exactly, and otherwise one they fit with int arguments widened to floats, so an int is accepted wherever a float is expected and signatures with int forms keep ints as ints when every argument is an int, and a float where an int is taken rounds down. A builtin marked `...` takes more arguments, folding them left. Given tuples, a builtin of numbers applies item by item.
 
 ## Context values
 
@@ -85,7 +85,31 @@ Angle of the point (x, y) from the positive x axis, in radians from -PI to PI.
 Note the argument order: y first.
 
 ```text
-let angle = atan2(pixel.y - 1.0, pixel.x - 1.0);
+let angle = atan2(pixel.y - 1, pixel.x - 1);
+```
+
+### `radians`
+
+```text
+radians(degrees: float) -> float
+```
+
+An angle in degrees, in radians.
+
+```text
+let turned = sin(radians(direction));
+```
+
+### `degrees`
+
+```text
+degrees(radians: float) -> float
+```
+
+An angle in radians, in degrees.
+
+```text
+let heading = degrees(atan2(dy, dx));
 ```
 
 ### `sqrt`
@@ -135,7 +159,7 @@ pow(base: float, exponent: float) -> float
 ```
 
 `base` raised to `exponent`.
-An int exponent that the compiler can bound to 0..10,000 multiplies `base` into one that many times, exactly. Any other exponent, including negative ints, uses the general power function: `pow(2, -1)` is 0.5. A negative base with a fractional exponent is NaN.
+A literal int exponent of 0 to 4 multiplies `base` by itself that many times, exactly; `x ** 3` is `x * x * x`. Any other exponent uses the general power function: `pow(2, -1)` is 0.5. A negative base with a fractional exponent is NaN.
 
 ```text
 let falloff = pow(1.0 - progress, 3);
@@ -172,27 +196,28 @@ let direction = sign(velocity);
 ### `min`
 
 ```text
-min(a: int, b: int) -> int
-min(a: float, b: float) -> float
+min(a: int, b: int, ...) -> int
+min(a: float, b: float, ...) -> float
+min(a: color, b: color, ...) -> color
 ```
 
-The smaller argument. Two ints give an int; otherwise both are floats.
-NaN in either argument gives NaN.
+The smallest argument, of two or more. Ints give an int; colors take the smallest of each channel.
+NaN in any float argument gives NaN.
 
 ```text
-let last = min(radius, target.count - 1 - pixel.index);
+let nearest = min(left, right, top, bottom);
 ```
 
 ### `max`
 
 ```text
-max(a: int, b: int) -> int
-max(a: float, b: float) -> float
-max(a: color, b: color) -> color
+max(a: int, b: int, ...) -> int
+max(a: float, b: float, ...) -> float
+max(a: color, b: color, ...) -> color
 ```
 
-The larger argument. Two ints give an int; two colors take the larger of each channel.
-NaN in either float argument gives NaN.
+The largest argument, of two or more. Ints give an int; colors take the largest of each channel.
+NaN in any float argument gives NaN.
 
 ```text
 let first = max(-radius, -pixel.index);
@@ -201,15 +226,16 @@ let first = max(-radius, -pixel.index);
 ### `clamp`
 
 ```text
+clamp(x: float) -> float
 clamp(x: int, low: int, high: int) -> int
 clamp(x: float, low: float, high: float) -> float
 ```
 
-`x` limited to `low..=high`. Three ints give an int.
+`x` limited to `low..=high`, or to 0..1 without them. Three ints give an int.
 Float clamping with `low > high`, or NaN in any argument, gives NaN. Int clamping applies `low` first, so `low > high` gives `high`.
 
 ```text
-let level = clamp(age / fade, 0.0, 1.0);
+let level = clamp(age / fade);
 ```
 
 ### `mix`
@@ -274,7 +300,7 @@ floor(x: float) -> float
 ```
 
 The largest whole number at most `x`, as a float.
-Use `x // 1` for the same value as an int when `x` is an int expression, or `int(floor(x))` for a float.
+A float passed where an int is taken, as an index, a reduction bound or an int argument, is already rounded down. NaN gives NaN.
 
 ```text
 let step = floor(time * 4.0);
@@ -326,10 +352,25 @@ int(x: float) -> int
 ```
 
 A float converted to an int, truncating toward zero.
-Saturates at the int range and turns NaN into zero. Write `int(floor(x))` to floor negative values.
+Saturates at the int range and turns NaN into zero. Rarely needed: a float where an int is taken is rounded down on its own.
 
 ```text
-let index = int(progress * len(colors));
+let whole = int(progress * 10.0) % 2;
+```
+
+### `float`
+
+```text
+float(x: int) -> float
+float(x: float) -> float
+float(x: bool) -> float
+```
+
+A number or bool as a float: `true` is 1 and `false` is 0.
+Ints widen to floats wherever a float is taken, so this is for bools and for naming the type.
+
+```text
+let lit = float(pixel.index % 2 == 0);
 ```
 
 ## Missing values
@@ -350,11 +391,11 @@ guard !is_nan(last_beat);
 ### `value_or`
 
 ```text
-value_or(x: float, replacement: float) -> float
+value_or(x: float, replacement: float, ...) -> float
 ```
 
-`x`, or `replacement` when `x` is NaN.
-Both arguments are always computed; use an `if` when the replacement is expensive.
+`x`, or `replacement` when `x` is NaN. More arguments take the first that is not NaN.
+Every argument is always computed; use an `if` when a replacement is expensive.
 
 ```text
 let age = value_or(time - mark_at(beats, mark_last_index(beats, time)), 1000.0);
@@ -565,13 +606,14 @@ let left = curve_last_crossing(chase, pixel.fraction, progress);
 
 ```text
 rand(seed: float) -> float
+rand(seed: float, key: float, ...) -> float
 ```
 
-A pseudo-random number in `[0, 1)` hashed from `seed`.
-Pure: the same seed always gives the same value, on every pixel, frame, controller and seek. Combine what identifies a decision (pixel, time bucket, mark) with a user seed parameter. Integer seeds above 2^24 lose precision. NaN gives NaN.
+A pseudo-random number in `[0, 1)` hashed from its arguments.
+Pure: the same arguments always give the same value, on every pixel, frame, controller and seek. Pass what identifies a decision (a seed parameter, the pixel, a time bucket, a mark) as separate arguments, the ones fixed for the clip first so their hash is computed once. Integer arguments above 2^24 lose precision. NaN gives NaN.
 
 ```text
-let twinkle = rand((seed * 31.0 + pixel.index) * 31.0 + floor(time * 8.0));
+let twinkle = rand(seed, pixel.index, floor(time * 8));
 ```
 
 ## Collections
@@ -581,13 +623,79 @@ let twinkle = rand((seed * 31.0 + pixel.index) * 31.0 + floor(time * 8.0));
 ```text
 len(array: array<T>) -> int
 len(marks: marks) -> int
+len(text: text) -> int
 ```
 
-How many items an array or marks collection holds.
+How many items an array or marks collection holds, or characters a text.
 Indexing an array, `array[i]`, clamps `i` to the first or last item and floors a float `i`; an empty array gives the item type's default.
 
 ```text
 let color = colors[pixel.index % len(colors)];
+```
+
+## Points
+
+### `length`
+
+```text
+length(point: (float, ...)) -> float
+```
+
+How far a point is from the origin: the square root of the sum of its coordinates' squares.
+Takes a tuple of any number of coordinates.
+
+```text
+let radius = length((pixel.x - center_x, pixel.y - center_y));
+```
+
+### `distance`
+
+```text
+distance(a: (float, ...), b: (float, ...)) -> float
+```
+
+How far apart two points of the same dimension are.
+
+```text
+let near = distance((pixel.x, pixel.y), (x, y)) < radius;
+```
+
+### `dot`
+
+```text
+dot(a: (float, ...), b: (float, ...)) -> float
+```
+
+The sum of the products of two points' coordinates.
+With a direction of length one, how far along it a point lies.
+
+```text
+let along = dot((pixel.x, pixel.y), (cos(angle), sin(angle)));
+```
+
+### `normalize`
+
+```text
+normalize(point: (float, ...)) -> (float, ...)
+```
+
+The point scaled to length one, keeping its direction.
+The origin has no direction and gives NaN.
+
+```text
+let direction = normalize((dx, dy));
+```
+
+### `rotate`
+
+```text
+rotate(point: (float, ...), angle: float) -> (float, ...)
+```
+
+A point `(x, y)` turned `angle` radians counterclockwise about the origin.
+
+```text
+let (u, v) = rotate((pixel.x, pixel.y), radians(direction));
 ```
 
 ## Audio
@@ -719,16 +827,16 @@ The whole part of `value` as decimal text, with leading zeros to at least `digit
 A negative value starts with `-`. Values beyond about two billion read as their nearest int.
 
 ```text
-let clock = concat(number_text(minutes, 1), concat(":", number_text(seconds, 2)));
+let clock = concat(number_text(minutes, 1), ":", number_text(seconds, 2));
 ```
 
 ### `concat`
 
 ```text
-concat(a: text, b: text) -> text
+concat(a: text, b: text, ...) -> text
 ```
 
-`a` followed by `b`, up to 64 characters.
+The texts one after another, up to 64 characters.
 
 ```text
 concat("Hello ", name)

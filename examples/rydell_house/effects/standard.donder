@@ -1200,13 +1200,13 @@ fn value_noise(u: float, v: float, seed: float) -> float {
   mix(a, b, fy) * 2.0 - 1.0
 }
 
--- PIXEL: Fire from any edge, with height and hue-shift curves. Heat falls off
--- away from the edge and rising noise breaks it into flames. Vixen defaults:
--- height flat 0.5, hue shift flat 0.
+-- PIXEL: Fire from any edge, `height` of the frame tall and its hue shifted by
+-- `hue_shift`. Heat falls off away from the edge and rising noise breaks it
+-- into flames.
 effect Fire {
   param location: enum { Bottom, Top, Left, Right } = Bottom;
-  param height: curve in 0.0..1.0;
-  param hue_shift: curve in 0.0..1.0;
+  param height: float in 0.0..1.0 = 0.5;
+  param hue_shift: float in 0.0..1.0 = 0.0;
   param intensity: float in 0.0..1.0 = 1.0;
   param random_seed: float in 0.0..1000000.0 = 0.0;
   param scale_x: float in 0.01..100.0 = 1.0;
@@ -1223,7 +1223,7 @@ effect Fire {
     let sy =
       if location == Bottom { y } else if location == Top { h - 1.0 - y }
       else if location == Left { x } else { w - 1.0 - x };
-    let flame = rows * max(0.01, value_or(height[progress], 1.0));
+    let flame = rows * max(0.01, height);
     let rise = time * 20.0;
     let seed = rand(random_seed) * 4096.0;
     let noise = value_noise(sx / 2.0, (sy - rise) / 3.0, seed) * 0.6 + value_noise(sx / 5.0, (sy - rise) / 8.0, seed + 512.0) * 0.4;
@@ -1231,8 +1231,7 @@ effect Fire {
     let heat = (1.0 - sy / flame + noise * 0.5) * 2.0;
     guard heat > 0.01;
     let hue = max(0.0, heat - 1.0) * 0.166;
-    let shift = value_or(hue_shift[progress], 1.0);
-    let hue = if shift > 0.0 { min(1.0, hue + shift) } else { hue };
+    let hue = if hue_shift > 0.0 { min(1.0, hue + hue_shift) } else { hue };
     hsv(hue, 1.0, min(1.0, heat) * intensity)
   }
 }
@@ -1711,8 +1710,7 @@ effect Text {
 }
 
 -- PIXEL: Balls bouncing off the frame's edges or wrapping around them, each
--- from a random place at a random velocity; ball_count (a curve) sets how many
--- are out, and a ball that joins mid-clip appears where its path has taken it.
+-- from a random place at a random velocity; ball_count sets how many are out, and a ball that joins mid-clip appears where its path has taken it.
 -- Speeds keep Vixen's 0..100 sliders: a speed of 50 crosses the frame's larger
 -- side once a second, and each ball's speed varies by up to half of
 -- speed_variation. `size` is the radius in hundredths of half the frame's
@@ -1721,7 +1719,7 @@ effect Text {
 -- gradient from the center out. Where balls overlap, the first one wins.
 effect Ball {
   param colors: array<gradient>;
-  param ball_count: curve in 1.0..100.0;
+  param ball_count: int in 1..100 = 10;
   param ball_type: enum { Bounce, Wrap } = Bounce;
   param ball_fill: enum { Solid, Empty, Fade, Gradient } = Solid;
   param size: float in 0.0..100.0 = 10.0;
@@ -1756,7 +1754,7 @@ effect Ball {
     };
     let x = frame_x(scale_x);
     let y = frame_y(scale_y);
-    first for i in 0..min(int(ball_count[progress]), 100) {
+    first for i in 0..ball_count {
       let dx = x - ball_x[i];
       let dy = y - ball_y[i];
       let d = sqrt(dx * dx + dy * dy);
@@ -1796,10 +1794,10 @@ effect Shapes {
   param outline_colors: gradient;
   param fill: bool = true;
   param outline_width: float in 0.0..100.0 = 0.0;
-  param size: curve in 0.0..2.0;
-  param angle: curve in 0.0..360.0;
-  param x_offset: curve in -1.0..1.0;
-  param y_offset: curve in -1.0..1.0;
+  param size: float in 0.0..2.0 = 1.0;
+  param angle: float in 0.0..360.0 = 0.0;
+  param x_offset: float in -1.0..1.0 = 0.0;
+  param y_offset: float in -1.0..1.0 = 0.0;
   param intensity: float in 0.0..1.0 = 1.0;
   param scale_x: float in 0.01..100.0 = 1.0;
   param scale_y: float in 0.01..100.0 = 1.0;
@@ -1807,10 +1805,10 @@ effect Shapes {
   sample {
     let w = frame_w();
     let h = frame_h();
-    let half = min(w, h) * size[progress] / 2.0;
-    let turn = angle[progress] * 0.017453292519943295;
-    let dx = frame_x(scale_x) - (w - 1.0) / 2.0 - x_offset[progress] * w;
-    let dy = frame_y(scale_y) - (h - 1.0) / 2.0 - y_offset[progress] * h;
+    let half = min(w, h) * size / 2.0;
+    let turn = angle * 0.017453292519943295;
+    let dx = frame_x(scale_x) - (w - 1.0) / 2.0 - x_offset * w;
+    let dy = frame_y(scale_y) - (h - 1.0) / 2.0 - y_offset * h;
     -- The point in the shape's own turned frame, -1..1 across it.
     let u = (dx * cos(turn) - dy * sin(turn)) / half;
     let v = (dx * sin(turn) + dy * cos(turn)) / half;

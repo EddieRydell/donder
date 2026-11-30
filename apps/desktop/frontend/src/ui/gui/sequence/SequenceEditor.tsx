@@ -10,7 +10,7 @@ import { useDocumentUi } from "../documentUi";
 export function SequenceEditor({ document }: { document: SequenceGuiDocument }) {
   const graphOpen = useDocumentUi((ui) => ui.graphOpen);
   const composition = useMemo(() => sequenceComposition(document, {
-    envelopes: document.clips.filter((clip) => clip.content.type === "envelope")
+    automations: document.clips.filter((clip) => clip.content.type === "automation")
   }), [document]);
   return (
     <div className="sequence-editor">

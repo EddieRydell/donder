@@ -252,11 +252,14 @@ pub struct PreparedAutomation {
 #[derive(Clone, Debug)]
 pub enum AutomationSource {
     /// A normalized curve over the show's `start..start + duration`.
-    Envelope {
+    Curve {
         start: SampleTime,
         duration: SampleDuration,
         curve: Arc<Curve>,
     },
+    /// A normalized curve over the invocation's own time, from its origin
+    /// through its duration: a clip's or operator's curve value.
+    Own(Arc<Curve>),
     /// A console's live value that playback sets, the invocation's `n`th; for
     /// a live marks binding, the collection its value reads.
     Live(u16),
@@ -269,17 +272,18 @@ impl PreparedAutomation {
             && self.param_index == other.param_index
             && match (&self.source, &other.source) {
                 (
-                    AutomationSource::Envelope {
+                    AutomationSource::Curve {
                         start,
                         duration,
                         curve,
                     },
-                    AutomationSource::Envelope {
+                    AutomationSource::Curve {
                         start: other_start,
                         duration: other_duration,
                         curve: other_curve,
                     },
                 ) => start == other_start && duration == other_duration && curve.same(other_curve),
+                (AutomationSource::Own(curve), AutomationSource::Own(other)) => curve.same(other),
                 (AutomationSource::Live(index), AutomationSource::Live(other)) => index == other,
                 _ => false,
             }
@@ -289,7 +293,7 @@ impl PreparedAutomation {
     pub fn hash_same<H: core::hash::Hasher>(&self, state: &mut H) {
         use core::hash::Hash;
         match &self.source {
-            AutomationSource::Envelope {
+            AutomationSource::Curve {
                 start,
                 duration,
                 curve,
@@ -298,6 +302,7 @@ impl PreparedAutomation {
                 duration.as_ticks().hash(state);
                 curve.hash_same(state);
             }
+            AutomationSource::Own(curve) => curve.hash_same(state),
             AutomationSource::Live(index) => index.hash(state),
         }
         self.mapping.hash_same(state);

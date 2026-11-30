@@ -21,10 +21,9 @@ use donder_model::{
     DonderConfig, DonderDeviceId, DonderPort, E131Config, E131Mode, RouteStart, Universes,
 };
 use donder_model::{
-    AssetId, AutomationTarget, Binding, CompositionGraph, CompositionGraphNode,
-    CompositionGraphNodeId, CompositionGraphNodeKind, EffectGraphEdge, Envelope, GraphNodePosition,
-    Layer, LayerId, Mark, MarkCollection, MarkCollectionId, Sequence, SequenceAudio, SequenceId,
-    Window,
+    AssetId, Automation, AutomationTarget, Binding, CompositionGraph, CompositionGraphNode,
+    CompositionGraphNodeId, CompositionGraphNodeKind, EffectGraphEdge, GraphNodePosition, Layer,
+    LayerId, Mark, MarkCollection, MarkCollectionId, Sequence, SequenceAudio, SequenceId, Window,
 };
 use donder_model::{
     AxisInput, ButtonInput, ControlRef, InputControl, InputControlId, InputControlKind,
@@ -1185,7 +1184,7 @@ impl DomainResolver<'_> {
     }
 
     /// The clips of a sequence or console, numbered from 1, and each by name
-    /// with its declaring name's span and effect. An envelope binds clips and
+    /// with its declaring name's span and effect. An automation binds clips and
     /// operator nodes by name, declared before or after it.
     fn clips(
         &self,
@@ -1201,7 +1200,7 @@ impl DomainResolver<'_> {
                 types::ClipContent::Effect { effect, .. } => {
                     Some(self.effect_definition(document, effect)?)
                 }
-                types::ClipContent::Envelope { .. } => None,
+                types::ClipContent::Automation { .. } => None,
             };
             clip_ids.entry(name(&clip.name)).or_insert((
                 ClipId(index),
@@ -1237,8 +1236,8 @@ impl DomainResolver<'_> {
                         Some(definition),
                     )
                 }
-                types::ClipContent::Envelope { curve, bindings } => (
-                    ClipContent::Envelope(Envelope {
+                types::ClipContent::Automation { curve, bindings } => (
+                    ClipContent::Automation(Automation {
                         curve: self::curve(&curve.points),
                         bindings: bindings
                             .iter()
@@ -1578,11 +1577,21 @@ impl DomainResolver<'_> {
                     ScriptMember::Param(param.value.as_str().to_string()),
                 ),
             );
+            let declaration = &declarations[index];
+            // A parameter an automation can drive may follow a curve of its
+            // own instead of holding one value.
+            let follows_curve = declaration.ty != Type::Curve
+                && declaration.automation_mapping().is_some()
+                && matches!(value.value, DataValue::Record(..) | DataValue::Reference(_));
             let value = self.param_value(
                 document,
                 Some((definition, &param.value)),
-                &declarations[index].ty,
-                &declarations[index].option_fields,
+                if follows_curve {
+                    &Type::Curve
+                } else {
+                    &declaration.ty
+                },
+                &declaration.option_fields,
                 marks,
                 value,
             )?;
@@ -1630,11 +1639,14 @@ impl DomainResolver<'_> {
             span: value.span,
         };
         Ok(match (ty, &value.value) {
-            (Type::Int, DataValue::Integer(integer)) => ParamValue::Int(
-                i32::try_from(*integer)
-                    .map_err(|_| self.invalid(document, value.span, "this int is out of range"))?,
-            ),
-            (Type::Float, DataValue::Float(float)) => ParamValue::Float(*float),
+            // Numbers convert as data fields do: an int takes a whole-number
+            // float, a float takes an integer.
+            (Type::Int, DataValue::Integer(_) | DataValue::Float(_)) => {
+                ParamValue::Int(self.decode(document, value)?)
+            }
+            (Type::Float, DataValue::Integer(_) | DataValue::Float(_)) => {
+                ParamValue::Float(self.decode(document, value)?)
+            }
             (Type::Bool, DataValue::Bool(bool)) => ParamValue::Bool(*bool),
             (Type::Color, DataValue::Color(color)) => ParamValue::Color(*color),
             (Type::Enum(_), DataValue::Variant(option))

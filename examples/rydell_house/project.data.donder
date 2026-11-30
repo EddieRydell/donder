@@ -3,7 +3,6 @@ import operators from <operators/standard.donder>;
 import layouts from <layouts/layout.data.donder>;
 import devices from <input_devices/mpk_mini.data.donder>, <input_devices/input_device_2.data.donder>;
 import controllers from <controllers/controllers.data.donder>;
-import sequences from <sequences/empty.data.donder>;
 import ding_dong from <sequences/ding_dong.data.donder>;
 import most_wonderful_time from <sequences/most_wonderful_time.data.donder>;
 import carol_of_the_bells from <sequences/carol_of_the_bells.data.donder>;
@@ -5307,6 +5306,30 @@ Project rydell_house {
       controller: controllers.bench,
       port: "1",
       start: Channel { channel: 0 },
+      encoding: Rgb { order: (0, 1, 2) },
+      gamma: 1.0,
+      brightness: 1.0,
+      dither: false,
+    },
+    Route {
+      target: wristband_broadcast,
+      pixels: none,
+      reverse: false,
+      controller: controllers.wristband,
+      port: "1",
+      start: Channel { channel: 0 },
+      encoding: Channels { colors: [#ffffff] },
+      gamma: 1.0,
+      brightness: 1.0,
+      dither: false,
+    },
+    Route {
+      target: wristbands,
+      pixels: none,
+      reverse: false,
+      controller: controllers.wristband,
+      port: "1",
+      start: Channel { channel: 2 },
       encoding: Rgb { order: (0, 1, 2) },
       gamma: 1.0,
       brightness: 1.0,

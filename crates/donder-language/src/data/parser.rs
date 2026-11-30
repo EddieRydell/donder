@@ -434,7 +434,7 @@ impl Parser<'_> {
             TokenKind::Float => literal::float(&text).map(DataValue::Float),
             TokenKind::Duration if negative => Err("durations are never negative".into()),
             TokenKind::Duration => {
-                literal::duration(&text[..text.len() - 1]).map(DataValue::Duration)
+                literal::seconds(&text[..text.len() - 1]).map(DataValue::Duration)
             }
             TokenKind::Distance => {
                 literal::distance(&text[..text.len() - 1]).map(DataValue::Distance)
@@ -444,10 +444,8 @@ impl Parser<'_> {
         self.advance();
         match value {
             Ok(value) => Ok(Spanned::new(value, span)),
-            Err(invalid) => {
-                let mut diagnostic = Diagnostic::new(span, invalid.message);
-                diagnostic.fix = invalid.fix;
-                self.diagnostics.push(diagnostic);
+            Err(message) => {
+                self.error(span, message);
                 Ok(Spanned::new(DataValue::Error, span))
             }
         }

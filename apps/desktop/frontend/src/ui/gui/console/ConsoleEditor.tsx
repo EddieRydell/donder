@@ -37,7 +37,7 @@ export function ConsoleEditor({ document }: { document: ConsoleGuiDocument }) {
   const composition = useMemo(() => consoleComposition(document), [document]);
   const graphOpen = useDocumentUi((ui) => ui.graphOpen);
   const focused = focusedClipId(useDocumentUi((ui) => ui.focus));
-  const envelopes = document.clips.filter((clip) => clip.content.type === "envelope");
+  const automations = document.clips.filter((clip) => clip.content.type === "automation");
   const target = document.targets[0];
   const performIndex = document.performIndex;
   const iconSize = THEME_METRICS.iconSizeSmall;
@@ -79,10 +79,10 @@ export function ConsoleEditor({ document }: { document: ConsoleGuiDocument }) {
         <ConsoleControlGrid document={document} />
       </section>
 
-      {envelopes.length > 0 && <section className="console-section">
-        <Tip label="Play on the session's clock from the moment you perform"><h3>Envelopes</h3></Tip>
+      {automations.length > 0 && <section className="console-section">
+        <Tip label="Play on the session's clock from the moment you perform"><h3>Automations</h3></Tip>
         <div className="chip-list">
-          {envelopes.map((clip) => <span key={clip.id} className={`action-chip${focused === clip.id ? " selected" : ""}`}>
+          {automations.map((clip) => <span key={clip.id} className={`action-chip${focused === clip.id ? " selected" : ""}`}>
             <Button variant="ghost" className="action-chip-body" aria-pressed={focused === clip.id} onClick={() => { setDocumentUi({ focus: clipFocus(clip.id) }); }}><Activity size={iconSize} aria-hidden /><span>{clip.name}</span></Button>
           </span>)}
         </div>

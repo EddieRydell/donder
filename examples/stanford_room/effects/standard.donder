@@ -17,6 +17,22 @@ effect Pulse {
   }
 }
 
+-- Vixen's pulse extension, shared by the chases and wipes: extending to the end
+-- holds an item at its pulse's peak from where the pulse first reaches it until
+-- the effect ends, and extending to the start holds the peak from the start of
+-- the effect until the pulse last leaves it. A chase or wipe that turns items on
+-- and leaves them on extends to the end; one that starts lit and turns them off
+-- extends to the start. Returns the point of the pulse to show, which is
+-- `pulse_progress` itself unless the item is held.
+fn extended_pulse(shape: curve, pulse_progress: float, to_start: bool, to_end: bool) -> float {
+  let peak = max(max(shape[0.0], shape[1.0]), value_or(shape[curve_first_crossing(shape, 1.0)], 0.0));
+  let rise = curve_first_crossing(shape, peak);
+  let fall = curve_last_crossing(shape, peak, 1.0);
+  if to_end && pulse_progress >= rise { rise }
+  else if to_start && pulse_progress <= fall { fall }
+  else { pulse_progress }
+}
+
 effect Chase {
   param gradient: gradient;
   param gradient_mode: enum { ThroughEffect, AcrossItems, PerPulse } = PerPulse;
@@ -36,15 +52,14 @@ effect Chase {
     let position = if bands == 1 { pixel.index / max(1.0, item_count - 1.0) } else { (pixel.y - target.min_y) / (target.max_y - target.min_y) };
     let chase_value = if reverse { 1.0 - position } else { position };
     let pulse_duration = pulse_overlap / item_count;
-    let travel_start = if extend_to_start { -pulse_duration } else { 0.0 };
-    let travel_end = if extend_to_end { 1.0 } else { max(0.0, 1.0 - pulse_duration) };
-    let hit = mix(travel_start, travel_end, value_or(curve_first_crossing(chase_position, chase_value), chase_value));
+    let hit = max(0.0, 1.0 - pulse_duration) * value_or(curve_first_crossing(chase_position, chase_value), chase_value);
     let pulse_progress = (progress - hit) / pulse_duration;
-    let level = if pulse_progress >= 0.0 && pulse_progress <= 1.0 { pulse_shape[pulse_progress] } else { 0.0 };
+    let shown = extended_pulse(pulse_shape, pulse_progress, extend_to_start, extend_to_end);
+    let level = if shown >= 0.0 && shown <= 1.0 { pulse_shape[shown] } else { 0.0 };
     let gradient_position =
       if gradient_mode == ThroughEffect { progress }
       else if gradient_mode == AcrossItems { position }
-      else { pulse_progress };
+      else { shown };
     gradient[gradient_position] * clamp(level, 0.0, 1.0)
   }
 }
@@ -52,9 +67,6 @@ effect Chase {
 effect Wipe {
   param gradient: gradient;
   param gradient_mode: enum { ThroughEffect, AcrossItems, PerPulse } = PerPulse;
-  -- Pass lights a pixel only while the pulse crosses it; On keeps it lit after,
-  -- Off lights it before.
-  param mode: enum { Pass, On, Off } = Pass;
   param pulse_width: float in 0.01..1.0 = 0.15;
   param direction_angle: float in 0.0..360.0 = 0.0;
   -- How many times the pulse sweeps across, one pass after another.
@@ -76,23 +88,20 @@ effect Wipe {
     -- Rounding can step just outside the projected span.
     let position = if span > 0.0 { clamp((projection - projection_min) / span, 0.0, 1.0) } else { 0.0 };
     let chase_value = if reverse { 1.0 - position } else { position };
-    let travel_start = if extend_to_start { -pulse_width } else { 0.0 };
-    let travel_end = if extend_to_end { 1.0 } else { max(0.0, 1.0 - pulse_width) };
     -- Each pass sweeps an equal share of the travel; the latest pass to reach
     -- the pixel lights it.
-    let sweep = (travel_end - travel_start) / passes;
-    let first_hit = travel_start + sweep * value_or(curve_first_crossing(wipe_position, chase_value), chase_value);
+    let sweep = max(0.0, 1.0 - pulse_width) / passes;
+    let first_hit = sweep * value_or(curve_first_crossing(wipe_position, chase_value), chase_value);
     let pass = clamp(floor((progress - first_hit) / sweep), 0.0, passes - 1.0);
     let hit = first_hit + pass * sweep;
     let pulse_progress = (progress - hit) / pulse_width;
-    let level =
-      if pulse_progress < 0.0 { if mode == Off { 1.0 } else { 0.0 } }
-      else if pulse_progress > 1.0 { if mode == On && pass == passes - 1 { 1.0 } else { 0.0 } }
-      else { pulse_shape[pulse_progress] };
+    -- The first pass may hold from the start, the last until the end.
+    let shown = extended_pulse(pulse_shape, pulse_progress, extend_to_start && pass == 0.0, extend_to_end && pass == passes - 1);
+    let level = if shown >= 0.0 && shown <= 1.0 { pulse_shape[shown] } else { 0.0 };
     let gradient_position =
       if gradient_mode == ThroughEffect { progress }
       else if gradient_mode == AcrossItems { position }
-      else { clamp(pulse_progress, 0.0, 1.0) };
+      else { clamp(shown, 0.0, 1.0) };
     gradient[gradient_position] * clamp(level, 0.0, 1.0)
   }
 }
@@ -104,8 +113,6 @@ effect Spin {
   param chase_position: curve in 0.0..1.0;
   param revolutions: int in 1..100 = 2;
   param reverse: bool = false;
-  param extend_to_start: bool = false;
-  param extend_to_end: bool = false;
   param pulse_shape: curve in 0.0..1.0;
 
   sample {
@@ -113,9 +120,7 @@ effect Spin {
     let position = pixel.index / max(1.0, item_count - 1.0);
     let position = if reverse { 1.0 - position } else { position };
     let pulse_width = pulse_overlap / item_count;
-    let travel_start = if extend_to_start { pulse_width } else { 0.0 };
-    let travel_end = if extend_to_end { revolutions } else { revolutions + pulse_width };
-    let virtual_position = mix(travel_start, travel_end, chase_position[progress]);
+    let virtual_position = (revolutions + pulse_width) * chase_position[progress];
     let virtual_pixel = virtual_position - position;
     let phase =
       if virtual_pixel >= revolutions { virtual_pixel - (revolutions - 1.0) }
@@ -262,9 +267,6 @@ effect MarkWipe {
 -- center point (or inward when reversed), reaching each pixel by its distance.
 effect RadialWipe {
   param gradient: gradient;
-  -- Pass lights a pixel only while the pulse crosses it; On keeps it lit after,
-  -- Off lights it before.
-  param mode: enum { Pass, On, Off } = Pass;
   -- Circle measures straight-line distance, Diamond the sum of the horizontal
   -- and vertical distances, Burst the larger of the two.
   param shape: enum { Circle, Diamond, Burst } = Circle;
@@ -276,6 +278,8 @@ effect RadialWipe {
   param reverse: bool = false;
   -- How many times the pulse crosses within the effect.
   param passes: int in 1..100 = 1;
+  param extend_to_start: bool = false;
+  param extend_to_end: bool = false;
   param pulse_shape: curve in 0.0..1.0;
 
   sample {
@@ -311,13 +315,12 @@ effect RadialWipe {
     let hit = position * (1.0 - pulse_width);
     -- Progress through the current pass; the last pass ends with the effect.
     let passed = progress * passes;
-    let pass_progress = passed - min(floor(passed), passes - 1);
-    let pulse_progress = (pass_progress - hit) / pulse_width;
-    let level =
-      if pulse_progress < 0.0 { if mode == Off { pulse_shape[0.0] } else { 0.0 } }
-      else if pulse_progress > 1.0 { if mode == On { pulse_shape[1.0] } else { 0.0 } }
-      else { pulse_shape[pulse_progress] };
-    gradient[clamp(pulse_progress, 0.0, 1.0)] * clamp(level, 0.0, 1.0)
+    let pass = min(floor(passed), passes - 1);
+    let pulse_progress = (passed - pass - hit) / pulse_width;
+    -- The first pass may hold from the start, the last until the end.
+    let shown = extended_pulse(pulse_shape, pulse_progress, extend_to_start && pass == 0.0, extend_to_end && pass == passes - 1);
+    let level = if shown >= 0.0 && shown <= 1.0 { pulse_shape[shown] } else { 0.0 };
+    gradient[clamp(shown, 0.0, 1.0)] * clamp(level, 0.0, 1.0)
   }
 }
 
@@ -408,9 +411,6 @@ effect MarkFieldWipe {
 effect FieldWipe {
   param gradient: gradient;
   param gradient_mode: enum { ThroughEffect, AcrossItems, PerPulse } = PerPulse;
-  -- Pass lights a pixel only while the pulse crosses it; On keeps it lit after,
-  -- Off lights it before.
-  param mode: enum { Pass, On, Off } = Pass;
   param pulse_width: float in 0.01..1.0 = 0.15;
   param direction_angle: float in 0.0..360.0 = 0.0;
   -- Where the field is centered on the target: 0 is the left or top edge, 1 the right or bottom.
@@ -442,23 +442,20 @@ effect FieldWipe {
       radial
     );
     let chase_value = if reverse { 1.0 - position } else { position };
-    let travel_start = if extend_to_start { -pulse_width } else { 0.0 };
-    let travel_end = if extend_to_end { 1.0 } else { max(0.0, 1.0 - pulse_width) };
     -- Each pass sweeps an equal share of the travel; the latest pass to reach
     -- the pixel lights it.
-    let sweep = (travel_end - travel_start) / passes;
-    let first_hit = travel_start + sweep * value_or(curve_first_crossing(wipe_position, chase_value), chase_value);
+    let sweep = max(0.0, 1.0 - pulse_width) / passes;
+    let first_hit = sweep * value_or(curve_first_crossing(wipe_position, chase_value), chase_value);
     let pass = clamp(floor((progress - first_hit) / sweep), 0.0, passes - 1.0);
     let hit = first_hit + pass * sweep;
     let pulse_progress = (progress - hit) / pulse_width;
-    let level =
-      if pulse_progress < 0.0 { if mode == Off { 1.0 } else { 0.0 } }
-      else if pulse_progress > 1.0 { if mode == On && pass == passes - 1 { 1.0 } else { 0.0 } }
-      else { pulse_shape[pulse_progress] };
+    -- The first pass may hold from the start, the last until the end.
+    let shown = extended_pulse(pulse_shape, pulse_progress, extend_to_start && pass == 0.0, extend_to_end && pass == passes - 1);
+    let level = if shown >= 0.0 && shown <= 1.0 { pulse_shape[shown] } else { 0.0 };
     let gradient_position =
       if gradient_mode == ThroughEffect { progress }
       else if gradient_mode == AcrossItems { position }
-      else { clamp(pulse_progress, 0.0, 1.0) };
+      else { clamp(shown, 0.0, 1.0) };
     gradient[gradient_position] * clamp(level, 0.0, 1.0)
   }
 }
@@ -1203,13 +1200,13 @@ fn value_noise(u: float, v: float, seed: float) -> float {
   mix(a, b, fy) * 2.0 - 1.0
 }
 
--- PIXEL: Fire from any edge, with height and hue-shift curves. Heat falls off
--- away from the edge and rising noise breaks it into flames. Vixen defaults:
--- height flat 0.5, hue shift flat 0.
+-- PIXEL: Fire from any edge, `height` of the frame tall and its hue shifted by
+-- `hue_shift`. Heat falls off away from the edge and rising noise breaks it
+-- into flames.
 effect Fire {
   param location: enum { Bottom, Top, Left, Right } = Bottom;
-  param height: curve in 0.0..1.0;
-  param hue_shift: curve in 0.0..1.0;
+  param height: float in 0.0..1.0 = 0.5;
+  param hue_shift: float in 0.0..1.0 = 0.0;
   param intensity: float in 0.0..1.0 = 1.0;
   param random_seed: float in 0.0..1000000.0 = 0.0;
   param scale_x: float in 0.01..100.0 = 1.0;
@@ -1226,7 +1223,7 @@ effect Fire {
     let sy =
       if location == Bottom { y } else if location == Top { h - 1.0 - y }
       else if location == Left { x } else { w - 1.0 - x };
-    let flame = rows * max(0.01, value_or(height[progress], 1.0));
+    let flame = rows * max(0.01, height);
     let rise = time * 20.0;
     let seed = rand(random_seed) * 4096.0;
     let noise = value_noise(sx / 2.0, (sy - rise) / 3.0, seed) * 0.6 + value_noise(sx / 5.0, (sy - rise) / 8.0, seed + 512.0) * 0.4;
@@ -1234,8 +1231,7 @@ effect Fire {
     let heat = (1.0 - sy / flame + noise * 0.5) * 2.0;
     guard heat > 0.01;
     let hue = max(0.0, heat - 1.0) * 0.166;
-    let shift = value_or(hue_shift[progress], 1.0);
-    let hue = if shift > 0.0 { min(1.0, hue + shift) } else { hue };
+    let hue = if hue_shift > 0.0 { min(1.0, hue + hue_shift) } else { hue };
     hsv(hue, 1.0, min(1.0, heat) * intensity)
   }
 }
@@ -1714,8 +1710,7 @@ effect Text {
 }
 
 -- PIXEL: Balls bouncing off the frame's edges or wrapping around them, each
--- from a random place at a random velocity; ball_count (a curve) sets how many
--- are out, and a ball that joins mid-clip appears where its path has taken it.
+-- from a random place at a random velocity; ball_count sets how many are out, and a ball that joins mid-clip appears where its path has taken it.
 -- Speeds keep Vixen's 0..100 sliders: a speed of 50 crosses the frame's larger
 -- side once a second, and each ball's speed varies by up to half of
 -- speed_variation. `size` is the radius in hundredths of half the frame's
@@ -1724,7 +1719,7 @@ effect Text {
 -- gradient from the center out. Where balls overlap, the first one wins.
 effect Ball {
   param colors: array<gradient>;
-  param ball_count: curve in 1.0..100.0;
+  param ball_count: int in 1..100 = 10;
   param ball_type: enum { Bounce, Wrap } = Bounce;
   param ball_fill: enum { Solid, Empty, Fade, Gradient } = Solid;
   param size: float in 0.0..100.0 = 10.0;
@@ -1759,7 +1754,7 @@ effect Ball {
     };
     let x = frame_x(scale_x);
     let y = frame_y(scale_y);
-    first for i in 0..min(int(ball_count[progress]), 100) {
+    first for i in 0..ball_count {
       let dx = x - ball_x[i];
       let dy = y - ball_y[i];
       let d = sqrt(dx * dx + dy * dy);
@@ -1799,10 +1794,10 @@ effect Shapes {
   param outline_colors: gradient;
   param fill: bool = true;
   param outline_width: float in 0.0..100.0 = 0.0;
-  param size: curve in 0.0..2.0;
-  param angle: curve in 0.0..360.0;
-  param x_offset: curve in -1.0..1.0;
-  param y_offset: curve in -1.0..1.0;
+  param size: float in 0.0..2.0 = 1.0;
+  param angle: float in 0.0..360.0 = 0.0;
+  param x_offset: float in -1.0..1.0 = 0.0;
+  param y_offset: float in -1.0..1.0 = 0.0;
   param intensity: float in 0.0..1.0 = 1.0;
   param scale_x: float in 0.01..100.0 = 1.0;
   param scale_y: float in 0.01..100.0 = 1.0;
@@ -1810,10 +1805,10 @@ effect Shapes {
   sample {
     let w = frame_w();
     let h = frame_h();
-    let half = min(w, h) * size[progress] / 2.0;
-    let turn = angle[progress] * 0.017453292519943295;
-    let dx = frame_x(scale_x) - (w - 1.0) / 2.0 - x_offset[progress] * w;
-    let dy = frame_y(scale_y) - (h - 1.0) / 2.0 - y_offset[progress] * h;
+    let half = min(w, h) * size / 2.0;
+    let turn = angle * 0.017453292519943295;
+    let dx = frame_x(scale_x) - (w - 1.0) / 2.0 - x_offset * w;
+    let dy = frame_y(scale_y) - (h - 1.0) / 2.0 - y_offset * h;
     -- The point in the shape's own turned frame, -1..1 across it.
     let u = (dx * cos(turn) - dy * sin(turn)) / half;
     let v = (dx * sin(turn) + dy * cos(turn)) / half;
@@ -1824,5 +1819,25 @@ effect Shapes {
     let edge = !in_shape(kind, u * inner, v * inner);
     guard edge || fill;
     (if edge { outline_colors[progress] } else { fill_colors[progress] }) * intensity
+  }
+}
+
+effect LawnWords {
+  param picture: image "The words drawn white on black, spanning the target exactly (around them the target is held just above black, so a MaskFill over the show leaves only the words): column c's centre at c / (width - 1) of the way across, row r's centre at r / (height - 1) of the way up.";
+  param gradient: gradient "The lights' colour, across the target.";
+  param offset: curve in 0.0..1.0 "Where the picture sits over the clip: 0.5 in place, each third of the range one target width, so 0.84 is just off the right and 0.16 just off the left.";
+  param reveal: curve in 0.0..1.0 "How much of the picture shows over the clip, from its left edge: stepping letter by letter types the words in.";
+  param level: curve in 0.0..1.0 "Brightness over the clip, for fading in and out.";
+  sample {
+    let w = max(0.001, target.max_x - target.min_x);
+    let h = max(0.001, target.max_y - target.min_y);
+    let across = (pixel.x - target.min_x) / w;
+    let place = across - (offset[progress] - 0.5) * 3.0;
+    let x = place * (image_width(picture) - 1.0) + 0.5;
+    let y = (pixel.y - target.min_y) / h * (image_height(picture) - 1.0) + 0.5;
+    let drawn = red(image_color(picture, 0, x, y)) >= 0.5 && place <= reveal[progress];
+    -- Around the letters the lawn is a trace above black, too dim to light anything, so a MaskFill with the
+    -- words layer on top shows only the words on the lawn while they play.
+    if drawn { gradient[across] * level[progress] } else { rgb(0.0001, 0.0001, 0.0001) }
   }
 }

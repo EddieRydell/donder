@@ -209,26 +209,4 @@ mod tests {
             }
         }
     }
-
-    #[test]
-    fn stanford_standard_operators_include_canonical_definitions() {
-        let canonical = donder_language::compiler::compile_script(include_str!(
-            "../../../../examples/starter/operators/standard.donder"
-        ))
-        .unwrap();
-        let stanford = donder_language::compiler::compile_script(include_str!(
-            "../../../../examples/stanford_room/operators/standard.donder"
-        ))
-        .unwrap();
-        for definition in canonical {
-            assert_eq!(
-                stanford
-                    .iter()
-                    .find(|operator| operator.name() == definition.name()),
-                Some(&definition),
-                "operator {} differs from the stock definition",
-                definition.name().as_str()
-            );
-        }
-    }
 }

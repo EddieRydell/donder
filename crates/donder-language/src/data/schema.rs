@@ -4,8 +4,11 @@
 //! type's Rust definition is its schema.
 //!
 //! Decoding is strict: every record field is present and in order, and a
-//! value has exactly the form of its type. That is what makes encoding then
-//! decoding, and decoding then encoding, both exact.
+//! value has exactly the form of its type, except that a float field takes an
+//! integer and an integer field takes a whole-number float. Encoding then
+//! decoding is exact; decoding then encoding writes each number in the form
+//! of its type.
+use super::literal::canonical_float;
 use super::tree::{DataField, DataValue, Spanned};
 use crate::compiler::{Diagnostic, TextSpan};
 use core::time::Duration;
@@ -310,26 +313,40 @@ impl Schema {
     }
 }
 
+/// An integer, or a float that is a whole number: `3` and `3.0` are both 3.
+/// Wide enough that every whole `f32` converts exactly or saturates out of
+/// every integer type's range.
+fn whole_number(value: &Spanned<DataValue>, decoder: &mut Decoder) -> Option<i128> {
+    match value.value {
+        DataValue::Integer(number) => Some(number.into()),
+        DataValue::Float(float) if float.fract() == 0.0 => Some(float as i128),
+        DataValue::Float(float) => {
+            decoder.error(
+                value.span,
+                format!(
+                    "expected a whole number, found `{}`",
+                    canonical_float(float)
+                ),
+            );
+            None
+        }
+        _ => decoder.mismatch(value, "an integer"),
+    }
+}
+
 macro_rules! integer {
     ($($ty:ty),*) => {$(
         impl Data for $ty {
             fn decode(value: &Spanned<DataValue>, decoder: &mut Decoder) -> Option<Self> {
-                match value.value {
-                    DataValue::Integer(number) => match <$ty>::try_from(number) {
-                        Ok(number) => Some(number),
-                        Err(_) => {
-                            decoder.error(
-                                value.span,
-                                format!(
-                                    "expected an integer from {} to {}",
-                                    <$ty>::MIN,
-                                    <$ty>::MAX
-                                ),
-                            );
-                            None
-                        }
-                    },
-                    _ => decoder.mismatch(value, "an integer"),
+                match <$ty>::try_from(whole_number(value, decoder)?) {
+                    Ok(number) => Some(number),
+                    Err(_) => {
+                        decoder.error(
+                            value.span,
+                            format!("expected an integer from {} to {}", <$ty>::MIN, <$ty>::MAX),
+                        );
+                        None
+                    }
                 }
             }
             fn encode(&self) -> DataValue {
@@ -367,14 +384,7 @@ impl Data for f32 {
     fn decode(value: &Spanned<DataValue>, decoder: &mut Decoder) -> Option<Self> {
         match &value.value {
             DataValue::Float(inner) => Some(*inner),
-            // Data never widens an integer, which would change its spelling.
-            DataValue::Integer(integer) => {
-                decoder.diagnostics.push(
-                    Diagnostic::new(value.span, format!("expected a float: write `{integer}.0`"))
-                        .with_fix(format!("{integer}.0")),
-                );
-                None
-            }
+            DataValue::Integer(integer) => Some(*integer as f32),
             _ => decoder.mismatch(value, "a float like `1.0`"),
         }
     }

@@ -94,11 +94,16 @@ fn admit_console(
                 automations.push(index);
             }
         }
-        // Then the envelopes that drive it, after the bindings `Set`s set.
+        // Then the automations that drive it, after the bindings `Set`s set.
         automation.extend(super::automation::admit(
             &console.composition,
             definition.params(),
             |target| matches!(target, AutomationTarget::CompositionNodeParam { node_id, .. } if node_id == &node.id),
+        )?);
+        automation.extend(super::automation::own_curves(
+            project,
+            definition.params(),
+            &operator.params,
         )?);
         let compiled = definition.compiled();
         let invocation = compiled
@@ -153,13 +158,18 @@ fn admit_clip(
         set.push((LiveBinding::Played(index), &value.param));
     }
     let mut live: Vec<LiveBinding> = set.iter().map(|(binding, _)| *binding).collect();
-    // The envelopes that drive a timed clip come first; the live bindings follow.
+    // The automations that drive a timed clip come first; the live bindings follow.
     let mut automation = super::automation::admit(
         &console.composition,
         params,
         |target| matches!(target, AutomationTarget::ClipParam { clip_id, .. } if *clip_id == clip.id),
     )?
     .into_vec();
+    automation.extend(super::automation::own_curves(
+        project,
+        params,
+        &effect.params,
+    )?);
     for (index, (_, name)) in set.iter().enumerate() {
         automation.push(set_binding(params, name, index)?);
     }

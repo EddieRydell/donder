@@ -21,7 +21,7 @@ export type ClipDocument = Pick<SequenceGuiDocument, "layers" | "targets" | "eff
 /** How a sequence or a console shows its clips' fields. */
 export type ClipFieldsAdapter = {
   document: ClipDocument;
-  /** What links a parameter of the one shown clip to what sets it: envelopes in a sequence, controls in a console. */
+  /** What links a parameter of the one shown clip to what sets it: automations in a sequence, controls in a console. */
   paramControl: (clip: GuiClip, param: SequenceClipParam) => Pick<ComponentProps<typeof TypedParamInput>, "automation" | "automationControl" | "linked">;
 };
 
@@ -183,12 +183,12 @@ function ParamInput({ param, mixed, document, members, commitParam, control }: {
   </>;
 }
 
-/** An envelope's name, description and timing, and how many parameters it drives; its curve is drawn and edited
+/** An automation's name, description and timing, and how many parameters it drives; its curve is drawn and edited
  * on a sequence's timeline. */
-export function EnvelopeFields({ clip }: { clip: GuiClip }) {
+export function AutomationFields({ clip }: { clip: GuiClip }) {
   const item = { type: "clip", id: clip.id } as const;
   const problems = { start: useFieldProblem(item, { type: "start" }), duration: useFieldProblem(item, { type: "duration" }) };
-  const bindings = clip.content.type === "envelope" ? clip.content.bindings.length : 0;
+  const bindings = clip.content.type === "automation" ? clip.content.bindings.length : 0;
   return <>
     <NameField name={clip.name} label="Name" member={item} commit={(name) => rename(item, name)} />
     <DescriptionField description={clip.description} member={item} onCommit={(description) => describe(item, description)} />

@@ -2235,15 +2235,15 @@ Sequence all_we_are {
           arms: 3,
           speed: 69.0,
           thickness: 99.0,
-          size: 23.0,
-          twist: 70.20224,
+          size: Curve { points: [(0.0, 0.23), (0.577, 0.2288), (0.8019, 0.1866), (1.0, 0.0)] },
+          twist: Curve { points: [(0.0, 0.702), (0.4406, 0.922), (1.0, 1.0)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
-          center_hub: 0.28573552,
+          center_hub: Curve { points: [(0.0, 0.2857), (0.7115, 0.0), (1.0, 0.0)] },
           offset_percentage: true,
           blade_type: Fan,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (0.1973, 1.0), (0.6433, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -2403,17 +2403,17 @@ Sequence all_we_are {
           color_type: Gradient,
           motion: Speed,
           arms: 3,
-          speed: 421.8,
+          speed: Curve { points: [(0.0, 0.4218), (1.0, 0.612312)] },
           thickness: 99.0,
-          size: 29.15788,
-          twist: 29.797762,
+          size: Curve { points: [(0.0, 0.2916), (1.0, 0.0)] },
+          twist: Curve { points: [(0.0, 0.298), (0.4406, 0.078), (1.0, 0.0)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
-          center_hub: 0.3338474,
+          center_hub: Curve { points: [(0.0, 0.3338), (0.5032, 0.1933), (1.0, 0.0)] },
           offset_percentage: true,
           blade_type: Fan,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (0.1973, 1.0), (0.6433, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -2456,15 +2456,15 @@ Sequence all_we_are {
           arms: 3,
           speed: 421.8,
           thickness: 99.0,
-          size: 29.15788,
-          twist: 70.20224,
+          size: Curve { points: [(0.0, 0.2916), (1.0, 0.0)] },
+          twist: Curve { points: [(0.0, 0.702), (0.4406, 0.922), (1.0, 1.0)] },
           rotation: 0.0,
           x_offset: 0.5,
           y_offset: 0.5,
-          center_hub: 0.3338474,
+          center_hub: Curve { points: [(0.0, 0.3338), (0.5032, 0.1933), (1.0, 0.0)] },
           offset_percentage: true,
           blade_type: Fan,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (0.1973, 1.0), (0.6433, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -2627,15 +2627,15 @@ Sequence all_we_are {
           arms: 3,
           speed: 416.5716,
           thickness: 99.0,
-          size: 29.15788,
-          twist: 5.954016,
+          size: Curve { points: [(0.0, 0.2916), (1.0, 0.0)] },
+          twist: Curve { points: [(0.0, 0.0595), (0.4406, 0.2795), (1.0, 0.3575)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
-          center_hub: 0.3338474,
+          center_hub: Curve { points: [(0.0, 0.3338), (0.5032, 0.1933), (1.0, 0.0)] },
           offset_percentage: true,
           blade_type: Fan,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (0.1973, 1.0), (0.6433, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -2677,15 +2677,15 @@ Sequence all_we_are {
           arms: 3,
           speed: 416.5716,
           thickness: 99.0,
-          size: 29.15788,
-          twist: 5.954016,
+          size: Curve { points: [(0.0, 0.2916), (1.0, 0.0)] },
+          twist: Curve { points: [(0.0, 0.0595), (0.4406, 0.2795), (1.0, 0.3575)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
-          center_hub: 0.3338474,
+          center_hub: Curve { points: [(0.0, 0.3338), (0.5032, 0.1933), (1.0, 0.0)] },
           offset_percentage: true,
           blade_type: Fan,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (0.1973, 1.0), (0.6433, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -2801,15 +2801,15 @@ Sequence all_we_are {
           arms: 3,
           speed: 421.8,
           thickness: 99.0,
-          size: 29.15788,
-          twist: 70.20224,
+          size: Curve { points: [(0.0, 0.2916), (1.0, 0.0)] },
+          twist: Curve { points: [(0.0, 0.702), (0.4406, 0.922), (1.0, 1.0)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
-          center_hub: 0.3338474,
+          center_hub: Curve { points: [(0.0, 0.3338), (0.5032, 0.1933), (1.0, 0.0)] },
           offset_percentage: true,
           blade_type: Fan,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (0.1973, 1.0), (0.6433, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -2851,15 +2851,15 @@ Sequence all_we_are {
           arms: 3,
           speed: 421.8,
           thickness: 99.0,
-          size: 29.15788,
-          twist: 70.20224,
+          size: Curve { points: [(0.0, 0.2916), (1.0, 0.0)] },
+          twist: Curve { points: [(0.0, 0.702), (0.4406, 0.922), (1.0, 1.0)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
-          center_hub: 0.3338474,
+          center_hub: Curve { points: [(0.0, 0.3338), (0.5032, 0.1933), (1.0, 0.0)] },
           offset_percentage: true,
           blade_type: Fan,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (0.1973, 1.0), (0.6433, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -4973,14 +4973,20 @@ Sequence all_we_are {
           speed: 216.0,
           thickness: 99.0,
           size: 52.0,
-          twist: 52.132614,
+          twist: Curve { points: [(0.0, 0.5213), (1.0, 0.0)] },
           rotation: 0.0,
           x_offset: 0.27,
           y_offset: 0.2,
           center_hub: 0.0,
           offset_percentage: true,
           blade_type: Fan,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [
+              (0.0, 1.0), (0.1309, 1.0), (0.153, 0.0), (0.2378, 0.0), (0.2544, 1.0), (0.4, 1.0),
+              (0.4037, 0.0), (0.542, 0.0), (0.5585, 1.0), (0.7705, 1.0), (0.7798, 0.0),
+              (0.8922, 0.0), (0.9069, 1.0), (1.0, 1.0),
+            ],
+          },
         },
       },
     },
@@ -5024,14 +5030,20 @@ Sequence all_we_are {
           speed: 216.0,
           thickness: 99.0,
           size: 27.0,
-          twist: 52.132614,
+          twist: Curve { points: [(0.0, 0.5213), (1.0, 0.0)] },
           rotation: 0.0,
           x_offset: 0.27,
           y_offset: 0.2,
           center_hub: 0.0,
           offset_percentage: true,
           blade_type: Fan,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [
+              (0.0, 1.0), (0.1309, 1.0), (0.153, 0.0), (0.2378, 0.0), (0.2544, 1.0), (0.4, 1.0),
+              (0.4037, 0.0), (0.542, 0.0), (0.5585, 1.0), (0.7705, 1.0), (0.7798, 0.0),
+              (0.8922, 0.0), (0.9069, 1.0), (1.0, 1.0),
+            ],
+          },
         },
       },
     },
@@ -5075,14 +5087,20 @@ Sequence all_we_are {
           speed: 216.0,
           thickness: 99.0,
           size: 37.0,
-          twist: 52.132614,
+          twist: Curve { points: [(0.0, 0.5213), (1.0, 0.0)] },
           rotation: 0.0,
           x_offset: 0.27,
           y_offset: 0.2,
           center_hub: 0.0,
           offset_percentage: true,
           blade_type: Fan,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [
+              (0.0, 1.0), (0.1309, 1.0), (0.153, 0.0), (0.2378, 0.0), (0.2544, 1.0), (0.4, 1.0),
+              (0.4037, 0.0), (0.542, 0.0), (0.5585, 1.0), (0.7705, 1.0), (0.7798, 0.0),
+              (0.8922, 0.0), (0.9069, 1.0), (1.0, 1.0),
+            ],
+          },
         },
       },
     },
@@ -5365,7 +5383,7 @@ Sequence all_we_are {
           twist: 13.0,
           rotation: 100.0,
           x_offset: 0.78089315,
-          y_offset: 0.30434996,
+          y_offset: Curve { points: [(0.0, 0.3050266), (0.7646947, 0.7327), (1.0, 0.8116)] },
           center_hub: 0.0,
           offset_percentage: true,
           blade_type: Fan,
@@ -5448,7 +5466,9 @@ Sequence all_we_are {
           twist: 13.0,
           rotation: 100.0,
           x_offset: 0.2144944,
-          y_offset: 0.30434996,
+          y_offset: Curve {
+            points: [(0.0, 0.3050266), (0.76469254, 0.7327), (0.99999714, 0.8116), (1.0, 0.8116)],
+          },
           center_hub: 0.0,
           offset_percentage: true,
           blade_type: Fan,
@@ -5503,7 +5523,7 @@ Sequence all_we_are {
           twist: 13.0,
           rotation: 100.0,
           x_offset: 0.7775118,
-          y_offset: 0.81157273,
+          y_offset: Curve { points: [(0.0, 0.8116), (0.7438, 0.3151), (1.0, 0.2401)] },
           center_hub: 0.0,
           offset_percentage: true,
           blade_type: Fan,
@@ -5540,7 +5560,9 @@ Sequence all_we_are {
           twist: 13.0,
           rotation: 100.0,
           x_offset: 0.7775118,
-          y_offset: 0.81157273,
+          y_offset: Curve {
+            points: [(0.0, 0.8116), (0.74379194, 0.3151), (0.9999892, 0.2401), (1.0, 0.2401)],
+          },
           center_hub: 0.0,
           offset_percentage: true,
           blade_type: Fan,
@@ -5812,7 +5834,9 @@ Sequence all_we_are {
           maximum_level: 1.0,
           average_pulse_time_ms: 300,
           pulse_time_variation: 0.0,
-          average_coverage: 0.05,
+          average_coverage: Curve {
+            points: [(0.0, 0.489), (0.5276506, 0.109), (1.0, 0.0037220195)],
+          },
           individual_elements: true,
           random_seed: 24.0,
         },
@@ -6823,7 +6847,7 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve { points: [(0.0, 0.0), (1.0, 0.059), (1.0, 1.0)] },
           pulse_overlap: 20.0,
           chase_position: Curve {
             points: [
@@ -6848,7 +6872,7 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve { points: [(0.0, 0.0), (1.0, 0.053529553)] },
           pulse_overlap: 20.0,
           chase_position: Curve {
             points: [
@@ -6873,7 +6897,9 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve {
+            points: [(0.0, 0.0), (0.93067884, 0.053529553), (1.0, 0.053529553)],
+          },
           pulse_overlap: 20.0,
           chase_position: Curve {
             points: [
@@ -6898,7 +6924,7 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve { points: [(0.0, 0.005971764), (1.0, 0.03232612)] },
           pulse_overlap: 20.0,
           chase_position: Curve {
             points: [
@@ -6923,7 +6949,7 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve { points: [(0.0, 0.023), (1.0, 0.03232612)] },
           pulse_overlap: 20.0,
           chase_position: Curve {
             points: [
@@ -6948,7 +6974,9 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve {
+            points: [(0.0, 0.0), (0.93067884, 0.053529553), (1.0, 0.053529553)],
+          },
           pulse_overlap: 20.0,
           chase_position: Curve {
             points: [
@@ -6973,7 +7001,7 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve { points: [(0.0, 0.0), (1.0, 0.059), (1.0, 1.0)] },
           pulse_overlap: 20.0,
           chase_position: Curve {
             points: [
@@ -6998,7 +7026,9 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve {
+            points: [(0.0, 0.0), (0.93067884, 0.053529553), (1.0, 0.053529553)],
+          },
           pulse_overlap: 20.0,
           chase_position: Curve {
             points: [
@@ -7023,7 +7053,7 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve { points: [(0.0, 0.0), (1.0, 0.059), (1.0, 1.0)] },
           pulse_overlap: 20.0,
           chase_position: Curve {
             points: [
@@ -7057,7 +7087,7 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve { points: [(0.0, 0.0), (1.0, 0.053529553)] },
           pulse_overlap: 20.0,
           chase_position: Curve {
             points: [
@@ -7091,7 +7121,7 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve { points: [(0.0, 0.0), (1.0, 0.059), (1.0, 1.0)] },
           pulse_overlap: 20.0,
           chase_position: Curve {
             points: [
@@ -7125,7 +7155,9 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve {
+            points: [(0.0, 0.0), (0.93067884, 0.053529553), (1.0, 0.053529553)],
+          },
           pulse_overlap: 20.0,
           chase_position: Curve {
             points: [
@@ -7159,7 +7191,7 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve { points: [(0.0, 0.005971764), (1.0, 0.03232612)] },
           pulse_overlap: 20.0,
           chase_position: Curve {
             points: [
@@ -7193,7 +7225,7 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve { points: [(0.0, 0.023), (1.0, 0.03232612)] },
           pulse_overlap: 20.0,
           chase_position: Curve {
             points: [
@@ -7227,7 +7259,9 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve {
+            points: [(0.0, 0.0), (0.93067884, 0.053529553), (1.0, 0.053529553)],
+          },
           pulse_overlap: 20.0,
           chase_position: Curve {
             points: [
@@ -7261,7 +7295,7 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve { points: [(0.0, 0.0), (1.0, 0.059), (1.0, 1.0)] },
           pulse_overlap: 20.0,
           chase_position: Curve {
             points: [
@@ -7295,7 +7329,9 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve {
+            points: [(0.0, 0.0), (0.93067884, 0.053529553), (1.0, 0.053529553)],
+          },
           pulse_overlap: 20.0,
           chase_position: Curve {
             points: [
@@ -7329,7 +7365,7 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve { points: [(0.0, 0.0), (1.0, 0.059), (1.0, 1.0)] },
           pulse_overlap: 20.0,
           chase_position: Curve {
             points: [
@@ -7354,7 +7390,7 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve { points: [(0.0, 0.0), (1.0, 0.053529553)] },
           pulse_overlap: 10.0,
           chase_position: Curve {
             points: [
@@ -7379,7 +7415,7 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve { points: [(0.0, 0.0), (1.0, 0.059), (1.0, 1.0)] },
           pulse_overlap: 10.0,
           chase_position: Curve {
             points: [
@@ -7404,7 +7440,9 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve {
+            points: [(0.0, 0.0), (0.93067884, 0.053529553), (1.0, 0.053529553)],
+          },
           pulse_overlap: 10.0,
           chase_position: Curve {
             points: [
@@ -7429,7 +7467,7 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve { points: [(0.0, 0.005971764), (1.0, 0.03232612)] },
           pulse_overlap: 10.0,
           chase_position: Curve {
             points: [
@@ -7454,7 +7492,7 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve { points: [(0.0, 0.023), (1.0, 0.03232612)] },
           pulse_overlap: 10.0,
           chase_position: Curve {
             points: [
@@ -7479,7 +7517,9 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve {
+            points: [(0.0, 0.0), (0.93067884, 0.053529553), (1.0, 0.053529553)],
+          },
           pulse_overlap: 10.0,
           chase_position: Curve {
             points: [
@@ -7504,7 +7544,7 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve { points: [(0.0, 0.0), (1.0, 0.059), (1.0, 1.0)] },
           pulse_overlap: 10.0,
           chase_position: Curve {
             points: [
@@ -7529,7 +7569,9 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve {
+            points: [(0.0, 0.0), (0.93067884, 0.053529553), (1.0, 0.053529553)],
+          },
           pulse_overlap: 10.0,
           chase_position: Curve {
             points: [
@@ -7554,7 +7596,7 @@ Sequence all_we_are {
           beats: melody,
           gradients: [Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] }],
           offset_seconds: -0.12,
-          chase_seconds: 0.2,
+          chase_seconds: Curve { points: [(0.0, 0.0), (1.0, 0.059), (1.0, 1.0)] },
           pulse_overlap: 10.0,
           chase_position: Curve {
             points: [
@@ -7585,6 +7627,9 @@ Sequence all_we_are {
           count: 100.0,
           tail_length: 80.0,
           random_brightness: true,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.06427801, 1.0), (0.77845013, 0.043), (1.0, 0.0076693185)],
+          },
           positioning: Locations,
         },
       },
@@ -7608,6 +7653,9 @@ Sequence all_we_are {
           count: 100.0,
           tail_length: 80.0,
           random_brightness: true,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.06232958, 1.0), (0.7624757, 0.01), (1.0, 0.0006429916)],
+          },
           positioning: Locations,
         },
       },
@@ -7631,6 +7679,9 @@ Sequence all_we_are {
           count: 100.0,
           tail_length: 80.0,
           random_brightness: true,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.06232958, 1.0), (0.7624757, 0.01), (1.0, 0.0006429916)],
+          },
           positioning: Locations,
         },
       },
@@ -9023,17 +9074,17 @@ Sequence all_we_are {
           color_type: Standard,
           motion: Speed,
           arms: 3,
-          speed: 518.12714,
+          speed: Curve { points: [(0.0, 0.518134), (1.0, 0.1768)] },
           thickness: 100.0,
           size: 35.0,
-          twist: 56.0,
+          twist: Curve { points: [(0.0, 0.56), (1.0, 0.7747)] },
           rotation: 100.0,
-          x_offset: 0.41546288,
-          y_offset: 0.12465512,
+          x_offset: Curve { points: [(0.0, 0.4155), (1.0, 0.6099)] },
+          y_offset: Curve { points: [(0.0, 0.1247), (1.0, 0.3292)] },
           center_hub: 0.0,
           offset_percentage: true,
           blade_type: Fan,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.518, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -9060,17 +9111,17 @@ Sequence all_we_are {
           color_type: Standard,
           motion: Speed,
           arms: 3,
-          speed: 518.12714,
+          speed: Curve { points: [(0.0, 0.518134), (1.0, 0.1768)] },
           thickness: 100.0,
           size: 35.0,
-          twist: 56.0,
+          twist: Curve { points: [(0.0, 0.56), (1.0, 0.7747)] },
           rotation: 100.0,
-          x_offset: 0.5185982,
-          y_offset: 0.7772818,
+          x_offset: Curve { points: [(0.0, 0.5186), (1.0, 0.287)] },
+          y_offset: Curve { points: [(0.0, 0.7773), (1.0, 0.6522)] },
           center_hub: 0.0,
           offset_percentage: true,
           blade_type: Fan,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.518, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -9180,17 +9231,17 @@ Sequence all_we_are {
           color_type: Standard,
           motion: Speed,
           arms: 3,
-          speed: 657.3091,
+          speed: Curve { points: [(0.0, 0.657294), (1.0, 0.31596)] },
           thickness: 100.0,
-          size: 0.0,
-          twist: 44.0,
+          size: Curve { points: [(0.0, 0.0), (0.2913, 0.2593), (0.5088, 0.3556), (1.0, 0.35)] },
+          twist: Curve { points: [(0.0, 0.44), (1.0, 0.2253)] },
           rotation: 0.0,
-          x_offset: 0.41546288,
-          y_offset: 0.12465512,
+          x_offset: Curve { points: [(0.0, 0.4155), (1.0, 0.6099)] },
+          y_offset: Curve { points: [(0.0, 0.1247), (1.0, 0.3292)] },
           center_hub: 0.0,
           offset_percentage: true,
           blade_type: Fan,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.3502, 1.0), (0.7005, 0.0614), (1.0, 0.0)] },
         },
       },
     },
@@ -9235,17 +9286,17 @@ Sequence all_we_are {
           color_type: Standard,
           motion: Speed,
           arms: 3,
-          speed: 657.3091,
+          speed: Curve { points: [(0.0, 0.657294), (1.0, 0.31596)] },
           thickness: 100.0,
-          size: 0.0,
-          twist: 44.0,
+          size: Curve { points: [(0.0, 0.0), (0.2913, 0.2593), (0.5088, 0.3556), (1.0, 0.35)] },
+          twist: Curve { points: [(0.0, 0.44), (1.0, 0.2253)] },
           rotation: 0.0,
-          x_offset: 0.5185982,
-          y_offset: 0.7772818,
+          x_offset: Curve { points: [(0.0, 0.5186), (1.0, 0.287)] },
+          y_offset: Curve { points: [(0.0, 0.7773), (1.0, 0.6522)] },
           center_hub: 0.0,
           offset_percentage: true,
           blade_type: Fan,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.3502, 1.0), (0.7005, 0.0614), (1.0, 0.0)] },
         },
       },
     },
@@ -10804,7 +10855,7 @@ Sequence all_we_are {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.71, 0.5), (1.0, 0.0)] },
         },
       },
     },
@@ -10910,7 +10961,7 @@ Sequence all_we_are {
           location: Top,
           height: Curve { points: [(0.0, 0.98524004), (0.4701, 0.91527003), (1.0, 0.98524004)] },
           hue_shift: Curve { points: [(0.0, 0.0), (0.6397, 0.83242), (1.0, 1.0)] },
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.5143, 1.0), (1.0, 0.0)] },
           random_seed: 89671.0,
         },
       },
@@ -10988,7 +11039,7 @@ Sequence all_we_are {
           location: Bottom,
           height: Curve { points: [(0.0, 0.98524004), (0.4701, 0.91527003), (1.0, 0.98524004)] },
           hue_shift: Curve { points: [(0.0, 0.0), (0.6397, 0.83242), (1.0, 1.0)] },
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.5143, 1.0), (1.0, 0.0)] },
           random_seed: 92515.0,
         },
       },
@@ -11094,7 +11145,7 @@ Sequence all_we_are {
           garland_type: Type2,
           iterations: 1,
           spacing: 10.0,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.7392, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -11130,7 +11181,7 @@ Sequence all_we_are {
           garland_type: Type2,
           iterations: 1,
           spacing: 10.0,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.7392, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -11297,7 +11348,7 @@ Sequence all_we_are {
           garland_type: Type2,
           iterations: 1,
           spacing: 10.0,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.4627, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -11362,7 +11413,7 @@ Sequence all_we_are {
           garland_type: Type4,
           iterations: 1,
           spacing: 10.0,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.4627, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -11407,7 +11458,7 @@ Sequence all_we_are {
           garland_type: Type4,
           iterations: 1,
           spacing: 10.0,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.4627, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -11434,15 +11485,15 @@ Sequence all_we_are {
           arms: 5,
           speed: 206.2,
           thickness: 100.0,
-          size: 0.0,
+          size: Curve { points: [(0.0, 0.0), (0.4738, 0.2305), (1.0, 0.2206)] },
           twist: 69.0,
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
-          center_hub: 0.0,
+          center_hub: Curve { points: [(0.0, 0.0), (0.247, 0.0), (0.6378, 0.3167), (1.0, 1.0)] },
           offset_percentage: true,
           blade_type: Fan,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.49, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -11478,7 +11529,7 @@ Sequence all_we_are {
           garland_type: Type4,
           iterations: 1,
           spacing: 10.0,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.4627, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -11555,17 +11606,17 @@ Sequence all_we_are {
           color_type: Standard,
           motion: Speed,
           arms: 3,
-          speed: 518.12714,
+          speed: Curve { points: [(0.0, 0.518134), (1.0, 0.1768)] },
           thickness: 100.0,
           size: 35.0,
-          twist: 56.0,
+          twist: Curve { points: [(0.0, 0.56), (1.0, 0.7747)] },
           rotation: 100.0,
-          x_offset: 0.41546288,
-          y_offset: 0.12465512,
+          x_offset: Curve { points: [(0.0, 0.4155), (1.0, 0.6099)] },
+          y_offset: Curve { points: [(0.0, 0.1247), (1.0, 0.3292)] },
           center_hub: 0.0,
           offset_percentage: true,
           blade_type: Fan,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.518, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -11592,17 +11643,17 @@ Sequence all_we_are {
           color_type: Standard,
           motion: Speed,
           arms: 3,
-          speed: 518.12714,
+          speed: Curve { points: [(0.0, 0.518134), (1.0, 0.1768)] },
           thickness: 100.0,
           size: 35.0,
-          twist: 56.0,
+          twist: Curve { points: [(0.0, 0.56), (1.0, 0.7747)] },
           rotation: 100.0,
-          x_offset: 0.5185982,
-          y_offset: 0.7772818,
+          x_offset: Curve { points: [(0.0, 0.5186), (1.0, 0.287)] },
+          y_offset: Curve { points: [(0.0, 0.7773), (1.0, 0.6522)] },
           center_hub: 0.0,
           offset_percentage: true,
           blade_type: Fan,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.518, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -11657,1672 +11708,18 @@ Sequence all_we_are {
       },
     },
     Clip {
-      name: envelope,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 4.456328079s, duration: 0.862766s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.2857), (0.7115, 0.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_1, param: center_hub }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_2,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 4.456328079s, duration: 0.862766s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.1973, 1.0), (0.6433, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_1, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_3,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 4.456328079s, duration: 0.862766s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.23), (0.577, 0.2288), (0.8019, 0.1866), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_1, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_4,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 4.456328079s, duration: 0.862766s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.702), (0.4406, 0.922), (1.0, 1.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_1, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_9,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 4.902861282s, duration: 0.620801s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.3338), (0.5032, 0.1933), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_3, param: center_hub }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_10,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 4.902861282s, duration: 0.620801s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.1973, 1.0), (0.6433, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_3, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_11,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 4.902861282s, duration: 0.620801s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.4218), (1.0, 0.612312)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_3, param: speed }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_12,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 4.902861282s, duration: 0.620801s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.2916), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_3, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_13,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 4.902861282s, duration: 0.620801s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.298), (0.4406, 0.078), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_3, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_19,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 5.177820846s, duration: 0.620801s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.3338), (0.5032, 0.1933), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_5, param: center_hub }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_20,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 5.177820846s, duration: 0.620801s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.1973, 1.0), (0.6433, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_5, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_21,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 5.177820846s, duration: 0.620801s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.2916), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_5, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_22,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 5.177820846s, duration: 0.620801s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.702), (0.4406, 0.922), (1.0, 1.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_5, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_27,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 5.397791549s, duration: 0.928756s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.3338), (0.5032, 0.1933), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_7, param: center_hub }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_28,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 5.397791549s, duration: 0.928756s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.1973, 1.0), (0.6433, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_7, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_29,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 5.397791549s, duration: 0.928756s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.2916), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_7, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_30,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 5.397791549s, duration: 0.928756s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0595), (0.4406, 0.2795), (1.0, 0.3575)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_7, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_31,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 5.397791549s, duration: 0.928756s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.3338), (0.5032, 0.1933), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_8, param: center_hub }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_32,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 5.397791549s, duration: 0.928756s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.1973, 1.0), (0.6433, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_8, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_33,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 5.397791549s, duration: 0.928756s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.2916), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_8, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_34,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 5.397791549s, duration: 0.928756s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0595), (0.4406, 0.2795), (1.0, 0.3575)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_8, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_35,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 5.80473201s, duration: 1.027742s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.3338), (0.5032, 0.1933), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_9, param: center_hub }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_36,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 5.80473201s, duration: 1.027742s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.1973, 1.0), (0.6433, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_9, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_37,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 5.80473201s, duration: 1.027742s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.2916), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_9, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_38,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 5.80473201s, duration: 1.027742s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.702), (0.4406, 0.922), (1.0, 1.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_9, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_39,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 5.80473201s, duration: 1.027742s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.3338), (0.5032, 0.1933), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_10, param: center_hub },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_40,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 5.80473201s, duration: 1.027742s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.1973, 1.0), (0.6433, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_10, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_41,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 5.80473201s, duration: 1.027742s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.2916), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_10, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_42,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 5.80473201s, duration: 1.027742s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.702), (0.4406, 0.922), (1.0, 1.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_10, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_43,
-      description: none,
-      targets: [arch_tunnel, garage_matrix],
-      placement: Timed { start: 7.403570816s, duration: 0.68509s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 1.0), (0.1309, 1.0), (0.153, 0.0), (0.2378, 0.0), (0.2544, 1.0), (0.4, 1.0),
-            (0.4037, 0.0), (0.542, 0.0), (0.5585, 1.0), (0.7705, 1.0), (0.7798, 0.0), (0.8922, 0.0),
-            (0.9069, 1.0), (1.0, 1.0),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_11, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_44,
-      description: none,
-      targets: [arch_tunnel, garage_matrix],
-      placement: Timed { start: 7.403570816s, duration: 0.68509s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.5213), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_11, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_47,
-      description: none,
-      targets: [mega_tree, star_points],
-      placement: Timed { start: 7.403570816s, duration: 0.68509s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 1.0), (0.1309, 1.0), (0.153, 0.0), (0.2378, 0.0), (0.2544, 1.0), (0.4, 1.0),
-            (0.4037, 0.0), (0.542, 0.0), (0.5585, 1.0), (0.7705, 1.0), (0.7798, 0.0), (0.8922, 0.0),
-            (0.9069, 1.0), (1.0, 1.0),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_13, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_48,
-      description: none,
-      targets: [mega_tree, star_points],
-      placement: Timed { start: 7.403570816s, duration: 0.68509s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.5213), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_13, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_51,
-      description: none,
-      targets: [yard],
-      placement: Timed { start: 7.403570816s, duration: 0.68509s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 1.0), (0.1309, 1.0), (0.153, 0.0), (0.2378, 0.0), (0.2544, 1.0), (0.4, 1.0),
-            (0.4037, 0.0), (0.542, 0.0), (0.5585, 1.0), (0.7705, 1.0), (0.7798, 0.0), (0.8922, 0.0),
-            (0.9069, 1.0), (1.0, 1.0),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_15, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_52,
-      description: none,
-      targets: [yard],
-      placement: Timed { start: 7.403570816s, duration: 0.68509s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.5213), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_15, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_53,
-      description: none,
-      targets: [arch_tunnel, garage_matrix],
-      placement: Timed { start: 8.088656112s, duration: 2.693164s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.3043), (0.765, 0.7327), (1.0, 0.8116)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_16, param: y_offset }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_55,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 8.088656112s, duration: 2.693164s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.3043), (0.765, 0.7327), (1.0, 0.8116)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_18, param: y_offset }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_56,
-      description: none,
-      targets: [arch_tunnel, garage_matrix],
-      placement: Timed { start: 10.237314865s, duration: 0.544507s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.8116), (0.7438, 0.3151), (1.0, 0.2401)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_19, param: y_offset }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_58,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 10.237314865s, duration: 0.544507s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.8116), (0.7438, 0.3151), (1.0, 0.2401)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_21, param: y_offset }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_59,
-      description: none,
-      targets: [everything],
-      placement: Timed { start: 2.771697111s, duration: 1.232962494s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.489), (0.5189838, 0.109), (1.0, 0.0), (1.0, 1.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: clip_41_2, param: average_coverage },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_60,
-      description: none,
-      targets: [spiral_trees],
-      placement: Timed { start: 13.410239969s, duration: 2.663265497s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.059), (1.0, 1.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_61,
-      description: none,
-      targets: [spiral_trees],
-      placement: Timed { start: 10.756525264s, duration: 2.416329015s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.053529553)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_2, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_62,
-      description: none,
-      targets: [spiral_trees],
-      placement: Timed { start: 16.166510271s, duration: 2.416329015s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.053529553)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_2_2, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_63,
-      description: none,
-      targets: [spiral_trees],
-      placement: Timed { start: 18.892109239s, duration: 1.189638088s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.005971764), (1.0, 0.03232612)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_3, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_64,
-      description: none,
-      targets: [spiral_trees],
-      placement: Timed { start: 19.943879413s, duration: 1.382827047s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.023), (1.0, 0.03232612)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_3_2, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_65,
-      description: none,
-      targets: [spiral_trees],
-      placement: Timed { start: 21.363921037s, duration: 2.416329015s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.053529553)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_2_2_2, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_66,
-      description: none,
-      targets: [spiral_trees],
-      placement: Timed { start: 24.021572986s, duration: 2.663265497s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.059), (1.0, 1.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_4, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_67,
-      description: none,
-      targets: [spiral_trees],
-      placement: Timed { start: 26.772665182s, duration: 2.416329015s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.053529553)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_2_2_2_2, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_68,
-      description: none,
-      targets: [spiral_trees],
-      placement: Timed { start: 29.430317131s, duration: 2.663265497s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.059), (1.0, 1.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_4_2, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_69,
-      description: none,
-      targets: [
-        stairs_01,
-        stairs_02,
-        stairs_03,
-        pilasters,
-        stairs_05,
-        far_left_wall_top,
-        right_wall_top,
-        dads_mistake,
-      ],
-      placement: Timed { start: 10.756525264s, duration: 2.416329015s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.053529553)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_2_3, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_70,
-      description: none,
-      targets: [
-        stairs_01,
-        stairs_02,
-        stairs_03,
-        pilasters,
-        stairs_05,
-        far_left_wall_top,
-        right_wall_top,
-        dads_mistake,
-      ],
-      placement: Timed { start: 13.410239969s, duration: 2.663265497s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.059), (1.0, 1.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_5, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_71,
-      description: none,
-      targets: [
-        stairs_01,
-        stairs_02,
-        stairs_03,
-        pilasters,
-        stairs_05,
-        far_left_wall_top,
-        right_wall_top,
-        dads_mistake,
-      ],
-      placement: Timed { start: 16.166510271s, duration: 2.416329015s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.053529553)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_2_2_3, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_72,
-      description: none,
-      targets: [
-        stairs_01,
-        stairs_02,
-        stairs_03,
-        pilasters,
-        stairs_05,
-        far_left_wall_top,
-        right_wall_top,
-        dads_mistake,
-      ],
-      placement: Timed { start: 18.892109239s, duration: 1.189638088s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.005971764), (1.0, 0.03232612)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_3_3, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_73,
-      description: none,
-      targets: [
-        stairs_01,
-        stairs_02,
-        stairs_03,
-        pilasters,
-        stairs_05,
-        far_left_wall_top,
-        right_wall_top,
-        dads_mistake,
-      ],
-      placement: Timed { start: 19.943879413s, duration: 1.382827047s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.023), (1.0, 0.03232612)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_3_2_2, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_74,
-      description: none,
-      targets: [
-        stairs_01,
-        stairs_02,
-        stairs_03,
-        pilasters,
-        stairs_05,
-        far_left_wall_top,
-        right_wall_top,
-        dads_mistake,
-      ],
-      placement: Timed { start: 21.363921037s, duration: 2.416329015s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.053529553)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_2_2_2_3, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_75,
-      description: none,
-      targets: [
-        stairs_01,
-        stairs_02,
-        stairs_03,
-        pilasters,
-        stairs_05,
-        far_left_wall_top,
-        right_wall_top,
-        dads_mistake,
-      ],
-      placement: Timed { start: 24.021572986s, duration: 2.663265497s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.059), (1.0, 1.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_4_3, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_76,
-      description: none,
-      targets: [
-        stairs_01,
-        stairs_02,
-        stairs_03,
-        pilasters,
-        stairs_05,
-        far_left_wall_top,
-        right_wall_top,
-        dads_mistake,
-      ],
-      placement: Timed { start: 26.772665182s, duration: 2.416329015s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.053529553)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_2_2_2_2_2, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_77,
-      description: none,
-      targets: [
-        stairs_01,
-        stairs_02,
-        stairs_03,
-        pilasters,
-        stairs_05,
-        far_left_wall_top,
-        right_wall_top,
-        dads_mistake,
-      ],
-      placement: Timed { start: 29.430317131s, duration: 2.663265497s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.059), (1.0, 1.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_4_2_2, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_87,
-      description: none,
-      targets: [stairs_04],
-      placement: Timed { start: 10.756525264s, duration: 2.416329015s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.053529553)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_2_5, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_88,
-      description: none,
-      targets: [stairs_04],
-      placement: Timed { start: 13.410239969s, duration: 2.663265497s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.059), (1.0, 1.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_7, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_89,
-      description: none,
-      targets: [stairs_04],
-      placement: Timed { start: 16.166510271s, duration: 2.416329015s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.053529553)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_2_2_5, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_90,
-      description: none,
-      targets: [stairs_04],
-      placement: Timed { start: 18.892109239s, duration: 1.189638088s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.005971764), (1.0, 0.03232612)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_3_5, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_91,
-      description: none,
-      targets: [stairs_04],
-      placement: Timed { start: 19.943879413s, duration: 1.382827047s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.023), (1.0, 0.03232612)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_3_2_4, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_92,
-      description: none,
-      targets: [stairs_04],
-      placement: Timed { start: 21.363921037s, duration: 2.416329015s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.053529553)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_2_2_2_5, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_93,
-      description: none,
-      targets: [stairs_04],
-      placement: Timed { start: 24.021572986s, duration: 2.663265497s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.059), (1.0, 1.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_4_5, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_94,
-      description: none,
-      targets: [stairs_04],
-      placement: Timed { start: 26.772665182s, duration: 2.416329015s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.053529553)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_2_2_2_2_4, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_95,
-      description: none,
-      targets: [stairs_04],
-      placement: Timed { start: 29.430317131s, duration: 2.663265497s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 0.059), (1.0, 1.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mark_chase_2_4_2_4, param: chase_seconds },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_159,
-      description: none,
-      targets: [house],
-      placement: Timed { start: 16.137712012s, duration: 5.078808556s },
-      content: Envelope {
-        curve: Curve {
-          points: [(0.0, 0.0), (0.06427801, 1.0), (0.77845013, 0.043), (1.0, 0.0076693185)],
-        },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: vixen_meteors, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_160,
-      description: none,
-      targets: [house],
-      placement: Timed { start: 21.520186055s, duration: 5.237572418s },
-      content: Envelope {
-        curve: Curve {
-          points: [(0.0, 0.0), (0.06232958, 1.0), (0.7624757, 0.01), (1.0, 0.0006429916)],
-        },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: vixen_meteors_2, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_161,
-      description: none,
-      targets: [house],
-      placement: Timed { start: 26.857094327s, duration: 5.237572418s },
-      content: Envelope {
-        curve: Curve {
-          points: [(0.0, 0.0), (0.06232958, 1.0), (0.7624757, 0.01), (1.0, 0.0006429916)],
-        },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: vixen_meteors_2_2, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_162,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.518, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_24, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_163,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.518134), (1.0, 0.1768)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_24, param: speed }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_164,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.56), (1.0, 0.7747)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_24, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_165,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.4155), (1.0, 0.6099)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_24, param: x_offset }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_166,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.1247), (1.0, 0.3292)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_24, param: y_offset }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_167,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.518, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_25, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_168,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.518134), (1.0, 0.1768)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_25, param: speed }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_169,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.56), (1.0, 0.7747)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_25, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_170,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.5186), (1.0, 0.287)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_25, param: x_offset }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_171,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.7773), (1.0, 0.6522)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_25, param: y_offset }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_172,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 44.250762217s, duration: 1.04342s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.3502, 1.0), (0.7005, 0.0614), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_26, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_173,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 44.250762217s, duration: 1.04342s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.657294), (1.0, 0.31596)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_26, param: speed }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_174,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 44.250762217s, duration: 1.04342s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.2913, 0.2593), (0.5088, 0.3556), (1.0, 0.35)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_26, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_175,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 44.250762217s, duration: 1.04342s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.44), (1.0, 0.2253)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_26, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_176,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 44.250762217s, duration: 1.04342s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.4155), (1.0, 0.6099)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_26, param: x_offset }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_177,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 44.250762217s, duration: 1.04342s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.1247), (1.0, 0.3292)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_26, param: y_offset }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_178,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 44.250762217s, duration: 1.04342s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.3502, 1.0), (0.7005, 0.0614), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_27, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_179,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 44.250762217s, duration: 1.04342s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.657294), (1.0, 0.31596)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_27, param: speed }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_180,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 44.250762217s, duration: 1.04342s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.2913, 0.2593), (0.5088, 0.3556), (1.0, 0.35)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_27, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_181,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 44.250762217s, duration: 1.04342s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.44), (1.0, 0.2253)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_27, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_182,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 44.250762217s, duration: 1.04342s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.5186), (1.0, 0.287)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_27, param: x_offset }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_183,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 44.250762217s, duration: 1.04342s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.7773), (1.0, 0.6522)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_27, param: y_offset }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_196,
-      description: none,
-      targets: [
-        all_arches,
-        arch_tunnel,
-        bushes,
-        far_left_wall_top,
-        front_lines,
-        garage_matrix,
-        house,
-        l_meteors,
-        left_magnolia,
-        left_magnolia_truck,
-        left_pot_circle,
-        mega_tree,
-        nativity,
-        pilasters,
-        plums,
-        r_meteors,
-        radio_sign,
-        right_magnolia,
-        right_magnolia_truck,
-        right_pot_circle,
-        right_wall_top,
-        spiral_trees,
-        stairs,
-        star_rings,
-        trees_and_trunks,
-      ],
-      placement: Timed { start: 45.261302217s, duration: 0.730293s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.71, 0.5), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_1, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_221,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 45.968384217s, duration: 1.268178s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.5143, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_56, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_222,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 45.968384217s, duration: 1.268178s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.5143, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_63, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_223,
+      name: automation_223,
       description: none,
       targets: [arch_tunnel],
       placement: Timed { start: 46.916581217s, duration: 0.319981s },
-      content: Envelope { curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] }, bindings: [] },
+      content: Automation { curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] }, bindings: [] },
     },
     Clip {
-      name: envelope_224,
+      name: automation_224,
       description: none,
       targets: [garage_matrix],
       placement: Timed { start: 46.916581217s, duration: 0.319981s },
-      content: Envelope { curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] }, bindings: [] },
-    },
-    Clip {
-      name: envelope_225,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 47.236562217s, duration: 0.817707s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.7392, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_72, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_226,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 47.236562217s, duration: 0.817707s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.7392, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_73, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_227,
-      description: none,
-      targets: [arch_tunnel],
-      placement: Timed { start: 47.894426217s, duration: 0.68618s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.4627, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_74, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_228,
-      description: none,
-      targets: [
-        big_spiral,
-        bushes,
-        front_lines,
-        inside_tree,
-        l_meteors,
-        left_arches,
-        left_magnolia,
-        left_magnolia_truck,
-        left_pot,
-        middle_arches,
-        nativity,
-        plums,
-        r_meteors,
-        radio_sign,
-        right_arches,
-        right_magnolia,
-        right_magnolia_truck,
-        right_pot,
-        stairs_01,
-        stairs_03,
-        stairs_05,
-        trees,
-        trunk_bl,
-        trunk_br,
-        trunk_fl,
-        trunk_fr,
-        windows,
-        wreaths,
-      ],
-      placement: Timed { start: 47.894426217s, duration: 0.68618s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.4627, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_75, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_230,
-      description: none,
-      targets: [
-        dads_mistake,
-        far_left_wall_top,
-        pilasters,
-        right_wall_top,
-        small_spiral,
-        stairs_02,
-        stairs_04,
-        star_points,
-      ],
-      placement: Timed { start: 47.894426217s, duration: 0.68618s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.4627, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_77, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_233,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 47.894426217s, duration: 0.94362s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.247, 0.0), (0.6378, 0.3167), (1.0, 1.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_30, param: center_hub },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_234,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 47.894426217s, duration: 0.94362s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.49, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_30, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_235,
-      description: none,
-      targets: [garage_matrix, mega_tree],
-      placement: Timed { start: 47.894426217s, duration: 0.94362s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.4738, 0.2305), (1.0, 0.2206)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_30, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_236,
-      description: none,
-      targets: [house_outline],
-      placement: Timed { start: 47.894426217s, duration: 0.68618s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.4627, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_80, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_271,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.518, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_24_2, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_272,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.518134), (1.0, 0.1768)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_24_2, param: speed }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_273,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.56), (1.0, 0.7747)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_24_2, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_274,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.4155), (1.0, 0.6099)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_24_2, param: x_offset },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_275,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.1247), (1.0, 0.3292)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_24_2, param: y_offset },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_276,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.518, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_25_2, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_277,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.518134), (1.0, 0.1768)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_25_2, param: speed }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_278,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.56), (1.0, 0.7747)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_25_2, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_279,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.5186), (1.0, 0.287)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_25_2, param: x_offset },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_280,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 43.241570217s, duration: 0.976963s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.7773), (1.0, 0.6522)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_25_2, param: y_offset },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
+      content: Automation { curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] }, bindings: [] },
     },
     Clip {
       name: chase_45_2,

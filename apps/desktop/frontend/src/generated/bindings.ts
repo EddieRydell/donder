@@ -603,10 +603,10 @@ export type GuiChannelPlace = { type: "universes"; firstUniverse: number; firstC
 
 export type GuiClip = {
 	id: number,
-	/**  The clip's name, which envelopes and actions use. */
+	/**  The clip's name, which automations and actions use. */
 	name: string,
 	description: string | null,
-	/**  What it plays over, each target on its own; an envelope's rows. */
+	/**  What it plays over, each target on its own; an automation's rows. */
 	targets: FixtureTarget[],
 	/**  The targets' names, in order. */
 	targetLabel: string,
@@ -619,8 +619,8 @@ export type GuiClip = {
 	alwaysLengthSeconds: number | null,
 };
 
-/**  What a clip plays: an effect on a layer, or an envelope. */
-export type GuiClipContent = { type: "effect"; layerId: number; scope: SequenceClipScope; effect: SequenceEffectReference; effectName: string } | { type: "envelope"; curve: SequenceCurvePoint[]; bindings: SequenceAutomationBinding[] };
+/**  What a clip plays: an effect on a layer, or an automation. */
+export type GuiClipContent = { type: "effect"; layerId: number; scope: SequenceClipScope; effect: SequenceEffectReference; effectName: string } | { type: "automation"; curve: SequenceCurvePoint[]; bindings: SequenceAutomationBinding[] };
 
 /**
  *  What a control reads. A keyboard reads keys; MIDI buttons read a range of
@@ -901,7 +901,7 @@ export type GuiValue =
  *  `initial_color`.
  */
 { type: "effect"; initialColor: string; effect: SequenceEffectReference } | { type: "param"; value: SequenceParamValue } | 
-/**  The part of an envelope a binding uses. */
+/**  The part of an automation a binding uses. */
 { type: "window"; window: GuiWindow } | { type: "curve"; points: SequenceCurvePoint[] } | { type: "gradient"; gradient: SequenceGradient } | { type: "marks"; marks: GuiMark[] } | 
 /**  An event's actions. */
 { type: "actions"; actions: ConsoleAction[] } | { type: "controller"; config: SetupControllerConfig; ports: SetupControllerPort[] } | { type: "inputDevice"; driver: GuiInputDriver; controls: GuiInputControl[] } | 
@@ -1045,8 +1045,8 @@ export type LiveOutputState = "disabled" | "preparing" | "holding" | "streaming"
 export type NewClipContent = 
 /**  An effect on the first layer, named after it. */
 { type: "effect"; initialColor: string; effect: SequenceEffectReference; scope: SequenceClipScope } | 
-/**  An envelope that binds nothing yet. */
-{ type: "envelope" };
+/**  An automation that binds nothing yet. */
+{ type: "automation" };
 
 export type NewMarkCollection = {
 	name: string,
@@ -1328,7 +1328,7 @@ export type SequenceAutomationBinding = {
 	window: GuiWindow,
 };
 
-/**  How a resize treats an envelope's curve. */
+/**  How a resize treats an automation's curve. */
 export type SequenceAutomationResize = 
 /**  The edge moves over fixed content. */
 "crop" | 
@@ -1345,8 +1345,8 @@ export type SequenceBeatDetection = {
 
 /**
  *  How "Align" and "Arrange" retime selected clips. A reference clip keeps
- *  its timing; resized envelopes crop their curves. A row is one lane's
- *  effect clips or one lane's envelopes.
+ *  its timing; resized automations crop their curves. A row is one lane's
+ *  effect clips or one lane's automations.
  */
 export type SequenceClipArrangement = 
 /**  Starts move to the reference's start; ends stay. */
@@ -1422,7 +1422,7 @@ export type SequenceClipMatch = {
 	end: SequenceClipTimeMatch,
 	duration: SequenceClipTimeMatch,
 	sameLane: boolean,
-	envelopes: boolean,
+	automations: boolean,
 };
 
 /**
@@ -1668,13 +1668,13 @@ export type SequenceGuiDocument = {
 export type SequenceGuiEdit = { type: "composition"; edit: CompositionGuiEdit } | { type: "addClip"; target: FixtureTarget; startSeconds: number; durationSeconds: number; content: NewClipContent } | 
 /**
  *  Cut each clip at `time_seconds` into two back-to-back clips. An
- *  envelope's curve is cut; the right half of an effect clip shares the
- *  left half's envelopes, so they continue across the cut.
+ *  automation's curve is cut; the right half of an effect clip shares the
+ *  left half's automations, so they continue across the cut.
  */
 { type: "splitClips"; ids: number[]; timeSeconds: number } | 
-/**  A new envelope over `target`'s clip or the whole sequence, bound to it. */
-{ type: "addEnvelopeFor"; target: SequenceAutomationTarget } | 
-/**  Envelope `clip` also drives `target`. */
+/**  A new automation over `target`'s clip or the whole sequence, bound to it. */
+{ type: "addAutomationFor"; target: SequenceAutomationTarget } | 
+/**  Automation `clip` also drives `target`. */
 { type: "bind"; clip: number; target: SequenceAutomationTarget } | { type: "addMarks"; collectionId: number; timesSeconds: number[] } | { type: "reassignMarkCollection"; collectionId: number; index: number; targetCollectionId: number } | { type: "deleteSelection"; selection: SequenceSelection } | { type: "moveClips"; ids: number[]; timeDeltaSeconds: number; 
 /**
  *  The lane the move started on. Each clip moves from the lane of its
@@ -1743,7 +1743,7 @@ export type SequenceMarkRef = {
 };
 
 export type SequenceParamAutomation = {
-	/**  The envelope that drives it. */
+	/**  The automation that drives it. */
 	clipId: number,
 	/**  The part of the clip's `0..1` the binding uses. */
 	window: GuiWindow,

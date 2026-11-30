@@ -885,11 +885,11 @@ Sequence sequence_2 {
       },
     },
     Clip {
-      name: envelope,
+      name: automation,
       description: none,
       targets: [desk_top],
       placement: Timed { start: 329.180710739s, duration: 6.85494983s },
-      content: Envelope {
+      content: Automation {
         curve: Curve { points: [(0.0, 0.0), (1.0, 0.376)] },
         bindings: [
           Bound {

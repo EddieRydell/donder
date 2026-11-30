@@ -24,8 +24,8 @@ use donder_runtime_types::{Identifier, InputHappening, SampleDuration};
 use indexmap::IndexMap;
 
 pub use problem::{
-    AdmissionProblem, BindingProblem, ClipProblem, CompositionProblem, ConsoleValidationError,
-    EnvelopeProblem, EventProblem, InputProblem, NameProblem, ParamProblem, PlayedProblem,
+    AdmissionProblem, AutomationProblem, BindingProblem, ClipProblem, CompositionProblem,
+    ConsoleValidationError, EventProblem, InputProblem, NameProblem, ParamProblem, PlayedProblem,
     ProjectProblem, ProjectValidationError, RegionProblem, RouteProblem, TimingProblem,
     ValidationProblem,
 };
@@ -640,8 +640,8 @@ fn validate_composition(
                 .map_err(ClipProblem::Region)
         }
         (Placement::Played(_), Clock::Sequence { .. }) => Err(ClipProblem::NeverPlays),
-        (Placement::Played(_), Clock::Session) if clip.envelope().is_some() => {
-            Err(ClipProblem::EnvelopePlayed)
+        (Placement::Played(_), Clock::Session) if clip.automation().is_some() => {
+            Err(ClipProblem::AutomationPlayed)
         }
         (Placement::Played(_), Clock::Session) if clip.targets.len() > 1 => {
             Err(ClipProblem::PlayedTargets)
@@ -664,11 +664,12 @@ fn validate_composition(
                 validate_targets(project, &clip.targets)?;
                 validate_params(project, &effect.definition, &effect.params, &mark_keys)
             }
-            // An envelope's checks read the clips and nodes it binds.
-            ClipContent::Envelope(envelope) => {
+            // An automation's checks read the clips and nodes it binds.
+            ClipContent::Automation(automation) => {
                 placement(clip)?;
                 validate_targets(project, &clip.targets)?;
-                validate_envelope(project, composition, envelope).map_err(ClipProblem::Envelope)
+                validate_automation(project, composition, automation)
+                    .map_err(ClipProblem::Automation)
             }
         };
         if let Err(problem) = check() {
@@ -679,28 +680,28 @@ fn validate_composition(
             });
         }
     }
-    // Of two envelopes that drive one parameter at once, the later one breaks
+    // Of two automations that drive one parameter at once, the later one breaks
     // the rule.
     let mut driven = HashMap::<_, Vec<&Clip>>::new();
     for clip in clips {
         for binding in clip
-            .envelope()
+            .automation()
             .into_iter()
-            .flat_map(|envelope| &envelope.bindings)
+            .flat_map(|automation| &automation.bindings)
         {
             driven.entry(&binding.target).or_default().push(clip);
         }
     }
-    for envelopes in driven.values() {
-        for (index, clip) in envelopes.iter().enumerate() {
-            if let Some(other) = envelopes[index + 1..]
+    for automations in driven.values() {
+        for (index, clip) in automations.iter().enumerate() {
+            if let Some(other) = automations[index + 1..]
                 .iter()
                 .find(|other| clip.overlaps(other))
             {
                 problems.push(CompositionProblem::Clip {
                     clip: other.id,
                     name: other.name.clone(),
-                    problem: ClipProblem::Envelope(EnvelopeProblem::Overlap),
+                    problem: ClipProblem::Automation(AutomationProblem::Overlap),
                 });
             }
         }
@@ -708,27 +709,27 @@ fn validate_composition(
     Ok(())
 }
 
-/// An envelope's curve is valid and normalized, and each binding drives an
+/// An automation's curve is valid and normalized, and each binding drives an
 /// automatable parameter of a timed effect clip or operator of `composition`,
 /// once, through a normalized window.
-fn validate_envelope(
+fn validate_automation(
     project: &DonderProject,
     composition: &Composition,
-    envelope: &crate::Envelope,
-) -> Result<(), EnvelopeProblem> {
-    envelope
+    automation: &crate::Automation,
+) -> Result<(), AutomationProblem> {
+    automation
         .curve
         .validate()
-        .map_err(EnvelopeProblem::InvalidCurve)?;
-    if !curve_is_normalized(&envelope.curve) {
-        return Err(EnvelopeProblem::CurveOutOfRange);
+        .map_err(AutomationProblem::InvalidCurve)?;
+    if !curve_is_normalized(&automation.curve) {
+        return Err(AutomationProblem::CurveOutOfRange);
     }
     let mut targets = HashSet::new();
-    for binding in &envelope.bindings {
+    for binding in &automation.bindings {
         if !targets.insert(&binding.target) {
-            return Err(EnvelopeProblem::BindsTwice);
+            return Err(AutomationProblem::BindsTwice);
         }
-        let problem = |problem| EnvelopeProblem::Binding(binding.target.clone(), problem);
+        let problem = |problem| AutomationProblem::Binding(binding.target.clone(), problem);
         if !binding.window.is_normalized() {
             return Err(problem(BindingProblem::WindowOutOfRange));
         }
@@ -736,6 +737,12 @@ fn validate_envelope(
             automation_target_param(project, composition, &binding.target).map_err(problem)?;
         if declaration.automation_mapping().is_none() {
             return Err(problem(BindingProblem::NotAutomatable));
+        }
+        if composition
+            .param_value(&binding.target)
+            .is_some_and(|value| value.follows_curve(declaration))
+        {
+            return Err(problem(BindingProblem::OwnCurve));
         }
     }
     Ok(())
@@ -794,6 +801,18 @@ fn validate_overrides(
     }
     for declaration in declarations {
         match overrides.get(&declaration.name) {
+            // A curve over the clip's or operator's time drives the parameter
+            // as an automation does.
+            Some(value) if value.follows_curve(declaration) => {
+                if declaration.automation_mapping().is_none() {
+                    return Err(ParamProblem::WrongType(declaration.name.clone()));
+                }
+                if let ParamValue::Curve(CurveValue::Literal(curve)) = value
+                    && !curve_is_normalized(curve)
+                {
+                    return Err(ParamProblem::CurveOutOfRange(declaration.name.clone()));
+                }
+            }
             Some(value) if !param_matches(value, declaration) => {
                 return Err(ParamProblem::WrongType(declaration.name.clone()));
             }
@@ -908,19 +927,21 @@ fn console_problems(
             });
         }
     }
-    // A parameter follows an envelope or a control's `Set`, not both.
+    // A parameter follows an automation or a control's `Set`, not both.
     let set = console.set_targets();
     for clip in &console.composition.clips {
         for binding in clip
-            .envelope()
+            .automation()
             .into_iter()
-            .flat_map(|envelope| &envelope.bindings)
+            .flat_map(|automation| &automation.bindings)
             .filter(|binding| set.contains(&&binding.target))
         {
             found.push(CompositionProblem::Clip {
                 clip: clip.id,
                 name: clip.name.clone(),
-                problem: ClipProblem::Envelope(EnvelopeProblem::AlsoSet(binding.target.clone())),
+                problem: ClipProblem::Automation(AutomationProblem::AlsoSet(
+                    binding.target.clone(),
+                )),
             });
         }
     }
@@ -1020,13 +1041,22 @@ fn validate_event<'a>(
                         BindingProblem::MissingParam => {
                             EventProblem::UnknownParam(target.param().clone())
                         }
-                        BindingProblem::WindowOutOfRange | BindingProblem::NotAutomatable => {
+                        BindingProblem::WindowOutOfRange
+                        | BindingProblem::NotAutomatable
+                        | BindingProblem::OwnCurve => {
                             unreachable!("a target's parameter is missing or found")
                         }
                     })?;
                 let param = target.param();
                 if declaration.automation_mapping().is_none() {
                     return Err(EventProblem::NotAutomatable(param.clone()));
+                }
+                if console
+                    .composition
+                    .param_value(target)
+                    .is_some_and(|value| value.follows_curve(declaration))
+                {
+                    return Err(EventProblem::OwnCurve(param.clone()));
                 }
                 // One control sets a parameter, by every event it answers.
                 if console.events.iter().any(|other| {
@@ -1092,11 +1122,11 @@ fn validate_played<'a>(
     };
     for value in clip.played() {
         let mut check = || {
-            match param_mapping(project, &effect.definition, &value.param) {
+            let mapping = match param_mapping(project, &effect.definition, &value.param) {
                 None => return Err(PlayedProblem::UnknownParam),
                 Some(None) => return Err(PlayedProblem::NotAutomatable),
-                Some(Some(_)) => {}
-            }
+                Some(Some(mapping)) => mapping,
+            };
             if !played.insert(&value.param) {
                 return Err(PlayedProblem::Twice);
             }
@@ -1115,6 +1145,14 @@ fn validate_played<'a>(
             };
             if set.contains(&&target) {
                 return Err(PlayedProblem::AlsoSet);
+            }
+            if matches!(effect.params.get(&value.param), Some(ParamValue::Curve(_)))
+                && !matches!(
+                    mapping,
+                    donder_runtime_types::AutomationMapping::Curve { .. }
+                )
+            {
+                return Err(PlayedProblem::OwnCurve);
             }
             Ok(())
         };
@@ -1240,7 +1278,7 @@ fn validate_param_references(
     }
 }
 
-/// The declaration an envelope's or `Set`'s target addresses: a parameter of
+/// The declaration an automation's or `Set`'s target addresses: a parameter of
 /// a timed effect clip or of an operator node of `composition`.
 pub fn automation_target_param<'a>(
     project: &'a DonderProject,

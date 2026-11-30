@@ -180,6 +180,12 @@ pub(super) fn allocate(
                 touch(bank, value, last);
                 touch(bank, dst, last);
             }
+            Instruction::Switch { index, len, .. } => {
+                // A row index picks each arm's pixels after the arms before
+                // it ran, so it lives through them.
+                touch(Bank::Int, index, at);
+                touch(Bank::Int, index, header + usize::from(len));
+            }
             _ => copy.visit_slots(&mut |bank, slot, _| touch(bank, *slot, at)),
         }
     }

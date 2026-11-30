@@ -265,11 +265,11 @@ Sequence take_you_down {
       },
     },
     Clip {
-      name: envelope,
+      name: automation,
       description: none,
       targets: [desk],
       placement: Timed { start: 56.715087772s, duration: 22.702652045s },
-      content: Envelope {
+      content: Automation {
         curve: Curve {
           points: [
             (0.0, 0.021734985), (0.030460222, 0.022), (0.5260764, 0.087), (0.77475405, 0.281),
@@ -280,11 +280,11 @@ Sequence take_you_down {
       },
     },
     Clip {
-      name: envelope_2,
+      name: automation_2,
       description: none,
       targets: [desk],
       placement: Timed { start: 56.818961559s, duration: 22.394494431s },
-      content: Envelope {
+      content: Automation {
         curve: Curve {
           points: [
             (0.0, 0.9886584), (0.029105762, 1.0), (0.5380385, 1.0), (0.5380385, 0.983),
@@ -297,11 +297,11 @@ Sequence take_you_down {
       },
     },
     Clip {
-      name: envelope_3,
+      name: automation_3,
       description: none,
       targets: [desk],
       placement: Timed { start: 56.606261359s, duration: 23.022695851s },
-      content: Envelope {
+      content: Automation {
         curve: Curve {
           points: [
             (0.0, 0.75), (0.48461574, 0.668), (0.7717163, 0.421), (0.89916164, 0.0), (1.0, 0.0),

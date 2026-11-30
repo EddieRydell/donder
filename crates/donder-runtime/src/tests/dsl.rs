@@ -590,10 +590,6 @@ fn literal_and_type_errors_report_diagnostics() {
             "float literal is out of range",
         ),
         (
-            "let value: int = 4 / 2; #000000",
-            "expected an int, found a float",
-        ),
-        (
             "let value = 1 + true; #000000",
             "`+` does not apply to an int and a bool",
         ),
@@ -789,15 +785,9 @@ fn spatial_signal_queries_keep_their_coordinate_domains() {
         ]
     );
     assert_eq!(result.blue, 4.0);
-    for query in ["source[1.0]", "source[#ffffff]"] {
-        assert!(
-            compile_script(&format!(
-                "operator Invalid {{ input source; sample {{ {query} }} }}"
-            ))
-            .is_err(),
-            "{query}"
-        );
-    }
+    assert!(
+        compile_script("operator Invalid { input source; sample { source[#ffffff] } }").is_err()
+    );
 }
 
 #[test]

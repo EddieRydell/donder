@@ -15,14 +15,14 @@ import { THEME_METRICS } from "../../../theme";
 import { assignOverlapSlots, groupOverlappingClips, type SequenceRowKind, type SequenceRowLayout, type SequenceRowHeightMap } from "./sequenceRows";
 import type { AutomationCurveDraft } from "./sequenceAutomationLayout";
 
-/** A clip being moved or resized. An envelope's content window is the span its
+/** A clip being moved or resized. An automation's content window is the span its
  * curve covers: a crop moves the clip over fixed content, a stretch moves both. */
 /** A clip being dragged; `laneIndices` are the lanes its targets move to, in target order. */
 export type SequenceDraft = { id: number; startSeconds: number; durationSeconds: number; laneIndices: number[]; contentStartSeconds: number; contentDurationSeconds: number };
 
-/** The row a clip is drawn in: an envelope's own row below its target's effects. */
+/** The row a clip is drawn in: an automation's own row below its target's effects. */
 export function clipRowKind(clip: GuiClip): SequenceRowKind {
-  return clip.content.type === "envelope" ? "automation" : "clips";
+  return clip.content.type === "automation" ? "automation" : "clips";
 }
 
 export type MarkDraft = { collectionId: number; index: number; timeSeconds: number; committedIndex?: number };
@@ -76,7 +76,7 @@ export type SequenceClipLayout = {
   /** The lane drawing this copy; a target shared by several groups has several. */
   laneIndex: number;
   rect: { x: number; y: number; width: number; height: number };
-  /** Canvas span of an envelope's content window; shares the clip's vertical extent. */
+  /** Canvas span of an automation's content window; shares the clip's vertical extent. */
   curveRect: { x: number; y: number; width: number; height: number };
 };
 
@@ -103,7 +103,7 @@ export type SequenceMarkHit = {
   timeSeconds: number;
 };
 
-/** Every clip in its target's rows: effect clips in the clips row, envelopes in the envelope row, each with any draft of its timing or curve. */
+/** Every clip in its target's rows: effect clips in the clips row, automations in the automation row, each with any draft of its timing or curve. */
 export function buildSequenceClipLayout(
   document: SequenceGuiDocument,
   drafts: SequenceDraft[],
@@ -134,7 +134,7 @@ export function buildSequenceClipLayout(
   const byRow = new Map<string, LaneClip[]>();
   for (const authored of document.clips.filter(isTimed)) {
     const activeDraft = draftById.get(authored.id);
-    const original = curveDraft?.id === authored.id && authored.content.type === "envelope"
+    const original = curveDraft?.id === authored.id && authored.content.type === "automation"
       ? { ...authored, content: { ...authored.content, curve: curveDraft.curve } }
       : authored;
     const clip = activeDraft === undefined ? original : clipFromDraft(document, original, activeDraft);
@@ -420,7 +420,7 @@ export function clipSelectionGesture(document: SequenceGuiDocument, selection: E
   const clips = moving.map(({ id, targets, placement: clip }): SequenceDraft => {
     const laneIndices = targets.map((target) => nearestLane(document, target, anchorLane) + laneDelta);
     const timing = { startSeconds: clip.startSeconds + (edge === "right" ? 0 : timeDeltaSeconds), durationSeconds: clip.durationSeconds + (edge === "none" ? 0 : edge === "left" ? -timeDeltaSeconds : timeDeltaSeconds) };
-    // A cropped envelope keeps its curve where it was; anything else carries its content along.
+    // A cropped automation keeps its curve where it was; anything else carries its content along.
     const content = edge !== "none" && automationResize === "crop" ? clip : timing;
     return { id, ...timing, laneIndices, contentStartSeconds: content.startSeconds, contentDurationSeconds: content.durationSeconds };
   });

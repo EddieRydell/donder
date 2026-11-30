@@ -1,13 +1,49 @@
 //! Resolve authored automation to declaration slots during project admission.
 use crate::composition::Composition;
+use crate::effect::{CurveValue, ParamValue};
+use crate::project::DonderProject;
 use crate::sequence::AutomationTarget;
 use crate::validation::{AdmissionProblem, ValidationProblem};
 use donder_language::compiler::ParamDecl;
-use donder_runtime_types::{AutomationSource, PreparedAutomation};
+use donder_runtime_types::{AutomationSource, Identifier, PreparedAutomation};
+use indexmap::IndexMap;
 
 use std::sync::Arc;
 
-/// Envelopes bound to the same target are merged into one curve, so playback
+/// The curve values among `overrides` that drive their parameters over the
+/// invocation's own time, as an automation drives a parameter.
+pub(super) fn own_curves(
+    project: &DonderProject,
+    params: &[ParamDecl],
+    overrides: &IndexMap<Identifier, ParamValue>,
+) -> Result<Vec<PreparedAutomation>, ValidationProblem> {
+    let mut automation = Vec::new();
+    for (index, param) in params.iter().enumerate() {
+        let Some(value @ ParamValue::Curve(source)) = overrides.get(&param.name) else {
+            continue;
+        };
+        if !value.follows_curve(param) {
+            continue;
+        }
+        let curve = match source {
+            CurveValue::Literal(curve) => curve.clone(),
+            CurveValue::Linked(id) => project.reusable::<crate::CurveDefinition>()[id]
+                .curve
+                .clone(),
+        };
+        automation.push(PreparedAutomation {
+            source: AutomationSource::Own(Arc::new(curve)),
+            mapping: param.automation_mapping().unwrap_or_else(|| {
+                unreachable!("validation proves a parameter that follows a curve is automatable")
+            }),
+            param_index: u16::try_from(index)
+                .map_err(|_| ValidationProblem::Admission(AdmissionProblem::TooManyParams))?,
+        });
+    }
+    Ok(automation)
+}
+
+/// Automations bound to the same target are merged into one curve, so playback
 /// sees a single binding per target.
 pub(super) fn admit(
     composition: &Composition,
@@ -18,8 +54,8 @@ pub(super) fn admit(
     for binding in composition
         .clips
         .iter()
-        .filter_map(|clip| clip.envelope())
-        .flat_map(|envelope| &envelope.bindings)
+        .filter_map(|clip| clip.automation())
+        .flat_map(|automation| &automation.bindings)
     {
         if target(&binding.target) && !targets.contains(&&binding.target) {
             targets.push(&binding.target);
@@ -39,17 +75,17 @@ pub(super) fn admit(
             let mapping = params[index].automation_mapping().unwrap_or_else(proven);
             let param_index = u16::try_from(index)
                 .map_err(|_| ValidationProblem::Admission(AdmissionProblem::TooManyParams))?;
-            let envelope = composition
-                .automation_envelope(target)
+            let automation = composition
+                .merged_automation(target)
                 .unwrap_or_else(|| unreachable!("the target came from a binding"));
-            let mut curve = envelope.curve;
+            let mut curve = automation.curve;
             curve
                 .points
                 .sort_by(|left, right| left.position.total_cmp(&right.position));
             Ok(PreparedAutomation {
-                source: AutomationSource::Envelope {
-                    start: crate::clock::sample_time(&envelope.start),
-                    duration: crate::clock::sample_duration(&envelope.duration),
+                source: AutomationSource::Curve {
+                    start: crate::clock::sample_time(&automation.start),
+                    duration: crate::clock::sample_duration(&automation.duration),
                     curve: Arc::new(curve),
                 },
                 mapping,

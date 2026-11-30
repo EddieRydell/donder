@@ -263,12 +263,33 @@ fn prepare_params(
                 .map(|value| (param.name.clone(), value.clone()))
         })
         .collect::<IndexMap<_, _>>();
-    params.extend(
-        overrides
+    params.extend(overrides.iter().map(|(key, value)| {
+        let followed = declarations
             .iter()
-            .map(|(key, value)| (key.clone(), prepare_param_value(context, value))),
-    );
+            .find(|param| &param.name == key)
+            .filter(|param| value.follows_curve(param));
+        let value = match followed {
+            Some(param) => followed_value(param),
+            None => prepare_param_value(context, value),
+        };
+        (key.clone(), value)
+    }));
     params
+}
+
+/// The value in the slot of a parameter that follows a curve: the least of
+/// its range, which playback never reads, since the curve drives the slot.
+fn followed_value(param: &ParamDecl) -> Value {
+    use donder_runtime_types::AutomationMapping;
+    match param.automation_mapping() {
+        Some(AutomationMapping::Float { min, .. }) => Value::Float(min),
+        Some(AutomationMapping::Int { min, .. }) => Value::Int(min),
+        Some(AutomationMapping::Bool) => Value::Bool(false),
+        Some(AutomationMapping::Enum { mut values }) if !values.is_empty() => {
+            Value::Enum(values.swap_remove(0))
+        }
+        _ => unreachable!("validation proves a parameter that follows a curve is automatable"),
+    }
 }
 
 fn prepare_param_value(context: &Context<'_>, value: &ParamValue) -> Value {

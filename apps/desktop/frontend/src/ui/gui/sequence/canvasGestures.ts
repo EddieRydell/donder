@@ -38,7 +38,7 @@ export type CanvasLayout = {
   rows: SequenceRowLayout[];
   lanes: SequenceLane[];
   clips: SequenceClipLayout[];
-  envelopes: SequenceClipLayout[];
+  automations: SequenceClipLayout[];
   marks: SequenceMarkCollection[];
   activeMarks: string | null;
   transport: { positionSeconds: number; homeSeconds: number; range: PlaybackRange | null } | null;
@@ -58,14 +58,14 @@ export type CanvasHit =
   | { type: "disclosure"; laneIndex: number }
   | { type: "rowLabel"; laneIndex: number; row: SequenceRowLayout | null }
   | { type: "curvePoint"; layout: SequenceClipLayout; index: number }
-  /** An envelope's body below its header, where a click adds a point. */
+  /** An automation's body below its header, where a click adds a point. */
   | { type: "curve"; hit: SequenceHit }
   | { type: "clip"; hit: SequenceHit }
   | { type: "lane"; laneIndex: number }
   | { type: "none" };
 
-/** How a gesture reads the canvas: whether it edits curves, and whether only envelopes answer, as while choosing one to bind. */
-export type HitMode = { curves: boolean; envelopesOnly: boolean };
+/** How a gesture reads the canvas: whether it edits curves, and whether only automations answer, as while choosing one to bind. */
+export type HitMode = { curves: boolean; automationsOnly: boolean };
 
 /**
  * Each strip resizes from its bottom edge. The audio strip's grip lies inside the strip, so it
@@ -114,7 +114,7 @@ export function hit(layout: CanvasLayout, point: { x: number; y: number }, mode:
   if (y < layout.audioStripBottom) return x >= left ? { type: "seek", target: seekTarget(layout, x, y) } : { type: "none" };
   if (y < top) {
     if (x < left) return { type: "none" };
-    const mark = mode.envelopesOnly ? null : hitSequenceMark(layout.marks, layout.activeMarks, x, left, viewport);
+    const mark = mode.automationsOnly ? null : hitSequenceMark(layout.marks, layout.activeMarks, x, left, viewport);
     return mark === null ? { type: "markRuler" } : { type: "mark", mark };
   }
   if (layout.lanes.length === 0) return { type: "none" };
@@ -129,15 +129,15 @@ export function hit(layout: CanvasLayout, point: { x: number; y: number }, mode:
     if (row?.kind === "clips" && lane.kind === "group" && x < laneLabelLayout(lane).textX) return { type: "disclosure", laneIndex };
     return { type: "rowLabel", laneIndex, row };
   }
-  // A point wins over the envelope edge it sits on.
-  const curvePoint = mode.curves && !mode.envelopesOnly ? hitAutomationPoint(layout.envelopes, x, y) : null;
+  // A point wins over the automation edge it sits on.
+  const curvePoint = mode.curves && !mode.automationsOnly ? hitAutomationPoint(layout.automations, x, y) : null;
   if (curvePoint !== null) return { type: "curvePoint", layout: curvePoint.layout, index: curvePoint.index };
-  const clip = hitSequence(mode.envelopesOnly ? layout.envelopes : layout.clips, x, y);
+  const clip = hitSequence(mode.automationsOnly ? layout.automations : layout.clips, x, y);
   if (clip !== null) {
-    if (mode.curves && clip.clip.content.type === "envelope") {
+    if (mode.curves && clip.clip.content.type === "automation") {
       const index = hitAutomationCurvePoint(clip, x, y);
       if (index !== null) return { type: "curvePoint", layout: clip, index };
-      if (clip.resize === "none" && y > clip.rect.y + Math.min(THEME_METRICS.envelopeHeaderHeight, clip.rect.height)) return { type: "curve", hit: clip };
+      if (clip.resize === "none" && y > clip.rect.y + Math.min(THEME_METRICS.automationHeaderHeight, clip.rect.height)) return { type: "curve", hit: clip };
     }
     return { type: "clip", hit: clip };
   }
@@ -156,8 +156,8 @@ export type GestureContext = {
   laneAt: (y: number) => number;
   /** A clip drag's time delta at `x`, snapped as the gesture asks. */
   clipDelta: (state: Extract<GestureState, { kind: "sequence" }>, x: number, destinationLane: number) => number;
-  /** How a resized envelope treats its curve. */
-  envelopeResize: "crop" | "stretch";
+  /** How a resized automation treats its curve. */
+  automationResize: "crop" | "stretch";
   /** The clips the slice tool's line cuts. */
   sliced: () => number[];
 };
@@ -201,7 +201,7 @@ export function reduce(state: GestureState, event: GestureEvent, context: Gestur
     const { selection } = context;
     if (selection?.type !== "clips") return null;
     const destinationLane = context.laneAt(event.y);
-    return clipSelectionGesture(context.document, selection, current.resize, context.clipDelta(current, event.x, destinationLane), current.laneIndex, destinationLane - current.laneIndex, context.envelopeResize);
+    return clipSelectionGesture(context.document, selection, current.resize, context.clipDelta(current, event.x, destinationLane), current.laneIndex, destinationLane - current.laneIndex, context.automationResize);
   };
   if (event.type === "move") {
     const gesture = next.kind === "sequence" && next.active ? clipGesture(next) : null;

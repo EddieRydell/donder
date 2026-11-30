@@ -112,10 +112,10 @@ pub struct SequenceClipRaster {
 #[serde(rename_all = "camelCase")]
 pub struct GuiClip {
     pub id: u32,
-    /// The clip's name, which envelopes and actions use.
+    /// The clip's name, which automations and actions use.
     pub(crate) name: String,
     pub(crate) description: Option<String>,
-    /// What it plays over, each target on its own; an envelope's rows.
+    /// What it plays over, each target on its own; an automation's rows.
     pub(crate) targets: Vec<FixtureTarget>,
     /// The targets' names, in order.
     pub(crate) target_label: String,
@@ -126,7 +126,7 @@ pub struct GuiClip {
     pub(crate) always_length_seconds: Option<f64>,
 }
 
-/// What a clip plays: an effect on a layer, or an envelope.
+/// What a clip plays: an effect on a layer, or an automation.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(
     tag = "type",
@@ -140,7 +140,7 @@ pub enum GuiClipContent {
         effect: SequenceEffectReference,
         effect_name: String,
     },
-    Envelope {
+    Automation {
         curve: Vec<SequenceCurvePoint>,
         bindings: Vec<SequenceAutomationBinding>,
     },
@@ -281,7 +281,7 @@ pub struct SequenceParamOption {
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SequenceParamAutomation {
-    /// The envelope that drives it.
+    /// The automation that drives it.
     pub(crate) clip_id: u32,
     /// The part of the clip's `0..1` the binding uses.
     pub(crate) window: GuiWindow,

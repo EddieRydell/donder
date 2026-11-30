@@ -37,11 +37,11 @@ impl Span {
     }
 }
 
-/// Effect clips and envelopes in one lane are separate rows.
+/// Effect clips and automations in one lane are separate rows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum RowKind {
     Clips,
-    Envelopes,
+    Automations,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -76,8 +76,8 @@ fn sequence_clips(
         .clips
         .iter()
         .map(|clip| {
-            let kind = match clip.envelope() {
-                Some(_) => RowKind::Envelopes,
+            let kind = match clip.automation() {
+                Some(_) => RowKind::Automations,
                 None => RowKind::Clips,
             };
             Ok(Clip {
@@ -127,7 +127,7 @@ pub(super) fn arrange_clip_selection(
         let duration = DonderDuration::from_nanos(
             u64::try_from(span.len()).map_err(|_| invalid("A clip length is out of range."))?,
         );
-        // A clip that keeps its length carries an envelope's curve; a
+        // A clip that keeps its length carries an automation's curve; a
         // resized one crops it, as a resize drag does.
         let authored = clip_mut(&mut draft, clip.id)?;
         if span.len() == clip.span.len() {

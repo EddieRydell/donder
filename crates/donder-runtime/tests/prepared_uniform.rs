@@ -49,7 +49,7 @@ fn automation(
     mapping: AutomationMapping,
 ) -> Box<[PreparedAutomation]> {
     Box::new([PreparedAutomation {
-        source: donder_runtime_types::AutomationSource::Envelope {
+        source: donder_runtime_types::AutomationSource::Curve {
             start: SampleTime::from_ticks(0),
             duration: SampleDuration::from_ticks(8_000_000),
             curve: curve.into(),

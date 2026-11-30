@@ -8,7 +8,7 @@ use donder_project_io::ProjectSession;
 use super::projection::clip_params;
 use super::resolve_request;
 
-/// A clip as matching compares it; an envelope has no `effect` part.
+/// A clip as matching compares it; an automation has no `effect` part.
 struct MatchClip<'a> {
     id: u32,
     start: f64,
@@ -30,12 +30,12 @@ pub fn matching_sequence_clips(
     }
     let sequence = resolved.view::<donder_model::Sequence>(session).object();
     let seconds = |nanos: u128| nanos as f64 / 1e9;
-    // Envelopes take part only when asked for.
+    // Automations take part only when asked for.
     let clips: Vec<MatchClip> = sequence
         .composition
         .clips
         .iter()
-        .filter(|clip| query.criteria.envelopes || clip.effect().is_some())
+        .filter(|clip| query.criteria.automations || clip.effect().is_some())
         .map(|clip| MatchClip {
             id: clip.id.0,
             start: seconds(super::model::timed(clip).0.as_nanos()),
@@ -59,13 +59,13 @@ pub fn matching_sequence_clips(
         .iter()
         .filter_map(|id| {
             let found = clips.iter().find(|clip| clip.id == *id);
-            // An envelope seed is skipped when envelopes take no part.
+            // An automation seed is skipped when automations take no part.
             match found {
-                None if !query.criteria.envelopes
+                None if !query.criteria.automations
                     && sequence
                         .composition
                         .clip(donder_model::ClipId(*id))
-                        .is_some_and(|clip| clip.envelope().is_some()) =>
+                        .is_some_and(|clip| clip.automation().is_some()) =>
                 {
                     None
                 }
@@ -88,7 +88,7 @@ pub fn matching_sequence_clips(
     })
 }
 
-/// Effect type and parameters compare effect clips only: an envelope matches
+/// Effect type and parameters compare effect clips only: an automation matches
 /// an effect clip only when neither is asked for, and a parameter the seed
 /// lacks constrains nothing.
 fn clips_match(seed: &MatchClip, candidate: &MatchClip, query: &SequenceClipMatchRequest) -> bool {

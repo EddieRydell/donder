@@ -87,13 +87,13 @@ pub use project::{
     ProjectObject, ProjectRoot, ShowId, View,
 };
 pub use sequence::{
-    AssetId, AutomationEnvelope, AutomationTarget, Binding, Envelope, Sequence, SequenceAudio,
+    AssetId, Automation, AutomationTarget, Binding, MergedAutomation, Sequence, SequenceAudio,
     Window,
 };
 pub use site::{Field, Member, Site};
 pub use validation::{
-    AdmissionProblem, BindingProblem, ClipProblem, CompositionProblem, ConsoleValidationError,
-    EnvelopeProblem, EventProblem, GiveWay, InputProblem, NameProblem, ParamProblem, PlayedProblem,
-    ProjectProblem, ProjectValidationError, RegionProblem, Repair, RouteProblem, TimingProblem,
-    ValidationProblem, automation_target_param, validate_project, validate_sequence,
+    AdmissionProblem, AutomationProblem, BindingProblem, ClipProblem, CompositionProblem,
+    ConsoleValidationError, EventProblem, GiveWay, InputProblem, NameProblem, ParamProblem,
+    PlayedProblem, ProjectProblem, ProjectValidationError, RegionProblem, Repair, RouteProblem,
+    TimingProblem, ValidationProblem, automation_target_param, validate_project, validate_sequence,
 };

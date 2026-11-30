@@ -692,6 +692,7 @@ impl Server {
                                 SymbolKind::Param => Kind::PROPERTY,
                                 SymbolKind::Input => Kind::FIELD,
                                 SymbolKind::EnumOption => Kind::ENUM_MEMBER,
+                                SymbolKind::Enum => Kind::ENUM,
                                 _ => return None,
                             };
                             Some(symbol(

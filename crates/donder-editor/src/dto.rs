@@ -149,17 +149,17 @@ pub enum SequenceGuiEdit {
         content: NewClipContent,
     },
     /// Cut each clip at `time_seconds` into two back-to-back clips. An
-    /// envelope's curve is cut; the right half of an effect clip shares the
-    /// left half's envelopes, so they continue across the cut.
+    /// automation's curve is cut; the right half of an effect clip shares the
+    /// left half's automations, so they continue across the cut.
     SplitClips {
         ids: Vec<u32>,
         time_seconds: f64,
     },
-    /// A new envelope over `target`'s clip or the whole sequence, bound to it.
-    AddEnvelopeFor {
+    /// A new automation over `target`'s clip or the whole sequence, bound to it.
+    AddAutomationFor {
         target: SequenceAutomationTarget,
     },
-    /// Envelope `clip` also drives `target`.
+    /// Automation `clip` also drives `target`.
     Bind {
         clip: u32,
         target: SequenceAutomationTarget,
@@ -215,8 +215,8 @@ pub enum NewClipContent {
         effect: SequenceEffectReference,
         scope: SequenceClipScope,
     },
-    /// An envelope that binds nothing yet.
-    Envelope,
+    /// An automation that binds nothing yet.
+    Automation,
 }
 
 /// Edits to the layers and composition graph that sequences and consoles share.
@@ -304,8 +304,8 @@ pub enum SequenceSelection {
 }
 
 /// How "Align" and "Arrange" retime selected clips. A reference clip keeps
-/// its timing; resized envelopes crop their curves. A row is one lane's
-/// effect clips or one lane's envelopes.
+/// its timing; resized automations crop their curves. A row is one lane's
+/// effect clips or one lane's automations.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(
     tag = "type",
@@ -534,7 +534,7 @@ pub enum SequenceResizeEdge {
     Right,
 }
 
-/// How a resize treats an envelope's curve.
+/// How a resize treats an automation's curve.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub enum SequenceAutomationResize {

@@ -19,15 +19,15 @@ export type ReadyGuiDocument = Exclude<GuiDocument, { type: "blocked" }>;
 /** The documents whose editor has a selection inspector beside it. */
 export type InspectedGuiDocument = Extract<GuiDocument, { type: "sequence" | "console" }>;
 
-/** The effect a clip plays; an envelope plays none. */
+/** The effect a clip plays; an automation plays none. */
 export function effectOf(clip: GuiClip): Extract<GuiClip["content"], { type: "effect" }> {
-  if (clip.content.type !== "effect") throw new Error("An envelope plays no effect.");
+  if (clip.content.type !== "effect") throw new Error("An automation plays no effect.");
   return clip.content;
 }
 
-/** An envelope's curve and bindings; an effect clip has neither. */
-export function envelopeOf(clip: GuiClip): Extract<GuiClip["content"], { type: "envelope" }> | null {
-  return clip.content.type === "envelope" ? clip.content : null;
+/** An automation's curve and bindings; an effect clip has neither. */
+export function automationOf(clip: GuiClip): Extract<GuiClip["content"], { type: "automation" }> | null {
+  return clip.content.type === "automation" ? clip.content : null;
 }
 
 export function automationTargetsEqual(

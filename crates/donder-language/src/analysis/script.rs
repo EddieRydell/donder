@@ -99,7 +99,7 @@ fn builtin_documentation(builtin: &Builtin) -> String {
     let signatures = builtin
         .signatures
         .iter()
-        .map(|signature| signature.label(builtin.name))
+        .map(|signature| builtin.label(signature))
         .collect::<Vec<_>>()
         .join("\n");
     let mut text = format!("```donder\n{signatures}\n```\n\n{}", builtin.summary);
@@ -144,7 +144,7 @@ pub fn analyze_script(source: &str) -> ScriptAnalysis {
 
 fn symbol_class(kind: SymbolKind) -> TokenClass {
     match kind {
-        SymbolKind::Effect | SymbolKind::Operator => TokenClass::Type,
+        SymbolKind::Effect | SymbolKind::Operator | SymbolKind::Enum => TokenClass::Type,
         SymbolKind::Function => TokenClass::Function,
         SymbolKind::Param | SymbolKind::Input | SymbolKind::Argument => TokenClass::Parameter,
         SymbolKind::Let | SymbolKind::Index => TokenClass::Variable,
@@ -204,6 +204,7 @@ fn semantic_tokens(
             TokenKind::Plus
             | TokenKind::Minus
             | TokenKind::Star
+            | TokenKind::StarStar
             | TokenKind::Slash
             | TokenKind::SlashSlash
             | TokenKind::Percent
@@ -327,16 +328,25 @@ pub fn script_completions(source: &str, offset: usize) -> Vec<Completion> {
             })
             .collect();
     }
-    // A type after `:` in a parameter, a `let` or an argument.
+    // A type after `:` in a parameter, a `let` or an argument: a type
+    // word or an enum the script declares.
     if previous.is_some_and(|token| token.kind == TokenKind::Colon) {
+        let enums = crate::compiler::syntax::parse_partial(source).0.enums;
         return type_words()
             .map(|ty| Completion::new(ty, CompletionKind::Type))
+            .chain(
+                enums.into_iter().map(|declared| {
+                    Completion::new(declared.name.name.as_str(), CompletionKind::Type)
+                }),
+            )
             .collect();
     }
     let Some((keyword, tokens)) = context.enclosing() else {
         return [Keyword::Effect, Keyword::Operator, Keyword::Fn]
             .into_iter()
-            .map(|keyword| Completion::new(keyword.text(), CompletionKind::Keyword))
+            .map(|keyword| keyword.text())
+            .chain([ENUM_WORD])
+            .map(|word| Completion::new(word, CompletionKind::Keyword))
             .collect();
     };
     let mut completions = Vec::new();
@@ -460,7 +470,7 @@ pub fn script_completions(source: &str, offset: usize) -> Vec<Completion> {
     for builtin in BUILTINS {
         completions.push(
             Completion::new(builtin.name, CompletionKind::Function)
-                .detail(builtin.signatures[0].label(builtin.name))
+                .detail(builtin.label(&builtin.signatures[0]))
                 .documentation(builtin.summary),
         );
     }
@@ -546,7 +556,7 @@ pub fn script_signature(
                         .signatures
                         .iter()
                         .map(|signature| Signature {
-                            label: signature.label(builtin.name),
+                            label: builtin.label(signature),
                             parameters: signature
                                 .args
                                 .iter()

@@ -5,7 +5,7 @@
 //! pin to one value, and a comparison every value in them agrees on.
 use super::eval::{self, as_bool, as_color, as_float, as_int};
 use super::interval::{self, Interval};
-use super::{Binary, Context, Graph, LoopId, Node, Op, Reducer, Ternary, Unary};
+use super::{Binary, Context, Graph, LoopId, Node, Op, Reducer, Ternary, Unary, chosen};
 use donder_runtime_types::Color;
 use donder_runtime_types::bytecode::{Edges, SignalPixel};
 use donder_runtime_types::{Type, Value};
@@ -92,6 +92,11 @@ fn structural(graph: &mut Graph, op: &Op, ty: &Type) -> Option<Node> {
             Some(graph.typed_constant(value, ty.clone()))
         }
         Op::Select(condition, yes, no) => simplify_select(graph, condition, yes, no),
+        // A known option takes its arm; arms all equal are the value.
+        Op::Switch { index, ref arms } => match graph.constant_value(index) {
+            Some(value) => Some(chosen(graph, index, arms, value)),
+            None => arms.iter().all(|arm| *arm == arms[0]).then_some(arms[0]),
+        },
         _ => None,
     }
 }
@@ -101,7 +106,12 @@ fn structural(graph: &mut Graph, op: &Op, ty: &Type) -> Option<Node> {
 fn decided(graph: &mut Graph, op: &Op, ty: &Type) -> Option<Node> {
     if !matches!(
         op,
-        Op::Unary(..) | Op::Binary(..) | Op::Ternary(..) | Op::Select(..) | Op::Pick { .. }
+        Op::Unary(..)
+            | Op::Binary(..)
+            | Op::Ternary(..)
+            | Op::Select(..)
+            | Op::Switch { .. }
+            | Op::Pick { .. }
     ) {
         return None;
     }
@@ -185,6 +195,10 @@ fn simplify_unary(graph: &mut Graph, op: Unary, a: Node, ty: &Type) -> Option<No
                 let (yes, no) = (graph.unary(op, yes), graph.unary(op, no));
                 return Some(graph.select(condition, yes, no));
             }
+            Op::Switch { index, arms } if arms.iter().any(|&arm| is_items(graph, arm)) => {
+                let arms = arms.iter().map(|&arm| graph.unary(op, arm)).collect();
+                return Some(graph.switch(index, arms));
+            }
             _ => {}
         }
     }
@@ -222,6 +236,10 @@ fn simplify_binary(graph: &mut Graph, op: Binary, a: Node, b: Node, ty: &Type) -
                 let (yes, no) = (graph.binary(op, yes, b), graph.binary(op, no, b));
                 return Some(graph.select(condition, yes, no));
             }
+            Op::Switch { index, arms } if arms.iter().any(|&arm| is_items(graph, arm)) => {
+                let arms = arms.iter().map(|&arm| graph.binary(op, arm, b)).collect();
+                return Some(graph.switch(index, arms));
+            }
             _ => {}
         }
     }
@@ -251,7 +269,7 @@ fn simplify_binary(graph: &mut Graph, op: Binary, a: Node, b: Node, ty: &Type) -
         Multiply if float(&right) == Some(0.0) && *graph.ty(a) == Type::Color => {
             Some(graph.color(Color::BLACK))
         }
-        Power if int(&right) == Some(1) => Some(a),
+        Power if float(&right) == Some(1.0) => Some(a),
         _ => None,
     }
 }
@@ -400,6 +418,7 @@ fn is_items(graph: &Graph, node: Node) -> bool {
     match *graph.op(node) {
         Op::Items(_) => true,
         Op::Select(_, yes, no) => is_items(graph, yes) || is_items(graph, no),
+        Op::Switch { ref arms, .. } => arms.iter().any(|&arm| is_items(graph, arm)),
         _ => false,
     }
 }

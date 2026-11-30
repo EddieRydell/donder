@@ -224,9 +224,9 @@ impl OpenSequence {
                 && previous.frame_rate == sequence.frame_rate
                 && previous.composition.marks == sequence.composition.marks
         });
-        // Envelopes drive the parameters of the clips they bind.
+        // Automations drive the parameters of the clips they bind.
         let automated: HashSet<_> = context
-            .filter(|previous| !envelopes(previous).eq(envelopes(sequence)))
+            .filter(|previous| !automations(previous).eq(automations(sequence)))
             .map(|previous| {
                 automated_clips(previous)
                     .chain(automated_clips(sequence))
@@ -238,7 +238,7 @@ impl OpenSequence {
             self.bytes = 0;
         }
         let mut clips = HashMap::with_capacity(sequence.composition.clips.len());
-        // Envelopes draw no raster.
+        // Automations draw no raster.
         for clip in effect_clips(sequence) {
             let id = clip.id.0;
             let entry = match self.clips.remove(&id) {
@@ -335,19 +335,19 @@ fn effect_clips(sequence: &Sequence) -> impl Iterator<Item = &Arc<Clip>> {
         .filter(|clip| clip.effect().is_some())
 }
 
-/// The envelope clips, whose timing and curves drive the clips they bind.
-fn envelopes(sequence: &Sequence) -> impl Iterator<Item = &Arc<Clip>> {
+/// The automation clips, whose timing and curves drive the clips they bind.
+fn automations(sequence: &Sequence) -> impl Iterator<Item = &Arc<Clip>> {
     sequence
         .composition
         .clips
         .iter()
-        .filter(|clip| clip.envelope().is_some())
+        .filter(|clip| clip.automation().is_some())
 }
 
 fn automated_clips(sequence: &Sequence) -> impl Iterator<Item = u32> + '_ {
-    envelopes(sequence)
-        .filter_map(|clip| clip.envelope())
-        .flat_map(|envelope| envelope.bindings.iter())
+    automations(sequence)
+        .filter_map(|clip| clip.automation())
+        .flat_map(|automation| automation.bindings.iter())
         .filter_map(|binding| match &binding.target {
             AutomationTarget::ClipParam { clip_id, .. } => Some(clip_id.0),
             AutomationTarget::CompositionNodeParam { .. } => None,

@@ -6,7 +6,7 @@ import { isSecondaryClick } from "../../../../platform";
 import { matchesCommand } from "../../../../commandRegistry";
 import { normalizeHexColor } from "../../../../color";
 import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, FlipHorizontal2, FlipVertical2, Image as ImageIcon, Link2, Link2Off, Minus, Plus, SquareArrowOutUpRight, Trash2, Type, X, type LucideIcon } from "lucide-react";
+import { ArrowDown, ArrowUp, FlipHorizontal2, FlipVertical2, Image as ImageIcon, Link2, Link2Off, Minus, Plus, Spline, SquareArrowOutUpRight, Trash2, Type, X, type LucideIcon } from "lucide-react";
 
 import { THEME_COLORS, THEME_METRICS } from "../../../../theme";
 
@@ -58,12 +58,12 @@ export type EditedSequenceCurvePoint = { time: number; value: number };
 
 export type EditedSequenceGradientStop = { time: number; value: string };
 
-/** How a sequence binds a parameter to an envelope. */
-type EnvelopeBindingControls = {
+/** How a sequence binds a parameter to an automation. */
+type AutomationBindingControls = {
   target: SequenceAutomationTarget;
-  /** The sequence's envelopes. */
-  envelopes: GuiClip[];
-  /** Whether a new envelope has a row to go in. */
+  /** The sequence's automations. */
+  automations: GuiClip[];
+  /** Whether a new automation has a row to go in. */
   canCreate: boolean;
 };
 
@@ -83,7 +83,7 @@ export function TypedParamInput({
   curveLibrary: SequenceCurveLibraryItem[];
   gradientLibrary: SequenceGradientLibraryItem[];
   markCollections: Pick<SequenceMarkCollection, "id" | "name">[];
-  automation?: EnvelopeBindingControls | null;
+  automation?: AutomationBindingControls | null;
   /** Controls that link the parameter to its automation, in place of a sequence's. */
   automationControl?: ReactNode;
   /** Whether `automationControl` has linked the parameter to what sets it. */
@@ -92,8 +92,10 @@ export function TypedParamInput({
   member?: GuiMember | GuiMember[] | null;
 }) {
   const problem = useFieldProblem(member ?? [], { type: "param", name: param.name });
+  // A clip's or operator's own parameter, not an option's field, can follow a curve over its time.
+  const followable = member !== null && param.supportsAutomation && param.kind.type !== "curve";
   const input = <TypedParamValue param={param} commitParam={commitParam} curveLibrary={curveLibrary} gradientLibrary={gradientLibrary}
-    markCollections={markCollections} automation={automation} automationControl={automationControl} linked={linked} />;
+    markCollections={markCollections} automation={automation} automationControl={automationControl} linked={linked} followable={followable} />;
   return member === null ? input : <ParamProblem problem={problem}>{input}</ParamProblem>;
 }
 
@@ -105,16 +107,19 @@ function TypedParamValue({
   markCollections,
   automation,
   automationControl,
-  linked
+  linked,
+  followable = false
 }: {
   param: SequenceClipParam;
   commitParam: (name: string, value: SequenceParamValue) => Promise<void>;
   curveLibrary: SequenceCurveLibraryItem[];
   gradientLibrary: SequenceGradientLibraryItem[];
   markCollections: Pick<SequenceMarkCollection, "id" | "name">[];
-  automation: EnvelopeBindingControls | null;
+  automation: AutomationBindingControls | null;
   automationControl: ReactNode;
   linked: boolean;
+  /** Whether it can follow a curve of its own over its clip's or operator's time. */
+  followable?: boolean;
 }) {
 
   const commit = (value: SequenceParamValue) => {
@@ -127,10 +132,25 @@ function TypedParamValue({
     return <ParamField label={param.name} tip={tip}><span className="effect-param-unavailable">Unavailable</span></ParamField>;
   }
 
-  const automationActions = automationControl !== null ? automationControl :
-    automation === null || !param.supportsAutomation
-      ? null
-      : <EnvelopeBinding controls={automation} param={param} />;
+  // A parameter that follows its own curve edits the curve, and holds one value again from its start.
+  if (followable && param.value.type === "curve") {
+    const curve = param.value.value;
+    return (
+      <CurveValueEditor name={param.name} tip={tip} value={curve} declarations={curveLibrary} range={param.range}
+        commit={(value) => commit({ type: "curve", value })}
+        actions={<IconButton icon={Minus} label="Hold one value" onClick={() => void commit(heldValue(param, curve.points[0]?.value ?? 0))} />} />
+    );
+  }
+  const follow = followable && !automated
+    ? <IconButton icon={Spline} label="Follow a curve" onClick={() => void commit(followedCurve(param))} />
+    : null;
+  const automationActions = <>
+    {automationControl !== null ? automationControl :
+      automation === null || !param.supportsAutomation
+        ? null
+        : <AutomationBinding controls={automation} param={param} />}
+    {follow}
+  </>;
   // An automated parameter shows no value of its own: automation sets it, so only its controls remain.
   const valueField = (control: ReactNode) => (
     <ParamField label={param.name} tip={tip}>
@@ -274,6 +294,45 @@ function AssetFileParam({ name, icon, choose, chooseTip, clearLabel, file, measu
   );
 }
 
+/** A flat curve at the parameter's value, normalized as curves are stored. */
+function followedCurve(param: SequenceClipParam): SequenceParamValue {
+  const { value } = param;
+  const range = param.range ?? { min: 0, max: 1 };
+  const span = range.max - range.min;
+  const level =
+    value.type === "int" || value.type === "float" ? (span === 0 ? 0 : (value.value - range.min) / span)
+    : value.type === "bool" ? (value.value ? 1 : 0)
+    : value.type === "enum" ? (param.options.findIndex((option) => option.name === value.value) + 0.5) / param.options.length
+    : 0;
+  const held = clamp(level, 0, 1);
+  return { type: "curve", value: { points: [{ time: 0, value: held }, { time: 1, value: held }], link: { type: "inline" } } };
+}
+
+/** The value a parameter holds at `level` of its curve, as playback maps it. */
+function heldValue(param: SequenceClipParam, level: number): SequenceParamValue {
+  const range = param.range ?? { min: 0, max: 1 };
+  const value = range.min + (range.max - range.min) * level;
+  switch (param.kind.type) {
+    case "int": return { type: "int", value: Math.round(value) };
+    case "float": return { type: "float", value };
+    case "bool": return { type: "bool", value: level >= 0.5 };
+    case "enum": {
+      const option = param.options[Math.min(Math.floor(level * param.options.length), param.options.length - 1)];
+      if (option === undefined) throw new Error(`Parameter ${param.name} has no options.`);
+      return optionValue(param, option.name);
+    }
+    case "color":
+    case "curve":
+    case "gradient":
+    case "array":
+    case "marks":
+    case "text":
+    case "font":
+    case "image":
+      throw new Error(`Parameter ${param.name} can't hold a curve's value.`);
+  }
+}
+
 /** Option `name` of an enum parameter, its fields at their defaults. */
 function optionValue(param: SequenceClipParam, name: string): SequenceParamValue {
   const option = param.options.find((candidate) => candidate.name === name);
@@ -309,9 +368,9 @@ function NumberParam({ name, value, step, integer, range, commit }: {
   />;
 }
 
-/** The envelope a parameter follows and its window, or buttons that bind one: an existing envelope chosen on the
+/** The automation a parameter follows and its window, or buttons that bind one: an existing automation chosen on the
  * timeline, behind the layer graph, or a new one. */
-function EnvelopeBinding({ controls: { target, envelopes, canCreate }, param }: { controls: EnvelopeBindingControls; param: SequenceClipParam }) {
+function AutomationBinding({ controls: { target, automations, canCreate }, param }: { controls: AutomationBindingControls; param: SequenceClipParam }) {
   const choosing = useDocumentUi((ui) => ui.bindingChooser !== null && automationTargetsEqual(ui.bindingChooser.target, target));
   if (param.automation !== null) {
     const { clipId, window: bounds } = param.automation;
@@ -326,7 +385,7 @@ function EnvelopeBinding({ controls: { target, envelopes, canCreate }, param }: 
         />
         <IconButton
           icon={Link2Off}
-          label="Unlink envelope"
+          label="Unlink automation"
           onClick={() =>
             void remove(site({ type: "clip", id: clipId }, { type: "binding", target }))
           }
@@ -338,20 +397,20 @@ function EnvelopeBinding({ controls: { target, envelopes, canCreate }, param }: 
     <>
       <IconButton
         icon={Link2}
-        label="Bind to an envelope"
-        disabled={envelopes.length === 0}
+        label="Bind to an automation"
+        disabled={automations.length === 0}
         onClick={() => {
           setDocumentUi({ bindingChooser: { target }, graphOpen: false });
         }}
       />
       <IconButton
         icon={Plus}
-        label="Add envelope"
+        label="Add automation"
         disabled={!canCreate}
         onClick={() =>
           void runGuiEditCommand((request) =>
             commands.applyGuiEdit(request, { type: "sequence", edit: {
-              type: "addEnvelopeFor",
+              type: "addAutomationFor",
               target
             } })
           )

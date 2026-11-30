@@ -7,7 +7,7 @@
 //! the same for every strip: it becomes a table, filled once in its stage and
 //! read by index in the loop.
 use super::structural_operands;
-use crate::compiler::ir::{Binary, Context, Domain, Graph, Node, Op, Reducer};
+use crate::compiler::ir::{Binary, Context, Domain, Graph, Node, Op, Reducer, distinct};
 use donder_runtime_types::bytecode::STRIP;
 use donder_runtime_types::{Type, Value};
 use std::collections::{HashMap, HashSet};
@@ -31,8 +31,9 @@ pub(crate) type RegionId = usize;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum RegionKind {
     Body,
-    Then(Node),
-    Else(Node),
+    /// Arm `k` of a choice: a select's then and else, a switch's distinct
+    /// arms in the order of their first option.
+    Arm(Node, usize),
     /// One iteration of a reduction.
     Loop(Node),
     /// The part of an iteration that contributes, behind its filter.
@@ -57,7 +58,7 @@ pub(crate) struct Plan {
     pub(crate) target: Vec<Node>,
     pub(crate) regions: Vec<Region>,
     pub(crate) region_of: HashMap<Node, RegionId>,
-    /// Selects whose arms are separate regions.
+    /// Selects and switches whose arms are separate regions.
     pub(crate) branches: HashSet<Node>,
     /// Region children of each branch and reduction.
     pub(crate) children: HashMap<Node, Vec<RegionId>>,
@@ -130,22 +131,21 @@ pub(crate) fn schedule(graph: &Graph, root: Node) -> Plan {
             *uses.entry(operand).or_insert(0) += 1;
         }
     }
-    // Every body select starts as a branch; cheap ones become choices once
-    // their exclusive work is known.
+    // Every body choice starts as a branch; cheap ones become branch-free
+    // once their exclusive work is known.
     let mut branches: HashSet<Node> = nodes
         .iter()
         .copied()
-        .filter(|&node| stage[&node] == Stage::Body && matches!(graph.op(node), Op::Select(..)))
+        .filter(|&node| stage[&node] == Stage::Body && chooser(graph, node).is_some())
         .collect();
     let trial = place(graph, root, &nodes, &stage, &branches);
-    branches.retain(|&select| {
-        let Op::Select(condition, ..) = *graph.op(select) else {
-            unreachable!("branches are selects")
-        };
-        let per_pixel = graph
-            .domain(condition)
-            .intersects(Domain::PIXEL.union(Domain::SIGNAL));
-        let (work, heavy) = trial.work(graph, select);
+    branches.retain(|&choice| {
+        let per_pixel = chooser(graph, choice).is_some_and(|chooser| {
+            graph
+                .domain(chooser)
+                .intersects(Domain::PIXEL.union(Domain::SIGNAL))
+        });
+        let (work, heavy) = trial.work(graph, choice);
         heavy || work > if per_pixel { CHOICE_WORK } else { 0 }
     });
     let mut plan = place(graph, root, &nodes, &stage, &branches);
@@ -153,6 +153,15 @@ pub(crate) fn schedule(graph: &Graph, root: Node) -> Plan {
     plan.tables = tables;
     plan.table_cones = table_cones;
     plan
+}
+
+/// What a choice chooses by: a select's condition or a switch's index.
+fn chooser(graph: &Graph, node: Node) -> Option<Node> {
+    match *graph.op(node) {
+        Op::Select(condition, ..) => Some(condition),
+        Op::Switch { index, .. } => Some(index),
+        _ => None,
+    }
 }
 
 /// Each authored table's nodes that vary with its index, which move to the
@@ -405,8 +414,7 @@ fn prefix_capable(graph: &Graph, node: Node) -> bool {
 #[derive(Clone, Copy)]
 enum Use {
     Here,
-    Then(Node),
-    Else(Node),
+    Arm(Node, usize),
     Loop(Node),
     Contribute(Node),
 }
@@ -415,9 +423,16 @@ fn operand_uses(graph: &Graph, node: Node, branches: &HashSet<Node>) -> Vec<(Nod
     match *graph.op(node) {
         Op::Select(condition, yes, no) if branches.contains(&node) => vec![
             (condition, Use::Here),
-            (yes, Use::Then(node)),
-            (no, Use::Else(node)),
+            (yes, Use::Arm(node, 0)),
+            (no, Use::Arm(node, 1)),
         ],
+        Op::Switch { index, ref arms } if branches.contains(&node) => {
+            let mut uses = vec![(index, Use::Here)];
+            for (k, arm) in distinct(arms).into_iter().enumerate() {
+                uses.push((arm, Use::Arm(node, k)));
+            }
+            uses
+        }
         Op::Reduce(id) if graph.loop_(id).reducer.tabulates() => {
             let data = graph.loop_(id);
             vec![(data.start, Use::Here), (data.end, Use::Here)]
@@ -520,8 +535,13 @@ fn place(
                 };
                 match graph.op(node) {
                     Op::Select(..) if branches.contains(&node) => {
-                        child(&mut plan, RegionKind::Then(node), depth);
-                        child(&mut plan, RegionKind::Else(node), depth);
+                        child(&mut plan, RegionKind::Arm(node, 0), depth);
+                        child(&mut plan, RegionKind::Arm(node, 1), depth);
+                    }
+                    Op::Switch { arms, .. } if branches.contains(&node) => {
+                        for k in 0..distinct(arms).len() {
+                            child(&mut plan, RegionKind::Arm(node, k), depth);
+                        }
                     }
                     Op::Reduce(id) => {
                         let body = child(&mut plan, RegionKind::Loop(node), depth + 1);
@@ -557,8 +577,7 @@ impl Plan {
         let child = |construct: Node, index: usize| self.children[&construct][index];
         match kind {
             Use::Here => self.region_of.get(&user).copied().unwrap_or(0),
-            Use::Then(select) => child(select, 0),
-            Use::Else(select) => child(select, 1),
+            Use::Arm(choice, k) => child(choice, k),
             Use::Loop(reduce) => child(reduce, 0),
             Use::Contribute(reduce) => child(reduce, 1),
         }
@@ -607,15 +626,15 @@ impl Plan {
 
     /// Nodes placed in a branch's arms, and whether they include a reduction
     /// or a signal sample.
-    fn work(&self, graph: &Graph, select: Node) -> (usize, bool) {
+    fn work(&self, graph: &Graph, choice: Node) -> (usize, bool) {
         let mut count = 0;
         let mut heavy = false;
-        let mut pending: Vec<RegionId> = self.children.get(&select).cloned().unwrap_or_default();
+        let mut pending: Vec<RegionId> = self.children.get(&choice).cloned().unwrap_or_default();
         while let Some(region) = pending.pop() {
             for node in &self.regions[region].nodes {
                 count += 1;
                 if let Some(children) = self.children.get(node) {
-                    heavy |= !matches!(self.regions[children[0]].kind, RegionKind::Then(_));
+                    heavy |= !matches!(self.regions[children[0]].kind, RegionKind::Arm(..));
                     pending.extend(children);
                 }
             }

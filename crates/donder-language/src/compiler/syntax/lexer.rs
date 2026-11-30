@@ -63,6 +63,8 @@ pub(crate) enum TokenKind {
     Plus,
     Minus,
     Star,
+    /// `**`, raising to a power.
+    StarStar,
     Slash,
     SlashSlash,
     Arrow,
@@ -180,7 +182,7 @@ impl Lexer<'_> {
             ',' => TokenKind::Comma,
             '+' => TokenKind::Plus,
             '-' => self.pair('>', TokenKind::Arrow, TokenKind::Minus),
-            '*' => TokenKind::Star,
+            '*' => self.pair('*', TokenKind::StarStar, TokenKind::Star),
             '/' => self.pair('/', TokenKind::SlashSlash, TokenKind::Slash),
             '%' => TokenKind::Percent,
             '<' if self.mode == LexMode::Data => {

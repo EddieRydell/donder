@@ -881,6 +881,11 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                     at += usize::from(else_len);
                     self.branch(condition, then_code, else_code, sel, levels, signals);
                 }
+                Instruction::Switch { len, .. } => {
+                    let nested = &code[at..at + usize::from(len)];
+                    at += usize::from(len);
+                    self.switch(instruction, nested, sel, levels, signals);
+                }
                 Instruction::Reduce {
                     loop_len,
                     contribute_len,
@@ -951,6 +956,49 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             self.block(then_code, Sel(&buffer[..holding]), inner, signals);
             let failing = Sel(&buffer[holding..holding + failing]);
             self.block(else_code, failing, inner, signals);
+        }
+    }
+
+    /// Each arm of a switch for its pixels: on a scalar index the one arm
+    /// its case names, on a row each arm some pixel's case names, for those
+    /// pixels.
+    #[iram]
+    fn switch(
+        &self,
+        instruction: &Instruction,
+        nested: &[InstructionWord],
+        sel: Sel<'_>,
+        levels: Levels<'w>,
+        signals: &mut dyn StripSignals,
+    ) {
+        let Instruction::Switch {
+            index, base, cases, ..
+        } = *instruction
+        else {
+            unreachable!("switches are switch instructions")
+        };
+        let (cases, arms) = nested.split_at(usize::from(cases));
+        let index = self.int(index);
+        let case = |i: usize| cases[index.at(i).wrapping_sub(i32::from(base)) as usize].case();
+        let arm = |(start, len): (u16, u16)| &arms[usize::from(start)..usize::from(start + len)];
+        if index.is_scalar() {
+            self.block(arm(case(0)), sel, levels, signals);
+            return;
+        }
+        let (level, inner) = levels.split();
+        let buffer = level.sets[0];
+        // An arm's first case starts where the arms before it end.
+        let mut next = 0;
+        for word in cases {
+            let own = word.case();
+            if own.0 != next || own.1 == 0 {
+                continue;
+            }
+            next = own.0 + own.1;
+            let count = filter(sel, buffer, |i| case(i) == own);
+            if count != 0 {
+                self.block(arm(own), Sel(&buffer[..count]), inner, signals);
+            }
         }
     }
 
@@ -2130,6 +2178,8 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                 }
             }
             I::Branch { .. }
+            | I::Switch { .. }
+            | I::Case { .. }
             | I::Reduce { .. }
             | I::Stencil { .. }
             | I::Scan { .. }

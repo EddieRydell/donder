@@ -145,6 +145,8 @@ pub enum PlayedProblem {
     WithoutNotes,
     /// A `Set` writes the parameter too.
     AlsoSet,
+    /// The parameter follows a curve value of its own.
+    OwnCurve,
 }
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum TimingProblem {
@@ -196,14 +198,14 @@ pub enum ClipProblem {
     Region(RegionProblem),
     /// A sequence's clip is played, but only a console's actions play one.
     NeverPlays,
-    /// A console's envelope plays on the session's clock, so it has a start.
-    EnvelopePlayed,
+    /// A console's automation plays on the session's clock, so it has a start.
+    AutomationPlayed,
     /// A console's played clip plays over one target: each press plays one
     /// copy of it.
     PlayedTargets,
     /// A value each copy takes from its press.
     Played(Identifier, PlayedProblem),
-    Envelope(EnvelopeProblem),
+    Automation(AutomationProblem),
     MissingTarget,
     NoTargets,
     RepeatedTarget,
@@ -221,6 +223,8 @@ pub enum ParamProblem {
     MissingCurve(Identifier),
     MissingGradient(Identifier),
     InvalidCurve(Identifier, CurveValidationError),
+    /// A curve value that drives the parameter leaves `0..1`.
+    CurveOutOfRange(Identifier),
     InvalidGradient(Identifier, GradientValidationError),
     InvalidText(Identifier),
     InvalidFontHeight(Identifier),
@@ -240,22 +244,24 @@ pub enum RegionProblem {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum EnvelopeProblem {
+pub enum AutomationProblem {
     InvalidCurve(CurveValidationError),
     CurveOutOfRange,
     BindsTwice,
-    /// Another envelope drives one of its parameters at the same time.
+    /// Another automation drives one of its parameters at the same time.
     Overlap,
     /// A console's `Set` also sets the parameter it binds.
     AlsoSet(AutomationTarget),
     Binding(AutomationTarget, BindingProblem),
 }
 
-/// What an envelope binds or a `Set` sets.
+/// What an automation binds or a `Set` sets.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum BindingProblem {
     WindowOutOfRange,
     NotAutomatable,
+    /// The parameter follows a curve value of its own.
+    OwnCurve,
     /// It names no timed effect clip; a `Set`, no played one.
     MissingClip,
     MissingNode,
@@ -285,6 +291,8 @@ pub enum EventProblem {
     /// `Set` names a parameter its clip or operator does not have.
     UnknownParam(Identifier),
     NotAutomatable(Identifier),
+    /// The parameter follows a curve value of its own.
+    OwnCurve(Identifier),
     /// Another control's events set the same parameter.
     SetByOtherControl(Identifier),
     Copies(u8),
@@ -424,6 +432,7 @@ impl ConsoleValidationError {
                     EventProblem::Input(_) => Some(Field::Input),
                     EventProblem::UnknownParam(param)
                     | EventProblem::NotAutomatable(param)
+                    | EventProblem::OwnCurve(param)
                     | EventProblem::SetByOtherControl(param)
                     | EventProblem::WindowOutOfRange(param) => Some(Field::Set(param.clone())),
                     EventProblem::Copies(_) => Some(Field::Copies),
@@ -474,15 +483,17 @@ impl CompositionProblem {
 impl ClipProblem {
     fn field(&self) -> Option<Field> {
         Some(match self {
-            Self::NeverPlays | Self::EnvelopePlayed => return None,
+            Self::NeverPlays | Self::AutomationPlayed => return None,
             Self::Played(param, _) => Field::Played(param.clone()),
-            Self::Envelope(EnvelopeProblem::InvalidCurve(_) | EnvelopeProblem::CurveOutOfRange) => {
-                Field::Points
-            }
-            Self::Envelope(
-                EnvelopeProblem::Binding(target, _) | EnvelopeProblem::AlsoSet(target),
+            Self::Automation(
+                AutomationProblem::InvalidCurve(_) | AutomationProblem::CurveOutOfRange,
+            ) => Field::Points,
+            Self::Automation(
+                AutomationProblem::Binding(target, _) | AutomationProblem::AlsoSet(target),
             ) => Field::Binding(target.clone()),
-            Self::Envelope(EnvelopeProblem::BindsTwice | EnvelopeProblem::Overlap) => return None,
+            Self::Automation(AutomationProblem::BindsTwice | AutomationProblem::Overlap) => {
+                return None;
+            }
             Self::MissingLayer => Field::Layer,
             Self::Region(RegionProblem::StartBeyondClock) => Field::Start,
             Self::Region(_) => Field::Duration,
@@ -506,6 +517,7 @@ impl ParamProblem {
             | Self::MissingCurve(param)
             | Self::MissingGradient(param)
             | Self::InvalidCurve(param, _)
+            | Self::CurveOutOfRange(param)
             | Self::InvalidGradient(param, _)
             | Self::InvalidText(param)
             | Self::InvalidFontHeight(param)
@@ -728,8 +740,8 @@ impl fmt::Display for ClipProblem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NeverPlays => f.write_str("only a console plays a clip without a start"),
-            Self::EnvelopePlayed => f.write_str("an envelope needs a start"),
-            Self::Envelope(problem) => problem.fmt(f),
+            Self::AutomationPlayed => f.write_str("an automation needs a start"),
+            Self::Automation(problem) => problem.fmt(f),
             Self::Played(param, problem) => {
                 let param = param.as_str();
                 match problem {
@@ -751,6 +763,9 @@ impl fmt::Display for ClipProblem {
                     }
                     PlayedProblem::AlsoSet => {
                         write!(f, "plays {param}, which a Set also writes")
+                    }
+                    PlayedProblem::OwnCurve => {
+                        write!(f, "plays {param}, which follows its own curve")
                     }
                 }
             }
@@ -791,6 +806,9 @@ impl fmt::Display for ParamProblem {
                 param.as_str(),
                 curve_error(error)
             ),
+            Self::CurveOutOfRange(param) => {
+                write!(f, "parameter {}'s curve leaves 0 to 1", param.as_str())
+            }
             Self::InvalidGradient(param, error) => write!(
                 f,
                 "parameter {} has an invalid gradient: {}",
@@ -833,15 +851,15 @@ impl fmt::Display for RegionProblem {
     }
 }
 
-impl fmt::Display for EnvelopeProblem {
+impl fmt::Display for AutomationProblem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InvalidCurve(error) => {
-                write!(f, "invalid envelope: {}", curve_error(error))
+                write!(f, "invalid automation: {}", curve_error(error))
             }
-            Self::CurveOutOfRange => f.write_str("envelope values leave 0 to 1"),
-            Self::BindsTwice => f.write_str("the envelope drives one parameter twice"),
-            Self::Overlap => f.write_str("two envelopes drive one parameter at once"),
+            Self::CurveOutOfRange => f.write_str("automation values leave 0 to 1"),
+            Self::BindsTwice => f.write_str("the automation drives one parameter twice"),
+            Self::Overlap => f.write_str("two automations drive one parameter at once"),
             Self::AlsoSet(target) => write!(f, "a control also sets {}", target.param().as_str()),
             Self::Binding(target, problem) => {
                 let param = target.param().as_str();
@@ -850,14 +868,17 @@ impl fmt::Display for EnvelopeProblem {
                         write!(f, "the range of {param} leaves 0 to 1")
                     }
                     BindingProblem::NotAutomatable => {
-                        write!(f, "parameter {param} can't follow an envelope")
+                        write!(f, "parameter {param} can't follow an automation")
                     }
-                    BindingProblem::MissingClip => f.write_str("the envelope's clip is missing"),
+                    BindingProblem::OwnCurve => {
+                        write!(f, "parameter {param} already follows its own curve")
+                    }
+                    BindingProblem::MissingClip => f.write_str("the automation's clip is missing"),
                     BindingProblem::MissingNode => {
-                        f.write_str("the envelope's operator is missing")
+                        f.write_str("the automation's operator is missing")
                     }
                     BindingProblem::MissingParam => {
-                        write!(f, "the envelope's parameter {param} is missing")
+                        write!(f, "the automation's parameter {param} is missing")
                     }
                 }
             }
@@ -885,6 +906,13 @@ impl fmt::Display for EventProblem {
             Self::MissingNode => f.write_str("a Set's operator is missing"),
             Self::UnknownParam(param) => write!(f, "no parameter {}", param.as_str()),
             Self::NotAutomatable(param) => write!(f, "parameter {} can't be set", param.as_str()),
+            Self::OwnCurve(param) => {
+                write!(
+                    f,
+                    "parameter {} already follows its own curve",
+                    param.as_str()
+                )
+            }
             Self::SetByOtherControl(param) => {
                 write!(f, "another control sets parameter {}", param.as_str())
             }

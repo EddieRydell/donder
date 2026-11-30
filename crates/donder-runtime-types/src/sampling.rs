@@ -572,8 +572,9 @@ pub fn sample_gradient_stops<S: Stop>(space: GradientSpace, stops: &[S], positio
     ))
 }
 
+/// `f` of each channel of `a` and `b`.
 #[inline(always)]
-fn per_channel(a: Color, b: Color, f: impl Fn(f32, f32) -> f32) -> Color {
+pub fn per_channel(a: Color, b: Color, f: impl Fn(f32, f32) -> f32) -> Color {
     Color {
         red: f(a.red, b.red),
         green: f(a.green, b.green),
@@ -594,21 +595,6 @@ pub fn scale_color(color: Color, scale: f32) -> Color {
         green: color.green * scale,
         blue: color.blue * scale,
     }
-}
-
-#[inline(always)]
-pub fn add_colors(left: Color, right: Color) -> Color {
-    per_channel(left, right, |a, b| a + b)
-}
-
-#[inline(always)]
-pub fn multiply_colors(left: Color, right: Color) -> Color {
-    per_channel(left, right, |a, b| a * b)
-}
-
-#[inline(always)]
-pub fn max_colors(left: Color, right: Color) -> Color {
-    per_channel(left, right, max_float)
 }
 
 #[inline(always)]

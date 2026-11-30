@@ -51,9 +51,10 @@ impl BoundParams {
     pub fn accepts_automation(&self, bindings: &[PreparedAutomation]) -> bool {
         bindings.iter().all(|binding| {
             let source = match &binding.source {
-                AutomationSource::Envelope {
+                AutomationSource::Curve {
                     duration, curve, ..
                 } => duration.as_ticks() != 0 && curve.validate().is_ok(),
+                AutomationSource::Own(curve) => curve.validate().is_ok(),
                 AutomationSource::Live(_) => true,
             };
             source

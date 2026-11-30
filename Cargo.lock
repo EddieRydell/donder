@@ -1899,6 +1899,7 @@ name = "donder-import"
 version = "0.2.4"
 dependencies = [
  "camino",
+ "donder-audio-analysis",
  "donder-language",
  "donder-model",
  "donder-project-io",
@@ -1906,6 +1907,8 @@ dependencies = [
  "donder-workspace-hack",
  "fs-err",
  "glam",
+ "image",
+ "indexmap 2.14.2",
  "quick-xml 0.42.0",
  "tempfile",
 ]

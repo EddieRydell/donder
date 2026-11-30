@@ -69,6 +69,22 @@ enum Command {
         #[arg(long)]
         preview: Option<String>,
     },
+    /// Add a Vixen sequence (`.tim`) to this project as a new sequence, its
+    /// effects as clips of the standard library on the fixtures and groups
+    /// the setup import made from the same Vixen profile.
+    ImportVixenSequence {
+        /// The Vixen profile folder the project's setup was imported from.
+        profile: Utf8PathBuf,
+        /// The `.tim` file.
+        sequence: Utf8PathBuf,
+        /// The new sequence's name.
+        #[arg(long)]
+        name: String,
+        /// The Vixen preview the setup import placed shapes from, when the
+        /// profile has several enabled.
+        #[arg(long)]
+        preview: Option<String>,
+    },
     /// Write the generated effect-language builtin reference.
     Builtins { output: Utf8PathBuf },
     /// Stream test patterns to the project's E1.31 and Art-Net controllers,
@@ -178,6 +194,27 @@ pub fn run(cli: Cli) -> Result<(), String> {
         }
         Command::Test => test::run(&load(&cli.path)?),
         Command::Lsp => lsp(),
+        Command::ImportVixenSequence {
+            profile,
+            sequence,
+            name,
+            preview,
+        } => {
+            let mut session = load(&cli.path)?;
+            let report = donder_import::import_vixen_sequence(
+                &mut session,
+                &donder_import::VixenSequenceOptions {
+                    profile,
+                    sequence,
+                    name,
+                    preview,
+                },
+            )
+            .map_err(|error| error.to_string())?;
+            donder_project_io::save_project(&session).map_err(|error| error.to_string())?;
+            print!("{report}");
+            Ok(())
+        }
         Command::Import {
             profile,
             pixel_spacing,

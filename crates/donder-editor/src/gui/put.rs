@@ -219,11 +219,11 @@ fn set(
         (M::Clip(clip), Some(F::Points), V::Curve { points }) => {
             let mut curve = curve_from_points(points);
             super::model::collapse_coincident_points(&mut curve);
-            envelope(clip)?.curve = curve;
+            automation(clip)?.curve = curve;
         }
         (M::Clip(clip), Some(F::Binding { target }), V::Window { window }) => {
             let target = super::edit::automation_target_from_gui(target.clone())?;
-            envelope(clip)?
+            automation(clip)?
                 .bindings
                 .iter_mut()
                 .find(|binding| binding.target == target)
@@ -244,15 +244,15 @@ fn set(
 /// The effect a clip plays, for a field only effects have.
 fn effect(clip: &mut donder_model::Clip) -> Result<&mut donder_model::Effect, GuiMutationError> {
     clip.effect_mut()
-        .ok_or_else(|| invalid("An envelope plays no effect."))
+        .ok_or_else(|| invalid("An automation plays no effect."))
 }
 
-/// The envelope a clip is, for a field only envelopes have.
-fn envelope(
+/// The automation a clip is, for a field only automations have.
+fn automation(
     clip: &mut donder_model::Clip,
-) -> Result<&mut donder_model::Envelope, GuiMutationError> {
-    clip.envelope_mut()
-        .ok_or_else(|| invalid("Only an envelope has a curve and bindings."))
+) -> Result<&mut donder_model::Automation, GuiMutationError> {
+    clip.automation_mut()
+        .ok_or_else(|| invalid("Only an automation has a curve and bindings."))
 }
 
 /// Write a field of an object as a whole.

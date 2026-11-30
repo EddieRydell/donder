@@ -31,7 +31,7 @@ export function GraphNodeControls({ node, composition }: { node: SequenceGraphNo
       } curveLibrary={document.curveLibrary} gradientLibrary={document.gradientLibrary} markCollections={document.markCollections}
         automationControl={live?.control ?? null} linked={live?.linked ?? false} member={{ type: "node", id: node.id }}
         automation={automation === null ? null : { target: { type: "compositionNodeParam", nodeId: node.id, param: param.name },
-          envelopes: automation.envelopes, canCreate: document.layers.length > 0 }} />
+          automations: automation.automations, canCreate: document.layers.length > 0 }} />
     </div>;
     })}
   </fieldset>;

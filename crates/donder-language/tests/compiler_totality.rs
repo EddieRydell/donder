@@ -201,7 +201,7 @@ fn invocations(
         .enumerate()
         .filter_map(|(index, param)| {
             Some(PreparedAutomation {
-                source: donder_runtime_types::AutomationSource::Envelope {
+                source: donder_runtime_types::AutomationSource::Curve {
                     start: SampleTime::from_ticks(0),
                     duration: SampleDuration::from_ticks(2_000_000),
                     curve: Shared::new(ramp()),

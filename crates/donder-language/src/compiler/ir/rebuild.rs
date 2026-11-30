@@ -197,6 +197,33 @@ impl<'a> Rebuild<'a> {
                     }
                 }
             }
+            Op::Switch { index, arms } => {
+                let index = self.node(target, index, substitute)?;
+                match target.constant_value(index).cloned() {
+                    Some(option) => {
+                        let arm = super::chosen(target, index, &arms, &option);
+                        self.node(target, arm, substitute)?
+                    }
+                    None => {
+                        let arms: Box<[Node]> = arms
+                            .iter()
+                            .map(|&arm| self.node(target, arm, substitute))
+                            .collect::<Result<_, _>>()?;
+                        // As a choice: one fixed as a whole is evaluated
+                        // before playback.
+                        let fixed = arms
+                            .iter()
+                            .fold(target.domain(index), |domain, &arm| {
+                                domain.union(target.domain(arm))
+                            })
+                            .is_instance_fixed();
+                        match (!fixed).then(|| substitute.decide(target, index)).flatten() {
+                            Some(option) => super::chosen(target, index, &arms, &option),
+                            None => target.switch(index, arms),
+                        }
+                    }
+                }
+            }
             Op::Reduce(id) => {
                 let data = self.from.loop_(id).clone();
                 let mut bound = |rebuild: &mut Self, target: &mut Graph, node| {

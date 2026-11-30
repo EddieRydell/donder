@@ -166,7 +166,7 @@ fn whole_sequence_automation(
     curve: Arc<Curve>,
 ) -> PreparedAutomation {
     PreparedAutomation {
-        source: donder_runtime_types::AutomationSource::Envelope {
+        source: donder_runtime_types::AutomationSource::Curve {
             start: SampleTime::from_ticks(0),
             duration: SampleDuration::from_ticks(8_000_000),
             curve,
@@ -244,8 +244,8 @@ fn warmed_enum_automation_and_constant_arrays_do_not_allocate() {
         &[],
         vec![PreparedAutomation {
             source: match automation.source {
-                donder_runtime_types::AutomationSource::Envelope { start, curve, .. } => {
-                    donder_runtime_types::AutomationSource::Envelope {
+                donder_runtime_types::AutomationSource::Curve { start, curve, .. } => {
+                    donder_runtime_types::AutomationSource::Curve {
                         start,
                         duration: SampleDuration::from_ticks(1_000_000),
                         curve,
@@ -622,11 +622,9 @@ const STARTER_EFFECTS: [&str; 1] = [include_str!(
     "../../../examples/starter/effects/standard.donder"
 )];
 
-const OPERATOR_LIBRARIES: [&str; 3] = [
+const OPERATOR_LIBRARIES: [&str; 2] = [
     include_str!("../../../examples/starter/operators/standard.donder"),
     include_str!("../../../examples/starter/operators/gain.donder"),
-    // HueMap and Saturate; its other operators repeat the starter's.
-    include_str!("../../../examples/stanford_room/operators/standard.donder"),
 ];
 
 /// Operators that address pixels explicitly, alone and in reductions.
@@ -682,6 +680,16 @@ fn authored_value(ty: &Type) -> Value {
             (0..32).map(|index| SampleDuration::from_ticks(100_000 + index * 250_000)),
         ))),
         Type::Font => Value::Font(Arc::new(playback::font())),
+        // A still 2 by 2 picture: red, green, blue and white.
+        Type::Image => Value::Image(Arc::new(donder_runtime_types::Image {
+            width: 2,
+            height: 2,
+            frames: 1,
+            rate: 0.0,
+            pixels: donder_runtime_types::Shared::from([
+                255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255,
+            ]),
+        })),
         Type::Array(item) => Value::Array(vec![authored_value(item); 3].into()),
         ty => panic!("starter parameters of type {ty:?} have defaults"),
     }
@@ -701,12 +709,14 @@ fn authored_values(params: &[ParamDecl]) -> Vec<Value> {
 }
 
 /// Every automatable parameter follows one ramp through the sequence.
-fn full_automation(params: &[ParamDecl]) -> Box<[PreparedAutomation]> {
+/// Parameters that set an audio analysis are fixed per clip, so not these.
+fn full_automation(definition: &CompiledDefinition) -> Box<[PreparedAutomation]> {
     let ramp = curve(&[(0.0, 0.0), (1.0, 1.0)]);
-    params
+    definition
+        .params()
         .iter()
         .enumerate()
-        .filter(|(_, param)| param.supports_automation())
+        .filter(|(index, param)| param.supports_automation() && !definition.sets_audio(*index))
         .map(|(index, param)| whole_sequence_automation(param, index, Arc::clone(&ramp)))
         .collect()
 }
@@ -720,13 +730,15 @@ fn library_effects_do_not_allocate_from_the_first_frame() {
     let mut effects = Vec::new();
     for source in STARTER_EFFECTS {
         for effect in compile_script(source).unwrap() {
-            let values = authored_values(effect.params());
+            let mut values = authored_values(effect.params());
+            // Each audio analysis reads a track after the parameters.
+            values.extend(effect.audio().iter().map(|_| playback::half_level_track()));
             let name = effect.name().as_str().to_owned();
             effects.push((
                 format!("{name} automated"),
                 false,
                 effect
-                    .invoke(values.clone(), full_automation(effect.params()))
+                    .invoke(values.clone(), full_automation(&effect))
                     .unwrap(),
             ));
             effects.push((name, true, effect.invoke(values, Box::new([])).unwrap()));
@@ -817,9 +829,7 @@ fn operators_do_not_allocate_from_the_first_frame() {
             }
             let values = authored_values(operator.params());
             let fixed = operator.invoke(values.clone(), Box::new([])).unwrap();
-            let automated = operator
-                .invoke(values, full_automation(operator.params()))
-                .unwrap();
+            let automated = operator.invoke(values, full_automation(&operator)).unwrap();
             let inputs: Vec<_> = (0..operator.inputs().len())
                 .map(|input| {
                     if input == 0 {
@@ -840,7 +850,12 @@ fn operators_do_not_allocate_from_the_first_frame() {
     for (name, instances, inputs) in &operators {
         for (automated, instance) in [false, true].into_iter().zip(instances) {
             let (count, lit) = first_frames(operator_show(&[(instance.clone(), inputs.clone())]));
-            assert!(lit || automated, "{name} rendered only black");
+            // Vixen's Mask is black wherever the light above it is lit, as
+            // both inputs are here.
+            assert!(
+                lit || automated || name == "Mask",
+                "{name} rendered only black"
+            );
             if count != 0 {
                 allocating.push(format!("{name} automated={automated}: {count}"));
             }

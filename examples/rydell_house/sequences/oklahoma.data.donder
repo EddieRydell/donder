@@ -144,6 +144,147 @@ Sequence oklahoma {
   layers: [Layer { name: default, description: none, color: #38bdf8, enabled: true }],
   clips: [
     Clip {
+      name: wristband_broadcast,
+      description: none,
+      targets: [wristband_broadcast],
+      placement: Timed { start: 0s, duration: 48.720522s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.33333334), (1.0, 0.33333334)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_1,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 0.118817399s, duration: 7.927183636s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [(0.0, #ff5a00), (0.35, #000000), (0.65, #ffe9a8), (1.0, #ff8a00)],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_2,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 8.1295s, duration: 7.9869s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #0060ff), (1.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_3,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 16.1164s, duration: 8.0273s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [(0.0, #00ffc3), (0.5, #89ffbc), (1.0, #4dff00)],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_4,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 16.1164s, duration: 1s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ffc3)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_5,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 24.1437s, duration: 8.1463s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0000), (0.5, #ff8989), (1.0, #ff5a00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_6,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 24.1437s, duration: 1s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_7,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 32.29s, duration: 5s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff00e1), (0.5, #f389ff), (1.0, #8a00ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_8,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 32.29s, duration: 1s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff00e1)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
       name: mark_pulse,
       description: none,
       targets: [trees_and_trunks],
@@ -415,6 +556,7 @@ Sequence oklahoma {
         effect: effects.Twinkle,
         params: {
           gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          maximum_level: Curve { points: [(0.0, 1.0), (0.8899214, 0.0), (1.0, 0.0)] },
           average_pulse_time_ms: 800,
           pulse_time_variation: 0.2,
           average_coverage: 0.01,
@@ -1293,6 +1435,7 @@ Sequence oklahoma {
           turns: 1.3616,
           thickness: 60.0,
           blade_type: ThreeD,
+          intensity: Curve { points: [(0.0, 1.0), (0.9374, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1312,6 +1455,7 @@ Sequence oklahoma {
           },
           butterfly_type: Type3,
           motion: Iterations { iterations: 2, direction: Forward },
+          intensity: Curve { points: [(0.0, 1.0), (0.9374, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1331,6 +1475,7 @@ Sequence oklahoma {
           },
           butterfly_type: Type4,
           motion: Iterations { iterations: 1, direction: Backward },
+          intensity: Curve { points: [(0.0, 1.0), (0.9374, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1350,6 +1495,7 @@ Sequence oklahoma {
           },
           butterfly_type: Type2,
           motion: Iterations { iterations: 2, direction: Forward },
+          intensity: Curve { points: [(0.0, 0.0), (0.1246, 1.0), (0.9377, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1390,6 +1536,7 @@ Sequence oklahoma {
           size: 60.0,
           twist: 90.0,
           blade_type: Fan,
+          intensity: Curve { points: [(0.0, 0.0), (0.1246, 1.0), (0.9377, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1412,6 +1559,7 @@ Sequence oklahoma {
           explosion_marks: bars,
           particle_life: 0.575,
           fall: 2.0833333,
+          intensity: Curve { points: [(0.0, 0.0), (0.1246, 1.0), (0.9377, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1434,6 +1582,7 @@ Sequence oklahoma {
           explosion_marks: beats,
           particle_life: 0.575,
           fall: 2.0833333,
+          intensity: Curve { points: [(0.0, 0.0), (0.1228, 1.0), (0.9386, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1468,6 +1617,7 @@ Sequence oklahoma {
           },
           butterfly_type: Type1,
           motion: Iterations { iterations: 2, direction: Backward },
+          intensity: Curve { points: [(0.0, 0.0), (0.1228, 1.0), (0.9386, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1491,6 +1641,7 @@ Sequence oklahoma {
           turns: 1.3616,
           thickness: 70.0,
           blade_type: ThreeD,
+          intensity: Curve { points: [(0.0, 0.0), (0.1228, 1.0), (0.9386, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1515,6 +1666,7 @@ Sequence oklahoma {
           turns: 1.587,
           thickness: 50.0,
           blade_type: InvertedThreeD,
+          intensity: Curve { points: [(0.0, 0.0), (0.2, 1.0), (0.938, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1552,6 +1704,7 @@ Sequence oklahoma {
           explosion_marks: beats,
           particle_life: 0.575,
           fall: 2.0833333,
+          intensity: Curve { points: [(0.0, 0.0), (0.2, 1.0), (0.938, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1571,6 +1724,7 @@ Sequence oklahoma {
           },
           butterfly_type: Type5,
           motion: Iterations { iterations: 1, direction: Forward },
+          intensity: Curve { points: [(0.0, 0.0), (0.2, 1.0), (0.938, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -9936,198 +10090,6 @@ Sequence oklahoma {
           wipe_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
           pulse_shape: Curve { points: [(0.0, 0.0), (0.05, 1.0), (1.0, 0.0)] },
         },
-      },
-    },
-    Clip {
-      name: envelope,
-      description: none,
-      targets: [mega_tree, grass, house_number],
-      placement: Timed { start: 8.1295s, duration: 7.9869s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9374, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mega_tree_b_pinwheel, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_2,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 8.1295s, duration: 7.9869s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9374, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: garage_matrix_b_butterfly, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_3,
-      description: none,
-      targets: [arch_tunnel],
-      placement: Timed { start: 8.1295s, duration: 7.9869s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9374, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: arch_tunnel_b_butterfly, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_4,
-      description: none,
-      targets: [mega_tree, grass, house_number],
-      placement: Timed { start: 16.1164s, duration: 8.0273s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.1246, 1.0), (0.9377, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mega_tree_c_butterfly, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_5,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 16.1164s, duration: 8.0273s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.1246, 1.0), (0.9377, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: garage_matrix_c_pinwheel, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_6,
-      description: none,
-      targets: [arch_tunnel],
-      placement: Timed { start: 16.1164s, duration: 8.0273s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.1246, 1.0), (0.9377, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: arch_tunnel_c_fireworks, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_7,
-      description: none,
-      targets: [mega_tree, grass, house_number],
-      placement: Timed { start: 24.1437s, duration: 8.1463s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.1228, 1.0), (0.9386, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mega_tree_d_fireworks, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_8,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 24.1437s, duration: 8.1463s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.1228, 1.0), (0.9386, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: garage_matrix_d_butterfly, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_9,
-      description: none,
-      targets: [arch_tunnel],
-      placement: Timed { start: 24.1437s, duration: 8.1463s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.1228, 1.0), (0.9386, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: arch_tunnel_d_pinwheel, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_10,
-      description: none,
-      targets: [mega_tree, grass, house_number],
-      placement: Timed { start: 32.29s, duration: 5s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.2, 1.0), (0.938, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: mega_tree_e_pinwheel, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_11,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 32.29s, duration: 5s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.2, 1.0), (0.938, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: garage_matrix_e_fireworks, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_12,
-      description: none,
-      targets: [arch_tunnel],
-      placement: Timed { start: 32.29s, duration: 5s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.2, 1.0), (0.938, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: arch_tunnel_e_butterfly, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_13,
-      description: none,
-      targets: [everything],
-      placement: Timed { start: 40.511051018s, duration: 5.889101105s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.8899214, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: twinkle, param: maximum_level }, window: (0.0, 1.0) },
-        ],
       },
     },
   ],

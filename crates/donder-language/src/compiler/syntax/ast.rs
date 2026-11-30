@@ -8,6 +8,17 @@ use donder_runtime_types::Identifier;
 pub(crate) struct Module {
     pub(crate) declarations: Vec<Declaration>,
     pub(crate) functions: Vec<Function>,
+    pub(crate) enums: Vec<EnumDeclaration>,
+}
+
+/// `enum Name { Option, ... }`: an enum type parameters, arguments and
+/// `let`s name instead of listing its options.
+#[derive(Clone, Debug)]
+pub(crate) struct EnumDeclaration {
+    pub(crate) name: Name,
+    pub(crate) description: Option<String>,
+    pub(crate) options: Vec<EnumOption>,
+    pub(crate) span: TextSpan,
 }
 
 /// `fn name(arg: type, ...) -> type { body }`, inlined where it is called.
@@ -73,6 +84,8 @@ pub(crate) enum TypeKind {
     Named(Identifier),
     Enum(Vec<EnumOption>),
     Array(Box<TypeExpr>),
+    /// `(float, float)`: two or more items.
+    Tuple(Vec<TypeExpr>),
 }
 
 /// An enum option and, for a parameter's enum, the fields it carries:
@@ -109,7 +122,7 @@ pub(crate) struct Block {
 #[derive(Clone, Debug)]
 pub(crate) enum Statement {
     Let {
-        name: Name,
+        pattern: Pattern,
         ty: Option<TypeExpr>,
         value: Expr,
     },
@@ -120,6 +133,14 @@ pub(crate) enum Statement {
         otherwise: Option<Expr>,
         span: TextSpan,
     },
+}
+
+/// What a `let` binds: a name, a tuple's items, or nothing for `_`.
+#[derive(Clone, Debug)]
+pub(crate) enum Pattern {
+    Name(Name),
+    Tuple(Vec<Pattern>, TextSpan),
+    Ignore,
 }
 
 #[derive(Clone, Debug)]
@@ -139,6 +160,7 @@ pub(crate) enum BinaryOp {
     Add,
     Subtract,
     Multiply,
+    Power,
     Divide,
     FloorDivide,
     Remainder,
@@ -165,6 +187,10 @@ pub(crate) enum ExprKind {
     If(Box<Expr>, Block, Box<Expr>),
     /// `[a, b, c]`, which may only be indexed or measured.
     Array(Vec<Expr>),
+    /// `(a, b)`: two or more items.
+    Tuple(Vec<Expr>),
+    /// `pair.0`: a tuple's item, counting from 0, and the number's span.
+    Item(Box<Expr>, usize, TextSpan),
     /// Boxed to keep expressions, and the parser's frames, small.
     Reduce(Box<Reduction>),
     Scan(Box<Scan>),

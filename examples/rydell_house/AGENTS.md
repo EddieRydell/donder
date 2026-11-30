@@ -47,9 +47,10 @@ Data documents are strict so that the app and the text always agree:
   within their layout; layers, clips and mark collections within their
   sequence; controls within their input device; layers and graph nodes, clips,
   live mark collections within their console). Types and variants are `PascalCase`: `Clip { ... }`, `WholeTarget`.
-- Literals have one spelling: floats always have a `.` (`1.0`, never `1`),
-  durations end in `s` (`2.5s`), distances in `m` (`0.35m`), colors are
-  lowercase (`#ff8800`).
+- Numbers are decimal, and `1` and `1.0` are interchangeable: a float field
+  takes `1`, an integer field takes `3.0` but not `2.5`. Saving prints each
+  number in one spelling. Durations end in `s` (`2.5s`), distances in `m`
+  (`0.35m`), colors are lowercase (`#ff8800`).
 - References are dotted names: `effects.Pulse` (an imported declaration),
   and a fixture or group of the layout is named alone: `target: output_01`. A
   document may only refer to declarations it imports itself:
@@ -72,9 +73,15 @@ Clip {
 }
 ```
 
-An envelope is a clip too, drawn in its target's envelope row, whose curve
+An automation clip is a clip too, drawn in its target's automation clip row, whose curve
 drives the parameters it binds while it plays:
-`content: Envelope { curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] }, bindings: [Bound { binding: NodeParam { node: dim, param: amount }, window: (0.0, 1.0) }] }`, where `dim` is an operator node of the graph.
+`content: Automation { curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] }, bindings: [Bound { binding: NodeParam { node: dim, param: amount }, window: (0.0, 1.0) }] }`, where `dim` is an operator node of the graph.
+
+A number, bool or plain option parameter that an automation clip could drive
+can follow a curve of its own instead, over its clip's time:
+`speed: Curve { points: [(0.0, 0.2), (1.0, 0.8)] }` (values 0..1 of its range).
+Use that for a value that changes over one clip; use an automation clip for a
+curve that drives several clips or an operator.
 
 `params` lists only the parameters that differ from the effect's defaults, in
 the order the effect declares them. Enum values are the option names
@@ -85,7 +92,7 @@ the order the effect declares them. Enum values are the option names
 parameters name one of the sequence's mark collections.
 
 A console's effect `Clip` is the same with `placement: Played { values: [] }`, or
-`Timed` to play on the session clock from its start (an envelope is always timed), and its marks parameters name the console's live mark collections. Each clip is played
+`Timed` to play on the session clock from its start (an automation clip is always timed), and its marks parameters name the console's live mark collections. Each clip is played
 either by `Play` actions (stacking up to `copies` at once) or by `Start`,
 `Toggle` and `always` (one copy until stopped), not both; `Stop` stops either.
 A `Move` of an axis only runs `Set`, and played `values` belong on `Press`
@@ -104,10 +111,18 @@ declaration or parameter may carry a description, which the app shows:
 
 ```text
 effect Glow "A soft pulse from the center." {
-  param speed: float in 0.0..4.0 = 1.0 "Pulses per second.";
-  sample { rgb(1.0, 0.6, 0.2) * (0.5 + 0.5 * sin(time * speed * TAU)) }
+  param speed: float in 0..4 = 1 "Pulses per second.";
+  sample { rgb(1, 0.6, 0.2) * (0.5 + 0.5 * sin(time * speed * TAU)) }
 }
 ```
+
+Ints and floats convert on their own, so whole numbers need no `.0`: an int
+widens where a float is taken and a float rounds down where an int is. Tuples
+carry points and pairs, and math on them works item by item:
+`let (x, y) = rotate((pixel.x, pixel.y) * 2 - 1, radians(angle));`. An enum
+several parameters share is declared once, `enum Direction { Outward, Inward }`,
+and named as their type. `min`, `max`, `concat` and `rand` take any number
+of arguments; `rand(seed, pixel.index, floor(time * 8))` hashes them together.
 
 Effects run for every pixel of every frame, so keep them cheap: loops and
 reductions over many items are the usual cost, and most effects can be written

@@ -71,9 +71,9 @@ pub(super) fn project_clip(
                     .name()
                     .to_string(),
             },
-            donder_model::ClipContent::Envelope(envelope) => GuiClipContent::Envelope {
-                curve: super::model::curve_points(&envelope.curve),
-                bindings: envelope
+            donder_model::ClipContent::Automation(automation) => GuiClipContent::Automation {
+                curve: super::model::curve_points(&automation.curve),
+                bindings: automation
                     .bindings
                     .iter()
                     .map(|binding| SequenceAutomationBinding {

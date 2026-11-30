@@ -473,7 +473,7 @@ dependencies = [
 
 [[package]]
 name = "donder-device-protocol"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "donder-runtime",
  "donder-runtime-types",
@@ -524,7 +524,7 @@ dependencies = [
 
 [[package]]
 name = "donder-runtime"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "bytemuck",
  "donder-runtime-iram",
@@ -534,11 +534,11 @@ dependencies = [
 
 [[package]]
 name = "donder-runtime-iram"
-version = "0.2.3"
+version = "0.2.4"
 
 [[package]]
 name = "donder-runtime-types"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "bytemuck",
  "libm",

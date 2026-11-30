@@ -15,7 +15,7 @@ with the show, tell the author.
   layout, the controller, the routes and the sequence.
 - `sequences/main.data.donder` is the show: the song's audio, its mark
   collections (beats and cues, in seconds), its layers, its clips, the graph that
-  combines layers into its root node, and the envelopes that drive parameters. Most requests are edits here.
+  combines layers into its root node, and the automation clips that drive parameters. Most requests are edits here.
 - `layouts/main.data.donder` places the strips. Its fixtures and groups (`desk`,
   `desk_top`, `desk_left`, `desk_legs`, `desk_leg_left` and so on) are what clips
   target, by name alone. A group targets every strip inside it.
@@ -60,17 +60,18 @@ Clip {
   the order the effect declares them. Enum values are option names
   (`gradient_mode: AcrossItems`), gradients are lists of `(position, color)`
   pairs, curves lists of `(position, value)` pairs.
-- Clip names are unique in the sequence. An envelope is a clip whose
-  `content: Envelope { curve, bindings }` drives parameters while it plays; its
+- Clip names are unique in the sequence. An automation clip is a clip whose
+  `content: Automation { curve, bindings }` drives parameters while it plays; its
   bindings name clips (`ClipParam { clip, param }`) and operator nodes
   (`NodeParam { node, param }`) by name.
 
 The documents are strict so the Donder app and the text always agree. Write
 every field of a record in the order the existing ones use, with `none` for an
 absent value; copy a neighboring clip as your template. There are no comments in
-these documents: put notes in `description` fields. Floats always have a `.`
-(`1.0`), durations end in `s`, distances in `m`, colors are lowercase hex. Names
-are `snake_case`, types and options `PascalCase`.
+these documents: put notes in `description` fields. `1` and `1.0` are
+interchangeable wherever a number goes, durations end in `s`, distances in `m`,
+colors are lowercase hex. Names are `snake_case`, types and options
+`PascalCase`.
 
 ## Writing effects and operators
 

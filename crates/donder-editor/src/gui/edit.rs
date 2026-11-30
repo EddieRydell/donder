@@ -30,7 +30,7 @@ pub(super) fn edit_sequence(
                     .ok_or_else(|| GuiMutationError::Invalid("Clip was not found.".into()))?;
                 let mut left = Clip::clone(&clips[index]);
                 let mut right = left
-                    .split_off(at.clone(), ClipId(ids_after.next()?))
+                    .split_off(at.clone(), ClipId(ids_after.next()?), session.project())
                     .ok_or_else(|| {
                         GuiMutationError::Invalid(
                             "Split time must fall inside the clip.".to_string(),
@@ -39,7 +39,7 @@ pub(super) fn edit_sequence(
                 right.name = donder_language::unique_name(left.name.as_str(), |name| {
                     clips.iter().any(|other| other.name.as_str() == name)
                 });
-                // The envelopes that drive the left half drive the right too.
+                // The automations that drive the left half drive the right too.
                 let rebind = |target: &AutomationTarget| match target {
                     AutomationTarget::ClipParam { clip_id, param } if *clip_id == left.id => {
                         Some(AutomationTarget::ClipParam {
@@ -50,10 +50,10 @@ pub(super) fn edit_sequence(
                     _ => None,
                 };
                 for clip in clips.iter_mut() {
-                    let Some(envelope) = clip.envelope() else {
+                    let Some(automation) = clip.automation() else {
                         continue;
                     };
-                    let bindings = envelope
+                    let bindings = automation
                         .bindings
                         .iter()
                         .filter_map(|binding| {
@@ -63,11 +63,11 @@ pub(super) fn edit_sequence(
                             })
                         })
                         .collect::<Vec<_>>();
-                    if let Some(envelope) = (!bindings.is_empty())
-                        .then(|| std::sync::Arc::make_mut(clip).envelope_mut())
+                    if let Some(automation) = (!bindings.is_empty())
+                        .then(|| std::sync::Arc::make_mut(clip).automation_mut())
                         .flatten()
                     {
-                        envelope.bindings.extend(bindings);
+                        automation.bindings.extend(bindings);
                     }
                 }
                 clips[index] = std::sync::Arc::new(left);
@@ -128,19 +128,19 @@ pub(super) fn edit_sequence(
                     placement,
                     (effect, clip_scope(scope), &initial_color),
                 )?,
-                NewClipContent::Envelope => {
-                    new_envelope(&draft.composition, vec![target], placement)?
+                NewClipContent::Automation => {
+                    new_automation(&draft.composition, vec![target], placement)?
                 }
             };
             draft.composition.clips.push(std::sync::Arc::new(clip));
         }
-        SequenceGuiEdit::AddEnvelopeFor { target } => {
+        SequenceGuiEdit::AddAutomationFor { target } => {
             let target = automation_target_from_gui(target)?;
             automation_target_mapping(&resolved.view(session), &target)?;
-            let (placement, row) = envelope_timing(session, &draft, &target)?;
-            let mut clip = new_envelope(&draft.composition, row, placement)?;
-            if let Some(envelope) = clip.envelope_mut() {
-                envelope.bind(target, Window::FULL);
+            let (placement, row) = automation_timing(session, &draft, &target)?;
+            let mut clip = new_automation(&draft.composition, row, placement)?;
+            if let Some(automation) = clip.automation_mut() {
+                automation.bind(target, Window::FULL);
             }
             draft.composition.clips.push(std::sync::Arc::new(clip));
         }
@@ -148,8 +148,8 @@ pub(super) fn edit_sequence(
             let target = automation_target_from_gui(target)?;
             automation_target_mapping(&resolved.view(session), &target)?;
             clip_mut(&mut draft, clip)?
-                .envelope_mut()
-                .ok_or_else(|| GuiMutationError::Invalid("Choose an envelope.".to_string()))?
+                .automation_mut()
+                .ok_or_else(|| GuiMutationError::Invalid("Choose an automation.".to_string()))?
                 .bind(target, Window::FULL);
         }
     }
@@ -159,18 +159,18 @@ pub(super) fn edit_sequence(
     Ok(created)
 }
 
-/// A new envelope of `composition` that rises from 0 to 1 and binds nothing.
-fn new_envelope(
+/// A new automation of `composition` that rises from 0 to 1 and binds nothing.
+fn new_automation(
     composition: &donder_model::Composition,
     rows: Vec<donder_model::FixtureId>,
     placement: Placement,
 ) -> Result<Clip, GuiMutationError> {
     super::graph::new_clip(
         composition,
-        "envelope",
+        "automation",
         rows,
         placement,
-        ClipContent::Envelope(Envelope {
+        ClipContent::Automation(Automation {
             curve: Curve {
                 points: vec![
                     CurvePoint {
@@ -205,9 +205,9 @@ pub(super) fn automation_target_from_gui(
     })
 }
 
-/// Where a new envelope for `target` plays and is drawn: over its clip, or
+/// Where a new automation for `target` plays and is drawn: over its clip, or
 /// over the whole sequence in the first lane for an operator's parameter.
-fn envelope_timing(
+fn automation_timing(
     session: &ProjectSession,
     sequence: &donder_model::Sequence,
     target: &AutomationTarget,
@@ -243,7 +243,7 @@ fn automation_target_mapping(
         donder_model::automation_target_param(sequence.project(), &sequence.composition, target)
             .map_err(|problem| {
                 GuiMutationError::Invalid(
-                    donder_model::EnvelopeProblem::Binding(target.clone(), problem).to_string(),
+                    donder_model::AutomationProblem::Binding(target.clone(), problem).to_string(),
                 )
             })?;
     declaration
@@ -251,7 +251,7 @@ fn automation_target_mapping(
         .ok_or_else(|| GuiMutationError::Invalid("Param does not support automation.".to_string()))
 }
 
-use donder_model::{AutomationTarget, Binding, ClipContent, Envelope, Mark, Window};
+use donder_model::{Automation, AutomationTarget, Binding, ClipContent, Mark, Window};
 use donder_model::{Clip, ClipId, Placement};
 use donder_project_io::ProjectSession;
 use donder_runtime_types::{AutomationMapping, Curve, CurvePoint};

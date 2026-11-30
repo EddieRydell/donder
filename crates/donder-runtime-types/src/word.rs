@@ -105,6 +105,8 @@ mod op {
     pub(super) const PARTITION: u8 = 33;
     pub(super) const GLYPH: u8 = 34;
     pub(super) const IMAGE: u8 = 35;
+    pub(super) const SWITCH: u8 = 36;
+    pub(super) const CASE: u8 = 37;
     /// The second word of a reduction or a stencil.
     pub(super) const CONTINUED: u8 = 28;
 }
@@ -191,6 +193,12 @@ impl InstructionWord {
     #[inline(always)]
     fn wide(&self) -> u32 {
         u32::from_le_bytes([self.0[4], self.0[5], self.0[6], self.0[7]])
+    }
+
+    /// A case word's arm: its start within the arms and its length.
+    #[inline(always)]
+    pub fn case(&self) -> (u16, u16) {
+        (self.half(4), self.half(6))
     }
 
     /// The enum operand in the low or high four bits of the enum byte.
@@ -420,6 +428,19 @@ impl InstructionWord {
                     .half(6, else_len)
                     .done(),
             ),
+            I::Switch {
+                index,
+                base,
+                cases,
+                len,
+            } => {
+                let mut word = w(op::SWITCH, 0).slots(&[index]).half(4, base).half(6, len);
+                word.0[3] = cases;
+                code.push(word.done());
+            }
+            I::Case { start, len } => {
+                code.push(w(op::CASE, 0).half(4, start).half(6, len).done());
+            }
             I::Reduce {
                 reducer,
                 bank,
@@ -694,6 +715,16 @@ impl InstructionWord {
                 then_len: word.half(4),
                 else_len: word.half(6),
             },
+            op::SWITCH => I::Switch {
+                index: s(2),
+                cases: word.0[3],
+                base: word.half(4),
+                len: word.half(6),
+            },
+            op::CASE => {
+                let (start, len) = word.case();
+                I::Case { start, len }
+            }
             op::REDUCE => {
                 let next = &code[1];
                 I::Reduce {

@@ -2,7 +2,7 @@ use crate::composition::{LayerId, MarkCollectionId};
 use crate::console::PlayedValue;
 pub(crate) use crate::identity::{CurveId, GradientId, ScriptId};
 use crate::sequence::AssetId;
-use crate::sequence::Envelope;
+use crate::sequence::Automation;
 use donder_language::compiler::{
     CompiledDefinition, DeclarationKind, OperatorInputDecl, ParamDecl, ParamRange,
 };
@@ -14,15 +14,15 @@ use donder_runtime_types::{Curve, Gradient};
 use indexmap::IndexMap;
 
 /// What a sequence or console plays over a fixture or group of the layout:
-/// an effect on one of its layers, or an envelope that drives parameters.
+/// an effect on one of its layers, or an automation that drives parameters.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Clip {
     pub id: ClipId,
-    /// Unique among its composition's clips; envelopes and actions name it.
+    /// Unique among its composition's clips; automations and actions name it.
     pub name: Identifier,
     pub description: Option<String>,
     /// What the clip plays over, each target on its own in the effect's
-    /// scope; an envelope's rows. Never empty, and never repeats a target.
+    /// scope; an automation's rows. Never empty, and never repeats a target.
     pub targets: Vec<crate::layout::FixtureId>,
     pub placement: Placement,
     pub content: ClipContent,
@@ -32,7 +32,7 @@ pub struct Clip {
 #[derive(Clone, Debug, PartialEq)]
 pub enum ClipContent {
     Effect(Effect),
-    Envelope(Envelope),
+    Automation(Automation),
 }
 
 /// An effect played on a layer.
@@ -75,36 +75,36 @@ impl Clip {
         }
     }
 
-    /// The effect it plays, when it is not an envelope.
+    /// The effect it plays, when it is not an automation.
     pub fn effect(&self) -> Option<&Effect> {
         match &self.content {
             ClipContent::Effect(effect) => Some(effect),
-            ClipContent::Envelope(_) => None,
+            ClipContent::Automation(_) => None,
         }
     }
 
     pub fn effect_mut(&mut self) -> Option<&mut Effect> {
         match &mut self.content {
             ClipContent::Effect(effect) => Some(effect),
-            ClipContent::Envelope(_) => None,
+            ClipContent::Automation(_) => None,
         }
     }
 
-    pub fn envelope(&self) -> Option<&Envelope> {
+    pub fn automation(&self) -> Option<&Automation> {
         match &self.content {
-            ClipContent::Envelope(envelope) => Some(envelope),
+            ClipContent::Automation(automation) => Some(automation),
             ClipContent::Effect(_) => None,
         }
     }
 
-    pub fn envelope_mut(&mut self) -> Option<&mut Envelope> {
+    pub fn automation_mut(&mut self) -> Option<&mut Automation> {
         match &mut self.content {
-            ClipContent::Envelope(envelope) => Some(envelope),
+            ClipContent::Automation(automation) => Some(automation),
             ClipContent::Effect(_) => None,
         }
     }
 
-    /// The effect a timed effect clip plays: what an envelope can bind.
+    /// The effect a timed effect clip plays: what an automation can bind.
     pub fn bindable(&self) -> Option<&Effect> {
         self.timing().and(self.effect())
     }
@@ -173,6 +173,13 @@ impl ParamValue {
             Self::Enum { fields, .. } => fields.values().flat_map(Self::assets).collect(),
             _ => Vec::new(),
         }
+    }
+
+    /// Whether it is a curve over its clip's or operator's own time given to
+    /// `param`, which takes one value at a time: playback follows the curve
+    /// as it follows an automation.
+    pub fn follows_curve(&self, param: &ParamDecl) -> bool {
+        matches!(self, Self::Curve(_)) && param.ty != Type::Curve
     }
 
     /// Initial authored values must be valid resources inside the declared

@@ -236,13 +236,13 @@ fn param_automation(
     value: &mut SequenceParamValue,
 ) -> Option<SequenceParamAutomation> {
     let composition = &sequence.composition;
-    let envelope = composition.automation_envelope(target)?;
+    let automation = composition.merged_automation(target)?;
     let (clip, binding) = composition
         .clips
         .iter()
-        .find_map(|clip| Some((clip, clip.envelope()?.binding(target)?)))?;
+        .find_map(|clip| Some((clip, clip.automation()?.binding(target)?)))?;
     if let SequenceParamValue::Curve { value } = value {
-        value.points = curve_points(&envelope.curve_in_range(start, duration));
+        value.points = curve_points(&automation.curve_in_range(start, duration));
     }
     Some(SequenceParamAutomation {
         clip_id: clip.id.0,

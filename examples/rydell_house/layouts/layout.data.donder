@@ -1,6 +1,16 @@
 Layout layout {
   description: none,
-  root: [house_and_trees, yard, mega_tree, star_rings, garage_matrix, arch_tunnel, everything],
+  root: [
+    house_and_trees,
+    yard,
+    mega_tree,
+    star_rings,
+    garage_matrix,
+    arch_tunnel,
+    everything,
+    wristbands,
+    wristband_broadcast,
+  ],
   items: [
     Group {
       name: star_point_5,
@@ -3793,6 +3803,26 @@ Layout layout {
       definition: bench,
       transform: Transform {
         position: (2.72m, 6.87m, 0m),
+        rotation: (0.0, 0.0, 0.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+    },
+    Fixture {
+      name: wristbands,
+      description: "The audience's wristbands: every band shows this one color, sent by the transmitter.",
+      definition: single_light,
+      transform: Transform {
+        position: (0m, -3m, 0m),
+        rotation: (0.0, 0.0, 0.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+    },
+    Fixture {
+      name: wristband_broadcast,
+      description: "The transmitter's broadcast channel; held at 85 (a third) through every show, which the bands need to follow the color.",
+      definition: single_light,
+      transform: Transform {
+        position: (0.5m, -3m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -20415,6 +20445,23 @@ FixtureDefinition bench {
         scale: (1.0, 1.0, 1.0),
       },
       geometry: Line { length: 0.09, count: 3 },
+    },
+  ],
+}
+
+FixtureDefinition single_light {
+  description: "One light.",
+  shapes: [
+    Shape {
+      name: light,
+      diameter: 0.3m,
+      reverse: false,
+      transform: Transform {
+        position: (0m, 0m, 0m),
+        rotation: (0.0, 0.0, 0.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Pixel,
     },
   ],
 }

@@ -5,8 +5,8 @@
 use super::Diagnostic;
 use super::audio::{AudioKind, AudioSpec, Setting};
 use super::builtins::{
-    self, Fit, Lowering, NAMED_TYPES, Read, builtin, context_field, context_value, describe,
-    is_context_scope, type_text,
+    self, Builtin, Fit, Lowering, NAMED_TYPES, Read, Signature, builtin, context_field,
+    context_value, describe, is_context_scope,
 };
 use super::declarations::{OperatorInputDecl, ParamDecl, ParamRange, program_params};
 use super::ir::{
@@ -22,6 +22,10 @@ use donder_runtime_types::Color;
 use donder_runtime_types::bytecode::{Edges, MAX_ITERATIONS, STRIP, SignalPixel};
 use donder_runtime_types::{Identifier, Type, Value};
 use std::rc::Rc;
+
+mod tuples;
+use tuples::resolve_shape;
+pub(crate) use tuples::{Shape, Val};
 
 /// One checked effect or operator.
 #[derive(Clone, Debug)]
@@ -128,9 +132,20 @@ pub(crate) fn check_recording(
             })
         })
         .collect::<Rc<[_]>>();
+    let enums: Rc<[DeclaredEnum]> = check_enums(module.enums, recording, &mut names).into();
     let functions: Rc<[Function]> = module.functions.into();
-    let mut diagnostics =
-        check_functions(&functions, &function_symbols, source, recording, &mut names);
+    let mut diagnostics = enums
+        .iter()
+        .flat_map(|declared| declared.diagnostics.clone())
+        .collect::<Vec<_>>();
+    diagnostics.extend(check_functions(
+        &functions,
+        &function_symbols,
+        &enums,
+        source,
+        recording,
+        &mut names,
+    ));
     let mut definitions = Vec::new();
     let mut declaration_diagnostics = Vec::new();
     for declaration in module.declarations {
@@ -138,6 +153,7 @@ pub(crate) fn check_recording(
             declaration,
             functions.clone(),
             function_symbols.clone(),
+            enums.clone(),
             source,
             recording,
             &mut names,
@@ -166,12 +182,129 @@ pub(crate) fn check_recording(
     (checked, names)
 }
 
+/// A declared enum: its declaration, the problems with it, and the symbols
+/// of it, its options and their fields when recorded.
+pub(crate) struct DeclaredEnum {
+    declaration: EnumDeclaration,
+    diagnostics: Vec<Diagnostic>,
+    symbol: Option<usize>,
+    options: Vec<Option<usize>>,
+    fields: Vec<Vec<Option<usize>>>,
+}
+
+/// Check every enum declaration: its name, its options and their fields.
+fn check_enums(
+    declarations: Vec<EnumDeclaration>,
+    recording: bool,
+    names: &mut Names,
+) -> Vec<DeclaredEnum> {
+    let mut checked: Vec<DeclaredEnum> = Vec::new();
+    for declaration in declarations {
+        let mut diagnostics = Vec::new();
+        diagnostics.extend(name_diagnostic(NameKind::Definition, &declaration.name));
+        if checked
+            .iter()
+            .any(|other| other.declaration.name.name == declaration.name.name)
+        {
+            diagnostics.push(Diagnostic::new(
+                declaration.name.span,
+                format!("`{}` is declared twice", declaration.name.name.as_str()),
+            ));
+        }
+        if let Err(diagnostic) = enum_type(&declaration.options) {
+            diagnostics.push(diagnostic);
+        }
+        let symbol = recording.then(|| {
+            names.define(
+                Declared {
+                    name: &declaration.name,
+                    kind: SymbolKind::Enum,
+                    extent: declaration.span,
+                    detail: format!("{} {}", builtins::ENUM_WORD, declaration.name.name.as_str()),
+                    description: declaration.description.clone(),
+                    ty: None,
+                    parent: None,
+                }
+                .symbol(),
+            )
+        });
+        let mut options = Vec::new();
+        let mut fields = Vec::new();
+        for option in &declaration.options {
+            let option_symbol = recording.then(|| {
+                names.define(
+                    Declared {
+                        name: &option.name,
+                        kind: SymbolKind::EnumOption,
+                        extent: option.name.span,
+                        detail: format!(
+                            "{} (an option of `{}`)",
+                            option.name.name.as_str(),
+                            declaration.name.name.as_str()
+                        ),
+                        description: None,
+                        ty: None,
+                        parent: symbol,
+                    }
+                    .symbol(),
+                )
+            });
+            options.push(option_symbol);
+            fields.push(
+                option
+                    .fields
+                    .iter()
+                    .map(|field| {
+                        recording.then(|| {
+                            names.define(
+                                Declared {
+                                    name: &field.name,
+                                    kind: SymbolKind::Param,
+                                    extent: field.name.span,
+                                    detail: format!(
+                                        "{} (a field of `{}`)",
+                                        field.name.name.as_str(),
+                                        option.name.name.as_str()
+                                    ),
+                                    description: field.description.clone(),
+                                    ty: None,
+                                    parent: option_symbol,
+                                }
+                                .symbol(),
+                            )
+                        })
+                    })
+                    .collect(),
+            );
+        }
+        checked.push(DeclaredEnum {
+            declaration,
+            diagnostics,
+            symbol,
+            options,
+            fields,
+        });
+    }
+    // Fields may name enums declared after their own.
+    for index in 0..checked.len() {
+        let problems = checked[index]
+            .declaration
+            .options
+            .iter()
+            .filter_map(|option| check_fields(option, &checked).err())
+            .collect::<Vec<_>>();
+        checked[index].diagnostics.extend(problems);
+    }
+    checked
+}
+
 /// Check every function's declaration and, once on its own, its body, so a
 /// function nobody calls is still valid. Iteration bounds that depend on
 /// arguments are proven where the function is inlined.
 fn check_functions(
     functions: &Rc<[Function]>,
     function_symbols: &Rc<[Option<usize>]>,
+    enums: &Rc<[DeclaredEnum]>,
     source: &str,
     recording: bool,
     names: &mut Names,
@@ -203,7 +336,10 @@ fn check_functions(
                     format!("`{}` is declared twice", arg.name.as_str()),
                 ));
             }
-            let resolved = resolve_type(ty);
+            let resolved = resolve_shape(ty, enums);
+            if recording {
+                names.references.extend(type_reference(ty, enums));
+            }
             arg_symbols.push(recording.then(|| {
                 names.define(
                     Declared {
@@ -212,7 +348,7 @@ fn check_functions(
                         extent: arg.span,
                         detail: format!("{}: {}", arg.name.as_str(), text(ty.span)),
                         description: None,
-                        ty: resolved.as_ref().ok().cloned(),
+                        ty: resolved.as_ref().ok().and_then(Shape::one).cloned(),
                         parent: function_symbols[index],
                     }
                     .symbol(),
@@ -223,22 +359,17 @@ fn check_functions(
                 Err(diagnostic) => diagnostics.push(diagnostic),
             }
         }
-        let result =
-            resolve_type(&function.result).map_err(|diagnostic| diagnostics.push(diagnostic));
+        if recording {
+            names
+                .references
+                .extend(type_reference(&function.result, enums));
+        }
+        let result = resolve_shape(&function.result, enums)
+            .map_err(|diagnostic| diagnostics.push(diagnostic));
         let (Ok(result), true) = (result, types.len() == function.args.len()) else {
             continue;
         };
-        let graph = Graph::new(
-            types
-                .iter()
-                .map(|ty| Param {
-                    ty: ty.clone(),
-                    domain: super::ir::Domain::PARAM,
-                    range: None,
-                })
-                .collect(),
-            0,
-        );
+        let graph = Graph::new(types.iter().flat_map(Shape::params).collect(), 0);
         let mut checker = Checker {
             graph,
             params: Vec::new(),
@@ -247,6 +378,7 @@ fn check_functions(
             length_bounds: Vec::new(),
             diagnostics: Vec::new(),
             functions: functions.clone(),
+            enums: enums.clone(),
             frames: vec![index],
             standalone: true,
             recording,
@@ -258,22 +390,32 @@ fn check_functions(
             audio: Vec::new(),
             call_span: TextSpan { start: 0, end: 0 },
         };
+        let mut slot = 0;
         for (position, (arg, _)) in function.args.iter().enumerate() {
-            let node = checker.graph.add(Op::Param(position as u32));
+            let value = types[position].read(&mut checker.graph, &mut slot);
             checker
                 .scopes
-                .push((arg.name.clone(), node, arg_symbols[position]));
+                .push((arg.name.clone(), Some(value), arg_symbols[position]));
         }
         if let Some(value) = checker
             .tail_block(&function.body, Mode::Value)
             .and_then(|outcome| outcome.value)
         {
-            checker.require(value, &result, function.body.result.span);
+            checker.require_val(value, &result, function.body.result.span);
         }
         *names = std::mem::take(&mut checker.names);
         diagnostics.extend(checker.diagnostics);
     }
     diagnostics
+}
+
+/// The names a pattern binds.
+fn pattern_names(pattern: &Pattern) -> Vec<&Name> {
+    match pattern {
+        Pattern::Name(name) => vec![name],
+        Pattern::Tuple(patterns, _) => patterns.iter().flat_map(pattern_names).collect(),
+        Pattern::Ignore => Vec::new(),
+    }
 }
 
 /// The diagnostic for a name that breaks its kind's rule. A name in the wrong
@@ -293,10 +435,10 @@ fn name_diagnostic(kind: NameKind, name: &Name) -> Option<Diagnostic> {
 /// and the value, which is meaningless when it does not. A guard's skipped
 /// branch has no value at all, so a consumer that tests `valid` (a reduction
 /// filter) reads the guarded value without a redundant choice.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 struct Outcome {
     valid: Node,
-    value: Option<Node>,
+    value: Option<Val>,
 }
 
 /// Whether guards without `else` may skip a block.
@@ -308,7 +450,7 @@ enum Mode {
 
 /// A checked operand, or an unbound name that may be an enum option.
 enum Operand {
-    Node(Node),
+    Value(Val),
     Option(Identifier, TextSpan),
 }
 
@@ -322,12 +464,15 @@ pub(crate) struct Checker {
     pub(crate) graph: Graph,
     params: Vec<Member<ParamDecl>>,
     inputs: Vec<Member<Identifier>>,
-    /// Names in scope, innermost last, with their symbols.
-    scopes: Vec<(Identifier, Node, Option<usize>)>,
+    /// Names in scope, innermost last, with their symbols. A name whose
+    /// value failed to check has none, so its uses report nothing more.
+    scopes: Vec<(Identifier, Option<Val>, Option<usize>)>,
     length_bounds: Vec<Node>,
     diagnostics: Vec<Diagnostic>,
     functions: Rc<[Function]>,
     function_symbols: Rc<[Option<usize>]>,
+    /// The enums the module declares.
+    enums: Rc<[DeclaredEnum]>,
     /// Functions being inlined, innermost last. Their bodies see only their
     /// arguments and context values.
     frames: Vec<usize>,
@@ -350,6 +495,17 @@ pub(crate) struct Checker {
     call_span: TextSpan,
 }
 
+/// Which part of a reduction's body a reduction reduces.
+#[derive(Clone, Copy)]
+enum Projection {
+    /// The body, or its first item when it is a tuple.
+    Whole,
+    /// One item of a tuple, counting its items' items in order.
+    Leaf(usize),
+    /// An item at the first index where the first item reaches `best`.
+    Arg { leaf: usize, best: Node },
+}
+
 /// A field by its parameter's, its option's and its own name.
 #[derive(PartialEq)]
 struct FieldName {
@@ -365,6 +521,7 @@ impl Checker {
         declaration: Declaration,
         functions: Rc<[Function]>,
         function_symbols: Rc<[Option<usize>]>,
+        enums: Rc<[DeclaredEnum]>,
         source: &str,
         recording: bool,
         names: &mut Names,
@@ -441,14 +598,40 @@ impl Checker {
                             })
                         ),
                         description: param.description.clone(),
-                        ty: resolve_param_type(&param.ty).ok(),
+                        ty: resolve_param_type(&param.ty, &enums).ok(),
                         parent: symbol,
                     }
                     .symbol(),
                 )
             });
+            let first = options.len();
+            if recording {
+                names.references.extend(type_reference(&param.ty, &enums));
+            }
+            if let (TypeKind::Named(name), true) = (&param.ty.kind, recording)
+                && let Some(declared) = enums
+                    .iter()
+                    .find(|declared| &declared.declaration.name.name == name)
+            {
+                for (index, option) in declared.declaration.options.iter().enumerate() {
+                    options.extend(
+                        declared.options[index].map(|symbol| (option.name.name.clone(), symbol)),
+                    );
+                    for (field, symbol) in option.fields.iter().zip(&declared.fields[index]) {
+                        if let Some(symbol) = *symbol {
+                            fields.push((
+                                FieldName {
+                                    param: param.name.name.clone(),
+                                    option: option.name.name.clone(),
+                                    field: field.name.name.clone(),
+                                },
+                                symbol,
+                            ));
+                        }
+                    }
+                }
+            }
             if let (TypeKind::Enum(choices), true) = (&param.ty.kind, recording) {
-                let first = options.len();
                 for option in choices {
                     let option_symbol = names.define(
                         Declared {
@@ -486,7 +669,7 @@ impl Checker {
                                     option.name.name.as_str()
                                 ),
                                 description: field.description.clone(),
-                                ty: resolve_type(&field.ty).ok(),
+                                ty: resolve_type(&field.ty, &enums).ok(),
                                 parent: Some(option_symbol),
                             }
                             .symbol(),
@@ -499,6 +682,7 @@ impl Checker {
                             },
                             field_symbol,
                         ));
+                        names.references.extend(type_reference(&field.ty, &enums));
                         if let TypeKind::Enum(field_options) = &field.ty.kind {
                             for field_option in field_options {
                                 let symbol = names.define(
@@ -522,20 +706,20 @@ impl Checker {
                         }
                     }
                 }
-                if let Some(Literal {
-                    kind: LiteralKind::Name(name),
-                    span,
-                }) = &param.default
-                    && let Some((_, option)) =
-                        options[first..].iter().find(|(option, _)| option == name)
-                {
-                    names.references.push(ScriptReference {
-                        span: *span,
-                        target: ScriptTarget::Symbol(*option),
-                    });
-                }
             }
-            match check_param(param) {
+            if let Some(Literal {
+                kind: LiteralKind::Name(name),
+                span,
+            }) = &param.default
+                && let Some((_, option)) =
+                    options[first..].iter().find(|(option, _)| option == name)
+            {
+                names.references.push(ScriptReference {
+                    span: *span,
+                    target: ScriptTarget::Symbol(*option),
+                });
+            }
+            match check_param(param, &enums) {
                 Ok(value) => params.push(Member {
                     value,
                     symbol: param_symbol,
@@ -602,6 +786,7 @@ impl Checker {
             diagnostics,
             functions,
             function_symbols,
+            enums,
             frames: Vec::new(),
             standalone: false,
             recording,
@@ -614,8 +799,8 @@ impl Checker {
         };
         let declared = checker.diagnostics.len();
         let root = checker.tail_block(sample, Mode::Tail).and_then(|outcome| {
-            let value = outcome.value?;
-            checker.require(value, &Type::Color, sample.result.span)?;
+            let value = checker.one(outcome.value?, sample.result.span)?;
+            let value = checker.require(value, &Type::Color, sample.result.span)?;
             // A sample that produces nothing is black.
             let black = checker.graph.color(Color::BLACK);
             Some(checker.graph.select(outcome.valid, value, black))
@@ -686,10 +871,10 @@ impl Checker {
     }
 
     /// A value the checked body declares, named at `name`, of type `ty`.
-    fn define(&mut self, name: &Name, kind: SymbolKind, ty: &Type) -> Option<usize> {
+    fn define(&mut self, name: &Name, kind: SymbolKind, shape: &Shape) -> Option<usize> {
         let detail = match kind {
-            SymbolKind::Let => format!("let {}: {}", name.name.as_str(), type_text(ty)),
-            _ => format!("{}: {}", name.name.as_str(), type_text(ty)),
+            SymbolKind::Let => format!("let {}: {}", name.name.as_str(), shape.text()),
+            _ => format!("{}: {}", name.name.as_str(), shape.text()),
         };
         self.records().then(|| {
             self.names.define(
@@ -699,7 +884,7 @@ impl Checker {
                     extent: name.span,
                     detail,
                     description: None,
-                    ty: Some(ty.clone()),
+                    ty: shape.one().cloned(),
                     parent: self.parent,
                 }
                 .symbol(),
@@ -708,10 +893,49 @@ impl Checker {
     }
 
     /// A value bound by name in the scope of the block being checked.
-    fn bind(&mut self, name: &Name, kind: SymbolKind, node: Node) {
-        let ty = self.ty(node).clone();
-        let symbol = self.define(name, kind, &ty);
-        self.scopes.push((name.name.clone(), node, symbol));
+    fn bind(&mut self, name: &Name, kind: SymbolKind, value: Val) {
+        let shape = self.shape(&value);
+        let symbol = self.define(name, kind, &shape);
+        self.scopes.push((name.name.clone(), Some(value), symbol));
+    }
+
+    /// Bind `pattern` to `value`, or, when it failed, mark its names so
+    /// their uses report nothing more.
+    fn bind_pattern(&mut self, pattern: &Pattern, value: Option<Val>) -> bool {
+        match (pattern, value) {
+            (Pattern::Ignore, _) => true,
+            (Pattern::Name(name), Some(value)) => {
+                self.bind(name, SymbolKind::Let, value);
+                true
+            }
+            (Pattern::Name(name), None) => {
+                self.scopes.push((name.name.clone(), None, None));
+                false
+            }
+            (Pattern::Tuple(patterns, _), Some(Val::Tuple(items)))
+                if patterns.len() == items.len() =>
+            {
+                let mut bound = true;
+                for (pattern, item) in patterns.iter().zip(items) {
+                    bound &= self.bind_pattern(pattern, Some(item));
+                }
+                bound
+            }
+            (Pattern::Tuple(patterns, pattern_span), value) => {
+                if let Some(value) = value {
+                    let message = format!(
+                        "this pattern takes a tuple of {} items, but the value is {}",
+                        patterns.len(),
+                        self.shape(&value).describe()
+                    );
+                    self.error(*pattern_span, message);
+                }
+                for pattern in patterns {
+                    self.bind_pattern(pattern, None);
+                }
+                false
+            }
+        }
     }
 
     fn ty(&self, node: Node) -> &Type {
@@ -722,6 +946,7 @@ impl Checker {
         match (expected, self.ty(node)) {
             (expected, actual) if expected == actual => Some(node),
             (Type::Float, Type::Int) => Some(self.graph.unary(Unary::IntToFloat, node)),
+            (Type::Int, Type::Float) => Some(self.floored(node)),
             (Type::Enum(options), Type::Enum(values))
                 if values.iter().all(|value| options.contains(value)) =>
             {
@@ -754,9 +979,9 @@ impl Checker {
         self.require(node, &Type::Bool, expr.span)
     }
 
-    fn typed(&mut self, expr: &Expr, expected: &Type) -> Checked<Node> {
-        let node = self.value(expr)?;
-        self.require(node, expected, expr.span)
+    fn typed(&mut self, expr: &Expr, expected: &Shape) -> Checked<Val> {
+        let value = self.item(expr)?;
+        self.require_val(value, expected, expr.span)
     }
 
     /// A checked block. In `Tail` mode, guards without `else` may skip it.
@@ -766,25 +991,36 @@ impl Checker {
         let mut failed = false;
         for statement in &block.statements {
             match statement {
-                Statement::Let { name, ty, value } => {
-                    if let Some(diagnostic) = name_diagnostic(NameKind::Value, name) {
-                        self.diagnostics.push(diagnostic);
+                Statement::Let { pattern, ty, value } => {
+                    let named = pattern_names(pattern)
+                        .into_iter()
+                        .filter_map(|name| name_diagnostic(NameKind::Value, name))
+                        .collect::<Vec<_>>();
+                    if !named.is_empty() {
+                        self.diagnostics.extend(named);
+                        self.bind_pattern(pattern, None);
                         failed = true;
                         continue;
                     }
-                    let node = match ty {
-                        Some(ty) => match resolve_type(ty) {
+                    if let Some(ty) = ty
+                        && self.records()
+                    {
+                        self.names
+                            .references
+                            .extend(type_reference(ty, &self.enums));
+                    }
+                    let checked = match ty {
+                        Some(ty) => match resolve_shape(ty, &self.enums) {
                             Ok(ty) => self.typed(value, &ty),
                             Err(diagnostic) => {
                                 self.diagnostics.push(diagnostic);
                                 None
                             }
                         },
-                        None => self.value(value),
+                        None => self.item(value),
                     };
-                    match node {
-                        Some(node) => self.bind(name, SymbolKind::Let, node),
-                        None => failed = true,
+                    if !self.bind_pattern(pattern, checked) {
+                        failed = true;
                     }
                 }
                 Statement::Guard {
@@ -842,8 +1078,8 @@ impl Checker {
     ) -> Checked<Outcome> {
         let value = match (yes.value, no.value) {
             (Some(yes), Some(no)) => {
-                let (yes, no) = self.unify(yes, no, span)?;
-                Some(self.graph.select(condition, yes, no))
+                let (yes, no) = self.unify_val(yes, no, span)?;
+                Some(self.select_val(condition, &yes, &no))
             }
             (value, None) | (None, value) => value,
         };
@@ -866,7 +1102,7 @@ impl Checker {
             }
             ExprKind::Match(matched) => self.match_arms(matched, expr.span, mode),
             _ => {
-                let value = self.value(expr)?;
+                let value = self.item(expr)?;
                 let valid = self.graph.bool(true);
                 Some(Outcome {
                     valid,
@@ -896,9 +1132,16 @@ impl Checker {
         }
     }
 
+    /// A value that is not a tuple.
     fn value(&mut self, expr: &Expr) -> Checked<Node> {
+        let value = self.item(expr)?;
+        self.one(value, expr.span)
+    }
+
+    /// A value, which may be a tuple.
+    fn item(&mut self, expr: &Expr) -> Checked<Val> {
         match self.operand(expr)? {
-            Operand::Node(node) => Some(node),
+            Operand::Value(value) => Some(value),
             Operand::Option(name, span) => {
                 let hint = if self.frames.is_empty() {
                     ""
@@ -912,41 +1155,40 @@ impl Checker {
     }
 
     fn operand(&mut self, expr: &Expr) -> Checked<Operand> {
-        let node = match &expr.kind {
-            ExprKind::Literal(literal) => self.literal(literal, expr.span)?,
+        let one = |node: Option<Node>| node.map(|node| Operand::Value(Val::One(node)));
+        let value = match &expr.kind {
+            ExprKind::Literal(literal) => return one(self.literal(literal, expr.span)),
             ExprKind::Name(name) => return self.name(name, expr.span),
-            ExprKind::Field(target, field) => self.field(target, field)?,
+            ExprKind::Field(target, field) => return one(self.field(target, field)),
             ExprKind::Call(name, args) => self.call(name, args, expr.span)?,
             ExprKind::Index(target, index) => self.index(target, index)?,
-            ExprKind::Unary(op, operand) => {
+            ExprKind::Unary(UnaryOp::Negate, operand) => {
+                let value = self.item(operand)?;
+                self.negate(value, expr.span)?
+            }
+            ExprKind::Unary(UnaryOp::Not, operand) => {
                 let value = self.value(operand)?;
-                match (op, self.ty(value)) {
-                    (UnaryOp::Negate, Type::Int | Type::Float) => {
-                        self.graph.unary(Unary::Negate, value)
-                    }
-                    (UnaryOp::Not, Type::Bool) => self.graph.unary(Unary::Not, value),
-                    (UnaryOp::Negate, ty) => {
-                        let message = format!("`-` needs a number, found {}", describe(ty));
-                        self.error(expr.span, message);
-                        return None;
-                    }
-                    (UnaryOp::Not, ty) => {
-                        let message = format!("`!` needs a bool, found {}", describe(ty));
-                        self.error(expr.span, message);
-                        return None;
-                    }
+                if *self.ty(value) != Type::Bool {
+                    let message = format!("`!` needs a bool, found {}", describe(self.ty(value)));
+                    self.error(expr.span, message);
+                    return None;
                 }
+                Val::One(self.graph.unary(Unary::Not, value))
             }
             ExprKind::Binary(op, left, right) => self.binary(*op, left, right, expr.span)?,
-            ExprKind::Array(items) => self.array(items, expr.span)?,
+            ExprKind::Array(items) => return one(self.array(items, expr.span)),
+            ExprKind::Tuple(items) => self.tuple(items)?,
+            ExprKind::Item(target, index, span) => self.tuple_item(target, *index, *span)?,
             ExprKind::If(..) | ExprKind::Block(_) | ExprKind::Match(_) => {
                 let outcome = self.tail(expr, Mode::Value)?;
                 outcome.value?
             }
-            ExprKind::Reduce(reduction) => self.reduction(reduction, expr.span)?,
-            ExprKind::Scan(scan) => self.scan(scan)?,
+            ExprKind::Reduce(reduction) => {
+                self.reduction(reduction, expr.span, Projection::Whole)?
+            }
+            ExprKind::Scan(scan) => return one(self.scan(scan)),
         };
-        Some(Operand::Node(node))
+        Some(Operand::Value(value))
     }
 
     fn literal(&mut self, literal: &LiteralKind, span: TextSpan) -> Checked<Node> {
@@ -1022,10 +1264,11 @@ impl Checker {
     }
 
     fn name(&mut self, name: &Identifier, span: TextSpan) -> Checked<Operand> {
-        if let Some(&(_, node, symbol)) = self.scopes.iter().rev().find(|(bound, ..)| bound == name)
+        if let Some((_, value, symbol)) = self.scopes.iter().rev().find(|(bound, ..)| bound == name)
         {
+            let (value, symbol) = (value.clone(), *symbol);
             self.refer_symbol(span, symbol);
-            return Some(Operand::Node(node));
+            return value.map(Operand::Value);
         }
         let in_function = !self.frames.is_empty();
         if let Some(index) = self
@@ -1035,21 +1278,24 @@ impl Checker {
             && !in_function
         {
             self.refer_symbol(span, self.params[index].symbol);
-            return Some(Operand::Node(self.graph.add(Op::Param(index as u32))));
+            let node = self.graph.add(Op::Param(index as u32));
+            return Some(Operand::Value(Val::One(node)));
         }
         if let Some(input) = self.inputs.iter().position(|input| &input.value == name)
             && !in_function
         {
             self.refer_symbol(span, self.inputs[input].symbol);
             // A signal used as a color reads the current pixel.
-            return Some(Operand::Node(self.graph.add(Op::Read {
+            let node = self.graph.add(Op::Read {
                 input: input as u32,
                 pixel: SignalPixel::Current,
-            })));
+            });
+            return Some(Operand::Value(Val::One(node)));
         }
         if let Some(value) = context_value(name.as_str()) {
             self.refer(span, ScriptTarget::Context(value));
-            return Some(Operand::Node(self.read(value.read)));
+            let node = self.read(value.read);
+            return Some(Operand::Value(Val::One(node)));
         }
         if is_context_scope(name.as_str()) {
             let example = builtins::CONTEXT
@@ -1130,9 +1376,24 @@ impl Checker {
 
     /// An array literal of one item type; ints widen when any item is a float.
     fn array(&mut self, items: &[Expr], span: TextSpan) -> Checked<Node> {
-        let nodes = items
+        let operands = items
             .iter()
-            .map(|item| self.value(item))
+            .map(|item| self.operand(item))
+            .collect::<Vec<_>>();
+        let operands = operands.into_iter().collect::<Option<Vec<_>>>()?;
+        if operands
+            .iter()
+            .any(|operand| matches!(operand, Operand::Option(..)))
+        {
+            return self.option_array(operands, span);
+        }
+        let nodes = operands
+            .into_iter()
+            .zip(items)
+            .map(|(operand, item)| match operand {
+                Operand::Value(value) => self.one(value, item.span),
+                Operand::Option(..) => unreachable!("arrays of options are checked apart"),
+            })
             .collect::<Vec<_>>();
         let mut nodes = nodes.into_iter().collect::<Option<Vec<_>>>()?;
         let float = nodes.iter().any(|&node| *self.ty(node) == Type::Float);
@@ -1151,7 +1412,62 @@ impl Checker {
         Some(self.graph.add(Op::Items(nodes.into())))
     }
 
-    fn index(&mut self, target: &Expr, index: &Expr) -> Checked<Node> {
+    /// An array literal of bare options, of the one named enum that has
+    /// every one of them.
+    fn option_array(&mut self, operands: Vec<Operand>, span: TextSpan) -> Checked<Node> {
+        let mixed = operands
+            .iter()
+            .any(|operand| matches!(operand, Operand::Value(_)));
+        let names = operands
+            .into_iter()
+            .filter_map(|operand| match operand {
+                Operand::Option(name, span) => Some((name, span)),
+                Operand::Value(_) => None,
+            })
+            .collect::<Vec<_>>();
+        let enums = self.enums.clone();
+        let holding = enums
+            .iter()
+            .filter(|declared| {
+                names.iter().all(|(name, _)| {
+                    declared
+                        .declaration
+                        .options
+                        .iter()
+                        .any(|option| &option.name.name == name)
+                })
+            })
+            .collect::<Vec<_>>();
+        let declared = match holding[..] {
+            [declared] if !mixed => declared,
+            [_, _, ..] if !mixed => {
+                self.error(span, "several named enums have every one of these options");
+                return None;
+            }
+            // Names that are not options, or options among values.
+            _ => {
+                for (name, span) in names {
+                    self.error(span, format!("unknown name `{}`", name.as_str()));
+                }
+                return None;
+            }
+        };
+        let ty = enum_type(&declared.declaration.options).ok()?;
+        let mut nodes = Vec::new();
+        for (name, span) in names {
+            let option = declared
+                .declaration
+                .options
+                .iter()
+                .position(|option| option.name.name == name)
+                .unwrap_or_else(|| unreachable!("the enum has every option"));
+            self.refer_symbol(span, declared.options[option]);
+            nodes.push(self.graph.typed_constant(Value::Enum(name), ty.clone()));
+        }
+        Some(self.graph.add(Op::Items(nodes.into())))
+    }
+
+    fn index(&mut self, target: &Expr, index: &Expr) -> Checked<Val> {
         // An operator input at another pixel of this fixture, at this frame.
         if let ExprKind::Name(name) = &target.kind
             && let Some(input) = self.signal(&Name {
@@ -1160,25 +1476,48 @@ impl Checker {
             })
         {
             let pixel = SignalPixel::Local(self.int(index)?);
-            return Some(self.graph.add(Op::Read { input, pixel }));
+            return Some(Val::One(self.graph.add(Op::Read { input, pixel })));
         }
-        let collection = self.value(target)?;
+        // A tuple of tables is indexed item by item.
+        let collection = self.item(target)?;
+        if let Val::Tuple(_) = collection {
+            let position = self.value(index)?;
+            let leaves = collection.leaves();
+            let mut entries = Vec::new();
+            for leaf in leaves {
+                entries.push(self.index_node(leaf, position, target.span, index.span)?);
+            }
+            return Some(collection.rebuilt(&mut entries.into_iter()));
+        }
+        let collection = self.one(collection, target.span)?;
+        let position = self.value(index)?;
+        self.index_node(collection, position, target.span, index.span)
+            .map(Val::One)
+    }
+
+    /// `collection[position]`.
+    fn index_node(
+        &mut self,
+        collection: Node,
+        position: Node,
+        target: TextSpan,
+        index: TextSpan,
+    ) -> Checked<Node> {
         match self.ty(collection).clone() {
             Type::Array(_) | Type::Text => {
                 // A float index floors; clamping makes truncation agree below zero.
-                let position = self.value(index)?;
                 let position = match self.ty(position) {
                     Type::Float => self.graph.unary(Unary::FloatToInt, position),
-                    _ => self.require(position, &Type::Int, index.span)?,
+                    _ => self.require(position, &Type::Int, index)?,
                 };
                 Some(self.graph.binary(Binary::Index, collection, position))
             }
             Type::Curve => {
-                let position = self.float(index)?;
+                let position = self.require(position, &Type::Float, index)?;
                 Some(self.graph.binary(Binary::CurveSample, collection, position))
             }
             Type::Gradient => {
-                let position = self.float(index)?;
+                let position = self.require(position, &Type::Float, index)?;
                 Some(
                     self.graph
                         .binary(Binary::GradientSample, collection, position),
@@ -1189,19 +1528,56 @@ impl Checker {
                     "only arrays, texts, curves, gradients and operator inputs can be indexed, not {}",
                     describe(&ty)
                 );
-                self.error(target.span, message);
+                self.error(target, message);
                 None
             }
         }
     }
 
-    fn binary(&mut self, op: BinaryOp, left: &Expr, right: &Expr, span: TextSpan) -> Checked<Node> {
+    fn binary(&mut self, op: BinaryOp, left: &Expr, right: &Expr, span: TextSpan) -> Checked<Val> {
         if matches!(op, BinaryOp::Equal | BinaryOp::NotEqual) {
-            return self.equality(op == BinaryOp::Equal, left, right, span);
+            return self
+                .equality(op == BinaryOp::Equal, left, right, span)
+                .map(Val::One);
         }
-        let a = self.value(left);
-        let b = self.value(right);
+        let a = self.item(left);
+        let b = self.item(right);
         let (a, b) = (a?, b?);
+        let arithmetic = matches!(
+            op,
+            BinaryOp::Add
+                | BinaryOp::Subtract
+                | BinaryOp::Multiply
+                | BinaryOp::Power
+                | BinaryOp::Divide
+                | BinaryOp::FloorDivide
+                | BinaryOp::Remainder
+        );
+        if !arithmetic && (matches!(a, Val::Tuple(_)) || matches!(b, Val::Tuple(_))) {
+            let message = format!("`{}` does not apply to tuples", operator_text(op));
+            self.error(span, message);
+            return None;
+        }
+        // Tuples combine item by item.
+        let spans = [left.span, right.span];
+        self.zip_with(&[a, b], span, &mut |checker, nodes| {
+            checker.binary_nodes(op, nodes[0], nodes[1], spans, span)
+        })
+    }
+
+    fn binary_nodes(
+        &mut self,
+        op: BinaryOp,
+        a: Node,
+        b: Node,
+        spans: [TextSpan; 2],
+        span: TextSpan,
+    ) -> Checked<Node> {
+        if op == BinaryOp::Power {
+            let pow = builtin("pow").unwrap_or_else(|| unreachable!("`pow` is a builtin"));
+            self.call_span = span;
+            return self.apply(pow, &[a, b], &spans);
+        }
         let (left_ty, right_ty) = (self.ty(a).clone(), self.ty(b).clone());
         let numeric = |ty: &Type| matches!(ty, Type::Int | Type::Float);
         let ints = left_ty == Type::Int && right_ty == Type::Int;
@@ -1227,20 +1603,27 @@ impl Checker {
                     graph.or(a, b)
                 }
             }
-            BinaryOp::Add | BinaryOp::Multiply
+            BinaryOp::Add | BinaryOp::Subtract | BinaryOp::Multiply
                 if left_ty == Type::Color && right_ty == Type::Color =>
             {
-                let op = if op == BinaryOp::Add {
-                    Binary::Add
-                } else {
-                    Binary::Multiply
+                let op = match op {
+                    BinaryOp::Add => Binary::Add,
+                    BinaryOp::Subtract => Binary::Subtract,
+                    _ => Binary::Multiply,
                 };
                 graph.binary(op, a, b)
             }
             // A color scaled by a number, the color first.
-            BinaryOp::Multiply if left_ty == Type::Color && numeric(&right_ty) => {
+            BinaryOp::Multiply | BinaryOp::Divide
+                if left_ty == Type::Color && numeric(&right_ty) =>
+            {
                 let (_, scale) = floats(graph);
-                graph.binary(Binary::Multiply, a, scale)
+                let op = if op == BinaryOp::Multiply {
+                    Binary::Multiply
+                } else {
+                    Binary::Divide
+                };
+                graph.binary(op, a, scale)
             }
             BinaryOp::Multiply if numeric(&left_ty) && right_ty == Type::Color => {
                 let (scale, _) = floats(graph);
@@ -1307,22 +1690,48 @@ impl Checker {
         let a = self.operand(left);
         let b = self.operand(right);
         let (a, b) = (a?, b?);
-        let op = if equal {
-            Binary::Equal
-        } else {
-            Binary::NotEqual
-        };
         let (a, b) = match (a, b) {
-            (Operand::Node(a), Operand::Node(b)) => (a, b),
-            (Operand::Node(node), Operand::Option(name, option_span))
-            | (Operand::Option(name, option_span), Operand::Node(node)) => {
+            (Operand::Value(Val::One(a)), Operand::Value(Val::One(b))) => (a, b),
+            // Tuples are equal when every item is.
+            (Operand::Value(a), Operand::Value(b)) => {
+                let pairs = self.zip_with(&[a, b], span, &mut |checker, nodes| {
+                    checker.equal_nodes(equal, nodes[0], nodes[1], span)
+                })?;
+                let mut leaves = pairs.leaves().into_iter();
+                let first = leaves
+                    .next()
+                    .unwrap_or_else(|| unreachable!("a tuple has items"));
+                return Some(leaves.fold(first, |all, leaf| {
+                    if equal {
+                        self.graph.and(all, leaf)
+                    } else {
+                        self.graph.or(all, leaf)
+                    }
+                }));
+            }
+            (Operand::Value(Val::One(node)), Operand::Option(name, option_span))
+            | (Operand::Option(name, option_span), Operand::Value(Val::One(node))) => {
                 let option = self.option(node, name, option_span)?;
                 (node, option)
+            }
+            (Operand::Value(_), Operand::Option(name, span))
+            | (Operand::Option(name, span), Operand::Value(_)) => {
+                self.error(span, format!("unknown name `{}`", name.as_str()));
+                return None;
             }
             (Operand::Option(name, span), Operand::Option(..)) => {
                 self.error(span, format!("unknown name `{}`", name.as_str()));
                 return None;
             }
+        };
+        self.equal_nodes(equal, a, b, span)
+    }
+
+    fn equal_nodes(&mut self, equal: bool, a: Node, b: Node, span: TextSpan) -> Checked<Node> {
+        let op = if equal {
+            Binary::Equal
+        } else {
+            Binary::NotEqual
         };
         let (left_ty, right_ty) = (self.ty(a).clone(), self.ty(b).clone());
         let (a, b) = match (&left_ty, &right_ty) {
@@ -1430,8 +1839,7 @@ impl Checker {
         if failed {
             return None;
         }
-        // The explicit arms in option order, then `_`, which is the last
-        // choice's other branch.
+        // The explicit arms in option order, then `_`.
         let mut chosen: Vec<(Option<usize>, &Arm)> = arms
             .into_iter()
             .enumerate()
@@ -1457,19 +1865,53 @@ impl Checker {
             self.scopes.truncate(depth);
             outcomes.push(outcome);
         }
-        let mut outcomes = outcomes.into_iter().collect::<Option<Vec<_>>>()?;
-        let mut result = outcomes.pop()?;
-        chosen.pop();
-        for ((index, _), outcome) in chosen.into_iter().zip(outcomes).rev() {
-            let index = index.unwrap_or_else(|| unreachable!("`_` is the last arm"));
-            let option = self.graph.typed_constant(
-                Value::Enum(options[index].clone()),
-                Type::Enum(options.clone()),
-            );
-            let condition = self.graph.binary(Binary::Equal, value, option);
-            result = self.choose(condition, outcome, result, span)?;
+        let outcomes = outcomes.into_iter().collect::<Option<Vec<_>>>()?;
+        // Each option's arm: its own, or `_`, the last.
+        let taken = (0..options.len())
+            .map(|option| {
+                chosen
+                    .iter()
+                    .position(|(index, _)| *index == Some(option))
+                    .unwrap_or(chosen.len() - 1)
+            })
+            .collect::<Vec<_>>();
+        self.switch(value, outcomes, &taken, span)
+    }
+
+    /// A choice among `outcomes` by the enum `value`: option `k` takes
+    /// outcome `taken[k]`. An arm that skips its block takes any other's
+    /// value, which only its validity reads.
+    fn switch(
+        &mut self,
+        value: Node,
+        outcomes: Vec<Outcome>,
+        taken: &[usize],
+        span: TextSpan,
+    ) -> Checked<Outcome> {
+        let valid = taken.iter().map(|&arm| outcomes[arm].valid).collect();
+        let valid = self.graph.switch(value, valid);
+        let Some(any) = outcomes.iter().find_map(|outcome| outcome.value.clone()) else {
+            return Some(Outcome { valid, value: None });
+        };
+        let mut values = outcomes
+            .into_iter()
+            .map(|outcome| outcome.value.unwrap_or_else(|| any.clone()))
+            .collect::<Vec<_>>();
+        // Every arm widens to the widest, so a second pass meets it.
+        for _ in 0..2 {
+            for arm in 1..values.len() {
+                let (first, other) =
+                    self.unify_val(values[0].clone(), values[arm].clone(), span)?;
+                values[0] = first;
+                values[arm] = other;
+            }
         }
-        Some(result)
+        let arms = taken.iter().map(|&arm| &values[arm]).collect::<Vec<_>>();
+        let value = self.switch_val(value, &arms);
+        Some(Outcome {
+            valid,
+            value: Some(value),
+        })
     }
 
     /// Bring field `field` of option `option` (the `index`th) of the matched
@@ -1516,7 +1958,8 @@ impl Checker {
             .map(|(_, symbol)| *symbol);
         self.refer_symbol(field.span, symbol);
         let node = self.graph.add(Op::Param(slot as u32));
-        self.scopes.push((field.name.clone(), node, symbol));
+        self.scopes
+            .push((field.name.clone(), Some(Val::One(node)), symbol));
         true
     }
 
@@ -1549,7 +1992,16 @@ impl Checker {
         }
     }
 
-    fn reduction(&mut self, reduction: &Reduction, span: TextSpan) -> Checked<Node> {
+    /// A reduction, or, of a body producing a tuple, the reduction of one of
+    /// its items. Each item reduces in its own loop over the body checked
+    /// again; `max` and `min` compare the first item and take the others
+    /// from the first index where it is reached.
+    fn reduction(
+        &mut self,
+        reduction: &Reduction,
+        span: TextSpan,
+        projection: Projection,
+    ) -> Checked<Val> {
         let Reduction {
             reducer,
             index,
@@ -1604,14 +2056,31 @@ impl Checker {
         if let (Some(sample), Some(name)) = (neighbor, around.and_then(|a| a.neighbor.as_ref())) {
             self.diagnostics
                 .extend(name_diagnostic(NameKind::Value, name));
-            self.bind(name, SymbolKind::Let, sample);
+            self.bind(name, SymbolKind::Let, Val::One(sample));
         }
-        self.bind(index, SymbolKind::Index, index_node);
+        self.bind(index, SymbolKind::Index, Val::One(index_node));
         let result_span = body.result.span;
         let outcome = self.tail_block(body, Mode::Tail);
         self.scopes.truncate(depth);
         let outcome = outcome?;
-        let value = outcome.value?;
+        let whole = outcome.value.clone()?;
+        let leaves = whole.leaves();
+        if let Val::Tuple(_) = whole {
+            let one = match reducer {
+                _ if around.is_some() => Some("a reduction `around` an input"),
+                Reducer::Any | Reducer::All => Some("`any` and `all`"),
+                _ => None,
+            };
+            if let Some(one) = one {
+                self.error(result_span, format!("{one} produce one value, not a tuple"));
+                return None;
+            }
+        }
+        let (value, key) = match projection {
+            Projection::Whole => (leaves[0], None),
+            Projection::Leaf(position) => (leaves[position], None),
+            Projection::Arg { leaf, best } => (leaves[leaf], Some((leaves[0], best))),
+        };
         let ty = self.ty(value).clone();
         let mut valid = outcome.valid;
         let stencil = neighbor.filter(|&sample| {
@@ -1626,10 +2095,24 @@ impl Checker {
             let present = self.present(index_node);
             valid = self.graph.and(present, valid);
         }
+        // An item other than the compared one comes from the first index
+        // where the comparison reaches its best.
+        if let Some((compared, best)) = key {
+            let reached = self.graph.binary(Binary::Equal, compared, best);
+            valid = self.graph.and(valid, reached);
+        }
         let outcome = Outcome { valid, ..outcome };
         let filter = (self.graph.constant_value(outcome.valid) != Some(&Value::Bool(true)))
             .then_some(outcome.valid);
+        let reducer = match (reducer, key) {
+            (Reducer::Max | Reducer::Min, Some(_)) => Reducer::First,
+            _ => reducer,
+        };
         let (reducer, body, filter, default) = match reducer {
+            Reducer::First if key.is_some() => {
+                let default = self.graph.typed_constant(ty.default_value(), ty.clone());
+                (reducer, value, filter, Some(default))
+            }
             Reducer::Max | Reducer::Min | Reducer::Sum => {
                 let colors = reducer != Reducer::Min && ty == Type::Color;
                 if !(matches!(ty, Type::Int | Type::Float) || colors) {
@@ -1650,7 +2133,8 @@ impl Checker {
                 (reducer, body, None, None)
             }
             Reducer::Table | Reducer::RunningSum => {
-                return self.table(reducer, id, value, filter, body.result.span);
+                let table = self.table(reducer, id, value, filter, body.result.span)?;
+                return self.reduce_items(reduction, span, projection, &whole, table);
             }
             Reducer::First | Reducer::Last => {
                 if matches!(ty, Type::Array(_)) {
@@ -1663,7 +2147,23 @@ impl Checker {
                 let default = match otherwise {
                     Some(block) => {
                         let value = self.tail_block(block, Mode::Value)?.value?;
-                        self.require(value, &ty, block.result.span)?
+                        let leaves = value.leaves();
+                        let position = match projection {
+                            Projection::Whole => 0,
+                            Projection::Leaf(position) | Projection::Arg { leaf: position, .. } => {
+                                position
+                            }
+                        };
+                        if leaves.len() != whole.leaves().len() {
+                            let message = format!(
+                                "the body produces {} and the `else` value {}",
+                                self.shape(&whole).describe(),
+                                self.shape(&value).describe()
+                            );
+                            self.error(block.result.span, message);
+                            return None;
+                        }
+                        self.require(leaves[position], &ty, block.result.span)?
                     }
                     None if ty == Type::Color => self.graph.color(Color::BLACK),
                     None => {
@@ -1680,14 +2180,50 @@ impl Checker {
         };
         if stencil.is_some() {
             return match self.graph.tap(id, reducer, body, filter) {
-                Ok(tap) => Some(self.graph.finish_loop(id, reducer, tap, None, None)),
+                Ok(tap) => Some(Val::One(
+                    self.graph.finish_loop(id, reducer, tap, None, None),
+                )),
                 Err(error) => {
                     self.error(result_span, error.message());
                     None
                 }
             };
         }
-        Some(self.graph.finish_loop(id, reducer, body, filter, default))
+        let reduced = self.graph.finish_loop(id, reducer, body, filter, default);
+        self.reduce_items(reduction, span, projection, &whole, reduced)
+    }
+
+    /// The reduction's value: `first`, the reduction of the first item, and,
+    /// when the body produces a tuple, the others reduced again.
+    fn reduce_items(
+        &mut self,
+        reduction: &Reduction,
+        span: TextSpan,
+        projection: Projection,
+        whole: &Val,
+        first: Node,
+    ) -> Checked<Val> {
+        let (Projection::Whole, Val::Tuple(_)) = (projection, whole) else {
+            return Some(Val::One(first));
+        };
+        let count = whole.leaves().len();
+        let recording = std::mem::replace(&mut self.recording, false);
+        let mut items = vec![first];
+        for leaf in 1..count {
+            let projection = match reduction.reducer {
+                Reducer::Max | Reducer::Min => Projection::Arg { leaf, best: first },
+                _ => Projection::Leaf(leaf),
+            };
+            match self.reduction(reduction, span, projection) {
+                Some(Val::One(item)) => items.push(item),
+                _ => {
+                    self.recording = recording;
+                    return None;
+                }
+            }
+        }
+        self.recording = recording;
+        Some(whole.rebuilt(&mut items.into_iter()))
     }
 
     /// Check that a table fits one row: at most a strip of entries, read
@@ -1838,10 +2374,10 @@ impl Checker {
                 let depth = self.scopes.len();
                 self.diagnostics
                     .extend(name_diagnostic(NameKind::Value, name));
-                self.bind(name, SymbolKind::Let, sample);
+                self.bind(name, SymbolKind::Let, Val::One(sample));
                 let value = self.tail_block(body, Mode::Value);
                 self.scopes.truncate(depth);
-                let value = value?.value?;
+                let value = self.one(value?.value?, body.result.span)?;
                 let value = self.require(value, &Type::Color, body.result.span)?;
                 let Some(weight) = scan_weight(&mut self.graph, value, sample) else {
                     let message = format!(
@@ -1890,17 +2426,9 @@ impl Checker {
         self.graph.and(low, high)
     }
 
-    /// A reduction bound, which counts whole iterations.
+    /// A reduction bound, which counts whole iterations; a float rounds down.
     fn bound_value(&mut self, expr: &Expr) -> Checked<Node> {
-        let node = self.value(expr)?;
-        if *self.ty(node) == Type::Float {
-            self.error(
-                expr.span,
-                "reduction bounds are ints; this is a float, so convert it with `int(...)` or divide with `//`",
-            );
-            return None;
-        }
-        self.require(node, &Type::Int, expr.span)
+        self.int(expr)
     }
 
     /// Prove that `count` stays within the iteration limit, or defer the proof
@@ -1926,7 +2454,7 @@ impl Checker {
         None
     }
 
-    fn call(&mut self, name: &Name, args: &[Expr], span: TextSpan) -> Checked<Node> {
+    fn call(&mut self, name: &Name, args: &[Expr], span: TextSpan) -> Checked<Val> {
         let Some(builtin) = builtin(name.name.as_str()) else {
             return match self
                 .functions
@@ -1946,29 +2474,86 @@ impl Checker {
         };
         self.refer(name.span, ScriptTarget::Builtin(builtin));
         self.call_span = span;
-        let (function, arity) = (builtin.name, builtin.arity());
-        if args.len() != arity {
-            let message = format!(
-                "`{function}` takes {arity} argument{}, found {}",
-                if arity == 1 { "" } else { "s" },
-                args.len()
-            );
-            self.error(span, message);
-            return None;
-        }
         if let [signature] = builtin.signatures
             && let Lowering::Integral = signature.lowering
         {
-            return self.integral(&args[0]);
+            if args.len() != 1 {
+                self.arity_error(builtin, args.len());
+                return None;
+            }
+            return self.integral(&args[0]).map(Val::One);
         }
-        // Each argument narrows the signatures it fits. Once every signature
-        // left converts an argument alike, it is converted; an int fitting
-        // several signatures waits for the arguments after it.
-        let mut candidates = builtin.signatures.iter().collect::<Vec<_>>();
-        let mut nodes = Vec::with_capacity(args.len());
-        let mut converted = 0;
-        for (position, arg) in args.iter().enumerate() {
-            let node = self.value(arg)?;
+        let values = args.iter().map(|arg| self.item(arg)).collect::<Vec<_>>();
+        let values = values.into_iter().collect::<Option<Vec<_>>>()?;
+        let spans = args.iter().map(|arg| arg.span).collect::<Vec<_>>();
+        if let [signature] = builtin.signatures
+            && let Lowering::Points(points) = signature.lowering
+        {
+            if args.len() != signature.args.len() {
+                self.arity_error(builtin, args.len());
+                return None;
+            }
+            return points(self, &values, &spans);
+        }
+        // Given tuples, a builtin applies item by item.
+        self.zip_with(&values, span, &mut |checker, nodes| {
+            checker.call_nodes(builtin, nodes, &spans)
+        })
+    }
+
+    /// A call of `builtin` with arguments that are no tuples.
+    fn call_nodes(
+        &mut self,
+        builtin: &Builtin,
+        nodes: &[Node],
+        spans: &[TextSpan],
+    ) -> Checked<Node> {
+        let longest = builtin.longest();
+        if !builtin.repeats || nodes.len() <= longest {
+            return self.apply(builtin, nodes, spans);
+        }
+        // Repeated arguments fold left: `min(a, b, c)` is `min(min(a, b), c)`.
+        let mut folded = self.apply(builtin, &nodes[..longest], &spans[..longest])?;
+        let mut position = longest;
+        while position < nodes.len() {
+            let next = (position + longest - 1).min(nodes.len());
+            let mut group = vec![folded];
+            group.extend_from_slice(&nodes[position..next]);
+            let mut group_spans = vec![spans[0].to(spans[position - 1])];
+            group_spans.extend_from_slice(&spans[position..next]);
+            folded = self.apply(builtin, &group, &group_spans)?;
+            position = next;
+        }
+        Some(folded)
+    }
+
+    fn arity_error(&mut self, builtin: &Builtin, found: usize) {
+        let message = format!(
+            "`{}` takes {}, found {found}",
+            builtin.name,
+            builtin.arity_text()
+        );
+        self.error(self.call_span, message);
+    }
+
+    /// A call of `builtin` with checked arguments, through the signature they
+    /// fit best: fewest floats rounded down to ints, then fewest ints widened.
+    pub(crate) fn apply(
+        &mut self,
+        builtin: &Builtin,
+        nodes: &[Node],
+        spans: &[TextSpan],
+    ) -> Checked<Node> {
+        let mut candidates = builtin
+            .signatures
+            .iter()
+            .filter(|signature| signature.args.len() == nodes.len())
+            .collect::<Vec<_>>();
+        if candidates.is_empty() {
+            self.arity_error(builtin, nodes.len());
+            return None;
+        }
+        for (position, &node) in nodes.iter().enumerate() {
             let ty = self.ty(node).clone();
             let fitting = candidates
                 .iter()
@@ -1989,61 +2574,60 @@ impl Checker {
                     None => unreachable!("a builtin has a signature"),
                 };
                 self.error(
-                    arg.span,
+                    spans[position],
                     format!("expected {expected}, found {}", describe(&ty)),
                 );
                 return None;
             }
             candidates = fitting;
-            nodes.push(node);
-            while converted < nodes.len() {
-                let fit = |signature: &&super::builtins::Signature, graph: &Graph| {
-                    signature.args[converted].1.fit(graph.ty(nodes[converted]))
-                };
-                let first = fit(&candidates[0], &self.graph);
-                if candidates
-                    .iter()
-                    .any(|candidate| fit(candidate, &self.graph) != first)
-                {
-                    break;
-                }
-                if first == Some(Fit::Widened) {
-                    nodes[converted] = self.graph.unary(Unary::IntToFloat, nodes[converted]);
-                }
-                converted += 1;
-            }
         }
-        // A signature every argument fits exactly, else one they fit widened.
-        let exact = |signature: &&super::builtins::Signature, graph: &Graph| {
-            nodes.iter().enumerate().all(|(position, node)| {
-                signature.args[position].1.fit(graph.ty(*node)) == Some(Fit::Exact)
-            })
+        let fits = |signature: &Signature, graph: &Graph| {
+            nodes
+                .iter()
+                .zip(signature.args)
+                .map(|(&node, (_, ty))| ty.fit(graph.ty(node)).unwrap_or(Fit::Floored))
+                .collect::<Vec<_>>()
         };
         let signature = candidates
             .iter()
             .copied()
-            .find(|signature| exact(signature, &self.graph))
-            .unwrap_or(candidates[0]);
-        for (position, node) in nodes.iter_mut().enumerate().skip(converted) {
-            if signature.args[position].1.fit(self.graph.ty(*node)) == Some(Fit::Widened) {
-                *node = self.graph.unary(Unary::IntToFloat, *node);
-            }
-        }
+            .min_by_key(|signature| {
+                let fits = fits(signature, &self.graph);
+                let count = |fit| fits.iter().filter(|&&candidate| candidate == fit).count();
+                (count(Fit::Floored), count(Fit::Widened))
+            })
+            .unwrap_or_else(|| unreachable!("a signature fits"));
+        let nodes = nodes
+            .iter()
+            .zip(fits(signature, &self.graph))
+            .map(|(&node, fit)| match fit {
+                Fit::Exact => node,
+                Fit::Widened => self.graph.unary(Unary::IntToFloat, node),
+                Fit::Floored => self.floored(node),
+            })
+            .collect::<Vec<_>>();
         Some(match signature.lowering {
             Lowering::Unary(op) => self.graph.unary(op, nodes[0]),
             Lowering::Binary(op) => self.graph.binary(op, nodes[0], nodes[1]),
             Lowering::Ternary(op) => self.graph.ternary(op, nodes[0], nodes[1], nodes[2]),
             Lowering::Expand(expand) => expand(self, &nodes),
             Lowering::Integral => unreachable!("`integral` takes a parameter name"),
-            Lowering::Audio(kind) => return self.audio(kind, &nodes, args),
+            Lowering::Points(_) => unreachable!("points are called with their values"),
+            Lowering::Audio(kind) => return self.audio(kind, &nodes, spans),
         })
+    }
+
+    /// A float rounded down to an int.
+    fn floored(&mut self, node: Node) -> Node {
+        let floor = self.graph.unary(Unary::Floor, node);
+        self.graph.unary(Unary::FloatToInt, floor)
     }
 
     /// A read of an analysis of the sequence's audio. Its settings are
     /// numbers or parameters, so each clip fixes them; in a function checked
     /// on its own they are unknown, and the call is checked where it is
     /// inlined.
-    fn audio(&mut self, kind: AudioKind, nodes: &[Node], args: &[Expr]) -> Checked<Node> {
+    fn audio(&mut self, kind: AudioKind, nodes: &[Node], spans: &[TextSpan]) -> Checked<Node> {
         let mut settings = Vec::new();
         let positions: &[usize] = match kind {
             AudioKind::Level => &[1, 2, 3, 4],
@@ -2068,7 +2652,7 @@ impl Checker {
                 _ if self.standalone => Setting::Number(0.0),
                 _ => {
                     self.error(
-                        args[position].span,
+                        spans[position],
                         "an audio analysis is fixed per clip, so this setting is a number or a parameter",
                     );
                     return None;
@@ -2151,18 +2735,9 @@ impl Checker {
         self.graph.select(positive, one, low)
     }
 
-    /// Whether an int is provably a small non-negative count.
-    pub(crate) fn counts(&self, node: Node) -> bool {
-        if self.standalone {
-            return false;
-        }
-        let range = self.graph.interval(node);
-        range.min >= 0.0 && range.max <= MAX_ITERATIONS as f64 && !range.max.is_nan()
-    }
-
     /// Inline a call of a user function: its arguments are checked in the
     /// caller, its body sees only them and the context values.
-    fn inline(&mut self, index: usize, args: &[Expr], span: TextSpan) -> Checked<Node> {
+    fn inline(&mut self, index: usize, args: &[Expr], span: TextSpan) -> Checked<Val> {
         let functions = self.functions.clone();
         let function = &functions[index];
         let name = function.name.name.as_str();
@@ -2185,14 +2760,14 @@ impl Checker {
         }
         let mut bound = Vec::new();
         for ((arg, ty), expr) in function.args.iter().zip(args) {
-            let ty = resolve_type(ty).ok()?;
+            let ty = resolve_shape(ty, &self.enums).ok()?;
             bound.push((arg.name.clone(), self.typed(expr, &ty)));
         }
         let bound = bound
             .into_iter()
-            .map(|(name, node)| Some((name, node?, None)))
+            .map(|(name, value)| Some((name, Some(value?), None)))
             .collect::<Option<Vec<_>>>()?;
-        let result = resolve_type(&function.result).ok()?;
+        let result = resolve_shape(&function.result, &self.enums).ok()?;
         let caller = core::mem::replace(&mut self.scopes, bound);
         self.frames.push(index);
         let value = self
@@ -2200,7 +2775,7 @@ impl Checker {
             .and_then(|outcome| outcome.value);
         self.frames.pop();
         self.scopes = caller;
-        self.require(value?, &result, function.body.result.span)
+        self.require_val(value?, &result, function.body.result.span)
     }
 }
 
@@ -2270,8 +2845,11 @@ fn depends_on_length(graph: &Graph, node: Node) -> bool {
 }
 
 /// Check one parameter declaration: its type, range and default.
-fn check_param(param: &super::syntax::ast::Param) -> Result<ParamDecl, Diagnostic> {
-    let ty = resolve_param_type(&param.ty)?;
+fn check_param(
+    param: &super::syntax::ast::Param,
+    enums: &[DeclaredEnum],
+) -> Result<ParamDecl, Diagnostic> {
+    let ty = resolve_param_type(&param.ty, enums)?;
     let span = param.name.span;
     let name = param.name.name.as_str();
     let ranged = match &ty {
@@ -2295,12 +2873,9 @@ fn check_param(param: &super::syntax::ast::Param) -> Result<ParamDecl, Diagnosti
         (None, false) => None,
         (Some((min, max)), true) => {
             let range = match (&ty, &min.kind, &max.kind) {
-                (Type::Int, LiteralKind::Int(min), LiteralKind::Int(max)) => {
-                    match (i32::try_from(*min), i32::try_from(*max)) {
-                        (Ok(min), Ok(max)) => Some(ParamRange::Int { min, max }),
-                        _ => None,
-                    }
-                }
+                (Type::Int, min, max) => whole(min)
+                    .zip(whole(max))
+                    .map(|(min, max)| ParamRange::Int { min, max }),
                 (Type::Float | Type::Curve | Type::Array(_), min, max) => number(min)
                     .zip(number(max))
                     .map(|(min, max)| ParamRange::Float { min, max }),
@@ -2321,7 +2896,7 @@ fn check_param(param: &super::syntax::ast::Param) -> Result<ParamDecl, Diagnosti
         None => None,
         Some(literal) => {
             let value = match (&ty, &literal.kind) {
-                (Type::Int, LiteralKind::Int(value)) => i32::try_from(*value).ok().map(Value::Int),
+                (Type::Int, kind) => whole(kind).map(Value::Int),
                 (Type::Float, kind) => number(kind).map(Value::Float),
                 (Type::Bool, LiteralKind::Bool(value)) => Some(Value::Bool(*value)),
                 (Type::Color, LiteralKind::Color(value)) => Some(Value::Color(*value)),
@@ -2346,9 +2921,12 @@ fn check_param(param: &super::syntax::ast::Param) -> Result<ParamDecl, Diagnosti
             Some(value)
         }
     };
-    let option_fields = match &param.ty.kind {
-        TypeKind::Enum(options) => options.iter().map(check_fields).collect::<Result<_, _>>()?,
-        _ => Vec::new(),
+    let option_fields = match enum_options(&param.ty, enums) {
+        Some(options) => options
+            .iter()
+            .map(|option| check_fields(option, enums))
+            .collect::<Result<_, _>>()?,
+        None => Vec::new(),
     };
     let declaration = ParamDecl {
         name: param.name.name.clone(),
@@ -2371,7 +2949,7 @@ fn check_param(param: &super::syntax::ast::Param) -> Result<ParamDecl, Diagnosti
 
 /// Check an enum option's fields: each a plain value with a default, so an
 /// option chosen anew starts from its fields' defaults.
-fn check_fields(option: &EnumOption) -> Result<Vec<ParamDecl>, Diagnostic> {
+fn check_fields(option: &EnumOption, enums: &[DeclaredEnum]) -> Result<Vec<ParamDecl>, Diagnostic> {
     let mut fields: Vec<ParamDecl> = Vec::new();
     for field in &option.fields {
         if let Some(diagnostic) = name_diagnostic(NameKind::Member, &field.name) {
@@ -2384,17 +2962,24 @@ fn check_fields(option: &EnumOption) -> Result<Vec<ParamDecl>, Diagnostic> {
                 format!("`{name}` is declared twice"),
             ));
         }
-        let declaration = check_param(field)?;
-        if !matches!(
-            declaration.ty,
-            Type::Int | Type::Float | Type::Bool | Type::Color | Type::Enum(_)
-        ) || declaration.has_fields()
-        {
+        let nested = enum_options(&field.ty, enums)
+            .is_some_and(|options| options.iter().any(|option| !option.fields.is_empty()));
+        let declaration = if nested {
+            None
+        } else {
+            Some(check_param(field, enums)?)
+        };
+        let Some(declaration) = declaration.filter(|declaration| {
+            matches!(
+                declaration.ty,
+                Type::Int | Type::Float | Type::Bool | Type::Color | Type::Enum(_)
+            )
+        }) else {
             return Err(Diagnostic::new(
                 field.ty.span,
                 "a field is an int, float, bool, color or enum without fields",
             ));
-        }
+        };
         if declaration.default.is_none() {
             return Err(Diagnostic::new(
                 field.name.span,
@@ -2408,6 +2993,17 @@ fn check_fields(option: &EnumOption) -> Result<Vec<ParamDecl>, Diagnostic> {
     Ok(fields)
 }
 
+/// An int literal, or a float literal of a whole number, as an int.
+fn whole(kind: &LiteralKind) -> Option<i32> {
+    match *kind {
+        LiteralKind::Int(value) => i32::try_from(value).ok(),
+        LiteralKind::Float(value) if value.fract() == 0.0 && value.abs() < 2_147_483_648.0 => {
+            Some(value as i32)
+        }
+        _ => None,
+    }
+}
+
 fn number(kind: &LiteralKind) -> Option<f32> {
     match *kind {
         LiteralKind::Int(value) => i32::try_from(value).ok().map(|value| value as f32),
@@ -2416,50 +3012,96 @@ fn number(kind: &LiteralKind) -> Option<f32> {
     }
 }
 
-fn resolve_type(ty: &TypeExpr) -> Result<Type, Diagnostic> {
-    if let TypeKind::Enum(options) = &ty.kind
+fn resolve_type(ty: &TypeExpr, enums: &[DeclaredEnum]) -> Result<Type, Diagnostic> {
+    if let Some(options) = enum_options(ty, enums)
         && let Some(option) = options.iter().find(|option| !option.fields.is_empty())
     {
+        let span = match ty.kind {
+            TypeKind::Enum(_) => option.name.span,
+            _ => ty.span,
+        };
         return Err(Diagnostic::new(
-            option.name.span,
+            span,
             "only the options of a parameter's enum carry fields",
         ));
     }
-    resolve_param_type(ty)
+    resolve_param_type(ty, enums)
+}
+
+/// The options of an enum type, listed in place or named.
+fn enum_options<'a>(ty: &'a TypeExpr, enums: &'a [DeclaredEnum]) -> Option<&'a [EnumOption]> {
+    match &ty.kind {
+        TypeKind::Enum(options) => Some(options),
+        TypeKind::Named(name) => enums
+            .iter()
+            .find(|declared| &declared.declaration.name.name == name)
+            .map(|declared| declared.declaration.options.as_slice()),
+        TypeKind::Array(_) | TypeKind::Tuple(_) => None,
+    }
+}
+
+/// The reference a type naming a declared enum makes.
+fn type_reference(ty: &TypeExpr, enums: &[DeclaredEnum]) -> Option<ScriptReference> {
+    match &ty.kind {
+        TypeKind::Named(name) => {
+            let declared = enums
+                .iter()
+                .find(|declared| &declared.declaration.name.name == name)?;
+            Some(ScriptReference {
+                span: ty.span,
+                target: ScriptTarget::Symbol(declared.symbol?),
+            })
+        }
+        TypeKind::Array(item) => type_reference(item, enums),
+        TypeKind::Tuple(items) => items.iter().find_map(|item| type_reference(item, enums)),
+        TypeKind::Enum(_) => None,
+    }
+}
+
+/// The type of an enum's options.
+fn enum_type(options: &[EnumOption]) -> Result<Type, Diagnostic> {
+    let mut names = Vec::new();
+    for EnumOption { name: option, .. } in options {
+        if let Some(diagnostic) = name_diagnostic(NameKind::EnumOption, option) {
+            return Err(diagnostic);
+        }
+        if names.contains(&option.name) {
+            return Err(Diagnostic::new(
+                option.span,
+                format!("option `{}` is listed twice", option.name.as_str()),
+            ));
+        }
+        names.push(option.name.clone());
+    }
+    Ok(Type::Enum(names))
 }
 
 /// A parameter's type, whose enum options may carry fields.
-fn resolve_param_type(ty: &TypeExpr) -> Result<Type, Diagnostic> {
+fn resolve_param_type(ty: &TypeExpr, enums: &[DeclaredEnum]) -> Result<Type, Diagnostic> {
     Ok(match &ty.kind {
         TypeKind::Named(name) => match NAMED_TYPES
             .iter()
             .find(|(candidate, _)| *candidate == name.as_str())
         {
             Some((_, ty)) => ty.clone(),
-            None => {
-                return Err(Diagnostic::new(
-                    ty.span,
-                    format!("unknown type `{}`", name.as_str()),
-                ));
-            }
-        },
-        TypeKind::Enum(options) => {
-            let mut names = Vec::new();
-            for EnumOption { name: option, .. } in options {
-                if let Some(diagnostic) = name_diagnostic(NameKind::EnumOption, option) {
-                    return Err(diagnostic);
-                }
-                if names.contains(&option.name) {
+            None => match enum_options(ty, enums) {
+                Some(options) => enum_type(options)?,
+                None => {
                     return Err(Diagnostic::new(
-                        option.span,
-                        format!("option `{}` is listed twice", option.name.as_str()),
+                        ty.span,
+                        format!("unknown type `{}`", name.as_str()),
                     ));
                 }
-                names.push(option.name.clone());
-            }
-            Type::Enum(names)
+            },
+        },
+        TypeKind::Enum(options) => enum_type(options)?,
+        TypeKind::Tuple(_) => {
+            return Err(Diagnostic::new(
+                ty.span,
+                "a tuple is a value of a function or `let`, not of a parameter or array",
+            ));
         }
-        TypeKind::Array(item) => match resolve_type(item)? {
+        TypeKind::Array(item) => match resolve_type(item, enums)? {
             Type::Array(_) | Type::Text | Type::Font | Type::Image => {
                 return Err(Diagnostic::new(
                     item.span,
@@ -2476,6 +3118,7 @@ fn operator_text(op: BinaryOp) -> &'static str {
         BinaryOp::Add => "+",
         BinaryOp::Subtract => "-",
         BinaryOp::Multiply => "*",
+        BinaryOp::Power => "**",
         BinaryOp::Divide => "/",
         BinaryOp::FloorDivide => "//",
         BinaryOp::Remainder => "%",

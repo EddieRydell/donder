@@ -1,31 +1,7 @@
-//! The one spelling of each literal. Parsing accepts only these spellings, so
-//! a saved document keeps every token its author wrote.
+//! Literal parsing and the canonical spelling the printer writes. Parsing
+//! accepts any decimal spelling of a number (`1`, `1.0`, `1.50`, `012`); saving
+//! rewrites it in its canonical spelling.
 use core::time::Duration;
-
-/// An invalid literal: why, and its canonical spelling when it has one.
-pub(super) struct Invalid {
-    pub(super) message: String,
-    pub(super) fix: Option<String>,
-}
-
-impl From<String> for Invalid {
-    fn from(message: String) -> Self {
-        Self { message, fix: None }
-    }
-}
-
-impl From<&str> for Invalid {
-    fn from(message: &str) -> Self {
-        message.to_string().into()
-    }
-}
-
-fn respell(message: String, canonical: String) -> Invalid {
-    Invalid {
-        message,
-        fix: Some(canonical),
-    }
-}
 
 /// The shortest decimal that reads back as `value`, always with a fraction:
 /// `0.6`, `1.0`, `-2.5`. Rust's float `Display` already prints the shortest
@@ -65,12 +41,13 @@ pub(crate) fn canonical_distance(micrometers: i64) -> String {
 }
 
 /// `text` without its `m`, possibly negative, as micrometers.
-pub(super) fn distance(text: &str) -> Result<i64, Invalid> {
+pub(super) fn distance(text: &str) -> Result<i64, String> {
     let (negative, digits) = match text.strip_prefix('-') {
         Some(digits) => (true, digits),
         None => (false, text),
     };
     let (meters, fraction) = digits.split_once('.').unwrap_or((digits, ""));
+    let fraction = fraction.trim_end_matches('0');
     let invalid = || format!("`{text}m` is not a distance");
     if fraction.len() > 6 {
         return Err("distances are exact to the micrometer: at most six decimals".into());
@@ -87,45 +64,20 @@ pub(super) fn distance(text: &str) -> Result<i64, Invalid> {
         .checked_mul(1_000_000)
         .and_then(|value| value.checked_add(fraction))
         .ok_or_else(invalid)?;
-    let value = if negative { -magnitude } else { magnitude };
-    let canonical = canonical_distance(value);
-    if canonical == format!("{text}m") {
-        Ok(value)
-    } else {
-        Err(respell(format!("write `{canonical}`"), canonical))
-    }
+    Ok(if negative { -magnitude } else { magnitude })
 }
 
-/// A float literal's value, or the canonical spelling it should have used.
-pub(super) fn float(text: &str) -> Result<f32, Invalid> {
-    let value = text
-        .parse::<f32>()
+/// A float literal's value.
+pub(super) fn float(text: &str) -> Result<f32, String> {
+    text.parse::<f32>()
         .ok()
         .filter(|value| value.is_finite())
-        .ok_or_else(|| format!("`{text}` is not a 32-bit float"))?;
-    let canonical = canonical_float(value);
-    if canonical == text {
-        Ok(value)
-    } else {
-        Err(respell(
-            format!("write `{canonical}`, the shortest spelling of this float"),
-            canonical,
-        ))
-    }
+        .ok_or_else(|| format!("`{text}` is not a 32-bit float"))
 }
 
-pub(super) fn integer(text: &str) -> Result<i64, Invalid> {
-    let value = text
-        .parse::<i64>()
-        .map_err(|_| format!("`{text}` is out of the integer range"))?;
-    if value.to_string() == text {
-        Ok(value)
-    } else {
-        Err(respell(
-            format!("write `{value}` without leading zeros"),
-            value.to_string(),
-        ))
-    }
+pub(super) fn integer(text: &str) -> Result<i64, String> {
+    text.parse::<i64>()
+        .map_err(|_| format!("`{text}` is out of the integer range"))
 }
 
 /// Seconds typed by a person, in any decimal spelling and with or without the
@@ -134,8 +86,8 @@ pub fn parse_duration(text: &str) -> Result<Duration, String> {
     seconds(text.strip_suffix('s').unwrap_or(text))
 }
 
-/// Decimal seconds, exact to the nanosecond.
-fn seconds(text: &str) -> Result<Duration, String> {
+/// Decimal seconds, exact to the nanosecond: a duration literal without its `s`.
+pub(super) fn seconds(text: &str) -> Result<Duration, String> {
     let (seconds, fraction) = text.split_once('.').unwrap_or((text, ""));
     let fraction = fraction.trim_end_matches('0');
     let digits = |part: &str| part.bytes().all(|byte| byte.is_ascii_digit());
@@ -156,17 +108,6 @@ fn seconds(text: &str) -> Result<Duration, String> {
         .parse::<u32>()
         .map_err(|_| format!("`{text}` is not a number of seconds"))?;
     Ok(Duration::new(seconds, nanos))
-}
-
-/// `text` without its `s`, in its one spelling.
-pub(super) fn duration(text: &str) -> Result<Duration, Invalid> {
-    let value = seconds(text)?;
-    let canonical = canonical_duration(value);
-    if canonical == format!("{text}s") {
-        Ok(value)
-    } else {
-        Err(respell(format!("write `{canonical}`"), canonical))
-    }
 }
 
 /// A string token's text, quotes included, with its escapes decoded.

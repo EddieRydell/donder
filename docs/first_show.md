@@ -67,6 +67,6 @@ sequence in sync with the audio. A controller that is
 off the network or fails is listed as failed in the live-output status and the
 rest still play. See [controller setup](esp32_loading.md#set-up-a-controller).
 
-From here, the composition graph, operators and envelopes are described
+From here, the composition graph, operators and automation clips are described
 in [project language](project_language.md#sequences), and writing your own effects
 in [effect language](effect_language.md).

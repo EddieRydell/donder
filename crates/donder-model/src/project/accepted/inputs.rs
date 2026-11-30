@@ -57,20 +57,23 @@ impl ProjectInputs {
                     },
                 );
                 let compiled = definition.compiled();
-                let automation = super::automation::admit(
+                let mut automation = super::automation::admit(
                     &sequence.composition,
                     definition.params(),
                     |target| matches!(target, AutomationTarget::ClipParam { clip_id, .. } if *clip_id == clip.id),
-                ).map_err(at(sequence_id))?;
-                let invocation =
-                    compiled
-                        .invoke(values.into_vec(), automation)
-                        .map_err(|error| {
-                            at(sequence_id)(invalid(AdmissionProblem::Binding(
-                                Member::Clip(clip.id),
-                                error,
-                            )))
-                        })?;
+                ).map_err(at(sequence_id))?.into_vec();
+                automation.extend(
+                    super::automation::own_curves(project, definition.params(), &effect.params)
+                        .map_err(at(sequence_id))?,
+                );
+                let invocation = compiled
+                    .invoke(values.into_vec(), automation.into())
+                    .map_err(|error| {
+                        at(sequence_id)(invalid(AdmissionProblem::Binding(
+                            Member::Clip(clip.id),
+                            error,
+                        )))
+                    })?;
                 clips.push(std::sync::Arc::new(ClipInputs {
                     invocation,
                     live: Box::default(),
@@ -94,20 +97,23 @@ impl ProjectInputs {
                     },
                 );
                 let compiled = definition.compiled();
-                let automation = super::automation::admit(
+                let mut automation = super::automation::admit(
                     &sequence.composition,
                     definition.params(),
                     |target| matches!(target, AutomationTarget::CompositionNodeParam { node_id, .. } if node_id == &node.id),
-                ).map_err(at(sequence_id))?;
-                let invocation =
-                    compiled
-                        .invoke(values.into_vec(), automation)
-                        .map_err(|error| {
-                            at(sequence_id)(invalid(AdmissionProblem::Binding(
-                                Member::Node(node.id.clone()),
-                                error,
-                            )))
-                        })?;
+                ).map_err(at(sequence_id))?.into_vec();
+                automation.extend(
+                    super::automation::own_curves(project, definition.params(), &operator.params)
+                        .map_err(at(sequence_id))?,
+                );
+                let invocation = compiled
+                    .invoke(values.into_vec(), automation.into())
+                    .map_err(|error| {
+                        at(sequence_id)(invalid(AdmissionProblem::Binding(
+                            Member::Node(node.id.clone()),
+                            error,
+                        )))
+                    })?;
                 operators.insert(node.id.clone(), invocation);
             }
             shows.insert(
@@ -189,12 +195,12 @@ fn reusable_effect_inputs<'a>(
             .composition
             .clips
             .iter()
-            .filter(|clip| clip.envelope().is_some())
+            .filter(|clip| clip.automation().is_some())
             .eq(sequence
                 .composition
                 .clips
                 .iter()
-                .filter(|clip| clip.envelope().is_some()))
+                .filter(|clip| clip.automation().is_some()))
         || before.audio != sequence.audio
         || !project.same_derived(previous)
     {

@@ -102,7 +102,7 @@ pub enum Field {
     Param(Identifier),
     /// A value each copy of a console clip takes from its press.
     Played(Identifier),
-    /// An envelope's binding to a parameter.
+    /// An automation's binding to a parameter.
     Binding(AutomationTarget),
     /// An event's `Set`s of a parameter.
     Set(Identifier),

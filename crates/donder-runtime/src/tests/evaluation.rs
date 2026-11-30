@@ -482,7 +482,14 @@ pub(super) fn runtime_instance(
         runtime.iter().chain(fixed).all(|(name, _)| declared(name)),
         "values name parameters"
     );
-    let values = program_values(definition.params(), values, &[]);
+    let mut values = program_values(definition.params(), values, &[]);
+    // Each audio analysis reads a track after the parameters.
+    values.extend(
+        definition
+            .audio()
+            .iter()
+            .map(|_| playback::half_level_track()),
+    );
     let invocation = definition.invoke(values, Box::default()).unwrap();
     (invocation.playback_instance(&playback), slots)
 }

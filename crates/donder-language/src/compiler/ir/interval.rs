@@ -249,6 +249,11 @@ fn compute(graph: &Graph, op: &Op, known: &mut impl Known) -> Interval {
         }
         Op::Ternary(..) | Op::Quaternary(..) => Interval::ANY,
         Op::Select(_, yes, no) => known.of(*yes).union(known.of(*no)),
+        Op::Switch { arms, .. } => arms
+            .iter()
+            .map(|&arm| known.of(arm))
+            .reduce(Interval::union)
+            .unwrap_or(Interval::ANY),
     }
 }
 

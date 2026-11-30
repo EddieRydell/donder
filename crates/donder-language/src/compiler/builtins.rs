@@ -2,8 +2,9 @@
 //! reducers and type names. Each is listed once here; name resolution, type
 //! checking, editor analysis and `docs/effect_builtins.md` all read these
 //! tables.
-use super::check::Checker;
+use super::check::{Checker, Val};
 use super::ir::{Binary, Context, Node, Op, Quaternary, Reducer, Ternary, Unary};
+use super::syntax::lexer::TextSpan;
 use core::fmt::Write;
 use donder_runtime_types::{Identifier, Type};
 
@@ -17,13 +18,14 @@ pub(crate) enum BuiltinGroup {
     Events,
     Random,
     Collections,
+    Points,
     Audio,
     Text,
     Images,
 }
 
 impl BuiltinGroup {
-    const ALL: [Self; 11] = [
+    const ALL: [Self; 12] = [
         Self::Math,
         Self::Rounding,
         Self::MissingValues,
@@ -32,6 +34,7 @@ impl BuiltinGroup {
         Self::Events,
         Self::Random,
         Self::Collections,
+        Self::Points,
         Self::Audio,
         Self::Text,
         Self::Images,
@@ -47,6 +50,7 @@ impl BuiltinGroup {
             Self::Events => "Marks and crossings",
             Self::Random => "Randomness",
             Self::Collections => "Collections",
+            Self::Points => "Points",
             Self::Audio => "Audio",
             Self::Text => "Text",
             Self::Images => "Images",
@@ -63,14 +67,18 @@ pub(crate) enum ArgType {
     Array,
     /// A text: a `text` value or a table of character codes.
     Text,
+    /// A point: a tuple of numbers, or one number.
+    Point,
 }
 
-/// How an argument fits an [`ArgType`].
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+/// How an argument fits an [`ArgType`], best first.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, PartialOrd, Ord)]
 pub(crate) enum Fit {
     Exact,
     /// An int where a float is taken.
     Widened,
+    /// A float where an int is taken, rounded down.
+    Floored,
 }
 
 impl ArgType {
@@ -78,6 +86,7 @@ impl ArgType {
         match (self, actual) {
             (Self::Is(expected), actual) if expected == actual => Some(Fit::Exact),
             (Self::Is(Type::Float), Type::Int) => Some(Fit::Widened),
+            (Self::Is(Type::Int), Type::Float) => Some(Fit::Floored),
             (Self::Array, Type::Array(_)) => Some(Fit::Exact),
             (Self::Text, Type::Text) => Some(Fit::Exact),
             (Self::Text, Type::Array(item)) if **item == Type::Int => Some(Fit::Exact),
@@ -91,6 +100,7 @@ impl ArgType {
             Self::Is(ty) => type_text(ty),
             Self::Array => format!("{ARRAY_WORD}<T>"),
             Self::Text => "text".into(),
+            Self::Point => "(float, ...)".into(),
         }
     }
 
@@ -100,6 +110,7 @@ impl ArgType {
             Self::Is(ty) => describe(ty),
             Self::Array => format!("an {ARRAY_WORD}"),
             Self::Text => "a text".into(),
+            Self::Point => "a point".into(),
         }
     }
 }
@@ -116,6 +127,8 @@ pub(crate) enum Lowering {
     Integral,
     /// A read of an analysis of the sequence's audio.
     Audio(super::audio::AudioKind),
+    /// Several operations on points, built from the argument values.
+    Points(fn(&mut Checker, &[Val], &[TextSpan]) -> Option<Val>),
 }
 
 /// One way to call a builtin: argument names with types, the result type,
@@ -123,34 +136,20 @@ pub(crate) enum Lowering {
 #[derive(Debug)]
 pub(crate) struct Signature {
     pub(crate) args: &'static [(&'static str, ArgType)],
-    result: Type,
+    result: ArgType,
     pub(crate) lowering: Lowering,
-}
-
-impl Signature {
-    /// `name(a: float, b: int) -> float`.
-    pub(crate) fn label(&self, name: &str) -> String {
-        label(name, self.args, &self.result)
-    }
-}
-
-fn label(name: &str, args: &[(&str, ArgType)], result: &Type) -> String {
-    format!(
-        "{name}({}) -> {}",
-        args.iter()
-            .map(|(arg, ty)| format!("{arg}: {}", ty.text()))
-            .collect::<Vec<_>>()
-            .join(", "),
-        type_text(result)
-    )
 }
 
 #[derive(Debug)]
 pub struct Builtin {
     pub name: &'static str,
     group: BuiltinGroup,
-    /// Overloads: a call takes one its arguments fit exactly, else one they
-    /// fit with ints widened to floats.
+    /// Whether more arguments than the longest signature takes fold left
+    /// through it: `min(a, b, c)` is `min(min(a, b), c)`.
+    pub(crate) repeats: bool,
+    /// Overloads: a call takes the one its arguments fit best, preferring
+    /// exact fits, then ints widened to floats, then floats rounded down to
+    /// ints.
     pub(crate) signatures: &'static [Signature],
     pub(crate) summary: &'static str,
     /// Edge cases: NaN, ranges, units and conversions.
@@ -159,8 +158,58 @@ pub struct Builtin {
 }
 
 impl Builtin {
-    pub(crate) fn arity(&self) -> usize {
-        self.signatures[0].args.len()
+    /// `name(a: float, b: int) -> float`, with `...` where arguments repeat.
+    pub(crate) fn label(&self, signature: &Signature) -> String {
+        let mut args = signature
+            .args
+            .iter()
+            .map(|(arg, ty)| format!("{arg}: {}", ty.text()))
+            .collect::<Vec<_>>();
+        if self.repeats && signature.args.len() == self.longest() {
+            args.push("...".into());
+        }
+        format!(
+            "{}({}) -> {}",
+            self.name,
+            args.join(", "),
+            signature.result.text()
+        )
+    }
+
+    /// The most arguments one signature takes.
+    pub(crate) fn longest(&self) -> usize {
+        self.signatures
+            .iter()
+            .map(|signature| signature.args.len())
+            .max()
+            .unwrap_or(0)
+    }
+
+    /// The argument counts a call may have, as diagnostics state them.
+    pub(crate) fn arity_text(&self) -> String {
+        let mut counts = self
+            .signatures
+            .iter()
+            .map(|signature| signature.args.len())
+            .collect::<Vec<_>>();
+        counts.sort_unstable();
+        counts.dedup();
+        let plural = |count: usize| if count == 1 { "" } else { "s" };
+        let last = *counts.last().unwrap_or(&0);
+        if self.repeats {
+            return format!("{} or more arguments", counts[0]);
+        }
+        match counts.split_last() {
+            Some((_, [])) => format!("{last} argument{}", plural(last)),
+            Some((_, rest)) => format!(
+                "{} or {last} arguments",
+                rest.iter()
+                    .map(usize::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+            None => unreachable!("a builtin has a signature"),
+        }
     }
 }
 
@@ -171,14 +220,27 @@ const fn sig(
 ) -> Signature {
     Signature {
         args,
-        result,
+        result: ArgType::Is(result),
         lowering,
+    }
+}
+
+const fn points(
+    args: &'static [(&'static str, ArgType)],
+    result: ArgType,
+    lowering: fn(&mut Checker, &[Val], &[TextSpan]) -> Option<Val>,
+) -> Signature {
+    Signature {
+        args,
+        result,
+        lowering: Lowering::Points(lowering),
     }
 }
 
 const INT: ArgType = ArgType::Is(Type::Int);
 const FLOAT: ArgType = ArgType::Is(Type::Float);
 const COLOR: ArgType = ArgType::Is(Type::Color);
+const BOOL: ArgType = ArgType::Is(Type::Bool);
 const CURVE: ArgType = ArgType::Is(Type::Curve);
 const MARKS: ArgType = ArgType::Is(Type::Marks);
 const ANY_ARRAY: ArgType = ArgType::Array;
@@ -186,6 +248,7 @@ const TEXT: ArgType = ArgType::Text;
 const FONT: ArgType = ArgType::Is(Type::Font);
 const IMAGE: ArgType = ArgType::Is(Type::Image);
 const X: &[(&str, ArgType)] = &[("x", FLOAT)];
+const POINT: ArgType = ArgType::Point;
 
 /// The most characters a text holds, as tables count them.
 const TEXT_LENGTH: i32 = donder_runtime_types::TEXT_LENGTH as i32;
@@ -197,6 +260,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "sin",
         group: G::Math,
+        repeats: false,
         signatures: &[sig(X, Type::Float, U(Unary::Sin))],
         summary: "Sine of an angle in radians.",
         details: "NaN gives NaN. Never folded at compile time, so host and device agree.",
@@ -205,6 +269,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "cos",
         group: G::Math,
+        repeats: false,
         signatures: &[sig(X, Type::Float, U(Unary::Cos))],
         summary: "Cosine of an angle in radians.",
         details: "NaN gives NaN.",
@@ -213,6 +278,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "tan",
         group: G::Math,
+        repeats: false,
         signatures: &[sig(X, Type::Float, U(Unary::Tan))],
         summary: "Tangent of an angle in radians.",
         details: "Grows without bound near odd multiples of PI / 2. NaN gives NaN.",
@@ -221,6 +287,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "atan2",
         group: G::Math,
+        repeats: false,
         signatures: &[sig(
             &[("y", FLOAT), ("x", FLOAT)],
             Type::Float,
@@ -228,11 +295,83 @@ pub const BUILTINS: &[Builtin] = &[
         )],
         summary: "Angle of the point (x, y) from the positive x axis, in radians from -PI to PI.",
         details: "Note the argument order: y first.",
-        example: "let angle = atan2(pixel.y - 1.0, pixel.x - 1.0);",
+        example: "let angle = atan2(pixel.y - 1, pixel.x - 1);",
+    },
+    Builtin {
+        name: "length",
+        group: G::Points,
+        repeats: false,
+        signatures: &[points(&[("point", POINT)], FLOAT, Checker::length)],
+        summary: "How far a point is from the origin: the square root of the sum of its coordinates' squares.",
+        details: "Takes a tuple of any number of coordinates.",
+        example: "let radius = length((pixel.x - center_x, pixel.y - center_y));",
+    },
+    Builtin {
+        name: "distance",
+        group: G::Points,
+        repeats: false,
+        signatures: &[points(
+            &[("a", POINT), ("b", POINT)],
+            FLOAT,
+            Checker::distance,
+        )],
+        summary: "How far apart two points of the same dimension are.",
+        details: "",
+        example: "let near = distance((pixel.x, pixel.y), (x, y)) < radius;",
+    },
+    Builtin {
+        name: "dot",
+        group: G::Points,
+        repeats: false,
+        signatures: &[points(&[("a", POINT), ("b", POINT)], FLOAT, Checker::dot)],
+        summary: "The sum of the products of two points' coordinates.",
+        details: "With a direction of length one, how far along it a point lies.",
+        example: "let along = dot((pixel.x, pixel.y), (cos(angle), sin(angle)));",
+    },
+    Builtin {
+        name: "normalize",
+        group: G::Points,
+        repeats: false,
+        signatures: &[points(&[("point", POINT)], POINT, Checker::normalize)],
+        summary: "The point scaled to length one, keeping its direction.",
+        details: "The origin has no direction and gives NaN.",
+        example: "let direction = normalize((dx, dy));",
+    },
+    Builtin {
+        name: "rotate",
+        group: G::Points,
+        repeats: false,
+        signatures: &[points(
+            &[("point", POINT), ("angle", FLOAT)],
+            POINT,
+            Checker::rotate,
+        )],
+        summary: "A point `(x, y)` turned `angle` radians counterclockwise about the origin.",
+        details: "",
+        example: "let (u, v) = rotate((pixel.x, pixel.y), radians(direction));",
+    },
+    Builtin {
+        name: "radians",
+        group: G::Math,
+        repeats: false,
+        signatures: &[sig(&[("degrees", FLOAT)], Type::Float, E(radians))],
+        summary: "An angle in degrees, in radians.",
+        details: "",
+        example: "let turned = sin(radians(direction));",
+    },
+    Builtin {
+        name: "degrees",
+        group: G::Math,
+        repeats: false,
+        signatures: &[sig(&[("radians", FLOAT)], Type::Float, E(degrees))],
+        summary: "An angle in radians, in degrees.",
+        details: "",
+        example: "let heading = degrees(atan2(dy, dx));",
     },
     Builtin {
         name: "sqrt",
         group: G::Math,
+        repeats: false,
         signatures: &[sig(X, Type::Float, U(Unary::Sqrt))],
         summary: "Square root.",
         details: "Negative numbers and NaN give NaN.",
@@ -241,6 +380,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "exp",
         group: G::Math,
+        repeats: false,
         signatures: &[sig(X, Type::Float, U(Unary::Exp))],
         summary: "e raised to `x`.",
         details: "Large inputs give infinity. NaN gives NaN.",
@@ -249,6 +389,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "log",
         group: G::Math,
+        repeats: false,
         signatures: &[sig(X, Type::Float, U(Unary::Log))],
         summary: "Natural logarithm.",
         details: "Zero gives negative infinity; negative numbers and NaN give NaN.",
@@ -257,6 +398,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "pow",
         group: G::Math,
+        repeats: false,
         signatures: &[
             sig(&[("base", FLOAT), ("exponent", INT)], Type::Float, E(power)),
             sig(
@@ -266,12 +408,13 @@ pub const BUILTINS: &[Builtin] = &[
             ),
         ],
         summary: "`base` raised to `exponent`.",
-        details: "An int exponent that the compiler can bound to 0..10,000 multiplies `base` into one that many times, exactly. Any other exponent, including negative ints, uses the general power function: `pow(2, -1)` is 0.5. A negative base with a fractional exponent is NaN.",
+        details: "A literal int exponent of 0 to 4 multiplies `base` by itself that many times, exactly; `x ** 3` is `x * x * x`. Any other exponent uses the general power function: `pow(2, -1)` is 0.5. A negative base with a fractional exponent is NaN.",
         example: "let falloff = pow(1.0 - progress, 3);",
     },
     Builtin {
         name: "abs",
         group: G::Math,
+        repeats: false,
         signatures: &[
             sig(&[("x", INT)], Type::Int, U(Unary::Abs)),
             sig(X, Type::Float, U(Unary::Abs)),
@@ -283,6 +426,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "sign",
         group: G::Math,
+        repeats: false,
         signatures: &[
             sig(&[("x", INT)], Type::Int, E(int_sign)),
             sig(X, Type::Float, E(float_sign)),
@@ -294,30 +438,35 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "min",
         group: G::Math,
+        repeats: true,
         signatures: &[
             sig(&[("a", INT), ("b", INT)], Type::Int, B(Binary::Min)),
             sig(&[("a", FLOAT), ("b", FLOAT)], Type::Float, B(Binary::Min)),
+            sig(&[("a", COLOR), ("b", COLOR)], Type::Color, B(Binary::Min)),
         ],
-        summary: "The smaller argument. Two ints give an int; otherwise both are floats.",
-        details: "NaN in either argument gives NaN.",
-        example: "let last = min(radius, target.count - 1 - pixel.index);",
+        summary: "The smallest argument, of two or more. Ints give an int; colors take the smallest of each channel.",
+        details: "NaN in any float argument gives NaN.",
+        example: "let nearest = min(left, right, top, bottom);",
     },
     Builtin {
         name: "max",
         group: G::Math,
+        repeats: true,
         signatures: &[
             sig(&[("a", INT), ("b", INT)], Type::Int, B(Binary::Max)),
             sig(&[("a", FLOAT), ("b", FLOAT)], Type::Float, B(Binary::Max)),
             sig(&[("a", COLOR), ("b", COLOR)], Type::Color, B(Binary::Max)),
         ],
-        summary: "The larger argument. Two ints give an int; two colors take the larger of each channel.",
-        details: "NaN in either float argument gives NaN.",
+        summary: "The largest argument, of two or more. Ints give an int; colors take the largest of each channel.",
+        details: "NaN in any float argument gives NaN.",
         example: "let first = max(-radius, -pixel.index);",
     },
     Builtin {
         name: "clamp",
         group: G::Math,
+        repeats: false,
         signatures: &[
+            sig(X, Type::Float, E(clamp_unit)),
             sig(
                 &[("x", INT), ("low", INT), ("high", INT)],
                 Type::Int,
@@ -329,13 +478,14 @@ pub const BUILTINS: &[Builtin] = &[
                 T(Ternary::Clamp),
             ),
         ],
-        summary: "`x` limited to `low..=high`. Three ints give an int.",
+        summary: "`x` limited to `low..=high`, or to 0..1 without them. Three ints give an int.",
         details: "Float clamping with `low > high`, or NaN in any argument, gives NaN. Int clamping applies `low` first, so `low > high` gives `high`.",
-        example: "let level = clamp(age / fade, 0.0, 1.0);",
+        example: "let level = clamp(age / fade);",
     },
     Builtin {
         name: "mix",
         group: G::Math,
+        repeats: false,
         signatures: &[
             sig(
                 &[("a", FLOAT), ("b", FLOAT), ("t", FLOAT)],
@@ -355,6 +505,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "smoothstep",
         group: G::Math,
+        repeats: false,
         signatures: &[sig(
             &[("low", FLOAT), ("high", FLOAT), ("x", FLOAT)],
             Type::Float,
@@ -367,6 +518,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "step",
         group: G::Math,
+        repeats: false,
         signatures: &[sig(&[("edge", FLOAT), ("x", FLOAT)], Type::Float, E(step))],
         summary: "0 when `x < edge`, otherwise 1.",
         details: "NaN in either argument gives NaN.",
@@ -375,6 +527,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "integral",
         group: G::Math,
+        repeats: false,
         signatures: &[sig(
             &[("parameter", FLOAT)],
             Type::Float,
@@ -387,14 +540,16 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "floor",
         group: G::Rounding,
+        repeats: false,
         signatures: &[sig(X, Type::Float, U(Unary::Floor))],
         summary: "The largest whole number at most `x`, as a float.",
-        details: "Use `x // 1` for the same value as an int when `x` is an int expression, or `int(floor(x))` for a float.",
+        details: "A float passed where an int is taken, as an index, a reduction bound or an int argument, is already rounded down. NaN gives NaN.",
         example: "let step = floor(time * 4.0);",
     },
     Builtin {
         name: "ceil",
         group: G::Rounding,
+        repeats: false,
         signatures: &[sig(X, Type::Float, U(Unary::Ceil))],
         summary: "The smallest whole number at least `x`, as a float.",
         details: "NaN gives NaN.",
@@ -403,6 +558,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "round",
         group: G::Rounding,
+        repeats: false,
         signatures: &[sig(X, Type::Float, E(round))],
         summary: "The nearest whole number, halves away from zero, as a float.",
         details: "`round(2.5)` is 3 and `round(-2.5)` is -3. NaN gives NaN.",
@@ -411,6 +567,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "fract",
         group: G::Rounding,
+        repeats: false,
         signatures: &[sig(X, Type::Float, E(fract))],
         summary: "The fractional part `x - floor(x)`, in `[0, 1)`.",
         details: "Negative numbers wrap: `fract(-0.25)` is 0.75. Infinity and NaN give NaN.",
@@ -419,14 +576,29 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "int",
         group: G::Rounding,
+        repeats: false,
         signatures: &[sig(X, Type::Int, U(Unary::FloatToInt))],
         summary: "A float converted to an int, truncating toward zero.",
-        details: "Saturates at the int range and turns NaN into zero. Write `int(floor(x))` to floor negative values.",
-        example: "let index = int(progress * len(colors));",
+        details: "Saturates at the int range and turns NaN into zero. Rarely needed: a float where an int is taken is rounded down on its own.",
+        example: "let whole = int(progress * 10.0) % 2;",
+    },
+    Builtin {
+        name: "float",
+        group: G::Rounding,
+        repeats: false,
+        signatures: &[
+            sig(&[("x", INT)], Type::Float, U(Unary::IntToFloat)),
+            sig(X, Type::Float, E(identity)),
+            sig(&[("x", BOOL)], Type::Float, E(bool_float)),
+        ],
+        summary: "A number or bool as a float: `true` is 1 and `false` is 0.",
+        details: "Ints widen to floats wherever a float is taken, so this is for bools and for naming the type.",
+        example: "let lit = float(pixel.index % 2 == 0);",
     },
     Builtin {
         name: "is_nan",
         group: G::MissingValues,
+        repeats: false,
         signatures: &[sig(X, Type::Bool, E(is_nan))],
         summary: "Whether `x` is NaN, the missing value.",
         details: "Comparisons with NaN are always false, so test missing values with this.",
@@ -435,18 +607,20 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "value_or",
         group: G::MissingValues,
+        repeats: true,
         signatures: &[sig(
             &[("x", FLOAT), ("replacement", FLOAT)],
             Type::Float,
             B(Binary::ValueOr),
         )],
-        summary: "`x`, or `replacement` when `x` is NaN.",
-        details: "Both arguments are always computed; use an `if` when the replacement is expensive.",
+        summary: "`x`, or `replacement` when `x` is NaN. More arguments take the first that is not NaN.",
+        details: "Every argument is always computed; use an `if` when a replacement is expensive.",
         example: "let age = value_or(time - mark_at(beats, mark_last_index(beats, time)), 1000.0);",
     },
     Builtin {
         name: "rgb",
         group: G::Color,
+        repeats: false,
         signatures: &[sig(
             &[("red", FLOAT), ("green", FLOAT), ("blue", FLOAT)],
             Type::Color,
@@ -459,6 +633,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "hsv",
         group: G::Color,
+        repeats: false,
         signatures: &[sig(
             &[("hue", FLOAT), ("saturation", FLOAT), ("value", FLOAT)],
             Type::Color,
@@ -471,6 +646,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "hue",
         group: G::Color,
+        repeats: false,
         signatures: &[sig(&[("color", COLOR)], Type::Float, U(Unary::Hue))],
         summary: "A color's hue in turns, in `[0, 1)`.",
         details: "Grays have hue zero.",
@@ -479,6 +655,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "saturation",
         group: G::Color,
+        repeats: false,
         signatures: &[sig(&[("color", COLOR)], Type::Float, U(Unary::Saturation))],
         summary: "A color's HSV saturation in 0..1.",
         details: "Grays have saturation zero.",
@@ -487,6 +664,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "intensity",
         group: G::Color,
+        repeats: false,
         signatures: &[sig(&[("color", COLOR)], Type::Float, U(Unary::Intensity))],
         summary: "A color's HSV value: its brightest channel as a fraction of full brightness.",
         details: "Black is zero and any fully bright channel is one.",
@@ -495,6 +673,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "red",
         group: G::Color,
+        repeats: false,
         signatures: &[sig(&[("color", COLOR)], Type::Float, U(Unary::Red))],
         summary: "A color's red channel in 0..1, the scale `rgb` takes.",
         details: "`rgb(red(c), green(c), blue(c))` is `c` again.",
@@ -503,6 +682,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "green",
         group: G::Color,
+        repeats: false,
         signatures: &[sig(&[("color", COLOR)], Type::Float, U(Unary::Green))],
         summary: "A color's green channel in 0..1.",
         details: "",
@@ -511,6 +691,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "blue",
         group: G::Color,
+        repeats: false,
         signatures: &[sig(&[("color", COLOR)], Type::Float, U(Unary::Blue))],
         summary: "A color's blue channel in 0..1.",
         details: "",
@@ -519,6 +700,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "invert",
         group: G::Color,
+        repeats: false,
         signatures: &[sig(&[("color", COLOR)], Type::Color, U(Unary::Invert))],
         summary: "Each channel complemented: full brightness minus the channel.",
         details: "Inverting black gives white.",
@@ -527,6 +709,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "curve_integral",
         group: G::Resources,
+        repeats: false,
         signatures: &[sig(
             &[("curve", CURVE), ("position", FLOAT)],
             Type::Float,
@@ -539,6 +722,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "mark_last_index",
         group: G::Events,
+        repeats: false,
         signatures: &[sig(
             &[("marks", MARKS), ("time", FLOAT)],
             Type::Int,
@@ -551,6 +735,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "mark_at",
         group: G::Events,
+        repeats: false,
         signatures: &[sig(
             &[("marks", MARKS), ("index", INT)],
             Type::Float,
@@ -563,6 +748,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "image_color",
         group: G::Images,
+        repeats: false,
         signatures: &[sig(
             &[("image", IMAGE), ("frame", INT), ("x", FLOAT), ("y", FLOAT)],
             Type::Color,
@@ -575,6 +761,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "image_width",
         group: G::Images,
+        repeats: false,
         signatures: &[sig(&[("image", IMAGE)], Type::Float, U(Unary::ImageWidth))],
         summary: "How wide the image is in pixels.",
         details: "0 while the image is prepared, or when its file cannot be read.",
@@ -583,6 +770,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "image_height",
         group: G::Images,
+        repeats: false,
         signatures: &[sig(&[("image", IMAGE)], Type::Float, U(Unary::ImageHeight))],
         summary: "How tall the image is in pixels.",
         details: "0 while the image is prepared, or when its file cannot be read.",
@@ -591,6 +779,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "image_frames",
         group: G::Images,
+        repeats: false,
         signatures: &[sig(&[("image", IMAGE)], Type::Int, U(Unary::ImageFrames))],
         summary: "How many frames the image has: 1 for a still picture.",
         details: "0 while the image is prepared, or when its file cannot be read.",
@@ -599,6 +788,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "image_rate",
         group: G::Images,
+        repeats: false,
         signatures: &[sig(&[("image", IMAGE)], Type::Float, U(Unary::ImageRate))],
         summary: "How many frames a second the image shows: 0 for a still picture.",
         details: "",
@@ -607,6 +797,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "glyph_coverage",
         group: G::Text,
+        repeats: false,
         signatures: &[sig(
             &[("font", FONT), ("text", TEXT), ("x", FLOAT), ("y", FLOAT)],
             Type::Float,
@@ -619,6 +810,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "text_width",
         group: G::Text,
+        repeats: false,
         signatures: &[sig(
             &[("font", FONT), ("text", TEXT)],
             Type::Float,
@@ -631,6 +823,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "char_index",
         group: G::Text,
+        repeats: false,
         signatures: &[sig(
             &[("font", FONT), ("text", TEXT), ("x", FLOAT)],
             Type::Int,
@@ -643,6 +836,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "font_height",
         group: G::Text,
+        repeats: false,
         signatures: &[sig(&[("font", FONT)], Type::Float, U(Unary::FontHeight))],
         summary: "The height of the font's line in pixels.",
         details: "0 while the font is prepared, or when its file cannot be read.",
@@ -651,6 +845,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "text_length",
         group: G::Text,
+        repeats: false,
         signatures: &[sig(&[("text", TEXT)], Type::Int, E(text_length))],
         summary: "How many characters the text has.",
         details: "",
@@ -659,6 +854,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "mark_text",
         group: G::Text,
+        repeats: false,
         signatures: &[sig(
             &[("marks", MARKS), ("index", INT)],
             Type::Text,
@@ -671,6 +867,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "number_text",
         group: G::Text,
+        repeats: false,
         signatures: &[sig(
             &[("value", FLOAT), ("digits", INT)],
             Type::Text,
@@ -678,19 +875,21 @@ pub const BUILTINS: &[Builtin] = &[
         )],
         summary: "The whole part of `value` as decimal text, with leading zeros to at least `digits` digits.",
         details: "A negative value starts with `-`. Values beyond about two billion read as their nearest int.",
-        example: "let clock = concat(number_text(minutes, 1), concat(\":\", number_text(seconds, 2)));",
+        example: "let clock = concat(number_text(minutes, 1), \":\", number_text(seconds, 2));",
     },
     Builtin {
         name: "concat",
         group: G::Text,
+        repeats: true,
         signatures: &[sig(&[("a", TEXT), ("b", TEXT)], Type::Text, E(concat))],
-        summary: "`a` followed by `b`, up to 64 characters.",
+        summary: "The texts one after another, up to 64 characters.",
         details: "",
         example: "concat(\"Hello \", name)",
     },
     Builtin {
         name: "audio_level",
         group: G::Audio,
+        repeats: false,
         signatures: &[sig(
             &[
                 ("time", FLOAT),
@@ -709,6 +908,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "audio_band",
         group: G::Audio,
+        repeats: false,
         signatures: &[sig(
             &[
                 ("band", INT),
@@ -727,6 +927,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "audio_wave",
         group: G::Audio,
+        repeats: false,
         signatures: &[sig(
             &[("time", FLOAT)],
             Type::Float,
@@ -739,6 +940,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "mark_duration",
         group: G::Events,
+        repeats: false,
         signatures: &[sig(
             &[("marks", MARKS), ("index", INT)],
             Type::Float,
@@ -751,6 +953,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "curve_first_crossing",
         group: G::Events,
+        repeats: false,
         signatures: &[sig(
             &[("curve", CURVE), ("value", FLOAT)],
             Type::Float,
@@ -763,6 +966,7 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "curve_last_crossing",
         group: G::Events,
+        repeats: false,
         signatures: &[sig(
             &[("curve", CURVE), ("value", FLOAT), ("before", FLOAT)],
             Type::Float,
@@ -775,19 +979,33 @@ pub const BUILTINS: &[Builtin] = &[
     Builtin {
         name: "rand",
         group: G::Random,
-        signatures: &[sig(&[("seed", FLOAT)], Type::Float, U(Unary::Rand))],
-        summary: "A pseudo-random number in `[0, 1)` hashed from `seed`.",
-        details: "Pure: the same seed always gives the same value, on every pixel, frame, controller and seek. Combine what identifies a decision (pixel, time bucket, mark) with a user seed parameter. Integer seeds above 2^24 lose precision. NaN gives NaN.",
-        example: "let twinkle = rand((seed * 31.0 + pixel.index) * 31.0 + floor(time * 8.0));",
+        repeats: true,
+        signatures: &[
+            sig(&[("seed", FLOAT)], Type::Float, U(Unary::Rand)),
+            sig(
+                &[("seed", FLOAT), ("key", FLOAT)],
+                Type::Float,
+                E(rand_keyed),
+            ),
+        ],
+        summary: "A pseudo-random number in `[0, 1)` hashed from its arguments.",
+        details: "Pure: the same arguments always give the same value, on every pixel, frame, controller and seek. Pass what identifies a decision (a seed parameter, the pixel, a time bucket, a mark) as separate arguments, the ones fixed for the clip first so their hash is computed once. Integer arguments above 2^24 lose precision. NaN gives NaN.",
+        example: "let twinkle = rand(seed, pixel.index, floor(time * 8));",
     },
     Builtin {
         name: "len",
         group: G::Collections,
+        repeats: false,
         signatures: &[
             sig(&[("array", ANY_ARRAY)], Type::Int, U(Unary::Len)),
             sig(&[("marks", MARKS)], Type::Int, U(Unary::Len)),
+            sig(
+                &[("text", ArgType::Is(Type::Text))],
+                Type::Int,
+                U(Unary::Len),
+            ),
         ],
-        summary: "How many items an array or marks collection holds.",
+        summary: "How many items an array or marks collection holds, or characters a text.",
         details: "Indexing an array, `array[i]`, clamps `i` to the first or last item and floors a float `i`; an empty array gives the item type's default.",
         example: "let color = colors[pixel.index % len(colors)];",
     },
@@ -831,13 +1049,21 @@ fn pixel_fraction(checker: &mut Checker) -> Node {
 
 // Builtins that desugar to several operations.
 
-/// `base` multiplied into one `exponent` times when that is a small count,
-/// otherwise the general power.
+/// The most multiplications a literal exponent expands to.
+const MULTIPLIED_POWER: i32 = 4;
+
+/// `base` multiplied by itself for a literal exponent of 0 to
+/// [`MULTIPLIED_POWER`], which is exact and cheaper than the general power
+/// every other exponent uses.
 fn power(checker: &mut Checker, args: &[Node]) -> Node {
     let (base, exponent) = (args[0], args[1]);
-    // Repeated multiplication is exact; it needs a small, non-negative count.
-    if checker.counts(exponent) {
-        return checker.graph.binary(Binary::Power, base, exponent);
+    if let Some(&donder_runtime_types::Value::Int(count)) = checker.graph.constant_value(exponent)
+        && (0..=MULTIPLIED_POWER).contains(&count)
+    {
+        let one = checker.graph.float(1.0);
+        return (0..count).fold(one, |product, _| {
+            checker.graph.binary(Binary::Multiply, product, base)
+        });
     }
     let exponent = checker.graph.unary(Unary::IntToFloat, exponent);
     checker.graph.binary(Binary::Power, base, exponent)
@@ -856,6 +1082,42 @@ fn int_sign(checker: &mut Checker, args: &[Node]) -> Node {
 
 fn float_sign(checker: &mut Checker, args: &[Node]) -> Node {
     checker.float_sign(args[0])
+}
+
+fn clamp_unit(checker: &mut Checker, args: &[Node]) -> Node {
+    let (zero, one) = (checker.graph.float(0.0), checker.graph.float(1.0));
+    checker.graph.ternary(Ternary::Clamp, args[0], zero, one)
+}
+
+fn identity(_: &mut Checker, args: &[Node]) -> Node {
+    args[0]
+}
+
+fn bool_float(checker: &mut Checker, args: &[Node]) -> Node {
+    let (one, zero) = (checker.graph.float(1.0), checker.graph.float(0.0));
+    checker.graph.select(args[0], one, zero)
+}
+
+fn radians(checker: &mut Checker, args: &[Node]) -> Node {
+    let scale = checker.graph.float(0.017_453_292);
+    checker.graph.binary(Binary::Multiply, args[0], scale)
+}
+
+fn degrees(checker: &mut Checker, args: &[Node]) -> Node {
+    // Rounded once from the exact ratio; dividing in f32 is an ulp off.
+    let scale = checker.graph.float(57.295_78);
+    checker.graph.binary(Binary::Multiply, args[0], scale)
+}
+
+/// The hash of `seed` offsets `key`, so different seeds give unrelated
+/// sequences over the same keys and a fixed seed's hash is computed once.
+fn rand_keyed(checker: &mut Checker, args: &[Node]) -> Node {
+    let graph = &mut checker.graph;
+    let mixed = graph.unary(Unary::Rand, args[0]);
+    let spread = graph.float(1024.0);
+    let offset = graph.binary(Binary::Multiply, mixed, spread);
+    let keyed = graph.binary(Binary::Add, offset, args[1]);
+    graph.unary(Unary::Rand, keyed)
 }
 
 fn int_clamp(checker: &mut Checker, args: &[Node]) -> Node {
@@ -1412,7 +1674,9 @@ pub fn builtin_reference() -> String {
          fit exactly, and otherwise one they fit with int arguments widened to \
          floats, so an int is accepted wherever a float is expected and \
          signatures with int forms keep ints as ints when every argument is \
-         an int.\n\n## Context values\n\n\
+         an int, and a float where an int is taken rounds down. A builtin \
+         marked `...` takes more arguments, folding them left. Given tuples, \
+         a builtin of numbers applies item by item.\n\n## Context values\n\n\
          | Name | Type | Meaning |\n| --- | --- | --- |"
     );
     for value in CONTEXT {
@@ -1429,7 +1693,7 @@ pub fn builtin_reference() -> String {
         for builtin in BUILTINS.iter().filter(|builtin| builtin.group == group) {
             let _ = writeln!(text, "\n### `{}`\n\n```text", builtin.name);
             for signature in builtin.signatures {
-                let _ = writeln!(text, "{}", signature.label(builtin.name));
+                let _ = writeln!(text, "{}", builtin.label(signature));
             }
             let _ = writeln!(text, "```\n\n{}", builtin.summary);
             if !builtin.details.is_empty() {

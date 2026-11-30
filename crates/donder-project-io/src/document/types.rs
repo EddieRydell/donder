@@ -549,14 +549,14 @@ pub(crate) struct Clip {
     pub name: Name,
     pub description: Option<String>,
     /// Fixtures or groups of the project's layout, by name: what an effect
-    /// plays over, each on its own, or the rows an envelope is drawn in.
+    /// plays over, each on its own, or the rows an automation is drawn in.
     #[refers(Fixture)]
     pub targets: Vec<Reference>,
     pub placement: Placement,
     pub content: ClipContent,
 }
 
-/// What a clip plays: an effect on a layer, or an envelope that drives the
+/// What a clip plays: an effect on a layer, or an automation that drives the
 /// parameters it binds.
 #[derive(Clone, Debug, PartialEq, Data)]
 pub(crate) enum ClipContent {
@@ -570,7 +570,7 @@ pub(crate) enum ClipContent {
         params: Params,
     },
     /// Each binding uses the window `(low, high)` of the curve's `0..1`.
-    Envelope {
+    Automation {
         curve: CurveValue,
         bindings: Vec<Bound>,
     },

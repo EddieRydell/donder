@@ -13,10 +13,11 @@ documents into the typed `DonderProject`, which is authoritative from then on.
    one editor state, and every editor state is exactly one data document. Every
    field the text holds, including names and descriptions, can be shown and
    edited in the GUI, and the GUI stores nothing the text omits.
-2. **Canonical tokens.** A state has exactly one valid sequence of tokens.
-   Whitespace and line breaks are the only freedom, and saving normalizes them.
-   Saving therefore never changes a token you wrote: not a number's spelling, not
-   the order of fields, not an explicit value.
+2. **Canonical tokens.** A state has exactly one canonical sequence of tokens,
+   which saving prints. Whitespace, line breaks and the spelling of numbers are
+   the only freedom, and saving normalizes them: `1` in a float field saves as
+   `1.0`, `0.60` as `0.6`, `1.50s` as `1.5s`. Saving never changes anything else
+   you wrote: not the order of fields, not an explicit value.
 3. **One schema.** The Rust document types in
    `crates/donder-project-io/src/document/types.rs` are the schema. Their
    `#[derive(Data)]` (`crates/donder-data-derive`) generates decoding, encoding
@@ -53,18 +54,22 @@ Shared by both kinds unless noted.
   edge's `from:`. Scripts reserve their declaration and statement words
   (`effect`, `operator`, `fn`, `let`, `guard`, `if`, `else`, `for`, `in`, `match`) and
   their member words where a member starts (`param`, `input`, `sample`).
-- **Integers**: `0`, `42`, `-7`. No leading zeros, no `+`, no separators.
-- **Floats**: always contain a `.` with digits on both sides: `1.0`, `0.35`,
-  `-2.5`. A data float must be the shortest spelling that reads back as the same
-  32-bit float, so `0.6` is valid and `0.60` or `0.6000000238418579` is an error
-  with a fix to `0.6`. Data has no exponents, NaN or infinity, and never accepts
-  an integer where a float is expected (`1` is an error; write `1.0`). Scripts
-  keep their int-to-float widening, because the GUI never reprints code.
+- **Numbers** are decimal: `0`, `42`, `-7`, `1.0`, `0.35`, `-2.5`. A fraction
+  has digits on both sides of the `.`. There is no `+`, no separator, no
+  exponent, NaN or infinity. Data converts between integers and floats: a float
+  field takes `1` as `1.0`, and an integer field takes `3.0` as `3` but rejects
+  `2.5` (expected a whole number). Parameter values in sequences and consoles
+  follow the same rules. Any spelling is accepted (`0.60`, `012`), and a data
+  float is the nearest 32-bit float. Saving prints integers without leading
+  zeros and floats as the shortest spelling that reads back as the same float,
+  always with a `.`: `0.6`, `1.0`.
 - **Durations** (data): a non-negative decimal number of seconds followed by
   `s`: `1s`, `0.25s`, `249.753832s`. Exact to the nanosecond, so at most nine
-  decimals, with no trailing zeros: `1.50s` and `1.0s` are errors with fixes.
+  significant decimals. Saving drops trailing zeros: `1.50s` saves as `1.5s`,
+  `1.0s` as `1s`.
 - **Distances** (data): meters followed by `m`, exact to the micrometer, so at
-  most six decimals and no trailing zeros: `0m`, `0.35m`, `-1.2m`.
+  most six significant decimals: `0m`, `0.35m`, `-1.2m`. Saving drops trailing
+  zeros.
 - **Colors**: `#` and six hexadecimal digits. Data colors are lowercase:
   `#38bdf8`, and `#38BDF8` is an error with a fix.
 - **Strings**: double-quoted UTF-8 with escapes `\"`, `\\`, `\n` and `\t`;
@@ -118,7 +123,7 @@ does not also report the fields the error swallowed.
 
 **Every object other objects refer to has a name**: controllers, input
 devices, controls, the layout, fixtures, groups, fixture definitions, fixture
-shapes, sequences, layers, clips (envelopes among them), mark collections,
+shapes, sequences, layers, clips (automation clips among them), mark collections,
 graph operator nodes, consoles, curves and gradients. The name is the object's
 only identity: references use it, and the GUI shows and edits it. Objects
 nothing refers to (routes, edges, console events) have no name. No document contains a numeric ID; loading assigns session
@@ -529,11 +534,11 @@ Sequence layer_test {
       },
     },
     Clip {
-      name: envelope,
+      name: automation,
       description: none,
       targets: [all_outputs],
       placement: Timed { start: 0s, duration: 249.753832s },
-      content: Envelope {
+      content: Automation {
         curve: Curve { points: [(0.0, 0.505), (0.103248, 0.787)] },
         bindings: [
           Bound { binding: NodeParam { node: dim, param: amount }, window: (0.0, 1.0) },
@@ -573,15 +578,15 @@ Sequence layer_test {
   another layer deletes its clips.
 - `Clip`: `name`, `description`, `targets` (fixtures or groups, at least one
   and none twice: what an effect plays over, each target on its own, or the
-  rows an envelope is drawn in; a console's played clip has one),
+  rows an automation clip is drawn in; a console's played clip has one),
   `placement`, `content`.
   `placement` is `Timed { start, duration }`, or, only for a console's effect,
   `Played { values }` for a clip its actions play. `content` is
   `Effect { layer, scope, effect, params }`, with `scope` `PerFixture` or
-  `WholeTarget`, or `Envelope { curve, bindings }`. A binding is
+  `WholeTarget`, or `Automation { curve, bindings }`. A binding is
   `Bound { binding, window }`, and its target is `ClipParam { clip, param }`,
   a parameter of a timed effect clip, or `NodeParam { node, param }`. An
-  envelope may bind nothing.
+  automation clip may bind nothing.
 - **Parameters are overrides.** A parameter absent from `params` follows the
   definition's declared default, including when that default changes later; a
   parameter present keeps its value, even if it equals the default. Values are
@@ -610,12 +615,12 @@ Sequence layer_test {
   `to: dim.input` names an operator input and `to: root` the root
   node. `position` is the node's place on the graph canvas.
 
-Every place a `0..1` value reaches a parameter (an envelope's binding, a
+Every place a `0..1` value reaches a parameter (an automation clip's binding, a
 console's `Set` and a console's `PlayedValue`) has a `window: (low, high)`, the
 part of `0..1` the binding uses: the value `v` becomes `low + (high - low) * v`
 before it maps onto the parameter's range. `(0.0, 1.0)` is the whole range,
 `(0.0, 0.7)` stops at 70% of it and `(1.0, 0.0)` inverts it. Both ends lie in
-`0..1`. The window belongs to the binding, so one envelope bound to two
+`0..1`. The window belongs to the binding, so one automation clip bound to two
 parameters has a window for each.
 
 Layers produce signals, operators combine and transform them, and the single
@@ -624,19 +629,29 @@ prepared. An input with no edge, the root's included, is black. Any input may
 have several edges: they combine by their channel-wise maximum, as the clips
 of a layer do.
 
-Every fixture or group has one row of effect clips and one row of envelopes. A
+Every fixture or group has one row of effect clips and one row of automation clips. A
 member of several groups shows its rows under each, and every copy holds the
-same clips. An envelope's row is only placement: moving it between rows does
-not change its bindings. One envelope can bind several parameters. The curve's
+same clips. An automation clip's row is only placement: moving it between rows does
+not change its bindings. One automation clip can bind several parameters. The curve's
 `0..1` value, through the binding's window, maps onto each parameter's declared
 range (a curve parameter's point values), an enum's options in order, or a bool
-(on at 0.5). Several envelopes may bind the same parameter if they do not
+(on at 0.5). Several automation clips may bind the same parameter if they do not
 overlap in time; preparation merges them into one curve. Before the first the
-parameter holds that envelope's first value, and in a gap it holds the value
-the previous one ended on, so splitting an envelope leaves playback unchanged.
+parameter holds that automation clip's first value, and in a gap it holds the value
+the previous one ended on, so splitting an automation clip leaves playback unchanged.
 Deleting a bound clip or operator forgets its bindings; an edit that leaves a
-binding's parameter missing or unable to follow an envelope removes the
+binding's parameter missing or unable to follow an automation clip removes the
 binding, after asking.
+
+A parameter an automation clip can drive may instead follow a curve of its
+own: its value is a curve literal or reference,
+`speed: Curve { points: [(0.0, 0.2), (1.0, 0.8)] }`, in place of one number,
+bool or option. The curve runs over the clip's own time (an operator node's
+over its sequence or console session) and maps onto the parameter as an
+automation clip's does. A parameter that follows its own curve takes no
+automation clip binding, `Set` or played value. Resizing a clip stretches its
+curves; splitting it cuts them, so the halves play as the whole did. An
+automation clip is for a curve that drives several parameters or clips.
 
 In the editor:
 
@@ -645,26 +660,26 @@ In the editor:
   or marks, and the imports its references need. Paste reads
   that document against the open project, so any text in this format pastes,
   and other text is refused.
-- Copy and paste of effect clips and envelopes together keeps relative timing and
+- Copy and paste of effect clips and automation clips together keeps relative timing and
   target offsets, names pasted clips afresh, places each clip on the layer of
   its layer's name, and remaps bindings to the copies. Bindings to clips outside
   the copied selection are dropped, and a binding to an operator node is kept
-  when the sequence pasted into has the node and no overlapping envelope binds
-  it; a lone envelope pastes without clip bindings. Marks paste
+  when the sequence pasted into has the node and no overlapping automation clip binds
+  it; a lone automation clip pastes without clip bindings. Marks paste
   into the collections of their names.
 - A paste that does not fit is rejected as a whole. Moving, resizing, cutting or
   pasting a selection is one history entry.
-- Resizing an envelope crops it: the edge moves over fixed content,
+- Resizing an automation clip crops it: the edge moves over fixed content,
   points outside the new window are dropped, and a cut edge gains a point at the
   value it cut through. Holding Ctrl while resizing stretches the curve instead.
-  Splitting crops it into two envelopes with the same bindings.
+  Splitting crops it into two automation clips with the same bindings.
 - The slice tool (C, or the scissors button) cuts clips: clicking cuts the
   clip under the line, and dragging vertically cuts every clip the line
   crosses, in one history entry. The right half of an effect clip is a fresh
-  clip whose `time` and `progress` start again at zero; the envelopes that drive
+  clip whose `time` and `progress` start again at zero; the automation clips that drive
   the left half drive it too, so they continue across the cut. Alt snaps the line to
   marks, and Escape returns to selecting.
-- Envelope points keep their authored order and edit as in FL Studio's
+- Automation clip points keep their authored order and edit as in FL Studio's
   automation clips, minus tension (segments are straight). Clicking anywhere in a clip below
   its header adds a point there and drags it; the header moves the clip. A point
   wins over the clip edge it sits on. Right-clicking a point removes it, and a
@@ -891,8 +906,8 @@ with data:
   fn glow "Brightness of a soft dot." (position: float, head: float) -> float { ... }
   ```
 
-- Scripts accept non-canonical numbers and int-to-float widening, since the GUI
-  never reprints them.
+- Scripts accept any number spelling and widen ints to floats; the GUI never
+  reprints them.
 
 ## Validity
 
@@ -916,10 +931,12 @@ preparation does not repeat them.
 - The graph has one output, typed acyclic connections, and layer nodes that
   reference distinct layers. Operator definitions, parameters and port types
   are checked even on disconnected branches.
-- An envelope's bindings target existing parameters of timed effect clips or
-  operator nodes that support automation. An envelope binds a target at most
-  once, and envelopes that bind the same target do not overlap. Envelope curve
-  values and every binding window's ends lie in 0..1. A console's envelopes
+- A parameter that follows its own curve supports automation, its curve's
+  values lie in 0..1, and no automation clip, `Set` or played value drives it.
+- An automation clip's bindings target existing parameters of timed effect clips or
+  operator nodes that support automation. An automation clip binds a target at most
+  once, and automation clips that bind the same target do not overlap. Automation clip curve
+  values and every binding window's ends lie in 0..1. A console's automation clips
   are timed and play on its session's clock.
 - A console's frame rate is positive and at most 1,000. Its clips follow the
   clip rules without timing, and `always` names each
@@ -941,10 +958,10 @@ preparation does not repeat them.
 Saving prints every project-owned data document from typed state with the
 canonical printer: two-space indent; a record, list or map stays on one line
 when it fits in 100 columns and otherwise puts each item on its own line; long
-lists of numbers and tuples (curves, mark times) wrap densely. Because tokens
-are canonical and every field is explicit, saving a loaded project rewrites no
-byte of a canonically formatted document, and changes only whitespace in any
-other valid one. Script text is kept exactly and never regenerated. Audio, fonts and
+lists of numbers and tuples (curves, mark times) wrap densely. Because every
+field is explicit, saving a loaded project rewrites no byte of a canonical
+document, and changes only whitespace and number spellings in any other valid
+one. Script text is kept exactly and never regenerated. Audio, fonts and
 images are project-relative paths; copying a sequence keeps the paths and does not copy
 the files. A missing asset produces a warning while remaining in typed state;
 playback and rendering substitute silence for audio, blank text for fonts and

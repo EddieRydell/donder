@@ -972,7 +972,7 @@ Sequence here_comes_the_sun {
           repeat: 2,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (0.1698, 1.0), (0.8803, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -996,7 +996,7 @@ Sequence here_comes_the_sun {
           repeat: 2,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (0.1698, 1.0), (0.8803, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1041,7 +1041,7 @@ Sequence here_comes_the_sun {
           shrink: false,
           blend: false,
           show_3d: true,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (0.2382, 1.0), (0.8571, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1398,16 +1398,21 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 127.8,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
           center_hub: 0.0,
           offset_percentage: true,
           blade_type: ThreeD,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.8866, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1517,16 +1522,21 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 127.8,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
           center_hub: 0.0,
           offset_percentage: true,
           blade_type: ThreeD,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.8866, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1618,16 +1628,21 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 127.8,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
           center_hub: 0.0,
           offset_percentage: true,
           blade_type: ThreeD,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.8866, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1755,16 +1770,21 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 127.8,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
           center_hub: 0.0,
           offset_percentage: true,
           blade_type: ThreeD,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.8866, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1903,13 +1923,18 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 5,
           speed: 78.8,
-          thickness: 61.012886,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.6101), (1.0, 0.633)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
-          center_hub: 0.0,
+          center_hub: Curve { points: [(0.0, 0.0), (0.9478, 0.0), (1.0, 1.0)] },
           offset_percentage: true,
           blade_type: Fan,
           intensity: 1.0,
@@ -2921,7 +2946,7 @@ Sequence here_comes_the_sun {
           max_particles: 79,
           particle_life: 0.345,
           fall: 0.45,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.914, 1.0), (1.0, 0.0)] },
           random_seed: 47814.0,
         },
       },
@@ -2954,7 +2979,7 @@ Sequence here_comes_the_sun {
           max_particles: 79,
           particle_life: 0.345,
           fall: 0.45,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.914, 1.0), (1.0, 0.0)] },
           random_seed: 70192.0,
         },
       },
@@ -3593,9 +3618,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -3710,9 +3740,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -3805,9 +3840,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -3900,9 +3940,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -4013,9 +4058,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -4738,7 +4788,7 @@ Sequence here_comes_the_sun {
           count: 10.0,
           tail_length: 29.0,
           random_brightness: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9035, 1.0), (1.0, 0.0)] },
           random_seed: 470406.0,
           positioning: Strings { orientation: Vertical, string_count: 32, string_length: 50 },
         },
@@ -5643,7 +5693,7 @@ Sequence here_comes_the_sun {
           max_particles: 79,
           particle_life: 0.345,
           fall: 0.45,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.914, 1.0), (1.0, 0.0)] },
           random_seed: 73503.0,
         },
       },
@@ -5676,7 +5726,7 @@ Sequence here_comes_the_sun {
           max_particles: 79,
           particle_life: 0.345,
           fall: 0.45,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.914, 1.0), (1.0, 0.0)] },
           random_seed: 95881.0,
         },
       },
@@ -6736,9 +6786,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -6849,9 +6904,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -6941,9 +7001,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -7033,9 +7098,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -7156,9 +7226,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -7687,7 +7762,7 @@ Sequence here_comes_the_sun {
           count: 10.0,
           tail_length: 29.0,
           random_brightness: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.78, 1.0), (1.0, 0.0)] },
           random_seed: 919753.0,
           positioning: Strings { orientation: Vertical, string_count: 16, string_length: 10 },
         },
@@ -7716,7 +7791,7 @@ Sequence here_comes_the_sun {
           count: 10.0,
           tail_length: 29.0,
           random_brightness: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.78, 1.0), (1.0, 0.0)] },
           random_seed: 87093.0,
           positioning: Strings { orientation: Vertical, string_count: 32, string_length: 50 },
         },
@@ -11506,7 +11581,7 @@ Sequence here_comes_the_sun {
           count: 15.0,
           tail_length: 21.0,
           random_brightness: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
           random_seed: 115618.0,
           positioning: Strings { orientation: Vertical, string_count: 32, string_length: 50 },
         },
@@ -14883,7 +14958,7 @@ Sequence here_comes_the_sun {
           count: 15.0,
           tail_length: 21.0,
           random_brightness: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
           random_seed: 624482.0,
           positioning: Strings { orientation: Vertical, string_count: 32, string_length: 50 },
         },
@@ -18257,7 +18332,7 @@ Sequence here_comes_the_sun {
           count: 15.0,
           tail_length: 21.0,
           random_brightness: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
           random_seed: 161044.0,
           positioning: Strings { orientation: Vertical, string_count: 32, string_length: 50 },
         },
@@ -21714,7 +21789,7 @@ Sequence here_comes_the_sun {
           count: 15.0,
           tail_length: 21.0,
           random_brightness: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
           random_seed: 51887.0,
           positioning: Strings { orientation: Vertical, string_count: 32, string_length: 50 },
         },
@@ -25224,7 +25299,7 @@ Sequence here_comes_the_sun {
           count: 15.0,
           tail_length: 21.0,
           random_brightness: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
           random_seed: 697980.0,
           positioning: Strings { orientation: Vertical, string_count: 32, string_length: 50 },
         },
@@ -26394,7 +26469,7 @@ Sequence here_comes_the_sun {
           repeat: 7,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (0.05, 1.0), (0.94, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -26415,7 +26490,7 @@ Sequence here_comes_the_sun {
           repeat: 5,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (0.05, 1.0), (0.94, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -26436,7 +26511,7 @@ Sequence here_comes_the_sun {
           repeat: 7,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (0.05, 1.0), (0.94, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -28041,9 +28116,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -28158,9 +28238,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -28253,9 +28338,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -28348,9 +28438,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -28461,9 +28556,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -29375,9 +29475,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -29488,9 +29593,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -29580,9 +29690,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -29672,9 +29787,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -29795,9 +29915,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -29826,7 +29951,7 @@ Sequence here_comes_the_sun {
           garland_type: Type0,
           iterations: 1,
           spacing: 10.0,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.76, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -30005,9 +30130,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -30088,9 +30218,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -30189,9 +30324,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -30308,9 +30448,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -30457,9 +30602,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -30495,7 +30645,7 @@ Sequence here_comes_the_sun {
           shrink: false,
           blend: true,
           show_3d: true,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.68, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -31320,1532 +31470,6 @@ Sequence here_comes_the_sun {
       },
     },
     Clip {
-      name: envelope,
-      description: none,
-      targets: [arch_tunnel, neighbor_trees, penguin],
-      placement: Timed { start: 15.043392s, duration: 8.846278s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.1698, 1.0), (0.8803, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_1, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_2,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 15.043392s, duration: 8.846278s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.1698, 1.0), (0.8803, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_2, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_5,
-      description: none,
-      targets: [mega_tree, grass, house_number],
-      placement: Timed { start: 15.284254s, duration: 8.694982s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.2382, 1.0), (0.8571, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_1, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_6,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 23.912634s, duration: 3.709762s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.8866, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_1, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_7,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 23.912634s, duration: 3.709762s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_1, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_8,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 23.912634s, duration: 3.709762s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_1, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_9,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 23.912634s, duration: 3.709762s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_1, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_10,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 24.664076s, duration: 2.958321s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.8866, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_2, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_11,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 24.664076s, duration: 2.958321s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_2, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_12,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 24.664076s, duration: 2.958321s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_2, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_13,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 24.664076s, duration: 2.958321s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_2, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_14,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 25.355134s, duration: 2.267263s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.8866, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_3, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_15,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 25.355134s, duration: 2.267263s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_3, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_16,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 25.355134s, duration: 2.267263s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_3, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_17,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 25.355134s, duration: 2.267263s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_3, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_18,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 26.066319s, duration: 1.556077s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.8866, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_4, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_19,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 26.066319s, duration: 1.556077s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_4, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_20,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 26.066319s, duration: 1.556077s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_4, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_21,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 26.066319s, duration: 1.556077s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_4, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_22,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 27.622396s, duration: 15.450689s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.9478, 0.0), (1.0, 1.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_5, param: center_hub }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_23,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 27.622396s, duration: 15.450689s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_5, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_24,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 27.622396s, duration: 15.450689s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.6101), (1.0, 0.633)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_5, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_25,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 27.622396s, duration: 15.450689s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_5, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_26,
-      description: none,
-      targets: [mega_tree, grass, house_number],
-      placement: Timed { start: 43.074211s, duration: 9.016171s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.914, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_2, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_27,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 43.074211s, duration: 9.016171s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.914, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_3, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_28,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 51.907956s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_6, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_29,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 51.907956s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_6, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_30,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 51.907956s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_6, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_31,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 52.659398s, duration: 3.016813s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_7, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_32,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 52.659398s, duration: 3.016813s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_7, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_33,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 52.659398s, duration: 3.016813s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_7, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_34,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 53.350456s, duration: 2.325755s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_8, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_35,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 53.350456s, duration: 2.325755s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_8, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_36,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 53.350456s, duration: 2.325755s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_8, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_37,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 54.061641s, duration: 1.614569s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_9, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_38,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 54.061641s, duration: 1.614569s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_9, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_39,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 54.061641s, duration: 1.614569s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_9, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_40,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 54.766118s, duration: 0.910092s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_10, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_41,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 54.766118s, duration: 0.910092s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_10, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_42,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 54.766118s, duration: 0.910092s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_10, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_43,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 59.397552s, duration: 15.461993s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9035, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_17, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_44,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 74.859545s, duration: 9.016171s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.914, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_18, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_45,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 74.859545s, duration: 9.016171s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.914, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_19, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_46,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 83.68303s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_11, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_47,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 83.68303s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_11, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_48,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 83.68303s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_11, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_49,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 84.434472s, duration: 3.016813s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_12, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_50,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 84.434472s, duration: 3.016813s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_12, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_51,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 84.434472s, duration: 3.016813s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_12, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_52,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 85.12553s, duration: 2.325755s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_13, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_53,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 85.12553s, duration: 2.325755s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_13, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_54,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 85.12553s, duration: 2.325755s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_13, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_55,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 85.836715s, duration: 1.614569s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_14, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_56,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 85.836715s, duration: 1.614569s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_14, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_57,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 85.836715s, duration: 1.614569s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_14, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_58,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 86.541192s, duration: 0.910092s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_15, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_59,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 86.541192s, duration: 0.910092s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_15, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_60,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 86.541192s, duration: 0.910092s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_15, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_61,
-      description: none,
-      targets: [garage_matrix],
-      placement: Timed { start: 90.934789s, duration: 2.989211s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.78, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_20, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_62,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 90.934789s, duration: 2.989211s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.78, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_21, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_63,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 98.897871s, duration: 3.142032s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_22, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_64,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 104.83217s, duration: 3.142032s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_23, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_65,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 110.670411s, duration: 3.142032s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_24, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_66,
-      description: none,
-      targets: [mega_tree],
-      placement: Timed { start: 116.567442s, duration: 3.142032s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_25, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_67,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 122.410222s, duration: 4.592342s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_26, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_68,
-      description: none,
-      targets: [
-        all_arches,
-        dads_mistake,
-        far_left_wall_top,
-        front_lines,
-        garage_matrix,
-        inside_tree,
-        l_meteors,
-        left_magnolia,
-        left_magnolia_truck,
-        left_pot,
-        left_pot_circle,
-        mega_tree,
-        pauls_balls,
-        pilasters,
-        plums,
-        r_meteors,
-        radio_sign,
-        right_magnolia,
-        right_magnolia_truck,
-        right_pot,
-        right_pot_circle,
-        right_wall_top,
-        stairs,
-        star_rings,
-        house_number,
-      ],
-      placement: Timed { start: 131.840807s, duration: 15.107534s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.05, 1.0), (0.94, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_5, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_69,
-      description: none,
-      targets: [arch_tunnel, neighbor_trees, penguin],
-      placement: Timed { start: 131.840807s, duration: 15.107534s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.05, 1.0), (0.94, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_6, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_70,
-      description: none,
-      targets: [bushes, spiral_trees],
-      placement: Timed { start: 131.840807s, duration: 15.107534s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.05, 1.0), (0.94, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_7, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_97,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 156.234515s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_16, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_98,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 156.234515s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_16, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_99,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 156.234515s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_16, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_100,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 156.985957s, duration: 3.016813s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_17, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_101,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 156.985957s, duration: 3.016813s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_17, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_102,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 156.985957s, duration: 3.016813s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_17, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_103,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 157.677015s, duration: 2.325755s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_18, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_104,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 157.677015s, duration: 2.325755s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_18, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_105,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 157.677015s, duration: 2.325755s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_18, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_106,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 158.388201s, duration: 1.614569s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_19, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_107,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 158.388201s, duration: 1.614569s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_19, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_108,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 158.388201s, duration: 1.614569s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_19, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_109,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 159.092677s, duration: 0.910092s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_20, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_110,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 159.092677s, duration: 0.910092s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_20, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_111,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 159.092677s, duration: 0.910092s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_20, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_112,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 169.2956s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_21, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_113,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 169.2956s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_21, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_114,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 169.2956s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_21, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_115,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 170.047042s, duration: 3.016813s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_22, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_116,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 170.047042s, duration: 3.016813s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_22, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_117,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 170.047042s, duration: 3.016813s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_22, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_118,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 170.7381s, duration: 2.325755s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_23, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_119,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 170.7381s, duration: 2.325755s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_23, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_120,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 170.7381s, duration: 2.325755s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_23, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_121,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 171.449286s, duration: 1.614569s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_24, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_122,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 171.449286s, duration: 1.614569s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_24, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_123,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 171.449286s, duration: 1.614569s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_24, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_124,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 172.153762s, duration: 0.910092s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_25, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_125,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 172.153762s, duration: 0.910092s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_25, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_126,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 172.153762s, duration: 0.910092s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_25, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_127,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 173.063855s, duration: 1.715857s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.76, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_27, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_128,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 174.779711s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_26, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_129,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 174.779711s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_26, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_130,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 174.779711s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_26, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_131,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 175.531153s, duration: 3.016813s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_27, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_132,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 175.531153s, duration: 3.016813s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_27, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_133,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 175.531153s, duration: 3.016813s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_27, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_134,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 176.222211s, duration: 2.325755s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_28, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_135,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 176.222211s, duration: 2.325755s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_28, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_136,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 176.222211s, duration: 2.325755s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_28, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_137,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 176.933397s, duration: 1.614569s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_29, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_138,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 176.933397s, duration: 1.614569s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_29, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_139,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 176.933397s, duration: 1.614569s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_29, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_140,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 177.637873s, duration: 0.910092s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_30, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_141,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 177.637873s, duration: 0.910092s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_30, param: thickness }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_142,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 177.637873s, duration: 0.910092s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_30, param: twist }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_143,
-      description: none,
-      targets: [mega_tree, house_number],
-      placement: Timed { start: 178.547965s, duration: 5.623541s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.68, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_28, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
       name: pin_wheel_6_tunnel,
       description: none,
       targets: [arch_tunnel],
@@ -32861,9 +31485,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -32872,55 +31501,6 @@ Sequence here_comes_the_sun {
           blade_type: ThreeD,
           intensity: 1.0,
         },
-      },
-    },
-    Clip {
-      name: envelope_28_tunnel,
-      description: none,
-      targets: [arch_tunnel],
-      placement: Timed { start: 51.907956s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_6_tunnel, param: size },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_29_tunnel,
-      description: none,
-      targets: [arch_tunnel],
-      placement: Timed { start: 51.907956s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_6_tunnel, param: thickness },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_30_tunnel,
-      description: none,
-      targets: [arch_tunnel],
-      placement: Timed { start: 51.907956s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_6_tunnel, param: twist },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -32939,9 +31519,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -32950,55 +31535,6 @@ Sequence here_comes_the_sun {
           blade_type: ThreeD,
           intensity: 1.0,
         },
-      },
-    },
-    Clip {
-      name: envelope_46_tunnel,
-      description: none,
-      targets: [arch_tunnel, grass],
-      placement: Timed { start: 83.68303s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_11_tunnel, param: size },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_47_tunnel,
-      description: none,
-      targets: [arch_tunnel, grass],
-      placement: Timed { start: 83.68303s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_11_tunnel, param: thickness },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_48_tunnel,
-      description: none,
-      targets: [arch_tunnel, grass],
-      placement: Timed { start: 83.68303s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_11_tunnel, param: twist },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -33017,9 +31553,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -33028,55 +31569,6 @@ Sequence here_comes_the_sun {
           blade_type: ThreeD,
           intensity: 1.0,
         },
-      },
-    },
-    Clip {
-      name: envelope_97_tunnel,
-      description: none,
-      targets: [arch_tunnel, grass],
-      placement: Timed { start: 156.234515s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_16_tunnel, param: size },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_98_tunnel,
-      description: none,
-      targets: [arch_tunnel, grass],
-      placement: Timed { start: 156.234515s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_16_tunnel, param: thickness },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_99_tunnel,
-      description: none,
-      targets: [arch_tunnel, grass],
-      placement: Timed { start: 156.234515s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_16_tunnel, param: twist },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -33095,9 +31587,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -33106,55 +31603,6 @@ Sequence here_comes_the_sun {
           blade_type: ThreeD,
           intensity: 1.0,
         },
-      },
-    },
-    Clip {
-      name: envelope_112_tunnel,
-      description: none,
-      targets: [arch_tunnel, grass],
-      placement: Timed { start: 169.2956s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_21_tunnel, param: size },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_113_tunnel,
-      description: none,
-      targets: [arch_tunnel, grass],
-      placement: Timed { start: 169.2956s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_21_tunnel, param: thickness },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_114_tunnel,
-      description: none,
-      targets: [arch_tunnel, grass],
-      placement: Timed { start: 169.2956s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_21_tunnel, param: twist },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -33173,78 +31621,22 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 127.8,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
           center_hub: 0.0,
           offset_percentage: true,
           blade_type: ThreeD,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.8866, 1.0), (1.0, 0.0)] },
         },
-      },
-    },
-    Clip {
-      name: envelope_6_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 23.912634s, duration: 3.709762s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.8866, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_1_grass, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_7_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 23.912634s, duration: 3.709762s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_1_grass, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_8_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 23.912634s, duration: 3.709762s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_1_grass, param: thickness },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_9_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 23.912634s, duration: 3.709762s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_1_grass, param: twist },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -33273,78 +31665,22 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 5,
           speed: 78.8,
-          thickness: 61.012886,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.6101), (1.0, 0.633)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
-          center_hub: 0.0,
+          center_hub: Curve { points: [(0.0, 0.0), (0.9478, 0.0), (1.0, 1.0)] },
           offset_percentage: true,
           blade_type: Fan,
           intensity: 1.0,
         },
-      },
-    },
-    Clip {
-      name: envelope_22_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 27.622396s, duration: 15.450689s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.9478, 0.0), (1.0, 1.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_5_grass, param: center_hub },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_23_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 27.622396s, duration: 15.450689s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_5_grass, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_24_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 27.622396s, duration: 15.450689s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.6101), (1.0, 0.633)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_5_grass, param: thickness },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_25_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 27.622396s, duration: 15.450689s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_5_grass, param: twist },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -33363,9 +31699,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -33374,52 +31715,6 @@ Sequence here_comes_the_sun {
           blade_type: ThreeD,
           intensity: 1.0,
         },
-      },
-    },
-    Clip {
-      name: envelope_28_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 51.907956s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound { binding: ClipParam { clip: pin_wheel_6_grass, param: size }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_29_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 51.907956s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_6_grass, param: thickness },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_30_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 51.907956s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_6_grass, param: twist },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -33445,25 +31740,10 @@ Sequence here_comes_the_sun {
           count: 10.0,
           tail_length: 29.0,
           random_brightness: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.9035, 1.0), (1.0, 0.0)] },
           random_seed: 470406.0,
           positioning: Strings { orientation: Vertical, string_count: 32, string_length: 50 },
         },
-      },
-    },
-    Clip {
-      name: envelope_43_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 59.397552s, duration: 15.461993s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.9035, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: clip_17_grass, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -33494,24 +31774,9 @@ Sequence here_comes_the_sun {
           max_particles: 79,
           particle_life: 0.345,
           fall: 0.45,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.914, 1.0), (1.0, 0.0)] },
           random_seed: 73503.0,
         },
-      },
-    },
-    Clip {
-      name: envelope_44_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 74.859545s, duration: 9.016171s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.914, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: clip_18_grass, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -33542,25 +31807,10 @@ Sequence here_comes_the_sun {
           count: 15.0,
           tail_length: 21.0,
           random_brightness: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
           random_seed: 115618.0,
           positioning: Strings { orientation: Vertical, string_count: 32, string_length: 50 },
         },
-      },
-    },
-    Clip {
-      name: envelope_63_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 98.897871s, duration: 3.142032s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: clip_22_grass, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -33591,25 +31841,10 @@ Sequence here_comes_the_sun {
           count: 15.0,
           tail_length: 21.0,
           random_brightness: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
           random_seed: 624482.0,
           positioning: Strings { orientation: Vertical, string_count: 32, string_length: 50 },
         },
-      },
-    },
-    Clip {
-      name: envelope_64_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 104.83217s, duration: 3.142032s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: clip_23_grass, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -33640,25 +31875,10 @@ Sequence here_comes_the_sun {
           count: 15.0,
           tail_length: 21.0,
           random_brightness: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
           random_seed: 161044.0,
           positioning: Strings { orientation: Vertical, string_count: 32, string_length: 50 },
         },
-      },
-    },
-    Clip {
-      name: envelope_65_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 110.670411s, duration: 3.142032s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: clip_24_grass, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -33689,25 +31909,10 @@ Sequence here_comes_the_sun {
           count: 15.0,
           tail_length: 21.0,
           random_brightness: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
           random_seed: 51887.0,
           positioning: Strings { orientation: Vertical, string_count: 32, string_length: 50 },
         },
-      },
-    },
-    Clip {
-      name: envelope_66_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 116.567442s, duration: 3.142032s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: clip_25_grass, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -33738,25 +31943,10 @@ Sequence here_comes_the_sun {
           count: 15.0,
           tail_length: 21.0,
           random_brightness: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
           random_seed: 697980.0,
           positioning: Strings { orientation: Vertical, string_count: 32, string_length: 50 },
         },
-      },
-    },
-    Clip {
-      name: envelope_67_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 122.410222s, duration: 4.592342s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: clip_26_grass, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -33776,23 +31966,8 @@ Sequence here_comes_the_sun {
           repeat: 7,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (0.05, 1.0), (0.94, 1.0), (1.0, 0.0)] },
         },
-      },
-    },
-    Clip {
-      name: envelope_81_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 131.840807s, duration: 15.107534s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.05, 1.0), (0.94, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_18_grass, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -33813,23 +31988,8 @@ Sequence here_comes_the_sun {
           garland_type: Type0,
           iterations: 1,
           spacing: 10.0,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.76, 1.0), (1.0, 0.0)] },
         },
-      },
-    },
-    Clip {
-      name: envelope_127_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 173.063855s, duration: 1.715857s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.76, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: clip_27_grass, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -33848,9 +32008,14 @@ Sequence here_comes_the_sun {
           motion: Speed,
           arms: 1,
           speed: 108.2,
-          thickness: 19.0,
-          size: 0.0,
-          twist: 63.0,
+          thickness: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
+          size: Curve {
+            points: [
+              (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25),
+              (1.0, 0.25),
+            ],
+          },
+          twist: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
           rotation: 100.0,
           x_offset: 0.5,
           y_offset: 0.5,
@@ -33859,55 +32024,6 @@ Sequence here_comes_the_sun {
           blade_type: ThreeD,
           intensity: 1.0,
         },
-      },
-    },
-    Clip {
-      name: envelope_128_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 174.779711s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve {
-          points: [
-            (0.0, 0.0), (0.025, 0.1094), (0.05, 0.1875), (0.075, 0.2344), (0.1, 0.25), (1.0, 0.25),
-          ],
-        },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_26_grass, param: size },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_129_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 174.779711s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.19), (1.0, 0.08)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_26_grass, param: thickness },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_130_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 174.779711s, duration: 3.768254s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.63), (1.0, 0.7239)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: pin_wheel_26_grass, param: twist },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -33935,23 +32051,2398 @@ Sequence here_comes_the_sun {
           shrink: false,
           blend: true,
           show_3d: true,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (0.68, 1.0), (1.0, 0.0)] },
         },
       },
     },
     Clip {
-      name: envelope_143_grass,
+      name: wristband_broadcast,
       description: none,
-      targets: [grass],
-      placement: Timed { start: 178.547965s, duration: 5.623541s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (0.68, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: clip_28_grass, param: intensity },
-            window: (0.0, 1.0),
+      targets: [wristband_broadcast],
+      placement: Timed { start: 0s, duration: 185.861s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.33333334), (1.0, 0.33333334)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_1,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 0.602084s, duration: 0.929s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (0.5295, #ffe500)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_2,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 1.531084s, duration: 25.205916s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffe500)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_3,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 26.737s, duration: 0.8872394s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.3042, #ffe500), (1.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_4,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 27.6322752s, duration: 1.0932752s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
           },
-        ],
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_5,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 28.142s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_6,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 29.071s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_7,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 30.011s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_8,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 30.928s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_9,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 31.857s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_10,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 32.786s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_11,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 33.715s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_12,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 34.655s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_13,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 35.596s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_14,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 36.536s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_15,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 37.465s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_16,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 38.405s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_17,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 39.334s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_18,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 40.263s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_19,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 41.203s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_20,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 42.155s, duration: 0.929s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_21,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 44.271114s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.135, #c7c7ff), (0.264, #9292ff), (0.393, #5d5dff),
+              (0.5279, #2626ff), (0.6216, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_22,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 47.99519s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.135, #c7c7ff), (0.264, #9292ff), (0.393, #5d5dff),
+              (0.5279, #2626ff), (0.6216, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_23,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 50.36787s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.135, #c7c7ff), (0.264, #9292ff), (0.393, #5d5dff),
+              (0.5279, #2626ff), (0.6216, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_24,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 53.019082s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.135, #c7c7ff), (0.264, #9292ff), (0.393, #5d5dff),
+              (0.5279, #2626ff), (0.6216, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_25,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 55.693s, duration: 1.1820259s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1116, #fffad7), (0.2298, #fff5ad), (0.3567, #fff080),
+              (0.4836, #ffec53), (0.5996, #ffe82a), (0.7221, #ffe500),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_26,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 56.169s, duration: 1.381s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1116, #fffad7), (0.2298, #fff5ad), (0.3567, #fff080),
+              (0.4836, #ffec53), (0.5996, #ffe82a), (0.7221, #ffe500),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_27,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 57.086s, duration: 1.381s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1116, #fffad7), (0.2298, #fff5ad), (0.3567, #fff080),
+              (0.4836, #ffec53), (0.5996, #ffe82a), (0.7221, #ffe500),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_28,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 58.015s, duration: 1.381s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1116, #fffad7), (0.2298, #fff5ad), (0.3567, #fff080),
+              (0.4836, #ffec53), (0.5996, #ffe82a), (0.7221, #ffe500),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_29,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 59.396s, duration: 1.0932752s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_30,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 59.849s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_31,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 60.7488281s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_32,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 61.707s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_33,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 62.647s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_34,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 63.587s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_35,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 64.516s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_36,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 65.457s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_37,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 66.385s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_38,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 67.326s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_39,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 68.266s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_40,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 69.207s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_41,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 70.159s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_42,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 71.099s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_43,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 72.039s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_44,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 72.968s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_45,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 73.909s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_46,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 76.039236s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1488, #fff9ca), (0.2845, #fff49a), (0.3764, #fff17a),
+              (0.4902, #ffec51), (0.5711, #ffea35), (0.6543, #ffe717), (0.7221, #ffe500),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_47,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 79.835524s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1488, #fff9ca), (0.2845, #fff49a), (0.3764, #fff17a),
+              (0.4902, #ffec51), (0.5711, #ffea35), (0.6543, #ffe717), (0.7221, #ffe500),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_48,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 82.574422s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1488, #fff9ca), (0.2845, #fff49a), (0.3764, #fff17a),
+              (0.4902, #ffec51), (0.5711, #ffea35), (0.6543, #ffe717), (0.7221, #ffe500),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_49,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 85.065736s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1488, #fff9ca), (0.2845, #fff49a), (0.3764, #fff17a),
+              (0.4902, #ffec51), (0.5711, #ffea35), (0.6543, #ffe717), (0.7221, #ffe500),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_50,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 87.481s, duration: 0.94s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.105, #ffdbdb), (0.2298, #ffb0b0), (0.3764, #ff7e7e),
+              (0.5733, #ff3a3a), (0.6389, #ff2323), (0.7418, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_51,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 87.957s, duration: 1.393s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.105, #ffdbdb), (0.2298, #ffb0b0), (0.3764, #ff7e7e),
+              (0.5733, #ff3a3a), (0.6389, #ff2323), (0.7418, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_52,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 88.897s, duration: 1.393s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.105, #ffdbdb), (0.2298, #ffb0b0), (0.3764, #ff7e7e),
+              (0.5733, #ff3a3a), (0.6389, #ff2323), (0.7418, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_53,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 89.35s, duration: 1.393s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.105, #ffdbdb), (0.2298, #ffb0b0), (0.3764, #ff7e7e),
+              (0.5733, #ff3a3a), (0.6389, #ff2323), (0.7418, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_54,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 89.826s, duration: 1.393s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.105, #ffdbdb), (0.2298, #ffb0b0), (0.3764, #ff7e7e),
+              (0.5733, #ff3a3a), (0.6389, #ff2323), (0.7418, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_55,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 90.279s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1041, #d4d4ff), (0.1755, #b8b8ff), (0.3006, #8787ff),
+              (0.4196, #5858ff), (0.497, #3939ff), (0.6429, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_56,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 90.934789s, duration: 1.2704186s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1041, #d4d4ff), (0.1755, #b8b8ff), (0.3006, #8787ff),
+              (0.4196, #5858ff), (0.497, #3939ff), (0.6429, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_57,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 91.650559s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1041, #d4d4ff), (0.1755, #b8b8ff), (0.3006, #8787ff),
+              (0.4196, #5858ff), (0.497, #3939ff), (0.6429, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_58,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 92.3332634s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1041, #d4d4ff), (0.1755, #b8b8ff), (0.3006, #8787ff),
+              (0.4196, #5858ff), (0.497, #3939ff), (0.6429, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_59,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 93.002815s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1041, #d4d4ff), (0.1755, #b8b8ff), (0.3006, #8787ff),
+              (0.4196, #5858ff), (0.497, #3939ff), (0.6429, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_60,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 93.4608017s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1041, #d4d4ff), (0.1755, #b8b8ff), (0.3006, #8787ff),
+              (0.4196, #5858ff), (0.497, #3939ff), (0.6429, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_61,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 93.9251208s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1041, #d4d4ff), (0.1755, #b8b8ff), (0.3006, #8787ff),
+              (0.4196, #5858ff), (0.497, #3939ff), (0.6429, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_62,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 94.8063795s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1041, #d4d4ff), (0.1755, #b8b8ff), (0.3006, #8787ff),
+              (0.4196, #5858ff), (0.497, #3939ff), (0.6429, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_63,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 95.2706986s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1041, #d4d4ff), (0.1755, #b8b8ff), (0.3006, #8787ff),
+              (0.4196, #5858ff), (0.497, #3939ff), (0.6429, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_64,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 95.70659s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1041, #d4d4ff), (0.1755, #b8b8ff), (0.3006, #8787ff),
+              (0.4196, #5858ff), (0.497, #3939ff), (0.6429, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_65,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 102.6972574s, duration: 5.2287426s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1041, #d4d4ff), (0.1755, #b8b8ff), (0.3006, #8787ff),
+              (0.4196, #5858ff), (0.497, #3939ff), (0.6429, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_66,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 111.5120586s, duration: 1.2108194s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.105, #ffdbdb), (0.2298, #ffb0b0), (0.3764, #ff7e7e),
+              (0.5733, #ff3a3a), (0.6389, #ff2323), (0.7418, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_67,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 112.4904976s, duration: 1.2108194s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.105, #ffdbdb), (0.2298, #ffb0b0), (0.3764, #ff7e7e),
+              (0.5733, #ff3a3a), (0.6389, #ff2323), (0.7418, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_68,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 113.1307762s, duration: 0.4315656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.105, #ffdbdb), (0.2298, #ffb0b0), (0.3764, #ff7e7e),
+              (0.5733, #ff3a3a), (0.6389, #ff2323), (0.7418, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_69,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 113.364056s, duration: 1.6497558s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.105, #ffdbdb), (0.2298, #ffb0b0), (0.3764, #ff7e7e),
+              (0.5733, #ff3a3a), (0.6389, #ff2323), (0.7418, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_70,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 117.4141904s, duration: 1.2108194s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_71,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 118.3926294s, duration: 1.2108194s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_72,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 119.032908s, duration: 0.4315656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_73,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 119.2661878s, duration: 1.6497558s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_74,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 123.241222s, duration: 1.2108194s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1116, #fffad7), (0.2298, #fff5ad), (0.3567, #fff080),
+              (0.4836, #ffec53), (0.5996, #ffe82a), (0.7221, #ffe500),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_75,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 124.219661s, duration: 1.2108194s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1116, #fffad7), (0.2298, #fff5ad), (0.3567, #fff080),
+              (0.4836, #ffec53), (0.5996, #ffe82a), (0.7221, #ffe500),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_76,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 124.8599396s, duration: 0.4315656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1116, #fffad7), (0.2298, #fff5ad), (0.3567, #fff080),
+              (0.4836, #ffec53), (0.5996, #ffe82a), (0.7221, #ffe500),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_77,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 125.0932194s, duration: 1.6497558s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1116, #fffad7), (0.2298, #fff5ad), (0.3567, #fff080),
+              (0.4836, #ffec53), (0.5996, #ffe82a), (0.7221, #ffe500),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_78,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 126.7429752s, duration: 0.4315656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_79,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 126.976255s, duration: 1.2108194s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_80,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 128.5330536s, duration: 0.4315656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_81,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 128.7663334s, duration: 1.2108194s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_82,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 130.357035s, duration: 0.4315656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_83,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 130.5903148s, duration: 0.7866538s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_84,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 131.0491208s, duration: 0.4315656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_85,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 131.2824006s, duration: 1.2108194s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_86,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 131.8407248s, duration: 1.0932752s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_87,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 132.3504496s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_88,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 133.2794496s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_89,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 134.2194496s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_90,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 135.1364496s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_91,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 136.0654496s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_92,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 136.9944496s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_93,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 137.9234496s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_94,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 138.8634496s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_95,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 139.8044496s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_96,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 140.7444496s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_97,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 141.6734496s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_98,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 142.6134496s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_99,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 143.5424496s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_100,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 144.4714496s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_101,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 145.4114496s, duration: 1.3998656s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_102,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 146.3634496s, duration: 0.929s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1751, #ffb9b9), (0.2888, #ff8c8c), (0.4245, #ff5555),
+              (0.5164, #ff3030), (0.6389, #ff0000),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_103,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 148.596822s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.135, #c7c7ff), (0.264, #9292ff), (0.393, #5d5dff),
+              (0.5279, #2626ff), (0.6216, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_104,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 152.351846s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.135, #c7c7ff), (0.264, #9292ff), (0.393, #5d5dff),
+              (0.5279, #2626ff), (0.6216, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_105,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 154.657472s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1028, #dedeff), (0.1772, #c6c6ff), (0.3151, #9b9bff),
+              (0.3895, #8484ff), (0.5142, #5c5cff), (0.5842, #4646ff), (0.6696, #2c2cff),
+              (0.7396, #1717ff), (0.814, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_106,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 156.98373s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1028, #dedeff), (0.1772, #c6c6ff), (0.3151, #9b9bff),
+              (0.3895, #8484ff), (0.5142, #5c5cff), (0.5842, #4646ff), (0.6696, #2c2cff),
+              (0.7396, #1717ff), (0.814, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_107,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 159.144932s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1028, #dedeff), (0.1772, #c6c6ff), (0.3151, #9b9bff),
+              (0.3895, #8484ff), (0.5142, #5c5cff), (0.5842, #4646ff), (0.6696, #2c2cff),
+              (0.7396, #1717ff), (0.814, #0000ff),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_108,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 161.636246s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_109,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 165.422218s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_110,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 167.820688s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_111,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 170.451268s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_112,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 172.932266s, duration: 2s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1291, #d2ffd2), (0.2691, #a2ffa2), (0.3786, #7cff7c),
+              (0.5098, #4fff4f), (0.6477, #20ff20), (0.744, #00ff00),
+            ],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_113,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 175.57832s, duration: 1.1250272s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [(0.0, #ffffff), (0.1707, #fff499), (0.3807, #ffe500)],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_114,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 177.497096s, duration: 1.1250272s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [(0.0, #ffffff), (0.1707, #fff499), (0.3807, #ffe500)],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_115,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 179.157972s, duration: 1.1250272s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [(0.0, #ffffff), (0.1707, #fff499), (0.3807, #ffe500)],
+          },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_116,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 181.2020778s, duration: 2.990336s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Chase,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [
+              (0.0, #ffffff), (0.1116, #fffad7), (0.2298, #fff5ad), (0.3567, #fff080),
+              (0.4836, #ffec53), (0.5996, #ffe82a), (0.7221, #ffe500),
+            ],
+          },
+          gradient_mode: PerPulse,
+          pulse_overlap: 1.0,
+          chase_position: Curve {
+            points: [
+              (0.0, 1.0), (0.1, 0.81), (0.2, 0.64), (0.3, 0.49), (0.4, 0.36), (0.5, 0.25),
+              (0.6, 0.16), (0.7, 0.09), (0.8, 0.04), (0.9, 0.01), (1.0, 0.0),
+            ],
+          },
+          reverse: false,
+          extend_to_start: false,
+          extend_to_end: false,
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
       },
     },
   ],

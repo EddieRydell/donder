@@ -527,7 +527,7 @@ pub struct SequenceClipMatch {
     pub end: SequenceClipTimeMatch,
     pub duration: SequenceClipTimeMatch,
     pub(crate) same_lane: bool,
-    pub(crate) envelopes: bool,
+    pub(crate) automations: bool,
 }
 
 /// A time property matches within `tolerance_seconds` of the seed's.
@@ -550,7 +550,7 @@ impl Default for SequenceClipMatch {
             end: time(false),
             duration: time(false),
             same_lane: false,
-            envelopes: false,
+            automations: false,
         }
     }
 }

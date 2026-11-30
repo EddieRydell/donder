@@ -271,6 +271,19 @@ fn required(ty: &Type, variant: usize) -> Value {
         Type::Curve => curve(variant),
         Type::Gradient => gradient(variant),
         Type::Font => Value::Font(playback::font().into()),
+        // A still 2 by 2 picture: red, green, blue and white.
+        Type::Image => Value::Image(
+            donder_runtime_types::Image {
+                width: 2,
+                height: 2,
+                frames: 1,
+                rate: 0.0,
+                pixels: donder_runtime_types::Shared::from([
+                    255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255,
+                ]),
+            }
+            .into(),
+        ),
         Type::Marks => marks(&[
             500_000, 1_200_000, 3_000_000, 3_010_000, 4_400_000, 6_050_000,
         ]),

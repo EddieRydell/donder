@@ -29,7 +29,7 @@ operator IntensityModulate {
 
 operator Dim {
   input input;
-  param amount: float in 0.0..1.0 = 0.5;
+  param amount: float in 0..1 = 0.5;
 
   sample { input * amount }
 }
@@ -50,7 +50,7 @@ operator Colorize {
 operator HueShift {
   input source;
   -- Turns.
-  param shift: float in 0.0..1.0 = 0.0;
+  param shift: float in 0..1 = 0;
 
   sample { hsv(hue(source) + shift, saturation(source), intensity(source)) }
 }
@@ -70,8 +70,12 @@ operator Blur {
   }
 }
 
+-- How a pixel's brightness is measured: its brightest channel, its luminance, or
+-- the average of its channels.
+enum BrightnessMeasure { Brightest, Luminance, Average }
+
 -- A pixel's brightness in 0..1.
-fn brightness(c: color, measure: enum { Brightest, Luminance, Average }) -> float {
+fn brightness(c: color, measure: BrightnessMeasure) -> float {
   if measure == Luminance {
     0.2126 * red(c) + 0.7152 * green(c) + 0.0722 * blue(c)
   } else if measure == Average {
@@ -93,11 +97,11 @@ fn threshold_weight(level: float, threshold: float, softness: float) -> float {
 operator Threshold {
   input input;
   -- Brightness where pixels start to pass.
-  param threshold: float in 0.0..1.0 = 0.5;
+  param threshold: float in 0..1 = 0.5;
   -- Width of the fade centered on the threshold; 0 is a hard cut.
-  param softness: float in 0.0..1.0 = 0.1;
+  param softness: float in 0..1 = 0.1;
   -- How a pixel's brightness is measured.
-  param measure: enum { Brightest, Luminance, Average } = Brightest;
+  param measure: BrightnessMeasure = Brightest;
   -- Pass the pixels below the threshold instead.
   param invert: bool = false;
 
@@ -110,9 +114,9 @@ operator Threshold {
 operator Grayscale {
   input input;
   -- How much color is removed; 1 is fully gray.
-  param amount: float in 0.0..1.0 = 1.0;
+  param amount: float in 0..1 = 1;
   -- How a pixel's brightness becomes its gray level.
-  param measure: enum { Brightest, Luminance, Average } = Luminance;
+  param measure: BrightnessMeasure = Luminance;
 
   sample {
     let level = brightness(input, measure);
@@ -123,15 +127,15 @@ operator Grayscale {
 operator Bloom {
   input input;
   -- Brightness where pixels start to glow.
-  param threshold: float in 0.0..1.0 = 0.6;
+  param threshold: float in 0..1 = 0.6;
   -- Width of the fade centered on the threshold; 0 is a hard cut.
-  param softness: float in 0.0..1.0 = 0.2;
+  param softness: float in 0..1 = 0.2;
   -- How a pixel's brightness is measured against the threshold.
-  param measure: enum { Brightest, Luminance, Average } = Brightest;
+  param measure: BrightnessMeasure = Brightest;
   -- Pixels along each fixture's pixel order over which the glow fades to a tenth.
   param radius: int in 1..32 = 6;
   -- Glow brightness; the glow's total light at 1 matches its sources'.
-  param strength: float in 0.0..8.0 = 2.0;
+  param strength: float in 0..8 = 2;
   -- Multiplies the glow's color; white keeps each source's color.
   param tint: color = #ffffff;
   -- How the glow combines with the input.
@@ -164,7 +168,7 @@ operator Bloom {
 operator Trail {
   input input;
   -- How much of each pixel's light carries on to the next, along each fixture's pixel order.
-  param decay: float in 0.0..1.0 = 0.8;
+  param decay: float in 0..1 = 0.8;
   -- Which way the trail runs; Both takes the brighter of the two.
   param direction: enum { Forward, Backward, Both } = Forward;
 
@@ -190,22 +194,22 @@ fn crush(level: float, levels: int) -> float {
 operator Grit {
   input input;
   -- How dark a grain can go; 0 leaves the input smooth, 1 lets a grain go out.
-  param grain: float in 0.0..1.0 = 0.6;
+  param grain: float in 0..1 = 0.6;
   -- Pixels that share one grain.
   param grain_pixels: int in 1..64 = 1;
   -- Frames each grain and tear holds before it changes.
   param hold_frames: int in 1..60 = 3;
   -- Gain before each channel clips at full brightness.
-  param drive: float in 1.0..16.0 = 1.0;
+  param drive: float in 1..16 = 1;
   -- Brightness steps per channel; 256 is as fine as 8-bit color.
   param levels: int in 2..256 = 256;
   -- Chance that a band of pixels shifts along the fixture each hold.
-  param tear: float in 0.0..1.0 = 0.0;
+  param tear: float in 0..1 = 0;
   -- Pixels per tearing band.
   param tear_pixels: int in 1..256 = 16;
   -- Farthest a torn band shifts, in pixels.
   param tear_shift: int in 0..256 = 8;
-  param seed: float in 0.0..1000.0 = 0.0;
+  param seed: float in 0..1000 = 0;
 
   -- Grain and tears are drawn per frame bucket, so they repeat exactly after a seek.
   sample {
@@ -215,5 +219,111 @@ operator Grit {
     let noise = rand((seed * 31.0 + pixel.index // grain_pixels) * 31.0 + bucket);
     let light = input[pixel.index + shift] * (mix(1.0, noise, grain) * drive);
     rgb(crush(red(light), levels), crush(green(light), levels), crush(blue(light), levels))
+  }
+}
+
+-- Vixen's layer mixing filters. Each mixes `high`, the light of a layer and
+-- everything above it, onto `low`, the next layer down. Vixen mixes only
+-- layers that play at a pixel: where `high` is dark `low` shows, and where
+-- `low` is dark `high` shows, except through the filters that need a partner
+-- below them, which then show nothing.
+
+-- Proportional Mix: `low` dimmed by the brightness of `high`, then the
+-- brighter of each channel.
+operator ProportionalMix {
+  input high;
+  input low;
+
+  sample { max(high, low * (1 - intensity(high))) }
+}
+
+-- Intensity Overlay: `low` at the brightness of `high`; needs a partner.
+operator IntensityOverlay {
+  input high;
+  input low;
+
+  sample { if intensity(high) == 0 { low } else { low * intensity(high) } }
+}
+
+-- Mask: black where `high` is lit, `low` elsewhere.
+operator Mask {
+  input high;
+  input low;
+
+  sample { if intensity(low) == 0 { high } else if intensity(high) > 0 { rgb(0, 0, 0) } else { low } }
+}
+
+-- Mask and Fill: `high` where it is lit, `low` elsewhere; with
+-- `exclude_zero` off, `high` everywhere. `needs_partner` shows nothing where
+-- `low` is dark.
+operator MaskFill {
+  input high;
+  input low;
+  param exclude_zero: bool = true;
+  param needs_partner: bool = false;
+
+  sample {
+    if intensity(high) == 0 { low }
+    else if intensity(low) == 0 { if needs_partner { rgb(0, 0, 0) } else { high } }
+    else if intensity(high) > 0 || !exclude_zero { high } else { low }
+  }
+}
+
+-- Color Change: the color of `high` at the brightness of `low`; needs a
+-- partner.
+operator ColorChange {
+  input high;
+  input low;
+
+  sample { if intensity(high) == 0 { low } else { high * (intensity(low) / intensity(high)) } }
+}
+
+-- Vixen's Multiply Color, which takes `high` out of `low`: each channel of
+-- `low` dimmed by the same channel of `high` where that is lit.
+operator Darken {
+  input high;
+  input low;
+
+  sample {
+    if intensity(low) == 0 { high }
+    else { rgb(red(low) * (1 - red(high)), green(low) * (1 - green(high)), blue(low) * (1 - blue(high))) }
+  }
+}
+
+-- Luma Key: `high` where the brightness of `low` is within `lower..upper`,
+-- `low` elsewhere.
+operator LumaKey {
+  input high;
+  input low;
+  param lower: float in 0..1 = 0;
+  param upper: float in 0..1 = 1;
+
+  sample {
+    let level = round(intensity(low) * 100) / 100;
+    if intensity(high) == 0 { low } else if intensity(low) == 0 { high } else if level >= lower && level <= upper { high } else { low }
+  }
+}
+
+-- Chroma Key: `high` where `low` has the key's hue and saturation, within
+-- their tolerances, and a brightness within `lower..upper`; needs a partner.
+operator ChromaKey {
+  input high;
+  input low;
+  param key_hue: float in 0..360 = 120;
+  param hue_tolerance: float in 0..180 = 5;
+  param key_saturation: float in 0..1 = 1;
+  param saturation_tolerance: float in 0..1 = 0.05;
+  param lower: float in 0..1 = 0;
+  param upper: float in 0..1 = 1;
+
+  sample {
+    let level = round(intensity(low) * 100) / 100;
+    let chroma = round(saturation(low) * 100) / 100;
+    let degrees = hue(low) * 360;
+    let off = abs(degrees - key_hue);
+    let keyed = level >= lower && level <= upper
+      && abs(chroma - key_saturation) <= saturation_tolerance
+      && min(off, 360 - off) <= hue_tolerance;
+    if intensity(high) == 0 { low } else if keyed { high } else { low }
   }
 }

@@ -39,15 +39,23 @@ reducers and type names. The same tables drive name
 resolution, type checking, editor analysis and the generated [builtin
 reference](effect_builtins.md). A builtin function lists its signatures with
 real argument and result types, each naming the IR operation it lowers to.
-The checker resolves a call generically: each argument narrows the signatures
-it fits, a signature every argument fits exactly wins, and otherwise one they
-fit with ints widened to floats; an argument is widened as soon as every
-signature left widens it. So `min` and `clamp` choose int operations when every
-argument is an int. Builtins without an instruction of their own (`round`,
-`fract`, `sign`, `step`, `is_nan`, `smoothstep`, ...) name
-a small expansion function that builds them from other operations. A context
-value's row names the IR context it reads (or a constant such as `PI`), and
-gives the context's type.
+The checker resolves a call generically: of the signatures with as many
+arguments as the call, it takes the one the arguments fit with the fewest
+floats rounded down to ints, then the fewest ints widened to floats. So `min`
+and `clamp` choose int operations when every argument is an int. A builtin
+marked as repeating takes more arguments than its longest signature by folding
+them left through it. Builtins without an instruction of their own (`round`,
+`fract`, `sign`, `step`, `is_nan`, `smoothstep`, `radians`, ...) name a small
+expansion function that builds them from other operations. A context value's
+row names the IR context it reads (or a constant such as `PI`), and gives the
+context's type.
+
+Tuples exist only in checking (`check/tuples.rs`): a checked value is one IR
+node or a tuple of values, so a tuple is split into its items before any IR is
+built. Operators and builtins of numbers apply item by item, a function's
+tuple argument takes one parameter slot per item, and a reduction whose body
+produces a tuple checks the body again in one loop per item, `max` and `min`
+taking the other items with `first` where the compared item reaches its best.
 
 The check can also record every name it declares and resolves. Editor analysis
 (`analysis/script.rs`) runs that one check over a partial parse, so hover,
@@ -81,6 +89,7 @@ so equal expressions share a node by construction.
 | `Constant`, `Param`, `Context` | Leaves; constants carry their type |
 | `Unary`, `Binary`, `Ternary` | Scalar, color, resource and mark operations; one per meaning, whose operand types choose the semantics (int arithmetic wraps, an int `Divide` is the floored quotient, a color `Multiply` by a float scales it) |
 | `Select` | Pure choice. `&&` and `\|\|` are selects too |
+| `Switch` | Pure choice by an enum value, one arm per option: a `match`, whose `_` arm repeats for the options it covers |
 | `Reduce` with `LoopIndex` | A reduction; its bounds, body, filter and default live in its loop |
 | `Read` | An input signal of this frame, at the current pixel, a shift of it, or a pixel of its fixture |
 | `Items`, `Pick` | An array literal, and its item at a clamped index |
@@ -119,6 +128,8 @@ Construction folds (`ir/fold.rs`):
   reciprocal is normal;
 - a choice on `a && b` or `a || b` becomes nested choices on `a` and then `b`, so
   the second test is evaluated only when it decides;
+- a switch on a known option is its arm, and one whose arms are all equal is
+  that arm;
 - reductions over an empty range, with an identity body, or with a body that
   does not read the index;
 - what ranges decide: a number its operands' ranges pin to one finite value
@@ -209,10 +220,12 @@ instances still share one program.
   filtered reduction's contribution is a region inside its iteration. Each node
   is placed where its uses meet, then hoisted out of every reduction whose index
   it does not read.
-- **Choices.** A select on a uniform condition branches whenever an arm has
-  exclusive work, since only the taken arm runs. On a per-pixel condition, arms
-  with at most two exclusive nodes, and no reduction or signal read, become a
-  branch-free choice; heavier arms branch and keep their work inside them.
+- **Choices.** A select or a switch on a uniform condition or index branches
+  whenever an arm has exclusive work, since only the taken arm runs. On a
+  per-pixel one, arms with at most two exclusive nodes in all, and no reduction
+  or signal read, become a branch-free choice; heavier arms branch and keep
+  their work inside them. A switch's arms are its distinct arm nodes, so
+  options sharing an arm share its region.
 
 The plan (stages, regions, branches, uses) is independent of the bytecode.
 
@@ -246,7 +259,18 @@ The plan (stages, regions, branches, uses) is independent of the bytecode.
   Constants, and resource and enum parameters, load once before the query block.
 - Control flow is structured. A branch is an instruction followed by its arms:
   on a scalar condition one arm runs, on a row condition each arm runs for its
-  own pixels. A reduction is an instruction followed by its loop and
+  own pixels. A switch is an instruction followed by one case word for each
+  enum index from its least option's to its greatest, each naming its arm's
+  start and length, then the arms, laid out in the order of their first case
+  (an index between that no option has names the least option's arm). On a
+  scalar index the one arm its case names runs, one load and no comparison;
+  on a row each arm runs for the pixels whose case names it. A row index stays
+  live through the arms, which run before the later arms' pixels are chosen.
+- A choice that does not branch picks from constants as an array item: a pick
+  among constant items, or a switch whose arms are all constants (an array
+  indexed by the enum index), is one `Index` into a constant array. A switch
+  among computed arms compares the index with each option of every arm but
+  the one most options take. A reduction is an instruction followed by its loop and
   contribution parts, with an accumulator; `first` and `last` stop for each
   pixel that decides, and `last` counts down. Over rows, `any` and `all`
   combine every iteration branch-free and stop once every pixel has decided.
@@ -339,6 +363,6 @@ branch-free load whatever the operand's kind, so one loop serves every
 operation; the cheapest operations also have loops of their own for rows, and
 for a row with a scalar. The selected pixels are ascending ranges: a whole strip
 is one range, so dense code runs one plain loop, and a branch partitions the
-ranges by its condition. Costly per-pixel work (color-space conversion, curve,
-gradient and mark queries) is called, not inlined, so the interpreter fits the
-ESP32's instruction RAM.
+ranges by its condition and a switch by its index's cases. Costly per-pixel
+work (color-space conversion, curve, gradient and mark queries) is called, not
+inlined, so the interpreter fits the ESP32's instruction RAM.

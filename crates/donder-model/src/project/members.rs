@@ -268,7 +268,7 @@ impl DonderProject {
     }
 
     /// Remove the part of a member `site`'s field names: a played value, an
-    /// event's `Set`s of a parameter, or an envelope's binding; with no such
+    /// event's `Set`s of a parameter, or an automation's binding; with no such
     /// field, the member. Whether anything went.
     pub(crate) fn remove_at(&mut self, site: &Site) -> bool {
         fn retain<T>(items: &mut Vec<T>, keep: impl FnMut(&T) -> bool) -> bool {
@@ -291,11 +291,15 @@ impl DonderProject {
                 |action| !matches!(action, crate::Action::Set { target, .. } if target.param() == param),
             ),
             (Some(crate::Field::Binding(target)), Some(MemberMut::Clip(clip))) => {
-                clip.envelope()
-                    .is_some_and(|envelope| envelope.binding(target).is_some())
-                    && Arc::make_mut(clip).envelope_mut().is_some_and(|envelope| {
-                        retain(&mut envelope.bindings, |binding| &binding.target != target)
-                    })
+                clip.automation()
+                    .is_some_and(|automation| automation.binding(target).is_some())
+                    && Arc::make_mut(clip)
+                        .automation_mut()
+                        .is_some_and(|automation| {
+                            retain(&mut automation.bindings, |binding| {
+                                &binding.target != target
+                            })
+                        })
             }
             _ => self.remove_member(site),
         }

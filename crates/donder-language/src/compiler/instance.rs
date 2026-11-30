@@ -62,7 +62,7 @@ pub struct Instance {
 
 impl Instance {
     /// `definition` with `params`, each automated parameter computed from
-    /// its binding: an envelope from the query's time, a live binding from
+    /// its binding: an automation from the query's time, a live binding from
     /// the live store words `live` names, in the invocation's live order.
     pub(crate) fn new(
         definition: &Definition,
@@ -139,35 +139,43 @@ impl Instance {
             let mut float =
                 |slots: &mut Vec<Param>, value: f32| fixed(slots, Type::Float, Value::Float(value));
             let (min, max) = (float(&mut slots, min), float(&mut slots, max));
+            let in_range = |curve: &Shared<Curve>| -> Value {
+                Value::Curve(match binding.mapping {
+                    // A window of a curve reads it already in its range.
+                    AutomationMapping::Curve { min, max } => Shared::new(Curve {
+                        points: curve
+                            .points
+                            .iter()
+                            .map(|point| CurvePoint {
+                                position: point.position,
+                                value: min + (max - min) * point.value,
+                            })
+                            .collect(),
+                    }),
+                    _ => Shared::clone(curve),
+                })
+            };
             let source = match &binding.source {
-                AutomationSource::Envelope {
+                AutomationSource::Curve {
                     start,
                     duration,
                     curve,
                 } => {
                     let seconds = |ticks: u32| (f64::from(ticks) / 1_000_000.0) as f32;
                     let span = seconds(duration.as_ticks());
-                    let curve = match binding.mapping {
-                        // A window of a curve reads it already in its range.
-                        AutomationMapping::Curve { min, max } => Shared::new(Curve {
-                            points: curve
-                                .points
-                                .iter()
-                                .map(|point| CurvePoint {
-                                    position: point.position,
-                                    value: min + (max - min) * point.value,
-                                })
-                                .collect(),
-                        }),
-                        _ => Shared::clone(curve),
-                    };
-                    Source::Envelope {
-                        start: float(&mut slots, seconds(start.as_ticks())),
-                        inverse: float(&mut slots, 1.0 / span),
-                        duration: float(&mut slots, span),
-                        curve: fixed(&mut slots, Type::Curve, Value::Curve(curve)),
+                    Source::Curve {
+                        span: Span::Show {
+                            start: float(&mut slots, seconds(start.as_ticks())),
+                            inverse: float(&mut slots, 1.0 / span),
+                            duration: float(&mut slots, span),
+                        },
+                        curve: fixed(&mut slots, Type::Curve, in_range(curve)),
                     }
                 }
+                AutomationSource::Own(curve) => Source::Curve {
+                    span: Span::Own,
+                    curve: fixed(&mut slots, Type::Curve, in_range(curve)),
+                },
                 AutomationSource::Live(index) => {
                     let words = live[usize::from(*index)];
                     let mut word = |slots: &mut Vec<Param>, word: u32| {
@@ -390,17 +398,25 @@ struct Driven {
     source: Source,
 }
 
-/// The slots of a binding's source.
-enum Source {
-    /// Its start and duration in show seconds, the inverse of the duration,
-    /// and its curve, which a curve parameter's window holds already in its
-    /// range.
-    Envelope {
+/// The time a curve runs over.
+#[derive(Clone, Copy)]
+enum Span {
+    /// Its start and duration in show seconds, and the inverse of the
+    /// duration.
+    Show {
         start: u32,
         inverse: u32,
         duration: u32,
-        curve: u32,
     },
+    /// The invocation's own time, from its origin through its duration.
+    Own,
+}
+
+/// The slots of a binding's source.
+enum Source {
+    /// The time it runs over, and its curve, which a curve parameter's window
+    /// holds already in its range.
+    Curve { span: Span, curve: u32 },
     /// The int slots naming its live store words.
     Live {
         value: u32,
@@ -418,11 +434,11 @@ impl Driven {
         )
     }
 
-    /// The slot a query of the curve parameter reads: an envelope's curve,
+    /// The slot a query of the curve parameter reads: an automation's curve,
     /// or for a live value the parameter itself.
     fn curve_slot(&self) -> u32 {
         match self.source {
-            Source::Envelope { curve, .. } => curve,
+            Source::Curve { curve, .. } => curve,
             Source::Live { .. } => self.param,
         }
     }
@@ -433,9 +449,15 @@ impl Driven {
         target.unary(Unary::Live, word)
     }
 
-    /// Where an envelope is at `time` after the invocation's origin, and
+    /// Where an automation is at `time` after the invocation's origin, and
     /// where it was at the origin.
-    fn positions(target: &mut Graph, start: u32, inverse: u32) -> (Node, Node) {
+    fn positions(target: &mut Graph, span: Span) -> (Node, Node) {
+        let Span::Show { start, inverse, .. } = span else {
+            let time = target.add(Op::Context(Context::Time));
+            let duration = target.add(Op::Context(Context::Duration));
+            let position = target.binary(Binary::Divide, time, duration);
+            return (position, target.float(0.0));
+        };
         let origin = target.add(Op::Context(Context::Origin));
         let start = target.add(Op::Param(start));
         let inverse = target.add(Op::Param(inverse));
@@ -451,13 +473,8 @@ impl Driven {
     /// The binding's amount now, in 0..1.
     fn amount(&self, target: &mut Graph) -> Node {
         match self.source {
-            Source::Envelope {
-                start,
-                inverse,
-                curve,
-                ..
-            } => {
-                let (position, _) = Self::positions(target, start, inverse);
+            Source::Curve { span, curve } => {
+                let (position, _) = Self::positions(target, span);
                 let curve = target.add(Op::Param(curve));
                 target.binary(Binary::CurveSample, curve, position)
             }
@@ -501,18 +518,16 @@ impl Driven {
     fn integral(&self, target: &mut Graph) -> Node {
         let time = target.add(Op::Context(Context::Time));
         let area = match self.source {
-            Source::Envelope {
-                start,
-                inverse,
-                duration,
-                curve,
-            } => {
-                let (position, origin) = Self::positions(target, start, inverse);
+            Source::Curve { span, curve } => {
+                let (position, origin) = Self::positions(target, span);
                 let curve = target.add(Op::Param(curve));
                 let now = target.binary(Binary::CurveIntegral, curve, position);
                 let before = target.binary(Binary::CurveIntegral, curve, origin);
                 let area = target.binary(Binary::Subtract, now, before);
-                let duration = target.add(Op::Param(duration));
+                let duration = match span {
+                    Span::Show { duration, .. } => target.add(Op::Param(duration)),
+                    Span::Own => target.add(Op::Context(Context::Duration)),
+                };
                 target.binary(Binary::Multiply, duration, area)
             }
             // The amount's integral over the session is its base plus the
@@ -549,16 +564,10 @@ impl Driven {
         target.binary(Binary::Add, least, varying)
     }
 
-    /// `query` of its curve parameter: an envelope's window, its curve from
+    /// `query` of its curve parameter: an automation's window, its curve from
     /// where it is now on, or a live value's constant.
     fn query(&self, target: &mut Graph, query: CurveQuery) -> Node {
-        let Source::Envelope {
-            start,
-            inverse,
-            curve,
-            ..
-        } = self.source
-        else {
+        let Source::Curve { span, curve } = self.source else {
             let value = self.value(target, &Type::Float);
             let (zero, missing) = (target.float(0.0), target.float(f32::NAN));
             return match query {
@@ -577,7 +586,7 @@ impl Driven {
                 }
             };
         };
-        let (position, _) = Self::positions(target, start, inverse);
+        let (position, _) = Self::positions(target, span);
         let curve = target.add(Op::Param(curve));
         let shift = |target: &mut Graph, at| target.binary(Binary::Add, at, position);
         match query {
@@ -647,7 +656,9 @@ impl Bind {
             Op::Select(_, yes, no) => {
                 self.reaches_curve(target, *yes) || self.reaches_curve(target, *no)
             }
-            Op::Pick { items, .. } => items.iter().any(|&item| self.reaches_curve(target, item)),
+            Op::Pick { items, .. } | Op::Switch { arms: items, .. } => {
+                items.iter().any(|&item| self.reaches_curve(target, item))
+            }
             _ => false,
         }
     }
@@ -670,6 +681,13 @@ impl Bind {
                     .map(|&item| self.query(target, item, query))
                     .collect();
                 target.add(Op::Pick { index, items })
+            }
+            Op::Switch { index, arms } => {
+                let arms = arms
+                    .iter()
+                    .map(|&arm| self.query(target, arm, query))
+                    .collect();
+                target.switch(index, arms)
             }
             _ => query.of(target, curve),
         }

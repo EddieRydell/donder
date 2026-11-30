@@ -11,6 +11,7 @@ pub(crate) mod contract;
 mod controllers;
 mod library;
 mod patching;
+pub(crate) mod sequence;
 pub(crate) mod shapes;
 
 use crate::fit::{Ellipse, Pixel};
@@ -341,6 +342,20 @@ fn names(
 }
 
 pub(crate) fn read(folder: &Utf8Path, options: &ImportOptions) -> Result<Profile, ImportError> {
+    read_with_targets(folder, options).map(|(profile, _)| profile)
+}
+
+/// The fixture or group of the imported profile that a Vixen element node
+/// stands for, by node id: an imported group's, or a fixture's when the node
+/// holds exactly that fixture's elements. A single element, or a group of
+/// elements no shape places, stands for none.
+pub(crate) type ElementTargets = HashMap<String, String>;
+
+/// The profile in `folder`, and the target each of its element nodes is.
+pub(crate) fn read_with_targets(
+    folder: &Utf8Path,
+    options: &ImportOptions,
+) -> Result<(Profile, ElementTargets), ImportError> {
     let config_path = folder.join(SYSTEM_CONFIG_FILE);
     let config =
         Config::read(&xml::read_file(&config_path)?).map_err(|message| ImportError::Xml {
@@ -550,15 +565,38 @@ pub(crate) fn read(folder: &Utf8Path, options: &ImportOptions) -> Result<Profile
         });
     }
 
-    let groups = groups(&config, &leaves, &wired, &names, &mut taken, &mut report);
-    Ok(Profile {
+    let (groups, imported) = groups(&config, &leaves, &wired, &names, &mut taken, &mut report);
+    let by_elements: HashMap<Vec<&str>, &String> = wired
+        .iter()
+        .zip(&names)
+        .map(|(fixture, name)| {
+            let mut key = fixture.nodes.clone();
+            key.sort_unstable();
+            (key, name)
+        })
+        .collect();
+    let mut targets: ElementTargets = leaves
+        .iter()
+        .filter_map(|(node, set)| {
+            let mut key: Vec<&str> = set.iter().copied().collect();
+            key.sort_unstable();
+            Some((node.to_string(), by_elements.get(&key)?.to_string()))
+        })
+        .collect();
+    targets.extend(
+        imported
+            .into_iter()
+            .map(|(node, name)| (node.to_string(), name)),
+    );
+    let profile = Profile {
         fixtures,
         controllers: controllers.controllers,
         groups,
         curves: library_curves,
         gradients: library_gradients,
         report,
-    })
+    };
+    Ok((profile, targets))
 }
 
 /// The element tree's groups, children before the groups holding them. A
@@ -707,7 +745,7 @@ fn groups<'a>(
     names: &'a [String],
     taken: &mut HashSet<String>,
     report: &mut ImportReport,
-) -> Vec<ProfileGroup> {
+) -> (Vec<ProfileGroup>, HashMap<&'a str, String>) {
     let mut walk = GroupWalk {
         config,
         leaves,
@@ -731,5 +769,5 @@ fn groups<'a>(
     for root in &config.roots {
         walk.visit(root, taken, report);
     }
-    walk.groups
+    (walk.groups, walk.imported)
 }

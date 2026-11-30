@@ -4,7 +4,7 @@ import type { ConsoleAction, ConsoleGuiDocument, ConsoleOn, GuiClip } from "../.
 import { Badge, Button, Field, Select, Tabs, Toggle } from "../../kit";
 import { InspectorScrollArea } from "../InspectorScrollArea";
 import { LayerList } from "../sequence/sequenceLayers";
-import { ClipFields, EnvelopeFields } from "../clip/ClipFields";
+import { ClipFields, AutomationFields } from "../clip/ClipFields";
 import { focusedClipId, setDocumentUi, useDocumentUi } from "../documentUi";
 import { useSequenceClipDetails } from "../sequence/sequenceClipDetails";
 import { PlayFields, RepeatField } from "./ConsoleActionFields";
@@ -42,7 +42,7 @@ function Selection({ document }: { document: ConsoleGuiDocument }) {
   const clip = document.clips.find((candidate) => candidate.id === id);
   if (clip === undefined) return <h2>Console</h2>;
   const deleteClip = () => { void remove(site({ type: "clip", id: clip.id })).then((update) => { if (update !== null) setDocumentUi({ focus: null }); }); };
-  if (clip.content.type === "envelope") return <><h2>Envelope</h2><EnvelopeFields clip={clip} /><Button variant="danger" icon={Trash2} onClick={deleteClip}>Delete envelope</Button></>;
+  if (clip.content.type === "automation") return <><h2>Automation</h2><AutomationFields clip={clip} /><Button variant="danger" icon={Trash2} onClick={deleteClip}>Delete automation</Button></>;
   const always = clip.alwaysLengthSeconds;
   return <>
     <h2>Effect</h2>

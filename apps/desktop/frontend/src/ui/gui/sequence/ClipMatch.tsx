@@ -13,11 +13,11 @@ const TIME_CRITERIA: { key: TimeKey; label: string }[] = [
   { key: "end", label: "End" },
   { key: "duration", label: "Duration" }
 ];
-type FlagKey = "effectType" | "sameLane" | "envelopes";
+type FlagKey = "effectType" | "sameLane" | "automations";
 const FLAG_CRITERIA: { key: FlagKey; label: string }[] = [
   { key: "effectType", label: "Effect type" },
   { key: "sameLane", label: "Same lane" },
-  { key: "envelopes", label: "Envelopes" }
+  { key: "automations", label: "Automations" }
 ];
 /** Numbers, and arrays of them, match within a tolerance. */
 const numeric = (kind: SequenceParamKind): boolean => kind.type === "int" || kind.type === "float" || (kind.type === "array" && numeric(kind.element));
@@ -54,7 +54,7 @@ export function clipMatchEntries({ criteria, onCriteria, onSelectMatching, onOpt
       onCheckedChange: (enabled) => { onCriteria({ ...criteria, [key]: { ...criteria[key], enabled } }); }
     })),
     flag("sameLane"),
-    flag("envelopes"),
+    flag("automations"),
     { type: "separator" },
     { type: "action", label: "Options…", onSelect: onOptions }
   ];

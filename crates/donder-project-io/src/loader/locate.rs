@@ -48,7 +48,7 @@ pub(super) fn site_span(declaration: &Declaration, site: &Site) -> Option<TextSp
                 .map(|value| name_span(&value.param))
                 .or(Some(name_span(&clip.name))),
             (_, _, types::ClipContent::Effect { params, .. }) => with_param(&clip.name, params),
-            (_, _, types::ClipContent::Envelope { .. }) => Some(name_span(&clip.name)),
+            (_, _, types::ClipContent::Automation { .. }) => Some(name_span(&clip.name)),
         }
     };
     let member = site.member.as_ref()?;

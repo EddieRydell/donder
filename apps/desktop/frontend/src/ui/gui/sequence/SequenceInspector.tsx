@@ -35,7 +35,7 @@ import { useSequenceSelection } from "./sequenceSelection";
 import { useSequenceClipDetails } from "./sequenceClipDetails";
 import { targetsEqual } from "./sequenceTargets";
 import { LayerList } from "./sequenceLayers";
-import { ClipFields, EnvelopeFields, type ClipFieldsAdapter } from "../clip/ClipFields";
+import { ClipFields, AutomationFields, type ClipFieldsAdapter } from "../clip/ClipFields";
 import { setDocumentUi, showMarks, useDocumentUi } from "../documentUi";
 
 type SequenceInspectorTab = "clip" | "layers" | "marks";
@@ -74,14 +74,14 @@ function DeleteButton({ onDelete }: { onDelete: () => void }) {
   return <Button variant="danger" icon={Trash2} tip="Delete" command="edit.delete" onClick={onDelete}>Delete</Button>;
 }
 
-/** A sequence's clips, whose parameters bind to its envelopes. */
+/** A sequence's clips, whose parameters bind to its automations. */
 function sequenceClipFields(document: SequenceGuiDocument): ClipFieldsAdapter {
-  const envelopes = document.clips.filter((clip) => clip.content.type === "envelope");
+  const automations = document.clips.filter((clip) => clip.content.type === "automation");
   return {
     document,
     paramControl: (clip, param) => ({ automation: {
       target: { type: "clipParam", clipId: clip.id, param: param.name },
-      envelopes,
+      automations,
       canCreate: clip.targets.every((target) => document.targets.some((lane) => targetsEqual(lane.target, target)))
     } })
   };
@@ -113,8 +113,8 @@ function ClipInspectorPanel({ document }: { document: SequenceGuiDocument }) {
     </>;
   }
   return <>
-    <h2>{clip.content.type === "envelope" ? "Envelope" : "Clip"}</h2>
-    {clip.content.type === "envelope" ? <EnvelopeFields clip={clip} /> : <ClipFields clips={clips} details={details} adapter={adapter} />}
+    <h2>{clip.content.type === "automation" ? "Automation" : "Clip"}</h2>
+    {clip.content.type === "automation" ? <AutomationFields clip={clip} /> : <ClipFields clips={clips} details={details} adapter={adapter} />}
     <DeleteButton onDelete={deleteClips} />
   </>;
 }

@@ -1186,7 +1186,7 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
         },
       },
     },
@@ -1207,7 +1207,7 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
         },
       },
     },
@@ -1228,7 +1228,7 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
         },
       },
     },
@@ -1249,7 +1249,7 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
         },
       },
     },
@@ -1270,7 +1270,7 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
         },
       },
     },
@@ -1291,7 +1291,7 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
         },
       },
     },
@@ -1797,7 +1797,7 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1818,7 +1818,7 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1839,7 +1839,7 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1860,7 +1860,7 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -1881,7 +1881,7 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
@@ -6976,7 +6976,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -7000,7 +7002,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -7024,7 +7028,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -7048,7 +7054,11 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [
+              (0.0, 0.0), (0.1213, 0.6451), (0.9287, 0.6632), (0.9949, 0.0298), (1.0, 0.0298),
+            ],
+          },
         },
       },
     },
@@ -7072,7 +7082,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -7096,7 +7108,11 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [
+              (0.0, 0.0), (0.1592, 0.5009), (0.8233, 0.503), (0.9949, 0.0298), (1.0, 0.0298),
+            ],
+          },
         },
       },
     },
@@ -7120,7 +7136,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -7144,7 +7162,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -7168,7 +7188,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -7192,7 +7214,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -10828,7 +10852,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -10852,7 +10878,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -10876,7 +10904,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -10900,7 +10930,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -10924,7 +10956,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -10948,7 +10982,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -10972,7 +11008,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -10996,7 +11034,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -11020,7 +11060,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -11044,7 +11086,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -14635,7 +14679,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -14659,7 +14705,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -14683,7 +14731,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -14707,7 +14757,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0622, 0.4757), (0.954, 0.622), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -14731,7 +14783,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -14755,7 +14809,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.1234, 0.4483), (0.9266, 0.59), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -14779,7 +14835,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -14803,7 +14861,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -14827,7 +14887,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -14851,7 +14913,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -14875,7 +14939,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -16320,7 +16386,7 @@ Sequence children_go {
           repeat: 3,
           highlight: false,
           show_3d: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.6177), (1.0, 0.6131)] },
         },
       },
     },
@@ -16366,7 +16432,7 @@ Sequence children_go {
           repeat: 3,
           highlight: false,
           show_3d: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.6657), (1.0, 0.6749)] },
         },
       },
     },
@@ -17424,7 +17490,7 @@ Sequence children_go {
           repeat: 3,
           highlight: false,
           show_3d: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.6451), (1.0, 0.5788)] },
         },
       },
     },
@@ -17470,7 +17536,7 @@ Sequence children_go {
           repeat: 3,
           highlight: false,
           show_3d: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.4895), (1.0, 0.4254)] },
         },
       },
     },
@@ -18597,7 +18663,7 @@ Sequence children_go {
           repeat: 3,
           highlight: false,
           show_3d: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.5078), (1.0, 0.3819)] },
         },
       },
     },
@@ -18643,7 +18709,7 @@ Sequence children_go {
           repeat: 3,
           highlight: false,
           show_3d: false,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.2193), (1.0, 0.5353)] },
         },
       },
     },
@@ -19289,7 +19355,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -19310,7 +19378,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -19334,7 +19404,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -19358,7 +19430,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -19379,7 +19453,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -19400,7 +19476,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -19424,7 +19502,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -19448,7 +19528,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -19469,7 +19551,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -19490,7 +19574,9 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve {
+            points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298), (1.0, 0.0298)],
+          },
         },
       },
     },
@@ -21212,795 +21298,6 @@ Sequence children_go {
           background_skips: 2,
           intensity: 1.0,
         },
-      },
-    },
-    Clip {
-      name: envelope,
-      description: none,
-      targets: [wreath_3],
-      placement: Timed { start: 5.25s, duration: 3.578125s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_3, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_2,
-      description: none,
-      targets: [all_arches, left_pot_circle, right_pot_circle],
-      placement: Timed { start: 5.261537s, duration: 3.53125s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_4, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_5,
-      description: none,
-      targets: [spiral_trees],
-      placement: Timed { start: 5.261537s, duration: 3.53125s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_7, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_6,
-      description: none,
-      targets: [left_pot, right_pot],
-      placement: Timed { start: 5.267907s, duration: 3.53125s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_8, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_8,
-      description: none,
-      targets: [bathroom_wreath, front_door_wreath, inside_tree, wreath_2],
-      placement: Timed { start: 5.296875s, duration: 3.53125s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_10, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_12,
-      description: none,
-      targets: [wreath_1],
-      placement: Timed { start: 5.328125s, duration: 3.484375s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_14, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_13,
-      description: none,
-      targets: [all_arches, left_pot_circle, right_pot_circle],
-      placement: Timed { start: 10.808412s, duration: 2.15925s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_51, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_16,
-      description: none,
-      targets: [spiral_trees],
-      placement: Timed { start: 10.808412s, duration: 2.15925s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_54, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_17,
-      description: none,
-      targets: [left_pot, right_pot],
-      placement: Timed { start: 10.814782s, duration: 2.15925s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_55, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_19,
-      description: none,
-      targets: [wreath_1],
-      placement: Timed { start: 10.828125s, duration: 2.174875s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_57, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_20,
-      description: none,
-      targets: [bathroom_wreath, front_door_wreath, inside_tree, wreath_2, wreath_3],
-      placement: Timed { start: 10.84375s, duration: 2.15925s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_58, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_25,
-      description: none,
-      targets: [all_arches],
-      placement: Timed { start: 25.152162s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_63, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_26,
-      description: none,
-      targets: [left_pot_circle, right_pot_circle],
-      placement: Timed { start: 25.152162s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_64, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_28,
-      description: none,
-      targets: [spiral_trees],
-      placement: Timed { start: 25.152162s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_66, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_29,
-      description: none,
-      targets: [l_meteors, pauls_balls],
-      placement: Timed { start: 25.158532s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.1213, 0.6451), (0.9287, 0.6632), (0.9949, 0.0298)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_67, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_30,
-      description: none,
-      targets: [left_pot, right_pot],
-      placement: Timed { start: 25.158532s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_68, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_33,
-      description: none,
-      targets: [r_meteors],
-      placement: Timed { start: 25.177s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.1592, 0.5009), (0.8233, 0.503), (0.9949, 0.0298)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_71, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_34,
-      description: none,
-      targets: [wreath_1],
-      placement: Timed { start: 25.177s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_72, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_35,
-      description: none,
-      targets: [bathroom_wreath, front_door_wreath, inside_tree],
-      placement: Timed { start: 25.1875s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_73, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_38,
-      description: none,
-      targets: [wreath_2],
-      placement: Timed { start: 25.1875s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_76, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_39,
-      description: none,
-      targets: [wreath_3],
-      placement: Timed { start: 25.203125s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: butterfly_77, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_40,
-      description: none,
-      targets: [stairs],
-      placement: Timed { start: 58.391647s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_133, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_41,
-      description: none,
-      targets: [all_arches],
-      placement: Timed { start: 58.475162s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_134, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_42,
-      description: none,
-      targets: [left_pot_circle, right_pot_circle],
-      placement: Timed { start: 58.475162s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_135, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_44,
-      description: none,
-      targets: [spiral_trees],
-      placement: Timed { start: 58.475162s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_137, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_45,
-      description: none,
-      targets: [l_meteors, pauls_balls, r_meteors],
-      placement: Timed { start: 58.481532s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_138, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_46,
-      description: none,
-      targets: [left_pot, right_pot],
-      placement: Timed { start: 58.481532s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_139, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_50,
-      description: none,
-      targets: [wreath_1],
-      placement: Timed { start: 58.5s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_143, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_51,
-      description: none,
-      targets: [bathroom_wreath, front_door_wreath, wreath_2],
-      placement: Timed { start: 58.5105s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_144, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_53,
-      description: none,
-      targets: [inside_tree],
-      placement: Timed { start: 58.5105s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_146, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_55,
-      description: none,
-      targets: [wreath_3],
-      placement: Timed { start: 58.526125s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_148, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_56,
-      description: none,
-      targets: [all_arches],
-      placement: Timed { start: 93.193912s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_183, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_57,
-      description: none,
-      targets: [left_pot_circle, right_pot_circle],
-      placement: Timed { start: 93.193912s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_184, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_59,
-      description: none,
-      targets: [spiral_trees],
-      placement: Timed { start: 93.193912s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_186, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_60,
-      description: none,
-      targets: [l_meteors, pauls_balls],
-      placement: Timed { start: 93.200282s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0622, 0.4757), (0.954, 0.622), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_187, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_61,
-      description: none,
-      targets: [left_pot, right_pot],
-      placement: Timed { start: 93.200282s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_188, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_63,
-      description: none,
-      targets: [r_meteors],
-      placement: Timed { start: 93.200282s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.1234, 0.4483), (0.9266, 0.59), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_190, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_65,
-      description: none,
-      targets: [wreath_1],
-      placement: Timed { start: 93.21875s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_192, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_66,
-      description: none,
-      targets: [bathroom_wreath, front_door_wreath],
-      placement: Timed { start: 93.22925s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_193, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_68,
-      description: none,
-      targets: [inside_tree],
-      placement: Timed { start: 93.22925s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_195, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_69,
-      description: none,
-      targets: [wreath_2],
-      placement: Timed { start: 93.22925s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_196, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_70,
-      description: none,
-      targets: [wreath_3],
-      placement: Timed { start: 93.244875s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_197, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_71,
-      description: none,
-      targets: [l_meteors, pauls_balls],
-      placement: Timed { start: 114.892907s, duration: 4.34375s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.6177), (1.0, 0.6131)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_400, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_73,
-      description: none,
-      targets: [r_meteors],
-      placement: Timed { start: 114.892907s, duration: 4.34375s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.6657), (1.0, 0.6749)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_403, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_74,
-      description: none,
-      targets: [l_meteors, pauls_balls],
-      placement: Timed { start: 121.252282s, duration: 4.34375s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.6451), (1.0, 0.5788)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_473, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_76,
-      description: none,
-      targets: [r_meteors],
-      placement: Timed { start: 121.252282s, duration: 4.34375s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.4895), (1.0, 0.4254)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_476, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_77,
-      description: none,
-      targets: [l_meteors, pauls_balls],
-      placement: Timed { start: 128.439782s, duration: 2.192375s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.5078), (1.0, 0.3819)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_550, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_79,
-      description: none,
-      targets: [r_meteors],
-      placement: Timed { start: 128.439782s, duration: 2.192375s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.2193), (1.0, 0.5353)] },
-        bindings: [
-          Bound { binding: ClipParam { clip: clip_553, param: intensity }, window: (0.0, 1.0) },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_80,
-      description: none,
-      targets: [all_arches],
-      placement: Timed { start: 134.522037s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_198, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_81,
-      description: none,
-      targets: [left_pot_circle, right_pot_circle],
-      placement: Timed { start: 134.522037s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_199, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_83,
-      description: none,
-      targets: [spiral_trees],
-      placement: Timed { start: 134.522037s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_201, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_84,
-      description: none,
-      targets: [l_meteors, pauls_balls, r_meteors],
-      placement: Timed { start: 134.528407s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_202, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_85,
-      description: none,
-      targets: [left_pot, right_pot],
-      placement: Timed { start: 134.528407s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_203, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_89,
-      description: none,
-      targets: [wreath_1],
-      placement: Timed { start: 134.546875s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_207, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_90,
-      description: none,
-      targets: [bathroom_wreath, front_door_wreath],
-      placement: Timed { start: 134.557375s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_208, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_92,
-      description: none,
-      targets: [inside_tree],
-      placement: Timed { start: 134.557375s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_210, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_93,
-      description: none,
-      targets: [wreath_2],
-      placement: Timed { start: 134.557375s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_211, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
-      },
-    },
-    Clip {
-      name: envelope_94,
-      description: none,
-      targets: [wreath_3],
-      placement: Timed { start: 134.573s, duration: 4.406s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (0.0791, 1.0), (0.9013, 0.9952), (0.9949, 0.0298)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_212, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -24427,23 +23724,8 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
         },
-      },
-    },
-    Clip {
-      name: envelope_garage_wreath,
-      description: none,
-      targets: [above_garage_wreath],
-      placement: Timed { start: 5.25s, duration: 3.578125s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_3_garage_wreath, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
       },
     },
     Clip {
@@ -24463,23 +23745,254 @@ Sequence children_go {
           repeat: 1,
           background_chunks: 1,
           background_skips: 2,
-          intensity: 1.0,
+          intensity: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
         },
       },
     },
     Clip {
-      name: envelope_19_garage_wreath,
+      name: wristband_broadcast,
       description: none,
-      targets: [above_garage_wreath],
-      placement: Timed { start: 10.828125s, duration: 2.174875s },
-      content: Envelope {
-        curve: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
-        bindings: [
-          Bound {
-            binding: ClipParam { clip: butterfly_57_garage_wreath, param: intensity },
-            window: (0.0, 1.0),
-          },
-        ],
+      targets: [wristband_broadcast],
+      placement: Timed { start: 0s, duration: 154.906s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.33333334), (1.0, 0.33333334)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_1,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 0.3621465s, duration: 6.104327s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_2,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 6.5588755s, duration: 6.104327s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_3,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 12.795843s, duration: 17.612538s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_4,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 30.4605445s, duration: 5.5007495s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_5,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 36.2548885s, duration: 5.540988s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_6,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 43.1759105s, duration: 19.5842245s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Alternating,
+        params: {
+          colors: [
+            Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          ],
+          levels: [
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          ],
+          interval_ms: 200.0,
+          enable_static: false,
+          group_level: 1,
+          interval_skip_count: 1,
+        },
+      },
+    },
+    Clip {
+      name: wristbands_7,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 63.1342065s, duration: 6.345758s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_8,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 69.612605s, duration: 4.8569335s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_9,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 74.5619405s, duration: 1.678092s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_10,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 76.2400325s, duration: 21.924467s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Alternating,
+        params: {
+          colors: [
+            Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #ff0000), (1.0, #ff0000)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #a9a927)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #ff3200)] },
+          ],
+          levels: [
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          ],
+          interval_ms: 500.0,
+          enable_static: false,
+          group_level: 1,
+          interval_skip_count: 1,
+        },
+      },
+    },
+    Clip {
+      name: wristbands_11,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 98.1644995s, duration: 7.449638s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_12,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 105.6141375s, duration: 4.725345s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_13,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 110.3394825s, duration: 39.13462s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Alternating,
+        params: {
+          colors: [
+            Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
+          ],
+          levels: [
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+            Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+          ],
+          interval_ms: 500.0,
+          enable_static: false,
+          group_level: 1,
+          interval_skip_count: 1,
+        },
       },
     },
   ],

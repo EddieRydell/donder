@@ -9,7 +9,7 @@ use donder_language::{DonderDuration, DonderTime};
 use donder_runtime_types::Identifier;
 
 use super::{
-    BindingProblem, ClipProblem, CompositionProblem, ConsoleValidationError, EnvelopeProblem,
+    AutomationProblem, BindingProblem, ClipProblem, CompositionProblem, ConsoleValidationError,
     EventProblem, InputProblem, ParamProblem, PlayedProblem, ProjectValidationError, RegionProblem,
     RouteProblem, ValidationProblem, project_problems, target_param,
 };
@@ -37,7 +37,7 @@ pub struct Repair {
 pub enum GiveWay {
     /// The member, or the part of it its field names, goes.
     Remove,
-    /// A clip, envelope or mark collection is cut at the sequence's end; an
+    /// A clip, automation or mark collection is cut at the sequence's end; an
     /// output, to the pixels its fixture and controller still have.
     Shrink,
     /// A parameter value goes back to the parameter's default.
@@ -101,7 +101,8 @@ impl ValidationProblem {
                     | EventProblem::MissingNode
                     | EventProblem::MissingLiveMarks
                     | EventProblem::UnknownParam(_)
-                    | EventProblem::NotAutomatable(_) => Some(GiveWay::Forget),
+                    | EventProblem::NotAutomatable(_)
+                    | EventProblem::OwnCurve(_) => Some(GiveWay::Forget),
                 },
             },
             Self::Layout(LayoutError::MissingDefinition(_)) => Some(GiveWay::Remove),
@@ -145,19 +146,21 @@ impl ClipProblem {
             | Self::Definition(_) => Some(GiveWay::Remove),
             Self::Region(region) => region.give_way(),
             Self::Param(problem) => problem.give_way(),
-            Self::NeverPlays | Self::EnvelopePlayed | Self::PlayedTargets => None,
-            Self::Envelope(problem) => match problem {
-                EnvelopeProblem::InvalidCurve(_)
-                | EnvelopeProblem::CurveOutOfRange
-                | EnvelopeProblem::BindsTwice
-                | EnvelopeProblem::Binding(_, BindingProblem::WindowOutOfRange) => None,
-                EnvelopeProblem::Overlap
-                | EnvelopeProblem::AlsoSet(_)
-                | EnvelopeProblem::Binding(
+            Self::NeverPlays | Self::AutomationPlayed | Self::PlayedTargets => None,
+            Self::Automation(problem) => match problem {
+                AutomationProblem::InvalidCurve(_)
+                | AutomationProblem::CurveOutOfRange
+                | AutomationProblem::BindsTwice
+                | AutomationProblem::Binding(_, BindingProblem::WindowOutOfRange) => None,
+                AutomationProblem::Overlap
+                | AutomationProblem::AlsoSet(_)
+                | AutomationProblem::Binding(
                     _,
-                    BindingProblem::NotAutomatable | BindingProblem::MissingParam,
+                    BindingProblem::NotAutomatable
+                    | BindingProblem::OwnCurve
+                    | BindingProblem::MissingParam,
                 ) => Some(GiveWay::Remove),
-                EnvelopeProblem::Binding(
+                AutomationProblem::Binding(
                     _,
                     BindingProblem::MissingClip | BindingProblem::MissingNode,
                 ) => Some(GiveWay::Forget),
@@ -168,7 +171,8 @@ impl ClipProblem {
                 }
                 PlayedProblem::WithoutPress
                 | PlayedProblem::WithoutNotes
-                | PlayedProblem::AlsoSet => Some(GiveWay::Remove),
+                | PlayedProblem::AlsoSet
+                | PlayedProblem::OwnCurve => Some(GiveWay::Remove),
                 PlayedProblem::Twice | PlayedProblem::WindowOutOfRange => None,
             },
         }
@@ -200,6 +204,7 @@ impl ParamProblem {
             | Self::MissingGradient(_) => Some(GiveWay::Reset),
             Self::MissingRequired(_)
             | Self::InvalidCurve(..)
+            | Self::CurveOutOfRange(_)
             | Self::InvalidGradient(..)
             | Self::InvalidText(_)
             | Self::InvalidFontHeight(_)
@@ -267,7 +272,7 @@ fn plan(
     };
     let same = |site: &Site| unchanged(project, previous, site);
     if let ValidationProblem::Composition(CompositionProblem::Clip {
-        problem: ClipProblem::Envelope(EnvelopeProblem::Overlap),
+        problem: ClipProblem::Automation(AutomationProblem::Overlap),
         ..
     }) = &error.problem
     {
@@ -311,10 +316,10 @@ fn plan(
                 .then_some(site)
             })?
         }
-        // Of an envelope and a `Set` that write one parameter, the one the
+        // Of an automation and a `Set` that write one parameter, the one the
         // edit left alone lets go of it.
         ValidationProblem::Composition(CompositionProblem::Clip {
-            problem: ClipProblem::Envelope(EnvelopeProblem::AlsoSet(target)),
+            problem: ClipProblem::Automation(AutomationProblem::AlsoSet(target)),
             ..
         }) => {
             let ObjectId::Console(console) = error.object else {
@@ -374,7 +379,7 @@ fn unchanged(project: &DonderProject, previous: &DonderProject, site: &Site) -> 
     }
 }
 
-/// Of two envelopes that drive one parameter at once, the one the edit left
+/// Of two automations that drive one parameter at once, the one the edit left
 /// alone lets go of it.
 fn unbind_overlap(
     project: &DonderProject,
@@ -390,9 +395,9 @@ fn unbind_overlap(
         return None;
     };
     let targets = |clip: &Clip| {
-        clip.envelope()
-            .map(|envelope| {
-                envelope
+        clip.automation()
+            .map(|automation| {
+                automation
                     .bindings
                     .iter()
                     .map(|binding| binding.target.clone())
@@ -403,7 +408,7 @@ fn unbind_overlap(
     let at = |clip: &Clip| Site::member(site.object, Member::Clip(clip.id));
     let unchanged = same(site);
     composition.clips.iter().find_map(|other| {
-        if other.id == value.id || other.envelope().is_none() || !other.overlaps(value) {
+        if other.id == value.id || other.automation().is_none() || !other.overlaps(value) {
             return None;
         }
         let (giver, keeper) = if unchanged {

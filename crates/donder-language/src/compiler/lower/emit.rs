@@ -1,12 +1,13 @@
 //! Strip bytecode. The query and target stages become scalar blocks and the
 //! pixel region tree becomes the body: a branch is a `Branch` with its arms
-//! inline, a reduction a `Reduce` with its parts inline. A value that varies
+//! inline, a switch a `Switch` with its cases and arms inline, a reduction a
+//! `Reduce` with its parts inline. A value that varies
 //! by pixel or signal is a row; every other value is a scalar. A color is
 //! three float slots, and color arithmetic is float arithmetic on them.
 use super::schedule::{Plan, RegionId, Stage, is_leaf};
 use super::{LowerError, slots};
 use crate::compiler::ir::{
-    self, Binary, Constant, Context, Domain, Graph, Node, Op, Ternary, Unary,
+    self, Binary, Constant, Context, Domain, Graph, Node, Op, Ternary, Unary, distinct,
 };
 use donder_runtime_types::bytecode::{
     Bank, Banks, BytecodeProgram, ColorComponent, Colors, CompareOp, ContextRead, CurveOp,
@@ -377,6 +378,13 @@ impl<'a> Emitter<'a> {
                 let dst = self.destination(node);
                 select(bank, dst, condition, yes, no, code);
             }
+            Op::Switch { index, arms } => {
+                if self.plan.branches.contains(&node) {
+                    self.switch(node, index, &arms, code);
+                } else {
+                    self.choice(node, index, &arms, code);
+                }
+            }
             Op::Reduce(_) => self.reduce(node, code),
             // A stencil emits its tap and its neighbor.
             Op::Tap { .. } => {}
@@ -395,10 +403,15 @@ impl<'a> Emitter<'a> {
         }
     }
 
-    /// One of `items` at a clamped index: the last, unless the index is
-    /// below an earlier one's successor.
+    /// One of `items` at a clamped index: an item of the array of constant
+    /// items, or else the last, unless the index is below an earlier one's
+    /// successor.
     fn pick(&mut self, node: Node, index: Node, items: &[Node], code: &mut Vec<Instruction>) {
         let index = self.operand(index);
+        if let Some(values) = self.constants_of(items) {
+            self.constant_item(node, index, values, code);
+            return;
+        }
         let sources: Vec<Slot> = items.iter().map(|&item| self.operand(item)).collect();
         let (bank, row) = (self.bank(node), self.is_row(node));
         let Some((&last, rest)) = sources.split_last() else {
@@ -428,6 +441,196 @@ impl<'a> Emitter<'a> {
         }
         if rest.is_empty() {
             self.values.insert(node, last);
+        }
+    }
+
+    /// The values of `nodes`, when every one is a constant.
+    fn constants_of(&self, nodes: &[Node]) -> Option<Vec<Value>> {
+        nodes
+            .iter()
+            .map(|&node| self.graph.constant_value(node).cloned())
+            .collect()
+    }
+
+    /// Item `index` (clamped) of an array of constant `items`.
+    fn constant_item(
+        &mut self,
+        node: Node,
+        index: Slot,
+        items: Vec<Value>,
+        code: &mut Vec<Instruction>,
+    ) {
+        let ty = self.graph.ty(node).clone();
+        let array = self.constant(Constant {
+            value: Value::Array(items.into()),
+            ty: Type::array(ty.clone()),
+        });
+        let default = self.constant(Constant {
+            value: ty.default_value(),
+            ty: ty.clone(),
+        });
+        code.push(Instruction::Index {
+            bank: Bank::for_type(&ty),
+            dst: self.destination(node),
+            array,
+            index,
+            default,
+        });
+    }
+
+    /// The program's index of each option of the enum `index` reads.
+    fn option_indices(&mut self, index: Node) -> Vec<u16> {
+        let Type::Enum(options) = self.graph.ty(index).clone() else {
+            unreachable!("switches choose by an enum")
+        };
+        options
+            .iter()
+            .map(|option| self.enum_index(option))
+            .collect()
+    }
+
+    /// A switch without branching. Constant arms are an array indexed by the
+    /// option; otherwise every arm is computed, and each but the one most
+    /// options take is chosen where the index is one of its options.
+    fn choice(&mut self, node: Node, index: Node, arms: &[Node], code: &mut Vec<Instruction>) {
+        let options = self.option_indices(index);
+        let slot = self.operand(index);
+        if let Some(values) = self.constants_of(arms) {
+            // Indexed by the option's program index; other indices never occur.
+            let last = options.iter().copied().max().unwrap_or(0);
+            let mut items = vec![values[0].clone(); usize::from(last) + 1];
+            for (value, &option) in values.into_iter().zip(&options) {
+                items[usize::from(option)] = value;
+            }
+            self.constant_item(node, slot, items, code);
+            return;
+        }
+        let shared = distinct(arms);
+        let taking = |arm: Node| arms.iter().filter(|&&other| other == arm).count();
+        let Some(&fallback) = shared.iter().max_by_key(|&&arm| taking(arm)) else {
+            unreachable!("a switch has arms")
+        };
+        let chosen: Vec<Node> = shared.into_iter().filter(|&arm| arm != fallback).collect();
+        let (bank, row, index_row) = (self.bank(node), self.is_row(node), self.is_row(index));
+        let mut result = self.operand(fallback);
+        for (at, &arm) in chosen.iter().enumerate() {
+            let mut condition: Option<Slot> = None;
+            for (&other, &option) in arms.iter().zip(&options) {
+                if other != arm {
+                    continue;
+                }
+                let constant = self.constant(Constant {
+                    value: Value::Int(i32::from(option)),
+                    ty: Type::Int,
+                });
+                let equal = self.fresh(Bank::Bool, index_row);
+                code.push(Instruction::Compare {
+                    op: CompareOp::Equal,
+                    bank: Bank::Int,
+                    dst: equal,
+                    a: slot,
+                    b: constant,
+                });
+                condition = Some(match condition {
+                    None => equal,
+                    Some(previous) => {
+                        let yes = self.constant(Constant {
+                            value: Value::Bool(true),
+                            ty: Type::Bool,
+                        });
+                        let either = self.fresh(Bank::Bool, index_row);
+                        select(Bank::Bool, either, previous, yes, equal, code);
+                        either
+                    }
+                });
+            }
+            let Some(condition) = condition else {
+                unreachable!("every arm has an option")
+            };
+            let value = self.operand(arm);
+            let dst = if at + 1 == chosen.len() {
+                self.destination(node)
+            } else {
+                self.fresh(bank, row)
+            };
+            select(bank, dst, condition, value, result, code);
+            result = dst;
+        }
+    }
+
+    /// A multi-way branch: one case for each program index from the least
+    /// option's to the greatest names the arm that runs. Arms are laid out
+    /// in the order of their first case.
+    fn switch(&mut self, node: Node, index: Node, arms: &[Node], code: &mut Vec<Instruction>) {
+        let options = self.option_indices(index);
+        let shared = distinct(arms);
+        let arm_of = |arm: Node| {
+            shared
+                .iter()
+                .position(|&other| other == arm)
+                .unwrap_or_else(|| unreachable!("every arm is distinct once"))
+        };
+        let Some((base, least)) = options
+            .iter()
+            .copied()
+            .zip(arms)
+            .min_by_key(|(option, _)| *option)
+        else {
+            unreachable!("a switch has arms")
+        };
+        let last = options.iter().copied().max().unwrap_or(base);
+        // Each case's arm; an index no option has takes the least option's.
+        let mut case_arms = vec![arm_of(*least); usize::from(last - base) + 1];
+        for (&arm, &option) in arms.iter().zip(&options) {
+            case_arms[usize::from(option - base)] = arm_of(arm);
+        }
+        let mut order: Vec<usize> = Vec::new();
+        for &arm in &case_arms {
+            if !order.contains(&arm) {
+                order.push(arm);
+            }
+        }
+        let children = self.plan.children[&node].clone();
+        let slot = self.operand(index);
+        let result = self.destination(node);
+        for (&arm, &region) in shared.iter().zip(&children) {
+            self.target(arm, result, region);
+        }
+        let opened = u16::from(!slot.is_scalar());
+        self.open(opened);
+        let mut bodies = vec![Vec::new(); shared.len()];
+        for &arm in &order {
+            let mut body = Vec::new();
+            self.region(children[arm], &mut body);
+            self.assign(result, shared[arm], &mut body);
+            bodies[arm] = body;
+        }
+        self.depth -= opened;
+        let mut placed = vec![(0, 0); shared.len()];
+        let mut at = 0;
+        for &arm in &order {
+            let len = self.length(&bodies[arm]);
+            placed[arm] = (self.length_of(at), len);
+            at += u32::from(len);
+        }
+        // The switch counts its cases in a byte.
+        let cases = u8::try_from(case_arms.len()).unwrap_or_else(|_| {
+            self.fail(LowerError::Code);
+            0
+        });
+        let len = self.length_of(case_arms.len() as u32 + at);
+        code.push(Instruction::Switch {
+            index: slot,
+            base,
+            cases,
+            len,
+        });
+        for &arm in &case_arms {
+            let (start, len) = placed[arm];
+            code.push(Instruction::Case { start, len });
+        }
+        for &arm in &order {
+            code.append(&mut bodies[arm]);
         }
     }
 
@@ -638,10 +841,13 @@ impl<'a> Emitter<'a> {
                     _ => IntBinary::Max,
                 })
             }
-            Add | Multiply | Max if left == Bank::Color => color(
+            Add | Subtract | Multiply | Divide | Min | Max if left == Bank::Color => color(
                 match op {
                     Add => FloatBinary::Add,
+                    Subtract => FloatBinary::Subtract,
                     Multiply => FloatBinary::Multiply,
+                    Divide => FloatBinary::Divide,
+                    Min => FloatBinary::Min,
                     _ => FloatBinary::Max,
                 },
                 right == Bank::Color,
@@ -708,22 +914,7 @@ impl<'a> Emitter<'a> {
             MarkAt => mark(MarkOp::At),
             MarkDuration => mark(MarkOp::Duration),
             MarkLastIndex => mark(MarkOp::LastIndex),
-            Power if right == Bank::Float => float(FloatBinary::Power),
-            // A float multiplied by itself an int number of times.
-            Power => {
-                let exponent = self.fresh(Bank::Float, !b.is_scalar());
-                code.push(Instruction::IntToFloat {
-                    dst: exponent,
-                    a: b,
-                });
-                Instruction::FloatBinary {
-                    op: FloatBinary::Power,
-                    colors: Colors::NONE,
-                    dst,
-                    a,
-                    b: exponent,
-                }
-            }
+            Power => float(FloatBinary::Power),
         };
         code.push(instruction);
     }
@@ -908,7 +1099,12 @@ impl<'a> Emitter<'a> {
     }
 
     fn length(&mut self, code: &[Instruction]) -> u16 {
-        u16::try_from(words(code)).unwrap_or_else(|_| {
+        self.length_of(words(code) as u32)
+    }
+
+    /// A count of words, as code lengths hold it.
+    fn length_of(&mut self, words: u32) -> u16 {
+        u16::try_from(words).unwrap_or_else(|_| {
             self.fail(LowerError::Code);
             0
         })
