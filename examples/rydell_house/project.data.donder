@@ -42,6 +42,8 @@ import ice_ice_baby from <sequences/ice_ice_baby.data.donder>;
 import jesus_within from <sequences/jesus_within.data.donder>;
 import dangerzone from <sequences/dangerzone.data.donder>;
 import snowglobe from <sequences/snowglobe.data.donder>;
+import fireflies from <sequences/fireflies.data.donder>;
+import three_ships from <sequences/three_ships.data.donder>;
 
 Project rydell_house {
   format: 9,

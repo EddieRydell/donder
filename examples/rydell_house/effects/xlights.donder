@@ -1513,3 +1513,256 @@ effect Butterfly {
     xl_out(c, tinted, tint[progress], level_now)
   }
 }
+
+-- SHADER "Down The Roots" and "Down The Roots Tinted" (after FabriceNeyret2's
+-- Xd3fRN): three layers of Voronoi cracks warped by noise and drifting at
+-- their own speeds, white or, `colored`, in the palette's first color.
+effect ShaderRoots {
+  param colors: array<gradient>;
+  param speed: curve in -2000.0..2000.0;
+  param zoom: float in -100.0..100.0 = 0.0;
+  param offset_x: curve in -100.0..100.0;
+  param offset_y: curve in -100.0..100.0;
+  param lead_in: float in 0.0..10000.0 = 0.0;
+  param zebra: float in 0.0..10.0 = 1.0;
+  param move: float in -10.0..10.0 = 1.0;
+  param layer_zoom: float in -10.0..10.0 = 0.5;
+  param blend: float in 0.0..10.0 = 1.0;
+  param drift: float in -1.0..1.0 = -0.2;
+  param colored: bool = false "Down The Roots Tinted: the cracks take the palette's first color.";
+  param brightness: float in 0.0..4.0 = 1.0;
+  param fade_in: float in 0.0..600.0 = 0.0;
+  param fade_out: float in 0.0..600.0 = 0.0;
+  param tinted: bool = false;
+  param space: enum { Layout, Line, MemberColumns, StrandColumns, MemberRows, StrandRows } = Layout;
+  param turn: enum { None, HalfTurn, FlipVertical, FlipHorizontal, Clockwise, Counterclockwise } = None;
+  param tint: gradient;
+
+  sample {
+    let sp = match space { Layout => 0, Line => 1, MemberColumns => 2, StrandColumns => 3, MemberRows => 4, StrandRows => 5 };
+    let tr = match turn { None => 0, HalfTurn => 1, FlipVertical => 2, FlipHorizontal => 3, Clockwise => 4, Counterclockwise => 5 };
+    let tm = xl_shader_time(curve_integral(speed, progress), lead_in);
+    let ux = xl_shader_x(xl_x(sp, tr), zoom, offset_x[progress]) * xl_aspect(sp, tr) * 4.0;
+    let uy = xl_shader_y(xl_y(sp, tr), zoom, offset_y[progress]) * 4.0;
+    let grow = 1.0 + layer_zoom;
+    -- Each layer zooms the last about the middle: (u - 0.5 * its depth) * grow + 0.5.
+    let shade = sum for i in 0..3 {
+      let lx = if i == 0 { ux } else if i == 1 { (ux - 0.5) * grow + 0.5 } else { (ux - 0.5) * grow * grow + 0.125 * grow + 0.5 };
+      let ly = if i == 0 { uy } else if i == 1 { (uy - 0.5) * grow + 0.5 } else { (uy - 0.5) * grow * grow + 0.125 * grow + 0.5 };
+      roots_layer(lx, ly, i, tm, zebra, move, drift, blend)
+    };
+    let c = if colored && len(colors) > 0 { colors[0][progress] } else { rgb(1.0, 1.0, 1.0) };
+    xl_out(c * clamp(shade, 0.0, 1.0), tinted, tint[progress], xl_level(brightness, fade_in, fade_out))
+  }
+}
+
+-- One of Down The Roots' layers: its cracks' brightness, faded by depth.
+fn roots_layer(ux: float, uy: float, i: float, tm: float, zebra: float, move: float, drift: float, blend: float) -> float {
+  let ly = uy + tm * drift * (4.0 - i) * 0.25;
+  let dx = 0.67 * roots_fbm(ux * zebra * 2.0, ly * zebra * 2.0, 0.0) + move * 0.2;
+  let dy = 0.67 * roots_fbm(ux * zebra * 2.0, ly * zebra * 2.0, 17.7) + move * 0.2;
+  let d = min(1.0, 50.0 * max(0.0, roots_crack(ux + dx, ly + dy)));
+  (1.0 - d) / pow(2.0, i / (0.01 + blend))
+}
+
+fn roots_hash(x: float, y: float) -> float { fract(sin(x * 127.1 + y * 311.7) * 43758.5453123) }
+
+fn roots_noise(x: float, y: float) -> float {
+  let ix = floor(x);
+  let iy = floor(y);
+  let fx = x - ix;
+  let fy = y - iy;
+  let sx = fx * fx * (3.0 - 2.0 * fx);
+  let sy = fy * fy * (3.0 - 2.0 * fy);
+  mix(mix(roots_hash(ix, iy), roots_hash(ix + 1.0, iy), sx), mix(roots_hash(ix, iy + 1.0), roots_hash(ix + 1.0, iy + 1.0), sx), sy)
+}
+
+-- Five octaves of noise, each doubled and turned 0.37 radians further; `shift`
+-- 17.7 gives the second component.
+fn roots_fbm(x: float, y: float, shift: float) -> float {
+  sum for k in 1..6 {
+    let a = 0.37 * k;
+    let s = pow(2.0, k);
+    roots_noise(s * (cos(a) * x + sin(a) * y) + shift, s * (cos(a) * y - sin(a) * x) + shift) / s
+  }
+}
+
+-- A Voronoi site's offset in its cell, -0.5..1.5 on each axis.
+fn roots_site_x(px: float, py: float) -> float { 2.0 * fract(18.5453 * sin(px * 127.1 + py * 311.7)) - 0.5 }
+fn roots_site_y(px: float, py: float) -> float { 2.0 * fract(18.5453 * sin(px * 269.5 + py * 183.3)) - 0.5 }
+
+-- How far the point is from the nearest crack: the edge between its nearest
+-- site and the next, searched over the same cells as the shader.
+fn roots_crack(ux: float, uy: float) -> float {
+  let ix = floor(ux);
+  let iy = floor(uy);
+  let near = min for k in 0..19 { roots_d2(ix + (k % 5 - 2), iy + (k // 5 - 2), ux, uy) };
+  let pick = first for k in 0..19 {
+    guard roots_d2(ix + (k % 5 - 2), iy + (k // 5 - 2), ux, uy) == near;
+    k
+  } else { 0 };
+  let cx = ix + (pick % 5 - 2);
+  let cy = iy + (pick // 5 - 2);
+  let rx = cx - ux + roots_site_x(cx, cy);
+  let ry = cy - uy + roots_site_y(cx, cy);
+  min for k in 0..15 {
+    let px = cx + (k % 5 - 2);
+    let py = cy + (k // 5 - 2);
+    let qx = px - ux + roots_site_x(px, py);
+    let qy = py - uy + roots_site_y(px, py);
+    let ex = qx - rx;
+    let ey = qy - ry;
+    let e = ex * ex + ey * ey;
+    guard e > 0.00001;
+    0.5 * ((rx + qx) * ex + (ry + qy) * ey) / sqrt(e)
+  }
+}
+fn roots_d2(px: float, py: float, ux: float, uy: float) -> float {
+  let rx = px - ux + roots_site_x(px, py);
+  let ry = py - uy + roots_site_y(px, py);
+  rx * rx + ry * ry
+}
+
+-- SHADER "Fireflies" (written for xLights' Fireflies): up to 60 glowing points
+-- that wander, rise and blink, in the palette's first color varied toward its
+-- second.
+effect ShaderFireflies {
+  param colors: array<gradient>;
+  param speed: curve in -2000.0..2000.0;
+  param zoom: float in -100.0..100.0 = 0.0;
+  param offset_x: curve in -100.0..100.0;
+  param offset_y: curve in -100.0..100.0;
+  param lead_in: float in 0.0..10000.0 = 0.0;
+  param count: float in 1.0..60.0 = 25.0;
+  param glow_size: float in 0.005..0.25 = 0.05;
+  param glow: float in 0.0..3.0 = 1.2 "The shader's own brightness.";
+  param drift_speed: float in 0.0..1.0 = 0.15;
+  param wander: float in 0.0..0.4 = 0.12;
+  param rise: float in -0.2..0.2 = 0.02;
+  param blink_rate: float in 0.05..2.0 = 0.35;
+  param blink_length: float in 0.05..1.0 = 0.4;
+  param color_variation: float in 0.0..1.0 = 0.35;
+  param brightness: float in 0.0..4.0 = 1.0;
+  param fade_in: float in 0.0..600.0 = 0.0;
+  param fade_out: float in 0.0..600.0 = 0.0;
+  param tinted: bool = false;
+  param space: enum { Layout, Line, MemberColumns, StrandColumns, MemberRows, StrandRows } = Layout;
+  param turn: enum { None, HalfTurn, FlipVertical, FlipHorizontal, Clockwise, Counterclockwise } = None;
+  param tint: gradient;
+
+  sample {
+    let sp = match space { Layout => 0, Line => 1, MemberColumns => 2, StrandColumns => 3, MemberRows => 4, StrandRows => 5 };
+    let tr = match turn { None => 0, HalfTurn => 1, FlipVertical => 2, FlipHorizontal => 3, Clockwise => 4, Counterclockwise => 5 };
+    let t = xl_shader_time(curve_integral(speed, progress), lead_in);
+    let aspect = xl_aspect(sp, tr);
+    let x = xl_shader_x(xl_x(sp, tr), zoom, offset_x[progress]) * aspect;
+    let y = xl_shader_y(xl_y(sp, tr), zoom, offset_y[progress]);
+    let main = firefly_color(colors, 0);
+    let accent = firefly_color(colors, 1);
+    let lit = sum for i in 0..60 {
+      guard i < count;
+      let h1 = firefly_hash(i + 1.0);
+      let h2 = firefly_hash(i + 11.3);
+      let h3 = firefly_hash(i + 23.7);
+      let h4 = firefly_hash(i + 37.1);
+      let h5 = firefly_hash(i + 51.9);
+      let s = drift_speed * (0.5 + h3);
+      let wx = h1 + wander * sin(t * s * 1.3 + h4 * TAU) + wander * 0.5 * sin(t * s * 2.7 + h2 * TAU);
+      let wy = h2 + wander * 0.8 * cos(t * s * 1.1 + h5 * TAU) + wander * 0.4 * sin(t * s * 3.1 + h1 * TAU) + t * rise * (0.5 + h4);
+      let fx = (fract(wx) * 1.3 - 0.15) * aspect;
+      let fy = fract(wy) * 1.3 - 0.15;
+      let r = glow_size * (0.7 + 0.6 * h4);
+      let d2 = (x - fx) * (x - fx) + (y - fy) * (y - fy);
+      firefly_glow(mix(main, accent, color_variation * h1), d2, r, firefly_blink(t, blink_rate, blink_length, h3, h5) * glow)
+    };
+    xl_out(firefly_clamp(lit), tinted, tint[progress], xl_level(brightness, fade_in, fade_out))
+  }
+}
+
+-- SHADER "Fireflies Swarm" (written for xLights' Fireflies): a field of cells,
+-- `density` up the target, each holding a wandering, blinking firefly at
+-- chance `fill`; every pixel looks at the 5x5 cells around it.
+effect ShaderSwarm {
+  param colors: array<gradient>;
+  param speed: curve in -2000.0..2000.0;
+  param zoom: float in -100.0..100.0 = 0.0;
+  param offset_x: curve in -100.0..100.0;
+  param offset_y: curve in -100.0..100.0;
+  param lead_in: float in 0.0..10000.0 = 0.0;
+  param density: float in 3.0..40.0 = 14.0;
+  param fill: float in 0.05..1.0 = 0.8;
+  param glow_size: float in 0.05..0.6 = 0.3;
+  param glow: float in 0.0..3.0 = 1.2 "The shader's own brightness.";
+  param drift_speed: float in 0.0..2.0 = 0.3;
+  param wander: float in 0.0..1.0 = 0.5;
+  param rise: float in -0.2..0.2 = 0.02;
+  param blink_rate: float in 0.05..2.0 = 0.35;
+  param blink_length: float in 0.05..1.0 = 0.4;
+  param color_variation: float in 0.0..1.0 = 0.35;
+  param brightness: float in 0.0..4.0 = 1.0;
+  param fade_in: float in 0.0..600.0 = 0.0;
+  param fade_out: float in 0.0..600.0 = 0.0;
+  param tinted: bool = false;
+  param space: enum { Layout, Line, MemberColumns, StrandColumns, MemberRows, StrandRows } = Layout;
+  param turn: enum { None, HalfTurn, FlipVertical, FlipHorizontal, Clockwise, Counterclockwise } = None;
+  param tint: gradient;
+
+  sample {
+    let sp = match space { Layout => 0, Line => 1, MemberColumns => 2, StrandColumns => 3, MemberRows => 4, StrandRows => 5 };
+    let tr = match turn { None => 0, HalfTurn => 1, FlipVertical => 2, FlipHorizontal => 3, Clockwise => 4, Counterclockwise => 5 };
+    let t = xl_shader_time(curve_integral(speed, progress), lead_in);
+    let x = xl_shader_x(xl_x(sp, tr), zoom, offset_x[progress]) * xl_aspect(sp, tr) * density;
+    let y = (xl_shader_y(xl_y(sp, tr), zoom, offset_y[progress]) - t * rise) * density;
+    let main = firefly_color(colors, 0);
+    let accent = firefly_color(colors, 1);
+    let lit = sum for k in 0..25 {
+      let cx = floor(x) + (k % 5 - 2);
+      let cy = floor(y) + (k // 5 - 2);
+      guard swarm_hash(cx + 91.7, cy + 13.3) <= fill;
+      let h1 = swarm_hash(cx, cy);
+      let h2 = swarm_hash(cx + 17.3, cy + 5.1);
+      let h3 = swarm_hash(cx + 3.9, cy + 41.2);
+      let h4 = swarm_hash(cx + 63.1, cy + 29.8);
+      let h5 = swarm_hash(cx + 8.4, cy + 77.6);
+      let s = drift_speed * (0.5 + h3);
+      let wx = sin(t * s * 1.3 + h4 * TAU) + 0.5 * sin(t * s * 2.7 + h2 * TAU);
+      let wy = 0.8 * cos(t * s * 1.1 + h5 * TAU) + 0.4 * sin(t * s * 3.1 + h1 * TAU);
+      let fx = cx + h1 + wander * wx / 1.5;
+      let fy = cy + h2 + wander * wy / 1.5;
+      let r = glow_size * (0.7 + 0.6 * h4);
+      let d2 = (x - fx) * (x - fx) + (y - fy) * (y - fy);
+      firefly_glow(mix(main, accent, color_variation * h1), d2, r, firefly_blink(t, blink_rate, blink_length, h3, h5) * glow)
+    };
+    xl_out(firefly_clamp(lit), tinted, tint[progress], xl_level(brightness, fade_in, fade_out))
+  }
+}
+
+fn firefly_hash(n: float) -> float { fract(sin(n * 127.1) * 43758.5453) }
+fn swarm_hash(x: float, y: float) -> float { fract(sin(x * 127.1 + y * 311.7) * 43758.5453) }
+
+-- The palette's color `i` at the start of the clip, the first color when there
+-- is no second, and the shader's own yellow-green when there are none.
+fn firefly_color(colors: array<gradient>, i: int) -> color {
+  let count = len(colors);
+  if count == 0 { rgb(0.75, 1.0, 0.15) } else { colors[min(i, count - 1)][0.0] }
+}
+
+-- Dark most of the cycle, then a quick swell and a slower fade.
+fn firefly_blink(t: float, rate: float, length: float, h3: float, h5: float) -> float {
+  let phase = fract(t * rate * (0.7 + 0.6 * h3) + h5);
+  let up = length * 0.3;
+  let b = smoothstep(0.0, up, phase) * (1.0 - smoothstep(up, length, phase));
+  b * b
+}
+
+-- A firefly's light at squared distance `d2`: a soft body, a wider halo and a
+-- hot, nearly white center.
+fn firefly_glow(c: color, d2: float, r: float, level: float) -> color {
+  let rr = r * r;
+  let body = exp(-d2 / rr);
+  let halo = 0.3 * exp(-d2 / (rr * 6.0));
+  let core = exp(-d2 / (rr * 0.12));
+  (c * (body + halo) + rgb(1.0, 1.0, 0.8) * (core * 0.6)) * level
+}
+
+fn firefly_clamp(c: color) -> color { rgb(min(red(c), 1.0), min(green(c), 1.0), min(blue(c), 1.0)) }
