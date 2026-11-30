@@ -1,0 +1,142 @@
+import effects from <effects/standard.donder>;
+
+Sequence static_show {
+  description: "Static Show: three minutes of colour for between shows, no music. Candy-cane red, white, white stripes along every string and across the house, and a rainbow across the display and along every string. Loops.",
+  duration: 180s,
+  frame_rate: 40,
+  audio: none,
+  marks: [],
+  layers: [Layer { name: default, description: none, color: #38bdf8, enabled: true }],
+  clips: [
+    Clip {
+      name: stripes_1,
+      description: none,
+      targets: [everything],
+      placement: Timed { start: 0s, duration: 51.5s },
+      content: Effect {
+        layer: default,
+        scope: PerFixture,
+        effect: effects.Stripes,
+        params: {
+          colors: [
+            Gradient { space: LinearRgb, stops: [(0.0, #ff0018), (1.0, #ff0018)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
+          ],
+          along: String,
+          angle: 0.0,
+          length: 24.0,
+          shift: 7.725,
+          level: Curve { points: [(0.0, 0.85), (0.9417, 0.85), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: stripes_2,
+      description: none,
+      targets: [everything],
+      placement: Timed { start: 48.5s, duration: 48s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Stripes,
+        params: {
+          colors: [
+            Gradient { space: LinearRgb, stops: [(0.0, #ff0018), (1.0, #ff0018)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
+          ],
+          along: Across,
+          angle: 45.0,
+          length: 0.07,
+          shift: 3.84,
+          level: Curve { points: [(0.0, 0.0), (0.0625, 0.85), (0.9375, 0.85), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: stripes_3,
+      description: none,
+      targets: [everything],
+      placement: Timed { start: 93.5s, duration: 26s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Stripes,
+        params: {
+          colors: [
+            Gradient {
+              space: LinearRgb,
+              stops: [
+                (0.0, #ff0000), (0.17, #ff8000), (0.33, #ffe000), (0.5, #00e040), (0.67, #0060ff),
+                (0.83, #8000ff), (1.0, #ff0000),
+              ],
+            },
+          ],
+          along: Across,
+          angle: 0.0,
+          length: 1.0,
+          shift: 1.04,
+          level: Curve { points: [(0.0, 0.0), (0.1154, 0.85), (0.8846, 0.85), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: stripes_4,
+      description: none,
+      targets: [everything],
+      placement: Timed { start: 116.5s, duration: 25s },
+      content: Effect {
+        layer: default,
+        scope: PerFixture,
+        effect: effects.Stripes,
+        params: {
+          colors: [
+            Gradient {
+              space: LinearRgb,
+              stops: [
+                (0.0, #ff0000), (0.17, #ff8000), (0.33, #ffe000), (0.5, #00e040), (0.67, #0060ff),
+                (0.83, #8000ff), (1.0, #ff0000),
+              ],
+            },
+          ],
+          along: String,
+          angle: 0.0,
+          length: 80.0,
+          shift: 6.25,
+          level: Curve { points: [(0.0, 0.0), (0.12, 0.85), (0.88, 0.85), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: stripes_5,
+      description: none,
+      targets: [everything],
+      placement: Timed { start: 138.5s, duration: 41.5s },
+      content: Effect {
+        layer: default,
+        scope: PerFixture,
+        effect: effects.Stripes,
+        params: {
+          colors: [
+            Gradient { space: LinearRgb, stops: [(0.0, #ff0018), (1.0, #ff0018)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #ffffff), (1.0, #ffffff)] },
+          ],
+          along: String,
+          angle: 0.0,
+          length: 30.0,
+          shift: -4.98,
+          level: Curve { points: [(0.0, 0.0), (0.0723, 0.85), (1.0, 0.85)] },
+        },
+      },
+    },
+  ],
+  graph: Graph {
+    nodes: [
+      LayerNode { layer: default, position: (80.0, 80.0) },
+      RootNode { position: (420.0, 80.0) },
+    ],
+    edges: [Edge { from: layers.default, to: root }],
+  },
+}
