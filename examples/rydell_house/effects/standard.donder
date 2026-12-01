@@ -1841,3 +1841,147 @@ effect LawnWords {
     if drawn { gradient[across] * level[progress] } else { rgb(0.0001, 0.0001, 0.0001) }
   }
 }
+
+-- A burning fuse along a straight line from (from_x, from_y) to (to_x, to_y),
+-- in layout meters. After `delay` seconds the head starts at `speed` meters per
+-- second, gaining `acceleration` each second. Pixels within `width` of the line
+-- are the fuse: dark `unburnt` ahead of the head, a white-hot core at it, and
+-- embers behind it that cool through `embers` over `ember_seconds`. Pixels
+-- around the head throw random sparks out to `spark_radius`. Chain clips end to
+-- end to run a fuse along a path; a width of 0 draws only the sparks.
+effect Fuse {
+  param from_x: float in -1000.0..1000.0 = 0.0;
+  param from_y: float in -1000.0..1000.0 = 0.0;
+  param to_x: float in -1000.0..1000.0 = 1.0;
+  param to_y: float in -1000.0..1000.0 = 0.0;
+  param delay: float in 0.0..600.0 = 0.0 "Seconds before the head sets off.";
+  param speed: float in 0.0..100.0 = 2.0 "Meters per second as the head sets off.";
+  param acceleration: float in -100.0..100.0 = 0.0 "Meters per second gained each second.";
+  param width: float in 0.0..5.0 = 0.1 "How far from the line a pixel is still on the fuse, in meters.";
+  param head: gradient "Spark color from the head outward.";
+  param head_size: float in 0.01..5.0 = 0.35 "Radius of the white-hot core, in meters.";
+  param spark_radius: float in 0.0..10.0 = 0.6 "How far sparks fly from the head, in meters.";
+  param spark_density: float in 0.0..1.0 = 0.4 "Share of pixels at the head that spark each moment.";
+  param embers: gradient "Burnt fuse color, from just burnt to cold.";
+  param ember_seconds: float in 0.01..30.0 = 1.5;
+  param unburnt: color = #000000 "The fuse ahead of the head.";
+  param seed: float in 0.0..1000.0 = 0.0;
+
+  sample {
+    let lx = to_x - from_x;
+    let ly = to_y - from_y;
+    let length = sqrt(lx * lx + ly * ly);
+    let ux = lx / length;
+    let uy = ly / length;
+    let rx = pixel.x - from_x;
+    let ry = pixel.y - from_y;
+    let along = rx * ux + ry * uy;
+    let across = abs(rx * uy - ry * ux);
+    let t = time - delay;
+    let travelled = if t > 0.0 { speed * t + 0.5 * acceleration * t * t } else { 0.0 };
+    let burning = t >= 0.0 && travelled < length;
+    let head_x = rx - travelled * ux;
+    let head_y = ry - travelled * uy;
+    let from_head = sqrt(head_x * head_x + head_y * head_y);
+    let flicker = rand((seed * 31.0 + pixel.index) * 31.0 + floor(time * 30.0));
+    let reach = 1.0 - from_head / spark_radius;
+    let spark = if burning && reach > 0.0 && flicker < spark_density * reach { head[1.0 - reach] * (0.5 + 0.5 * reach) } else { #000000 };
+    guard across <= width && along >= 0.0 && along <= length else spark;
+    -- The time the head passed this point; a constant speed has no quadratic to solve.
+    let passed = if acceleration == 0.0 { along / speed } else { (sqrt(speed * speed + 2.0 * acceleration * along) - speed) / acceleration };
+    let age = t - passed;
+    let core = if burning { clamp(1.0 - from_head / head_size, 0.0, 1.0) } else { 0.0 };
+    let ember = if age >= 0.0 && age < ember_seconds { embers[age / ember_seconds] * ((1.0 - age / ember_seconds) * (0.75 + 0.25 * flicker)) } else { #000000 };
+    let fuse = if age < 0.0 && core == 0.0 { unburnt } else { ember };
+    max(max(fuse, head[1.0 - core] * core), spark)
+  }
+}
+
+-- Spin by strand: the pulse travels round the target's strands instead of its
+-- pixels, lighting each strand whole, so a megatree turns strand by strand and
+-- an arch tunnel arch by arch. `pulse_overlap` counts strands.
+effect StrandSpin {
+  param gradient: gradient;
+  param gradient_mode: enum { ThroughEffect, AcrossItems, PerPulse } = PerPulse;
+  param pulse_overlap: float in 0.1..1000.0 = 8.0 "How many strands the pulse covers.";
+  param chase_position: curve in 0.0..1.0;
+  param revolutions: int in 1..100 = 2;
+  param reverse: bool = false;
+  param pulse_shape: curve in 0.0..1.0;
+
+  sample {
+    let position = pixel.strand / max(1.0, target.strands - 1.0);
+    let position = if reverse { 1.0 - position } else { position };
+    let pulse_width = pulse_overlap / target.strands;
+    let virtual_position = (revolutions + pulse_width) * chase_position[progress];
+    let virtual_strand = virtual_position - position;
+    let phase =
+      if virtual_strand >= revolutions { virtual_strand - (revolutions - 1.0) }
+      else if virtual_strand < 0.0 { virtual_strand }
+      else { virtual_strand % 1.0 };
+    let pulse_progress = phase / pulse_width;
+    let level = if pulse_progress >= 0.0 && pulse_progress <= 1.0 { pulse_shape[pulse_progress] } else { 0.0 };
+    let gradient_position =
+      if gradient_mode == ThroughEffect { progress }
+      else if gradient_mode == AcrossItems { pixel.strand / max(1.0, target.strands - 1.0) }
+      else { pulse_progress };
+    gradient[gradient_position] * clamp(level, 0.0, 1.0)
+  }
+}
+
+-- A level meter: `level` (over the clip) fills the target from its bottom up,
+-- or from its center out, colored by `gradient` from empty to full, with a
+-- bright mark at `peak`. Draw the level from a stem's loudness to make a VU meter.
+effect LevelMeter {
+  param gradient: gradient "Color from the empty end of the meter to the full end.";
+  param level: curve in 0.0..1.0 "How full the meter is over the clip.";
+  param peak: curve in 0.0..1.0 "Where the peak mark sits over the clip.";
+  param peak_color: color = #ffffff;
+  param peak_width: float in 0.0..0.5 = 0.07 "The peak mark's size, as a share of the meter.";
+  param fill: enum { Up, Out } = Up "Up fills from the bottom; Out from the center outward.";
+  param soft_edge: float in 0.001..0.5 = 0.06 "How gradually the top of the fill fades, as a share of the meter.";
+
+  sample {
+    let width = target.max_x - target.min_x;
+    let height = target.max_y - target.min_y;
+    let cx = target.min_x + width / 2.0;
+    let cy = target.min_y + height / 2.0;
+    let dx = pixel.x - cx;
+    let dy = pixel.y - cy;
+    let radius = max(0.001, max(width, height) / 2.0);
+    let position =
+      if fill == Out { clamp(sqrt(dx * dx + dy * dy) / radius, 0.0, 1.0) }
+      else { if height > 0.0 { (pixel.y - target.min_y) / height } else { 0.0 } };
+    let lit = clamp((level[progress] - position) / soft_edge + 1.0, 0.0, 1.0);
+    let at_peak = peak[progress] > 0.02 && abs(position - peak[progress]) <= peak_width / 2.0;
+    if at_peak { peak_color } else { gradient[position] * lit }
+  }
+}
+
+-- Stripes: bands of color repeating along each string (by pixel order) or
+-- across the target at an angle, drifting `shift` repeats over the clip.
+-- Each band is drawn from its own gradient across its width, so [red, white,
+-- white] makes candy-cane stripes and one rainbow gradient makes rainbow bands.
+effect Stripes {
+  param colors: array<gradient> "The bands in order; each is drawn from its gradient across its width.";
+  param along: enum { String, Across } = String "String repeats along each string's pixels; Across repeats across the target in the direction of `angle`.";
+  param angle: float in 0.0..360.0 = 0.0 "Across only: the direction the bands repeat in, in degrees; 0 is left to right, 90 bottom to top, 45 diagonal stripes.";
+  param length: float in 0.001..10000.0 = 12.0 "One repeat of all the bands: pixels along a string, or a share of the target's extent across it.";
+  param shift: float in -1000.0..1000.0 = 0.0 "How many repeats the pattern moves over the clip; negative moves it back.";
+  param level: curve in 0.0..1.0 "Brightness over the clip, for fading in and out.";
+
+  sample {
+    let index: float = pixel.index;
+    let radians = angle * 0.017453292519943295;
+    let dx = cos(radians);
+    let dy = sin(radians);
+    let projection = pixel.x * dx + pixel.y * dy;
+    let projection_min = min(target.min_x * dx, target.max_x * dx) + min(target.min_y * dy, target.max_y * dy);
+    let span = max(0.001, (target.max_x - target.min_x) * abs(dx) + (target.max_y - target.min_y) * abs(dy));
+    let place = if along == String { index / length } else { (projection - projection_min) / span / length };
+    let p = (place + progress * shift) % 1.0;
+    let p = if p < 0.0 { p + 1.0 } else { p };
+    let band = p * len(colors);
+    colors[int(band) % len(colors)][band - floor(band)] * level[progress]
+  }
+}
