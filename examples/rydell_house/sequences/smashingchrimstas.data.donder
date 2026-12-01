@@ -176,7 +176,15 @@ Sequence smashingchrimstas {
       ],
     },
   ],
-  layers: [Layer { name: default, description: none, color: #38bdf8, enabled: true }],
+  layers: [
+    Layer { name: default, description: none, color: #38bdf8, enabled: true },
+    Layer {
+      name: wristband,
+      description: "The audience's wristbands: the transmitter's control channel at 85 and the bands following the star's color.",
+      color: #a855f7,
+      enabled: true,
+    },
+  ],
   clips: [
     Clip {
       name: nativity_1,
@@ -50982,12 +50990,1063 @@ Sequence smashingchrimstas {
         },
       },
     },
+    Clip {
+      name: wristband_broadcast,
+      description: none,
+      targets: [wristband_broadcast],
+      placement: Timed { start: 0s, duration: 167.44s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.33333334), (1.0, 0.33333334)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_1,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 0.75s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #c2ebff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_2,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 1.75s, duration: 1.5s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #80d4ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_3,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 3.25s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_4,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 4.25s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #7fd4ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_5,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 5.25s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_6,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 6.25s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #7fd4ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_7,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 7.25s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_8,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 8.25s, duration: 7.5s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #7fd4ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_9,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 15.75s, duration: 7.5s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #003fff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_10,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 23.25s, duration: 7.75s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #b100ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_11,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 31s, duration: 2s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #fcf5ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_12,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 33s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #b8caff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_13,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 34s, duration: 1.25s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #0041ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_14,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 35.25s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #e2f4ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_15,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 36.25s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #c139ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_16,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 37.25s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #b000ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_17,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 38.25s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_18,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 39.25s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff928e)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_19,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 40.25s, duration: 1.25s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff9224)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_20,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 41.5s, duration: 1.5s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #acd4ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_21,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 43s, duration: 1.25s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #0040ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_22,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 44.25s, duration: 1.5s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffab03)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_23,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 45.75s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_24,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 46.75s, duration: 1.25s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #98c7ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_25,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 48s, duration: 1.5s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #3861ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_26,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 49.5s, duration: 1.25s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #80d4ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_27,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 50.75s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #799aff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_28,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 51.75s, duration: 1.5s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff8c19)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_29,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 53.25s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ca71ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_30,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 54.25s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff8e95)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_31,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 55.25s, duration: 1.25s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff8e21)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_32,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 56.5s, duration: 1.5s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #aed4ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_33,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 58s, duration: 1.25s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #0040ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_34,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 59.25s, duration: 1.5s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffad05)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_35,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 60.75s, duration: 7.5s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #003fff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_36,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 68.25s, duration: 7.5s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #b100ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_37,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 75.75s, duration: 7.5s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #7fd4ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_38,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 83.25s, duration: 7.5s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #003fff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_39,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 90.75s, duration: 7.5s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #7fd4ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_40,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 98.25s, duration: 7.5s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #b100ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_41,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 105.75s, duration: 7.5s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #003fff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_42,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 113.25s, duration: 1.75s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #b100ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_43,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 115s, duration: 2.75s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_44,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 117.75s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #cad7ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_45,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 118.75s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #4271ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_46,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 119.75s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #003fff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_47,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 120.75s, duration: 1.25s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ae08ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_48,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 122s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffb66d)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_49,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 123s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff8080)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_50,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 124s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff80ac)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_51,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 125s, duration: 1.25s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #0041ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_52,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 126.25s, duration: 1.5s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #95dcff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_53,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 127.75s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #0041ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_54,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 128.75s, duration: 1.25s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffaa00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_55,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 130s, duration: 1.5s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_56,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 131.5s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffab00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_57,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 132.5s, duration: 1.25s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #80d7ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_58,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 133.75s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #396aff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_59,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 134.75s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #0041ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_60,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 135.75s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ca6eff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_61,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 136.75s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff8b9c)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_62,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 137.75s, duration: 1.75s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff8b1a)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_63,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 139.5s, duration: 1.25s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #80d5ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_64,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 140.75s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #5b85ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_65,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 141.75s, duration: 2.75s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #0040ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_66,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 144.5s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #b238ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_67,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 145.5s, duration: 12.75s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #af00ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_68,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 158.25s, duration: 1s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #abc0ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: wristbands_69,
+      description: none,
+      targets: [wristbands],
+      placement: Timed { start: 159.25s, duration: 8.19s },
+      content: Effect {
+        layer: wristband,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #7fd3ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
   ],
   graph: Graph {
     nodes: [
       LayerNode { layer: default, position: (80.0, 80.0) },
+      LayerNode { layer: wristband, position: (80.0, 240.0) },
       RootNode { position: (520.0, 80.0) },
     ],
-    edges: [Edge { from: layers.default, to: root }],
+    edges: [Edge { from: layers.default, to: root }, Edge { from: layers.wristband, to: root }],
   },
 }
