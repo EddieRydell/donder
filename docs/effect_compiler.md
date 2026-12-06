@@ -365,4 +365,7 @@ for a row with a scalar. The selected pixels are ascending ranges: a whole strip
 is one range, so dense code runs one plain loop, and a branch partitions the
 ranges by its condition and a switch by its index's cases. Costly per-pixel
 work (color-space conversion, curve, gradient and mark queries) is called, not
-inlined, so the interpreter fits the ESP32's instruction RAM.
+inlined, so the interpreter fits the ESP32's instruction RAM. A host has no
+such limit: there `floor`, `ceil`, `trunc`, `sin` and `cos` also have row
+loops, over forms of them that inline and give the same bits
+(`sampling::row`), which the compiler vectorizes.

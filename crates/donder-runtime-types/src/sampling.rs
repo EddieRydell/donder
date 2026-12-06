@@ -450,7 +450,7 @@ pub fn encode_gradient_stops(space: GradientSpace, stops: &[GradientStop]) -> Ve
         let mut previous = hues.first().copied().unwrap_or(0.0);
         for ((stop, hue), saturation) in encoded.iter_mut().zip(hues).zip(saturations) {
             let step = hue - previous;
-            previous += step - rounding::floor(step + 0.5);
+            previous += step - libm::floorf(step + 0.5);
             stop.color.red = previous;
             stop.color.green = saturation;
         }
@@ -658,7 +658,7 @@ pub fn recolor(color: Color, hue: f32, shift: bool) -> Color {
 
 /// The color of `hue` with `chroma` above the dimmest channel `base`.
 fn hue_color(hue: f32, chroma: f32, base: f32) -> Color {
-    let sector = (hue - rounding::floor(hue)) * 6.0;
+    let sector = (hue - libm::floorf(hue)) * 6.0;
     let whole = sector as i32;
     let rise = sector - whole as f32;
     let (up, down) = (chroma * rise, chroma * (1.0 - rise));
@@ -694,18 +694,40 @@ pub fn deterministic_random_seed(seed: f32) -> f32 {
     (value >> 8) as f32 * (1.0 / 16_777_216.0)
 }
 
-/// `floor`, `ceil` and `trunc` of an `f32`, exactly: the same bits as libm's
-/// for every value, NaN payloads and signed zeros included. Written with casts,
-/// so a host inlines them and a loop over a row vectorizes; libm's are calls to
-/// software routines on most targets. On firmware they stay out of line, as
-/// libm's were and the large math below is, so instruction RAM keeps its size.
-mod rounding {
+#[inline(always)]
+pub fn float_unary(op: crate::bytecode::FloatUnary, value: f32) -> f32 {
+    use crate::bytecode::FloatUnary;
+    match op {
+        FloatUnary::Negate => -value,
+        FloatUnary::Smoothstep => smoothstep(value),
+        FloatUnary::Rand => deterministic_random_seed(value),
+        FloatUnary::Sin => micromath::F32Ext::sin(value),
+        FloatUnary::Cos => micromath::F32Ext::cos(value),
+        FloatUnary::Tan => tan(value),
+        FloatUnary::Exp => exp(value),
+        FloatUnary::Log => log(value),
+        FloatUnary::Abs => f32::abs(value),
+        FloatUnary::Floor => libm::floorf(value),
+        FloatUnary::Ceil => libm::ceilf(value),
+        FloatUnary::Trunc => libm::truncf(value),
+        FloatUnary::Sqrt => libm::sqrtf(value),
+    }
+}
+
+/// Row forms of [`float_unary`]'s rounding and trigonometry, for a loop over a
+/// row. Each returns the same bits as `float_unary` for every one of the 2^32
+/// `f32` values, NaN payloads and signed zeros included, but inlines, so the
+/// loop vectorizes; libm's and micromath's are calls. `float_unary` stays the
+/// definition: change one and the other must follow. Firmware, whose
+/// instruction RAM has no room for the loops, does not use these.
+pub mod row {
     /// An `f32` this large has no fraction; an infinity or a NaN is not below
     /// it either, and passes through unchanged.
     const WHOLE: f32 = 8_388_608.0;
 
+    /// libm's `truncf`.
     #[inline(always)]
-    fn toward_zero(value: f32) -> f32 {
+    pub fn trunc(value: f32) -> f32 {
         if value.abs() < WHOLE {
             // The cast drops the fraction and fits an `i32`; the sign is kept
             // for a result of zero, as -0.4 truncates to -0.0.
@@ -715,64 +737,40 @@ mod rounding {
         }
     }
 
-    #[cfg_attr(target_os = "none", inline(never))]
-    #[cfg_attr(not(target_os = "none"), inline(always))]
-    pub(super) fn trunc(value: f32) -> f32 {
-        toward_zero(value)
-    }
-
-    #[cfg_attr(target_os = "none", inline(never))]
-    #[cfg_attr(not(target_os = "none"), inline(always))]
-    pub(super) fn floor(value: f32) -> f32 {
-        let whole = toward_zero(value);
+    /// libm's `floorf`.
+    #[inline(always)]
+    pub fn floor(value: f32) -> f32 {
+        let whole = trunc(value);
         if whole > value { whole - 1.0 } else { whole }
     }
 
-    #[cfg_attr(target_os = "none", inline(never))]
-    #[cfg_attr(not(target_os = "none"), inline(always))]
-    pub(super) fn ceil(value: f32) -> f32 {
-        let whole = toward_zero(value);
+    /// libm's `ceilf`.
+    #[inline(always)]
+    pub fn ceil(value: f32) -> f32 {
+        let whole = trunc(value);
         if whole < value { whole + 1.0 } else { whole }
     }
-}
 
-/// micromath's cosine approximation: the same arithmetic in the same order,
-/// and so the same bits, for every value. Written here so that a host's loop
-/// over a row inlines and vectorizes it; `micromath::F32Ext::cos` is a call.
-/// Out of line on firmware, as micromath's was.
-#[cfg_attr(target_os = "none", inline(never))]
-#[cfg_attr(not(target_os = "none"), inline(always))]
-fn cos(value: f32) -> f32 {
-    let mut x = value * (core::f32::consts::FRAC_1_PI / 2.0);
-    // micromath's floor: the cast, lowered by one where it rounded up.
-    let turn = x + 0.25;
-    let mut whole = (turn as i32) as f32;
-    if turn < whole {
-        whole -= 1.0;
+    /// micromath's `cos`: its arithmetic in its order.
+    #[inline(always)]
+    pub fn cos(value: f32) -> f32 {
+        let mut x = value * (core::f32::consts::FRAC_1_PI / 2.0);
+        // micromath's floor: the cast, lowered by one where it rounded up.
+        let turn = x + 0.25;
+        let mut whole = (turn as i32) as f32;
+        if turn < whole {
+            whole -= 1.0;
+        }
+        x -= 0.25 + whole;
+        x *= 16.0 * (x.abs() - 0.5);
+        x += 0.225 * x * (x.abs() - 1.0);
+        x
     }
-    x -= 0.25 + whole;
-    x *= 16.0 * (x.abs() - 0.5);
-    x += 0.225 * x * (x.abs() - 1.0);
-    x
-}
 
-#[inline(always)]
-pub fn float_unary(op: crate::bytecode::FloatUnary, value: f32) -> f32 {
-    use crate::bytecode::FloatUnary;
-    match op {
-        FloatUnary::Negate => -value,
-        FloatUnary::Smoothstep => smoothstep(value),
-        FloatUnary::Rand => deterministic_random_seed(value),
-        FloatUnary::Sin => cos(value - core::f32::consts::PI / 2.0),
-        FloatUnary::Cos => cos(value),
-        FloatUnary::Tan => tan(value),
-        FloatUnary::Exp => exp(value),
-        FloatUnary::Log => log(value),
-        FloatUnary::Abs => f32::abs(value),
-        FloatUnary::Floor => rounding::floor(value),
-        FloatUnary::Ceil => rounding::ceil(value),
-        FloatUnary::Trunc => rounding::trunc(value),
-        FloatUnary::Sqrt => libm::sqrtf(value),
+    /// micromath's `sin`: its cosine a quarter turn back.
+    #[inline(always)]
+    pub fn sin(value: f32) -> f32 {
+        cos(value - core::f32::consts::PI / 2.0)
     }
 }
 
