@@ -141,14 +141,13 @@ impl ProjectSession {
         self.project.new_id()
     }
 
-    /// Give the project `derived` for `derivation`; its objects stay as they
-    /// are.
+    /// Give the project each derivation's `derived` value; its objects stay
+    /// as they are.
     pub fn with_derived(
         &mut self,
-        derivation: donder_model::Derivation,
-        derived: donder_model::Derived,
+        results: impl IntoIterator<Item = (donder_model::Derivation, donder_model::Derived)>,
     ) -> Result<(), donder_model::ProjectValidationError> {
-        self.project = self.project.with_derived(derivation, derived)?;
+        self.project = self.project.with_derived(results)?;
         Ok(())
     }
 

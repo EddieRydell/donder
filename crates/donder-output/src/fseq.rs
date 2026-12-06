@@ -10,6 +10,7 @@ use core::num::{NonZeroU8, NonZeroU32};
 use donder_model::DonderProject;
 use donder_runtime::{Output, PreparedShow};
 use donder_runtime_types::SampleTime;
+use rayon::iter::{IndexedParallelIterator, IntoParallelIterator, ParallelIterator};
 
 const HEADER_BYTES: usize = 32;
 const BLOCK_INDEX_ENTRY_BYTES: usize = 8;
@@ -65,6 +66,8 @@ pub enum FseqError {
     TooManyFrames,
     HeaderTooLong,
     Compression(std::io::Error),
+    /// The export's worker threads could not start.
+    Workers(rayon::ThreadPoolBuildError),
 }
 
 impl FseqError {
@@ -87,6 +90,12 @@ impl FseqError {
             }
             Self::HeaderTooLong => {
                 formatter.write_str("The media file name is too long for an FSEQ header.")
+            }
+            Self::Workers(error) => {
+                write!(
+                    formatter,
+                    "Could not start the FSEQ render threads: {error}"
+                )
             }
             Self::Compression(error) => {
                 write!(formatter, "Could not compress FSEQ frames: {error}")
@@ -133,11 +142,18 @@ pub fn encode_fseq(
     let frame_count = sequence.duration().as_ticks().div_ceil(step_micros);
     let frames_per_block = frame_count.div_ceil(MAX_BLOCKS).max(1);
 
-    let mut playback = sequence.into_playback();
-    let mut blocks = Vec::new();
-    let mut raw = Vec::with_capacity(frames_per_block as usize * channels);
-    progress(0, frame_count);
-    for first in (0..frame_count).step_by(frames_per_block as usize) {
+    // Frames depend only on their time, so each worker plays its own copy of
+    // the show, restarted at each block so the result does not depend on which
+    // blocks a worker rendered before, and renders and compresses whole
+    // blocks; the indexed collect keeps them in order and stops at the first
+    // failure. The export has its own pool, so admissions on rayon's global
+    // pool, such as the desktop's edits, do not wait behind its blocks.
+    let block_count = frame_count.div_ceil(frames_per_block);
+    let render_block = |playback: &mut donder_runtime::ShowPlayback,
+                        raw: &mut Vec<u8>,
+                        first: u32|
+     -> Result<Vec<u8>, FseqError> {
+        playback.restart();
         raw.clear();
         for frame in first..frame_count.min(first + frames_per_block) {
             // Below the duration: `frame_count` steps cover it.
@@ -149,10 +165,58 @@ pub fn encode_fseq(
                     .copy_from_slice(output.bytes);
             }
         }
-        let compressed = zstd::bulk::compress(&raw, ZSTD_LEVEL).map_err(FseqError::Compression)?;
-        blocks.push((first, compressed));
-        progress(frame_count.min(first + frames_per_block), frame_count);
-    }
+        zstd::bulk::compress(raw, ZSTD_LEVEL).map_err(FseqError::Compression)
+    };
+    let pool = rayon::ThreadPoolBuilder::new()
+        .thread_name(|index| format!("fseq render {index}"))
+        .build()
+        .map_err(FseqError::Workers)?;
+    // Each job sets up its own playback, so a job takes a few blocks.
+    let blocks_per_job = (block_count / (pool.current_num_threads() as u32 * 4)).max(1);
+    progress(0, frame_count);
+    let (finished, frames_finished) = std::sync::mpsc::channel::<u32>();
+    let blocks = std::thread::scope(|scope| {
+        let rendering = scope.spawn(move || {
+            pool.install(|| {
+                (0..block_count)
+                    .into_par_iter()
+                    .with_min_len(blocks_per_job as usize)
+                    .map_init(
+                        || {
+                            let playback = sequence.clone().into_playback();
+                            (
+                                playback,
+                                Vec::with_capacity(frames_per_block as usize * channels),
+                            )
+                        },
+                        |(playback, raw), block| {
+                            let first = block * frames_per_block;
+                            let compressed = render_block(playback, raw, first).map_err(Some)?;
+                            // A closed channel means the caller unwound out of its
+                            // progress loop: stop rendering.
+                            finished
+                                .send(frame_count.min(first + frames_per_block) - first)
+                                .map_err(|_| None)?;
+                            Ok((first, compressed))
+                        },
+                    )
+                    .collect::<Result<Vec<_>, Option<FseqError>>>()
+            })
+        });
+        // The caller hears progress on its own thread as blocks finish; the
+        // channel closes when the rendering thread drops its sender.
+        let mut rendered = 0;
+        for frames in frames_finished {
+            rendered += frames;
+            progress(rendered, frame_count);
+        }
+        rendering
+            .join()
+            .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+    })
+    .map_err(|error| {
+        error.unwrap_or_else(|| unreachable!("the caller is still receiving progress"))
+    })?;
 
     let mut variables = Vec::new();
     push_variable(&mut variables, *b"sp", PRODUCER)?;

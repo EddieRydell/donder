@@ -103,21 +103,16 @@ impl DesktopState {
             return;
         };
         let pending = session.project().pending_derivations();
-        let mut candidate = (*session).clone();
-        let mut changed = false;
-        for (derivation, derived) in results {
-            if !pending.contains(&derivation) {
-                continue;
-            }
-            match candidate.with_derived(derivation, derived) {
-                Ok(()) => changed = true,
-                Err(error) => {
-                    self.snapshot_with_error(&error.to_string());
-                    return;
-                }
-            }
+        let results = results
+            .into_iter()
+            .filter(|(derivation, _)| pending.contains(derivation))
+            .collect::<Vec<_>>();
+        if results.is_empty() {
+            return;
         }
-        if !changed {
+        let mut candidate = (*session).clone();
+        if let Err(error) = candidate.with_derived(results) {
+            self.snapshot_with_error(&error.to_string());
             return;
         }
         if let Err(error) = self.accept_gui_sources(

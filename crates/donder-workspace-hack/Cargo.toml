@@ -14,7 +14,7 @@ bytemuck = { version = "1", default-features = false, features = ["derive", "ext
 camino = { version = "1", default-features = false, features = ["serde1"] }
 clap = { version = "4", features = ["derive"] }
 clap_builder = { version = "4", default-features = false, features = ["color", "help", "std", "suggestions", "usage"] }
-crossbeam-utils = { version = "0.8" }
+either = { version = "1", default-features = false, features = ["use_std"] }
 erased-serde = { version = "0.4" }
 fastrand = { version = "2" }
 foldhash = { version = "0.2" }
@@ -51,7 +51,7 @@ camino = { version = "1", default-features = false, features = ["serde1"] }
 cc = { version = "1", default-features = false, features = ["parallel"] }
 clap = { version = "4", features = ["derive"] }
 clap_builder = { version = "4", default-features = false, features = ["color", "help", "std", "suggestions", "usage"] }
-crossbeam-utils = { version = "0.8" }
+either = { version = "1", default-features = false, features = ["use_std"] }
 erased-serde = { version = "0.4" }
 fastrand = { version = "2" }
 foldhash = { version = "0.2" }

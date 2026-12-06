@@ -1,6 +1,6 @@
 //! Resolve authored automation to declaration slots during project admission.
 use crate::composition::Composition;
-use crate::effect::{CurveValue, ParamValue};
+use crate::effect::{ClipId, CurveValue, ParamValue};
 use crate::project::DonderProject;
 use crate::sequence::AutomationTarget;
 use crate::validation::{AdmissionProblem, ValidationProblem};
@@ -8,6 +8,7 @@ use donder_language::compiler::ParamDecl;
 use donder_runtime_types::{AutomationSource, Identifier, PreparedAutomation};
 use indexmap::IndexMap;
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 /// The curve values among `overrides` that drive their parameters over the
@@ -61,6 +62,35 @@ pub(super) fn admit(
             targets.push(&binding.target);
         }
     }
+    admit_targets(composition, params, targets)
+}
+
+/// Each clip's automated parameters in `composition`, in binding order, so
+/// admitting every clip reads the bindings once instead of once per clip.
+pub(super) fn clip_targets(composition: &Composition) -> HashMap<ClipId, Vec<&AutomationTarget>> {
+    let mut targets = HashMap::<ClipId, Vec<&AutomationTarget>>::new();
+    for binding in composition
+        .clips
+        .iter()
+        .filter_map(|clip| clip.automation())
+        .flat_map(|automation| &automation.bindings)
+    {
+        if let AutomationTarget::ClipParam { clip_id, .. } = &binding.target {
+            let clip = targets.entry(*clip_id).or_default();
+            if !clip.contains(&&binding.target) {
+                clip.push(&binding.target);
+            }
+        }
+    }
+    targets
+}
+
+/// The automations of `targets`, distinct targets bound in `composition`.
+pub(super) fn admit_targets(
+    composition: &Composition,
+    params: &[ParamDecl],
+    targets: Vec<&AutomationTarget>,
+) -> Result<Box<[PreparedAutomation]>, ValidationProblem> {
     targets
         .into_iter()
         .map(|target| {

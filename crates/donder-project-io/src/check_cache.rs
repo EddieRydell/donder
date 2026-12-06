@@ -4,6 +4,7 @@
 use crate::document::{self, ParsedDocument};
 use camino::{Utf8Path, Utf8PathBuf};
 use donder_language::compiler::Diagnostic;
+use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -51,6 +52,41 @@ impl ProjectCheckCache {
             },
         );
         read
+    }
+
+    /// Read every one of `documents`, paths with their current texts, that
+    /// this cache does not already hold, spread over the cores. Readings a
+    /// check then does not use are dropped by [`Self::finish`] as usual.
+    pub(crate) fn read_ahead(&mut self, documents: Vec<(Utf8PathBuf, String)>) {
+        let fresh = documents
+            .into_iter()
+            .filter(|(path, text)| {
+                self.documents
+                    .get(path)
+                    .is_none_or(|cached| &cached.text != text)
+            })
+            .collect::<Vec<_>>();
+        let read = fresh
+            .into_par_iter()
+            .map(|(path, text)| {
+                let (document, diagnostics) = document::read(&text);
+                let read = Arc::new(ReadDocument {
+                    document,
+                    diagnostics,
+                });
+                (path, text, read)
+            })
+            .collect::<Vec<_>>();
+        for (path, text, read) in read {
+            self.documents.insert(
+                path,
+                CachedDocument {
+                    text,
+                    read,
+                    used: false,
+                },
+            );
+        }
     }
 
     pub(crate) fn finish(&mut self) {

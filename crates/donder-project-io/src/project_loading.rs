@@ -81,6 +81,24 @@ pub fn check_project(
             message,
         )]
     });
+    let inventory = analysis::project_file_inventory(root)
+        .into_iter()
+        .chain(texts.overridden().cloned())
+        .collect::<std::collections::BTreeSet<_>>();
+    // Every data document is read below anyway, by the load or by the
+    // analysis of documents nothing imports; reading them all first spreads
+    // the parsing over the cores.
+    let ahead = inventory
+        .iter()
+        .filter(|path| {
+            matches!(
+                crate::source_document_format(path),
+                crate::SourceDocumentFormat::Data
+            )
+        })
+        .filter_map(|path| Some((path.clone(), texts.text(path).ok()?.to_owned())))
+        .collect();
+    cache.read_ahead(ahead);
     let compiled = match workspace {
         Ok(workspace) => {
             let mut loader = Loader::new(workspace, texts, std::mem::take(cache));
@@ -110,13 +128,9 @@ pub fn check_project(
             .map(|id| id.path().to_path_buf())
             .collect::<IndexSet<_>>()
     });
-    let paths = analysis::project_file_inventory(root)
-        .into_iter()
-        .chain(texts.overridden().cloned())
-        .collect::<std::collections::BTreeSet<_>>();
     let recovery = analysis::analyze_project_documents(
         root,
-        paths,
+        inventory,
         &mut texts,
         &checked_scripts,
         active_documents.as_ref(),

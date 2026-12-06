@@ -336,15 +336,14 @@ impl DonderProject {
         derivations
     }
 
-    /// The project with `derived` for `derivation`; sequences and consoles
-    /// are admitted again, so their clips read it.
+    /// The project with each derivation's `derived` value; sequences and
+    /// consoles are admitted again once, so their clips read them.
     pub fn with_derived(
         &self,
-        derivation: crate::Derivation,
-        derived: crate::Derived,
+        results: impl IntoIterator<Item = (crate::Derivation, crate::Derived)>,
     ) -> Result<Self, crate::validation::ProjectValidationError> {
         let mut candidate = self.clone();
-        Arc::make_mut(&mut candidate.derived).insert(derivation, derived);
+        Arc::make_mut(&mut candidate.derived).extend(results);
         candidate.accepted_inputs =
             Arc::new(accepted::ProjectInputs::admit(&candidate, Some(self))?);
         Ok(candidate)
