@@ -287,9 +287,9 @@ type FseqChannels = Vec<(u32, String, u32)>;
 /// holds a sequence's name then its file, pair after pair.
 ///
 /// The project loads once however many sequences are exported. Every export
-/// is checked before any is rendered, and they render side by side, one to a
-/// core. An export that fails does not stop the others; the command fails
-/// with every failure.
+/// is checked before any is rendered, and they render side by side, as many
+/// at a time as the machine has cores. An export that fails does not stop
+/// the others; the command fails with every failure.
 fn export_fseq(
     path: &camino::Utf8Path,
     exports: &[String],
@@ -306,24 +306,21 @@ fn export_fseq(
         .transpose()?;
     let session = load(path)?;
     let project = session.project();
-    let placed = project
-        .controllers()
-        .filter(|controller| controller.fseq_channel().is_some())
-        .map(|controller| controller.id())
-        .collect::<Vec<_>>();
-    if placed.is_empty() {
-        return Err("No controller of the project has an FSEQ channel.".into());
-    }
     let mut jobs: Vec<FseqExport<'_>> = Vec::new();
+    let mut targets = Vec::new();
     for [name, output] in pairs {
         let (name, output) = (name.as_str(), camino::Utf8Path::new(output));
         let id = find_sequence(&session, name)?;
         let sequence = project
             .get::<donder_model::Sequence>(id)
             .ok_or("Sequence is missing.")?;
-        if jobs.iter().any(|job| job.output == output) {
+        // One file spelled two ways, `show.fseq` and `./show.fseq`, is one file.
+        let target = std::path::absolute(output)
+            .map_err(|error| format!("Cannot write to `{output}`: {error}"))?;
+        if targets.contains(&target) {
             return Err(format!("Two sequences would be written to `{output}`."));
         }
+        targets.push(target);
         let step =
             given_step.unwrap_or_else(|| donder_output::FseqStep::nearest(sequence.frame_rate));
         // One warning for a step, however many sequences use it.
@@ -340,6 +337,14 @@ fn export_fseq(
             output,
             step,
         });
+    }
+    let placed = project
+        .controllers()
+        .filter(|controller| controller.fseq_channel().is_some())
+        .map(|controller| controller.id())
+        .collect::<Vec<_>>();
+    if placed.is_empty() {
+        return Err("No controller of the project has an FSEQ channel.".into());
     }
 
     // Each worker takes the next export until none is left; the results come
