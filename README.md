@@ -93,8 +93,8 @@ cargo run -p donder-cli -- --path examples/starter render layer_test --at 1s
 cargo run -p donder-cli -- --path examples/starter export-fseq layer_test show.fseq --step-ms 10
 ```
 
-`export-fseq` takes more sequences, each followed by its file, and exports them from one load of the project,
-several at a time.
+`export-fseq` accepts several sequences, each followed by its output file. It loads the project once and exports
+them side by side; a sequence that fails does not stop the others.
 
 ## Learn more
 

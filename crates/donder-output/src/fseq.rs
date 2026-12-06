@@ -167,7 +167,12 @@ pub fn encode_fseq(
         }
         zstd::bulk::compress(raw, ZSTD_LEVEL).map_err(FseqError::Compression)
     };
+    // A short export has fewer blocks than the machine has cores.
+    let workers = std::thread::available_parallelism()
+        .map_or(1, core::num::NonZero::get)
+        .min(block_count.max(1) as usize);
     let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(workers)
         .thread_name(|index| format!("fseq render {index}"))
         .build()
         .map_err(FseqError::Workers)?;
