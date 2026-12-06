@@ -694,38 +694,46 @@ pub fn deterministic_random_seed(seed: f32) -> f32 {
     (value >> 8) as f32 * (1.0 / 16_777_216.0)
 }
 
-/// `floor`, `ceil` and `trunc` of an `f32`. Both versions round exactly, so
-/// every target computes the same value; only a signaling NaN may come back
-/// quieted on one and unchanged on the other. On AArch64, such as Apple
-/// silicon, each is one instruction; elsewhere libm's software routine.
-#[cfg(target_arch = "aarch64")]
-#[allow(unsafe_code)]
-pub(crate) mod rounding {
-    use core::arch::aarch64::{vdup_n_f32, vget_lane_f32, vrnd_f32, vrndm_f32, vrndp_f32};
+/// `floor`, `ceil` and `trunc` of an `f32`, exactly: the same bits as libm's
+/// for every value, NaN payloads and signed zeros included. Written with casts,
+/// so a host inlines them and a loop over a row vectorizes; libm's are calls to
+/// software routines on most targets. On firmware they stay out of line, as
+/// libm's were and the large math below is, so instruction RAM keeps its size.
+mod rounding {
+    /// An `f32` this large has no fraction; an infinity or a NaN is not below
+    /// it either, and passes through unchanged.
+    const WHOLE: f32 = 8_388_608.0;
 
     #[inline(always)]
-    pub(crate) fn floor(value: f32) -> f32 {
-        // SAFETY: NEON is in every AArch64 target's baseline, so these
-        // intrinsics' target feature is always enabled.
-        unsafe { vget_lane_f32::<0>(vrndm_f32(vdup_n_f32(value))) }
+    fn toward_zero(value: f32) -> f32 {
+        if value.abs() < WHOLE {
+            // The cast drops the fraction and fits an `i32`; the sign is kept
+            // for a result of zero, as -0.4 truncates to -0.0.
+            ((value as i32) as f32).copysign(value)
+        } else {
+            value
+        }
     }
 
-    #[inline(always)]
-    pub(crate) fn ceil(value: f32) -> f32 {
-        // SAFETY: as in `floor`.
-        unsafe { vget_lane_f32::<0>(vrndp_f32(vdup_n_f32(value))) }
+    #[cfg_attr(target_os = "none", inline(never))]
+    #[cfg_attr(not(target_os = "none"), inline(always))]
+    pub(super) fn trunc(value: f32) -> f32 {
+        toward_zero(value)
     }
 
-    #[inline(always)]
-    pub(crate) fn trunc(value: f32) -> f32 {
-        // SAFETY: as in `floor`.
-        unsafe { vget_lane_f32::<0>(vrnd_f32(vdup_n_f32(value))) }
+    #[cfg_attr(target_os = "none", inline(never))]
+    #[cfg_attr(not(target_os = "none"), inline(always))]
+    pub(super) fn floor(value: f32) -> f32 {
+        let whole = toward_zero(value);
+        if whole > value { whole - 1.0 } else { whole }
     }
-}
 
-#[cfg(not(target_arch = "aarch64"))]
-pub(crate) mod rounding {
-    pub(crate) use libm::{ceilf as ceil, floorf as floor, truncf as trunc};
+    #[cfg_attr(target_os = "none", inline(never))]
+    #[cfg_attr(not(target_os = "none"), inline(always))]
+    pub(super) fn ceil(value: f32) -> f32 {
+        let whole = toward_zero(value);
+        if whole < value { whole + 1.0 } else { whole }
+    }
 }
 
 #[inline(always)]

@@ -857,8 +857,8 @@ impl FontView<'_> {
             return 0.0;
         }
         let (left, top) = (
-            crate::sampling::rounding::floor(column),
-            crate::sampling::rounding::floor(row),
+            micromath::F32Ext::floor(column),
+            micromath::F32Ext::floor(row),
         );
         let (across, down) = (column - left, row - top);
         let at = |c: f32, r: f32| {
@@ -957,8 +957,8 @@ impl ImageView<'_> {
             return Color::BLACK;
         }
         let (left, top) = (
-            crate::sampling::rounding::floor(column),
-            crate::sampling::rounding::floor(row),
+            micromath::F32Ext::floor(column),
+            micromath::F32Ext::floor(row),
         );
         let (across, down) = (column - left, row - top);
         let (width, height) = (self.width as usize, self.height as usize);

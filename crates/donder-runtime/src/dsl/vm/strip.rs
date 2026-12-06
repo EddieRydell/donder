@@ -1828,6 +1828,14 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                 match op {
                     U::Negate => map1(sel, dst, a, |v| -v),
                     U::Abs => map1(sel, dst, a, |v| float_unary(U::Abs, v)),
+                    // Instruction RAM has no room for a loop of each of
+                    // these; a host has, and its compiler vectorizes them.
+                    #[cfg(not(feature = "iram"))]
+                    U::Floor => map1(sel, dst, a, |v| float_unary(U::Floor, v)),
+                    #[cfg(not(feature = "iram"))]
+                    U::Ceil => map1(sel, dst, a, |v| float_unary(U::Ceil, v)),
+                    #[cfg(not(feature = "iram"))]
+                    U::Trunc => map1(sel, dst, a, |v| float_unary(U::Trunc, v)),
                     op => apply1(sel, dst, a, |v| unary(op, v)),
                 }
             }
