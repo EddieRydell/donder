@@ -10,7 +10,8 @@
 //! scalar and masks every pixel to it, a row's masks nothing. Reading a pixel
 //! is then one branch-free load whatever the operand's kind, so one loop serves
 //! every kind of operand; the cheapest operations also have loops of their own
-//! for rows and for a row with a scalar. A color is three consecutive floats.
+//! for rows and for a row with a scalar, and so, on a host, do rounding, sine
+//! and cosine. A color is three consecutive floats.
 //!
 //! With the `iram` feature, every function here is linked into instruction RAM
 //! (see `docs/performance.md`); `pnpm firmware:build` checks the placement.
@@ -24,6 +25,8 @@ use crate::dsl::bytecode::{
 };
 use crate::format::GradientStop;
 use crate::resources::ParamsView;
+#[cfg(not(feature = "iram"))]
+use crate::sampling::row;
 use crate::sampling::{
     clamp_array_index, color_hue, color_intensity, color_saturation, float_binary, float_unary,
     gradient_color_scaled, hsv, int_binary, mark_at, mark_duration, max_float, min_float,
@@ -525,6 +528,7 @@ pub(super) fn apply3<A: Copy, B: Copy, C: Copy, D: Copy>(
 }
 
 /// Costly per-pixel operations, called rather than inlined into every loop.
+/// A host gives rounding, sine and cosine row loops instead.
 #[inline(never)]
 #[iram]
 fn unary(op: crate::dsl::bytecode::FloatUnary, value: f32) -> f32 {
@@ -1828,6 +1832,19 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                 match op {
                     U::Negate => map1(sel, dst, a, |v| -v),
                     U::Abs => map1(sel, dst, a, |v| float_unary(U::Abs, v)),
+                    // Instruction RAM has no room for a loop of each of
+                    // these; a host has, and its compiler vectorizes their
+                    // row forms, which give `float_unary`'s bits.
+                    #[cfg(not(feature = "iram"))]
+                    U::Floor => map1(sel, dst, a, row::floor),
+                    #[cfg(not(feature = "iram"))]
+                    U::Ceil => map1(sel, dst, a, row::ceil),
+                    #[cfg(not(feature = "iram"))]
+                    U::Trunc => map1(sel, dst, a, row::trunc),
+                    #[cfg(not(feature = "iram"))]
+                    U::Sin => map1(sel, dst, a, row::sin),
+                    #[cfg(not(feature = "iram"))]
+                    U::Cos => map1(sel, dst, a, row::cos),
                     op => apply1(sel, dst, a, |v| unary(op, v)),
                 }
             }
