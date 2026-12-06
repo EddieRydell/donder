@@ -10,6 +10,7 @@ use core::num::{NonZeroU8, NonZeroU32};
 use donder_model::DonderProject;
 use donder_runtime::{Output, PreparedShow};
 use donder_runtime_types::SampleTime;
+use rayon::iter::{IntoParallelIterator, ParallelIterator};
 
 const HEADER_BYTES: usize = 32;
 const BLOCK_INDEX_ENTRY_BYTES: usize = 8;
@@ -134,14 +135,9 @@ pub fn encode_fseq(
     let frames_per_block = frame_count.div_ceil(MAX_BLOCKS).max(1);
 
     // Frames depend only on their time, so each worker plays its own copy of
-    // the show and renders and compresses whole blocks; the file lists them
-    // in order.
-    let block_count = frame_count.div_ceil(frames_per_block) as usize;
-    let workers = std::thread::available_parallelism()
-        .map_or(1, |count| count.get())
-        .min(block_count)
-        .max(1);
-    let next = std::sync::atomic::AtomicUsize::new(0);
+    // the show and renders and compresses whole blocks; the indexed collect
+    // keeps them in order and stops at the first failure.
+    let block_count = frame_count.div_ceil(frames_per_block);
     let render_block = |playback: &mut donder_runtime::ShowPlayback,
                         raw: &mut Vec<u8>,
                         first: u32|
@@ -161,56 +157,45 @@ pub fn encode_fseq(
     };
     progress(0, frame_count);
     let (finished, frames_finished) = std::sync::mpsc::channel::<u32>();
-    let mut blocks = std::thread::scope(|scope| {
-        let handles = (0..workers)
-            .map(|_| {
-                let show = sequence.clone();
-                let (next, render_block, finished) = (&next, &render_block, finished.clone());
-                scope.spawn(move || -> Result<Vec<(u32, Vec<u8>)>, FseqError> {
-                    let mut playback = show.into_playback();
-                    let mut raw = Vec::with_capacity(frames_per_block as usize * channels);
-                    let mut done = Vec::new();
-                    loop {
-                        let block = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                        if block >= block_count {
-                            return Ok(done);
-                        }
-                        let first = block as u32 * frames_per_block;
-                        match render_block(&mut playback, &mut raw, first) {
-                            Ok(compressed) => done.push((first, compressed)),
-                            Err(error) => {
-                                // The other workers stop at their next block.
-                                next.store(block_count, std::sync::atomic::Ordering::Relaxed);
-                                return Err(error);
-                            }
-                        }
-                        let frames = frame_count.min(first + frames_per_block) - first;
-                        if finished.send(frames).is_err() {
-                            // The caller unwound out of its progress loop.
-                            next.store(block_count, std::sync::atomic::Ordering::Relaxed);
-                            return Ok(done);
-                        }
-                    }
-                })
-            })
-            .collect::<Vec<_>>();
-        // The caller hears progress on its own thread as blocks finish.
-        drop(finished);
+    let blocks = std::thread::scope(|scope| {
+        let rendering = scope.spawn(move || {
+            (0..block_count)
+                .into_par_iter()
+                .map_init(
+                    || {
+                        let playback = sequence.clone().into_playback();
+                        (
+                            playback,
+                            Vec::with_capacity(frames_per_block as usize * channels),
+                        )
+                    },
+                    |(playback, raw), block| {
+                        let first = block * frames_per_block;
+                        let compressed = render_block(playback, raw, first).map_err(Some)?;
+                        // A closed channel means the caller unwound out of its
+                        // progress loop: stop rendering.
+                        finished
+                            .send(frame_count.min(first + frames_per_block) - first)
+                            .map_err(|_| None)?;
+                        Ok((first, compressed))
+                    },
+                )
+                .collect::<Result<Vec<_>, Option<FseqError>>>()
+        });
+        // The caller hears progress on its own thread as blocks finish; the
+        // channel closes when the rendering thread drops its sender.
         let mut rendered = 0;
         for frames in frames_finished {
             rendered += frames;
             progress(rendered, frame_count);
         }
-        let mut blocks = Vec::with_capacity(block_count);
-        for handle in handles {
-            match handle.join() {
-                Ok(done) => blocks.extend(done?),
-                Err(panic) => std::panic::resume_unwind(panic),
-            }
-        }
-        Ok::<_, FseqError>(blocks)
+        rendering
+            .join()
+            .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+    })
+    .map_err(|error| {
+        error.unwrap_or_else(|| unreachable!("the caller is still receiving progress"))
     })?;
-    blocks.sort_by_key(|(first, _)| *first);
 
     let mut variables = Vec::new();
     push_variable(&mut variables, *b"sp", PRODUCER)?;

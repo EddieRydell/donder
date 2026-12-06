@@ -63,6 +63,7 @@ rubato = "5.0.1"
 rust_h264 = "0.6.1"
 rust_h265 = "0.4.1"
 quote = "1.0.47"
+rayon = "1.12.0"
 reqwest = { version = "0.13.4", default-features = false, features = ["blocking", "json", "rustls"] }
 rfd = "0.17.2"
 rosc = "0.11.4"

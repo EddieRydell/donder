@@ -1949,6 +1949,7 @@ dependencies = [
  "donder-workspace-hack",
  "glam",
  "indexmap 2.14.2",
+ "rayon",
 ]
 
 [[package]]
@@ -1962,6 +1963,7 @@ dependencies = [
  "donder-workspace-hack",
  "indexmap 2.14.2",
  "power-guard",
+ "rayon",
  "sacn",
  "uuid",
  "zstd",
@@ -1980,6 +1982,7 @@ dependencies = [
  "donder-workspace-hack",
  "fs-err",
  "indexmap 2.14.2",
+ "rayon",
  "serde",
  "specta",
  "tempfile",
@@ -2034,8 +2037,8 @@ dependencies = [
  "cc",
  "clap",
  "clap_builder",
- "crossbeam-utils",
  "dispatch2",
+ "either",
  "erased-serde",
  "fastrand",
  "foldhash 0.2.0",

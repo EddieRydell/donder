@@ -10,6 +10,7 @@ use donder_runtime_types::SampleTime;
 use donder_runtime_types::SequenceTiming;
 use donder_runtime_types::Value;
 use indexmap::IndexMap;
+use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use std::num::NonZeroU32;
 
 #[derive(Debug, Default)]
@@ -24,53 +25,20 @@ impl ProjectInputs {
         project: &DonderProject,
         previous: Option<&DonderProject>,
     ) -> Result<Self, ProjectValidationError> {
-        // Sequences admit independently, so they are spread over the cores
-        // and kept in project order; the first problem in that order wins.
-        let sequences = project.objects::<crate::Sequence>().collect::<Vec<_>>();
-        let workers = std::thread::available_parallelism()
-            .map_or(1, |count| count.get())
-            .clamp(1, sequences.len().max(1));
-        let admit_one = |index: usize| {
-            let (sequence_id, sequence) = sequences[index];
-            admit_sequence(project, previous, sequence_id, sequence)
-                .map(|inputs| (ShowId::Sequence(sequence_id), inputs))
-        };
-        let next = std::sync::atomic::AtomicUsize::new(0);
-        // One sequence, or one core, is admitted here without a thread.
-        let mut admitted = if workers <= 1 {
-            (0..sequences.len())
-                .map(|index| (index, admit_one(index)))
-                .collect::<Vec<_>>()
-        } else {
-            std::thread::scope(|scope| {
-                let handles = (0..workers)
-                    .map(|_| {
-                        let (next, admit_one, count) = (&next, &admit_one, sequences.len());
-                        scope.spawn(move || {
-                            let mut done = Vec::new();
-                            loop {
-                                let index = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                                if index >= count {
-                                    return done;
-                                }
-                                done.push((index, admit_one(index)));
-                            }
-                        })
-                    })
-                    .collect::<Vec<_>>();
-                handles
-                    .into_iter()
-                    .flat_map(|handle| {
-                        handle
-                            .join()
-                            .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
-                    })
-                    .collect::<Vec<_>>()
+        // Sequences admit independently, so they are spread over the cores;
+        // the indexed collect keeps project order, so the first problem in
+        // that order wins.
+        let admitted = project
+            .objects::<crate::Sequence>()
+            .collect::<Vec<_>>()
+            .into_par_iter()
+            .map(|(sequence_id, sequence)| {
+                admit_sequence(project, previous, sequence_id, sequence)
+                    .map(|inputs| (ShowId::Sequence(sequence_id), inputs))
             })
-        };
-        admitted.sort_by_key(|(index, _)| *index);
+            .collect::<Vec<_>>();
         let mut shows = IndexMap::new();
-        for (_, show) in admitted {
+        for show in admitted {
             let (id, inputs) = show?;
             shows.insert(id, inputs);
         }

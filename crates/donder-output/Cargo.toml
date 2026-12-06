@@ -13,6 +13,7 @@ donder-runtime.workspace = true
 donder-runtime-types.workspace = true
 indexmap.workspace = true
 power-guard.workspace = true
+rayon.workspace = true
 sacn.workspace = true
 uuid.workspace = true
 zstd.workspace = true

@@ -14,6 +14,7 @@ donder-language.workspace = true
 donder-model.workspace = true
 donder-runtime-types.workspace = true
 indexmap.workspace = true
+rayon.workspace = true
 serde = { workspace = true, features = ["std"] }
 specta = { workspace = true, features = ["camino"] }
 tempfile.workspace = true
