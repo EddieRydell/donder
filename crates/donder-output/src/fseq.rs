@@ -176,9 +176,20 @@ pub fn encode_fseq(
                             return Ok(done);
                         }
                         let first = block as u32 * frames_per_block;
-                        done.push((first, render_block(&mut playback, &mut raw, first)?));
-                        // The receiver outlives every worker; a send cannot fail.
-                        let _ = finished.send(frame_count.min(first + frames_per_block) - first);
+                        match render_block(&mut playback, &mut raw, first) {
+                            Ok(compressed) => done.push((first, compressed)),
+                            Err(error) => {
+                                // The other workers stop at their next block.
+                                next.store(block_count, std::sync::atomic::Ordering::Relaxed);
+                                return Err(error);
+                            }
+                        }
+                        let frames = frame_count.min(first + frames_per_block) - first;
+                        if finished.send(frames).is_err() {
+                            // The caller unwound out of its progress loop.
+                            next.store(block_count, std::sync::atomic::Ordering::Relaxed);
+                            return Ok(done);
+                        }
                     }
                 })
             })

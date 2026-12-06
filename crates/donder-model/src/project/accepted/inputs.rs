@@ -30,36 +30,44 @@ impl ProjectInputs {
         let workers = std::thread::available_parallelism()
             .map_or(1, |count| count.get())
             .clamp(1, sequences.len().max(1));
+        let admit_one = |index: usize| {
+            let (sequence_id, sequence) = sequences[index];
+            admit_sequence(project, previous, sequence_id, sequence)
+                .map(|inputs| (ShowId::Sequence(sequence_id), inputs))
+        };
         let next = std::sync::atomic::AtomicUsize::new(0);
-        let mut admitted = std::thread::scope(|scope| {
-            let handles = (0..workers)
-                .map(|_| {
-                    let (next, sequences) = (&next, &sequences);
-                    scope.spawn(move || {
-                        let mut done = Vec::new();
-                        loop {
-                            let index = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                            let Some(&(sequence_id, sequence)) = sequences.get(index) else {
-                                return done;
-                            };
-                            done.push((
-                                index,
-                                admit_sequence(project, previous, sequence_id, sequence)
-                                    .map(|inputs| (ShowId::Sequence(sequence_id), inputs)),
-                            ));
-                        }
-                    })
-                })
-                .collect::<Vec<_>>();
-            handles
-                .into_iter()
-                .flat_map(|handle| {
-                    handle
-                        .join()
-                        .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
-                })
+        // One sequence, or one core, is admitted here without a thread.
+        let mut admitted = if workers <= 1 {
+            (0..sequences.len())
+                .map(|index| (index, admit_one(index)))
                 .collect::<Vec<_>>()
-        });
+        } else {
+            std::thread::scope(|scope| {
+                let handles = (0..workers)
+                    .map(|_| {
+                        let (next, admit_one, count) = (&next, &admit_one, sequences.len());
+                        scope.spawn(move || {
+                            let mut done = Vec::new();
+                            loop {
+                                let index = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                                if index >= count {
+                                    return done;
+                                }
+                                done.push((index, admit_one(index)));
+                            }
+                        })
+                    })
+                    .collect::<Vec<_>>();
+                handles
+                    .into_iter()
+                    .flat_map(|handle| {
+                        handle
+                            .join()
+                            .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+                    })
+                    .collect::<Vec<_>>()
+            })
+        };
         admitted.sort_by_key(|(index, _)| *index);
         let mut shows = IndexMap::new();
         for (_, show) in admitted {
