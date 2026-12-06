@@ -1836,6 +1836,10 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                     U::Ceil => map1(sel, dst, a, |v| float_unary(U::Ceil, v)),
                     #[cfg(not(feature = "iram"))]
                     U::Trunc => map1(sel, dst, a, |v| float_unary(U::Trunc, v)),
+                    #[cfg(not(feature = "iram"))]
+                    U::Sin => map1(sel, dst, a, |v| float_unary(U::Sin, v)),
+                    #[cfg(not(feature = "iram"))]
+                    U::Cos => map1(sel, dst, a, |v| float_unary(U::Cos, v)),
                     op => apply1(sel, dst, a, |v| unary(op, v)),
                 }
             }

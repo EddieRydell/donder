@@ -736,6 +736,26 @@ mod rounding {
     }
 }
 
+/// micromath's cosine approximation: the same arithmetic in the same order,
+/// and so the same bits, for every value. Written here so that a host's loop
+/// over a row inlines and vectorizes it; `micromath::F32Ext::cos` is a call.
+/// Out of line on firmware, as micromath's was.
+#[cfg_attr(target_os = "none", inline(never))]
+#[cfg_attr(not(target_os = "none"), inline(always))]
+fn cos(value: f32) -> f32 {
+    let mut x = value * (core::f32::consts::FRAC_1_PI / 2.0);
+    // micromath's floor: the cast, lowered by one where it rounded up.
+    let turn = x + 0.25;
+    let mut whole = (turn as i32) as f32;
+    if turn < whole {
+        whole -= 1.0;
+    }
+    x -= 0.25 + whole;
+    x *= 16.0 * (x.abs() - 0.5);
+    x += 0.225 * x * (x.abs() - 1.0);
+    x
+}
+
 #[inline(always)]
 pub fn float_unary(op: crate::bytecode::FloatUnary, value: f32) -> f32 {
     use crate::bytecode::FloatUnary;
@@ -743,8 +763,8 @@ pub fn float_unary(op: crate::bytecode::FloatUnary, value: f32) -> f32 {
         FloatUnary::Negate => -value,
         FloatUnary::Smoothstep => smoothstep(value),
         FloatUnary::Rand => deterministic_random_seed(value),
-        FloatUnary::Sin => micromath::F32Ext::sin(value),
-        FloatUnary::Cos => micromath::F32Ext::cos(value),
+        FloatUnary::Sin => cos(value - core::f32::consts::PI / 2.0),
+        FloatUnary::Cos => cos(value),
         FloatUnary::Tan => tan(value),
         FloatUnary::Exp => exp(value),
         FloatUnary::Log => log(value),
