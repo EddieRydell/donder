@@ -133,11 +133,19 @@ pub fn encode_fseq(
     let frame_count = sequence.duration().as_ticks().div_ceil(step_micros);
     let frames_per_block = frame_count.div_ceil(MAX_BLOCKS).max(1);
 
-    let mut playback = sequence.into_playback();
-    let mut blocks = Vec::new();
-    let mut raw = Vec::with_capacity(frames_per_block as usize * channels);
-    progress(0, frame_count);
-    for first in (0..frame_count).step_by(frames_per_block as usize) {
+    // Frames depend only on their time, so each worker plays its own copy of
+    // the show and renders and compresses whole blocks; the file lists them
+    // in order.
+    let block_count = frame_count.div_ceil(frames_per_block) as usize;
+    let workers = std::thread::available_parallelism()
+        .map_or(1, |count| count.get())
+        .min(block_count)
+        .max(1);
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let render_block = |playback: &mut donder_runtime::ShowPlayback,
+                        raw: &mut Vec<u8>,
+                        first: u32|
+     -> Result<Vec<u8>, FseqError> {
         raw.clear();
         for frame in first..frame_count.min(first + frames_per_block) {
             // Below the duration: `frame_count` steps cover it.
@@ -149,10 +157,49 @@ pub fn encode_fseq(
                     .copy_from_slice(output.bytes);
             }
         }
-        let compressed = zstd::bulk::compress(&raw, ZSTD_LEVEL).map_err(FseqError::Compression)?;
-        blocks.push((first, compressed));
-        progress(frame_count.min(first + frames_per_block), frame_count);
-    }
+        zstd::bulk::compress(raw, ZSTD_LEVEL).map_err(FseqError::Compression)
+    };
+    progress(0, frame_count);
+    let (finished, frames_finished) = std::sync::mpsc::channel::<u32>();
+    let mut blocks = std::thread::scope(|scope| {
+        let handles = (0..workers)
+            .map(|_| {
+                let show = sequence.clone();
+                let (next, render_block, finished) = (&next, &render_block, finished.clone());
+                scope.spawn(move || -> Result<Vec<(u32, Vec<u8>)>, FseqError> {
+                    let mut playback = show.into_playback();
+                    let mut raw = Vec::with_capacity(frames_per_block as usize * channels);
+                    let mut done = Vec::new();
+                    loop {
+                        let block = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        if block >= block_count {
+                            return Ok(done);
+                        }
+                        let first = block as u32 * frames_per_block;
+                        done.push((first, render_block(&mut playback, &mut raw, first)?));
+                        // The receiver outlives every worker; a send cannot fail.
+                        let _ = finished.send(frame_count.min(first + frames_per_block) - first);
+                    }
+                })
+            })
+            .collect::<Vec<_>>();
+        // The caller hears progress on its own thread as blocks finish.
+        drop(finished);
+        let mut rendered = 0;
+        for frames in frames_finished {
+            rendered += frames;
+            progress(rendered, frame_count);
+        }
+        let mut blocks = Vec::with_capacity(block_count);
+        for handle in handles {
+            match handle.join() {
+                Ok(done) => blocks.extend(done?),
+                Err(panic) => std::panic::resume_unwind(panic),
+            }
+        }
+        Ok::<_, FseqError>(blocks)
+    })?;
+    blocks.sort_by_key(|(first, _)| *first);
 
     let mut variables = Vec::new();
     push_variable(&mut variables, *b"sp", PRODUCER)?;

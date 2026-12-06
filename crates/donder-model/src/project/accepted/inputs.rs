@@ -24,107 +24,47 @@ impl ProjectInputs {
         project: &DonderProject,
         previous: Option<&DonderProject>,
     ) -> Result<Self, ProjectValidationError> {
-        let mut shows = IndexMap::new();
-        for (sequence_id, sequence) in project.objects::<crate::Sequence>() {
-            let reusable = reusable_effect_inputs(project, previous, sequence_id, sequence);
-            let mut clips = Vec::with_capacity(sequence.composition.clips.len());
-            for clip in &sequence.composition.clips {
-                let Some(effect) = clip.effect() else {
-                    continue;
-                };
-                let Some((start, duration)) = clip.timing() else {
-                    unreachable!("validation keeps a sequence's clips timed");
-                };
-                if let Some(invocation) =
-                    reusable.get(&clip.id).and_then(|(previous, invocation)| {
-                        std::sync::Arc::ptr_eq(previous, clip)
-                            .then(|| std::sync::Arc::clone(invocation))
+        // Sequences admit independently, so they are spread over the cores
+        // and kept in project order; the first problem in that order wins.
+        let sequences = project.objects::<crate::Sequence>().collect::<Vec<_>>();
+        let workers = std::thread::available_parallelism()
+            .map_or(1, |count| count.get())
+            .clamp(1, sequences.len().max(1));
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let mut admitted = std::thread::scope(|scope| {
+            let handles = (0..workers)
+                .map(|_| {
+                    let (next, sequences) = (&next, &sequences);
+                    scope.spawn(move || {
+                        let mut done = Vec::new();
+                        loop {
+                            let index = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                            let Some(&(sequence_id, sequence)) = sequences.get(index) else {
+                                return done;
+                            };
+                            done.push((
+                                index,
+                                admit_sequence(project, previous, sequence_id, sequence)
+                                    .map(|inputs| (ShowId::Sequence(sequence_id), inputs)),
+                            ));
+                        }
                     })
-                {
-                    clips.push(invocation);
-                    continue;
-                }
-                let id = &effect.definition;
-                let definition = &project.reusable::<crate::ScriptDefinition>()[id];
-                let values = resolve_values(
-                    project,
-                    MarkOrigin::Authored(sequence),
-                    definition.compiled(),
-                    &effect.params,
-                    ClipTiming {
-                        start: crate::clock::sample_time(start),
-                        duration: crate::clock::sample_duration(duration),
-                    },
-                );
-                let compiled = definition.compiled();
-                let mut automation = super::automation::admit(
-                    &sequence.composition,
-                    definition.params(),
-                    |target| matches!(target, AutomationTarget::ClipParam { clip_id, .. } if *clip_id == clip.id),
-                ).map_err(at(sequence_id))?.into_vec();
-                automation.extend(
-                    super::automation::own_curves(project, definition.params(), &effect.params)
-                        .map_err(at(sequence_id))?,
-                );
-                let invocation = compiled
-                    .invoke(values.into_vec(), automation.into())
-                    .map_err(|error| {
-                        at(sequence_id)(invalid(AdmissionProblem::Binding(
-                            Member::Clip(clip.id),
-                            error,
-                        )))
-                    })?;
-                clips.push(std::sync::Arc::new(ClipInputs {
-                    invocation,
-                    live: Box::default(),
-                }));
-            }
-            let mut operators = IndexMap::new();
-            for node in &sequence.composition.graph.nodes {
-                let CompositionGraphNodeKind::Operator(operator) = &node.kind else {
-                    continue;
-                };
-                let id = &operator.operator;
-                let definition = &project.reusable::<crate::ScriptDefinition>()[id];
-                let values = resolve_values(
-                    project,
-                    MarkOrigin::Authored(sequence),
-                    definition.compiled(),
-                    &operator.params,
-                    ClipTiming {
-                        start: SampleTime::from_ticks(0),
-                        duration: crate::clock::sample_duration(&sequence.duration),
-                    },
-                );
-                let compiled = definition.compiled();
-                let mut automation = super::automation::admit(
-                    &sequence.composition,
-                    definition.params(),
-                    |target| matches!(target, AutomationTarget::CompositionNodeParam { node_id, .. } if node_id == &node.id),
-                ).map_err(at(sequence_id))?.into_vec();
-                automation.extend(
-                    super::automation::own_curves(project, definition.params(), &operator.params)
-                        .map_err(at(sequence_id))?,
-                );
-                let invocation = compiled
-                    .invoke(values.into_vec(), automation.into())
-                    .map_err(|error| {
-                        at(sequence_id)(invalid(AdmissionProblem::Binding(
-                            Member::Node(node.id.clone()),
-                            error,
-                        )))
-                    })?;
-                operators.insert(node.id.clone(), invocation);
-            }
-            shows.insert(
-                ShowId::Sequence(sequence_id),
-                CompositionInputs {
-                    timing: admit_timing(sequence),
-                    clips: clips.into(),
-                    operators,
-                    operator_automations: IndexMap::new(),
-                },
-            );
+                })
+                .collect::<Vec<_>>();
+            handles
+                .into_iter()
+                .flat_map(|handle| {
+                    handle
+                        .join()
+                        .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+                })
+                .collect::<Vec<_>>()
+        });
+        admitted.sort_by_key(|(index, _)| *index);
+        let mut shows = IndexMap::new();
+        for (_, show) in admitted {
+            let (id, inputs) = show?;
+            shows.insert(id, inputs);
         }
         shows.extend(super::console::admit(project)?);
         Ok(Self {
@@ -133,6 +73,111 @@ impl ProjectInputs {
             routes: super::patch::admit(project)?,
         })
     }
+}
+
+/// One sequence's clip and operator invocations.
+fn admit_sequence(
+    project: &DonderProject,
+    previous: Option<&DonderProject>,
+    sequence_id: crate::SequenceId,
+    sequence: &Sequence,
+) -> Result<CompositionInputs, ProjectValidationError> {
+    let reusable = reusable_effect_inputs(project, previous, sequence_id, sequence);
+    let mut clips = Vec::with_capacity(sequence.composition.clips.len());
+    let clip_targets = super::automation::clip_targets(&sequence.composition);
+    for clip in &sequence.composition.clips {
+        let Some(effect) = clip.effect() else {
+            continue;
+        };
+        let Some((start, duration)) = clip.timing() else {
+            unreachable!("validation keeps a sequence's clips timed");
+        };
+        if let Some(invocation) = reusable.get(&clip.id).and_then(|(previous, invocation)| {
+            std::sync::Arc::ptr_eq(previous, clip).then(|| std::sync::Arc::clone(invocation))
+        }) {
+            clips.push(invocation);
+            continue;
+        }
+        let id = &effect.definition;
+        let definition = &project.reusable::<crate::ScriptDefinition>()[id];
+        let values = resolve_values(
+            project,
+            MarkOrigin::Authored(sequence),
+            definition.compiled(),
+            &effect.params,
+            ClipTiming {
+                start: crate::clock::sample_time(start),
+                duration: crate::clock::sample_duration(duration),
+            },
+        );
+        let compiled = definition.compiled();
+        let mut automation = super::automation::admit_targets(
+            &sequence.composition,
+            definition.params(),
+            clip_targets.get(&clip.id).cloned().unwrap_or_default(),
+        )
+        .map_err(at(sequence_id))?
+        .into_vec();
+        automation.extend(
+            super::automation::own_curves(project, definition.params(), &effect.params)
+                .map_err(at(sequence_id))?,
+        );
+        let invocation = compiled
+            .invoke(values.into_vec(), automation.into())
+            .map_err(|error| {
+                at(sequence_id)(invalid(AdmissionProblem::Binding(
+                    Member::Clip(clip.id),
+                    error,
+                )))
+            })?;
+        clips.push(std::sync::Arc::new(ClipInputs {
+            invocation,
+            live: Box::default(),
+        }));
+    }
+    let mut operators = IndexMap::new();
+    for node in &sequence.composition.graph.nodes {
+        let CompositionGraphNodeKind::Operator(operator) = &node.kind else {
+            continue;
+        };
+        let id = &operator.operator;
+        let definition = &project.reusable::<crate::ScriptDefinition>()[id];
+        let values = resolve_values(
+            project,
+            MarkOrigin::Authored(sequence),
+            definition.compiled(),
+            &operator.params,
+            ClipTiming {
+                start: SampleTime::from_ticks(0),
+                duration: crate::clock::sample_duration(&sequence.duration),
+            },
+        );
+        let compiled = definition.compiled();
+        let mut automation = super::automation::admit(
+                &sequence.composition,
+                definition.params(),
+                |target| matches!(target, AutomationTarget::CompositionNodeParam { node_id, .. } if node_id == &node.id),
+            ).map_err(at(sequence_id))?.into_vec();
+        automation.extend(
+            super::automation::own_curves(project, definition.params(), &operator.params)
+                .map_err(at(sequence_id))?,
+        );
+        let invocation = compiled
+            .invoke(values.into_vec(), automation.into())
+            .map_err(|error| {
+                at(sequence_id)(invalid(AdmissionProblem::Binding(
+                    Member::Node(node.id.clone()),
+                    error,
+                )))
+            })?;
+        operators.insert(node.id.clone(), invocation);
+    }
+    Ok(CompositionInputs {
+        timing: admit_timing(sequence),
+        clips: clips.into(),
+        operators,
+        operator_automations: IndexMap::new(),
+    })
 }
 
 /// Validation proved the sequence's timing fits the playback clock.

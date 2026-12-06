@@ -112,6 +112,7 @@ fn load(path: &camino::Utf8Path) -> Result<donder_project_io::ProjectSession, St
             None => files.push((derivation.asset().clone(), vec![derivation])),
         }
     }
+    let mut results = Vec::new();
     for (asset, derivations) in files {
         let asset = session.asset(&asset).ok_or("an asset is missing")?;
         let Some(path) = asset.available_path().map(ToOwned::to_owned) else {
@@ -119,21 +120,22 @@ fn load(path: &camino::Utf8Path) -> Result<donder_project_io::ProjectSession, St
                 .unavailable_reason()
                 .unwrap_or_else(|| unreachable!("the asset has no available path"));
             for derivation in derivations {
-                session
-                    .with_derived(derivation, donder_model::Derived::Failed(reason.into()))
-                    .map_err(|error| error.to_string())?;
+                results.push((derivation, donder_model::Derived::Failed(reason.into())));
             }
             continue;
         };
-        let results = donder_elaboration::derive(path.as_std_path(), &derivations);
-        for (derivation, derived) in derivations.into_iter().zip(results) {
+        let read = donder_elaboration::derive(path.as_std_path(), &derivations);
+        for (derivation, derived) in derivations.into_iter().zip(read) {
             if let donder_model::Derived::Failed(reason) = &derived {
                 return Err(format!("Could not read {path}: {reason}"));
             }
-            session
-                .with_derived(derivation, derived)
-                .map_err(|error| error.to_string())?;
+            results.push((derivation, derived));
         }
+    }
+    if !results.is_empty() {
+        session
+            .with_derived(results)
+            .map_err(|error| error.to_string())?;
     }
     Ok(session)
 }
