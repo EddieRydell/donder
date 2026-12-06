@@ -1,4 +1,5 @@
 import effects from <effects/standard.donder>;
+import xlights from <effects/xlights.donder>;
 import operators from <operators/standard.donder>;
 import layouts from <layouts/layout.data.donder>;
 import devices from <input_devices/mpk_mini.data.donder>, <input_devices/input_device_2.data.donder>;
@@ -25,6 +26,24 @@ import consoles from <consoles/mpk_mini.data.donder>;
 import consoles_2 from <consoles/console.data.donder>;
 import sequences_2 from <sequences/hero.data.donder>;
 import sequences_3 from <sequences/oklahoma.data.donder>;
+import on_this_christmas from <sequences/on_this_christmas.data.donder>;
+import jinglepearl from <sequences/jinglepearl.data.donder>;
+import smashingchrimstas from <sequences/smashingchrimstas.data.donder>;
+import posada from <sequences/posada.data.donder>;
+import mega_mix from <sequences/mega_mix.data.donder>;
+import fuse from <sequences/fuse.data.donder>;
+import effects_tour from <sequences/effects_tour.data.donder>;
+import light_party from <sequences/light_party.data.donder>;
+import jingle_bells from <sequences/jingle_bells.data.donder>;
+import after_hours from <sequences/after_hours.data.donder>;
+import static_show from <sequences/static_show.data.donder>;
+import christmas_unicorn from <sequences/christmas_unicorn.data.donder>;
+import ice_ice_baby from <sequences/ice_ice_baby.data.donder>;
+import jesus_within from <sequences/jesus_within.data.donder>;
+import dangerzone from <sequences/dangerzone.data.donder>;
+import snowglobe from <sequences/snowglobe.data.donder>;
+import fireflies from <sequences/fireflies.data.donder>;
+import three_ships from <sequences/three_ships.data.donder>;
 
 Project rydell_house {
   format: 9,
