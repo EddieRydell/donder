@@ -6,7 +6,7 @@ Sequence trans_siberian_mix {
   duration: 206.21s,
   frame_rate: 144,
   audio: <audio/Trans Siberian Mix.mp3>,
-  marks: [],
+  marks: [MarkCollection { name: marks, description: none, color: #38bdf8, times: [] }],
   layers: [
     Layer { name: default, description: none, color: #50a0ff, enabled: true },
     Layer { name: fade_on, description: none, color: #ffb050, enabled: true },
@@ -41377,13 +41377,6 @@ Sequence trans_siberian_mix {
       content: Automation { curve: Curve { points: [(0.0, 1.0), (1.0, 0.853)] }, bindings: [] },
     },
     Clip {
-      name: automation_7_grass,
-      description: none,
-      targets: [grass],
-      placement: Timed { start: 141.259515s, duration: 6.467743s },
-      content: Automation { curve: Curve { points: [(0.0, 0.5165), (1.0, 0.6999)] }, bindings: [] },
-    },
-    Clip {
       name: butterfly_40_2,
       description: none,
       targets: [grass],
@@ -41478,7 +41471,7 @@ Sequence trans_siberian_mix {
         scope: WholeTarget,
         effect: effects.Spin,
         params: {
-          gradient: Gradient { space: LinearRgb, stops: [(0.0, #0000ff), (1.0, #ffffff)] },
+          gradient: Gradient { space: Oklab, stops: [(0.0, #0000ff), (1.0, #ffffff)] },
           gradient_mode: AcrossItems,
           pulse_overlap: 200.0,
           chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
@@ -46199,13 +46192,13 @@ Sequence trans_siberian_mix {
         name: top_mix,
         operator: operators.MaskFill,
         params: {},
-        position: (647.97015, 411.62686),
+        position: (595.9773, 145.72069),
       },
       OperatorNode {
         name: fade_on_mix,
         operator: operators.Fade,
         params: {},
-        position: (486.49252, 111.268654),
+        position: (327.543, 334.09506),
       },
       RootNode { position: (900.2224, -22.371746) },
       LayerNode { layer: grayscale, position: (66.531586, 732.62634) },
