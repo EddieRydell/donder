@@ -450,7 +450,7 @@ pub fn encode_gradient_stops(space: GradientSpace, stops: &[GradientStop]) -> Ve
         let mut previous = hues.first().copied().unwrap_or(0.0);
         for ((stop, hue), saturation) in encoded.iter_mut().zip(hues).zip(saturations) {
             let step = hue - previous;
-            previous += step - libm::floorf(step + 0.5);
+            previous += step - rounding::floor(step + 0.5);
             stop.color.red = previous;
             stop.color.green = saturation;
         }
@@ -658,7 +658,7 @@ pub fn recolor(color: Color, hue: f32, shift: bool) -> Color {
 
 /// The color of `hue` with `chroma` above the dimmest channel `base`.
 fn hue_color(hue: f32, chroma: f32, base: f32) -> Color {
-    let sector = (hue - libm::floorf(hue)) * 6.0;
+    let sector = (hue - rounding::floor(hue)) * 6.0;
     let whole = sector as i32;
     let rise = sector - whole as f32;
     let (up, down) = (chroma * rise, chroma * (1.0 - rise));
@@ -694,6 +694,39 @@ pub fn deterministic_random_seed(seed: f32) -> f32 {
     (value >> 8) as f32 * (1.0 / 16_777_216.0)
 }
 
+/// `floor`, `ceil` and `trunc` of an `f32`. Both versions round exactly, so
+/// every target computes the same bits: on AArch64, such as Apple silicon,
+/// each is one instruction; elsewhere libm's software routine.
+#[cfg(target_arch = "aarch64")]
+#[allow(unsafe_code)]
+mod rounding {
+    use core::arch::aarch64::{vdup_n_f32, vget_lane_f32, vrnd_f32, vrndm_f32, vrndp_f32};
+
+    #[inline(always)]
+    pub(super) fn floor(value: f32) -> f32 {
+        // SAFETY: NEON is in every AArch64 target's baseline, so these
+        // intrinsics' target feature is always enabled.
+        unsafe { vget_lane_f32::<0>(vrndm_f32(vdup_n_f32(value))) }
+    }
+
+    #[inline(always)]
+    pub(super) fn ceil(value: f32) -> f32 {
+        // SAFETY: as in `floor`.
+        unsafe { vget_lane_f32::<0>(vrndp_f32(vdup_n_f32(value))) }
+    }
+
+    #[inline(always)]
+    pub(super) fn trunc(value: f32) -> f32 {
+        // SAFETY: as in `floor`.
+        unsafe { vget_lane_f32::<0>(vrnd_f32(vdup_n_f32(value))) }
+    }
+}
+
+#[cfg(not(target_arch = "aarch64"))]
+mod rounding {
+    pub(super) use libm::{ceilf as ceil, floorf as floor, truncf as trunc};
+}
+
 #[inline(always)]
 pub fn float_unary(op: crate::bytecode::FloatUnary, value: f32) -> f32 {
     use crate::bytecode::FloatUnary;
@@ -707,9 +740,9 @@ pub fn float_unary(op: crate::bytecode::FloatUnary, value: f32) -> f32 {
         FloatUnary::Exp => exp(value),
         FloatUnary::Log => log(value),
         FloatUnary::Abs => f32::abs(value),
-        FloatUnary::Floor => libm::floorf(value),
-        FloatUnary::Ceil => libm::ceilf(value),
-        FloatUnary::Trunc => libm::truncf(value),
+        FloatUnary::Floor => rounding::floor(value),
+        FloatUnary::Ceil => rounding::ceil(value),
+        FloatUnary::Trunc => rounding::trunc(value),
         FloatUnary::Sqrt => libm::sqrtf(value),
     }
 }
