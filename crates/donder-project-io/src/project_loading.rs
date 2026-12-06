@@ -128,13 +128,9 @@ pub fn check_project(
             .map(|id| id.path().to_path_buf())
             .collect::<IndexSet<_>>()
     });
-    let paths = inventory
-        .into_iter()
-        .chain(texts.overridden().cloned())
-        .collect::<std::collections::BTreeSet<_>>();
     let recovery = analysis::analyze_project_documents(
         root,
-        paths,
+        inventory,
         &mut texts,
         &checked_scripts,
         active_documents.as_ref(),
