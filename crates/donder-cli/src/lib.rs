@@ -29,11 +29,13 @@ enum Command {
     /// Validate the project's local imports, definitions, targets, and assets.
     Check,
     /// Render a sequence for every controller of the project with an FSEQ channel into an FSEQ v2 file for FPP.
+    ///
+    /// Give more sequences, each with its file, to export them from one load of the project, several at a time.
     ExportFseq {
-        /// The sequence's declared name.
-        sequence: String,
-        output: Utf8PathBuf,
-        /// Milliseconds between frames; defaults to the step closest to the sequence's frame rate.
+        /// A sequence's declared name, then the file to write it to; repeat the pair for more sequences.
+        #[arg(required = true, num_args = 2.., value_names = ["SEQUENCE", "OUTPUT"])]
+        exports: Vec<String>,
+        /// Milliseconds between frames; defaults to the step closest to each sequence's frame rate.
         #[arg(long)]
         step_ms: Option<u8>,
     },
@@ -167,11 +169,7 @@ pub fn run(cli: Cli) -> Result<(), String> {
             );
             Ok(())
         }
-        Command::ExportFseq {
-            sequence,
-            output,
-            step_ms,
-        } => export_fseq(&cli.path, &sequence, &output, step_ms),
+        Command::ExportFseq { exports, step_ms } => export_fseq(&cli.path, &exports, step_ms),
         Command::Render {
             sequence,
             at,
@@ -271,46 +269,154 @@ fn find_sequence(
         })
 }
 
-/// Write the FSEQ file and print the channel range of each output, so FPP's
-/// channel outputs can be configured to match.
+/// A sequence to export and the file it goes to.
+struct FseqExport<'a> {
+    name: &'a str,
+    id: donder_model::SequenceId,
+    output: &'a camino::Utf8Path,
+    step: donder_output::FseqStep,
+}
+
+/// The first channel, label and width of each output of an exported file.
+type FseqChannels = Vec<(u32, String, u32)>;
+
+/// Write each sequence's FSEQ file and print the channel range of each
+/// output, so FPP's channel outputs can be configured to match. `exports`
+/// holds a sequence's name then its file, pair after pair.
+///
+/// The project loads once however many sequences are exported. Every export
+/// is checked before any is rendered, and they render side by side, one to a
+/// core. An export that fails does not stop the others; the command fails
+/// with every failure.
 fn export_fseq(
     path: &camino::Utf8Path,
-    name: &str,
-    output: &camino::Utf8Path,
+    exports: &[String],
     step_ms: Option<u8>,
 ) -> Result<(), String> {
+    let (pairs, unpaired) = exports.as_chunks::<2>();
+    if !unpaired.is_empty() {
+        return Err("Each sequence needs the file to write it to: SEQUENCE OUTPUT pairs.".into());
+    }
+    let given_step = step_ms
+        .map(|millis| {
+            donder_output::FseqStep::from_millis(millis).ok_or("--step-ms must be at least 1.")
+        })
+        .transpose()?;
     let session = load(path)?;
     let project = session.project();
-    let id = &find_sequence(&session, name)?;
-    let sequence = project
-        .get::<donder_model::Sequence>(*id)
-        .ok_or("Sequence is missing.")?;
-    let step = match step_ms {
-        Some(millis) => {
-            donder_output::FseqStep::from_millis(millis).ok_or("--step-ms must be at least 1.")?
-        }
-        None => donder_output::FseqStep::nearest(sequence.frame_rate),
-    };
-    if !step.is_smooth() {
-        println!(
-            "warning: {} ms per frame plays less smoothly than live output; use {} ms or less",
-            step.millis(),
-            donder_output::FseqStep::SMOOTH_MILLIS
-        );
-    }
-    let controllers = project.controllers().collect::<Vec<_>>();
-    let placed = controllers
-        .iter()
+    let placed = project
+        .controllers()
         .filter(|controller| controller.fseq_channel().is_some())
         .map(|controller| controller.id())
         .collect::<Vec<_>>();
     if placed.is_empty() {
         return Err("No controller of the project has an FSEQ channel.".into());
     }
+    let mut jobs: Vec<FseqExport<'_>> = Vec::new();
+    for [name, output] in pairs {
+        let (name, output) = (name.as_str(), camino::Utf8Path::new(output));
+        let id = find_sequence(&session, name)?;
+        let sequence = project
+            .get::<donder_model::Sequence>(id)
+            .ok_or("Sequence is missing.")?;
+        if jobs.iter().any(|job| job.output == output) {
+            return Err(format!("Two sequences would be written to `{output}`."));
+        }
+        let step =
+            given_step.unwrap_or_else(|| donder_output::FseqStep::nearest(sequence.frame_rate));
+        // One warning for a step, however many sequences use it.
+        if !step.is_smooth() && jobs.iter().all(|job| job.step != step) {
+            println!(
+                "warning: {} ms per frame plays less smoothly than live output; use {} ms or less",
+                step.millis(),
+                donder_output::FseqStep::SMOOTH_MILLIS
+            );
+        }
+        jobs.push(FseqExport {
+            name,
+            id,
+            output,
+            step,
+        });
+    }
+
+    // Each worker takes the next export until none is left; the results come
+    // back as they finish, so a long batch shows its progress.
+    let workers = std::thread::available_parallelism()
+        .map_or(1, core::num::NonZero::get)
+        .min(jobs.len());
+    let next = core::sync::atomic::AtomicUsize::new(0);
+    let (finished, results) = std::sync::mpsc::channel();
+    let mut shown: Option<FseqChannels> = None;
+    let mut failures = Vec::new();
+    std::thread::scope(|scope| {
+        for _ in 0..workers {
+            let finished = finished.clone();
+            let (session, placed, jobs, next) = (&session, &placed, &jobs, &next);
+            scope.spawn(move || {
+                while let Some(job) =
+                    jobs.get(next.fetch_add(1, core::sync::atomic::Ordering::Relaxed))
+                {
+                    let result = write_fseq(session, placed, job);
+                    if finished.send((job, result)).is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+        drop(finished);
+        for (job, result) in results {
+            match result {
+                // The outputs are the project's, so every file has the
+                // channels of the first; one that differs prints its own.
+                Ok(channels) if shown.as_ref() == Some(&channels) => println!(
+                    "Wrote {} at {} ms per frame (same channels)",
+                    job.output,
+                    job.step.millis()
+                ),
+                Ok(channels) => {
+                    println!(
+                        "Wrote {} at {} ms per frame:",
+                        job.output,
+                        job.step.millis()
+                    );
+                    for (first, label, width) in &channels {
+                        println!("  channels {first}-{}: {label}", first + width - 1);
+                    }
+                    shown.get_or_insert(channels);
+                }
+                Err(error) => failures.push((job.name, error)),
+            }
+        }
+    });
+    match failures.as_slice() {
+        [] => Ok(()),
+        [(_, error)] if jobs.len() == 1 => Err(error.clone()),
+        // `main` prints an error after `donder: `; each failure gets that start.
+        failures => Err(failures
+            .iter()
+            .map(|(name, error)| format!("`{name}` was not exported: {error}"))
+            .collect::<Vec<_>>()
+            .join("\ndonder: ")),
+    }
+}
+
+/// Render one sequence into its FSEQ file; returns the channels of its
+/// outputs, in channel order.
+fn write_fseq(
+    session: &donder_project_io::ProjectSession,
+    placed: &[donder_model::ControllerId],
+    export: &FseqExport<'_>,
+) -> Result<FseqChannels, String> {
+    let project = session.project();
+    let controllers = project.controllers().collect::<Vec<_>>();
+    let sequence = project
+        .get::<donder_model::Sequence>(export.id)
+        .ok_or("Sequence is missing.")?;
     let prepared = donder_elaboration::prepare(
         project,
-        id,
-        donder_elaboration::Retain::Controllers(&placed),
+        &export.id,
+        donder_elaboration::Retain::Controllers(placed),
     )
     .ok_or("The sequence cannot be prepared.")?;
     let fseq_channel = donder_output::setup_fseq_channel(project);
@@ -334,15 +440,11 @@ fn export_fseq(
         .audio_asset(&sequence.audio)
         .filter(|asset| asset.is_available())
         .and_then(|asset| asset.relative_path.file_name());
-    let bytes = donder_output::encode_fseq(prepared, fseq_channel, step, media, |_, _| {})
+    let bytes = donder_output::encode_fseq(prepared, fseq_channel, export.step, media, |_, _| {})
         .map_err(|error| error.describe(|index| &labels[index].1).to_string())?;
-    donder_project_io::atomic_write(output, &bytes).map_err(|error| error.to_string())?;
-    println!("Wrote {output} at {} ms per frame:", step.millis());
+    donder_project_io::atomic_write(export.output, &bytes).map_err(|error| error.to_string())?;
     labels.sort_by_key(|(first, _, _)| *first);
-    for (first, label, width) in labels {
-        println!("  channels {first}-{}: {label}", first + width - 1);
-    }
-    Ok(())
+    Ok(labels)
 }
 
 /// Serve one client over stdio, rechecking when messages pause.
