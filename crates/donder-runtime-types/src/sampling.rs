@@ -695,36 +695,37 @@ pub fn deterministic_random_seed(seed: f32) -> f32 {
 }
 
 /// `floor`, `ceil` and `trunc` of an `f32`. Both versions round exactly, so
-/// every target computes the same bits: on AArch64, such as Apple silicon,
-/// each is one instruction; elsewhere libm's software routine.
+/// every target computes the same value; only a signaling NaN may come back
+/// quieted on one and unchanged on the other. On AArch64, such as Apple
+/// silicon, each is one instruction; elsewhere libm's software routine.
 #[cfg(target_arch = "aarch64")]
 #[allow(unsafe_code)]
-mod rounding {
+pub(crate) mod rounding {
     use core::arch::aarch64::{vdup_n_f32, vget_lane_f32, vrnd_f32, vrndm_f32, vrndp_f32};
 
     #[inline(always)]
-    pub(super) fn floor(value: f32) -> f32 {
+    pub(crate) fn floor(value: f32) -> f32 {
         // SAFETY: NEON is in every AArch64 target's baseline, so these
         // intrinsics' target feature is always enabled.
         unsafe { vget_lane_f32::<0>(vrndm_f32(vdup_n_f32(value))) }
     }
 
     #[inline(always)]
-    pub(super) fn ceil(value: f32) -> f32 {
+    pub(crate) fn ceil(value: f32) -> f32 {
         // SAFETY: as in `floor`.
         unsafe { vget_lane_f32::<0>(vrndp_f32(vdup_n_f32(value))) }
     }
 
     #[inline(always)]
-    pub(super) fn trunc(value: f32) -> f32 {
+    pub(crate) fn trunc(value: f32) -> f32 {
         // SAFETY: as in `floor`.
         unsafe { vget_lane_f32::<0>(vrnd_f32(vdup_n_f32(value))) }
     }
 }
 
 #[cfg(not(target_arch = "aarch64"))]
-mod rounding {
-    pub(super) use libm::{ceilf as ceil, floorf as floor, truncf as trunc};
+pub(crate) mod rounding {
+    pub(crate) use libm::{ceilf as ceil, floorf as floor, truncf as trunc};
 }
 
 #[inline(always)]
