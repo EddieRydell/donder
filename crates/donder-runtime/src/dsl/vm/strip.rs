@@ -861,6 +861,41 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
         }
     }
 
+    /// The least or greatest of a row over the selected pixels.
+    #[inline(never)]
+    #[iram]
+    fn extent(&self, high: bool, bank: Bank, dst: Slot, src: Slot, sel: Sel<'_>) {
+        if bank == Bank::Int {
+            let src = self.int(src);
+            let mut extent = if high { i32::MIN } else { i32::MAX };
+            each(sel, |i| {
+                let value = src.at(i);
+                extent = if high {
+                    extent.max(value)
+                } else {
+                    extent.min(value)
+                };
+            });
+            Self::set_scalar(self.int_dst(dst), extent);
+        } else {
+            let src = self.float(src);
+            let mut extent = if high {
+                f32::NEG_INFINITY
+            } else {
+                f32::INFINITY
+            };
+            each(sel, |i| {
+                let value = src.at(i);
+                extent = if high {
+                    crate::sampling::max_float(extent, value)
+                } else {
+                    crate::sampling::min_float(extent, value)
+                };
+            });
+            Self::set_scalar(self.float_dst(dst), extent);
+        }
+    }
+
     #[iram]
     fn block(
         &self,
@@ -1922,6 +1957,12 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                 }
             }
             I::IntToFloat { dst, a } => map1(sel, self.float_dst(dst), self.int(a), |v| v as f32),
+            I::Extent {
+                high,
+                bank,
+                dst,
+                src,
+            } => self.extent(high, bank, dst, src, sel),
             // `as` truncates toward zero, saturates, and maps NaN to zero.
             I::FloatToInt { dst, a } => map1(sel, self.int_dst(dst), self.float(a), |v| v as i32),
             I::Compare {

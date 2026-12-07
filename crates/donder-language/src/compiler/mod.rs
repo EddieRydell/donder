@@ -14,6 +14,7 @@ mod diagnostic;
 mod instance;
 mod ir;
 mod lower;
+mod shape;
 pub(crate) mod syntax;
 
 pub use audio::{AudioSpec, Setting};

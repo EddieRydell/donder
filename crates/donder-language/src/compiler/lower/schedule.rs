@@ -7,7 +7,7 @@
 //! the same for every strip: it becomes a table, filled once in its stage and
 //! read by index in the loop.
 use super::structural_operands;
-use crate::compiler::ir::{Binary, Context, Domain, Graph, Node, Op, Reducer, distinct};
+use crate::compiler::ir::{Binary, Context, Domain, Graph, Loop, Node, Op, Reducer, distinct};
 use donder_runtime_types::bytecode::STRIP;
 use donder_runtime_types::{Type, Value};
 use std::collections::{HashMap, HashSet};
@@ -36,8 +36,38 @@ pub(crate) enum RegionKind {
     Arm(Node, usize),
     /// One iteration of a reduction.
     Loop(Node),
+    /// The part of an iteration behind its first `k` uniform guards.
+    Guarded(Node, usize),
     /// The part of an iteration that contributes, behind its filter.
     Contribute(Node),
+}
+
+/// A reduction's filter as uniform guards and a per-pixel rest it requires:
+/// `g1 && !g2 && ... && rest`, each guard with whether it must hold. An
+/// iteration a guard rules out skips the rest, the contribution and every
+/// value only they read.
+pub(crate) struct Guard {
+    pub(crate) conditions: Vec<(Node, bool)>,
+    pub(crate) rest: Node,
+}
+
+pub(crate) fn guard(graph: &Graph, data: &Loop) -> Option<Guard> {
+    let no = |node| graph.constant_value(node) == Some(&Value::Bool(false));
+    let mut conditions = Vec::new();
+    let mut rest = data.filter?;
+    while let Op::Select(condition, yes, otherwise) = *graph.op(rest) {
+        if graph.domain(condition).per_pixel() {
+            break;
+        }
+        let (holds, next) = match (no(yes), no(otherwise)) {
+            (false, true) => (true, yes),
+            (true, false) => (false, otherwise),
+            _ => break,
+        };
+        conditions.push((condition, holds));
+        rest = next;
+    }
+    (!conditions.is_empty() && graph.domain(rest).per_pixel()).then_some(Guard { conditions, rest })
 }
 
 #[derive(Clone, Debug)]
@@ -69,6 +99,9 @@ pub(crate) struct Plan {
     /// Each authored table's per-index nodes, operands first, which its
     /// `Tabulate` runs.
     pub(crate) table_cones: HashMap<Node, Vec<Node>>,
+    /// Table outputs read where their uses meet in their loop, so an
+    /// iteration that does not reach them skips the read.
+    pub(crate) lookups: HashSet<Node>,
 }
 
 /// A reduction's values that depend only on its index and on values of
@@ -125,6 +158,17 @@ pub(crate) fn schedule(graph: &Graph, root: Node) -> Plan {
     let mut stage = stages(graph, &nodes);
     let table_cones = table_cones(graph, &nodes, &mut stage);
     let tables = tables(graph, &nodes, &mut stage);
+    // A stencil reads its tables per offset and an interval sum its prefix
+    // sums; other loops read each output where it is used.
+    let lookups: HashSet<Node> = tables
+        .iter()
+        .filter(|table| {
+            table.interval.is_none()
+                && !matches!(*graph.op(table.reduction), Op::Reduce(id)
+                    if matches!(graph.op(graph.loop_(id).body), Op::Tap { .. }))
+        })
+        .flat_map(|table| table.outputs.iter().map(|(output, _)| *output))
+        .collect();
     let mut uses = HashMap::new();
     for &node in &nodes {
         for operand in structural_operands(graph, node) {
@@ -138,7 +182,7 @@ pub(crate) fn schedule(graph: &Graph, root: Node) -> Plan {
         .copied()
         .filter(|&node| stage[&node] == Stage::Body && chooser(graph, node).is_some())
         .collect();
-    let trial = place(graph, root, &nodes, &stage, &branches);
+    let trial = place(graph, root, &nodes, &stage, &branches, &lookups);
     branches.retain(|&choice| {
         let per_pixel = chooser(graph, choice).is_some_and(|chooser| {
             graph
@@ -148,7 +192,7 @@ pub(crate) fn schedule(graph: &Graph, root: Node) -> Plan {
         let (work, heavy) = trial.work(graph, choice);
         heavy || work > if per_pixel { CHOICE_WORK } else { 0 }
     });
-    let mut plan = place(graph, root, &nodes, &stage, &branches);
+    let mut plan = place(graph, root, &nodes, &stage, &branches, &lookups);
     plan.uses = uses;
     plan.tables = tables;
     plan.table_cones = table_cones;
@@ -377,7 +421,7 @@ fn stages(graph: &Graph, nodes: &[Node]) -> HashMap<Node, Stage> {
         let own = if is_leaf(graph, node) {
             Stage::Query
         } else if !graph.loops_of(node).is_empty()
-            || domain.intersects(Domain::PIXEL.union(Domain::SIGNAL))
+            || domain.intersects(Domain::PIXEL.union(Domain::SIGNAL).union(Domain::STRIP))
             || !prefix_capable(graph, node)
         {
             Stage::Body
@@ -416,6 +460,7 @@ enum Use {
     Here,
     Arm(Node, usize),
     Loop(Node),
+    Guarded(Node, usize),
     Contribute(Node),
 }
 
@@ -443,12 +488,28 @@ fn operand_uses(graph: &Graph, node: Node, branches: &HashSet<Node>) -> Vec<(Nod
             if let Some(default) = data.default {
                 uses.push((default, Use::Here));
             }
-            match data.filter {
-                Some(filter) => {
+            match (data.filter, guard(graph, data)) {
+                // Each guard runs behind the ones before it.
+                (_, Some(guard)) => {
+                    let count = guard.conditions.len();
+                    for (k, (condition, _)) in guard.conditions.into_iter().enumerate() {
+                        uses.push((
+                            condition,
+                            if k == 0 {
+                                Use::Loop(node)
+                            } else {
+                                Use::Guarded(node, k)
+                            },
+                        ));
+                    }
+                    uses.push((guard.rest, Use::Guarded(node, count)));
+                    uses.push((data.body, Use::Contribute(node)));
+                }
+                (Some(filter), None) => {
                     uses.push((filter, Use::Loop(node)));
                     uses.push((data.body, Use::Contribute(node)));
                 }
-                None => uses.push((data.body, Use::Loop(node))),
+                (None, _) => uses.push((data.body, Use::Loop(node))),
             }
             uses
         }
@@ -467,6 +528,7 @@ fn place(
     nodes: &[Node],
     stage: &HashMap<Node, Stage>,
     branches: &HashSet<Node>,
+    lookups: &HashSet<Node>,
 ) -> Plan {
     let mut plan = Plan {
         query: Vec::new(),
@@ -485,11 +547,47 @@ fn place(
         stage: stage.clone(),
         tables: Vec::new(),
         table_cones: HashMap::new(),
+        lookups: lookups.clone(),
     };
+    // A guarded reduction reads its guards and the rest of its filter, not
+    // the choices joining them, which are placed only when read elsewhere.
+    let mut joins: HashMap<Node, Node> = HashMap::new();
+    for &node in nodes {
+        let Op::Reduce(id) = *graph.op(node) else {
+            continue;
+        };
+        let data = graph.loop_(id);
+        let (Some(guard), Some(mut join)) = (guard(graph, data), data.filter) else {
+            continue;
+        };
+        for _ in &guard.conditions {
+            joins.insert(join, node);
+            let Op::Select(_, yes, no) = *graph.op(join) else {
+                unreachable!("guards are choices")
+            };
+            join = if graph.constant_value(no) == Some(&Value::Bool(false)) {
+                yes
+            } else {
+                no
+            };
+        }
+    }
+    let mut read_elsewhere = Vec::new();
+    for &user in nodes.iter().filter(|node| !joins.contains_key(node)) {
+        for operand in structural_operands(graph, user) {
+            if joins.get(&operand).is_some_and(|&owner| owner != user) {
+                read_elsewhere.push(operand);
+            }
+        }
+    }
+    for node in read_elsewhere {
+        joins.remove(&node);
+    }
+    let guarded_filters: HashSet<Node> = joins.into_keys().collect();
     // Where each body node is used, by region.
     let mut use_regions: HashMap<Node, Vec<Use>> = HashMap::new();
     let mut users: HashMap<Node, Vec<Node>> = HashMap::new();
-    for &node in nodes {
+    for &node in nodes.iter().filter(|node| !guarded_filters.contains(node)) {
         for (operand, kind) in operand_uses(graph, node, branches) {
             use_regions.entry(operand).or_default().push(kind);
             users.entry(operand).or_default().push(node);
@@ -501,23 +599,29 @@ fn place(
             Stage::Query if !is_leaf(graph, node) => plan.query.push(node),
             Stage::Neighbor => plan.neighbor.push(node),
             Stage::Target => plan.target.push(node),
-            Stage::Body => {
+            Stage::Body if guarded_filters.contains(&node) => {}
+            Stage::Body | Stage::Table
+                if stage[&node] == Stage::Body || lookups.contains(&node) =>
+            {
                 let region = if node == root {
                     0
                 } else if let Op::LoopIndex(id) = graph.op(node) {
                     loop_regions[id]
                 } else {
+                    // A table's own nodes run in its fill, not here.
+                    let placed =
+                        |user: &Node| stage[user] != Stage::Table || lookups.contains(user);
                     let late = users[&node]
                         .iter()
                         .zip(&use_regions[&node])
+                        .filter(|(user, _)| placed(user))
                         .map(|(&user, &kind)| plan.use_region(user, kind))
-                        .reduce(|a, b| plan.common(a, b))
-                        .unwrap_or(0);
+                        .reduce(|a, b| plan.common(a, b));
                     let early = graph
                         .loops_of(node)
                         .innermost()
                         .map_or(0, |id| loop_regions[&id]);
-                    plan.hoist(late, early)
+                    plan.hoist(late.unwrap_or(early), early)
                 };
                 plan.region_of.insert(node, region);
                 plan.regions[region].nodes.push(node);
@@ -546,21 +650,41 @@ fn place(
                     Op::Reduce(id) => {
                         let body = child(&mut plan, RegionKind::Loop(node), depth + 1);
                         loop_regions.insert(*id, body);
-                        if graph.loop_(*id).filter.is_some() {
+                        let data = graph.loop_(*id);
+                        if data.filter.is_some() {
+                            // Children: the iteration, the contribution, then
+                            // the part behind each guard, each inside the
+                            // last; the contribution is inside the innermost.
+                            let guards =
+                                guard(graph, data).map_or(0, |guard| guard.conditions.len());
                             let contribute = plan.regions.len();
                             plan.regions.push(Region {
-                                parent: Some(body),
+                                parent: Some(if guards == 0 {
+                                    body
+                                } else {
+                                    contribute + guards
+                                }),
                                 kind: RegionKind::Contribute(node),
                                 loop_depth: depth + 1,
                                 nodes: Vec::new(),
                             });
                             plan.children.entry(node).or_default().push(contribute);
+                            for k in 1..=guards {
+                                plan.regions.push(Region {
+                                    parent: Some(if k == 1 { body } else { contribute + k - 1 }),
+                                    kind: RegionKind::Guarded(node, k),
+                                    loop_depth: depth + 1,
+                                    nodes: Vec::new(),
+                                });
+                                plan.children.entry(node).or_default().push(contribute + k);
+                            }
                         }
                     }
                     _ => {}
                 }
             }
-            Stage::Query | Stage::Table => {}
+            // Leaves load where used; tables fill in their stage.
+            Stage::Query | Stage::Table | Stage::Body => {}
         }
     }
     plan.query.reverse();
@@ -580,6 +704,7 @@ impl Plan {
             Use::Arm(choice, k) => child(choice, k),
             Use::Loop(reduce) => child(reduce, 0),
             Use::Contribute(reduce) => child(reduce, 1),
+            Use::Guarded(reduce, k) => child(reduce, 1 + k),
         }
     }
 

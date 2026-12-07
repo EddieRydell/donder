@@ -611,6 +611,14 @@ pub enum Instruction {
     IntToFloat { dst: Slot, a: Slot },
     /// Int from float: truncated, saturated, NaN to zero.
     FloatToInt { dst: Slot, a: Slot },
+    /// A scalar: the least, or with `high` the greatest, of the float or int
+    /// row `src` over the strip's selected pixels.
+    Extent {
+        high: bool,
+        bank: Bank,
+        dst: Slot,
+        src: Slot,
+    },
     /// Bool from two floats, ints or bools.
     Compare {
         op: CompareOp,
@@ -1032,6 +1040,10 @@ impl Instruction {
             I::FloatToInt { dst, a } => {
                 v(Float, a, Read);
                 v(Int, dst, Write);
+            }
+            I::Extent { bank, dst, src, .. } => {
+                v(*bank, src, Read);
+                v(*bank, dst, Write);
             }
             I::Compare {
                 bank, dst, a, b, ..

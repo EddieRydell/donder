@@ -57,7 +57,7 @@ pub(super) fn unary(op: Unary, value: &Value) -> Option<Value> {
             }),
             _ => None,
         },
-        Live => None,
+        Live | StripLow | StripHigh => None,
         FontHeight => match value {
             Value::Font(font) => Some(Value::Float(font.height)),
             _ => None,

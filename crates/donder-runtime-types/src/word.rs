@@ -93,6 +93,7 @@ mod op {
     pub(super) const INDEX: u8 = 19;
     pub(super) const SELECT: u8 = 20;
     pub(super) const MOVE: u8 = 21;
+    pub(super) const EXTENT: u8 = 22;
     pub(super) const SAMPLE: u8 = 23;
     pub(super) const BRANCH: u8 = 24;
     pub(super) const REDUCE: u8 = 25;
@@ -265,6 +266,16 @@ impl InstructionWord {
             }
             I::IntToFloat { dst, a } => code.push(w(op::INT_TO_FLOAT, 0).slots(&[dst, a]).done()),
             I::FloatToInt { dst, a } => code.push(w(op::FLOAT_TO_INT, 0).slots(&[dst, a]).done()),
+            I::Extent {
+                high,
+                bank,
+                dst,
+                src,
+            } => code.push(
+                w(op::EXTENT, both(bank.to_wire(), u8::from(high)))
+                    .slots(&[dst, src])
+                    .done(),
+            ),
             I::Compare {
                 op,
                 bank,
@@ -596,6 +607,12 @@ impl InstructionWord {
             },
             op::INT_TO_FLOAT => I::IntToFloat { dst: s(2), a: s(3) },
             op::FLOAT_TO_INT => I::FloatToInt { dst: s(2), a: s(3) },
+            op::EXTENT => I::Extent {
+                high: word.0[1] >> 4 != 0,
+                bank: word.low(),
+                dst: s(2),
+                src: s(3),
+            },
             op::COMPARE => I::Compare {
                 op: word.low(),
                 bank: word.high(),

@@ -8,6 +8,7 @@ use super::ir::{
     Binary, Context, CurveQuery, Domain, Graph, Node, Op, Param, Rebuild, Substitute, Ternary,
     TooManyLoops, Unary,
 };
+use super::shape::{Shapes, coefficient_type};
 use donder_runtime_types::BoundParams;
 use donder_runtime_types::Color;
 use donder_runtime_types::bytecode::SignalPixel;
@@ -106,6 +107,20 @@ impl Instance {
             })
             .collect();
         let mut values = params.values().to_vec();
+        // Fixed curves and gradients, whose shapes make their queries
+        // arithmetic; an automated parameter's value is its binding's.
+        let mut resources: Vec<(u32, Value)> = values
+            .iter()
+            .enumerate()
+            .filter(|&(index, value)| {
+                matches!(value, Value::Curve(_) | Value::Gradient(_))
+                    && !playback(index)
+                    && !automation
+                        .iter()
+                        .any(|binding| usize::from(binding.param_index) == index)
+            })
+            .map(|(index, value)| (index as u32, value.clone()))
+            .collect();
         // Context values fixed for this instance become slots too.
         let mut fixed = |slots: &mut Vec<Param>, ty, value| {
             slots.push(Param {
@@ -163,19 +178,25 @@ impl Instance {
                 } => {
                     let seconds = |ticks: u32| (f64::from(ticks) / 1_000_000.0) as f32;
                     let span = seconds(duration.as_ticks());
+                    let span = Span::Show {
+                        start: float(&mut slots, seconds(start.as_ticks())),
+                        inverse: float(&mut slots, 1.0 / span),
+                        duration: float(&mut slots, span),
+                    };
+                    let curve = in_range(curve);
+                    let slot = fixed(&mut slots, Type::Curve, curve.clone());
+                    resources.push((slot, curve));
+                    Source::Curve { span, curve: slot }
+                }
+                AutomationSource::Own(curve) => {
+                    let curve = in_range(curve);
+                    let slot = fixed(&mut slots, Type::Curve, curve.clone());
+                    resources.push((slot, curve));
                     Source::Curve {
-                        span: Span::Show {
-                            start: float(&mut slots, seconds(start.as_ticks())),
-                            inverse: float(&mut slots, 1.0 / span),
-                            duration: float(&mut slots, span),
-                        },
-                        curve: fixed(&mut slots, Type::Curve, in_range(curve)),
+                        span: Span::Own,
+                        curve: slot,
                     }
                 }
-                AutomationSource::Own(curve) => Source::Curve {
-                    span: Span::Own,
-                    curve: fixed(&mut slots, Type::Curve, in_range(curve)),
-                },
                 AutomationSource::Live(index) => {
                     let words = live[usize::from(*index)];
                     let mut word = |slots: &mut Vec<Param>, word: u32| {
@@ -197,6 +218,13 @@ impl Instance {
                 source,
             });
         }
+        let mut shapes = Shapes::default();
+        for (slot, value) in &resources {
+            shapes.add(*slot, value, &mut |coefficient| {
+                let ty = coefficient_type(&coefficient);
+                fixed(&mut slots, ty, coefficient)
+            });
+        }
         let mut graph = Graph::new(slots, definition.graph.inputs());
         let driven_param =
             |index: usize| driven.iter().any(|driven| driven.param as usize == index);
@@ -211,6 +239,7 @@ impl Instance {
             duration,
             pixel_count,
             driven,
+            shapes,
         };
         let root =
             Rebuild::new(&definition.graph).node(&mut graph, definition.root, &mut substitute)?;
@@ -387,6 +416,7 @@ struct Bind {
     duration: Option<u32>,
     pixel_count: Option<u32>,
     driven: Vec<Driven>,
+    shapes: Shapes,
 }
 
 /// An automated parameter, the slots of its range and what drives it.
@@ -566,7 +596,7 @@ impl Driven {
 
     /// `query` of its curve parameter: an automation's window, its curve from
     /// where it is now on, or a live value's constant.
-    fn query(&self, target: &mut Graph, query: CurveQuery) -> Node {
+    fn query(&self, target: &mut Graph, query: CurveQuery, shapes: &Shapes) -> Node {
         let Source::Curve { span, curve } = self.source else {
             let value = self.value(target, &Type::Float);
             let (zero, missing) = (target.float(0.0), target.float(f32::NAN));
@@ -592,7 +622,7 @@ impl Driven {
         match query {
             CurveQuery::Sample(at) => {
                 let at = shift(target, at);
-                CurveQuery::Sample(at).of(target, curve)
+                shapes.curve_query(target, curve, CurveQuery::Sample(at))
             }
             CurveQuery::Integral(at) => {
                 let at = shift(target, at);
@@ -605,12 +635,12 @@ impl Driven {
                 let zero = target.float(0.0);
                 let after = target.binary(Binary::Max, after, zero);
                 let after = shift(target, after);
-                let at = CurveQuery::FirstCrossing(value, after).of(target, curve);
+                let at = shapes.curve_query(target, curve, CurveQuery::FirstCrossing(value, after));
                 target.binary(Binary::Subtract, at, position)
             }
             CurveQuery::LastCrossing(value, before) => {
                 let before = shift(target, before);
-                let at = CurveQuery::LastCrossing(value, before).of(target, curve);
+                let at = shapes.curve_query(target, curve, CurveQuery::LastCrossing(value, before));
                 target.binary(Binary::Subtract, at, position)
             }
         }
@@ -652,7 +682,7 @@ impl Bind {
     /// be one.
     fn reaches_curve(&self, target: &Graph, curve: Node) -> bool {
         match target.op(curve) {
-            Op::Param(slot) => self.curve(*slot).is_some(),
+            Op::Param(slot) => self.curve(*slot).is_some() || self.shapes.has_curve(target, curve),
             Op::Select(_, yes, no) => {
                 self.reaches_curve(target, *yes) || self.reaches_curve(target, *no)
             }
@@ -667,8 +697,8 @@ impl Bind {
     fn query(&self, target: &mut Graph, curve: Node, query: CurveQuery) -> Node {
         match target.op(curve).clone() {
             Op::Param(slot) => match self.curve(slot) {
-                Some(driven) => driven.query(target, query),
-                None => query.of(target, curve),
+                Some(driven) => driven.query(target, query, &self.shapes),
+                None => self.shapes.curve_query(target, curve, query),
             },
             Op::Select(condition, yes, no) => {
                 let yes = self.query(target, yes, query);
@@ -721,6 +751,10 @@ impl Substitute for Bind {
     fn curve_query(&mut self, target: &mut Graph, curve: Node, query: CurveQuery) -> Option<Node> {
         self.reaches_curve(target, curve)
             .then(|| self.query(target, curve, query))
+    }
+
+    fn gradient_sample(&mut self, target: &mut Graph, gradient: Node, at: Node) -> Option<Node> {
+        self.shapes.gradient_sample(target, gradient, at)
     }
 
     fn context(&mut self, target: &mut Graph, context: Context) -> Node {

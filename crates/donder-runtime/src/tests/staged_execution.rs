@@ -261,7 +261,7 @@ fn fixed_divisors_become_prepared_reciprocals_that_share_programs() {
 }
 
 #[test]
-fn divisors_left_to_playback_or_varying_per_pixel_keep_division() {
+fn playback_divisors_multiply_by_their_reciprocal_and_per_pixel_divisors_divide() {
     for source in [
         "effect Divide { param divisor: float in -10.0..10.0 = 3.0; sample {
             rgb(value_or(pixel.fraction / divisor, 0.7), 0.0, 0.0)
@@ -283,7 +283,12 @@ fn divisors_left_to_playback_or_varying_per_pixel_keep_division() {
                 } else {
                     divisor
                 };
-                let quotient = fraction / current;
+                // A divisor fixed for the query multiplies by its reciprocal.
+                let quotient = if source.contains("current") {
+                    fraction / current
+                } else {
+                    fraction * (1.0 / current)
+                };
                 let expected =
                     crate::sampling::rgb(if quotient.is_nan() { 0.7 } else { quotient }, 0.0, 0.0);
                 assert_eq!(
@@ -444,12 +449,17 @@ fn uniform_samples_stay_in_the_query_block_beside_varying_clamps_and_scales() {
             })
             .collect(),
     };
-    // Stored normalized: -0.5 and 2.0 on the declared -1..2 range.
+    // Stored normalized: -0.5, 0.5 and 2.0 on the declared -1..2 range. A
+    // line or two stops would become arithmetic instead of a sample.
     let curve = Curve {
         points: vec![
             CurvePoint {
                 position: 0.0,
                 value: 1.0 / 6.0,
+            },
+            CurvePoint {
+                position: 0.5,
+                value: 0.5,
             },
             CurvePoint {
                 position: 1.0,
@@ -463,6 +473,10 @@ fn uniform_samples_stay_in_the_query_block_beside_varying_clamps_and_scales() {
             GradientStop {
                 position: 0.0,
                 color: Color::from_bytes([40, 100, 200]),
+            },
+            GradientStop {
+                position: 0.5,
+                color: Color::from_bytes([200, 60, 20]),
             },
             GradientStop {
                 position: 1.0,
@@ -489,17 +503,22 @@ fn uniform_samples_stay_in_the_query_block_beside_varying_clamps_and_scales() {
             // clamps by pixel bounds run per strip, so nothing is fused.
             let bytecode = &invocation.program().bytecode;
             let query: Vec<_> = instructions(bytecode.query()).collect();
-            assert!(query.iter().any(|op| matches!(
-                op,
-                Instruction::Curve {
-                    op: CurveOp::Sample,
-                    ..
-                }
-            )));
-            assert!(
+            // An empty curve or gradient is a constant: missing, or black.
+            assert_eq!(
+                query.iter().any(|op| matches!(
+                    op,
+                    Instruction::Curve {
+                        op: CurveOp::Sample,
+                        ..
+                    }
+                )),
+                !shape.points.is_empty()
+            );
+            assert_eq!(
                 query
                     .iter()
-                    .any(|op| matches!(op, Instruction::Gradient { .. }))
+                    .any(|op| matches!(op, Instruction::Gradient { .. })),
+                !colors.stops.is_empty()
             );
             assert!(!bytecode.instructions().any(|op| matches!(
                 op,
@@ -558,12 +577,17 @@ fn target_blocks_rerun_when_the_target_shape_changes() {
             colors[target.max_x * target.count / 9.0]
         } }",
     );
+    // Three stops, so the sample stays a gradient sample rather than a mix.
     let gradient = Gradient {
         space: donder_runtime_types::GradientSpace::LinearRgb,
         stops: vec![
             GradientStop {
                 position: 0.0,
                 color: Color::BLACK,
+            },
+            GradientStop {
+                position: 0.5,
+                color: Color::from_bytes([200, 40, 10]),
             },
             GradientStop {
                 position: 1.0,

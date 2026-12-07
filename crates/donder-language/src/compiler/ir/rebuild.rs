@@ -39,6 +39,10 @@ pub(crate) trait Substitute {
     fn replace(&mut self, _target: &mut Graph, _node: Node) -> Option<Node> {
         None
     }
+    /// Another node of the graph being rebuilt to copy in place of `node`.
+    fn redirect(&mut self, _node: Node) -> Option<Node> {
+        None
+    }
     fn param(&mut self, target: &mut Graph, index: u32) -> Node {
         target.add(Op::Param(index))
     }
@@ -63,6 +67,16 @@ pub(crate) trait Substitute {
         _curve: Node,
         _query: CurveQuery,
     ) -> Option<Node> {
+        None
+    }
+    /// A replacement for a sample of `gradient` at `at`, both already built
+    /// in the target.
+    fn gradient_sample(&mut self, _target: &mut Graph, _gradient: Node, _at: Node) -> Option<Node> {
+        None
+    }
+    /// A replacement for a reduction's `filter`, built in the target while
+    /// its loop is open.
+    fn loop_filter(&mut self, _target: &mut Graph, _filter: Node) -> Option<Node> {
         None
     }
     /// A node to multiply by instead of dividing by `divisor`.
@@ -106,6 +120,11 @@ impl<'a> Rebuild<'a> {
             self.memo.insert(node, built);
             return Ok(built);
         }
+        if let Some(other) = substitute.redirect(node) {
+            let built = self.node(target, other, substitute)?;
+            self.memo.insert(node, built);
+            return Ok(built);
+        }
         let built = match self.from.op(node).clone() {
             Op::Constant(constant) => target.add(Op::Constant(constant)),
             Op::Param(index) => substitute.param(target, index),
@@ -143,6 +162,13 @@ impl<'a> Rebuild<'a> {
                 substitute
                     .curve_query(target, curve, query)
                     .unwrap_or_else(|| query.of(target, curve))
+            }
+            Op::Binary(Binary::GradientSample, gradient, at) => {
+                let gradient = self.node(target, gradient, substitute)?;
+                let at = self.node(target, at, substitute)?;
+                substitute
+                    .gradient_sample(target, gradient, at)
+                    .unwrap_or_else(|| target.binary(Binary::GradientSample, gradient, at))
             }
             Op::Binary(op, a, b) => {
                 let a = self.node(target, a, substitute)?;
@@ -244,7 +270,10 @@ impl<'a> Rebuild<'a> {
                 };
                 let filter = data
                     .filter
-                    .map(|filter| self.node(target, filter, substitute))
+                    .map(|filter| {
+                        let filter = self.node(target, filter, substitute)?;
+                        Ok(substitute.loop_filter(target, filter).unwrap_or(filter))
+                    })
                     .transpose()?;
                 let default = data
                     .default

@@ -247,14 +247,26 @@ fn simplify_binary(graph: &mut Graph, op: Binary, a: Node, b: Node, ty: &Type) -
         Add if float(&right) == Some(0.0) => Some(a),
         Subtract if float(&right) == Some(0.0) => Some(a),
         Multiply | Divide if float(&right) == Some(1.0) => Some(a),
-        // Division by a fixed divisor multiplies by its reciprocal.
-        Divide => {
+        // Division by a constant multiplies by its reciprocal.
+        Divide if right.is_some() => {
             let divisor = float(&right)?;
             let inverse = 1.0 / divisor;
             (divisor.is_finite() && divisor != 0.0 && inverse.is_normal()).then(|| {
                 let inverse = graph.float(inverse);
                 graph.binary(Multiply, a, inverse)
             })
+        }
+        // Division by a playback-time float that varies less than the
+        // dividend multiplies by its reciprocal, computed where the divisor
+        // is. Preparation gives a fixed divisor its reciprocal.
+        Divide
+            if *graph.ty(b) == Type::Float
+                && graph.domain(b).stage() > 0
+                && varies_less(graph, b, a) =>
+        {
+            let one = graph.float(1.0);
+            let inverse = graph.binary(Divide, one, b);
+            Some(graph.binary(Multiply, a, inverse))
         }
         Add | Subtract if int(&right) == Some(0) => Some(a),
         Multiply if int(&right) == Some(1) => Some(a),
@@ -270,8 +282,76 @@ fn simplify_binary(graph: &mut Graph, op: Binary, a: Node, b: Node, ty: &Type) -
             Some(graph.color(Color::BLACK))
         }
         Power if float(&right) == Some(1.0) => Some(a),
+        // A value or missing, else that value, is the value.
+        ValueOr if value_or_missing(graph, a, b) => Some(b),
+        Less | LessEqual | Greater | GreaterEqual => squared_compare(graph, op, a, b),
         _ => None,
     }
+}
+
+/// A square root of a radicand that is never negative, compared with a
+/// bound, compares the radicand with the bound's square, sparing the root:
+/// `sqrt(q) <= r` is `q <= r * r`. A bound that may be negative squares to
+/// what the root compares with the same way: no root is below a negative
+/// bound, so it squares to missing for `<` and `<=` and to minus infinity for
+/// `>` and `>=`. That choice is worth it only when the bound varies less than
+/// the radicand.
+fn squared_compare(graph: &mut Graph, op: Binary, a: Node, b: Node) -> Option<Node> {
+    use Binary::*;
+    let (radicand, bound, op) = match (graph.op(a), graph.op(b)) {
+        (&Op::Unary(Unary::Sqrt, radicand), _) => (radicand, b, op),
+        (_, &Op::Unary(Unary::Sqrt, radicand)) => {
+            let mirrored = match op {
+                Less => Greater,
+                LessEqual => GreaterEqual,
+                Greater => Less,
+                _ => LessEqual,
+            };
+            (radicand, a, mirrored)
+        }
+        _ => return None,
+    };
+    if *graph.ty(bound) != Type::Float || graph.interval(radicand).min < 0.0 {
+        return None;
+    }
+    let square = graph.binary(Multiply, bound, bound);
+    if graph.interval(bound).min >= 0.0 {
+        return Some(graph.binary(op, radicand, square));
+    }
+    if !varies_less(graph, bound, radicand) {
+        return None;
+    }
+    let zero = graph.float(0.0);
+    let missing = graph.float(f32::NAN);
+    let below = match op {
+        Less | LessEqual => missing,
+        _ => {
+            let negative = graph.binary(Less, bound, zero);
+            let lowest = graph.float(f32::NEG_INFINITY);
+            graph.select(negative, lowest, missing)
+        }
+    };
+    let counts = graph.binary(GreaterEqual, bound, zero);
+    let square = graph.select(counts, square, below);
+    Some(graph.binary(op, radicand, square))
+}
+
+/// Whether `node` is computed in an earlier stage than `other`, inside no
+/// reduction `other` is not inside.
+fn varies_less(graph: &Graph, node: Node, other: Node) -> bool {
+    graph.domain(node).stage() < graph.domain(other).stage()
+        && graph.loops_of(other).covers(graph.loops_of(node))
+}
+
+/// Whether every choice `node` makes is `value` or a missing (NaN) float.
+fn value_or_missing(graph: &Graph, node: Node, value: Node) -> bool {
+    node == value
+        || graph
+            .constant_value(node)
+            .and_then(as_float)
+            .is_some_and(f32::is_nan)
+        || matches!(*graph.op(node), Op::Select(_, yes, no)
+            if value_or_missing(graph, yes, value) && value_or_missing(graph, no, value))
 }
 
 fn simplify_select(graph: &mut Graph, condition: Node, yes: Node, no: Node) -> Option<Node> {

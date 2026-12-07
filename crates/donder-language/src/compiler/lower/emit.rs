@@ -4,7 +4,7 @@
 //! `Reduce` with its parts inline. A value that varies
 //! by pixel or signal is a row; every other value is a scalar. A color is
 //! three float slots, and color arithmetic is float arithmetic on them.
-use super::schedule::{Plan, RegionId, Stage, is_leaf};
+use super::schedule::{self, Plan, RegionId, Stage, is_leaf};
 use super::{LowerError, slots};
 use crate::compiler::ir::{
     self, Binary, Constant, Context, Domain, Graph, Node, Op, Ternary, Unary, distinct,
@@ -317,6 +317,26 @@ impl<'a> Emitter<'a> {
 
     fn node(&mut self, node: Node, code: &mut Vec<Instruction>) {
         let graph = self.graph;
+        // A filled table's output is read from it.
+        if self.plan.lookups.contains(&node) && self.tables.contains_key(&node) {
+            let id = graph
+                .loops_of(node)
+                .innermost()
+                .unwrap_or_else(|| unreachable!("a table output varies with its loop"));
+            let index = self.values[&graph.loop_(id).index];
+            let (table, start) = self.tables[&node];
+            let bank = self.bank(node);
+            let dst = self.fresh(bank, !index.is_scalar());
+            code.push(Instruction::Lookup {
+                bank,
+                dst,
+                table,
+                index,
+                start,
+            });
+            self.values.insert(node, dst);
+            return;
+        }
         match graph.op(node).clone() {
             // Constants and resource parameters load on first use.
             Op::Constant(_) => {}
@@ -747,6 +767,12 @@ impl<'a> Emitter<'a> {
                 dst,
                 read: ContextRead::Live,
                 word: a,
+            },
+            Unary::StripLow | Unary::StripHigh => Instruction::Extent {
+                high: op == Unary::StripHigh,
+                bank: if int { Bank::Int } else { Bank::Float },
+                dst,
+                src: a,
             },
             Unary::FontHeight => Instruction::Glyph {
                 op: GlyphOp::Height,
@@ -1184,11 +1210,24 @@ impl<'a> Emitter<'a> {
         let opened = u16::from(!acc.is_scalar());
         self.open(opened);
         let mut loop_code = Vec::new();
-        self.lookups(node, index, None, &mut loop_code);
         self.region(children[0], &mut loop_code);
-        let filter = match data.filter {
-            Some(filter) => self.operand(filter),
-            None => Slot::NONE,
+        let filter = match (data.filter, schedule::guard(self.graph, &data)) {
+            // A guarded iteration: the guard's strip runs the rest, any
+            // other passes no pixel.
+            (_, Some(guard)) => {
+                let filter = self.fresh(Bank::Bool, true);
+                let innermost = children[1 + guard.conditions.len()];
+                self.target(guard.rest, filter, innermost);
+                let no = self.constant(Constant {
+                    value: Value::Bool(false),
+                    ty: Type::Bool,
+                });
+                let guarded = self.guarded(&guard, 0, &children, filter, no);
+                loop_code.extend(guarded);
+                filter
+            }
+            (Some(filter), None) => self.operand(filter),
+            (None, _) => Slot::NONE,
         };
         let mut contribute = Vec::new();
         if data.filter.is_some() {
@@ -1222,6 +1261,48 @@ impl<'a> Emitter<'a> {
         });
         code.append(&mut loop_code);
         code.append(&mut contribute);
+    }
+
+    /// Guard `k` of a guarded iteration and what it runs: the part behind it,
+    /// then the next guard or, behind the last, the rest of the filter into
+    /// `filter`. A guard that rules the strip out passes no pixel.
+    fn guarded(
+        &mut self,
+        guard: &schedule::Guard,
+        k: usize,
+        children: &[RegionId],
+        filter: Slot,
+        no: Slot,
+    ) -> Vec<Instruction> {
+        let (condition, holds) = guard.conditions[k];
+        let condition = self.operand(condition);
+        let mut behind = Vec::new();
+        self.region(children[2 + k], &mut behind);
+        if k + 1 == guard.conditions.len() {
+            self.assign(filter, guard.rest, &mut behind);
+        } else {
+            let next = self.guarded(guard, k + 1, children, filter, no);
+            behind.extend(next);
+        }
+        let ruled_out = vec![Instruction::Move {
+            bank: Bank::Bool,
+            dst: filter,
+            src: no,
+        }];
+        let (then_code, else_code) = if holds {
+            (behind, ruled_out)
+        } else {
+            (ruled_out, behind)
+        };
+        let (then_len, else_len) = (self.length(&then_code), self.length(&else_code));
+        let mut code = vec![Instruction::Branch {
+            condition,
+            then_len,
+            else_len,
+        }];
+        code.extend(then_code);
+        code.extend(else_code);
+        code
     }
 
     /// A sum over the offsets whose neighbor is in the target, as the

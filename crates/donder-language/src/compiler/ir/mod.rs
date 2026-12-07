@@ -56,6 +56,8 @@ impl Domain {
     pub(crate) const PIXEL: Self = Self(8);
     /// An upstream signal sample, which only playback can provide.
     pub(crate) const SIGNAL: Self = Self(16);
+    /// The strip: one value for all of its pixels, such as their bounds.
+    pub(crate) const STRIP: Self = Self(32);
 
     pub(crate) fn union(self, other: Self) -> Self {
         Self(self.0 | other.0)
@@ -72,6 +74,27 @@ impl Domain {
     /// Fixed once an instance is bound: evaluable before playback.
     pub(crate) fn is_instance_fixed(self) -> bool {
         self.0 & !Self::PARAM.0 == 0
+    }
+
+    /// Varies by pixel: a row of the strip.
+    pub(crate) fn per_pixel(self) -> bool {
+        self.intersects(Self::PIXEL.union(Self::SIGNAL))
+    }
+
+    /// The stage this domain is computed in: before playback (0), once a
+    /// query (1), once a target run (2), once a strip (3), or per pixel (4).
+    pub(crate) fn stage(self) -> u8 {
+        if self.per_pixel() {
+            4
+        } else if self.intersects(Self::STRIP) {
+            3
+        } else if self.intersects(Self::TARGET) {
+            2
+        } else if self.intersects(Self::TIME) {
+            1
+        } else {
+            0
+        }
     }
 }
 
@@ -94,6 +117,10 @@ impl LoopSet {
     }
     pub(crate) fn contains(self, id: LoopId) -> bool {
         self.0 & (1 << id.0) != 0
+    }
+    /// Whether every reduction of `other` is one of these.
+    pub(crate) fn covers(self, other: Self) -> bool {
+        self.0 & other.0 == other.0
     }
     pub(crate) fn is_empty(self) -> bool {
         self.0 == 0
@@ -206,6 +233,9 @@ pub(crate) enum Unary {
     ImageFrames,
     /// The live store word an int names: a console value playback sets.
     Live,
+    /// The least or greatest value of a pixel input over the strip's pixels.
+    StripLow,
+    StripHigh,
 }
 
 /// Operations of two operands. The operands' types choose the semantics:
@@ -646,7 +676,9 @@ impl Graph {
             return node;
         }
         let (ty, mut domain, mut loops) = self.describe(&op);
-        for operand in op.operands() {
+        // A strip's extent of a pixel input is one value for the strip.
+        let summarizes = matches!(op, Op::Unary(Unary::StripLow | Unary::StripHigh, _));
+        for operand in op.operands().into_iter().filter(|_| !summarizes) {
             domain = domain.union(self.domain(operand));
             loops = loops.union(self.loops_of(operand));
         }
@@ -692,6 +724,9 @@ impl Graph {
                 (ty, (domain, loops.without(*id)))
             }
             Op::Unary(Unary::Live, _) => (Type::Float, (Domain::TIME, LoopSet::default())),
+            Op::Unary(Unary::StripLow | Unary::StripHigh, a) => {
+                (self.ty(*a).clone(), (Domain::STRIP, LoopSet::default()))
+            }
             Op::Unary(op, a) => (unary_type(*op, self.ty(*a)), none),
             Op::Binary(op, a, _) => (binary_type(*op, self.ty(*a)), none),
             Op::Ternary(op, a, ..) => (ternary_type(*op, self.ty(*a)), none),
@@ -832,7 +867,7 @@ fn value_type(value: &Value) -> Type {
 
 fn unary_type(op: Unary, operand: &Type) -> Type {
     match op {
-        Unary::Negate | Unary::Abs => operand.clone(),
+        Unary::Negate | Unary::Abs | Unary::StripLow | Unary::StripHigh => operand.clone(),
         Unary::FloatToInt | Unary::Len | Unary::ImageFrames => Type::Int,
         Unary::Not => Type::Bool,
         Unary::FontHeight | Unary::ImageWidth | Unary::ImageHeight | Unary::ImageRate => {

@@ -612,10 +612,12 @@ fn reductions_filter_each_pixel() {
             .map(|k| (k * 5 + i) % 9)
             .min()
             .unwrap();
-        let fraction = index as f32 / (count - 1) as f32;
+        // The fraction's index times one coefficient: the iteration's factor
+        // times the target's reciprocal.
+        let reciprocal = 1.0 / (count - 1) as f32;
         let level = (0..3)
             .filter(|k| i % 3 != *k)
-            .map(|k| fraction * (k + 1) as f32 * 0.25)
+            .map(|k| index as f32 * ((k + 1) as f32 * 0.25 * reciprocal))
             .fold(f32::NEG_INFINITY, f32::max);
         assert_eq!(
             *color,

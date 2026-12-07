@@ -1,5 +1,6 @@
 //! The arithmetic programs run. Floats follow IEEE 754: NaN and infinities
-//! propagate through the hardware, so nothing here tests for them.
+//! propagate through the hardware, so only `value_or` and the min and max,
+//! whose compares would drop a NaN, test for them.
 use alloc::vec::Vec;
 
 use crate::values::{Color, Curve, CurvePoint, Gradient, GradientSpace, GradientStop};
@@ -8,22 +9,31 @@ use crate::values::{Color, Curve, CurvePoint, Gradient, GradientSpace, GradientS
 mod tests;
 
 /// The left float unless it is NaN, otherwise the right. NaN is the missing
-/// value: this is its one test.
+/// value.
 #[inline(always)]
 pub fn value_or(left: f32, right: f32) -> f32 {
     if left.is_nan() { right } else { left }
 }
 
-/// The smaller of two floats by one compare.
+/// The smaller of two floats, or NaN when either is: a failed compare picks
+/// the right, so the left is tested for NaN.
 #[inline(always)]
 pub fn min_float(left: f32, right: f32) -> f32 {
-    if left < right { left } else { right }
+    if left < right || left.is_nan() {
+        left
+    } else {
+        right
+    }
 }
 
-/// The larger of two floats by one compare.
+/// The larger of two floats, or NaN when either is.
 #[inline(always)]
 pub fn max_float(left: f32, right: f32) -> f32 {
-    if left > right { left } else { right }
+    if left > right || left.is_nan() {
+        left
+    } else {
+        right
+    }
 }
 
 #[inline(always)]

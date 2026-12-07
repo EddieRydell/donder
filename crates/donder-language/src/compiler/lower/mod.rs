@@ -1,6 +1,8 @@
 ﻿//! Lowering an instance to a portable program. Values fixed for the instance
 //! are computed now and become parameter slots; scheduling places every other
 //! node in a stage and region; the backend emits strip bytecode.
+mod affine;
+mod cull;
 mod emit;
 mod schedule;
 mod slots;
@@ -51,8 +53,10 @@ impl Instance {
 
     pub(crate) fn try_lower(&self) -> Result<Lowered, LowerError> {
         let prepared = prepare(self)?;
-        let plan = schedule::schedule(&prepared.graph, prepared.root);
-        let bytecode = emit::emit(&prepared.graph, prepared.root, &plan)?;
+        let (graph, root) = affine::normalize(prepared.graph, prepared.root)?;
+        let (graph, root) = cull::cull(graph, root)?;
+        let plan = schedule::schedule(&graph, root);
+        let bytecode = emit::emit(&graph, root, &plan)?;
         Ok(Lowered {
             program: Program {
                 bytecode,

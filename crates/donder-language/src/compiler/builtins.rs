@@ -479,7 +479,7 @@ pub const BUILTINS: &[Builtin] = &[
             ),
         ],
         summary: "`x` limited to `low..=high`, or to 0..1 without them. Three ints give an int.",
-        details: "Float clamping with `low > high`, or NaN in any argument, gives NaN. Int clamping applies `low` first, so `low > high` gives `high`.",
+        details: "NaN in any float argument gives NaN. Clamping applies `low` first, so `low > high` gives `high`.",
         example: "let level = clamp(age / fade);",
     },
     Builtin {

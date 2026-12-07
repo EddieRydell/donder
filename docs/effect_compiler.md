@@ -110,11 +110,15 @@ computed when it is built:
 | `PARAM` | the instance: fixed parameters, clip duration, uniform pixel count |
 | `TIME` | the query: `time`, `progress`, `frame`, automated parameters |
 | `TARGET` | the target run: pixel count of mixed fixtures and target bounds |
+| `STRIP` | the strip: the least or greatest of a pixel input over its pixels (`Unary::StripLow`, `StripHigh`), which only culling builds |
 | `PIXEL` | the pixel |
 | `SIGNAL` | an upstream read |
 
-A node's domain is the union of its operands' domains. A loop index has the
-domain of its bounds; a reduction has its parts' domains minus its own loop.
+A node's domain is the union of its operands' domains, but a strip's extent of
+a pixel input is `STRIP` alone. A loop index has the domain of its bounds; a
+reduction has its parts' domains minus its own loop. The stages a domain runs
+in order before playback, once a query, once a target run, once a strip and
+per pixel.
 
 Construction folds (`ir/fold.rs`):
 - constants, by the host evaluator (`ir/eval.rs`), which uses the runtime's math
@@ -125,7 +129,15 @@ Construction folds (`ir/fold.rs`):
 - black from a color multiplied by black, scaled by zero, or an `hsv` with zero
   value; colors have no missing value to hide;
 - division by a constant into multiplication by its reciprocal when that
-  reciprocal is normal;
+  reciprocal is normal, and division of a float by one that varies at playback
+  but in an earlier stage than the dividend, no more within reductions, into
+  multiplication by its reciprocal computed in the divisor's stage;
+- a square root of a radicand that is never negative compared with a bound
+  into the radicand compared with the bound's square, sparing the root. A
+  bound that may be negative squares to what the root compares the same way
+  with (missing for `<` and `<=`, minus infinity for `>` and `>=`), which only
+  a bound of an earlier stage than the radicand is worth;
+- `value_or(x, y)` whose every choice is `y` or missing into `y`;
 - a choice on `a && b` or `a || b` becomes nested choices on `a` and then `b`, so
   the second test is evaluated only when it decides;
 - a switch on a known option is its arm, and one whose arms are all equal is
@@ -166,7 +178,20 @@ position). A console's live value is the live store word an int slot names
 (`Unary::Live`); its integral is `base + value * (origin + time - since)`
 from three words of the store, less the snapshot of that integral taken when
 the clip started. All of these are `TIME` nodes, so scheduling puts them in
-the query block. A choice whose condition is fixed for the instance,
+the query block.
+
+A fixed curve or gradient, a parameter's or an automation's, has a shape
+(`compiler/shape.rs`) that makes its queries arithmetic: a curve whose points
+share one value is that value, a two-point curve is the clamped line
+`base + slope * clamp(x, start, end)` and reaches a value of its span once at
+`bias + value * scale`, a gradient whose stops share one color is that color,
+and a two-stop linear RGB gradient is
+`mix(first, last, clamp((x - start) * inverse, 0, 1))`. The coefficients are
+`PARAM` slots taken from the runtime's own curve tables, so instances whose
+resources share a shape share a program; a coefficient of 0, 1 or -1 is a
+constant, which folds. The resource slot is then unread, and preparation drops
+it. Other curves, integrals, other gradients and resources chosen per pixel
+keep their queries. A choice whose condition is fixed for the instance,
 but whose result still varies at playback, is decided and only its taken arm is
 kept. A choice fixed as a whole is left for preparation to evaluate, so it does
 not multiply programs. Fixed reduction bounds become constants.
@@ -208,18 +233,40 @@ multiplies by a prepared reciprocal slot. Nothing else fixed survives, so
 playback never recomputes per-instance constants and differently configured
 instances still share one program.
 
+Two rewrites of the prepared graph follow (`lower/affine.rs`, `lower/cull.rs`):
+- **Affine forms.** A region of per-pixel float sums, differences, negations
+  and products with one per-pixel factor, each used once within it, is a sum
+  of pixel-varying values (atoms), each times a coefficient, plus an offset;
+  the coefficients and the offset are computed in their own stages. The region
+  is computed in that form when it takes fewer per-pixel operations, so
+  `(pixel.x * dx - low) / span` costs a multiply-add per atom.
+- **Culling.** A reduction's per-pixel filter becomes `may && filter`, where
+  `may`, one value per strip and iteration, says some pixel of the strip may
+  pass. It bounds the filter's comparisons over the strip: each pixel input's
+  strip extents, carried through the filter's arithmetic (sums, products,
+  squares, absolute values, monotone functions, remainders by a uniform
+  divisor, choices) with the iteration's own values, and `sin`, `cos` and
+  `atan2` by their ranges. The bounds use the pixels' own operations, so they
+  round as the pixels do, and a comparison that rules every pixel out is
+  negated, so a missing bound never rules a strip out. Output is unchanged.
+
 ## Scheduling
 
 `lower::schedule` is global code motion over a region tree.
 
 - **Stages.** A node's domain decides its outermost stage: once per query, once
-  per target run, or per strip. Pixel context, signal reads and reductions,
-  and their users, run in the body; everything else that is fixed for a query
-  or a target shape runs before the strips.
+  per target run, or per strip. Pixel context, strip extents, signal reads and
+  reductions, and their users, run in the body; everything else that is fixed
+  for a query or a target shape runs before the strips.
 - **Regions.** In the body, branch arms and reduction iterations are regions; a
   filtered reduction's contribution is a region inside its iteration. Each node
   is placed where its uses meet, then hoisted out of every reduction whose index
-  it does not read.
+  it does not read. A table output read in the loop is placed the same way.
+- **Guarded iterations.** A filter that is uniform guards and a per-pixel rest,
+  `g1 && !g2 && ... && rest` (an authored `guard k < alive`, or culling's
+  `may`), puts each guard behind the ones before it and the rest, the
+  contribution and every value only they read behind all of them. An iteration
+  a guard rules out for the strip passes no pixel and skips that work.
 - **Choices.** A select or a switch on a uniform condition or index branches
   whenever an arm has exclusive work, since only the taken arm runs. On a
   per-pixel one, arms with at most two exclusive nodes in all, and no reduction
@@ -255,7 +302,9 @@ The plan (stages, regions, branches, uses) is independent of the bytecode.
   program and query, its target block again whenever the target's pixel count or
   bounds change, and its body once per strip.
 - A node that varies by pixel or signal is a row of the strip; every other node
-  is a scalar. Pixel context is read straight from the strip's inputs.
+  is a scalar. Pixel context is read straight from the strip's inputs, and a
+  strip extent is an `Extent`: the least or greatest of a row over the
+  selected pixels, into a scalar.
   Constants, and resource and enum parameters, load once before the query block.
 - Control flow is structured. A branch is an instruction followed by its arms:
   on a scalar condition one arm runs, on a row condition each arm runs for its
@@ -320,7 +369,11 @@ The plan (stages, regions, branches, uses) is independent of the bytecode.
   and the loop reads it with `Lookup`; a stencil whose offset scale is a table
   reads it per offset and runs no offset code. A reduction qualifies when its
   bounds are constants spanning at most a strip, or it is a stencil, and the
-  work is at least two instructions.
+  work is at least two instructions. Each `Lookup` runs where its value is
+  placed, so a guarded-out iteration reads only its guards' tables.
+- A guarded iteration is a branch on each guard in turn, the next guard's code
+  inside it; a guard that rules the strip out sets the filter false for every
+  pixel.
 - An authored `table for` or `table sum for` is a reduction that tabulates:
   its node is a row computed in the query or target block, as its domain
   says, by a `Tabulate` running the nodes that vary with its index, and

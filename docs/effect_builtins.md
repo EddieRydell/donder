@@ -232,7 +232,7 @@ clamp(x: float, low: float, high: float) -> float
 ```
 
 `x` limited to `low..=high`, or to 0..1 without them. Three ints give an int.
-Float clamping with `low > high`, or NaN in any argument, gives NaN. Int clamping applies `low` first, so `low > high` gives `high`.
+NaN in any float argument gives NaN. Clamping applies `low` first, so `low > high` gives `high`.
 
 ```text
 let level = clamp(age / fade);

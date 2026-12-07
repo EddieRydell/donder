@@ -316,6 +316,16 @@ fn binary(graph: &Graph, op: Binary, a: Node, b: Node, known: &mut impl Known) -
         Binary::Add if int => left.corners(right, |a, b| a + b).wrapped(),
         Binary::Subtract if int => left.corners(right, |a, b| a - b).wrapped(),
         Binary::Multiply if int => left.corners(right, |a, b| a * b).wrapped(),
+        // A square is never negative.
+        Binary::Multiply if a == b => {
+            let (low, high) = (left.min * left.min, left.max * left.max);
+            let least = if left.min <= 0.0 && left.max >= 0.0 {
+                0.0
+            } else {
+                low.min(high)
+            };
+            Interval::new(least, low.max(high), left.nan)
+        }
         Binary::Add => left.corners(right, |a, b| a + b),
         Binary::Subtract => left.corners(right, |a, b| a - b),
         Binary::Multiply => left.corners(right, |a, b| a * b),

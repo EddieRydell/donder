@@ -554,15 +554,18 @@ fragment is prepared, even if they are patched elsewhere; see
 
 - NaN means "missing": empty curves, an unavailable mark, a query before the
   first event. It propagates through float arithmetic, `min`, `max`, `clamp` and
-  `rand`, and every NaN comparison is false. `clamp` with `min > max` also
-  returns NaN.
+  `rand`, and every NaN comparison is false. `clamp` applies `min` first, so
+  `min > max` returns `max`.
 - A NaN color channel is written as zero; the other channels keep their values.
 - `value_or` computes every argument; write `if is_nan(x) { y } else { x }`
   when the replacement is expensive, so it is computed only when needed.
 - Integer `//` and `%` by zero return zero, and `i32::MIN // -1` wraps; float
   remainder by zero is NaN. Integer comparisons stay in integers.
 - Real-number algebra may change intermediate rounding: division by a value that
-  is fixed for an instance multiplies by its reciprocal.
+  is fixed for an instance, or that varies less than what it divides (a target
+  bound under a pixel position), multiplies by its reciprocal; sums and scales
+  of a pixel's values regroup into one coefficient per value; and a square root
+  compared with a bound compares squares.
 - Curves are piecewise linear with strictly increasing positions in `[0, 1]`.
   Sampling outside the authored range holds the end values, so a pulse shape must
   end at zero to stay dark. Sequence automation uses the same curve sampling.

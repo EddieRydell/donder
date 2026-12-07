@@ -7,7 +7,7 @@
 use crate::format::{self, NONE};
 use donder_runtime_types::Color;
 use donder_runtime_types::channel_level;
-use donder_runtime_types::sampling::min_float;
+use donder_runtime_types::sampling::{min_float, value_or};
 
 use crate::view::Show;
 
@@ -80,8 +80,9 @@ fn pack_route<'a>(
             lookup,
             threshold,
             |c| {
-                let white = min_float(min_float(c.red, c.green), c.blue);
-                [c.red - white, c.green - white, c.blue - white, white]
+                let [red, green, blue] = lit(c);
+                let white = min_float(min_float(red, green), blue);
+                [red - white, green - white, blue - white, white]
             },
         );
     } else {
@@ -112,10 +113,17 @@ fn pack_channels<'a>(
     for (index, (color, output)) in colors.zip(output.chunks_exact_mut(count)).enumerate() {
         let threshold = threshold(index);
         for (byte, target) in output.iter_mut().zip(&targets) {
-            let channel = channel_level([color.red, color.green, color.blue], *target);
+            let channel = channel_level(lit(*color), *target);
             *byte = ((level(channel, lookup) + threshold) >> 8) as u8;
         }
     }
+}
+
+/// A color's channels with NaN off, before channels that mix them, so a NaN
+/// channel leaves the others lit.
+#[inline(always)]
+fn lit(color: Color) -> [f32; 3] {
+    [color.red, color.green, color.blue].map(|channel| value_or(channel, 0.0))
 }
 
 /// A channel's level in 1/256 of a byte, read between the table's entries.
