@@ -20,6 +20,8 @@ crc32fast = { version = "1.5.1", default-features = false }
 bytemuck = { version = "1.25.2", features = ["derive"] }
 mimalloc = "0.1.52"
 artnet_protocol = "0.4.4"
+# Without its UDP connection and JSON messages: only the packet builder is used.
+ddp-rs = { version = "1.3.0", default-features = false }
 camino = "1.2.5"
 url = "2.5.8"
 clap = { version = "4.6.6", features = ["derive"] }

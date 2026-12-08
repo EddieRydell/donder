@@ -3,7 +3,7 @@ import { commands, errorMessage } from "../api";
 import { runSnapshotCommand, useAppStore } from "../store";
 import type { AppSettings, SequenceFollowMode, SequenceInitialZoomMode } from "../types";
 import { KeybindingsSettings } from "./KeybindingsSettings";
-import { Dialog, Field, NumberField, Section, Select, Toggle, type SelectOption } from "./kit";
+import { Dialog, Field, NumberField, Section, Select, TextField, Toggle, type SelectOption } from "./kit";
 import { listenUiEvent } from "./uiEvents";
 
 const ZOOM_OPTIONS: SelectOption<SequenceInitialZoomMode>[] = [
@@ -47,6 +47,12 @@ export function SettingsDialog() {
       <Toggle label="Reopen project" name="Reopen last project" checked={draft.reopenLastProject} onChange={(reopenLastProject) => void update({ ...draft, reopenLastProject })} />
       <Toggle label="Reopen preview" name="Reopen preview window" checked={draft.reopenPreviewWindow} onChange={(reopenPreviewWindow) => void update({ ...draft, reopenPreviewWindow })} />
       <Toggle label="Autosave" name="Autosave project edits" checked={draft.autosaveProjectEdits} onChange={(autosaveProjectEdits) => void update({ ...draft, autosaveProjectEdits })} />
+    </Section>
+    <Section title="Live output">
+      <Toggle label="Through player" name="Send live output through an FPP player, which adds it to what it plays" checked={draft.liveOutputThroughPlayer} onChange={(liveOutputThroughPlayer) => void update({ ...draft, liveOutputThroughPlayer })} />
+      <Field label="Player" tip="The player's IP address, with :port when its plugin is not on 6455">
+        <TextField name="Player address" placeholder="IP address" value={draft.liveOutputPlayer} onCommit={(liveOutputPlayer) => void update({ ...draft, liveOutputPlayer })} />
+      </Field>
     </Section>
     <Section title="Sequence">
       <Field label="Zoom" tip="Initial zoom">

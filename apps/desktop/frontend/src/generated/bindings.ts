@@ -179,6 +179,16 @@ export type AppSettings = {
 	sequenceMarksLaneOnly: boolean,
 	clipRaster: ClipRasterSettings,
 	spatialSnap: SpatialSnapSettings,
+	/**
+	 *  Live output goes to an FPP player, which adds it to what it plays,
+	 *  instead of to each controller.
+	 */
+	liveOutputThroughPlayer: boolean,
+	/**
+	 *  The player's IP address, with `:port` when its plugin is not on the
+	 *  usual one. Kept while live output goes to the controllers.
+	 */
+	liveOutputPlayer: string,
 	/**  Commands whose keys differ from their defaults. */
 	keybindings: KeyBinding[],
 };

@@ -282,6 +282,13 @@ everywhere:
   Donder controllers. A controller that is missing or fails is reported in the
   live-output status and does not stop the others. mDNS discovery runs only
   while live output drives Donder controllers or a view that lists them is open.
+  With **Through player** on in Settings, the E1.31 and Art-Net controllers'
+  bytes go to an FPP player in the controllers' place
+  (`OutputTransports::open_through_player`): each controller's channels as DDP
+  at its FSEQ channel, to the player's Comet plugin, which adds them to what the
+  player sends by the higher value of each channel. A sequence the player runs
+  keeps playing under the live light. Every streamed controller then needs an
+  FSEQ channel. Test patterns go to the controllers themselves either way.
 - **Controllers.** Shows, built for a controller's ports, are sent to the
   ESP32 loader, which keeps them in RAM beside their playback buffer until
   the next show or a restart.

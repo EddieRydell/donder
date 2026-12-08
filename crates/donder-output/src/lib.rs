@@ -12,14 +12,18 @@
 
 mod artnet;
 mod capture_code;
+mod ddp;
 mod e131;
 mod fseq;
 mod test_pattern;
+
+use std::net::SocketAddr;
 
 use donder_model::{Controller, ControllerId, ControllerProtocol};
 
 use artnet::ArtNetSender;
 pub use capture_code::{CAPTURE_SLOT_SECONDS, CaptureCode, CaptureSlot};
+use ddp::PlayerSender;
 use e131::E131Sender;
 pub use fseq::{FseqError, FseqStep, encode_fseq, setup_fseq_channel};
 pub use test_pattern::{OutputTest, TestError, TestPattern, TestSelection};
@@ -48,7 +52,13 @@ pub enum OutputError {
         controller: ControllerId,
         message: String,
     },
+    /// A controller a player has no place for.
+    Unplaced { controller: ControllerId },
 }
+
+/// The port an FPP player's Comet plugin takes live output on, unless it is
+/// set otherwise there.
+pub const PLAYER_PORT: u16 = 6455;
 
 impl std::fmt::Display for OutputError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -56,6 +66,9 @@ impl std::fmt::Display for OutputError {
             Self::Socket { message, .. } | Self::Codec { message, .. } => {
                 formatter.write_str(message)
             }
+            Self::Unplaced { .. } => formatter.write_str(
+                "a controller has no FSEQ channel, which is where a player places its light",
+            ),
         }
     }
 }
@@ -88,6 +101,7 @@ fn codec_error(
 enum ControllerSender {
     E131(E131Sender),
     ArtNet(ArtNetSender),
+    Player(PlayerSender),
 }
 
 impl ControllerSender {
@@ -101,6 +115,23 @@ impl ControllerSender {
         })
     }
 
+    /// A sender of an E1.31 or Art-Net controller's channels to an FPP player
+    /// instead of the controller. A controller without an FSEQ channel has no
+    /// place on a player.
+    fn open_through_player(
+        player: SocketAddr,
+        id: ControllerId,
+        controller: &Controller,
+    ) -> Option<Result<Self, OutputError>> {
+        let universes = controller.universes()?;
+        Some(match controller.fseq_channel() {
+            Some(channel) => {
+                PlayerSender::open(id, player, channel, universes.channel_count()).map(Self::Player)
+            }
+            None => Err(OutputError::Unplaced { controller: id }),
+        })
+    }
+
     fn send<'a>(
         &mut self,
         frames: impl IntoIterator<Item = &'a OutputFrame>,
@@ -108,6 +139,7 @@ impl ControllerSender {
         match self {
             Self::E131(sender) => sender.send(frames),
             Self::ArtNet(sender) => sender.send(frames),
+            Self::Player(sender) => sender.send(frames),
         }
     }
 
@@ -115,13 +147,14 @@ impl ControllerSender {
         match self {
             Self::E131(sender) => sender.blackout(),
             Self::ArtNet(sender) => sender.blackout(),
+            Self::Player(sender) => sender.blackout(),
         }
     }
 
     fn terminate(&mut self) -> Result<(), OutputError> {
         match self {
             Self::E131(sender) => sender.terminate(),
-            Self::ArtNet(_) => Ok(()),
+            Self::ArtNet(_) | Self::Player(_) => Ok(()),
         }
     }
 }
@@ -142,6 +175,25 @@ impl OutputTransports {
             .into_iter()
             .filter_map(|(id, controller)| {
                 ControllerSender::open(id, controller).map(|sender| Ok((id, sender?)))
+            })
+            .collect::<Result<_, _>>()?;
+        Ok(Self { senders })
+    }
+
+    /// Senders that carry the E1.31 and Art-Net controllers' frames to the
+    /// FPP player at `player` in place of the controllers themselves. The
+    /// player's Comet plugin blends them into what the player sends, by the
+    /// higher value of each channel, so a sequence it plays is added to and
+    /// not replaced.
+    pub fn open_through_player<'a>(
+        player: SocketAddr,
+        controllers: impl IntoIterator<Item = (ControllerId, &'a Controller)>,
+    ) -> Result<Self, OutputError> {
+        let senders = controllers
+            .into_iter()
+            .filter_map(|(id, controller)| {
+                ControllerSender::open_through_player(player, id, controller)
+                    .map(|sender| Ok((id, sender?)))
             })
             .collect::<Result<_, _>>()?;
         Ok(Self { senders })
