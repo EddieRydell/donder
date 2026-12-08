@@ -259,6 +259,21 @@ while you perform joins the performance where it is. One that loses its
 connection releases the buttons you hold on it, and joins again with
 everything you played when the connection returns.
 
+### Over a show a player is running
+
+To perform over a sequence an FPP player (a Falcon player) is playing, turn on
+**Through player** in Settings, under Live output, and give the player's IP
+address. Live output then sends every E1.31 and Art-Net controller's light to
+the player in place of the controllers, and the player adds it to what it
+plays: each channel goes out at the higher of the two values, so your effects
+land on top of the sequence and nothing of it is replaced. With nothing playing
+on the player, your light alone reaches the controllers.
+
+The player needs the Comet plugin, which listens on port 6455; add `:port` to
+the address when it is set to another. Every controller needs an FSEQ channel,
+which is where the player places its light. Controller test patterns still go
+to the controllers themselves.
+
 Edits to the console you are performing, or to an input device it reads, apply
 at once: Donder arms the console again on the same clock, replays your inputs
 into it, so held buttons, marks added and parameters set carry over, and keeps

@@ -1,3 +1,4 @@
+use std::net::SocketAddr;
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -33,6 +34,8 @@ enum Command {
         /// The streamed controllers the feed's frames are for.
         controllers: Vec<(ControllerId, Controller)>,
         feed: LiveFeed,
+        /// The FPP player that takes the frames in the controllers' place.
+        player: Option<SocketAddr>,
     },
     /// A performance's inputs, in arrival order.
     Events {
@@ -80,12 +83,19 @@ impl LiveOutputService {
         }
     }
 
-    /// Play `playing` to the controllers its show was prepared on.
-    pub(crate) fn play(&mut self, playing: Playing) -> LiveOutputSnapshot {
+    /// Play `playing` to the controllers its show was prepared on, or, with
+    /// `player`, to the FPP player that adds those controllers' light to what
+    /// it plays.
+    pub(crate) fn play(
+        &mut self,
+        playing: Playing,
+        player: Option<SocketAddr>,
+    ) -> LiveOutputSnapshot {
         let controllers = playing.controllers.clone();
         self.start(
             &controllers,
             LiveFeed::Playing(Box::new(PlayingOutput::new(playing))),
+            player,
         )
     }
 
@@ -109,7 +119,8 @@ impl LiveOutputService {
         }
     }
 
-    /// Stream a test pattern in place of live output until output stops.
+    /// Stream a test pattern in place of live output until output stops. A
+    /// test goes to the controllers themselves, whatever live output does.
     pub(crate) fn test(&mut self, test: donder_output::OutputTest) -> LiveOutputSnapshot {
         let controllers = test
             .controllers()
@@ -122,15 +133,18 @@ impl LiveOutputService {
                 test,
                 started: Instant::now(),
             },
+            None,
         )
     }
 
     /// Stream `feed` to the E1.31 and Art-Net controllers among
-    /// `controllers`, the controllers its frames are for.
+    /// `controllers`, the controllers its frames are for, or to `player` in
+    /// their place.
     fn start(
         &mut self,
         controllers: &[(ControllerId, Controller)],
         feed: LiveFeed,
+        player: Option<SocketAddr>,
     ) -> LiveOutputSnapshot {
         let controllers = controllers
             .iter()
@@ -150,6 +164,7 @@ impl LiveOutputService {
                 generation: self.generation,
                 controllers,
                 feed,
+                player,
             })
             .is_err()
         {
@@ -266,6 +281,7 @@ fn worker(
                 generation,
                 controllers,
                 feed,
+                player,
             }) => {
                 if active.is_none() {
                     stop_error = None;
@@ -280,9 +296,12 @@ fn worker(
                 }
                 tick_interval = INITIAL_TICK_INTERVAL;
                 let mut snapshot = preparing_snapshot(generation, &controllers);
-                match OutputTransports::open(
-                    controllers.iter().map(|(id, controller)| (*id, controller)),
-                ) {
+                let streamed = controllers.iter().map(|(id, controller)| (*id, controller));
+                let opened = match player {
+                    Some(player) => OutputTransports::open_through_player(player, streamed),
+                    None => OutputTransports::open(streamed),
+                };
+                match opened {
                     Ok(transports) => {
                         snapshot.state = match &feed {
                             LiveFeed::Playing(output) if output.is_session() => {

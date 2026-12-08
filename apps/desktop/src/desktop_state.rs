@@ -292,8 +292,50 @@ impl DesktopState {
     }
 
     pub(crate) fn update_app_settings(&self, settings: AppSettings) -> AppSnapshot {
-        let _authoring = lock_unpoisoned(&self.authoring);
-        self.update_app_settings_locked(settings)
+        let route = |settings: &AppSettings| {
+            (
+                settings.live_output_through_player,
+                settings.live_output_player.clone(),
+            )
+        };
+        let before = route(&self.persistence.settings());
+        let snapshot = {
+            let _authoring = lock_unpoisoned(&self.authoring);
+            self.update_app_settings_locked(settings)
+        };
+        if route(&self.persistence.settings()) == before {
+            return snapshot;
+        }
+        // Live output goes somewhere else from now on: open it there.
+        self.restart_live_output();
+        self.snapshot()
+    }
+
+    /// The FPP player live output goes through, when the settings send it to
+    /// one in place of the controllers.
+    fn live_output_player(&self) -> Result<Option<std::net::SocketAddr>, String> {
+        let settings = self.persistence.settings();
+        if !settings.live_output_through_player {
+            return Ok(None);
+        }
+        let address = settings.live_output_player.as_str();
+        address
+            .parse::<std::net::SocketAddr>()
+            .or_else(|_| {
+                address.parse::<std::net::IpAddr>().map(|address| {
+                    std::net::SocketAddr::new(address, donder_output::PLAYER_PORT)
+                })
+            })
+            .map(Some)
+            .map_err(|_| {
+                if address.is_empty() {
+                    "Live output goes through a player, which has no address yet: Settings, Live output.".to_string()
+                } else {
+                    format!(
+                        "Live output's player address `{address}` is not an IP address, with or without a port."
+                    )
+                }
+            })
     }
 
     fn update_app_settings_locked(&self, settings: AppSettings) -> AppSnapshot {
@@ -374,7 +416,8 @@ impl DesktopState {
         self.publish_live_output(error)
     }
 
-    /// Live output streams frames to the project's E1.31 and Art-Net controllers
+    /// Live output streams frames to the project's E1.31 and Art-Net controllers,
+    /// or to the FPP player that plays them when the settings send it there,
     /// and drives its Donder controllers, which play uploaded shows on the
     /// editor's clock. A performance in progress plays in place of the
     /// sequence, and only on streamed controllers. Transports open to the
@@ -382,13 +425,23 @@ impl DesktopState {
     /// performance keeps with its show.
     fn start_live_output(&self) -> Result<(), String> {
         let project = self.project_session().ok_or("No project is loaded.")?;
+        let player = self.live_output_player()?;
         let mut streamed = false;
         let mut donder = false;
         for controller in project.project().controllers() {
             match controller.protocol {
                 donder_model::ControllerProtocol::Donder(_) => donder = true,
                 donder_model::ControllerProtocol::E131(_)
-                | donder_model::ControllerProtocol::ArtNet(_) => streamed = true,
+                | donder_model::ControllerProtocol::ArtNet(_) => {
+                    streamed = true;
+                    // A player places a controller's light by its FSEQ channel.
+                    if player.is_some() && controller.fseq_channel().is_none() {
+                        return Err(format!(
+                            "Live output goes through a player, which needs an FSEQ channel on every controller; `{}` has none.",
+                            project.address_of(controller.id()).object()
+                        ));
+                    }
+                }
             }
         }
         let devices = self.with_playing(|playing| {
@@ -406,7 +459,7 @@ impl DesktopState {
                 return Ok(Some(donder));
             }
             if streamed {
-                service.play(playing.clone());
+                service.play(playing.clone(), player);
             }
             Ok(Some(donder))
         })?;
