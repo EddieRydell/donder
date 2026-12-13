@@ -782,9 +782,12 @@ pub(crate) fn input_device_document(device: &InputDevice) -> types::InputDevice 
                                     channel: channel.map(|channel| channel.0),
                                 }
                             }
-                            ButtonInput::Address(path) => types::ButtonInput::Address {
-                                path: path.0.clone(),
-                            },
+                            ButtonInput::Address { path, argument } => {
+                                types::ButtonInput::Address {
+                                    path: path.0.clone(),
+                                    argument: *argument,
+                                }
+                            }
                         },
                     },
                     InputControlKind::Axis(input) => types::InputControl::Axis {
@@ -800,8 +803,14 @@ pub(crate) fn input_device_document(device: &InputDevice) -> types::InputDevice 
                             AxisInput::PitchBend { channel } => types::AxisInput::PitchBend {
                                 channel: channel.map(|channel| channel.0),
                             },
-                            AxisInput::Address { path, low, high } => types::AxisInput::Address {
+                            AxisInput::Address {
+                                path,
+                                argument,
+                                low,
+                                high,
+                            } => types::AxisInput::Address {
                                 path: path.0.clone(),
+                                argument: *argument,
                                 low: *low,
                                 high: *high,
                             },

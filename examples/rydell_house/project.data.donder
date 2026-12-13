@@ -24,6 +24,7 @@ import trans_siberian_mix from <sequences/trans_siberian_mix.data.donder>;
 import noelodekirk from <sequences/noelodekirk.data.donder>;
 import consoles from <consoles/mpk_mini.data.donder>;
 import consoles_2 from <consoles/console.data.donder>;
+import consoles_3 from <consoles/guitar_hero.data.donder>;
 import sequences_2 from <sequences/hero.data.donder>;
 import sequences_3 from <sequences/oklahoma.data.donder>;
 import on_this_christmas from <sequences/on_this_christmas.data.donder>;

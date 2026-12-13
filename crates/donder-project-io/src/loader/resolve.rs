@@ -404,8 +404,11 @@ impl DomainResolver<'_> {
                                     channel: channel.map(MidiChannel),
                                 }
                             }
-                            types::ButtonInput::Address { path } => {
-                                ButtonInput::Address(OscAddress(path.clone()))
+                            types::ButtonInput::Address { path, argument } => {
+                                ButtonInput::Address {
+                                    path: OscAddress(path.clone()),
+                                    argument: *argument,
+                                }
                             }
                         }),
                     ),
@@ -426,8 +429,14 @@ impl DomainResolver<'_> {
                             types::AxisInput::PitchBend { channel } => AxisInput::PitchBend {
                                 channel: channel.map(MidiChannel),
                             },
-                            types::AxisInput::Address { path, low, high } => AxisInput::Address {
+                            types::AxisInput::Address {
+                                path,
+                                argument,
+                                low,
+                                high,
+                            } => AxisInput::Address {
                                 path: OscAddress(path.clone()),
+                                argument: *argument,
                                 low: *low,
                                 high: *high,
                             },

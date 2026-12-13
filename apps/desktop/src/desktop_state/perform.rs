@@ -56,11 +56,12 @@ enum MidiRead {
     PitchBend,
 }
 
-/// An OSC address of a device the performance plays from.
+/// An OSC address's argument a device the performance plays from reads.
 struct OscBinding {
     /// The UDP port the device listens on.
     port: u16,
     address: OscAddress,
+    argument: u8,
     reads: OscRead,
     /// The console control.
     input: usize,
@@ -70,7 +71,7 @@ struct OscBinding {
 #[derive(Clone, Copy)]
 enum OscRead {
     Button,
-    /// An axis whose first argument runs from `low` to `high`.
+    /// An axis whose argument runs from `low` to `high`.
     Axis {
         low: f32,
         high: f32,
@@ -78,10 +79,11 @@ enum OscRead {
 }
 
 /// The binding of `device`'s control at console control `input`, which reads
-/// `address`.
+/// `address`'s `argument`.
 fn osc_binding(
     device: &InputDevice,
     address: &OscAddress,
+    argument: u8,
     reads: OscRead,
     input: usize,
 ) -> Result<OscBinding, String> {
@@ -91,6 +93,7 @@ fn osc_binding(
     Ok(OscBinding {
         port,
         address: address.clone(),
+        argument,
         reads,
         input,
     })
@@ -376,12 +379,19 @@ impl DesktopState {
                     keys.entry(*code).or_default().push(index);
                     continue;
                 }
-                InputControlKind::Button(ButtonInput::Address(address)) => {
-                    osc.push(osc_binding(device, address, OscRead::Button, index)?);
+                InputControlKind::Button(ButtonInput::Address { path, argument }) => {
+                    osc.push(osc_binding(
+                        device,
+                        path,
+                        *argument,
+                        OscRead::Button,
+                        index,
+                    )?);
                     continue;
                 }
                 InputControlKind::Axis(AxisInput::Address {
-                    path: address,
+                    path,
+                    argument,
                     low,
                     high,
                 }) => {
@@ -389,7 +399,7 @@ impl DesktopState {
                         low: *low,
                         high: *high,
                     };
-                    osc.push(osc_binding(device, address, reads, index)?);
+                    osc.push(osc_binding(device, path, *argument, reads, index)?);
                     continue;
                 }
                 InputControlKind::Button(ButtonInput::Notes { notes, .. }) => {
@@ -640,7 +650,7 @@ impl DesktopState {
                         .into_iter()
                         .flat_map(|button| {
                             if pressed {
-                                performance.inputs.press(button, time)
+                                performance.inputs.press(button, 1.0, time)
                             } else {
                                 performance.inputs.release(button, time)
                             }
@@ -700,7 +710,7 @@ impl DesktopState {
                             continue;
                         }
                         events.extend(if pedal {
-                            inputs.press(input, time)
+                            inputs.press(input, 1.0, time)
                         } else {
                             inputs.strike(input, number, velocity, time)
                         });
@@ -767,10 +777,13 @@ impl DesktopState {
         });
     }
 
-    /// An OSC message to `port` while performance `generation` plays. A button
-    /// presses at a value above 0 and releases at 0, and a message with no
-    /// value presses and releases it at once; an axis moves to the value's
-    /// place in its range.
+    /// An OSC message to `port` while performance `generation` plays, read by
+    /// every control of its address, each at its own argument. A button
+    /// presses at a value above 0, with the value as its velocity up to 1, and
+    /// releases at 0, and a message without a number at its argument presses
+    /// it at full velocity and releases it at once; an axis moves to the
+    /// value's place in its range. Axes move before buttons press, so a
+    /// press's actions read the axes of the same message.
     fn perform_osc(&self, generation: u32, port: u16, message: &OscMessage) {
         self.offer_osc(port, message);
         self.route(|performance, time| {
@@ -778,19 +791,21 @@ impl DesktopState {
                 return None;
             }
             let mut events = Vec::new();
-            for binding in &performance.osc {
-                if binding.port != port || binding.address.0 != message.address {
-                    continue;
-                }
+            let (axes, buttons): (Vec<_>, Vec<_>) = performance
+                .osc
+                .iter()
+                .filter(|binding| binding.port == port && binding.address.0 == message.address)
+                .partition(|binding| matches!(binding.reads, OscRead::Axis { .. }));
+            for binding in axes.into_iter().chain(buttons) {
                 let inputs = &mut performance.inputs;
                 let input = binding.input;
-                match (binding.reads, message.value) {
+                match (binding.reads, message.value(binding.argument)) {
                     (OscRead::Button, None) => {
-                        events.extend(inputs.press(input, time));
+                        events.extend(inputs.press(input, 1.0, time));
                         events.extend(inputs.release(input, time));
                     }
                     (OscRead::Button, Some(value)) if value > 0.0 => {
-                        events.extend(inputs.press(input, time));
+                        events.extend(inputs.press(input, value.min(1.0), time));
                     }
                     (OscRead::Button, Some(_)) => events.extend(inputs.release(input, time)),
                     (OscRead::Axis { low, high }, Some(value)) => {

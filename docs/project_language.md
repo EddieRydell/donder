@@ -370,12 +370,15 @@ InputDevice keyboard {
   MIDI axis's `input` is `ControlChange { number, channel }` or
   `PitchBend { channel }`. `channel` is the MIDI channel the input reads, from
   1 to 16, or `none` for every channel.
-- An OSC button's `input` is `Address { path }`, pressed by a first argument
-  above 0, released by 0, and pressed and released at once by a message with no
-  arguments. An OSC axis's `input` is `Address { path, low, high }`, its first
-  argument running from `low` to `high`, two finite floats with `low < high`.
-  `path` is a `/` and then printable characters other than spaces and
-  `*?[]{}#,`, matched exactly.
+- An OSC button's `input` is `Address { path, argument }`, pressed by its
+  message's argument `argument`, numbered from 0 to 255, above 0, which is the
+  press's velocity up to 1, released by 0, and pressed at velocity 1 and
+  released at once by a message without a number there. An OSC axis's `input`
+  is `Address { path, argument, low, high }`, that argument running from
+  `low` to `high`, two finite floats with `low < high`. Arguments that are
+  not numbers or booleans are skipped. `path` is a `/` and then printable
+  characters other than spaces and `*?[]{}#,`, matched exactly. Controls of a
+  device may share a `path` and read different arguments.
 - Control names are unique within their device, and no two controls read the
   same input; every note of a button's range is an input it reads. Two MIDI
   inputs of the same kind conflict when they share a note or number and a

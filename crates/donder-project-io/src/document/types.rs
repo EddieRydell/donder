@@ -252,15 +252,26 @@ pub(crate) enum ButtonInput {
     },
     Address {
         path: String,
+        argument: u8,
     },
 }
 
 /// A MIDI input's `channel` is 1 to 16, or `none` for every channel.
 #[derive(Clone, Debug, PartialEq, Data)]
 pub(crate) enum AxisInput {
-    ControlChange { number: u8, channel: Option<u8> },
-    PitchBend { channel: Option<u8> },
-    Address { path: String, low: f32, high: f32 },
+    ControlChange {
+        number: u8,
+        channel: Option<u8>,
+    },
+    PitchBend {
+        channel: Option<u8>,
+    },
+    Address {
+        path: String,
+        argument: u8,
+        low: f32,
+        high: f32,
+    },
 }
 
 /// A key by its `KeyboardEvent.code` name; the names are the model's.

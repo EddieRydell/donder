@@ -136,23 +136,26 @@ impl DesktopState {
     }
 
     /// An OSC message to `port`: the input being learned, when it listens on
-    /// that port. A message with no value, or a value of 0 or 1, suits a button;
-    /// any other value suits an axis.
+    /// that port, reading the message's first argument; the control's form
+    /// picks another. A message without a number there, or a value of 0 or 1,
+    /// suits a button; any other value suits an axis.
     pub(super) fn offer_osc(&self, port: u16, message: &OscMessage) {
         let path = message.address.clone();
+        let argument = 0;
         let learned = if message
-            .value
+            .value(argument)
             .is_none_or(|value| value == 0.0 || value == 1.0)
         {
             LearnedInput {
                 kind: GuiInputControlKind::Button,
-                input: GuiControlInput::Address { path },
+                input: GuiControlInput::Address { path, argument },
             }
         } else {
             LearnedInput {
                 kind: GuiInputControlKind::Axis,
                 input: GuiControlInput::AddressRange {
                     path,
+                    argument,
                     low: 0.0,
                     high: 1.0,
                 },

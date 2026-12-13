@@ -17,7 +17,7 @@ pub struct InputDeviceGuiDocument {
     pub(crate) input_limits: GuiInputLimits,
 }
 
-/// The highest MIDI inputs a control can read.
+/// The highest MIDI inputs and OSC argument a control can read.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct GuiInputLimits {
@@ -25,6 +25,8 @@ pub struct GuiInputLimits {
     pub(crate) max_control_change: u8,
     /// Channels run from 1 to this.
     pub(crate) max_channel: u8,
+    /// OSC arguments are numbered from 0 to this.
+    pub(crate) max_osc_argument: u8,
 }
 
 /// An input device as the project lists it and its editor edits it.
@@ -118,13 +120,16 @@ pub enum GuiControlInput {
     PitchBend {
         channel: Option<u8>,
     },
-    /// An OSC address, such as `/chord/change`.
+    /// An OSC address, such as `/chord/change`, and which of its arguments
+    /// the button reads, from 0.
     Address {
         path: String,
+        argument: u8,
     },
-    /// An OSC address whose first argument runs from `low` to `high`.
+    /// An OSC address's argument, from 0, running from `low` to `high`.
     AddressRange {
         path: String,
+        argument: u8,
         low: f32,
         high: f32,
     },

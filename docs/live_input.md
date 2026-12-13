@@ -76,20 +76,26 @@ ports it reads.
 An OSC device listens for [OSC](https://opensoundcontrol.stanford.edu/) messages
 sent over UDP to its `port`, on every network interface, so a phone app such as
 TouchOSC, a Max or Pure Data patch, or an analysis script on another computer
-can play the console. Its controls read an `Address`, matched exactly. A button
-is pressed when a message's first argument is above 0 and released at 0, and a
-message with no arguments presses and releases it at once, which suits marks
-and fixed-length plays. An axis reads the first argument, running from `low` to
-`high`, so a script can send a tempo in beats per minute or a pitch in hertz as
-it is.
+can play the console. Its controls read an `Address`, matched exactly, and one
+of its message's arguments, numbered from 0. A button is pressed when its
+argument is above 0, at that velocity up to 1, and released at 0, and a message
+without a number there, such as one with no arguments, presses and releases it
+at once, which suits marks and fixed-length plays. An axis reads its argument
+running from `low` to `high`, so a script can send a tempo in beats per minute
+or a pitch in hertz as it is. Arguments that are not numbers, such as strings,
+are skipped; true reads as 1 and false as 0.
+
+Several controls can read one address at different arguments, as the two axes
+of an XY pad do. Its axes move before its buttons press, so one message can
+press a button whose actions read values from the axes beside it.
 
 ```text
 InputDevice harmony {
   description: "Chord analysis from the listener script.",
   driver: Osc { port: 9000 },
   controls: [
-    Button { name: chord_change, description: none, input: Address { path: "/chord/change" } },
-    Axis { name: tempo, description: none, input: Address { path: "/tempo", low: 60.0, high: 180.0 } },
+    Button { name: chord_change, description: none, input: Address { path: "/chord/change", argument: 0 } },
+    Axis { name: tempo, description: none, input: Address { path: "/tempo", argument: 0, low: 60.0, high: 180.0 } },
   ],
 }
 ```
@@ -146,7 +152,8 @@ An action is one of:
   length, on top of the copies already playing: up to `copies`, 1 to 16, play
   at once, and when they all play the oldest is reused. `length` is
   `Fixed { duration }` or `Scaled { by, shortest, longest }`, where `by` is
-  `Velocity` (how hard the press was; a computer key presses at 1) or
+  `Velocity` (how hard the press was; a computer key presses at 1, an OSC
+  button at its first argument up to 1) or
   `Axis { control }` (where an axis is now; one not yet moved reads 0), mapped
   from `shortest` at 0 to `longest` at 1. The length is read once when the copy
   starts; later changes do not affect copies already playing.
@@ -211,7 +218,7 @@ played: [
 ```
 
 - `Velocity`: how hard the note was struck; a computer key or a pedal plays
-  at 1.
+  at 1, and an OSC button at its first argument up to 1 (1 without one).
 - `PitchClass`: the note's name, C at 0 up the chromatic scale to B at 11/12,
   whatever its octave.
 

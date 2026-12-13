@@ -31,10 +31,16 @@ impl ConsoleInputs {
             .any(|&(control, _)| usize::from(control) == input)
     }
 
-    /// A press of `button` at `time`: a computer key or a pedal, at full
-    /// velocity. A press of a button already down is a key repeat.
-    pub(crate) fn press(&mut self, button: usize, time: SampleTime) -> Vec<ConsoleEvent> {
-        self.touch(button, None, InputHappening::Press, 1.0, time)
+    /// A press of `button` with `velocity` in `0..=1` at `time`: a computer
+    /// key or a pedal presses at 1, an OSC button at its message's value. A
+    /// press of a button already down is a key repeat.
+    pub(crate) fn press(
+        &mut self,
+        button: usize,
+        velocity: f32,
+        time: SampleTime,
+    ) -> Vec<ConsoleEvent> {
+        self.touch(button, None, InputHappening::Press, velocity, time)
     }
 
     /// Striking `note` of the note button `input` with `velocity` in `0..=1`

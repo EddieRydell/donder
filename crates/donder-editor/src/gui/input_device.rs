@@ -12,12 +12,13 @@ use crate::dto::{
     GuiInputLimits, InputDeviceGuiDocument, SetupInputDevice,
 };
 
-/// The highest MIDI inputs a control can read.
+/// The highest MIDI inputs and OSC argument a control can read.
 pub(super) fn input_limits() -> GuiInputLimits {
     GuiInputLimits {
         max_note: MAX_MIDI_NOTE,
         max_control_change: MAX_MIDI_CONTROL_CHANGE,
         max_channel: MAX_MIDI_CHANNEL,
+        max_osc_argument: u8::MAX,
     }
 }
 
@@ -63,8 +64,9 @@ pub(super) fn gui_control(control: &InputControl) -> GuiInputControl {
                     number: *number,
                     channel: channel.map(|channel| channel.0),
                 },
-                ButtonInput::Address(path) => GuiControlInput::Address {
+                ButtonInput::Address { path, argument } => GuiControlInput::Address {
                     path: path.0.clone(),
+                    argument: *argument,
                 },
             },
         ),
@@ -78,8 +80,14 @@ pub(super) fn gui_control(control: &InputControl) -> GuiInputControl {
                 AxisInput::PitchBend { channel } => GuiControlInput::PitchBend {
                     channel: channel.map(|channel| channel.0),
                 },
-                AxisInput::Address { path, low, high } => GuiControlInput::AddressRange {
+                AxisInput::Address {
+                    path,
+                    argument,
+                    low,
+                    high,
+                } => GuiControlInput::AddressRange {
                     path: path.0.clone(),
+                    argument: *argument,
                     low: *low,
                     high: *high,
                 },
@@ -128,21 +136,31 @@ fn domain_control_kind(
                 channel: channel.map(MidiChannel),
             })
         }
-        (GuiInputControlKind::Button, GuiControlInput::Address { path }) => {
-            InputControlKind::Button(ButtonInput::Address(OscAddress(path.trim().to_string())))
+        (GuiInputControlKind::Button, GuiControlInput::Address { path, argument }) => {
+            InputControlKind::Button(ButtonInput::Address {
+                path: OscAddress(path.trim().to_string()),
+                argument: *argument,
+            })
         }
         (GuiInputControlKind::Axis, GuiControlInput::PitchBend { channel }) => {
             InputControlKind::Axis(AxisInput::PitchBend {
                 channel: channel.map(MidiChannel),
             })
         }
-        (GuiInputControlKind::Axis, GuiControlInput::AddressRange { path, low, high }) => {
-            InputControlKind::Axis(AxisInput::Address {
-                path: OscAddress(path.trim().to_string()),
-                low: *low,
-                high: *high,
-            })
-        }
+        (
+            GuiInputControlKind::Axis,
+            GuiControlInput::AddressRange {
+                path,
+                argument,
+                low,
+                high,
+            },
+        ) => InputControlKind::Axis(AxisInput::Address {
+            path: OscAddress(path.trim().to_string()),
+            argument: *argument,
+            low: *low,
+            high: *high,
+        }),
         (GuiInputControlKind::Button, GuiControlInput::PitchBend { .. }) => {
             return Err(GuiMutationError::Invalid(
                 "Pitch bend is an axis, not a button.".into(),

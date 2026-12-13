@@ -1,0 +1,136 @@
+-- A guitar highway on a tree of upright strands, played from YARG over OSC.
+-- Lanes are bands of neighboring strands, green to orange from the left; a gem
+-- falls along its strands to the strike line near the bottom. Lane 5 is an open
+-- note, which spans every lane.
+
+-- The pixel's place across its lane, -1 at the lane's left edge and 1 at its right.
+fn across(lane: int, first_strand: int, lane_strands: int) -> float {
+  let strands = if lane == 5 { 5 * lane_strands } else { lane_strands };
+  let start = if lane == 5 { first_strand } else { first_strand + lane * lane_strands };
+  (pixel.member - start + 0.5) / (strands * 0.5) - 1.0
+}
+
+fn in_lane(lane: int, first_strand: int, lane_strands: int) -> bool {
+  abs(across(lane, first_strand, lane_strands)) < 1.0
+}
+
+-- The pixel's height up its strand, 0 at the bottom and 1 at the top.
+fn height() -> float {
+  pixel.along / (target.strand_length - 1.0)
+}
+
+effect HighwayGem "A round note falling down its lane, fading toward its edges, reaching the strike line lead seconds before the clip ends." {
+  param lane: int in 0..5 = 0 "Green 0 to orange 4; 5 is an open note across every lane.";
+  param color: color = #00ff00;
+  param star_color: color = #40c0ff "The color while star power is on.";
+  param star: float in 0.0..1.0 = 0.0 "How far the gem shows star_color.";
+  param kind: enum { Strum, Hopo, Tap } = Strum "A strummed note is solid, a hammer-on or pull-off has a white core, and a tap is a ring.";
+  param first_strand: int in 0..63 = 1;
+  param lane_strands: int in 1..16 = 6;
+  param strike: float in 0.0..1.0 = 0.1 "The strike line's height up the strands.";
+  param size: float in 0.01..0.5 = 0.06 "The gem's length, of the strands' height.";
+  param lookahead: float in 0.1..4.0 = 1.0 "How long before its note YARG sends a gem, in seconds: the clip's length.";
+  param lead: float in 0.0..0.5 = 0.08 "How early the gem reaches the strike line, in seconds, to make up for the delay from YARG to the lights.";
+
+  sample {
+    -- The gem's place along the highway above the strike line, 1 at the top and 0 there.
+    let along = 1.0 - progress * lookahead / (lookahead - lead);
+    guard along >= 0.0;
+    let center = strike + along * (1.0 - strike);
+    let dx = across(lane, first_strand, lane_strands);
+    let dy = (height() - center) / (size * 0.5);
+    let d = sqrt(dx * dx + dy * dy);
+    guard d < 1.0;
+    let body = color * (1.0 - star) + star_color * star;
+    if kind == Hopo { (body + (rgb(1.0, 1.0, 1.0) - body) * clamp(1.0 - d * 2.0, 0.0, 1.0)) * (1.0 - d * d) }
+    else if kind == Tap { body * clamp(1.0 - abs(d - 0.65) * 3.0, 0.0, 1.0) }
+    else { body * (1.0 - d * d) }
+  }
+}
+
+effect HighwayTail "A sustain's tail: it falls behind its gem, then burns down at the strike line, dim once dropped and bent by the whammy." {
+  param lane: int in 0..5 = 0;
+  param color: color = #00ff00;
+  param star_color: color = #40c0ff;
+  param star: float in 0.0..1.0 = 0.0;
+  param length: float in 0.0..8.0 = 1.0 "The sustain's length in seconds; the clip plays for lookahead and length.";
+  param lookahead: float in 0.1..4.0 = 1.0 "How long before its note YARG sends a gem, in seconds.";
+  param lead: float in 0.0..0.5 = 0.08 "How early the tail reaches the strike line, in seconds, as its gem's lead.";
+  param held: float in 0.0..1.0 = 1.0 "Whether the sustain at the strike line is held; a dropped one dims.";
+  param whammy: float in 0.0..1.0 = 0.0 "How far the whammy is pushed, which bends a held tail.";
+  param width: float in 0.05..1.0 = 0.3 "The tail's width, of its lane's.";
+  param first_strand: int in 0..63 = 1;
+  param lane_strands: int in 1..16 = 6;
+  param strike: float in 0.0..1.0 = 0.1;
+
+  sample {
+    let elapsed = progress * (lookahead + length);
+    -- The tail's ends along the highway above the strike line, 0 there and 1 at the top.
+    let fall = lookahead - lead;
+    let head = 1.0 - elapsed / fall;
+    let end = head + length / fall;
+    let along = (height() - strike) / (1.0 - strike);
+    guard along >= max(head, 0.0) && along <= end;
+    let playing = head <= 0.0;
+    let bend = if playing { whammy * held * 0.6 * sin(along * 25.0 - time * 12.0) } else { 0.0 };
+    let dx = abs(across(lane, first_strand, lane_strands) - bend) / width;
+    guard dx < 1.0;
+    let level = if playing { 0.2 + 0.8 * held } else { 1.0 };
+    (color * (1.0 - star) + star_color * star) * level * (1.0 - dx * dx)
+  }
+}
+
+effect StrikeFlash "A flame from the strike line of a lane that rises and fades over the clip." {
+  param lane: int in 0..5 = 0;
+  param color: color = #ffffff;
+  param first_strand: int in 0..63 = 1;
+  param lane_strands: int in 1..16 = 6;
+  param strike: float in 0.0..1.0 = 0.1;
+  param reach: float in 0.0..1.0 = 0.3 "How far above the strike line the flame climbs.";
+  param level: float in 0.0..1.0 = 1.0;
+
+  sample {
+    guard in_lane(lane, first_strand, lane_strands);
+    guard height() <= strike + reach * sqrt(progress);
+    color * level * (1.0 - progress)
+  }
+}
+
+effect StrikeLine "A lane's band at the strike line, lit while the clip plays." {
+  param lane: int in 0..5 = 0;
+  param color: color = #ffffff;
+  param level: float in 0.0..1.0 = 1.0;
+  param flicker: float in 0.0..1.0 = 0.0 "How much the band flickers, as a held sustain burns.";
+  param first_strand: int in 0..63 = 1;
+  param lane_strands: int in 1..16 = 6;
+  param strike: float in 0.0..1.0 = 0.1;
+  param size: float in 0.01..0.5 = 0.06;
+
+  sample {
+    guard in_lane(lane, first_strand, lane_strands);
+    guard abs(height() - strike) < size * 0.5;
+    color * level * (1.0 - flicker * (0.5 + 0.5 * sin(time * 50.0 + pixel.member)))
+  }
+}
+
+effect StarPowerGlow "A shimmer over the whole tree while star power is on." {
+  param color: color = #1060ff;
+  param level: float in 0.0..1.0 = 0.25;
+
+  sample {
+    color * level * (0.6 + 0.4 * sin(time * 6.0 + pixel.along * 0.4 + pixel.member))
+  }
+}
+
+effect EdgeMeter "A meter filling the outer strands from the bottom." {
+  param amount: float in 0.0..1.0 = 0.0;
+  param color: color = #40c0ff;
+  param first_strand: int in 0..63 = 1;
+  param lane_strands: int in 1..16 = 6;
+
+  sample {
+    guard pixel.member < first_strand || pixel.member >= first_strand + 5 * lane_strands;
+    guard height() <= amount;
+    color
+  }
+}

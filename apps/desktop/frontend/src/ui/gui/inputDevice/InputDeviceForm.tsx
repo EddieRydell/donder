@@ -42,8 +42,9 @@ function learnControl(control: GuiInputControl, part: LearnPart, learned: Learne
     const anyChannel = { ...heard, channel: null };
     return { ...control, kind: learned.kind, input: isFree(anyChannel, others, limits) ? anyChannel : heard };
   }
-  // A rebound axis keeps the range it had.
-  if (heard.type === "addressRange" && input.type === "addressRange") return { ...control, kind: learned.kind, input: { ...heard, low: input.low, high: input.high } };
+  // A rebound address keeps the argument it read, and a rebound axis the range it had.
+  if (heard.type === "addressRange" && input.type === "addressRange") return { ...control, kind: learned.kind, input: { ...heard, argument: input.argument, low: input.low, high: input.high } };
+  if ((heard.type === "address" || heard.type === "addressRange") && (input.type === "address" || input.type === "addressRange")) return { ...control, kind: learned.kind, input: { ...heard, argument: input.argument } };
   return { ...control, kind: learned.kind, input: heard };
 }
 
@@ -69,7 +70,7 @@ const GRID_COLUMNS: Record<DriverType, { label: string; hint: string }[]> = {
   osc: [
     NAME_COLUMN,
     { label: "Kind", hint: "A button is pressed and released; an axis is a value." },
-    { label: "Input", hint: "The OSC address messages are sent to, matched exactly, such as /chord/change. An axis also has the range its value runs over: the first number reads as 0 and the second as 1." },
+    { label: "Input", hint: "The OSC address messages are sent to, matched exactly, such as /chord/change, and which of their arguments the control reads, from 0. Controls can share an address and read different arguments, such as the two of an XY pad. An axis also has the range its value runs over: the first number reads as 0 and the second as 1." },
     DESCRIPTION_COLUMN
   ]
 };
@@ -123,7 +124,7 @@ function inputKeys(input: GuiControlInput, limits: GuiInputLimits): string[] {
     case "controlChange": return onChannels([`cc ${input.number}`], input.channel);
     case "pitchBend": return onChannels(["pitch bend"], input.channel);
     case "address":
-    case "addressRange": return [`address ${input.path.trim()}`];
+    case "addressRange": return [`address ${input.path.trim()} argument ${input.argument}`];
   }
 }
 
@@ -153,8 +154,8 @@ function freeInput(type: "key" | "note" | "controlChange", used: Set<string>, ke
 function oscInput(kind: GuiInputControlKind, name: string, used: Set<string>, limits: GuiInputLimits): GuiControlInput {
   for (let index = 1; ; index += 1) {
     const path = index === 1 ? `/${name}` : `/${name}_${index}`;
-    if (!isFree({ type: "address", path }, used, limits)) continue;
-    return kind === "axis" ? { type: "addressRange", path, low: 0, high: 1 } : { type: "address", path };
+    if (!isFree({ type: "address", path, argument: 0 }, used, limits)) continue;
+    return kind === "axis" ? { type: "addressRange", path, argument: 0, low: 0, high: 1 } : { type: "address", path, argument: 0 };
   }
 }
 
@@ -362,7 +363,7 @@ export function InputDeviceForm({ device, keyCodes, limits, edit, onApplied }: {
             onDragEnd={() => { setDrag(null); }}><GripVertical size={14} /></span></Cell>
           <ControlCell id={control.id} field={{ type: "name" }} className="name">{(invalid) => <TextField name="Name" value={control.name} invalid={invalid} onCommit={(name) => { update(index, { name }); }} />}</ControlCell>
           {driver.type === "midi" && <MidiInputFields control={control} used={used} limits={limits} {...learnProps(control)} onChange={(change) => { update(index, change); }} />}
-          {driver.type === "osc" && <OscInputFields control={control} taken={!isFree(control.input, readByOthers(index), limits)} {...learnProps(control)} onChange={(change) => { update(index, change); }} />}
+          {driver.type === "osc" && <OscInputFields control={control} taken={!isFree(control.input, readByOthers(index), limits)} limits={limits} {...learnProps(control)} onChange={(change) => { update(index, change); }} />}
           {driver.type === "keyboard" && control.input.type === "key" && <KeyInputCell id={control.id} code={control.input.code} codes={keyCodes} taken={!isFree(control.input, readByOthers(index), limits)} used={used} limits={limits} {...learnProps(control)}
             onChange={(code) => { update(index, { input: { type: "key", code } }); }} />}
           <Cell><DescriptionText description={control.description} onCommit={(description) => { update(index, { description }); return Promise.resolve(); }} /></Cell>
@@ -457,10 +458,11 @@ function MidiInputFields({ control, used, limits, learning, onLearn, onChange }:
 const AXIS_VALUE_STEP = 0.1;
 
 /** An OSC control's kind, the address it reads, and the range an axis's value runs over. */
-function OscInputFields({ control, taken, learning, onLearn, onChange }: {
+function OscInputFields({ control, taken, limits, learning, onLearn, onChange }: {
   control: GuiInputControl;
-  /** Whether another control of the device reads the address. */
+  /** Whether another control of the device reads the address's argument. */
   taken: boolean;
+  limits: GuiInputLimits;
   learning: LearnPart | null;
   onLearn: (part: LearnPart | null) => void;
   onChange: (change: Partial<GuiInputControl>) => void;
@@ -468,14 +470,16 @@ function OscInputFields({ control, taken, learning, onLearn, onChange }: {
   const { input } = control;
   const problem = useFieldProblem({ type: "control", id: control.id }, { type: "input" });
   if (input.type !== "address" && input.type !== "addressRange") return null;
-  const { path } = input;
+  const { path, argument } = input;
   return <>
     <Cell><Select name="Kind" value={control.kind} options={KINDS} onChange={(kind) => {
-      onChange({ kind, input: kind === "axis" ? { type: "addressRange", path, low: 0, high: 1 } : { type: "address", path } });
+      onChange({ kind, input: kind === "axis" ? { type: "addressRange", path, argument, low: 0, high: 1 } : { type: "address", path, argument } });
     }} /></Cell>
     <Cell className={learning === "input" ? "compound learning" : "compound"} problem={problem}>
       <TextField name="Address" value={path} placeholder="/chord/change" invalid={taken || problem !== null}
         onCommit={(next) => { onChange({ input: { ...input, path: next } }); }} />
+      <NumberField name="Argument" label="Argument" value={argument} step={1} min={0} max={limits.maxOscArgument} integer invalid={taken}
+        onCommit={(next) => { onChange({ input: { ...input, argument: next } }); }} />
       {input.type === "addressRange" && <>
         <NumberField name="Value at 0" value={input.low} step={AXIS_VALUE_STEP} defaultValue={0} onCommit={(low) => { onChange({ input: { ...input, low } }); }} />
         <span>to</span>

@@ -639,10 +639,13 @@ export type GuiControlInput =
 { type: "notes"; low: number; high: number; channel: number | null } | 
 /**  A MIDI control change number, 0 to 119; the sustain pedal is 64. */
 { type: "controlChange"; number: number; channel: number | null } | { type: "pitchBend"; channel: number | null } | 
-/**  An OSC address, such as `/chord/change`. */
-{ type: "address"; path: string } | 
-/**  An OSC address whose first argument runs from `low` to `high`. */
-{ type: "addressRange"; path: string; low: number; high: number };
+/**
+ *  An OSC address, such as `/chord/change`, and which of its arguments
+ *  the button reads, from 0.
+ */
+{ type: "address"; path: string; argument: number } | 
+/**  An OSC address's argument, from 0, running from `low` to `high`. */
+{ type: "addressRange"; path: string; argument: number; low: number; high: number };
 
 export type GuiDocument = { type: "project"; document: ProjectGuiDocument } | { type: "sequence"; document: SequenceGuiDocument } | { type: "layout"; document: LayoutGuiDocument } | { type: "fixture"; document: FixtureGuiDocument } | { type: "curve"; document: CurveGuiDocument } | { type: "gradient"; document: GradientGuiDocument } | { type: "controller"; document: ControllerGuiDocument } | { type: "inputDevice"; document: InputDeviceGuiDocument } | { type: "console"; document: ConsoleGuiDocument } | { type: "blocked"; reason: string; diagnostics: IoDiagnostic[] };
 
@@ -762,12 +765,14 @@ export type GuiInputDriver = { type: "keyboard" } |
 /**  OSC messages sent to `port` over UDP, on every network interface. */
 { type: "osc"; port: number };
 
-/**  The highest MIDI inputs a control can read. */
+/**  The highest MIDI inputs and OSC argument a control can read. */
 export type GuiInputLimits = {
 	maxNote: number,
 	maxControlChange: number,
 	/**  Channels run from 1 to this. */
 	maxChannel: number,
+	/**  OSC arguments are numbered from 0 to this. */
+	maxOscArgument: number,
 };
 
 export type GuiLayoutFixture = {

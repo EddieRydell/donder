@@ -36,7 +36,7 @@ impl InputDriver {
                 input,
                 ControlInput::Note(_) | ControlInput::ControlChange(_) | ControlInput::PitchBend
             ),
-            Self::Osc { .. } => matches!(input, ControlInput::Address(_)),
+            Self::Osc { .. } => matches!(input, ControlInput::Address { .. }),
         }
     }
 }
@@ -136,9 +136,13 @@ pub enum ButtonInput {
         number: u8,
         channel: Option<MidiChannel>,
     },
-    /// An OSC address: pressed by a first argument above 0, released by 0,
-    /// and pressed and released at once by a message with no arguments.
-    Address(OscAddress),
+    /// An OSC address's argument, from 0: pressed by a number above 0, which
+    /// is the press's velocity up to 1, released by 0, and pressed and
+    /// released at once by a message without a number there.
+    Address {
+        path: OscAddress,
+        argument: u8,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -150,9 +154,10 @@ pub enum AxisInput {
     },
     /// The MIDI pitch bend wheel, from fully down to fully up.
     PitchBend { channel: Option<MidiChannel> },
-    /// An OSC address whose first argument runs from `low` to `high`.
+    /// An OSC address's argument, from 0, running from `low` to `high`.
     Address {
         path: OscAddress,
+        argument: u8,
         low: f32,
         high: f32,
     },
@@ -167,7 +172,7 @@ pub enum ControlInput {
     Note(u8),
     ControlChange(u8),
     PitchBend,
-    Address(OscAddress),
+    Address { path: OscAddress, argument: u8 },
 }
 
 impl InputControlKind {
@@ -183,9 +188,12 @@ impl InputControlKind {
                 vec![ControlInput::ControlChange(*number)]
             }
             Self::Axis(AxisInput::PitchBend { .. }) => vec![ControlInput::PitchBend],
-            Self::Button(ButtonInput::Address(path))
-            | Self::Axis(AxisInput::Address { path, .. }) => {
-                vec![ControlInput::Address(path.clone())]
+            Self::Button(ButtonInput::Address { path, argument })
+            | Self::Axis(AxisInput::Address { path, argument, .. }) => {
+                vec![ControlInput::Address {
+                    path: path.clone(),
+                    argument: *argument,
+                }]
             }
         }
     }
@@ -200,7 +208,7 @@ impl InputControlKind {
             | Self::Axis(
                 AxisInput::ControlChange { channel, .. } | AxisInput::PitchBend { channel },
             ) => *channel,
-            Self::Button(ButtonInput::Key(_) | ButtonInput::Address(_))
+            Self::Button(ButtonInput::Key(_) | ButtonInput::Address { .. })
             | Self::Axis(AxisInput::Address { .. }) => None,
         }
     }
@@ -215,7 +223,9 @@ impl InputControlKind {
         match self {
             Self::Button(ButtonInput::Notes { notes, .. }) => Some(*notes),
             Self::Button(
-                ButtonInput::Key(_) | ButtonInput::ControlChange { .. } | ButtonInput::Address(_),
+                ButtonInput::Key(_)
+                | ButtonInput::ControlChange { .. }
+                | ButtonInput::Address { .. },
             )
             | Self::Axis(_) => None,
         }
@@ -241,7 +251,7 @@ impl ControlInput {
             Self::Key(_) | Self::PitchBend => true,
             Self::Note(note) => *note <= MAX_MIDI_NOTE,
             Self::ControlChange(number) => *number <= MAX_MIDI_CONTROL_CHANGE,
-            Self::Address(_) => true,
+            Self::Address { .. } => true,
         }
     }
 }
@@ -253,7 +263,9 @@ impl std::fmt::Display for ControlInput {
             Self::Note(note) => write!(f, "note {note}"),
             Self::ControlChange(number) => write!(f, "control change {number}"),
             Self::PitchBend => f.write_str("pitch bend"),
-            Self::Address(address) => write!(f, "OSC address {}", address.0),
+            Self::Address { path, argument } => {
+                write!(f, "OSC address {} argument {argument}", path.0)
+            }
         }
     }
 }
@@ -514,7 +526,7 @@ impl InputDevice {
                 return Err(Error::ForeignInput(id, name()));
             }
             if sources.iter().any(
-                |source| matches!(source, ControlInput::Address(address) if !address.is_valid()),
+                |source| matches!(source, ControlInput::Address { path, .. } if !path.is_valid()),
             ) {
                 return Err(Error::InvalidAddress(id, name()));
             }

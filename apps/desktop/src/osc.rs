@@ -15,41 +15,48 @@ use crate::desktop_state::lock_unpoisoned;
 /// it waits before binding a port again.
 const POLL_INTERVAL: Duration = Duration::from_secs(1);
 
-/// An OSC message a performance reads: its address, and its first argument
-/// as a number, or `None` when it has no arguments.
+/// An OSC message a performance reads: its address, and each argument as a
+/// number, or `None` for an argument that is not a finite number or a
+/// boolean, such as a string.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct OscMessage {
     pub(crate) address: String,
-    pub(crate) value: Option<f32>,
+    pub(crate) values: Vec<Option<f32>>,
 }
 
 impl OscMessage {
-    /// The message, or `None` when its first argument is not a finite number
-    /// or a boolean.
-    fn read(message: rosc::OscMessage) -> Option<Self> {
-        let value = match message.args.first() {
-            None => None,
-            Some(OscType::Float(value)) => Some(*value),
-            Some(OscType::Double(value)) => Some(*value as f32),
-            Some(OscType::Int(value)) => Some(*value as f32),
-            Some(OscType::Long(value)) => Some(*value as f32),
-            Some(OscType::Bool(value)) => Some(if *value { 1.0 } else { 0.0 }),
-            Some(_) => return None,
-        };
-        if value.is_some_and(|value| !value.is_finite()) {
-            return None;
-        }
-        Some(Self {
+    fn read(message: rosc::OscMessage) -> Self {
+        let values = message
+            .args
+            .iter()
+            .map(|argument| {
+                let value = match argument {
+                    OscType::Float(value) => *value,
+                    OscType::Double(value) => *value as f32,
+                    OscType::Int(value) => *value as f32,
+                    OscType::Long(value) => *value as f32,
+                    OscType::Bool(value) => f32::from(u8::from(*value)),
+                    _ => return None,
+                };
+                value.is_finite().then_some(value)
+            })
+            .collect();
+        Self {
             address: message.addr,
-            value,
-        })
+            values,
+        }
+    }
+
+    /// The number at `argument`, from 0, if the message has one there.
+    pub(crate) fn value(&self, argument: u8) -> Option<f32> {
+        self.values.get(usize::from(argument)).copied().flatten()
     }
 }
 
 /// Every message of a packet, in order, with bundles unpacked.
 fn messages(packet: OscPacket, out: &mut Vec<OscMessage>) {
     match packet {
-        OscPacket::Message(message) => out.extend(OscMessage::read(message)),
+        OscPacket::Message(message) => out.push(OscMessage::read(message)),
         OscPacket::Bundle(bundle) => {
             for packet in bundle.content {
                 messages(packet, out);

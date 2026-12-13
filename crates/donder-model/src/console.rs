@@ -122,7 +122,8 @@ pub enum PlayLength {
 
 #[derive(Clone, Debug, Eq, PartialEq, Hash)]
 pub enum LengthSource {
-    /// The press's velocity; a computer key presses at 1.
+    /// The press's velocity; a computer key presses at 1, an OSC button at
+    /// its first argument up to 1.
     Velocity,
     /// An axis's current position; an axis not yet moved reads 0.
     Axis(ControlRef),
