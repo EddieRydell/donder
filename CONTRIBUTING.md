@@ -26,8 +26,7 @@ Read [development](docs/development.md) for setup and
 
 - **No LLM, agent or AI integration in the app.** Donder is meant to be driven
   by an ordinary command-line agent with no integration. The `donder` CLI and
-  the documentation are that interface. AI integration encourages fully AI-generated
-  sequences, which I don't want to be a part of.
+  the documentation are that interface.
 - **No telemetry, accounts or cloud services.** The app works fully offline;
   network traffic is limited to show output.
 - **No native code generation for effects.** Effects stay VM bytecode, and
