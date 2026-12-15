@@ -1,0 +1,75 @@
+fn u() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn v() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+fn sat(a: float) -> float { clamp(a, 0.0, 1.0) }
+fn rem(a: float) -> float { a - floor(a) }
+fn shine(x: float, width: float) -> float { sat(1.0 - abs(x) / width) }
+fn rad(x: float, y: float) -> float { sqrt(x * x + y * y) }
+
+-- Seven colours refract around one centre shared by the house and yard.
+effect Refraction {
+  param scene: enum { Arch, Peacock, Helix, Diamond, Candy, Ribbon, Tunnel } = Arch;
+  param space: enum { House, Cone, Garden, Plate } = House;
+  param colors: gradient;
+  param travel: float in -40..40 = 1;
+  param note: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=if space==House { pixel.x/14.0 } else { (u()-0.5)*(if space==Garden { 4.8 } else if space==Cone { 2.86 } else { 2.06 }) };
+    let y=if space==House { (pixel.y-9.0)/10.0 } else if space==Cone { (v()-0.3)*3.58 } else { 2.0*v()-1.0 };
+    let r=rad(x,y);
+    let a=atan2(y,x);
+    let t=progress*travel;
+    let p=note[progress];
+    let q=if scene==Arch {
+      1.12*rad(x*0.81,y+1.08)-0.2*sin(t*TAU)-0.07*p
+    } else if scene==Peacock {
+      0.94*r+0.22*cos(7.0*a+2.1*r+t*TAU)-t*0.61
+    } else if scene==Helix {
+      0.71*y+0.29*sin(3.0*x+2.0*y-t*TAU)-0.63*t
+    } else if scene==Diamond {
+      let h=x*cos(t*1.57)+y*sin(t*1.57);
+      let j=y*cos(t*1.57)-x*sin(t*1.57);
+      max(abs(h),abs(j))*1.31-0.71*t
+    } else if scene==Candy {
+      a*3.0/TAU+0.88*r-t
+    } else if scene==Ribbon {
+      0.71*y+0.33*cos(3.8*x-TAU*t)+0.19*sin(6.0*x+3.0*t)-0.45*t
+    } else {
+      1.81*sqrt(r)+0.12*cos(8.0*a+4.0*t)-t
+    };
+    let hue=rem(q);
+    let division=rem(q*7.0);
+    let ridges=0.47+0.53*sat(9.0*min(division,1.0-division));
+    let cut=if scene==Arch { sat((0.53-abs(q-1.04))*13.0) }
+      else if scene==Candy { 0.83+0.17*cos(q*TAU) }
+      else { 0.16+0.84*sat(6.0*(0.5-abs(hue-0.5))) };
+    let accent=if scene==Candy { shine(hue-0.49,0.099) } else { shine(hue-0.88,0.021)*p*0.64 };
+    (colors[hue]*(ridges*cut*(0.75+0.25*p))+#fff9cf*accent)*level[progress]
+  }
+}
+
+-- Swags of gold tinsel, strings of lamps and a snow-covered fir.
+effect Tannenbaum {
+  param lawn: bool = false;
+  param swing: float in -20..20 = 2;
+  param music: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=if lawn { rem(u()*7.0)*2.0-1.0 } else { (u()-0.5)*2.56 };
+    let y=v();
+    let t=swing*progress;
+    let p=music[progress];
+    let a=abs(x);
+    let edge=0.91*(1.0-y)+0.13*rem(y*4.0)-0.026;
+    let q=4.8*y+0.37*cos(3.75*x+t*TAU);
+    let bulb=rad(rem(x*3.67+t)-0.50,rem(q)-0.5);
+    let body=if y>0.86 && a<0.13 { #ffcb00 }
+      else if y<0.11 && a<0.114 { #ff7700 }
+      else if a>edge || y<0.11 { #000009 }
+      else if bulb<0.246 { #ff0009 }
+      else if abs(rem(q)-0.5)<0.093 { #ff9a00 }
+      else if a>edge-0.081 { #86faff }
+      else { #00e837*(0.21+0.29*p+0.17*sin(29.0*y-TAU*t)) };
+    body*level[progress]
+  }
+}

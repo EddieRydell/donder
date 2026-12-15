@@ -29,6 +29,7 @@ pub(crate) fn sanitize_app_settings(mut settings: AppSettings) -> AppSettings {
     settings.sequence_spectrogram_fft_size =
         nearest_power_of_two(settings.sequence_spectrogram_fft_size.clamp(512, 16384));
     settings.clip_raster.max_rows = settings.clip_raster.max_rows.clamp(1, 200);
+    settings.live_output_player = settings.live_output_player.trim().to_string();
     let clip_match = &mut settings.sequence_clip_match;
     for time in [
         &mut clip_match.start,

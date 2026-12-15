@@ -1,0 +1,112 @@
+-- All distances in the shared front elevation, so a head can cross groups.
+fn frac(t: float) -> float { t-floor(t) }
+fn beam(q: float,w: float) -> float { clamp(1.0-abs(q)/w,0.0,1.0) }
+fn reach(x: float,y: float) -> float { sqrt(x*x+y*y) }
+fn tint(p: float) -> float { clamp(p,0.0,1.0) }
+
+effect SkipStone {
+ param palette: gradient;
+ param travel: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let t=travel[progress];
+  let pos=t*30.0-14.5;
+  let x=(pixel.x+14.5)/30.0;
+  let u=frac(x*3.0);
+  let tail=pos-pixel.x;
+  let h=3.0+4.0*u*(1.0-u)*(17.0-11.5*x);
+  let q=reach(tail*0.76,pixel.y-h);
+  let path=beam(pixel.y-h,3.1)*tint(1.0-tail/9.4)*tint(tail+1.0);
+  let splash=beam(pixel.y-3.0,3.2)*beam(min(u,1.0-u),0.2)*beam(tail-1.7,3.8);
+  (palette[tint(x)]*(path+splash)+#ffedbb*beam(q,3.42))*level[progress]
+ }
+}
+
+effect LookingPool {
+ param palette: gradient;
+ param travel: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let t=travel[progress];
+  let x=pixel.x/16.0;
+  let y=(pixel.y-9.1)/10.0;
+  let below=max(0.0,-y);
+  let bend=below*0.18*sin(y*25.0-TAU*t*2.0);
+  let r=reach(x+0.7*cos(TAU*t*0.5)+bend,abs(y)-0.5);
+  let band=frac(1.46*r-1.6*t);
+  palette[frac(band+0.17*t)]*beam(band-0.5,0.46)*(1.0-0.49*below)*level[progress]
+ }
+}
+
+effect Backstage {
+ param palette: gradient;
+ param travel: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let t=travel[progress];
+  let p=(t-0.25)*TAU;
+  let x=12.4*cos(p);
+  let back=sin(p);
+  let y=9.0+4.6*back;
+  let hidden=if back>0.0 { tint((abs(pixel.x)-3.9)*0.52) } else { 1.0 };
+  let core=reach(pixel.x-x,(pixel.y-y)*0.60);
+  let rim=beam(reach(pixel.x,2.15*(pixel.y-9.0))-12.0,3.42);
+  (palette[t]*beam(core,6.4)*hidden+palette[frac(t+0.35)]*rim*0.24)*level[progress]
+ }
+}
+
+effect Avalanche {
+ param palette: gradient;
+ param travel: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let t=travel[progress];
+  let x=pixel.x;
+  let fall=max(0.0,t-0.26);
+  let h=17.1-35.4*fall*fall+0.88*sin(0.8*x+t*6.0)+0.45*cos(2.3*x);
+  let flakes=rand(floor(x*2.0),floor(pixel.y*6.0+t*28.0),4.0);
+  let drift=beam(pixel.y-h,2.8+1.6*t);
+  let pile=tint(4.0+4.5*fall+sin(x)-pixel.y)*tint((t-0.73)*4.6);
+  let ice=beam(pixel.y-16.0,2.7)*tint(t*6.0)*tint(2.0-t*4.7);
+  palette[0.32+0.68*flakes]*max(ice,max(drift*(0.5+flakes*0.5),pile))*level[progress]
+ }
+}
+
+effect Carillon {
+ param palette: gradient;
+ param travel: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let t=travel[progress];
+  let x=pixel.x;
+  let y=pixel.y;
+  let a=reach(x+6.15,y-12.26);
+  let b=reach(x-6.61,y-15.71);
+  let u=beam(frac(a/12.0-2.0*t)-0.44,0.25);
+  let v=beam(frac(b/12.0-2.0*t+0.26)-0.44,0.25);
+  (palette[0.03]*u+palette[0.97]*v+#ffcf5a*(u*v))*level[progress]
+ }
+}
+
+effect EvergreenArc {
+ param palette: gradient;
+ param travel: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let u=(pixel.x-target.min_x)/(target.max_x-target.min_x);
+  let y=(pixel.y-target.min_y)/(target.max_y-target.min_y);
+  let x=abs(2.0*u-1.0);
+  let t=travel[progress];
+  let r=reach(x,y);
+  let tier=frac(5.8*y);
+  let shoulder=1.08-y-0.26*tier;
+  let cut=tint((shoulder-x)*22.0);
+  let needle=if y<0.16 { #9d440b*beam(x,0.17) } else { #00832b*cut*(0.36+0.46*tier) };
+  let string=beam(frac(5.0*y+0.18*cos(7.0*u)+0.3*t)-0.5,0.13);
+  let jewel=beam(frac(8.0*u+floor(y*5.8)*0.5)-0.5,0.23)*beam(tier-0.55,0.32);
+  let pine=needle+(palette[frac(u+0.6*y)]*jewel+#ffb822*string*0.78)*cut;
+  let arch=palette[frac(1.31*r-0.7*t)]*beam(frac(9.17*r-4.9*t)-0.5,0.49);
+  let grow=tint((1.42*t-y)*6.0);
+  mix(arch,pine,grow)*level[progress]
+ }
+}

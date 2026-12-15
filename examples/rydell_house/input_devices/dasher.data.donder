@@ -1,0 +1,1436 @@
+InputDevice dasher {
+  description: "The Dasher app on an iPhone or iPad: pads to tap, sliders, and the beam it aims by pointing the phone at the display. The app plays the console itself; the addresses let any OSC sender play it through Donder.",
+  driver: Osc { port: 9100 },
+  controls: [
+    Button {
+      name: house_flash,
+      description: "The whole display flashes and fades.",
+      input: Address { path: "/dasher/house_flash", argument: 0 },
+    },
+    Button {
+      name: sweep_right,
+      description: "A bar of light crosses the display from left to right.",
+      input: Address { path: "/dasher/sweep_right", argument: 0 },
+    },
+    Button {
+      name: sweep_left,
+      description: "A bar of light crosses the display from right to left.",
+      input: Address { path: "/dasher/sweep_left", argument: 0 },
+    },
+    Button {
+      name: tree_burst,
+      description: "A ring bursts out of the megatree across the whole display.",
+      input: Address { path: "/dasher/tree_burst", argument: 0 },
+    },
+    Button {
+      name: tree_flash,
+      description: "The megatree alone flashes and fades.",
+      input: Address { path: "/dasher/tree_flash", argument: 0 },
+    },
+    Button {
+      name: tree_spin,
+      description: "Bands of light turn round the megatree.",
+      input: Address { path: "/dasher/tree_spin", argument: 0 },
+    },
+    Button {
+      name: tree_fall,
+      description: "Light drops down three places round the megatree, other strands each time.",
+      input: Address { path: "/dasher/tree_fall", argument: 0 },
+    },
+    Button {
+      name: sparkle,
+      description: "While held: the whole display twinkles.",
+      input: Address { path: "/dasher/sparkle", argument: 0 },
+    },
+    Button {
+      name: beam,
+      description: "While held: a beam of light where the phone points.",
+      input: Address { path: "/dasher/beam", argument: 0 },
+    },
+    Button {
+      name: crowd_1,
+      description: "A visitor's beam, red, while they touch the house on their phone.",
+      input: Address { path: "/dasher/crowd_1", argument: 0 },
+    },
+    Button {
+      name: crowd_2,
+      description: "A visitor's beam, orange, while they touch the house on their phone.",
+      input: Address { path: "/dasher/crowd_2", argument: 0 },
+    },
+    Button {
+      name: crowd_3,
+      description: "A visitor's beam, yellow, while they touch the house on their phone.",
+      input: Address { path: "/dasher/crowd_3", argument: 0 },
+    },
+    Button {
+      name: crowd_4,
+      description: "A visitor's beam, green, while they touch the house on their phone.",
+      input: Address { path: "/dasher/crowd_4", argument: 0 },
+    },
+    Button {
+      name: crowd_5,
+      description: "A visitor's beam, cyan, while they touch the house on their phone.",
+      input: Address { path: "/dasher/crowd_5", argument: 0 },
+    },
+    Button {
+      name: crowd_6,
+      description: "A visitor's beam, blue, while they touch the house on their phone.",
+      input: Address { path: "/dasher/crowd_6", argument: 0 },
+    },
+    Button {
+      name: crowd_7,
+      description: "A visitor's beam, purple, while they touch the house on their phone.",
+      input: Address { path: "/dasher/crowd_7", argument: 0 },
+    },
+    Button {
+      name: crowd_8,
+      description: "A visitor's beam, pink, while they touch the house on their phone.",
+      input: Address { path: "/dasher/crowd_8", argument: 0 },
+    },
+    Button {
+      name: note_1,
+      description: "Game: a note falls down the green lane.",
+      input: Address { path: "/dasher/note_1", argument: 0 },
+    },
+    Button {
+      name: note_2,
+      description: "Game: a note falls down the red lane.",
+      input: Address { path: "/dasher/note_2", argument: 0 },
+    },
+    Button {
+      name: note_3,
+      description: "Game: a note falls down the yellow lane.",
+      input: Address { path: "/dasher/note_3", argument: 0 },
+    },
+    Button {
+      name: note_4,
+      description: "Game: a note falls down the blue lane.",
+      input: Address { path: "/dasher/note_4", argument: 0 },
+    },
+    Button {
+      name: hit_1,
+      description: "Game: a hit flares the green lane.",
+      input: Address { path: "/dasher/hit_1", argument: 0 },
+    },
+    Button {
+      name: hit_2,
+      description: "Game: a hit flares the red lane.",
+      input: Address { path: "/dasher/hit_2", argument: 0 },
+    },
+    Button {
+      name: hit_3,
+      description: "Game: a hit flares the yellow lane.",
+      input: Address { path: "/dasher/hit_3", argument: 0 },
+    },
+    Button {
+      name: hit_4,
+      description: "Game: a hit flares the blue lane.",
+      input: Address { path: "/dasher/hit_4", argument: 0 },
+    },
+    Button {
+      name: miss_1,
+      description: "Game: a miss makes the green lane sputter.",
+      input: Address { path: "/dasher/miss_1", argument: 0 },
+    },
+    Button {
+      name: miss_2,
+      description: "Game: a miss makes the red lane sputter.",
+      input: Address { path: "/dasher/miss_2", argument: 0 },
+    },
+    Button {
+      name: miss_3,
+      description: "Game: a miss makes the yellow lane sputter.",
+      input: Address { path: "/dasher/miss_3", argument: 0 },
+    },
+    Button {
+      name: miss_4,
+      description: "Game: a miss makes the blue lane sputter.",
+      input: Address { path: "/dasher/miss_4", argument: 0 },
+    },
+    Button {
+      name: game,
+      description: "Game: while held, the strike zone glows at the bottom of each lane.",
+      input: Address { path: "/dasher/game", argument: 0 },
+    },
+    Button {
+      name: note5_1,
+      description: "Game, five lanes: a note falls down the green lane.",
+      input: Address { path: "/dasher/note5_1", argument: 0 },
+    },
+    Button {
+      name: note5_2,
+      description: "Game, five lanes: a note falls down the red lane.",
+      input: Address { path: "/dasher/note5_2", argument: 0 },
+    },
+    Button {
+      name: note5_3,
+      description: "Game, five lanes: a note falls down the yellow lane.",
+      input: Address { path: "/dasher/note5_3", argument: 0 },
+    },
+    Button {
+      name: note5_4,
+      description: "Game, five lanes: a note falls down the blue lane.",
+      input: Address { path: "/dasher/note5_4", argument: 0 },
+    },
+    Button {
+      name: note5_5,
+      description: "Game, five lanes: a note falls down the orange lane.",
+      input: Address { path: "/dasher/note5_5", argument: 0 },
+    },
+    Button {
+      name: hit5_1,
+      description: "Game, five lanes: a hit flares the green lane.",
+      input: Address { path: "/dasher/hit5_1", argument: 0 },
+    },
+    Button {
+      name: hit5_2,
+      description: "Game, five lanes: a hit flares the red lane.",
+      input: Address { path: "/dasher/hit5_2", argument: 0 },
+    },
+    Button {
+      name: hit5_3,
+      description: "Game, five lanes: a hit flares the yellow lane.",
+      input: Address { path: "/dasher/hit5_3", argument: 0 },
+    },
+    Button {
+      name: hit5_4,
+      description: "Game, five lanes: a hit flares the blue lane.",
+      input: Address { path: "/dasher/hit5_4", argument: 0 },
+    },
+    Button {
+      name: hit5_5,
+      description: "Game, five lanes: a hit flares the orange lane.",
+      input: Address { path: "/dasher/hit5_5", argument: 0 },
+    },
+    Button {
+      name: miss5_1,
+      description: "Game, five lanes: a miss makes the green lane sputter.",
+      input: Address { path: "/dasher/miss5_1", argument: 0 },
+    },
+    Button {
+      name: miss5_2,
+      description: "Game, five lanes: a miss makes the red lane sputter.",
+      input: Address { path: "/dasher/miss5_2", argument: 0 },
+    },
+    Button {
+      name: miss5_3,
+      description: "Game, five lanes: a miss makes the yellow lane sputter.",
+      input: Address { path: "/dasher/miss5_3", argument: 0 },
+    },
+    Button {
+      name: miss5_4,
+      description: "Game, five lanes: a miss makes the blue lane sputter.",
+      input: Address { path: "/dasher/miss5_4", argument: 0 },
+    },
+    Button {
+      name: miss5_5,
+      description: "Game, five lanes: a miss makes the orange lane sputter.",
+      input: Address { path: "/dasher/miss5_5", argument: 0 },
+    },
+    Button {
+      name: game5,
+      description: "Game, five lanes: while held, the strike zone glows at the bottom of each lane.",
+      input: Address { path: "/dasher/game5", argument: 0 },
+    },
+    Button {
+      name: note1_1,
+      description: "Game, Beginner: an any-fret note falls down the whole tree as a rainbow across it.",
+      input: Address { path: "/dasher/note1_1", argument: 0 },
+    },
+    Button {
+      name: hit1_1,
+      description: "Game, Beginner: a hit flares the whole tree.",
+      input: Address { path: "/dasher/hit1_1", argument: 0 },
+    },
+    Button {
+      name: miss1_1,
+      description: "Game, Beginner: a miss makes the bottom of the tree sputter.",
+      input: Address { path: "/dasher/miss1_1", argument: 0 },
+    },
+    Button {
+      name: game1,
+      description: "Game, Beginner: while held, the strike zone glows in a rainbow along the bottom of the tree.",
+      input: Address { path: "/dasher/game1", argument: 0 },
+    },
+    Button {
+      name: tail_1,
+      description: "Game: a held note's tail trails it down the green lane.",
+      input: Address { path: "/dasher/tail_1", argument: 0 },
+    },
+    Button {
+      name: tail_2,
+      description: "Game: a held note's tail trails it down the red lane.",
+      input: Address { path: "/dasher/tail_2", argument: 0 },
+    },
+    Button {
+      name: tail_3,
+      description: "Game: a held note's tail trails it down the yellow lane.",
+      input: Address { path: "/dasher/tail_3", argument: 0 },
+    },
+    Button {
+      name: tail_4,
+      description: "Game: a held note's tail trails it down the blue lane.",
+      input: Address { path: "/dasher/tail_4", argument: 0 },
+    },
+    Button {
+      name: hold_1,
+      description: "Game: while held, a held note shimmers in the green lane's strike zone.",
+      input: Address { path: "/dasher/hold_1", argument: 0 },
+    },
+    Button {
+      name: hold_2,
+      description: "Game: while held, a held note shimmers in the red lane's strike zone.",
+      input: Address { path: "/dasher/hold_2", argument: 0 },
+    },
+    Button {
+      name: hold_3,
+      description: "Game: while held, a held note shimmers in the yellow lane's strike zone.",
+      input: Address { path: "/dasher/hold_3", argument: 0 },
+    },
+    Button {
+      name: hold_4,
+      description: "Game: while held, a held note shimmers in the blue lane's strike zone.",
+      input: Address { path: "/dasher/hold_4", argument: 0 },
+    },
+    Button {
+      name: tail5_1,
+      description: "Game, five lanes: a held note's tail trails it down the green lane.",
+      input: Address { path: "/dasher/tail5_1", argument: 0 },
+    },
+    Button {
+      name: tail5_2,
+      description: "Game, five lanes: a held note's tail trails it down the red lane.",
+      input: Address { path: "/dasher/tail5_2", argument: 0 },
+    },
+    Button {
+      name: tail5_3,
+      description: "Game, five lanes: a held note's tail trails it down the yellow lane.",
+      input: Address { path: "/dasher/tail5_3", argument: 0 },
+    },
+    Button {
+      name: tail5_4,
+      description: "Game, five lanes: a held note's tail trails it down the blue lane.",
+      input: Address { path: "/dasher/tail5_4", argument: 0 },
+    },
+    Button {
+      name: tail5_5,
+      description: "Game, five lanes: a held note's tail trails it down the orange lane.",
+      input: Address { path: "/dasher/tail5_5", argument: 0 },
+    },
+    Button {
+      name: hold5_1,
+      description: "Game, five lanes: while held, a held note shimmers in the green lane's strike zone.",
+      input: Address { path: "/dasher/hold5_1", argument: 0 },
+    },
+    Button {
+      name: hold5_2,
+      description: "Game, five lanes: while held, a held note shimmers in the red lane's strike zone.",
+      input: Address { path: "/dasher/hold5_2", argument: 0 },
+    },
+    Button {
+      name: hold5_3,
+      description: "Game, five lanes: while held, a held note shimmers in the yellow lane's strike zone.",
+      input: Address { path: "/dasher/hold5_3", argument: 0 },
+    },
+    Button {
+      name: hold5_4,
+      description: "Game, five lanes: while held, a held note shimmers in the blue lane's strike zone.",
+      input: Address { path: "/dasher/hold5_4", argument: 0 },
+    },
+    Button {
+      name: hold5_5,
+      description: "Game, five lanes: while held, a held note shimmers in the orange lane's strike zone.",
+      input: Address { path: "/dasher/hold5_5", argument: 0 },
+    },
+    Button {
+      name: tail1_1,
+      description: "Game, Beginner: a held note's tail trails it down the green lane.",
+      input: Address { path: "/dasher/tail1_1", argument: 0 },
+    },
+    Button {
+      name: hold1_1,
+      description: "Game, Beginner: while held, a held note shimmers in the green lane's strike zone.",
+      input: Address { path: "/dasher/hold1_1", argument: 0 },
+    },
+    Button {
+      name: swing_right,
+      description: "The owner's swing: a comet shoots left to right across the display.",
+      input: Address { path: "/dasher/swing_right", argument: 0 },
+    },
+    Button {
+      name: swing_left,
+      description: "The owner's swing: a comet shoots right to left across the display.",
+      input: Address { path: "/dasher/swing_left", argument: 0 },
+    },
+    Button {
+      name: swing_up,
+      description: "The owner's swing: a comet shoots upward across the display.",
+      input: Address { path: "/dasher/swing_up", argument: 0 },
+    },
+    Button {
+      name: swing_down,
+      description: "The owner's swing: a comet shoots downward across the display.",
+      input: Address { path: "/dasher/swing_down", argument: 0 },
+    },
+    Button {
+      name: shake,
+      description: "The owner's shake: while held, the whole display sparkles, more the harder the phone shakes.",
+      input: Address { path: "/dasher/shake", argument: 0 },
+    },
+    Button {
+      name: twist,
+      description: "The owner's twist: while held, bands round the megatree turn with the wrist.",
+      input: Address { path: "/dasher/twist", argument: 0 },
+    },
+    Button {
+      name: raise,
+      description: "The owner's raise: while held, the megatree fills up as the phone is raised.",
+      input: Address { path: "/dasher/raise", argument: 0 },
+    },
+    Button {
+      name: crowd_1_swing_right,
+      description: "A visitor's (red) swing: a comet shoots left to right across the display.",
+      input: Address { path: "/dasher/crowd_1_swing_right", argument: 0 },
+    },
+    Button {
+      name: crowd_1_swing_left,
+      description: "A visitor's (red) swing: a comet shoots right to left across the display.",
+      input: Address { path: "/dasher/crowd_1_swing_left", argument: 0 },
+    },
+    Button {
+      name: crowd_1_swing_up,
+      description: "A visitor's (red) swing: a comet shoots upward across the display.",
+      input: Address { path: "/dasher/crowd_1_swing_up", argument: 0 },
+    },
+    Button {
+      name: crowd_1_swing_down,
+      description: "A visitor's (red) swing: a comet shoots downward across the display.",
+      input: Address { path: "/dasher/crowd_1_swing_down", argument: 0 },
+    },
+    Button {
+      name: crowd_1_shake,
+      description: "A visitor's (red) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+      input: Address { path: "/dasher/crowd_1_shake", argument: 0 },
+    },
+    Button {
+      name: crowd_1_twist,
+      description: "A visitor's (red) twist: while held, bands round the megatree turn with the wrist.",
+      input: Address { path: "/dasher/crowd_1_twist", argument: 0 },
+    },
+    Button {
+      name: crowd_1_raise,
+      description: "A visitor's (red) raise: while held, the megatree fills up as the phone is raised.",
+      input: Address { path: "/dasher/crowd_1_raise", argument: 0 },
+    },
+    Button {
+      name: crowd_2_swing_right,
+      description: "A visitor's (orange) swing: a comet shoots left to right across the display.",
+      input: Address { path: "/dasher/crowd_2_swing_right", argument: 0 },
+    },
+    Button {
+      name: crowd_2_swing_left,
+      description: "A visitor's (orange) swing: a comet shoots right to left across the display.",
+      input: Address { path: "/dasher/crowd_2_swing_left", argument: 0 },
+    },
+    Button {
+      name: crowd_2_swing_up,
+      description: "A visitor's (orange) swing: a comet shoots upward across the display.",
+      input: Address { path: "/dasher/crowd_2_swing_up", argument: 0 },
+    },
+    Button {
+      name: crowd_2_swing_down,
+      description: "A visitor's (orange) swing: a comet shoots downward across the display.",
+      input: Address { path: "/dasher/crowd_2_swing_down", argument: 0 },
+    },
+    Button {
+      name: crowd_2_shake,
+      description: "A visitor's (orange) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+      input: Address { path: "/dasher/crowd_2_shake", argument: 0 },
+    },
+    Button {
+      name: crowd_2_twist,
+      description: "A visitor's (orange) twist: while held, bands round the megatree turn with the wrist.",
+      input: Address { path: "/dasher/crowd_2_twist", argument: 0 },
+    },
+    Button {
+      name: crowd_2_raise,
+      description: "A visitor's (orange) raise: while held, the megatree fills up as the phone is raised.",
+      input: Address { path: "/dasher/crowd_2_raise", argument: 0 },
+    },
+    Button {
+      name: crowd_3_swing_right,
+      description: "A visitor's (yellow) swing: a comet shoots left to right across the display.",
+      input: Address { path: "/dasher/crowd_3_swing_right", argument: 0 },
+    },
+    Button {
+      name: crowd_3_swing_left,
+      description: "A visitor's (yellow) swing: a comet shoots right to left across the display.",
+      input: Address { path: "/dasher/crowd_3_swing_left", argument: 0 },
+    },
+    Button {
+      name: crowd_3_swing_up,
+      description: "A visitor's (yellow) swing: a comet shoots upward across the display.",
+      input: Address { path: "/dasher/crowd_3_swing_up", argument: 0 },
+    },
+    Button {
+      name: crowd_3_swing_down,
+      description: "A visitor's (yellow) swing: a comet shoots downward across the display.",
+      input: Address { path: "/dasher/crowd_3_swing_down", argument: 0 },
+    },
+    Button {
+      name: crowd_3_shake,
+      description: "A visitor's (yellow) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+      input: Address { path: "/dasher/crowd_3_shake", argument: 0 },
+    },
+    Button {
+      name: crowd_3_twist,
+      description: "A visitor's (yellow) twist: while held, bands round the megatree turn with the wrist.",
+      input: Address { path: "/dasher/crowd_3_twist", argument: 0 },
+    },
+    Button {
+      name: crowd_3_raise,
+      description: "A visitor's (yellow) raise: while held, the megatree fills up as the phone is raised.",
+      input: Address { path: "/dasher/crowd_3_raise", argument: 0 },
+    },
+    Button {
+      name: crowd_4_swing_right,
+      description: "A visitor's (green) swing: a comet shoots left to right across the display.",
+      input: Address { path: "/dasher/crowd_4_swing_right", argument: 0 },
+    },
+    Button {
+      name: crowd_4_swing_left,
+      description: "A visitor's (green) swing: a comet shoots right to left across the display.",
+      input: Address { path: "/dasher/crowd_4_swing_left", argument: 0 },
+    },
+    Button {
+      name: crowd_4_swing_up,
+      description: "A visitor's (green) swing: a comet shoots upward across the display.",
+      input: Address { path: "/dasher/crowd_4_swing_up", argument: 0 },
+    },
+    Button {
+      name: crowd_4_swing_down,
+      description: "A visitor's (green) swing: a comet shoots downward across the display.",
+      input: Address { path: "/dasher/crowd_4_swing_down", argument: 0 },
+    },
+    Button {
+      name: crowd_4_shake,
+      description: "A visitor's (green) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+      input: Address { path: "/dasher/crowd_4_shake", argument: 0 },
+    },
+    Button {
+      name: crowd_4_twist,
+      description: "A visitor's (green) twist: while held, bands round the megatree turn with the wrist.",
+      input: Address { path: "/dasher/crowd_4_twist", argument: 0 },
+    },
+    Button {
+      name: crowd_4_raise,
+      description: "A visitor's (green) raise: while held, the megatree fills up as the phone is raised.",
+      input: Address { path: "/dasher/crowd_4_raise", argument: 0 },
+    },
+    Button {
+      name: crowd_5_swing_right,
+      description: "A visitor's (cyan) swing: a comet shoots left to right across the display.",
+      input: Address { path: "/dasher/crowd_5_swing_right", argument: 0 },
+    },
+    Button {
+      name: crowd_5_swing_left,
+      description: "A visitor's (cyan) swing: a comet shoots right to left across the display.",
+      input: Address { path: "/dasher/crowd_5_swing_left", argument: 0 },
+    },
+    Button {
+      name: crowd_5_swing_up,
+      description: "A visitor's (cyan) swing: a comet shoots upward across the display.",
+      input: Address { path: "/dasher/crowd_5_swing_up", argument: 0 },
+    },
+    Button {
+      name: crowd_5_swing_down,
+      description: "A visitor's (cyan) swing: a comet shoots downward across the display.",
+      input: Address { path: "/dasher/crowd_5_swing_down", argument: 0 },
+    },
+    Button {
+      name: crowd_5_shake,
+      description: "A visitor's (cyan) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+      input: Address { path: "/dasher/crowd_5_shake", argument: 0 },
+    },
+    Button {
+      name: crowd_5_twist,
+      description: "A visitor's (cyan) twist: while held, bands round the megatree turn with the wrist.",
+      input: Address { path: "/dasher/crowd_5_twist", argument: 0 },
+    },
+    Button {
+      name: crowd_5_raise,
+      description: "A visitor's (cyan) raise: while held, the megatree fills up as the phone is raised.",
+      input: Address { path: "/dasher/crowd_5_raise", argument: 0 },
+    },
+    Button {
+      name: crowd_6_swing_right,
+      description: "A visitor's (blue) swing: a comet shoots left to right across the display.",
+      input: Address { path: "/dasher/crowd_6_swing_right", argument: 0 },
+    },
+    Button {
+      name: crowd_6_swing_left,
+      description: "A visitor's (blue) swing: a comet shoots right to left across the display.",
+      input: Address { path: "/dasher/crowd_6_swing_left", argument: 0 },
+    },
+    Button {
+      name: crowd_6_swing_up,
+      description: "A visitor's (blue) swing: a comet shoots upward across the display.",
+      input: Address { path: "/dasher/crowd_6_swing_up", argument: 0 },
+    },
+    Button {
+      name: crowd_6_swing_down,
+      description: "A visitor's (blue) swing: a comet shoots downward across the display.",
+      input: Address { path: "/dasher/crowd_6_swing_down", argument: 0 },
+    },
+    Button {
+      name: crowd_6_shake,
+      description: "A visitor's (blue) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+      input: Address { path: "/dasher/crowd_6_shake", argument: 0 },
+    },
+    Button {
+      name: crowd_6_twist,
+      description: "A visitor's (blue) twist: while held, bands round the megatree turn with the wrist.",
+      input: Address { path: "/dasher/crowd_6_twist", argument: 0 },
+    },
+    Button {
+      name: crowd_6_raise,
+      description: "A visitor's (blue) raise: while held, the megatree fills up as the phone is raised.",
+      input: Address { path: "/dasher/crowd_6_raise", argument: 0 },
+    },
+    Button {
+      name: crowd_7_swing_right,
+      description: "A visitor's (purple) swing: a comet shoots left to right across the display.",
+      input: Address { path: "/dasher/crowd_7_swing_right", argument: 0 },
+    },
+    Button {
+      name: crowd_7_swing_left,
+      description: "A visitor's (purple) swing: a comet shoots right to left across the display.",
+      input: Address { path: "/dasher/crowd_7_swing_left", argument: 0 },
+    },
+    Button {
+      name: crowd_7_swing_up,
+      description: "A visitor's (purple) swing: a comet shoots upward across the display.",
+      input: Address { path: "/dasher/crowd_7_swing_up", argument: 0 },
+    },
+    Button {
+      name: crowd_7_swing_down,
+      description: "A visitor's (purple) swing: a comet shoots downward across the display.",
+      input: Address { path: "/dasher/crowd_7_swing_down", argument: 0 },
+    },
+    Button {
+      name: crowd_7_shake,
+      description: "A visitor's (purple) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+      input: Address { path: "/dasher/crowd_7_shake", argument: 0 },
+    },
+    Button {
+      name: crowd_7_twist,
+      description: "A visitor's (purple) twist: while held, bands round the megatree turn with the wrist.",
+      input: Address { path: "/dasher/crowd_7_twist", argument: 0 },
+    },
+    Button {
+      name: crowd_7_raise,
+      description: "A visitor's (purple) raise: while held, the megatree fills up as the phone is raised.",
+      input: Address { path: "/dasher/crowd_7_raise", argument: 0 },
+    },
+    Button {
+      name: crowd_8_swing_right,
+      description: "A visitor's (pink) swing: a comet shoots left to right across the display.",
+      input: Address { path: "/dasher/crowd_8_swing_right", argument: 0 },
+    },
+    Button {
+      name: crowd_8_swing_left,
+      description: "A visitor's (pink) swing: a comet shoots right to left across the display.",
+      input: Address { path: "/dasher/crowd_8_swing_left", argument: 0 },
+    },
+    Button {
+      name: crowd_8_swing_up,
+      description: "A visitor's (pink) swing: a comet shoots upward across the display.",
+      input: Address { path: "/dasher/crowd_8_swing_up", argument: 0 },
+    },
+    Button {
+      name: crowd_8_swing_down,
+      description: "A visitor's (pink) swing: a comet shoots downward across the display.",
+      input: Address { path: "/dasher/crowd_8_swing_down", argument: 0 },
+    },
+    Button {
+      name: crowd_8_shake,
+      description: "A visitor's (pink) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+      input: Address { path: "/dasher/crowd_8_shake", argument: 0 },
+    },
+    Button {
+      name: crowd_8_twist,
+      description: "A visitor's (pink) twist: while held, bands round the megatree turn with the wrist.",
+      input: Address { path: "/dasher/crowd_8_twist", argument: 0 },
+    },
+    Button {
+      name: crowd_8_raise,
+      description: "A visitor's (pink) raise: while held, the megatree fills up as the phone is raised.",
+      input: Address { path: "/dasher/crowd_8_raise", argument: 0 },
+    },
+    Button {
+      name: song_kick,
+      description: "Live song: a kick drum flashes the roofline.",
+      input: Address { path: "/dasher/song_kick", argument: 0 },
+    },
+    Button {
+      name: song_snare,
+      description: "Live song: a snare flashes the arches.",
+      input: Address { path: "/dasher/song_snare", argument: 0 },
+    },
+    Button {
+      name: song_beat_tree,
+      description: "Live song: a beat drops light down the megatree.",
+      input: Address { path: "/dasher/song_beat_tree", argument: 0 },
+    },
+    Button {
+      name: song_bar_right,
+      description: "Live song: a bar starts with a sweep across the display, left to right.",
+      input: Address { path: "/dasher/song_bar_right", argument: 0 },
+    },
+    Button {
+      name: song_bar_left,
+      description: "Live song: a bar starts with a sweep across the display, right to left.",
+      input: Address { path: "/dasher/song_bar_left", argument: 0 },
+    },
+    Button {
+      name: song_drop,
+      description: "Live song: the drop flashes the whole display.",
+      input: Address { path: "/dasher/song_drop", argument: 0 },
+    },
+    Button {
+      name: song_burst,
+      description: "Live song: the drop bursts a ring out of the megatree.",
+      input: Address { path: "/dasher/song_burst", argument: 0 },
+    },
+    Button {
+      name: song_wide_right,
+      description: "Live song: a sweep across the display but the megatree, left to right.",
+      input: Address { path: "/dasher/song_wide_right", argument: 0 },
+    },
+    Button {
+      name: song_wide_left,
+      description: "Live song: a sweep across the display but the megatree, right to left.",
+      input: Address { path: "/dasher/song_wide_left", argument: 0 },
+    },
+    Button {
+      name: song_wide_flash,
+      description: "Live song: a flash of the whole display but the megatree.",
+      input: Address { path: "/dasher/song_wide_flash", argument: 0 },
+    },
+    Button {
+      name: song_wide_burst,
+      description: "Live song: a ring bursts out from the megatree across the rest of the display.",
+      input: Address { path: "/dasher/song_wide_burst", argument: 0 },
+    },
+    Button {
+      name: song_toms,
+      description: "Live song: a tom drum flashes the house's lines.",
+      input: Address { path: "/dasher/song_toms", argument: 0 },
+    },
+    Button {
+      name: song_bass,
+      description: "Live song: the lawn glows with the bass.",
+      input: Address { path: "/dasher/song_bass", argument: 0 },
+    },
+    Button {
+      name: song_vocal,
+      description: "Live song: the windows glow with the voice.",
+      input: Address { path: "/dasher/song_vocal", argument: 0 },
+    },
+    Button {
+      name: song_melody,
+      description: "Live song: the megatree fills with the rest of the music, as a level meter.",
+      input: Address { path: "/dasher/song_melody", argument: 0 },
+    },
+    Button {
+      name: song_shimmer,
+      description: "Live song: the whole display twinkles with the cymbals.",
+      input: Address { path: "/dasher/song_shimmer", argument: 0 },
+    },
+    Button {
+      name: song_build,
+      description: "Live song: the display fills from the ground up as a drop comes.",
+      input: Address { path: "/dasher/song_build", argument: 0 },
+    },
+    Button {
+      name: song_wide_shimmer,
+      description: "Live song: the display but the megatree twinkles with the cymbals.",
+      input: Address { path: "/dasher/song_wide_shimmer", argument: 0 },
+    },
+    Button {
+      name: song_wide_build,
+      description: "Live song: the display but the megatree fills from the ground up.",
+      input: Address { path: "/dasher/song_wide_build", argument: 0 },
+    },
+    Button {
+      name: dino,
+      description: "Like a Dino: while held, the dino stands at the bottom of the megatree, where dino_v puts it.",
+      input: Address { path: "/dasher/dino", argument: 0 },
+    },
+    Button {
+      name: dino_over,
+      description: "Like a Dino: game over, the megatree flashes red.",
+      input: Address { path: "/dasher/dino_over", argument: 0 },
+    },
+    Button {
+      name: dino_win_1,
+      description: "Like a Dino: the song is over with 1 heart left: a rainbow spirals up the megatree.",
+      input: Address { path: "/dasher/dino_win_1", argument: 0 },
+    },
+    Button {
+      name: dino_win_2,
+      description: "Like a Dino: the song is over with 2 hearts left: a rainbow spirals up the megatree, sparkling.",
+      input: Address { path: "/dasher/dino_win_2", argument: 0 },
+    },
+    Button {
+      name: dino_win_3,
+      description: "Like a Dino: the song is over with 3 hearts left: a rainbow spirals up the megatree, sparkling, flashing white and glittering gold.",
+      input: Address { path: "/dasher/dino_win_3", argument: 0 },
+    },
+    Button {
+      name: dnote_1,
+      description: "Like a Dino: a note falls down the green lane, on its own strands.",
+      input: Address { path: "/dasher/dnote_1", argument: 0 },
+    },
+    Button {
+      name: dnote_2,
+      description: "Like a Dino: a note falls down the red lane, on its own strands.",
+      input: Address { path: "/dasher/dnote_2", argument: 0 },
+    },
+    Button {
+      name: dnote_3,
+      description: "Like a Dino: a note falls down the yellow lane, on its own strands.",
+      input: Address { path: "/dasher/dnote_3", argument: 0 },
+    },
+    Button {
+      name: dnote_4,
+      description: "Like a Dino: a note falls down the blue lane, on its own strands.",
+      input: Address { path: "/dasher/dnote_4", argument: 0 },
+    },
+    Button {
+      name: dnote_5,
+      description: "Like a Dino: a note falls down the orange lane, on its own strands.",
+      input: Address { path: "/dasher/dnote_5", argument: 0 },
+    },
+    Button {
+      name: dhit_1,
+      description: "Like a Dino: a caught note flares the green lane.",
+      input: Address { path: "/dasher/dhit_1", argument: 0 },
+    },
+    Button {
+      name: dhit_2,
+      description: "Like a Dino: a caught note flares the red lane.",
+      input: Address { path: "/dasher/dhit_2", argument: 0 },
+    },
+    Button {
+      name: dhit_3,
+      description: "Like a Dino: a caught note flares the yellow lane.",
+      input: Address { path: "/dasher/dhit_3", argument: 0 },
+    },
+    Button {
+      name: dhit_4,
+      description: "Like a Dino: a caught note flares the blue lane.",
+      input: Address { path: "/dasher/dhit_4", argument: 0 },
+    },
+    Button {
+      name: dhit_5,
+      description: "Like a Dino: a caught note flares the orange lane.",
+      input: Address { path: "/dasher/dhit_5", argument: 0 },
+    },
+    Button {
+      name: dmiss_1,
+      description: "Like a Dino: a missed note makes the green lane sputter.",
+      input: Address { path: "/dasher/dmiss_1", argument: 0 },
+    },
+    Button {
+      name: dmiss_2,
+      description: "Like a Dino: a missed note makes the red lane sputter.",
+      input: Address { path: "/dasher/dmiss_2", argument: 0 },
+    },
+    Button {
+      name: dmiss_3,
+      description: "Like a Dino: a missed note makes the yellow lane sputter.",
+      input: Address { path: "/dasher/dmiss_3", argument: 0 },
+    },
+    Button {
+      name: dmiss_4,
+      description: "Like a Dino: a missed note makes the blue lane sputter.",
+      input: Address { path: "/dasher/dmiss_4", argument: 0 },
+    },
+    Button {
+      name: dmiss_5,
+      description: "Like a Dino: a missed note makes the orange lane sputter.",
+      input: Address { path: "/dasher/dmiss_5", argument: 0 },
+    },
+    Button {
+      name: dtail_1,
+      description: "Like a Dino: a held note's tail trails it down the green lane, on its own strands.",
+      input: Address { path: "/dasher/dtail_1", argument: 0 },
+    },
+    Button {
+      name: dtail_2,
+      description: "Like a Dino: a held note's tail trails it down the red lane, on its own strands.",
+      input: Address { path: "/dasher/dtail_2", argument: 0 },
+    },
+    Button {
+      name: dtail_3,
+      description: "Like a Dino: a held note's tail trails it down the yellow lane, on its own strands.",
+      input: Address { path: "/dasher/dtail_3", argument: 0 },
+    },
+    Button {
+      name: dtail_4,
+      description: "Like a Dino: a held note's tail trails it down the blue lane, on its own strands.",
+      input: Address { path: "/dasher/dtail_4", argument: 0 },
+    },
+    Button {
+      name: dtail_5,
+      description: "Like a Dino: a held note's tail trails it down the orange lane, on its own strands.",
+      input: Address { path: "/dasher/dtail_5", argument: 0 },
+    },
+    Button {
+      name: dzone,
+      description: "Like a Dino: while held, the strike zone glows at the bottom of each of its five lanes.",
+      input: Address { path: "/dasher/dzone", argument: 0 },
+    },
+    Button {
+      name: run,
+      description: "Lawn Runner: while held, cacti and birds scroll along the right lawn as the run_* axes move them.",
+      input: Address { path: "/dasher/run", argument: 0 },
+    },
+    Button {
+      name: lawn_flash,
+      description: "The right lawn alone flashes and fades.",
+      input: Address { path: "/dasher/lawn_flash", argument: 0 },
+    },
+    Button {
+      name: run_dino_1,
+      description: "Lawn Runner: while held, player 1's white dino runs in the row on the right lawn.",
+      input: Address { path: "/dasher/run_dino_1", argument: 0 },
+    },
+    Button {
+      name: run_dino_2,
+      description: "Lawn Runner: while held, player 2's cyan dino runs in the row on the right lawn.",
+      input: Address { path: "/dasher/run_dino_2", argument: 0 },
+    },
+    Button {
+      name: run_dino_3,
+      description: "Lawn Runner: while held, player 3's violet dino runs in the row on the right lawn.",
+      input: Address { path: "/dasher/run_dino_3", argument: 0 },
+    },
+    Button {
+      name: run_dino_4,
+      description: "Lawn Runner: while held, player 4's pink dino runs in the row on the right lawn.",
+      input: Address { path: "/dasher/run_dino_4", argument: 0 },
+    },
+    Axis {
+      name: colour,
+      description: "The colour of every hit and of the beam: white at its lowest, then once round the colour wheel.",
+      input: Address { path: "/dasher/colour", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: length,
+      description: "How long each hit lasts, from its shortest to its longest.",
+      input: Address { path: "/dasher/length", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: aim_x,
+      description: "Where the beam points across the display, 0 at its left.",
+      input: Address { path: "/dasher/aim_x", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: aim_y,
+      description: "Where the beam points up the display, 0 at its bottom.",
+      input: Address { path: "/dasher/aim_y", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: beam_size,
+      description: "How wide the beam is.",
+      input: Address { path: "/dasher/beam_size", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_1_x,
+      description: "Where crowd_1 points across the display.",
+      input: Address { path: "/dasher/crowd_1_x", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_1_y,
+      description: "Where crowd_1 points up the display.",
+      input: Address { path: "/dasher/crowd_1_y", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_2_x,
+      description: "Where crowd_2 points across the display.",
+      input: Address { path: "/dasher/crowd_2_x", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_2_y,
+      description: "Where crowd_2 points up the display.",
+      input: Address { path: "/dasher/crowd_2_y", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_3_x,
+      description: "Where crowd_3 points across the display.",
+      input: Address { path: "/dasher/crowd_3_x", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_3_y,
+      description: "Where crowd_3 points up the display.",
+      input: Address { path: "/dasher/crowd_3_y", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_4_x,
+      description: "Where crowd_4 points across the display.",
+      input: Address { path: "/dasher/crowd_4_x", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_4_y,
+      description: "Where crowd_4 points up the display.",
+      input: Address { path: "/dasher/crowd_4_y", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_5_x,
+      description: "Where crowd_5 points across the display.",
+      input: Address { path: "/dasher/crowd_5_x", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_5_y,
+      description: "Where crowd_5 points up the display.",
+      input: Address { path: "/dasher/crowd_5_y", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_6_x,
+      description: "Where crowd_6 points across the display.",
+      input: Address { path: "/dasher/crowd_6_x", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_6_y,
+      description: "Where crowd_6 points up the display.",
+      input: Address { path: "/dasher/crowd_6_y", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_7_x,
+      description: "Where crowd_7 points across the display.",
+      input: Address { path: "/dasher/crowd_7_x", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_7_y,
+      description: "Where crowd_7 points up the display.",
+      input: Address { path: "/dasher/crowd_7_y", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_8_x,
+      description: "Where crowd_8 points across the display.",
+      input: Address { path: "/dasher/crowd_8_x", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_8_y,
+      description: "Where crowd_8 points up the display.",
+      input: Address { path: "/dasher/crowd_8_y", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: shake_v,
+      description: "While the owner's shake is held, its level.",
+      input: Address { path: "/dasher/shake_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: twist_v,
+      description: "While the owner's twist is held, its angle.",
+      input: Address { path: "/dasher/twist_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: raise_v,
+      description: "While the owner's raise is held, its fill.",
+      input: Address { path: "/dasher/raise_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_1_shake_v,
+      description: "While visitor 1's shake is held, its level.",
+      input: Address { path: "/dasher/crowd_1_shake_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_1_twist_v,
+      description: "While visitor 1's twist is held, its angle.",
+      input: Address { path: "/dasher/crowd_1_twist_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_1_raise_v,
+      description: "While visitor 1's raise is held, its fill.",
+      input: Address { path: "/dasher/crowd_1_raise_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_2_shake_v,
+      description: "While visitor 2's shake is held, its level.",
+      input: Address { path: "/dasher/crowd_2_shake_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_2_twist_v,
+      description: "While visitor 2's twist is held, its angle.",
+      input: Address { path: "/dasher/crowd_2_twist_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_2_raise_v,
+      description: "While visitor 2's raise is held, its fill.",
+      input: Address { path: "/dasher/crowd_2_raise_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_3_shake_v,
+      description: "While visitor 3's shake is held, its level.",
+      input: Address { path: "/dasher/crowd_3_shake_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_3_twist_v,
+      description: "While visitor 3's twist is held, its angle.",
+      input: Address { path: "/dasher/crowd_3_twist_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_3_raise_v,
+      description: "While visitor 3's raise is held, its fill.",
+      input: Address { path: "/dasher/crowd_3_raise_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_4_shake_v,
+      description: "While visitor 4's shake is held, its level.",
+      input: Address { path: "/dasher/crowd_4_shake_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_4_twist_v,
+      description: "While visitor 4's twist is held, its angle.",
+      input: Address { path: "/dasher/crowd_4_twist_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_4_raise_v,
+      description: "While visitor 4's raise is held, its fill.",
+      input: Address { path: "/dasher/crowd_4_raise_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_5_shake_v,
+      description: "While visitor 5's shake is held, its level.",
+      input: Address { path: "/dasher/crowd_5_shake_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_5_twist_v,
+      description: "While visitor 5's twist is held, its angle.",
+      input: Address { path: "/dasher/crowd_5_twist_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_5_raise_v,
+      description: "While visitor 5's raise is held, its fill.",
+      input: Address { path: "/dasher/crowd_5_raise_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_6_shake_v,
+      description: "While visitor 6's shake is held, its level.",
+      input: Address { path: "/dasher/crowd_6_shake_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_6_twist_v,
+      description: "While visitor 6's twist is held, its angle.",
+      input: Address { path: "/dasher/crowd_6_twist_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_6_raise_v,
+      description: "While visitor 6's raise is held, its fill.",
+      input: Address { path: "/dasher/crowd_6_raise_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_7_shake_v,
+      description: "While visitor 7's shake is held, its level.",
+      input: Address { path: "/dasher/crowd_7_shake_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_7_twist_v,
+      description: "While visitor 7's twist is held, its angle.",
+      input: Address { path: "/dasher/crowd_7_twist_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_7_raise_v,
+      description: "While visitor 7's raise is held, its fill.",
+      input: Address { path: "/dasher/crowd_7_raise_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_8_shake_v,
+      description: "While visitor 8's shake is held, its level.",
+      input: Address { path: "/dasher/crowd_8_shake_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_8_twist_v,
+      description: "While visitor 8's twist is held, its angle.",
+      input: Address { path: "/dasher/crowd_8_twist_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: crowd_8_raise_v,
+      description: "While visitor 8's raise is held, its fill.",
+      input: Address { path: "/dasher/crowd_8_raise_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: song_bass_v,
+      description: "Live song: song_bass's level, following the music.",
+      input: Address { path: "/dasher/song_bass_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: song_vocal_v,
+      description: "Live song: song_vocal's level, following the music.",
+      input: Address { path: "/dasher/song_vocal_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: song_melody_v,
+      description: "Live song: song_melody's fill, following the music.",
+      input: Address { path: "/dasher/song_melody_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: song_shimmer_v,
+      description: "Live song: song_shimmer's level, following the music.",
+      input: Address { path: "/dasher/song_shimmer_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: song_build_v,
+      description: "Live song: song_build's fill, following the music.",
+      input: Address { path: "/dasher/song_build_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: song_wide_shimmer_v,
+      description: "Live song: song_wide_shimmer's level, following the music.",
+      input: Address { path: "/dasher/song_wide_shimmer_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: song_wide_build_v,
+      description: "Live song: song_wide_build's fill, following the music.",
+      input: Address { path: "/dasher/song_wide_build_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: dino_v,
+      description: "Like a Dino: where the dino stands, from the left lane (0) to the right one (1).",
+      input: Address { path: "/dasher/dino_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run_scroll,
+      description: "Lawn Runner: how far the ground has run by, 0 to 20 metres.",
+      input: Address { path: "/dasher/run_scroll", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run_o1,
+      description: "Lawn Runner: where thing 1 is, -4 to 20 metres across the lawn.",
+      input: Address { path: "/dasher/run_o1", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run_o2,
+      description: "Lawn Runner: where thing 2 is, -4 to 20 metres across the lawn.",
+      input: Address { path: "/dasher/run_o2", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run_o3,
+      description: "Lawn Runner: where thing 3 is, -4 to 20 metres across the lawn.",
+      input: Address { path: "/dasher/run_o3", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run_o4,
+      description: "Lawn Runner: where thing 4 is, -4 to 20 metres across the lawn.",
+      input: Address { path: "/dasher/run_o4", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run_k1,
+      description: "Lawn Runner: which thing 1 is: 0 none, 1 small cactus, 2 tall, 3 two, 4 bird (a quarter each).",
+      input: Address { path: "/dasher/run_k1", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run_k2,
+      description: "Lawn Runner: which thing 2 is: 0 none, 1 small cactus, 2 tall, 3 two, 4 bird (a quarter each).",
+      input: Address { path: "/dasher/run_k2", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run_k3,
+      description: "Lawn Runner: which thing 3 is: 0 none, 1 small cactus, 2 tall, 3 two, 4 bird (a quarter each).",
+      input: Address { path: "/dasher/run_k3", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run_k4,
+      description: "Lawn Runner: which thing 4 is: 0 none, 1 small cactus, 2 tall, 3 two, 4 bird (a quarter each).",
+      input: Address { path: "/dasher/run_k4", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run1_lift,
+      description: "Lawn Runner, player 1: how high the dino is, in metres.",
+      input: Address { path: "/dasher/run1_lift", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run1_duck,
+      description: "Lawn Runner, player 1: over half, the dino ducks.",
+      input: Address { path: "/dasher/run1_duck", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run1_step,
+      description: "Lawn Runner, player 1: which leg is down.",
+      input: Address { path: "/dasher/run1_step", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run1_mode,
+      description: "Lawn Runner, player 1: 0 running, 1 waiting for its first jump, 2 crashed.",
+      input: Address { path: "/dasher/run1_mode", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run1_dino_x,
+      description: "Lawn Runner, player 1: where it stands across the lawn, -2 to 16 metres (it walks left as the row closes up).",
+      input: Address { path: "/dasher/run1_dino_x", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run2_lift,
+      description: "Lawn Runner, player 2: how high the dino is, in metres.",
+      input: Address { path: "/dasher/run2_lift", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run2_duck,
+      description: "Lawn Runner, player 2: over half, the dino ducks.",
+      input: Address { path: "/dasher/run2_duck", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run2_step,
+      description: "Lawn Runner, player 2: which leg is down.",
+      input: Address { path: "/dasher/run2_step", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run2_mode,
+      description: "Lawn Runner, player 2: 0 running, 1 waiting for its first jump, 2 crashed.",
+      input: Address { path: "/dasher/run2_mode", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run2_dino_x,
+      description: "Lawn Runner, player 2: where it stands across the lawn, -2 to 16 metres (it walks left as the row closes up).",
+      input: Address { path: "/dasher/run2_dino_x", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run3_lift,
+      description: "Lawn Runner, player 3: how high the dino is, in metres.",
+      input: Address { path: "/dasher/run3_lift", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run3_duck,
+      description: "Lawn Runner, player 3: over half, the dino ducks.",
+      input: Address { path: "/dasher/run3_duck", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run3_step,
+      description: "Lawn Runner, player 3: which leg is down.",
+      input: Address { path: "/dasher/run3_step", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run3_mode,
+      description: "Lawn Runner, player 3: 0 running, 1 waiting for its first jump, 2 crashed.",
+      input: Address { path: "/dasher/run3_mode", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run3_dino_x,
+      description: "Lawn Runner, player 3: where it stands across the lawn, -2 to 16 metres (it walks left as the row closes up).",
+      input: Address { path: "/dasher/run3_dino_x", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run4_lift,
+      description: "Lawn Runner, player 4: how high the dino is, in metres.",
+      input: Address { path: "/dasher/run4_lift", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run4_duck,
+      description: "Lawn Runner, player 4: over half, the dino ducks.",
+      input: Address { path: "/dasher/run4_duck", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run4_step,
+      description: "Lawn Runner, player 4: which leg is down.",
+      input: Address { path: "/dasher/run4_step", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run4_mode,
+      description: "Lawn Runner, player 4: 0 running, 1 waiting for its first jump, 2 crashed.",
+      input: Address { path: "/dasher/run4_mode", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: run4_dino_x,
+      description: "Lawn Runner, player 4: where it stands across the lawn, -2 to 16 metres (it walks left as the row closes up).",
+      input: Address { path: "/dasher/run4_dino_x", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: song_colour,
+      description: "Live song: the colour of the glows, fills and twinkles.",
+      input: Address { path: "/dasher/song_colour", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: song_accent,
+      description: "Live song: the colour of the beat and drop hits.",
+      input: Address { path: "/dasher/song_accent", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: tail_1_v,
+      description: "Game: the brightness of tail_1; dimmed when the player lets go of a held note early.",
+      input: Address { path: "/dasher/tail_1_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: tail_2_v,
+      description: "Game: the brightness of tail_2; dimmed when the player lets go of a held note early.",
+      input: Address { path: "/dasher/tail_2_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: tail_3_v,
+      description: "Game: the brightness of tail_3; dimmed when the player lets go of a held note early.",
+      input: Address { path: "/dasher/tail_3_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: tail_4_v,
+      description: "Game: the brightness of tail_4; dimmed when the player lets go of a held note early.",
+      input: Address { path: "/dasher/tail_4_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: tail5_1_v,
+      description: "Game: the brightness of tail5_1; dimmed when the player lets go of a held note early.",
+      input: Address { path: "/dasher/tail5_1_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: tail5_2_v,
+      description: "Game: the brightness of tail5_2; dimmed when the player lets go of a held note early.",
+      input: Address { path: "/dasher/tail5_2_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: tail5_3_v,
+      description: "Game: the brightness of tail5_3; dimmed when the player lets go of a held note early.",
+      input: Address { path: "/dasher/tail5_3_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: tail5_4_v,
+      description: "Game: the brightness of tail5_4; dimmed when the player lets go of a held note early.",
+      input: Address { path: "/dasher/tail5_4_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: tail5_5_v,
+      description: "Game: the brightness of tail5_5; dimmed when the player lets go of a held note early.",
+      input: Address { path: "/dasher/tail5_5_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: tail1_1_v,
+      description: "Game: the brightness of tail1_1; dimmed when the player lets go of a held note early.",
+      input: Address { path: "/dasher/tail1_1_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: dtail_1_v,
+      description: "Game: the brightness of dtail_1; dimmed when the player lets go of a held note early.",
+      input: Address { path: "/dasher/dtail_1_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: dtail_2_v,
+      description: "Game: the brightness of dtail_2; dimmed when the player lets go of a held note early.",
+      input: Address { path: "/dasher/dtail_2_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: dtail_3_v,
+      description: "Game: the brightness of dtail_3; dimmed when the player lets go of a held note early.",
+      input: Address { path: "/dasher/dtail_3_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: dtail_4_v,
+      description: "Game: the brightness of dtail_4; dimmed when the player lets go of a held note early.",
+      input: Address { path: "/dasher/dtail_4_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+    Axis {
+      name: dtail_5_v,
+      description: "Game: the brightness of dtail_5; dimmed when the player lets go of a held note early.",
+      input: Address { path: "/dasher/dtail_5_v", argument: 0, low: 0.0, high: 1.0 },
+    },
+  ],
+}

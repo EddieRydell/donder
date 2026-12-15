@@ -1,0 +1,36 @@
+fn u() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn v() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+fn sat(a: float) -> float { clamp(a, 0.0, 1.0) }
+fn rem(a: float) -> float { a - floor(a) }
+fn shine(x: float, width: float) -> float { sat(1.0 - abs(x) / width) }
+fn rad(x: float, y: float) -> float { sqrt(x * x + y * y) }
+
+effect Cradle {
+  param face: enum { Rock, Globe, Chorus } = Rock;
+  param ink: gradient;
+  param voice: curve in 0..1;
+  param melody: curve in 0..1;
+  param level: curve in 0..1;
+  param flat: bool = false;
+  sample {
+    let x=(u()-0.5)*(if flat { 2.2 } else { 2.75 });
+    let y=(v()-(if flat { 0.47 } else { 0.29 }))*(if flat { 2.16 } else { 3.39 });
+    let p=voice[progress];
+    let h=melody[progress];
+    let t=time*1.96;
+    let b=y+x*0.20*sin(t);
+    let r=rad(x,y);
+    let lid=b+0.48-0.46*x*x;
+    let basket=if abs(x)<0.86 && lid> -0.15 && b< -0.12 { ink[0.54+0.28*cos(14.0*x+t)] } else { #000000 };
+    let light=rad(x-0.13*sin(t),b-0.11);
+    let beam=shine(x-0.13*sin(t),0.076)*shine(b-0.11,0.71)+shine(b-0.11,0.081)*shine(x-0.13*sin(t),0.55);
+    let child=basket+#ffc047*shine(light,0.51)+#fff6c9*(beam*(0.57+0.43*p));
+    let lat=rem((y+0.21*x+0.11*x*x)*2.83+0.5);
+    let lon=rem(atan2(x,sqrt(sat(0.78-r*r)))*1.23+time*0.54);
+    let sea=ink[sat(0.27+0.31*sin(6.28*lon+2.9*y)+0.27*p)];
+    let globe=if r<0.89 { sea+#ffd37a*(shine(lat-0.5,0.13)+shine(lon-0.5,0.14)) } else { #ffbc48*shine(r-0.9,0.105) };
+    let fold=rem(2.2*r-h+0.23*sin(atan2(x,y)*7.0-t)-time*0.47);
+    let song=ink[fold]*(0.32+0.44*p+0.24*fold)+#ffd986*shine(fold-0.85,0.109);
+    (if face==Rock { child } else if face==Globe { globe } else { song })*level[progress]
+  }
+}

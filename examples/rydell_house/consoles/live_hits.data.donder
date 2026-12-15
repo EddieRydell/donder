@@ -1,0 +1,371 @@
+import live from <effects/live.donder>;
+import devices from <input_devices/mpk_mini.data.donder>, <input_devices/input_device_2.data.donder>;
+
+Console live_hits {
+  description: "Hits to play over a show the player is running, from the MPK mini or the computer keyboard (A to K are pads 1 to 8). How hard a pad or key is struck sets how bright it is. Knob 2 is the colour, white at its lowest; knob 3 makes every hit last longer.",
+  frame_rate: 40,
+  marks: [MarkCollection { name: live_marks, description: none, color: #38bdf8, times: [] }],
+  layers: [Layer { name: default, description: none, color: #38bdf8, enabled: true }],
+  clips: [
+    Clip {
+      name: house_flash,
+      description: "Pad 1: the whole display flashes and fades.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+    },
+    Clip {
+      name: sweep_right,
+      description: "Pad 2: a bar of light crosses the display from left to right.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSweep, params: {} },
+    },
+    Clip {
+      name: sweep_left,
+      description: "Pad 3: a bar of light crosses the display from right to left.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSweep,
+        params: { reverse: true },
+      },
+    },
+    Clip {
+      name: tree_burst,
+      description: "Pad 4: a ring bursts out of the megatree across the whole display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveBurst,
+        params: { center_x: 0.591, center_y: 0.421 },
+      },
+    },
+    Clip {
+      name: tree_flash,
+      description: "Pad 5: the megatree alone flashes and fades.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+    },
+    Clip {
+      name: tree_spin,
+      description: "Pad 6: bands of light turn round the megatree.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSpin, params: {} },
+    },
+    Clip {
+      name: tree_fall,
+      description: "Pad 7: light drops down three places round the megatree, other strands each time.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFall, params: {} },
+    },
+    Clip {
+      name: sparkle,
+      description: "Pad 8, while held: the whole display twinkles.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSparkle, params: {} },
+    },
+    Clip {
+      name: key_slice,
+      description: "Keys: each note name lights its own twelfth of the display, C at the left.",
+      targets: [everything],
+      placement: Played {
+        values: [
+          PlayedValue { param: place, from: PitchClass, window: (0.0, 1.0) },
+          PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) },
+        ],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveKey, params: {} },
+    },
+  ],
+  always: [],
+  events: [
+    On {
+      happening: Press,
+      control: devices.mpk_mini.pad_1,
+      actions: [
+        Play {
+          clip: house_flash,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.mpk_mini.knob_3 },
+            shortest: 1s,
+            longest: 4s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.mpk_mini.pad_2,
+      actions: [
+        Play {
+          clip: sweep_right,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.mpk_mini.knob_3 },
+            shortest: 0.9s,
+            longest: 3s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.mpk_mini.pad_3,
+      actions: [
+        Play {
+          clip: sweep_left,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.mpk_mini.knob_3 },
+            shortest: 0.9s,
+            longest: 3s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.mpk_mini.pad_4,
+      actions: [
+        Play {
+          clip: tree_burst,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.mpk_mini.knob_3 },
+            shortest: 1.1s,
+            longest: 3.5s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.mpk_mini.pad_5,
+      actions: [
+        Play {
+          clip: tree_flash,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.mpk_mini.knob_3 },
+            shortest: 0.8s,
+            longest: 3s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.mpk_mini.pad_6,
+      actions: [
+        Play {
+          clip: tree_spin,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.mpk_mini.knob_3 },
+            shortest: 1.4s,
+            longest: 4s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.mpk_mini.pad_7,
+      actions: [
+        Play {
+          clip: tree_fall,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.mpk_mini.knob_3 },
+            shortest: 0.8s,
+            longest: 2.5s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.mpk_mini.pad_8,
+      actions: [Start { clip: sparkle, length: 600s }],
+    },
+    On { happening: Release, control: devices.mpk_mini.pad_8, actions: [Stop { clip: sparkle }] },
+    On {
+      happening: Press,
+      control: devices.input_device_2.control_1,
+      actions: [
+        Play {
+          clip: house_flash,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.mpk_mini.knob_3 },
+            shortest: 1s,
+            longest: 4s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.input_device_2.control_2,
+      actions: [
+        Play {
+          clip: sweep_right,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.mpk_mini.knob_3 },
+            shortest: 0.9s,
+            longest: 3s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.input_device_2.control_3,
+      actions: [
+        Play {
+          clip: sweep_left,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.mpk_mini.knob_3 },
+            shortest: 0.9s,
+            longest: 3s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.input_device_2.control_4,
+      actions: [
+        Play {
+          clip: tree_burst,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.mpk_mini.knob_3 },
+            shortest: 1.1s,
+            longest: 3.5s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.input_device_2.control_5,
+      actions: [
+        Play {
+          clip: tree_flash,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.mpk_mini.knob_3 },
+            shortest: 0.8s,
+            longest: 3s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.input_device_2.control_6,
+      actions: [
+        Play {
+          clip: tree_spin,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.mpk_mini.knob_3 },
+            shortest: 1.4s,
+            longest: 4s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.input_device_2.control_7,
+      actions: [
+        Play {
+          clip: tree_fall,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.mpk_mini.knob_3 },
+            shortest: 0.8s,
+            longest: 2.5s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.input_device_2.control_8,
+      actions: [Start { clip: sparkle, length: 600s }],
+    },
+    On {
+      happening: Release,
+      control: devices.input_device_2.control_8,
+      actions: [Stop { clip: sparkle }],
+    },
+    On {
+      happening: Press,
+      control: devices.mpk_mini.keys,
+      actions: [
+        Play {
+          clip: key_slice,
+          copies: 8,
+          length: Scaled {
+            by: Axis { control: devices.mpk_mini.knob_3 },
+            shortest: 1.2s,
+            longest: 4s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.mpk_mini.knob_2,
+      actions: [
+        Set { param: ClipParam { clip: house_flash, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: sweep_right, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: sweep_left, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: tree_burst, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: tree_flash, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: tree_spin, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: tree_fall, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: sparkle, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: key_slice, param: colour }, window: (0.0, 1.0) },
+      ],
+    },
+  ],
+  graph: Graph {
+    nodes: [
+      LayerNode { layer: default, position: (80.0, 80.0) },
+      RootNode { position: (420.0, 80.0) },
+    ],
+    edges: [Edge { from: layers.default, to: root }],
+  },
+}

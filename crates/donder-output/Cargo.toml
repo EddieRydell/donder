@@ -8,6 +8,7 @@ license = "MIT"
 
 [dependencies]
 artnet_protocol.workspace = true
+ddp-rs.workspace = true
 donder-model.workspace = true
 donder-runtime.workspace = true
 donder-runtime-types.workspace = true

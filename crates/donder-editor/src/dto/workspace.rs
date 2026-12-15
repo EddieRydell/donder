@@ -60,6 +60,12 @@ pub struct AppSettings {
     sequence_marks_lane_only: bool,
     pub clip_raster: ClipRasterSettings,
     pub spatial_snap: SpatialSnapSettings,
+    /// Live output goes to an FPP player, which adds it to what it plays,
+    /// instead of to each controller.
+    pub live_output_through_player: bool,
+    /// The player's IP address, with `:port` when its plugin is not on the
+    /// usual one. Kept while live output goes to the controllers.
+    pub live_output_player: String,
     /// Commands whose keys differ from their defaults.
     pub keybindings: Vec<KeyBinding>,
 }
@@ -83,6 +89,8 @@ impl Default for AppSettings {
             sequence_marks_lane_only: false,
             clip_raster: ClipRasterSettings::default(),
             spatial_snap: SpatialSnapSettings::default(),
+            live_output_through_player: false,
+            live_output_player: String::new(),
             keybindings: Vec::new(),
         }
     }

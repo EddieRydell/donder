@@ -32,11 +32,11 @@ pub enum ImportError {
         path: Utf8PathBuf,
         message: String,
     },
-    Xml {
+    Write {
         path: Utf8PathBuf,
         message: String,
     },
-    Write {
+    Xml {
         path: Utf8PathBuf,
         message: String,
     },

@@ -1,0 +1,33 @@
+effect NorthernLights {
+  param palette: gradient;
+  param phase: curve in 0..1;
+  param depth: float in 0..12;
+  param level: curve in 0..1;
+  sample {
+    let q=phase[progress]*depth*TAU;
+    let x=pixel.x/14.0;
+    let y=(pixel.y-8.0)/10.0;
+    let r=sqrt(x*x+y*y);
+    let veil=sin(3.7*x+1.6*y-q+0.78*cos(q*0.5+4.3*y));
+    let swell=cos(6.3*r+q*0.5);
+    let light=0.5+0.5*veil;
+    palette[0.5+0.5*sin(2.3*y+2.2*x+q*0.25)]*(0.12+0.74*light*light+0.14*swell*swell)*level[progress]
+  }
+}
+
+effect BinaryStars {
+  param tint: gradient;
+  param turns: float in 0..24;
+  param phase: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=(pixel.x-target.min_x)/max(0.001,target.max_x-target.min_x)-0.5;
+    let y=(pixel.y-target.min_y)/max(0.001,target.max_y-target.min_y)-0.5;
+    let r=max(0.001,sqrt(x*x+y*y));
+    let q=TAU*turns*phase[progress]+2.75*r;
+    let pos=(x*cos(q)+y*sin(q))/r;
+    let a=clamp(0.5+0.5*pos,0.0,1.0);
+    let b=1.0-a;
+    tint[a]*(0.1+0.88*a*a*a*a+0.68*b*b*b*b)*level[progress]
+  }
+}

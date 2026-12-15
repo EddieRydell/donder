@@ -1,0 +1,210 @@
+fn u() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn v() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+fn sat(a: float) -> float { clamp(a, 0.0, 1.0) }
+fn rem(a: float) -> float { a - floor(a) }
+fn shine(x: float, width: float) -> float { sat(1.0 - abs(x) / width) }
+fn rad(x: float, y: float) -> float { sqrt(x * x + y * y) }
+
+-- Room for Two. The same mask fits a tall cone and a toy theatre.
+effect Masque {
+  param role: enum { Pony, Santa, Spy, Bird, Chick, Sleep } = Pony;
+  param horn: curve in 0..1;
+  param voice: curve in 0..1;
+  param candy: gradient;
+  param level: curve in 0..1;
+  param cone: bool = true;
+  sample {
+    let x = (u()-0.5)*(if cone { 2.94 } else { 2.10 });
+    let p = voice[progress];
+    let y = (v()-(if cone { 0.29 } else { 0.48 }))*(if cone { 3.86 } else { 2.25 }) - 0.075*p;
+    let bird = role == Bird || role == Chick;
+    let h = horn[progress];
+    let a = abs(x);
+    let t = time;
+    let blink = if role == Sleep { 0.05 } else { 0.08+0.92*sat(13.0*abs(sin(t*0.91+0.8))) };
+    let eye = rad(a-0.385, (y-0.18)/(1.38*blink));
+    let skin = rad(x,1.08*y);
+    let bill = a+abs(y+0.24)/(0.52+0.64*p);
+    let muzzle = rad(x,1.68*(y+0.42));
+    let mane = candy[rem(y*0.63-t*0.48+0.35*x)] * (0.48+0.4*p);
+    let face = if a < (0.193-0.072*(y-0.78)) && y > 0.78 && y < 0.79+h*1.79 {
+      #ff9400 + #006bff * sat(1.6*sin(18.0*y - 10.0*x - 6.0*t))
+    } else if !bird && abs(a-0.54+0.10*(y-0.7)) < 0.155-0.22*(y-0.68) && y > 0.68 {
+      #ff659e
+    } else if skin > 0.95 {
+      if skin < 1.18 && !bird { mane } else { #010215 }
+    } else if role == Spy && y > -0.04 && y < 0.42 && (a < 0.76 || y > 0.26) {
+      #010023 + #00eaff*shine(a-0.38-0.45*y,0.12)
+    } else if eye < 0.206 {
+      #000006
+    } else if bird && bill < 0.41 {
+      if p > 0.2 && abs(y+0.24)<p*0.115 { #400013 } else { #ff5a00 }
+    } else if !bird && muzzle < 0.66 {
+      if rad(a-0.30,y+0.34)<0.086 || rad(x,(y+0.56-0.96*x*x)/(0.28+0.74*p)) < 0.23 { #200027 } else { #ff3783 }
+    } else if role == Santa && y < -0.22 {
+      #ffffff
+    } else if bird && y > 0.52-0.86*(a-0.38)*(a-0.38) { #0010ab }
+    else if !bird && y > 0.48+0.22*x { mane }
+    else { #a2bcff * (0.55+0.27*p+0.12*sin(t*2.1)) };
+    face * level[progress]
+  }
+}
+
+-- A shadow play on the long lawn. Two independent actors and a silk ribbon.
+effect Runaway {
+  param pony: curve in 0..1;
+  param chick: curve in 0..1;
+  param ink: gradient;
+  param leap: curve in 0..1;
+  param level: curve in 0..1;
+  param west: bool = false;
+  param magic: bool = false;
+  sample {
+    let s = (if west { 1.0-u() } else { u() })*10.0;
+    let t = time*12.566;
+    let x = s-13.0*pony[progress]+1.5;
+    let b = s-13.0*chick[progress]+1.5;
+    let jump = leap[progress];
+    let y = v()-0.06*abs(sin(t))-0.18*jump;
+    let k = v()-0.15*abs(cos(t))-0.12*jump;
+    let leg = abs(x)-0.21-0.145*sin(t)*(1.0-3.8*y);
+    let back = rad(x,(y-0.34)*2.65);
+    let nose = rad(x-0.46,(y-0.59)*1.57);
+    let tail = y-0.34-0.08*sin(x*6.0+t*0.6);
+    let hue = ink[rem(1.65*tail-0.15*x+0.16*t)];
+    let actor = if rad(b,(k-0.23)*0.78)<0.193 { if k>0.35 || b< -0.09 { #0044ff } else { #ffffff } } else if b>0.12 && b<0.29 && abs(k-0.24)<0.062 { #ff5a00 } else if magic && abs(b)<0.05 && k>0.35 && k<0.69 { #ffb000 } else if abs(x-0.49-0.48*(y-0.67))<0.053 && y>0.66 && y<0.92 { #ffbe00 }
+    else if nose<0.23 || back<0.39 || (abs(x-0.29)<0.128 && y>0.33 && y<0.72) || (abs(leg)<0.062 && y>0.0 && y<0.29) {
+      if rad(x-0.46,y-0.61)<0.047 { #010020 } else { #e1ffff }
+    } else if x<0.20 && x>0.012 && y>0.38 && y<0.73 { #ff0661 }
+    else if x< -0.31 && abs(tail)<0.142+0.044*jump { hue*sat(1.15+x*0.27) }
+    else { #000000 };
+    actor * level[progress]
+  }
+}
+
+-- Paired wave fronts bent around a moving centre. The singer controls the wingspan.
+effect Mirrorglass {
+  param world: enum { Moth, Taffy, Orbit, Ribbons, Ripple, Prism } = Moth;
+  param ink: gradient;
+  param cycles: float in -50..50 = 1;
+  param zoom: float in 1..30 = 12;
+  param cx: float in -20..20 = 0;
+  param cy: float in 0..25 = 10;
+  param voice: curve in 0..1;
+  param drum: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let t = progress*cycles;
+    let p = voice[progress];
+    let k = drum[progress];
+    let x = (pixel.x-cx)/zoom;
+    let y = (pixel.y-cy)/zoom;
+    let ax = abs(x);
+    let a = atan2(y,ax);
+    let r = rad(x,y);
+    let q = if world == Moth {
+      let flap = sin(t*TAU+1.7*r)*0.39 + p*0.44;
+      let feather = sin(5.0*a-flap*3.0+1.4*r);
+      2.55*r - 0.58*feather - 0.44*flap - t
+    } else if world == Taffy {
+      atan2(y,x)*0.955 + 1.86*r-t + 0.16*sin(9.0*r-5.0*t)
+    } else if world == Orbit {
+      rad(ax-0.66-0.47*cos(TAU*t),y-0.61*sin(TAU*t))*2.38 - 0.38*p
+    } else if world == Ribbons {
+      y*1.82+0.58*sin(ax*5.0-t*TAU)*(0.51+p) + 0.42*cos(t*3.14)
+    } else if world == Ripple {
+      3.1*r-t + 0.27*cos(a*8.0 + 5.0*t)
+    } else {
+      let h = y*cos(t*1.57)+ax*sin(t*1.57);
+      let j = ax*cos(t*1.57)-y*sin(t*1.57);
+      2.1*max(abs(h),abs(j))-t*1.42-0.3*p
+    };
+    let ridge = shine(rem(q)-0.5,0.26+0.11*k);
+    let color = if world == Taffy { rem(q) } else { rem(0.28*q+0.32*t+0.26*y+0.43) };
+    (ink[color]*(0.012+ridge*ridge*(0.86+0.56*k)) + #c7ffff*shine(ridge-1.0,0.095)*(0.27+0.63*p))*level[progress]
+  }
+}
+
+-- The crack travels with each half, staying registered when it closes.
+effect Porcelain {
+  param split: curve in 0..1;
+  param pulse: curve in 0..1;
+  param ink: gradient;
+  param level: curve in 0..1;
+  param field: bool = false;
+  sample {
+    let k = split[progress];
+    let p = pulse[progress];
+    let x = (u()-0.5)*(if field { 16.0 } else { 2.86 });
+    let y = (v()-(if field { 0.45 } else { 0.29 }))*(if field { 1.84 } else { 3.78 });
+    let edge = 0.103*sin(12.0*y);
+    let slide = if x>edge { 1.0 } else { -1.0 };
+    let h = x - slide*k*(if field { 6.4 } else { 0.52 });
+    let j = y+slide*k*0.15;
+    let d = rad(h,j-0.81*sqrt(abs(h))+0.35)/(0.89+0.23*p);
+    let crack = (h-0.103*sin(12.0*j))*slide;
+    let trace = if field { 0.77*exp(-abs(x)*0.42)*sin(8.0*x-time*6.2)*p } else { 0.0 };
+    if d<0.79 && crack> -0.01 {
+      (ink[0.41+0.33*p+shine(d-0.72,0.16)*0.24]*(0.42+0.5*p)+#ffffff*(k*shine(crack,0.10)))*level[progress]
+    } else if field { ink[0.68]*shine(y-trace,0.13)*level[progress] }
+    else { #000000 }
+  }
+}
+
+-- A deliberately unreliable eight-bar charge indicator.
+effect Dynamo {
+  param load: curve in 0..1;
+  param ink: gradient;
+  param level: curve in 0..1;
+  sample {
+    let h = u()*8.0;
+    let y = abs(v()-0.5);
+    let p = load[progress];
+    let cell = floor(h);
+    let gap = sat((0.48-abs(rem(h)-0.5))*22.0);
+    let light = sat(8.0*p-cell);
+    if y>0.40 { #5694ff*level[progress]*0.33 }
+    else { ink[cell/8.0]*(0.038+light*0.87)*gap*level[progress] }
+  }
+}
+
+-- A miniature chorus line. The ripples are continuous across the entire cast.
+effect Footlights {
+  param cast: enum { Birds, Hearts, Crowns, Pines } = Birds;
+  param ink: gradient;
+  param number: float in 1..14 = 7;
+  param steps: float in -60..60 = 8;
+  param rhythm: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let t = progress*steps;
+    let q = u()*number;
+    let n = floor(q);
+    let h = TAU*(n/number-t);
+    let j = 0.5+0.5*sin(h);
+    let p = rhythm[progress];
+    let x = (rem(q)-0.5)*2.4 + 0.16*cos(h);
+    let y = (v()-0.38-j*0.17)*2.26;
+    let a = abs(x);
+    let tint = ink[rem(n*0.165+t*0.18)];
+    let black = #000000;
+    let color = if cast == Hearts {
+      let d = rad(x,y-0.76*sqrt(a)+0.35);
+      if d < 0.49+0.26*j+0.10*p { tint } else { black }
+    } else if cast == Pines {
+      if (a<0.13 && y< -0.37 && y> -0.84) || rad(x,y-0.73)<0.14 { #ff9a00 }
+      else if y> -0.53 && y<0.69 && a<0.45-0.51*y-0.16*rem(y*2.5) { tint } else { black }
+    } else if cast == Crowns {
+      let r = rad(x,y);
+      let d = cos(5.0*atan2(x,y)-t*3.14);
+      if r < 0.61+0.26*d { tint } else { black }
+    } else if rad(x,0.78*y)<0.53 {
+      if rad(a-0.21,y-0.16)<0.11 { black }
+      else if a+abs(y+0.10)<0.22+0.10*p { #ff5b00 }
+      else if y>0.37 || a>0.39 { tint } else { #a3ecff }
+    } else if a>0.41 && a<0.84 && abs(y-(a-0.41)*cos(h)*1.5)<0.13 { tint }
+    else if abs(a-0.23)<0.17 && abs(y+0.63)<0.10 { #ff5a00 }
+    else { black };
+    color * level[progress]*(0.46+0.54*j)
+  }
+}

@@ -1,0 +1,346 @@
+-- The Midnight Limited. Geometry is continuous in time and measured in layout metres
+-- for the wide shots, or relative to a single prop for the close-ups.
+fn u() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn v() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+fn sat(a: float) -> float { clamp(a, 0.0, 1.0) }
+fn rem(a: float) -> float { a - floor(a) }
+fn shine(x: float, width: float) -> float { sat(1.0 - abs(x) / width) }
+fn rad(x: float, y: float) -> float { sqrt(x * x + y * y) }
+
+-- A six spoke watch, a swinging brass bell, the grooves of a record and a beating heart.
+effect Keepsake {
+  param face: enum { Watch, Bell, Record, Heart, Flake } = Watch;
+  param ink: gradient;
+  param motion: curve in 0..1;
+  param strength: curve in 0..1;
+  param level: curve in 0..1;
+  param cone: bool = true;
+  sample {
+    let x = (u() - 0.5) * (if cone { 2.94 } else { 2.1 });
+    let y = (v() - (if cone { 0.29 } else { 0.5 })) * (if cone { 3.86 } else { 2.1 });
+    let t = motion[progress];
+    let p = strength[progress];
+    let r = rad(x,y);
+    let a = atan2(x,y);
+    let bg = ink[0] * (0.112 + 0.104 * sin(6.0 * y - 10.0 * t));
+    let fore = if face == Watch {
+      let big = a + TAU * (1.0 - t);
+      let small = a + 0.52 * (1.0 - t);
+      let hands = max(shine(sin(big)*r,0.13) * sat(15.0*(cos(big)*r+0.05)) * sat((0.85-r)*14.0),
+        shine(sin(small)*r,0.17) * sat(12.0*(cos(small)*r+0.05)) * sat((0.56-r)*15.0));
+      ink[0.57] * (shine(r-0.93,0.12) + shine(r-0.79,0.12)*sat(1.55*cos(a*12.0))) +
+      ink[1] * (hands + shine(r,0.24)) + ink[0.32] * (shine(r-1.14,0.15)*p)
+    } else if face == Bell {
+      let swing = sin(t*TAU*2.0) * 0.48;
+      let h = x*cos(swing) - (y-0.66)*sin(swing);
+      let k = x*sin(swing) + (y-0.66)*cos(swing) + 0.66;
+      let edge = 0.51 + 0.49*max(0.0,-k) - 0.33*max(0.0,k);
+      let body = sat((edge-abs(h))*14.0) * sat((0.64-k)*14.0) * sat((k+0.54)*16.0);
+      let clapper = rad(h + 0.25*sin(4.0*TAU*t-0.7), k+0.67);
+      ink[0.55] * (body*(0.44+0.56*shine(h+0.13,0.38))) +
+      ink[1] * (body*shine(k+0.39,0.13)+shine(clapper,0.25)+shine(rad(h,k-0.63)-0.13,0.1))
+    } else if face == Heart {
+      let hx = x/(0.83+0.23*p);
+      let hy = (y+0.05)/(0.82+0.24*p);
+      let d = rad(hx,hy-0.79*sqrt(abs(hx))+0.32);
+      ink[0.46] * (sat((0.8-d)*13.0)*(0.44+0.52*p)) + ink[1]*shine(d-0.74,0.125) +
+      ink[0.73] * (shine(d-1.04,0.12)*p)
+    } else if face == Flake {
+      let f = abs(rem(a*3.0/PI+t*2.0+0.5)-0.5)*1.0472;
+      let h = r*sin(f);
+      let k = r*cos(f);
+      let arm = max(shine(h,0.13),shine(k-h-0.46,0.115)*sat((0.85-k)*14.0));
+      ink[1] * (arm*sat((1.02-r)*12.0)) + ink[0.52] * (shine(r-0.97,0.13)*p + shine(r-0.29,0.11))
+    } else {
+      let groove = 0.5+0.5*sin(r*37.0+sin(a-TAU*t*4.0));
+      let gleam = sat(3.0*cos(2.0*a+TAU*t*6.0)-1.95);
+      ink[0.24] * (sat((1.02-r)*12.0)*(0.38+0.51*groove)) + ink[0.57]*sat((0.36-r)*16.0) +
+      ink[1] * (shine(r,0.13)+shine(r-0.96,0.095)+gleam*sat((r-0.3)*8.0)*sat((1.0-r)*10.0)*(0.43+0.52*p))
+    };
+    (fore + bg) * level[progress]
+  }
+}
+
+-- A locomotive with running gear, three passenger coaches, a headlamp and curling steam.
+effect Limited {
+  param route: curve in 0..1;
+  param level: curve in 0..1;
+  param reverse: bool = false;
+  sample {
+    let x = (if reverse { 1.0-u() } else { u() }) * 126.0;
+    let y = v()*13.0;
+    let t = route[progress];
+    let q = t*230.0-6.0-x;
+    let car = rem((q-23.0)/22.0)*22.0;
+    let cab = q>=13.0 && q<22.0 && y<10.2;
+    let boiler = q>1.7 && q<16.0 && y<6.8;
+    let chimney = q>3.0 && q<7.0 && y<10.4;
+    let coach = q>=23.0 && q<89.0 && car<20.0 && y<8.55;
+    let pane = (coach && rem(car/6.6)<0.58 && car>0.8 && y>4.7 && y<7.6) ||
+      (cab && q>14.3 && q<19.0 && y>6.5 && y<9.0);
+    let metal = (cab || chimney || boiler || coach) && y>=2.6;
+    let wheel = rad(rem((q-0.7)/6.0)*6.0-3.0,y-2.0);
+    let hub = if q>1.0 && q<88.0 { shine(wheel-1.14,1.04) } else { 0.0 };
+    let tyre = if y<0.72 { rgb(0.02,0.22,0.44) } else { rgb(0,0,0) };
+    let lamp = shine(q-1.0,2.7)*shine(y-5.6,2.6);
+    let light = if pane { rgb(1,0.57,0.04) }
+      else if metal && (y<3.85 || (coach && y>7.65) || (cab && y>9.03)) { rgb(0.47,0.3,0.18) }
+      else if metal && (boiler || chimney) { rgb(0.02,0.46,0.78) }
+      else if metal { rgb(0.65,0.004,0.012) }
+      else { tyre };
+    let steam = sat((q-3.0)/3.0)*sat((37.0-q)/26.0)*shine(y-10.4-0.07*q-0.83*sin(q*0.79-time*5.0),1.8);
+    (light + rgb(0.92,0.39,0.025)*hub + rgb(0.48,0.81,1.0)*steam + rgb(1,1,0.86)*lamp) * level[progress]
+  }
+}
+
+-- A perspective iris moving across the entire street. Its centre is in world space.
+effect Concourse {
+  param scene: enum { Aurora, Passage, Fan, Rose, Echo, Lift, Starburst } = Aurora;
+  param ink: gradient;
+  param turns: float in -24..24 = 1;
+  param offset: float in -2..2 = 0;
+  param cx: float in -30..30 = 1;
+  param cy: float in -10..30 = 9;
+  param zoom: float in 0.1..30 = 10;
+  param drive: curve in 0..1;
+  param impact: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x = (pixel.x-cx)/zoom;
+    let y = (pixel.y-cy)/zoom;
+    let t = drive[progress]*turns + offset;
+    let b = impact[progress];
+    let r = rad(x,y);
+    let a = atan2(y,x);
+    let field = if scene == Aurora {
+      let wave = 1.48*y + 0.39*sin(x*4.7+TAU*t) + 0.26*sin(x*2.8-TAU*t*1.7);
+      let peak = 0.5+0.5*cos(TAU*wave);
+      ink[0.1+0.8*peak] * (0.09+peak*peak*(0.47+0.4*b))
+    } else if scene == Passage {
+      let spoke = rem(a*5.0/TAU + 0.08*sin(TAU*t*0.31)+0.5);
+      let gate = rem(2.62*sqrt(r)-t);
+      let rails = shine(spoke-0.5,0.1);
+      ink[gate] * (0.07+shine(gate-0.64,0.27)*(0.55+0.4*b)) + ink[1] * (rails*(0.17+0.72*gate))
+    } else if scene == Fan {
+      let slant = a*3.0+1.6*sin(TAU*t)-r*2.25;
+      let beam = sat(2.0*cos(slant)-0.92);
+      ink[0.42+0.34*sin(slant)] * (beam*(0.64+0.36*b)+0.09) + ink[1] * (shine(sin(slant),0.16)*b)
+    } else if scene == Rose {
+      let petal = 0.24*cos(6.0*a+TAU*t+2.5*r);
+      let lace = rem(1.48*r+petal-t*0.8);
+      ink[lace] * (0.06+shine(lace-0.54,0.42)*(0.65+0.34*b)) + ink[1] * (shine(lace-0.89,0.064)*0.91)
+    } else if scene == Echo {
+      let d = rad(x,y-0.71*sqrt(abs(x))+0.24);
+      let phase = rem(1.68*d-t-0.16*b);
+      ink[phase] * (0.05+shine(phase-0.67,0.32)) + ink[1] * (shine(phase-0.84,0.075)*b)
+    } else if scene == Lift {
+      let chevron = rem(y*1.38-abs(x)*0.83-t);
+      ink[chevron]*(0.055+shine(chevron-0.46,0.38)) + ink[1]*(shine(chevron-0.76,0.067)*b)
+    } else {
+      let ray = rem(a*4.0/TAU-r*0.31+t);
+      let opening = rem(1.4*r-t*1.6);
+      ink[ray]*(0.08+shine(ray-0.54,0.39)) + ink[1]*(shine(opening-0.71,0.086)*(0.22+0.7*b))
+    };
+    field*level[progress]
+  }
+}
+
+-- Screen-space snow with continuous drift and two parallax speeds.
+fn flurry(x: float, y: float, t: float, seed: float) -> float {
+  let yy = y+t;
+  let row = floor(yy);
+  let xx = x+0.39*sin(0.66*t+row*7.2+seed);
+  let col = floor(xx);
+  let dx = rem(xx)-0.21-0.58*rand(row,col,seed);
+  let dy = rem(yy)-0.24-0.52*rand(row,col,seed+17.0);
+  shine(rad(dx,dy),0.185)
+}
+
+effect Nightfall {
+  param ink: gradient;
+  param speed: float in 0..6 = 1;
+  param level: curve in 0..1;
+  sample {
+    let x = pixel.x;
+    let y = pixel.y;
+    let t = time*speed;
+    let far = flurry(x*1.81,y*1.81,t*1.59,8.0);
+    let near = flurry(x*0.86,y*0.86,t*1.2,11.0);
+    let wind = 0.5+0.5*cos(x*0.74+y*0.48+t);
+    (ink[1]*near + ink[0.78]*(0.64*far) + ink[0.31]*(0.004+wind*0.21))*level[progress]
+  }
+}
+
+-- The lawn becomes a station skyline, then a keyboard that follows the saxophone.
+effect Scoreboard {
+  param scene: enum { City, Keys, Pulse, Summit } = City;
+  param ink: gradient;
+  param note: curve in 0..1;
+  param voice: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x = u();
+    let y = v();
+    let n = note[progress];
+    let b = voice[progress];
+    let art = if scene == Keys {
+      let key = floor(x*15.99);
+      let black = rem((key+1.0)/7.0);
+      let ivory = rem(x*15.99);
+      let sharp = y>0.38 && ivory<0.39 && abs(black-0.43)>0.05 && black>0.02;
+      let on = shine((key-n*15.0),1.32);
+      if sharp { ink[0]*0.0 }
+      else if ivory<0.17 { rgb(0,0,0) }
+      else { ink[0.68]*(0.046+0.89*on) + ink[1]*(on*b*sat(1.0+y-b)) }
+    } else if scene == Pulse {
+      let q = x*2.0-time*0.73;
+      let wave = rem(q);
+      let peak = 0.51+0.13*shine(wave-0.19,0.09)-0.23*shine(wave-0.32,0.04)+
+        (0.26+0.21*b)*shine(wave-0.4,0.06)-0.31*shine(wave-0.49,0.052)+0.11*shine(wave-0.63,0.07);
+      ink[0.52]*(shine(y-peak,0.22)*0.74) + ink[1]*(shine(y-peak,0.11)*(0.37+0.63*b))
+    } else if scene == Summit {
+      let xx = x*7.0;
+      let local = abs(rem(xx)-0.5);
+      let h = y/(0.68+rand(floor(xx))*0.33);
+      let edge = (1.0-h)*0.39 + rem(h*3.0)*0.096;
+      if y<0.12 { ink[0.8] }
+      else if h<1.0 && local<edge { ink[0.28+0.39*h]+ink[1]*(shine(rem(h*3.0),0.28)*0.69) }
+      else { ink[1]*flurry(x*28.0,y*3.2,time*1.66,4.0) }
+    } else {
+      let q = x*12.0;
+      let block = floor(q);
+      let h = 0.38+0.49*rand(block,51.0);
+      let lit = sat((n*13.5-block)*2.0);
+      let pane = abs(rem(q*2.0)-0.5)<0.29 && abs(rem(y*3.91)-0.5)<0.31;
+      if y<0.09 { ink[0.65] }
+      else if y>h { ink[1]*(flurry(x*31.0,y*3.6,time*1.24,5.0)*0.67) }
+      else if y>h-0.09 { ink[0.79] }
+      else if pane && rand(block,floor(y*3.91),floor(q*2.0))>0.24 { rgb(1,0.32,0.015)*(lit*(0.69+0.3*b)) }
+      else { ink[0.22]*0.48 }
+    };
+    art*level[progress]
+  }
+}
+
+-- Linked wheel and star: two tapering comets, with independent inner and outer speeds.
+effect Escapement {
+  param ink: gradient;
+  param turns: float in -40..40 = 1;
+  param teeth: int in 1..12 = 2;
+  param travel: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x = u()-0.5;
+    let y = v()-0.5;
+    let a = atan2(x,y)/TAU;
+    let r = rad(x,y);
+    let t = travel[progress]*turns;
+    let q = rem((a-t+0.34*r)*teeth);
+    let tail = sat((q-0.27)/0.73);
+    let tick = shine(rem(a*12.0-t*2.0)-0.5,0.17);
+    (ink[0.12]*(0.19+0.43*tick) + ink[q]*(tail*tail) + ink[1]*shine(q-0.945,0.053))*level[progress]
+  }
+}
+
+-- A bank of organ pipes. The pearl on the lip follows a measured frequency envelope.
+effect Pipe {
+  param ink: gradient;
+  param signal: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let h = signal[progress];
+    let d = h - v();
+    (ink[0.23+0.55*v()] * (sat(15.0*d)*0.84) + ink[1]*shine(d,0.089)) * level[progress]
+  }
+}
+
+-- Through the footpath, bent bands chasing each other around and along the arches.
+effect Lanterns {
+  param ink: gradient;
+  param speed: float in -16..16 = 1;
+  param pulse: curve in 0..1;
+  sample {
+    let phase = rem(1.65*u()+v()*0.48 - progress*speed + 0.13*sin(TAU*(u()+progress)));
+    let q = shine(phase-0.63,0.152);
+    ink[0.18+0.6*q]*(0.0+q*(0.23+0.17*pulse[progress]))
+  }
+}
+
+-- The six facets of a rotating, folded mirror. The voice opens the aperture.
+effect Cathedral {
+  param ink: gradient;
+  param turn: float in -8..8 = 1;
+  param music: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x = pixel.x - 6.64;
+    let y = pixel.y - 7.59;
+    let r = rad(x,y);
+    let t = progress*turn;
+    let p = music[progress];
+    let theta = abs(rem(atan2(y,x)*3.0/PI+t*0.53+0.023*r)-0.5)*PI/3.0;
+    let along = r*cos(theta);
+    let across = r*sin(theta);
+    let lens = 2.2 + 0.65*sin(4.0*t) + 0.42*p;
+    let pane = rem(rad(along-lens,across+0.45*cos(6.28*t))*0.51-t);
+    let reflection = abs(sin(1.91*along+1.15*across-TAU*t));
+    let lead = sat(min(across,abs(pane-0.5))*13.0);
+    let glass = ink[pane]*(lead*(0.16+0.84*reflection)*(0.6+0.4*p));
+    let edge = shine(pane-0.26,0.06) + shine(r-1.4-0.69*p,0.19);
+    (glass + ink[1]*(edge*0.89))*level[progress]
+  }
+}
+
+-- Comets climb from the foundations and break into curved, falling trails.
+effect Skyrocket {
+  param ink: gradient;
+  param cx: float in -24..24 = 0;
+  param cy: float in 0..24 = 10;
+  param span: float in 1..35 = 12;
+  param turn: float in -2..2 = 0;
+  sample {
+    let x = pixel.x-cx;
+    let lift = sat(progress/0.26);
+    let t = sat((progress-0.26)/0.74);
+    let y = pixel.y-cy+span*t*t*0.52;
+    let r = rad(x,y);
+    let a = atan2(y,x)/TAU+turn*0.04*t;
+    let lane = floor(a*16.0+0.5);
+    let spark = rand(lane,turn);
+    let speed = 0.66+0.47*spark;
+    let reach = span*(1.0-(1.0-t)*(1.0-t))*speed;
+    let depth = (reach-r)/span;
+    let spoke = shine(a*16.0-lane,0.29);
+    let fall = sat((1.0-t)*2.25);
+    let tip = shine(depth,0.064);
+    let tail = sat(1.0-abs(depth-0.095)*5.8)*sat(depth*16.0);
+    let rocket = shine(x,1.44)*shine(pixel.y-lift*cy,3.15)*(1.0-sat(t*11.0));
+    let shine_time = shine(progress-0.265,0.078)*sat(1.0-r/span);
+    ink[1]*(rocket+shine_time+spoke*tip*fall) +
+      ink[spark]*(tail*spoke*fall+shine(depth,0.12)*0.32*fall*sat(t*14.0))
+  }
+}
+
+-- A curved travelling front leaves a band of colour behind a narrow hot edge.
+-- Its speed follows the accelerating release, with the rows offset in depth.
+effect Crossing {
+  param ink: gradient;
+  param path: enum { East, West, Out, In, Rise, Fall } = East;
+  param depth: float in -1..1 = 0.15;
+  param width: float in 0.1..2 = 0.54;
+  param level: curve in 0..1;
+  sample {
+    let x = (pixel.x-1.25)/22.0;
+    let y = (pixel.y-9.5)/13.0;
+    let p = if path == East { 0.5+0.5*x+depth*y*y }
+      else if path == West { 0.5-0.5*x+depth*y*y }
+      else if path == Out { abs(x)+depth*y*y }
+      else if path == In { 1.0-abs(x)+depth*y*y }
+      else if path == Rise { 0.5+0.5*y+depth*x*x }
+      else { 0.5-0.5*y+depth*x*x };
+    let h = (progress*1.51 - p + 0.025 - 0.25*progress*progress)/width;
+    let lead = shine(h-0.065,0.078);
+    let glow = sat(6.0*h)*sat(1.11-h);
+    (ink[1]*lead+ink[0.97-0.86*sat(h)]*glow)*level[progress]
+  }
+}

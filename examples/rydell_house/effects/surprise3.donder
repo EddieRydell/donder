@@ -1,0 +1,36 @@
+fn u() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn v() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+fn sat(a: float) -> float { clamp(a, 0.0, 1.0) }
+fn rem(a: float) -> float { a - floor(a) }
+fn shine(x: float, width: float) -> float { sat(1.0 - abs(x) / width) }
+fn rad(x: float, y: float) -> float { sqrt(x * x + y * y) }
+
+effect Vigil {
+  param shape: enum { Wick, Arc, Lake, Vault } = Wick;
+  param ink: gradient;
+  param note: curve in 0..1;
+  param swell: curve in 0..1;
+  param turns: float in -20..20 = 1;
+  param level: curve in 0..1;
+  sample {
+    let h=swell[progress];
+    let t=progress*turns;
+    let pitch=note[progress];
+    let x=if shape==Vault { pixel.x/15.0 } else { u()*2.0-1.0 };
+    let y=if shape==Vault { pixel.y/20.0 } else { v() };
+    let center=0.52+0.055*sin(7.4*time)+0.079*h;
+    let slit=x-0.071*sin(time*4.2+6.8*y)*sat((y-0.34)*3.6);
+    let radius=rad(slit*(1.0+sat(y-0.41)*2.2),(y-center)*0.83);
+    let taper=if y<0.36 && abs(x)<0.216 { ink[0.83-abs(x)*2.6]*0.86 } else { #000000 };
+    let wick=if radius<0.071 { #fff5ce } else if radius<0.17 { #ff8a07 } else { #ff4a00*shine(radius,0.46)*0.57 };
+    let wave=0.39+0.24*sin(4.1*x-TAU*t)+0.21*pitch;
+    let r=rad(x,y-0.94);
+    let arch=abs(x)+0.56*y+0.18*y*y;
+    let offset=if shape==Arc { wave-y } else if shape==Lake { y-0.48-0.24*cos(6.9*x+t*TAU)-0.12*sin(x*14.0-t*12.6) } else { arch+0.07*sin(6.0*y+t*TAU)-t*0.32 };
+    let u1=rem(offset*2.35+0.5);
+    let flash=shine(u1-0.5,0.11+0.06*h);
+    let wash=ink[sat(0.18+0.53*u1+0.28*h)]*(0.19+0.56*u1+0.25*h);
+    let ray=#ffce7a*(flash*(0.46+0.54*h));
+    if shape==Wick { (wick+taper)*level[progress] } else { (wash+ray)*level[progress] }
+  }
+}

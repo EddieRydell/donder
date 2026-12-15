@@ -1,0 +1,135 @@
+fn u() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn v() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+fn sat(a: float) -> float { clamp(a, 0.0, 1.0) }
+fn rem(a: float) -> float { a - floor(a) }
+fn shine(x: float, width: float) -> float { sat(1.0 - abs(x) / width) }
+fn rad(x: float, y: float) -> float { sqrt(x * x + y * y) }
+
+-- Three different depths of snowfall in a spinning globe.
+fn flakes(x: float, y: float, t: float, depth: float) -> float {
+  let row=floor(y+t);
+  let xx=x+0.52*sin(t+row*17.0+depth)+0.23*cos(y+t);
+  let col=floor(xx);
+  let dx=rem(xx)-0.25-0.5*rand(row,col,depth);
+  let dy=rem(y+t)-0.25-0.5*rand(col,row,depth);
+  shine(rad(dx,dy),0.21)
+}
+effect SnowGlass {
+  param local: bool = false;
+  param storm: curve in 0..1;
+  param travel: float in 0..60 = 5;
+  param level: curve in 0..1;
+  sample {
+    let x=if local { (u()-0.5)*2.8 } else { pixel.x/13.0 };
+    let y=if local { (v()-0.29)*3.5 } else { (pixel.y-10.0)/10.0 };
+    let r=rad(x,y);
+    let t=progress*travel;
+    let k=storm[progress];
+    let a=t*0.18+0.24*k/(0.38+r);
+    let h=x*cos(a)-y*sin(a);
+    let j=y*cos(a)+x*sin(a);
+    let snow=flakes(h*5.0,j*5.0,t,0.9)+flakes(h*9.0,j*9.0,t*0.76,3.0)*0.53;
+    let ice=shine(r-0.9,0.064)*sat(0.58+0.72*sin(4.0*atan2(y,x)-1.8*t));
+    (#b7edff*snow+#1484ff*ice+#f5ffff*flakes(h*3.2,j*3.2,t*1.27,7.0)+#1626a9*(0.117*shine(r-0.76,0.22)))*level[progress]
+  }
+}
+
+-- A light in a winter cottage. The second silhouette comes in from the right.
+effect Hearth {
+  param arrival: curve in 0..1;
+  param flame: curve in 0..1;
+  param level: curve in 0..1;
+  param flat: bool = false;
+  sample {
+    let x=(u()-0.5)*(if flat { 2.18 } else { 2.82 });
+    let y=(v()-(if flat { 0.46 } else { 0.29 }))*(if flat { 2.1 } else { 3.45 });
+    let h=arrival[progress];
+    let a=abs(x);
+    let roof=0.91-0.9*a;
+    let fire=flame[progress];
+    let left=x+0.26-0.075*h;
+    let right=x-(1.58-1.39*h);
+    let coat=0.12+0.102*(0.06-y);
+    let shadow=rad(left,y-0.16)<0.162 || (abs(left)<coat && y<0.055) ||
+        rad(right,y-0.086)<0.15 || (abs(right)<coat && y< -0.018);
+    let c=if abs(y-roof)<0.082 && a<1.015 { #c9faff }
+    else if x>0.33 && x<0.55 && y>roof && y<0.98 { #fc2700 }
+    else if y<roof && y> -0.71 && a<0.79 {
+      if a>0.59 || y>0.48 { #d6000a }
+      else if shadow { #040026 }
+      else { #ff7600*(0.51+0.31*h+0.18*fire)+#ffb600*shine(y+0.44,0.41) }
+    } else if abs(y+0.77)<0.07 && a<1.11 { #84c4ff }
+    else if y>1.06 {
+      let q=y-1.52;
+      #ffb323*(shine(x,0.064)*shine(q,0.45)+shine(q,0.081)*shine(x,0.36))*(0.52+fire)
+    } else { #01031b };
+    c*level[progress]
+  }
+}
+
+-- Curved leaded panes, an elastic ribbon, and the two fronts of a heartbeat.
+effect Evensong {
+  param lens: enum { Rose, Vault, Swan, Brass, Pulse, Veil, Scatter } = Rose;
+  param plane: enum { House, Cone, Floor, Window } = House;
+  param ink: gradient;
+  param turn: float in -36..36 = 1;
+  param pitch: curve in 0..1;
+  param breath: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=if plane==House { pixel.x/14.0 } else { (u()-0.5)*(if plane==Floor { 7.5 } else if plane==Cone { 2.85 } else { 2.05 }) };
+    let y=if plane==House { (pixel.y-9.0)/11.0 } else if plane==Cone { (v()-0.285)*3.62 } else { v()*2.0-1.0 };
+    let p=pitch[progress];
+    let b=breath[progress];
+    let t=turn*progress;
+    let r=rad(x,y);
+    let a=atan2(y,x);
+    let m=abs(x);
+    let q=if lens==Rose {
+      let petal=cos(8.0*a+TAU*t+2.25*r);
+      2.42*r-0.34*petal-0.23*b
+    } else if lens==Vault {
+      let ray=atan2(m,y+1.05);
+      1.89*rad(m-0.28,y+1.0)+0.34*sin(19.0*ray+t*TAU)-t
+    } else if lens==Swan {
+      1.6*y+0.61*sin(m*3.8-t*TAU)-m*0.67-p*0.33
+    } else if lens==Brass {
+      0.89*y-0.45*sin(3.0*x-t*TAU+p*2.9)-1.1*p+0.57
+    } else if lens==Pulse {
+      r*1.75-t+0.14*sin(3.0*a)
+    } else if lens==Veil {
+      x*1.77+0.31*sin(y*4.0-t*TAU)+0.3*cos(4.0*x+y*3.0+p*4.0)
+    } else {
+      let wedge=floor(14.0*a/TAU);
+      2.72*r+rand(wedge,1.0,3.0)-t*(0.68+0.61*rand(2.0,wedge,1.0))
+    };
+    let j=rem(q);
+    let lead=shine(j-0.5,0.27+0.15*b);
+    let tint=if lens==Brass || lens==Pulse { lead } else { rem(0.22*floor(q)+0.28*t+0.15*sin(6.0*a)+0.21*p+0.45) };
+    let glass=ink[tint]*(lead*(0.45+0.55*b));
+    let rim=shine(j-0.19,0.048)*(0.19+0.24*b);
+    (glass+#ffedc2*rim+#ffedc2*shine(j-0.5,0.044)*b*0.32)*level[progress]
+  }
+}
+
+-- Two sparks race across their reflections in water.
+effect River {
+  param near: curve in 0..1;
+  param far: curve in 0..1;
+  param voice: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=u();
+    let y=v();
+    let p=voice[progress];
+    let wave=0.011*sin(y*29.0+time*7.0)+0.008*cos(35.0*x+y*7.0-time*3.0);
+    let h=abs(x-near[progress]+wave*(1.0-y));
+    let k=abs(x-far[progress]+wave*(1.0-y));
+    let halo=0.026+0.063*(1.0-y);
+    let water=0.4+0.22*sin(y*38.0+x*14.0+time*6.0)+0.23*p;
+    let gleam=shine(y-0.76,0.21);
+    (#ff4100*shine(h,halo)*water+#0076ff*shine(k,halo)*water+
+      #ffec9d*shine(h,0.036)*gleam+#99faff*shine(k,0.036)*gleam+
+      #0029bf*shine(y-0.75-wave*4.7,0.084)*0.55)*level[progress]
+  }
+}

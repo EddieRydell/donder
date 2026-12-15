@@ -1,0 +1,4229 @@
+import live from <effects/live.donder>;
+import devices from <input_devices/dasher.data.donder>;
+
+Console dasher {
+  description: "What the Dasher app plays from an iPhone or iPad, over a show the player is running: hits on the whole display and on the megatree, each as bright as the pad was struck, and a beam of light that follows where the phone points.",
+  frame_rate: 40,
+  marks: [],
+  layers: [Layer { name: default, description: none, color: #38bdf8, enabled: true }],
+  clips: [
+    Clip {
+      name: house_flash,
+      description: "The whole display flashes and fades.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+    },
+    Clip {
+      name: sweep_right,
+      description: "A bar of light crosses the display from left to right.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSweep, params: {} },
+    },
+    Clip {
+      name: sweep_left,
+      description: "A bar of light crosses the display from right to left.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSweep,
+        params: { reverse: true },
+      },
+    },
+    Clip {
+      name: tree_burst,
+      description: "A ring bursts out of the megatree across the whole display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveBurst,
+        params: { center_x: 0.591, center_y: 0.421 },
+      },
+    },
+    Clip {
+      name: tree_flash,
+      description: "The megatree alone flashes and fades.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+    },
+    Clip {
+      name: tree_spin,
+      description: "Bands of light turn round the megatree.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSpin, params: {} },
+    },
+    Clip {
+      name: tree_fall,
+      description: "Light drops down three places round the megatree, other strands each time.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFall, params: {} },
+    },
+    Clip {
+      name: sparkle,
+      description: "While held: the whole display twinkles.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSparkle, params: {} },
+    },
+    Clip {
+      name: beam,
+      description: "While held: a beam of light where the phone points.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveBeam, params: {} },
+    },
+    Clip {
+      name: crowd_1,
+      description: "A visitor's beam, red, while they touch the house on their phone.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveBeam,
+        params: { size: 0.05, colour: 0.08 },
+      },
+    },
+    Clip {
+      name: crowd_2,
+      description: "A visitor's beam, orange, while they touch the house on their phone.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveBeam,
+        params: { size: 0.05, colour: 0.152 },
+      },
+    },
+    Clip {
+      name: crowd_3,
+      description: "A visitor's beam, yellow, while they touch the house on their phone.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveBeam,
+        params: { size: 0.05, colour: 0.233 },
+      },
+    },
+    Clip {
+      name: crowd_4,
+      description: "A visitor's beam, green, while they touch the house on their phone.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveBeam,
+        params: { size: 0.05, colour: 0.417 },
+      },
+    },
+    Clip {
+      name: crowd_5,
+      description: "A visitor's beam, cyan, while they touch the house on their phone.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveBeam,
+        params: { size: 0.05, colour: 0.591 },
+      },
+    },
+    Clip {
+      name: crowd_6,
+      description: "A visitor's beam, blue, while they touch the house on their phone.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveBeam,
+        params: { size: 0.05, colour: 0.724 },
+      },
+    },
+    Clip {
+      name: crowd_7,
+      description: "A visitor's beam, purple, while they touch the house on their phone.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveBeam,
+        params: { size: 0.05, colour: 0.857 },
+      },
+    },
+    Clip {
+      name: crowd_8,
+      description: "A visitor's beam, pink, while they touch the house on their phone.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveBeam,
+        params: { size: 0.05, colour: 1.0 },
+      },
+    },
+    Clip {
+      name: note_1,
+      description: "Game: a note falls down the green lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveNote,
+        params: { lane: 0 },
+      },
+    },
+    Clip {
+      name: note_2,
+      description: "Game: a note falls down the red lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveNote,
+        params: { lane: 1 },
+      },
+    },
+    Clip {
+      name: note_3,
+      description: "Game: a note falls down the yellow lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveNote,
+        params: { lane: 2 },
+      },
+    },
+    Clip {
+      name: note_4,
+      description: "Game: a note falls down the blue lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveNote,
+        params: { lane: 3 },
+      },
+    },
+    Clip {
+      name: hit_1,
+      description: "Game: a hit flares the green lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneHit,
+        params: { lane: 0 },
+      },
+    },
+    Clip {
+      name: hit_2,
+      description: "Game: a hit flares the red lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneHit,
+        params: { lane: 1 },
+      },
+    },
+    Clip {
+      name: hit_3,
+      description: "Game: a hit flares the yellow lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneHit,
+        params: { lane: 2 },
+      },
+    },
+    Clip {
+      name: hit_4,
+      description: "Game: a hit flares the blue lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneHit,
+        params: { lane: 3 },
+      },
+    },
+    Clip {
+      name: miss_1,
+      description: "Game: a miss makes the green lane sputter.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneMiss,
+        params: { lane: 0 },
+      },
+    },
+    Clip {
+      name: miss_2,
+      description: "Game: a miss makes the red lane sputter.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneMiss,
+        params: { lane: 1 },
+      },
+    },
+    Clip {
+      name: miss_3,
+      description: "Game: a miss makes the yellow lane sputter.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneMiss,
+        params: { lane: 2 },
+      },
+    },
+    Clip {
+      name: miss_4,
+      description: "Game: a miss makes the blue lane sputter.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneMiss,
+        params: { lane: 3 },
+      },
+    },
+    Clip {
+      name: game,
+      description: "Game: while held, the strike zone glows at the bottom of each lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveZone, params: {} },
+    },
+    Clip {
+      name: note5_1,
+      description: "Game, five lanes: a note falls down the green lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveNote,
+        params: { lane: 0, lanes: 5 },
+      },
+    },
+    Clip {
+      name: note5_2,
+      description: "Game, five lanes: a note falls down the red lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveNote,
+        params: { lane: 1, lanes: 5 },
+      },
+    },
+    Clip {
+      name: note5_3,
+      description: "Game, five lanes: a note falls down the yellow lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveNote,
+        params: { lane: 2, lanes: 5 },
+      },
+    },
+    Clip {
+      name: note5_4,
+      description: "Game, five lanes: a note falls down the blue lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveNote,
+        params: { lane: 3, lanes: 5 },
+      },
+    },
+    Clip {
+      name: note5_5,
+      description: "Game, five lanes: a note falls down the orange lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveNote,
+        params: { lane: 4, lanes: 5 },
+      },
+    },
+    Clip {
+      name: hit5_1,
+      description: "Game, five lanes: a hit flares the green lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneHit,
+        params: { lane: 0, lanes: 5 },
+      },
+    },
+    Clip {
+      name: hit5_2,
+      description: "Game, five lanes: a hit flares the red lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneHit,
+        params: { lane: 1, lanes: 5 },
+      },
+    },
+    Clip {
+      name: hit5_3,
+      description: "Game, five lanes: a hit flares the yellow lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneHit,
+        params: { lane: 2, lanes: 5 },
+      },
+    },
+    Clip {
+      name: hit5_4,
+      description: "Game, five lanes: a hit flares the blue lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneHit,
+        params: { lane: 3, lanes: 5 },
+      },
+    },
+    Clip {
+      name: hit5_5,
+      description: "Game, five lanes: a hit flares the orange lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneHit,
+        params: { lane: 4, lanes: 5 },
+      },
+    },
+    Clip {
+      name: miss5_1,
+      description: "Game, five lanes: a miss makes the green lane sputter.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneMiss,
+        params: { lane: 0, lanes: 5 },
+      },
+    },
+    Clip {
+      name: miss5_2,
+      description: "Game, five lanes: a miss makes the red lane sputter.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneMiss,
+        params: { lane: 1, lanes: 5 },
+      },
+    },
+    Clip {
+      name: miss5_3,
+      description: "Game, five lanes: a miss makes the yellow lane sputter.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneMiss,
+        params: { lane: 2, lanes: 5 },
+      },
+    },
+    Clip {
+      name: miss5_4,
+      description: "Game, five lanes: a miss makes the blue lane sputter.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneMiss,
+        params: { lane: 3, lanes: 5 },
+      },
+    },
+    Clip {
+      name: miss5_5,
+      description: "Game, five lanes: a miss makes the orange lane sputter.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneMiss,
+        params: { lane: 4, lanes: 5 },
+      },
+    },
+    Clip {
+      name: game5,
+      description: "Game, five lanes: while held, the strike zone glows at the bottom of each lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveZone,
+        params: { lanes: 5 },
+      },
+    },
+    Clip {
+      name: note1_1,
+      description: "Game, Beginner: an any-fret note falls down the whole tree as a rainbow across it.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveNote,
+        params: { lanes: 1 },
+      },
+    },
+    Clip {
+      name: hit1_1,
+      description: "Game, Beginner: a hit flares the whole tree.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneHit,
+        params: { lanes: 1 },
+      },
+    },
+    Clip {
+      name: miss1_1,
+      description: "Game, Beginner: a miss makes the bottom of the tree sputter.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneMiss,
+        params: { lanes: 1 },
+      },
+    },
+    Clip {
+      name: game1,
+      description: "Game, Beginner: while held, the strike zone glows in a rainbow along the bottom of the tree.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveZone,
+        params: { lanes: 1 },
+      },
+    },
+    Clip {
+      name: tail_1,
+      description: "Game: a held note's tail trails it down the green lane.",
+      targets: [mega_tree],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTail,
+        params: { lane: 0, fall: 2.0 },
+      },
+    },
+    Clip {
+      name: tail_2,
+      description: "Game: a held note's tail trails it down the red lane.",
+      targets: [mega_tree],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTail,
+        params: { lane: 1, fall: 2.0 },
+      },
+    },
+    Clip {
+      name: tail_3,
+      description: "Game: a held note's tail trails it down the yellow lane.",
+      targets: [mega_tree],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTail,
+        params: { lane: 2, fall: 2.0 },
+      },
+    },
+    Clip {
+      name: tail_4,
+      description: "Game: a held note's tail trails it down the blue lane.",
+      targets: [mega_tree],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTail,
+        params: { lane: 3, fall: 2.0 },
+      },
+    },
+    Clip {
+      name: hold_1,
+      description: "Game: while held, a held note shimmers in the green lane's strike zone.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveHoldGlow,
+        params: { lane: 0 },
+      },
+    },
+    Clip {
+      name: hold_2,
+      description: "Game: while held, a held note shimmers in the red lane's strike zone.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveHoldGlow,
+        params: { lane: 1 },
+      },
+    },
+    Clip {
+      name: hold_3,
+      description: "Game: while held, a held note shimmers in the yellow lane's strike zone.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveHoldGlow,
+        params: { lane: 2 },
+      },
+    },
+    Clip {
+      name: hold_4,
+      description: "Game: while held, a held note shimmers in the blue lane's strike zone.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveHoldGlow,
+        params: { lane: 3 },
+      },
+    },
+    Clip {
+      name: tail5_1,
+      description: "Game, five lanes: a held note's tail trails it down the green lane.",
+      targets: [mega_tree],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTail,
+        params: { lane: 0, lanes: 5, fall: 2.0 },
+      },
+    },
+    Clip {
+      name: tail5_2,
+      description: "Game, five lanes: a held note's tail trails it down the red lane.",
+      targets: [mega_tree],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTail,
+        params: { lane: 1, lanes: 5, fall: 2.0 },
+      },
+    },
+    Clip {
+      name: tail5_3,
+      description: "Game, five lanes: a held note's tail trails it down the yellow lane.",
+      targets: [mega_tree],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTail,
+        params: { lane: 2, lanes: 5, fall: 2.0 },
+      },
+    },
+    Clip {
+      name: tail5_4,
+      description: "Game, five lanes: a held note's tail trails it down the blue lane.",
+      targets: [mega_tree],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTail,
+        params: { lane: 3, lanes: 5, fall: 2.0 },
+      },
+    },
+    Clip {
+      name: tail5_5,
+      description: "Game, five lanes: a held note's tail trails it down the orange lane.",
+      targets: [mega_tree],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTail,
+        params: { lane: 4, lanes: 5, fall: 2.0 },
+      },
+    },
+    Clip {
+      name: hold5_1,
+      description: "Game, five lanes: while held, a held note shimmers in the green lane's strike zone.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveHoldGlow,
+        params: { lane: 0, lanes: 5 },
+      },
+    },
+    Clip {
+      name: hold5_2,
+      description: "Game, five lanes: while held, a held note shimmers in the red lane's strike zone.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveHoldGlow,
+        params: { lane: 1, lanes: 5 },
+      },
+    },
+    Clip {
+      name: hold5_3,
+      description: "Game, five lanes: while held, a held note shimmers in the yellow lane's strike zone.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveHoldGlow,
+        params: { lane: 2, lanes: 5 },
+      },
+    },
+    Clip {
+      name: hold5_4,
+      description: "Game, five lanes: while held, a held note shimmers in the blue lane's strike zone.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveHoldGlow,
+        params: { lane: 3, lanes: 5 },
+      },
+    },
+    Clip {
+      name: hold5_5,
+      description: "Game, five lanes: while held, a held note shimmers in the orange lane's strike zone.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveHoldGlow,
+        params: { lane: 4, lanes: 5 },
+      },
+    },
+    Clip {
+      name: tail1_1,
+      description: "Game, Beginner: a held note's tail trails it down the green lane.",
+      targets: [mega_tree],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTail,
+        params: { lane: 0, lanes: 1, fall: 2.0 },
+      },
+    },
+    Clip {
+      name: hold1_1,
+      description: "Game, Beginner: while held, a held note shimmers in the green lane's strike zone.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveHoldGlow,
+        params: { lane: 0, lanes: 1 },
+      },
+    },
+    Clip {
+      name: swing_right,
+      description: "The owner's swing: a comet shoots left to right across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { way: 0 },
+      },
+    },
+    Clip {
+      name: swing_left,
+      description: "The owner's swing: a comet shoots right to left across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { way: 1 },
+      },
+    },
+    Clip {
+      name: swing_up,
+      description: "The owner's swing: a comet shoots upward across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { way: 2 },
+      },
+    },
+    Clip {
+      name: swing_down,
+      description: "The owner's swing: a comet shoots downward across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { way: 3 },
+      },
+    },
+    Clip {
+      name: shake,
+      description: "The owner's shake: while held, the whole display sparkles, more the harder the phone shakes.",
+      targets: [everything],
+      placement: Played { values: [] },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSparkle, params: {} },
+    },
+    Clip {
+      name: twist,
+      description: "The owner's twist: while held, bands round the megatree turn with the wrist.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveTwist, params: {} },
+    },
+    Clip {
+      name: raise,
+      description: "The owner's raise: while held, the megatree fills up as the phone is raised.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveRise, params: {} },
+    },
+    Clip {
+      name: crowd_1_swing_right,
+      description: "A visitor's (red) swing: a comet shoots left to right across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.08, way: 0 },
+      },
+    },
+    Clip {
+      name: crowd_1_swing_left,
+      description: "A visitor's (red) swing: a comet shoots right to left across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.08, way: 1 },
+      },
+    },
+    Clip {
+      name: crowd_1_swing_up,
+      description: "A visitor's (red) swing: a comet shoots upward across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.08, way: 2 },
+      },
+    },
+    Clip {
+      name: crowd_1_swing_down,
+      description: "A visitor's (red) swing: a comet shoots downward across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.08, way: 3 },
+      },
+    },
+    Clip {
+      name: crowd_1_shake,
+      description: "A visitor's (red) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+      targets: [everything],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSparkle,
+        params: { colour: 0.08 },
+      },
+    },
+    Clip {
+      name: crowd_1_twist,
+      description: "A visitor's (red) twist: while held, bands round the megatree turn with the wrist.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTwist,
+        params: { colour: 0.08 },
+      },
+    },
+    Clip {
+      name: crowd_1_raise,
+      description: "A visitor's (red) raise: while held, the megatree fills up as the phone is raised.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveRise,
+        params: { colour: 0.08 },
+      },
+    },
+    Clip {
+      name: crowd_2_swing_right,
+      description: "A visitor's (orange) swing: a comet shoots left to right across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.152, way: 0 },
+      },
+    },
+    Clip {
+      name: crowd_2_swing_left,
+      description: "A visitor's (orange) swing: a comet shoots right to left across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.152, way: 1 },
+      },
+    },
+    Clip {
+      name: crowd_2_swing_up,
+      description: "A visitor's (orange) swing: a comet shoots upward across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.152, way: 2 },
+      },
+    },
+    Clip {
+      name: crowd_2_swing_down,
+      description: "A visitor's (orange) swing: a comet shoots downward across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.152, way: 3 },
+      },
+    },
+    Clip {
+      name: crowd_2_shake,
+      description: "A visitor's (orange) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+      targets: [everything],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSparkle,
+        params: { colour: 0.152 },
+      },
+    },
+    Clip {
+      name: crowd_2_twist,
+      description: "A visitor's (orange) twist: while held, bands round the megatree turn with the wrist.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTwist,
+        params: { colour: 0.152 },
+      },
+    },
+    Clip {
+      name: crowd_2_raise,
+      description: "A visitor's (orange) raise: while held, the megatree fills up as the phone is raised.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveRise,
+        params: { colour: 0.152 },
+      },
+    },
+    Clip {
+      name: crowd_3_swing_right,
+      description: "A visitor's (yellow) swing: a comet shoots left to right across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.233, way: 0 },
+      },
+    },
+    Clip {
+      name: crowd_3_swing_left,
+      description: "A visitor's (yellow) swing: a comet shoots right to left across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.233, way: 1 },
+      },
+    },
+    Clip {
+      name: crowd_3_swing_up,
+      description: "A visitor's (yellow) swing: a comet shoots upward across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.233, way: 2 },
+      },
+    },
+    Clip {
+      name: crowd_3_swing_down,
+      description: "A visitor's (yellow) swing: a comet shoots downward across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.233, way: 3 },
+      },
+    },
+    Clip {
+      name: crowd_3_shake,
+      description: "A visitor's (yellow) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+      targets: [everything],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSparkle,
+        params: { colour: 0.233 },
+      },
+    },
+    Clip {
+      name: crowd_3_twist,
+      description: "A visitor's (yellow) twist: while held, bands round the megatree turn with the wrist.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTwist,
+        params: { colour: 0.233 },
+      },
+    },
+    Clip {
+      name: crowd_3_raise,
+      description: "A visitor's (yellow) raise: while held, the megatree fills up as the phone is raised.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveRise,
+        params: { colour: 0.233 },
+      },
+    },
+    Clip {
+      name: crowd_4_swing_right,
+      description: "A visitor's (green) swing: a comet shoots left to right across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.417, way: 0 },
+      },
+    },
+    Clip {
+      name: crowd_4_swing_left,
+      description: "A visitor's (green) swing: a comet shoots right to left across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.417, way: 1 },
+      },
+    },
+    Clip {
+      name: crowd_4_swing_up,
+      description: "A visitor's (green) swing: a comet shoots upward across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.417, way: 2 },
+      },
+    },
+    Clip {
+      name: crowd_4_swing_down,
+      description: "A visitor's (green) swing: a comet shoots downward across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.417, way: 3 },
+      },
+    },
+    Clip {
+      name: crowd_4_shake,
+      description: "A visitor's (green) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+      targets: [everything],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSparkle,
+        params: { colour: 0.417 },
+      },
+    },
+    Clip {
+      name: crowd_4_twist,
+      description: "A visitor's (green) twist: while held, bands round the megatree turn with the wrist.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTwist,
+        params: { colour: 0.417 },
+      },
+    },
+    Clip {
+      name: crowd_4_raise,
+      description: "A visitor's (green) raise: while held, the megatree fills up as the phone is raised.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveRise,
+        params: { colour: 0.417 },
+      },
+    },
+    Clip {
+      name: crowd_5_swing_right,
+      description: "A visitor's (cyan) swing: a comet shoots left to right across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.591, way: 0 },
+      },
+    },
+    Clip {
+      name: crowd_5_swing_left,
+      description: "A visitor's (cyan) swing: a comet shoots right to left across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.591, way: 1 },
+      },
+    },
+    Clip {
+      name: crowd_5_swing_up,
+      description: "A visitor's (cyan) swing: a comet shoots upward across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.591, way: 2 },
+      },
+    },
+    Clip {
+      name: crowd_5_swing_down,
+      description: "A visitor's (cyan) swing: a comet shoots downward across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.591, way: 3 },
+      },
+    },
+    Clip {
+      name: crowd_5_shake,
+      description: "A visitor's (cyan) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+      targets: [everything],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSparkle,
+        params: { colour: 0.591 },
+      },
+    },
+    Clip {
+      name: crowd_5_twist,
+      description: "A visitor's (cyan) twist: while held, bands round the megatree turn with the wrist.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTwist,
+        params: { colour: 0.591 },
+      },
+    },
+    Clip {
+      name: crowd_5_raise,
+      description: "A visitor's (cyan) raise: while held, the megatree fills up as the phone is raised.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveRise,
+        params: { colour: 0.591 },
+      },
+    },
+    Clip {
+      name: crowd_6_swing_right,
+      description: "A visitor's (blue) swing: a comet shoots left to right across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.724, way: 0 },
+      },
+    },
+    Clip {
+      name: crowd_6_swing_left,
+      description: "A visitor's (blue) swing: a comet shoots right to left across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.724, way: 1 },
+      },
+    },
+    Clip {
+      name: crowd_6_swing_up,
+      description: "A visitor's (blue) swing: a comet shoots upward across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.724, way: 2 },
+      },
+    },
+    Clip {
+      name: crowd_6_swing_down,
+      description: "A visitor's (blue) swing: a comet shoots downward across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.724, way: 3 },
+      },
+    },
+    Clip {
+      name: crowd_6_shake,
+      description: "A visitor's (blue) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+      targets: [everything],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSparkle,
+        params: { colour: 0.724 },
+      },
+    },
+    Clip {
+      name: crowd_6_twist,
+      description: "A visitor's (blue) twist: while held, bands round the megatree turn with the wrist.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTwist,
+        params: { colour: 0.724 },
+      },
+    },
+    Clip {
+      name: crowd_6_raise,
+      description: "A visitor's (blue) raise: while held, the megatree fills up as the phone is raised.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveRise,
+        params: { colour: 0.724 },
+      },
+    },
+    Clip {
+      name: crowd_7_swing_right,
+      description: "A visitor's (purple) swing: a comet shoots left to right across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.857, way: 0 },
+      },
+    },
+    Clip {
+      name: crowd_7_swing_left,
+      description: "A visitor's (purple) swing: a comet shoots right to left across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.857, way: 1 },
+      },
+    },
+    Clip {
+      name: crowd_7_swing_up,
+      description: "A visitor's (purple) swing: a comet shoots upward across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.857, way: 2 },
+      },
+    },
+    Clip {
+      name: crowd_7_swing_down,
+      description: "A visitor's (purple) swing: a comet shoots downward across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 0.857, way: 3 },
+      },
+    },
+    Clip {
+      name: crowd_7_shake,
+      description: "A visitor's (purple) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+      targets: [everything],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSparkle,
+        params: { colour: 0.857 },
+      },
+    },
+    Clip {
+      name: crowd_7_twist,
+      description: "A visitor's (purple) twist: while held, bands round the megatree turn with the wrist.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTwist,
+        params: { colour: 0.857 },
+      },
+    },
+    Clip {
+      name: crowd_7_raise,
+      description: "A visitor's (purple) raise: while held, the megatree fills up as the phone is raised.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveRise,
+        params: { colour: 0.857 },
+      },
+    },
+    Clip {
+      name: crowd_8_swing_right,
+      description: "A visitor's (pink) swing: a comet shoots left to right across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 1.0, way: 0 },
+      },
+    },
+    Clip {
+      name: crowd_8_swing_left,
+      description: "A visitor's (pink) swing: a comet shoots right to left across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 1.0, way: 1 },
+      },
+    },
+    Clip {
+      name: crowd_8_swing_up,
+      description: "A visitor's (pink) swing: a comet shoots upward across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 1.0, way: 2 },
+      },
+    },
+    Clip {
+      name: crowd_8_swing_down,
+      description: "A visitor's (pink) swing: a comet shoots downward across the display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSwing,
+        params: { colour: 1.0, way: 3 },
+      },
+    },
+    Clip {
+      name: crowd_8_shake,
+      description: "A visitor's (pink) shake: while held, the whole display sparkles, more the harder the phone shakes.",
+      targets: [everything],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSparkle,
+        params: { colour: 1.0 },
+      },
+    },
+    Clip {
+      name: crowd_8_twist,
+      description: "A visitor's (pink) twist: while held, bands round the megatree turn with the wrist.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTwist,
+        params: { colour: 1.0 },
+      },
+    },
+    Clip {
+      name: crowd_8_raise,
+      description: "A visitor's (pink) raise: while held, the megatree fills up as the phone is raised.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveRise,
+        params: { colour: 1.0 },
+      },
+    },
+    Clip {
+      name: song_kick,
+      description: "Live song: a kick drum flashes the roofline.",
+      targets: [house_outline],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+    },
+    Clip {
+      name: song_snare,
+      description: "Live song: a snare flashes the arches.",
+      targets: [all_arches],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+    },
+    Clip {
+      name: song_beat_tree,
+      description: "Live song: a beat drops light down the megatree.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFall, params: {} },
+    },
+    Clip {
+      name: song_bar_right,
+      description: "Live song: a bar starts with a sweep across the display, left to right.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSweep, params: {} },
+    },
+    Clip {
+      name: song_bar_left,
+      description: "Live song: a bar starts with a sweep across the display, right to left.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSweep,
+        params: { reverse: true },
+      },
+    },
+    Clip {
+      name: song_drop,
+      description: "Live song: the drop flashes the whole display.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+    },
+    Clip {
+      name: song_burst,
+      description: "Live song: the drop bursts a ring out of the megatree.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveBurst,
+        params: { center_x: 0.591, center_y: 0.421 },
+      },
+    },
+    Clip {
+      name: song_wide_right,
+      description: "Live song: a sweep across the display but the megatree, left to right.",
+      targets: [everything_but_mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSweep, params: {} },
+    },
+    Clip {
+      name: song_wide_left,
+      description: "Live song: a sweep across the display but the megatree, right to left.",
+      targets: [everything_but_mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveSweep,
+        params: { reverse: true },
+      },
+    },
+    Clip {
+      name: song_wide_flash,
+      description: "Live song: a flash of the whole display but the megatree.",
+      targets: [everything_but_mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+    },
+    Clip {
+      name: song_wide_burst,
+      description: "Live song: a ring bursts out from the megatree across the rest of the display.",
+      targets: [everything_but_mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveBurst,
+        params: { center_x: 0.591, center_y: 0.421 },
+      },
+    },
+    Clip {
+      name: song_toms,
+      description: "Live song: a tom drum flashes the house's lines.",
+      targets: [house_lines],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+    },
+    Clip {
+      name: song_bass,
+      description: "Live song: the lawn glows with the bass.",
+      targets: [grass],
+      placement: Played { values: [] },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveGlow, params: {} },
+    },
+    Clip {
+      name: song_vocal,
+      description: "Live song: the windows glow with the voice.",
+      targets: [windows],
+      placement: Played { values: [] },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveGlow, params: {} },
+    },
+    Clip {
+      name: song_melody,
+      description: "Live song: the megatree fills with the rest of the music, as a level meter.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveRise, params: {} },
+    },
+    Clip {
+      name: song_shimmer,
+      description: "Live song: the whole display twinkles with the cymbals.",
+      targets: [everything],
+      placement: Played { values: [] },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSparkle, params: {} },
+    },
+    Clip {
+      name: song_build,
+      description: "Live song: the display fills from the ground up as a drop comes.",
+      targets: [everything],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveRise, params: {} },
+    },
+    Clip {
+      name: song_wide_shimmer,
+      description: "Live song: the display but the megatree twinkles with the cymbals.",
+      targets: [everything_but_mega_tree],
+      placement: Played { values: [] },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveSparkle, params: {} },
+    },
+    Clip {
+      name: song_wide_build,
+      description: "Live song: the display but the megatree fills from the ground up.",
+      targets: [everything_but_mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveRise, params: {} },
+    },
+    Clip {
+      name: dino,
+      description: "Like a Dino: while held, the dino stands at the bottom of the megatree, where dino_v puts it.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveDino,
+        params: { by_strand: true },
+      },
+    },
+    Clip {
+      name: dino_over,
+      description: "Like a Dino: game over, the megatree flashes red.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveDinoOver, params: {} },
+    },
+    Clip {
+      name: dino_win_1,
+      description: "Like a Dino: the song is over with 1 heart left: a rainbow spirals up the megatree.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveDinoWin,
+        params: { hearts: 1 },
+      },
+    },
+    Clip {
+      name: dino_win_2,
+      description: "Like a Dino: the song is over with 2 hearts left: a rainbow spirals up the megatree, sparkling.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveDinoWin,
+        params: { hearts: 2 },
+      },
+    },
+    Clip {
+      name: dino_win_3,
+      description: "Like a Dino: the song is over with 3 hearts left: a rainbow spirals up the megatree, sparkling, flashing white and glittering gold.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveDinoWin,
+        params: { hearts: 3 },
+      },
+    },
+    Clip {
+      name: dnote_1,
+      description: "Like a Dino: a note falls down the green lane, on its own strands.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveNote,
+        params: { lane: 0, lanes: 5, by_strand: true },
+      },
+    },
+    Clip {
+      name: dnote_2,
+      description: "Like a Dino: a note falls down the red lane, on its own strands.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveNote,
+        params: { lane: 1, lanes: 5, by_strand: true },
+      },
+    },
+    Clip {
+      name: dnote_3,
+      description: "Like a Dino: a note falls down the yellow lane, on its own strands.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveNote,
+        params: { lane: 2, lanes: 5, by_strand: true },
+      },
+    },
+    Clip {
+      name: dnote_4,
+      description: "Like a Dino: a note falls down the blue lane, on its own strands.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveNote,
+        params: { lane: 3, lanes: 5, by_strand: true },
+      },
+    },
+    Clip {
+      name: dnote_5,
+      description: "Like a Dino: a note falls down the orange lane, on its own strands.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveNote,
+        params: { lane: 4, lanes: 5, by_strand: true },
+      },
+    },
+    Clip {
+      name: dhit_1,
+      description: "Like a Dino: a caught note flares the green lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneHit,
+        params: { lane: 0, lanes: 5, by_strand: true },
+      },
+    },
+    Clip {
+      name: dhit_2,
+      description: "Like a Dino: a caught note flares the red lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneHit,
+        params: { lane: 1, lanes: 5, by_strand: true },
+      },
+    },
+    Clip {
+      name: dhit_3,
+      description: "Like a Dino: a caught note flares the yellow lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneHit,
+        params: { lane: 2, lanes: 5, by_strand: true },
+      },
+    },
+    Clip {
+      name: dhit_4,
+      description: "Like a Dino: a caught note flares the blue lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneHit,
+        params: { lane: 3, lanes: 5, by_strand: true },
+      },
+    },
+    Clip {
+      name: dhit_5,
+      description: "Like a Dino: a caught note flares the orange lane.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneHit,
+        params: { lane: 4, lanes: 5, by_strand: true },
+      },
+    },
+    Clip {
+      name: dmiss_1,
+      description: "Like a Dino: a missed note makes the green lane sputter.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneMiss,
+        params: { lane: 0, lanes: 5, by_strand: true },
+      },
+    },
+    Clip {
+      name: dmiss_2,
+      description: "Like a Dino: a missed note makes the red lane sputter.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneMiss,
+        params: { lane: 1, lanes: 5, by_strand: true },
+      },
+    },
+    Clip {
+      name: dmiss_3,
+      description: "Like a Dino: a missed note makes the yellow lane sputter.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneMiss,
+        params: { lane: 2, lanes: 5, by_strand: true },
+      },
+    },
+    Clip {
+      name: dmiss_4,
+      description: "Like a Dino: a missed note makes the blue lane sputter.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneMiss,
+        params: { lane: 3, lanes: 5, by_strand: true },
+      },
+    },
+    Clip {
+      name: dmiss_5,
+      description: "Like a Dino: a missed note makes the orange lane sputter.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveLaneMiss,
+        params: { lane: 4, lanes: 5, by_strand: true },
+      },
+    },
+    Clip {
+      name: dtail_1,
+      description: "Like a Dino: a held note's tail trails it down the green lane, on its own strands.",
+      targets: [mega_tree],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTail,
+        params: { lane: 0, lanes: 5, fall: 2.0, by_strand: true },
+      },
+    },
+    Clip {
+      name: dtail_2,
+      description: "Like a Dino: a held note's tail trails it down the red lane, on its own strands.",
+      targets: [mega_tree],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTail,
+        params: { lane: 1, lanes: 5, fall: 2.0, by_strand: true },
+      },
+    },
+    Clip {
+      name: dtail_3,
+      description: "Like a Dino: a held note's tail trails it down the yellow lane, on its own strands.",
+      targets: [mega_tree],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTail,
+        params: { lane: 2, lanes: 5, fall: 2.0, by_strand: true },
+      },
+    },
+    Clip {
+      name: dtail_4,
+      description: "Like a Dino: a held note's tail trails it down the blue lane, on its own strands.",
+      targets: [mega_tree],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTail,
+        params: { lane: 3, lanes: 5, fall: 2.0, by_strand: true },
+      },
+    },
+    Clip {
+      name: dtail_5,
+      description: "Like a Dino: a held note's tail trails it down the orange lane, on its own strands.",
+      targets: [mega_tree],
+      placement: Played { values: [] },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveTail,
+        params: { lane: 4, lanes: 5, fall: 2.0, by_strand: true },
+      },
+    },
+    Clip {
+      name: dzone,
+      description: "Like a Dino: while held, the strike zone glows at the bottom of each of its five lanes.",
+      targets: [mega_tree],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveZone,
+        params: { lanes: 5, by_strand: true },
+      },
+    },
+    Clip {
+      name: run,
+      description: "Lawn Runner: while held, cacti and birds scroll along the right lawn as the run_* axes move them.",
+      targets: [grass],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveRunnerWorld,
+        params: {},
+      },
+    },
+    Clip {
+      name: lawn_flash,
+      description: "The right lawn alone flashes and fades.",
+      targets: [grass],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect { layer: default, scope: WholeTarget, effect: live.LiveFlash, params: {} },
+    },
+    Clip {
+      name: run_dino_1,
+      description: "Lawn Runner: while held, player 1's white dino runs in the row on the right lawn.",
+      targets: [grass],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveRunnerDino,
+        params: { look: 0 },
+      },
+    },
+    Clip {
+      name: run_dino_2,
+      description: "Lawn Runner: while held, player 2's cyan dino runs in the row on the right lawn.",
+      targets: [grass],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveRunnerDino,
+        params: { look: 1 },
+      },
+    },
+    Clip {
+      name: run_dino_3,
+      description: "Lawn Runner: while held, player 3's violet dino runs in the row on the right lawn.",
+      targets: [grass],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveRunnerDino,
+        params: { look: 2 },
+      },
+    },
+    Clip {
+      name: run_dino_4,
+      description: "Lawn Runner: while held, player 4's pink dino runs in the row on the right lawn.",
+      targets: [grass],
+      placement: Played {
+        values: [PlayedValue { param: level, from: Velocity, window: (0.3, 1.0) }],
+      },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: live.LiveRunnerDino,
+        params: { look: 3 },
+      },
+    },
+  ],
+  always: [],
+  events: [
+    On {
+      happening: Press,
+      control: devices.dasher.house_flash,
+      actions: [
+        Play {
+          clip: house_flash,
+          copies: 4,
+          length: Scaled { by: Axis { control: devices.dasher.length }, shortest: 1s, longest: 4s },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.sweep_right,
+      actions: [
+        Play {
+          clip: sweep_right,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.dasher.length },
+            shortest: 0.9s,
+            longest: 3s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.sweep_left,
+      actions: [
+        Play {
+          clip: sweep_left,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.dasher.length },
+            shortest: 0.9s,
+            longest: 3s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.tree_burst,
+      actions: [
+        Play {
+          clip: tree_burst,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.dasher.length },
+            shortest: 1.1s,
+            longest: 3.5s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.tree_flash,
+      actions: [
+        Play {
+          clip: tree_flash,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.dasher.length },
+            shortest: 0.8s,
+            longest: 3s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.tree_spin,
+      actions: [
+        Play {
+          clip: tree_spin,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.dasher.length },
+            shortest: 1.4s,
+            longest: 4s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.tree_fall,
+      actions: [
+        Play {
+          clip: tree_fall,
+          copies: 4,
+          length: Scaled {
+            by: Axis { control: devices.dasher.length },
+            shortest: 0.8s,
+            longest: 2.5s,
+          },
+        },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.sparkle,
+      actions: [Start { clip: sparkle, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.sparkle, actions: [Stop { clip: sparkle }] },
+    On {
+      happening: Press,
+      control: devices.dasher.beam,
+      actions: [Start { clip: beam, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.beam, actions: [Stop { clip: beam }] },
+    On {
+      happening: Press,
+      control: devices.dasher.note_1,
+      actions: [Play { clip: note_1, copies: 8, length: Fixed { duration: 2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.note_2,
+      actions: [Play { clip: note_2, copies: 8, length: Fixed { duration: 2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.note_3,
+      actions: [Play { clip: note_3, copies: 8, length: Fixed { duration: 2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.note_4,
+      actions: [Play { clip: note_4, copies: 8, length: Fixed { duration: 2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.hit_1,
+      actions: [Play { clip: hit_1, copies: 4, length: Fixed { duration: 0.6s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.hit_2,
+      actions: [Play { clip: hit_2, copies: 4, length: Fixed { duration: 0.6s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.hit_3,
+      actions: [Play { clip: hit_3, copies: 4, length: Fixed { duration: 0.6s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.hit_4,
+      actions: [Play { clip: hit_4, copies: 4, length: Fixed { duration: 0.6s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.miss_1,
+      actions: [Play { clip: miss_1, copies: 4, length: Fixed { duration: 0.5s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.miss_2,
+      actions: [Play { clip: miss_2, copies: 4, length: Fixed { duration: 0.5s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.miss_3,
+      actions: [Play { clip: miss_3, copies: 4, length: Fixed { duration: 0.5s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.miss_4,
+      actions: [Play { clip: miss_4, copies: 4, length: Fixed { duration: 0.5s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.game,
+      actions: [Start { clip: game, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.game, actions: [Stop { clip: game }] },
+    On {
+      happening: Press,
+      control: devices.dasher.note5_1,
+      actions: [Play { clip: note5_1, copies: 12, length: Fixed { duration: 2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.note5_2,
+      actions: [Play { clip: note5_2, copies: 12, length: Fixed { duration: 2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.note5_3,
+      actions: [Play { clip: note5_3, copies: 12, length: Fixed { duration: 2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.note5_4,
+      actions: [Play { clip: note5_4, copies: 12, length: Fixed { duration: 2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.note5_5,
+      actions: [Play { clip: note5_5, copies: 12, length: Fixed { duration: 2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.note1_1,
+      actions: [Play { clip: note1_1, copies: 12, length: Fixed { duration: 2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.hit5_1,
+      actions: [Play { clip: hit5_1, copies: 4, length: Fixed { duration: 0.6s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.hit5_2,
+      actions: [Play { clip: hit5_2, copies: 4, length: Fixed { duration: 0.6s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.hit5_3,
+      actions: [Play { clip: hit5_3, copies: 4, length: Fixed { duration: 0.6s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.hit5_4,
+      actions: [Play { clip: hit5_4, copies: 4, length: Fixed { duration: 0.6s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.hit5_5,
+      actions: [Play { clip: hit5_5, copies: 4, length: Fixed { duration: 0.6s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.hit1_1,
+      actions: [Play { clip: hit1_1, copies: 4, length: Fixed { duration: 0.6s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.miss5_1,
+      actions: [Play { clip: miss5_1, copies: 4, length: Fixed { duration: 0.5s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.miss5_2,
+      actions: [Play { clip: miss5_2, copies: 4, length: Fixed { duration: 0.5s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.miss5_3,
+      actions: [Play { clip: miss5_3, copies: 4, length: Fixed { duration: 0.5s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.miss5_4,
+      actions: [Play { clip: miss5_4, copies: 4, length: Fixed { duration: 0.5s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.miss5_5,
+      actions: [Play { clip: miss5_5, copies: 4, length: Fixed { duration: 0.5s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.miss1_1,
+      actions: [Play { clip: miss1_1, copies: 4, length: Fixed { duration: 0.5s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.game5,
+      actions: [Start { clip: game5, length: 1800s }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.tail_1,
+      actions: [
+        Play {
+          clip: tail_1,
+          copies: 4,
+          length: Scaled { by: Velocity, shortest: 2.1s, longest: 8s },
+        },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.tail_1_v,
+      actions: [Set { param: ClipParam { clip: tail_1, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.tail_2,
+      actions: [
+        Play {
+          clip: tail_2,
+          copies: 4,
+          length: Scaled { by: Velocity, shortest: 2.1s, longest: 8s },
+        },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.tail_2_v,
+      actions: [Set { param: ClipParam { clip: tail_2, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.tail_3,
+      actions: [
+        Play {
+          clip: tail_3,
+          copies: 4,
+          length: Scaled { by: Velocity, shortest: 2.1s, longest: 8s },
+        },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.tail_3_v,
+      actions: [Set { param: ClipParam { clip: tail_3, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.tail_4,
+      actions: [
+        Play {
+          clip: tail_4,
+          copies: 4,
+          length: Scaled { by: Velocity, shortest: 2.1s, longest: 8s },
+        },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.tail_4_v,
+      actions: [Set { param: ClipParam { clip: tail_4, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.tail5_1,
+      actions: [
+        Play {
+          clip: tail5_1,
+          copies: 4,
+          length: Scaled { by: Velocity, shortest: 2.1s, longest: 8s },
+        },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.tail5_1_v,
+      actions: [Set { param: ClipParam { clip: tail5_1, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.tail5_2,
+      actions: [
+        Play {
+          clip: tail5_2,
+          copies: 4,
+          length: Scaled { by: Velocity, shortest: 2.1s, longest: 8s },
+        },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.tail5_2_v,
+      actions: [Set { param: ClipParam { clip: tail5_2, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.tail5_3,
+      actions: [
+        Play {
+          clip: tail5_3,
+          copies: 4,
+          length: Scaled { by: Velocity, shortest: 2.1s, longest: 8s },
+        },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.tail5_3_v,
+      actions: [Set { param: ClipParam { clip: tail5_3, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.tail5_4,
+      actions: [
+        Play {
+          clip: tail5_4,
+          copies: 4,
+          length: Scaled { by: Velocity, shortest: 2.1s, longest: 8s },
+        },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.tail5_4_v,
+      actions: [Set { param: ClipParam { clip: tail5_4, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.tail5_5,
+      actions: [
+        Play {
+          clip: tail5_5,
+          copies: 4,
+          length: Scaled { by: Velocity, shortest: 2.1s, longest: 8s },
+        },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.tail5_5_v,
+      actions: [Set { param: ClipParam { clip: tail5_5, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.tail1_1,
+      actions: [
+        Play {
+          clip: tail1_1,
+          copies: 4,
+          length: Scaled { by: Velocity, shortest: 2.1s, longest: 8s },
+        },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.tail1_1_v,
+      actions: [Set { param: ClipParam { clip: tail1_1, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dtail_1,
+      actions: [
+        Play {
+          clip: dtail_1,
+          copies: 4,
+          length: Scaled { by: Velocity, shortest: 2.1s, longest: 8s },
+        },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.dtail_1_v,
+      actions: [Set { param: ClipParam { clip: dtail_1, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dtail_2,
+      actions: [
+        Play {
+          clip: dtail_2,
+          copies: 4,
+          length: Scaled { by: Velocity, shortest: 2.1s, longest: 8s },
+        },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.dtail_2_v,
+      actions: [Set { param: ClipParam { clip: dtail_2, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dtail_3,
+      actions: [
+        Play {
+          clip: dtail_3,
+          copies: 4,
+          length: Scaled { by: Velocity, shortest: 2.1s, longest: 8s },
+        },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.dtail_3_v,
+      actions: [Set { param: ClipParam { clip: dtail_3, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dtail_4,
+      actions: [
+        Play {
+          clip: dtail_4,
+          copies: 4,
+          length: Scaled { by: Velocity, shortest: 2.1s, longest: 8s },
+        },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.dtail_4_v,
+      actions: [Set { param: ClipParam { clip: dtail_4, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dtail_5,
+      actions: [
+        Play {
+          clip: dtail_5,
+          copies: 4,
+          length: Scaled { by: Velocity, shortest: 2.1s, longest: 8s },
+        },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.dtail_5_v,
+      actions: [Set { param: ClipParam { clip: dtail_5, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.hold_1,
+      actions: [Start { clip: hold_1, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.hold_1, actions: [Stop { clip: hold_1 }] },
+    On {
+      happening: Press,
+      control: devices.dasher.hold_2,
+      actions: [Start { clip: hold_2, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.hold_2, actions: [Stop { clip: hold_2 }] },
+    On {
+      happening: Press,
+      control: devices.dasher.hold_3,
+      actions: [Start { clip: hold_3, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.hold_3, actions: [Stop { clip: hold_3 }] },
+    On {
+      happening: Press,
+      control: devices.dasher.hold_4,
+      actions: [Start { clip: hold_4, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.hold_4, actions: [Stop { clip: hold_4 }] },
+    On {
+      happening: Press,
+      control: devices.dasher.hold5_1,
+      actions: [Start { clip: hold5_1, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.hold5_1, actions: [Stop { clip: hold5_1 }] },
+    On {
+      happening: Press,
+      control: devices.dasher.hold5_2,
+      actions: [Start { clip: hold5_2, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.hold5_2, actions: [Stop { clip: hold5_2 }] },
+    On {
+      happening: Press,
+      control: devices.dasher.hold5_3,
+      actions: [Start { clip: hold5_3, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.hold5_3, actions: [Stop { clip: hold5_3 }] },
+    On {
+      happening: Press,
+      control: devices.dasher.hold5_4,
+      actions: [Start { clip: hold5_4, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.hold5_4, actions: [Stop { clip: hold5_4 }] },
+    On {
+      happening: Press,
+      control: devices.dasher.hold5_5,
+      actions: [Start { clip: hold5_5, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.hold5_5, actions: [Stop { clip: hold5_5 }] },
+    On {
+      happening: Press,
+      control: devices.dasher.hold1_1,
+      actions: [Start { clip: hold1_1, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.hold1_1, actions: [Stop { clip: hold1_1 }] },
+    On { happening: Release, control: devices.dasher.game5, actions: [Stop { clip: game5 }] },
+    On {
+      happening: Press,
+      control: devices.dasher.game1,
+      actions: [Start { clip: game1, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.game1, actions: [Stop { clip: game1 }] },
+    On {
+      happening: Press,
+      control: devices.dasher.dino,
+      actions: [Start { clip: dino, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.dino, actions: [Stop { clip: dino }] },
+    On {
+      happening: Move,
+      control: devices.dasher.dino_v,
+      actions: [Set { param: ClipParam { clip: dino, param: spot }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dino_win_1,
+      actions: [Play { clip: dino_win_1, copies: 1, length: Fixed { duration: 3s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dino_win_2,
+      actions: [Play { clip: dino_win_2, copies: 1, length: Fixed { duration: 4.5s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dino_win_3,
+      actions: [Play { clip: dino_win_3, copies: 1, length: Fixed { duration: 6s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dino_over,
+      actions: [Play { clip: dino_over, copies: 2, length: Fixed { duration: 1.6s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dnote_1,
+      actions: [Play { clip: dnote_1, copies: 12, length: Fixed { duration: 2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dnote_2,
+      actions: [Play { clip: dnote_2, copies: 12, length: Fixed { duration: 2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dnote_3,
+      actions: [Play { clip: dnote_3, copies: 12, length: Fixed { duration: 2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dnote_4,
+      actions: [Play { clip: dnote_4, copies: 12, length: Fixed { duration: 2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dnote_5,
+      actions: [Play { clip: dnote_5, copies: 12, length: Fixed { duration: 2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dhit_1,
+      actions: [Play { clip: dhit_1, copies: 4, length: Fixed { duration: 0.6s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dhit_2,
+      actions: [Play { clip: dhit_2, copies: 4, length: Fixed { duration: 0.6s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dhit_3,
+      actions: [Play { clip: dhit_3, copies: 4, length: Fixed { duration: 0.6s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dhit_4,
+      actions: [Play { clip: dhit_4, copies: 4, length: Fixed { duration: 0.6s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dhit_5,
+      actions: [Play { clip: dhit_5, copies: 4, length: Fixed { duration: 0.6s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dmiss_1,
+      actions: [Play { clip: dmiss_1, copies: 4, length: Fixed { duration: 0.5s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dmiss_2,
+      actions: [Play { clip: dmiss_2, copies: 4, length: Fixed { duration: 0.5s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dmiss_3,
+      actions: [Play { clip: dmiss_3, copies: 4, length: Fixed { duration: 0.5s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dmiss_4,
+      actions: [Play { clip: dmiss_4, copies: 4, length: Fixed { duration: 0.5s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dmiss_5,
+      actions: [Play { clip: dmiss_5, copies: 4, length: Fixed { duration: 0.5s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.dzone,
+      actions: [Start { clip: dzone, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.dzone, actions: [Stop { clip: dzone }] },
+    On {
+      happening: Press,
+      control: devices.dasher.run,
+      actions: [Start { clip: run, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.run, actions: [Stop { clip: run }] },
+    On {
+      happening: Move,
+      control: devices.dasher.run_scroll,
+      actions: [Set { param: ClipParam { clip: run, param: scroll }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run_o1,
+      actions: [Set { param: ClipParam { clip: run, param: o1 }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run_o2,
+      actions: [Set { param: ClipParam { clip: run, param: o2 }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run_o3,
+      actions: [Set { param: ClipParam { clip: run, param: o3 }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run_o4,
+      actions: [Set { param: ClipParam { clip: run, param: o4 }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run_k1,
+      actions: [Set { param: ClipParam { clip: run, param: k1 }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run_k2,
+      actions: [Set { param: ClipParam { clip: run, param: k2 }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run_k3,
+      actions: [Set { param: ClipParam { clip: run, param: k3 }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run_k4,
+      actions: [Set { param: ClipParam { clip: run, param: k4 }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.run_dino_1,
+      actions: [Start { clip: run_dino_1, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.run_dino_1,
+      actions: [Stop { clip: run_dino_1 }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run1_lift,
+      actions: [Set { param: ClipParam { clip: run_dino_1, param: lift }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run1_duck,
+      actions: [Set { param: ClipParam { clip: run_dino_1, param: duck }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run1_step,
+      actions: [Set { param: ClipParam { clip: run_dino_1, param: step }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run1_mode,
+      actions: [Set { param: ClipParam { clip: run_dino_1, param: mode }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run1_dino_x,
+      actions: [Set { param: ClipParam { clip: run_dino_1, param: dino_x }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.run_dino_2,
+      actions: [Start { clip: run_dino_2, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.run_dino_2,
+      actions: [Stop { clip: run_dino_2 }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run2_lift,
+      actions: [Set { param: ClipParam { clip: run_dino_2, param: lift }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run2_duck,
+      actions: [Set { param: ClipParam { clip: run_dino_2, param: duck }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run2_step,
+      actions: [Set { param: ClipParam { clip: run_dino_2, param: step }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run2_mode,
+      actions: [Set { param: ClipParam { clip: run_dino_2, param: mode }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run2_dino_x,
+      actions: [Set { param: ClipParam { clip: run_dino_2, param: dino_x }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.run_dino_3,
+      actions: [Start { clip: run_dino_3, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.run_dino_3,
+      actions: [Stop { clip: run_dino_3 }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run3_lift,
+      actions: [Set { param: ClipParam { clip: run_dino_3, param: lift }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run3_duck,
+      actions: [Set { param: ClipParam { clip: run_dino_3, param: duck }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run3_step,
+      actions: [Set { param: ClipParam { clip: run_dino_3, param: step }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run3_mode,
+      actions: [Set { param: ClipParam { clip: run_dino_3, param: mode }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run3_dino_x,
+      actions: [Set { param: ClipParam { clip: run_dino_3, param: dino_x }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.run_dino_4,
+      actions: [Start { clip: run_dino_4, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.run_dino_4,
+      actions: [Stop { clip: run_dino_4 }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run4_lift,
+      actions: [Set { param: ClipParam { clip: run_dino_4, param: lift }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run4_duck,
+      actions: [Set { param: ClipParam { clip: run_dino_4, param: duck }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run4_step,
+      actions: [Set { param: ClipParam { clip: run_dino_4, param: step }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run4_mode,
+      actions: [Set { param: ClipParam { clip: run_dino_4, param: mode }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.run4_dino_x,
+      actions: [Set { param: ClipParam { clip: run_dino_4, param: dino_x }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.lawn_flash,
+      actions: [Play { clip: lawn_flash, copies: 2, length: Fixed { duration: 1s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_1,
+      actions: [Start { clip: crowd_1, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.crowd_1, actions: [Stop { clip: crowd_1 }] },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_1_x,
+      actions: [Set { param: ClipParam { clip: crowd_1, param: x }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_1_y,
+      actions: [Set { param: ClipParam { clip: crowd_1, param: y }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_2,
+      actions: [Start { clip: crowd_2, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.crowd_2, actions: [Stop { clip: crowd_2 }] },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_2_x,
+      actions: [Set { param: ClipParam { clip: crowd_2, param: x }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_2_y,
+      actions: [Set { param: ClipParam { clip: crowd_2, param: y }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_3,
+      actions: [Start { clip: crowd_3, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.crowd_3, actions: [Stop { clip: crowd_3 }] },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_3_x,
+      actions: [Set { param: ClipParam { clip: crowd_3, param: x }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_3_y,
+      actions: [Set { param: ClipParam { clip: crowd_3, param: y }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_4,
+      actions: [Start { clip: crowd_4, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.crowd_4, actions: [Stop { clip: crowd_4 }] },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_4_x,
+      actions: [Set { param: ClipParam { clip: crowd_4, param: x }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_4_y,
+      actions: [Set { param: ClipParam { clip: crowd_4, param: y }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_5,
+      actions: [Start { clip: crowd_5, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.crowd_5, actions: [Stop { clip: crowd_5 }] },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_5_x,
+      actions: [Set { param: ClipParam { clip: crowd_5, param: x }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_5_y,
+      actions: [Set { param: ClipParam { clip: crowd_5, param: y }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_6,
+      actions: [Start { clip: crowd_6, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.crowd_6, actions: [Stop { clip: crowd_6 }] },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_6_x,
+      actions: [Set { param: ClipParam { clip: crowd_6, param: x }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_6_y,
+      actions: [Set { param: ClipParam { clip: crowd_6, param: y }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_7,
+      actions: [Start { clip: crowd_7, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.crowd_7, actions: [Stop { clip: crowd_7 }] },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_7_x,
+      actions: [Set { param: ClipParam { clip: crowd_7, param: x }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_7_y,
+      actions: [Set { param: ClipParam { clip: crowd_7, param: y }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_8,
+      actions: [Start { clip: crowd_8, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.crowd_8, actions: [Stop { clip: crowd_8 }] },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_8_x,
+      actions: [Set { param: ClipParam { clip: crowd_8, param: x }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_8_y,
+      actions: [Set { param: ClipParam { clip: crowd_8, param: y }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.swing_right,
+      actions: [Play { clip: swing_right, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.swing_left,
+      actions: [Play { clip: swing_left, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.swing_up,
+      actions: [Play { clip: swing_up, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.swing_down,
+      actions: [Play { clip: swing_down, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_1_swing_right,
+      actions: [Play { clip: crowd_1_swing_right, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_1_swing_left,
+      actions: [Play { clip: crowd_1_swing_left, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_1_swing_up,
+      actions: [Play { clip: crowd_1_swing_up, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_1_swing_down,
+      actions: [Play { clip: crowd_1_swing_down, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_2_swing_right,
+      actions: [Play { clip: crowd_2_swing_right, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_2_swing_left,
+      actions: [Play { clip: crowd_2_swing_left, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_2_swing_up,
+      actions: [Play { clip: crowd_2_swing_up, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_2_swing_down,
+      actions: [Play { clip: crowd_2_swing_down, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_3_swing_right,
+      actions: [Play { clip: crowd_3_swing_right, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_3_swing_left,
+      actions: [Play { clip: crowd_3_swing_left, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_3_swing_up,
+      actions: [Play { clip: crowd_3_swing_up, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_3_swing_down,
+      actions: [Play { clip: crowd_3_swing_down, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_4_swing_right,
+      actions: [Play { clip: crowd_4_swing_right, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_4_swing_left,
+      actions: [Play { clip: crowd_4_swing_left, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_4_swing_up,
+      actions: [Play { clip: crowd_4_swing_up, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_4_swing_down,
+      actions: [Play { clip: crowd_4_swing_down, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_5_swing_right,
+      actions: [Play { clip: crowd_5_swing_right, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_5_swing_left,
+      actions: [Play { clip: crowd_5_swing_left, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_5_swing_up,
+      actions: [Play { clip: crowd_5_swing_up, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_5_swing_down,
+      actions: [Play { clip: crowd_5_swing_down, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_6_swing_right,
+      actions: [Play { clip: crowd_6_swing_right, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_6_swing_left,
+      actions: [Play { clip: crowd_6_swing_left, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_6_swing_up,
+      actions: [Play { clip: crowd_6_swing_up, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_6_swing_down,
+      actions: [Play { clip: crowd_6_swing_down, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_7_swing_right,
+      actions: [Play { clip: crowd_7_swing_right, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_7_swing_left,
+      actions: [Play { clip: crowd_7_swing_left, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_7_swing_up,
+      actions: [Play { clip: crowd_7_swing_up, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_7_swing_down,
+      actions: [Play { clip: crowd_7_swing_down, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_8_swing_right,
+      actions: [Play { clip: crowd_8_swing_right, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_8_swing_left,
+      actions: [Play { clip: crowd_8_swing_left, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_8_swing_up,
+      actions: [Play { clip: crowd_8_swing_up, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_8_swing_down,
+      actions: [Play { clip: crowd_8_swing_down, copies: 3, length: Fixed { duration: 1.4s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.shake,
+      actions: [Start { clip: shake, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.shake, actions: [Stop { clip: shake }] },
+    On {
+      happening: Move,
+      control: devices.dasher.shake_v,
+      actions: [Set { param: ClipParam { clip: shake, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.twist,
+      actions: [Start { clip: twist, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.twist, actions: [Stop { clip: twist }] },
+    On {
+      happening: Move,
+      control: devices.dasher.twist_v,
+      actions: [Set { param: ClipParam { clip: twist, param: angle }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.raise,
+      actions: [Start { clip: raise, length: 1800s }],
+    },
+    On { happening: Release, control: devices.dasher.raise, actions: [Stop { clip: raise }] },
+    On {
+      happening: Move,
+      control: devices.dasher.raise_v,
+      actions: [Set { param: ClipParam { clip: raise, param: fill }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_1_shake,
+      actions: [Start { clip: crowd_1_shake, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_1_shake,
+      actions: [Stop { clip: crowd_1_shake }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_1_shake_v,
+      actions: [Set { param: ClipParam { clip: crowd_1_shake, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_1_twist,
+      actions: [Start { clip: crowd_1_twist, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_1_twist,
+      actions: [Stop { clip: crowd_1_twist }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_1_twist_v,
+      actions: [Set { param: ClipParam { clip: crowd_1_twist, param: angle }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_1_raise,
+      actions: [Start { clip: crowd_1_raise, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_1_raise,
+      actions: [Stop { clip: crowd_1_raise }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_1_raise_v,
+      actions: [Set { param: ClipParam { clip: crowd_1_raise, param: fill }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_2_shake,
+      actions: [Start { clip: crowd_2_shake, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_2_shake,
+      actions: [Stop { clip: crowd_2_shake }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_2_shake_v,
+      actions: [Set { param: ClipParam { clip: crowd_2_shake, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_2_twist,
+      actions: [Start { clip: crowd_2_twist, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_2_twist,
+      actions: [Stop { clip: crowd_2_twist }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_2_twist_v,
+      actions: [Set { param: ClipParam { clip: crowd_2_twist, param: angle }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_2_raise,
+      actions: [Start { clip: crowd_2_raise, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_2_raise,
+      actions: [Stop { clip: crowd_2_raise }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_2_raise_v,
+      actions: [Set { param: ClipParam { clip: crowd_2_raise, param: fill }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_3_shake,
+      actions: [Start { clip: crowd_3_shake, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_3_shake,
+      actions: [Stop { clip: crowd_3_shake }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_3_shake_v,
+      actions: [Set { param: ClipParam { clip: crowd_3_shake, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_3_twist,
+      actions: [Start { clip: crowd_3_twist, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_3_twist,
+      actions: [Stop { clip: crowd_3_twist }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_3_twist_v,
+      actions: [Set { param: ClipParam { clip: crowd_3_twist, param: angle }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_3_raise,
+      actions: [Start { clip: crowd_3_raise, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_3_raise,
+      actions: [Stop { clip: crowd_3_raise }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_3_raise_v,
+      actions: [Set { param: ClipParam { clip: crowd_3_raise, param: fill }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_4_shake,
+      actions: [Start { clip: crowd_4_shake, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_4_shake,
+      actions: [Stop { clip: crowd_4_shake }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_4_shake_v,
+      actions: [Set { param: ClipParam { clip: crowd_4_shake, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_4_twist,
+      actions: [Start { clip: crowd_4_twist, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_4_twist,
+      actions: [Stop { clip: crowd_4_twist }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_4_twist_v,
+      actions: [Set { param: ClipParam { clip: crowd_4_twist, param: angle }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_4_raise,
+      actions: [Start { clip: crowd_4_raise, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_4_raise,
+      actions: [Stop { clip: crowd_4_raise }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_4_raise_v,
+      actions: [Set { param: ClipParam { clip: crowd_4_raise, param: fill }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_5_shake,
+      actions: [Start { clip: crowd_5_shake, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_5_shake,
+      actions: [Stop { clip: crowd_5_shake }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_5_shake_v,
+      actions: [Set { param: ClipParam { clip: crowd_5_shake, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_5_twist,
+      actions: [Start { clip: crowd_5_twist, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_5_twist,
+      actions: [Stop { clip: crowd_5_twist }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_5_twist_v,
+      actions: [Set { param: ClipParam { clip: crowd_5_twist, param: angle }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_5_raise,
+      actions: [Start { clip: crowd_5_raise, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_5_raise,
+      actions: [Stop { clip: crowd_5_raise }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_5_raise_v,
+      actions: [Set { param: ClipParam { clip: crowd_5_raise, param: fill }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_6_shake,
+      actions: [Start { clip: crowd_6_shake, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_6_shake,
+      actions: [Stop { clip: crowd_6_shake }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_6_shake_v,
+      actions: [Set { param: ClipParam { clip: crowd_6_shake, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_6_twist,
+      actions: [Start { clip: crowd_6_twist, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_6_twist,
+      actions: [Stop { clip: crowd_6_twist }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_6_twist_v,
+      actions: [Set { param: ClipParam { clip: crowd_6_twist, param: angle }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_6_raise,
+      actions: [Start { clip: crowd_6_raise, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_6_raise,
+      actions: [Stop { clip: crowd_6_raise }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_6_raise_v,
+      actions: [Set { param: ClipParam { clip: crowd_6_raise, param: fill }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_7_shake,
+      actions: [Start { clip: crowd_7_shake, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_7_shake,
+      actions: [Stop { clip: crowd_7_shake }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_7_shake_v,
+      actions: [Set { param: ClipParam { clip: crowd_7_shake, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_7_twist,
+      actions: [Start { clip: crowd_7_twist, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_7_twist,
+      actions: [Stop { clip: crowd_7_twist }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_7_twist_v,
+      actions: [Set { param: ClipParam { clip: crowd_7_twist, param: angle }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_7_raise,
+      actions: [Start { clip: crowd_7_raise, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_7_raise,
+      actions: [Stop { clip: crowd_7_raise }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_7_raise_v,
+      actions: [Set { param: ClipParam { clip: crowd_7_raise, param: fill }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_8_shake,
+      actions: [Start { clip: crowd_8_shake, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_8_shake,
+      actions: [Stop { clip: crowd_8_shake }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_8_shake_v,
+      actions: [Set { param: ClipParam { clip: crowd_8_shake, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_8_twist,
+      actions: [Start { clip: crowd_8_twist, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_8_twist,
+      actions: [Stop { clip: crowd_8_twist }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_8_twist_v,
+      actions: [Set { param: ClipParam { clip: crowd_8_twist, param: angle }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.crowd_8_raise,
+      actions: [Start { clip: crowd_8_raise, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.crowd_8_raise,
+      actions: [Stop { clip: crowd_8_raise }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.crowd_8_raise_v,
+      actions: [Set { param: ClipParam { clip: crowd_8_raise, param: fill }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.song_kick,
+      actions: [Play { clip: song_kick, copies: 4, length: Fixed { duration: 0.35s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.song_snare,
+      actions: [Play { clip: song_snare, copies: 4, length: Fixed { duration: 0.3s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.song_beat_tree,
+      actions: [Play { clip: song_beat_tree, copies: 4, length: Fixed { duration: 0.7s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.song_bar_right,
+      actions: [Play { clip: song_bar_right, copies: 4, length: Fixed { duration: 1.2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.song_bar_left,
+      actions: [Play { clip: song_bar_left, copies: 4, length: Fixed { duration: 1.2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.song_drop,
+      actions: [Play { clip: song_drop, copies: 4, length: Fixed { duration: 2.5s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.song_burst,
+      actions: [Play { clip: song_burst, copies: 4, length: Fixed { duration: 2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.song_wide_right,
+      actions: [Play { clip: song_wide_right, copies: 4, length: Fixed { duration: 1.2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.song_wide_left,
+      actions: [Play { clip: song_wide_left, copies: 4, length: Fixed { duration: 1.2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.song_wide_flash,
+      actions: [Play { clip: song_wide_flash, copies: 4, length: Fixed { duration: 2.5s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.song_wide_burst,
+      actions: [Play { clip: song_wide_burst, copies: 4, length: Fixed { duration: 2s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.song_toms,
+      actions: [Play { clip: song_toms, copies: 4, length: Fixed { duration: 0.3s } }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.song_bass,
+      actions: [Start { clip: song_bass, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.song_bass,
+      actions: [Stop { clip: song_bass }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.song_bass_v,
+      actions: [Set { param: ClipParam { clip: song_bass, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.song_vocal,
+      actions: [Start { clip: song_vocal, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.song_vocal,
+      actions: [Stop { clip: song_vocal }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.song_vocal_v,
+      actions: [Set { param: ClipParam { clip: song_vocal, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.song_melody,
+      actions: [Start { clip: song_melody, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.song_melody,
+      actions: [Stop { clip: song_melody }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.song_melody_v,
+      actions: [Set { param: ClipParam { clip: song_melody, param: fill }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.song_shimmer,
+      actions: [Start { clip: song_shimmer, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.song_shimmer,
+      actions: [Stop { clip: song_shimmer }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.song_shimmer_v,
+      actions: [Set { param: ClipParam { clip: song_shimmer, param: level }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.song_build,
+      actions: [Start { clip: song_build, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.song_build,
+      actions: [Stop { clip: song_build }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.song_build_v,
+      actions: [Set { param: ClipParam { clip: song_build, param: fill }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.song_wide_shimmer,
+      actions: [Start { clip: song_wide_shimmer, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.song_wide_shimmer,
+      actions: [Stop { clip: song_wide_shimmer }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.song_wide_shimmer_v,
+      actions: [
+        Set { param: ClipParam { clip: song_wide_shimmer, param: level }, window: (0.0, 1.0) },
+      ],
+    },
+    On {
+      happening: Press,
+      control: devices.dasher.song_wide_build,
+      actions: [Start { clip: song_wide_build, length: 1800s }],
+    },
+    On {
+      happening: Release,
+      control: devices.dasher.song_wide_build,
+      actions: [Stop { clip: song_wide_build }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.song_wide_build_v,
+      actions: [
+        Set { param: ClipParam { clip: song_wide_build, param: fill }, window: (0.0, 1.0) },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.song_colour,
+      actions: [
+        Set { param: ClipParam { clip: song_bass, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: song_vocal, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: song_melody, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: song_shimmer, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: song_build, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: song_wide_shimmer, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: song_wide_build, param: colour }, window: (0.0, 1.0) },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.song_accent,
+      actions: [
+        Set { param: ClipParam { clip: song_kick, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: song_snare, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: song_beat_tree, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: song_bar_right, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: song_bar_left, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: song_drop, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: song_burst, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: song_wide_right, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: song_wide_left, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: song_wide_flash, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: song_wide_burst, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: song_toms, param: colour }, window: (0.0, 1.0) },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.colour,
+      actions: [
+        Set { param: ClipParam { clip: house_flash, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: sweep_right, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: sweep_left, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: tree_burst, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: tree_flash, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: tree_spin, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: tree_fall, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: sparkle, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: beam, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: swing_right, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: swing_left, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: swing_up, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: swing_down, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: shake, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: twist, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: raise, param: colour }, window: (0.0, 1.0) },
+        Set { param: ClipParam { clip: lawn_flash, param: colour }, window: (0.0, 1.0) },
+      ],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.aim_x,
+      actions: [Set { param: ClipParam { clip: beam, param: x }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.aim_y,
+      actions: [Set { param: ClipParam { clip: beam, param: y }, window: (0.0, 1.0) }],
+    },
+    On {
+      happening: Move,
+      control: devices.dasher.beam_size,
+      actions: [Set { param: ClipParam { clip: beam, param: size }, window: (0.03, 0.4) }],
+    },
+  ],
+  graph: Graph {
+    nodes: [
+      LayerNode { layer: default, position: (80.0, 80.0) },
+      RootNode { position: (420.0, 80.0) },
+    ],
+    edges: [Edge { from: layers.default, to: root }],
+  },
+}

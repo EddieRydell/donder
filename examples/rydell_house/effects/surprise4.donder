@@ -1,0 +1,48 @@
+fn u() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn v() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+fn sat(a: float) -> float { clamp(a, 0.0, 1.0) }
+fn rem(a: float) -> float { a - floor(a) }
+fn shine(x: float, width: float) -> float { sat(1.0 - abs(x) / width) }
+fn rad(x: float, y: float) -> float { sqrt(x * x + y * y) }
+
+effect RollCall {
+  param count: float in 1..12 = 1;
+  param style: enum { Choir, Rings, Rain } = Choir;
+  param voice: curve in 0..1;
+  param ink: gradient;
+  param level: curve in 0..1;
+  sample {
+    let h=voice[progress];
+    let n=floor(u()*11.99);
+    let x=rem(u()*11.99)*2.0-1.0;
+    let r=rem(time*0.85+n*0.13);
+    let y=(v()-0.45)*2.32-0.124*sin(time*9.0+n*1.23)-0.13*h;
+    let pop=sat(1.0-abs(n-count+1.0));
+    let eyes=rad(abs(x)-0.22,y-0.19);
+    let bird=if eyes<0.14 { #02012a } else if abs(x)+abs(y+0.06)*(2.1-h)<0.28 { #ff6600 } else if y>0.39 && abs(x)<1.06-y { #ff0020 } else if abs(y-0.39)<0.096 && abs(x)<0.72 { #ffffff } else if rad(x,y)<0.58 { #ffdc91 } else if y< -0.34 && abs(x)<0.82 { ink[rem(n*0.44+0.14)] } else { #000000 };
+    let ring=shine(rad(rem(u()*4.99)*2.4-1.2,y)-0.62,0.24);
+    let rain=shine(rem(v()*0.68+time*1.4+floor(u()*41.0)*0.71)-0.5,0.16);
+    let c=if style==Rings { #ffbc06*ring } else if style==Rain { ink[r]*rain } else if n<count { bird*(0.58+0.42*pop) } else { #000000 };
+    c*level[progress]
+  }
+}
+
+effect Maestro {
+  param voice: curve in 0..1;
+  param pitch: curve in 0..1;
+  param ink: gradient;
+  param level: curve in 0..1;
+  sample {
+    let x=(u()-0.5)*2.88;
+    let a=abs(x);
+    let y=(v()-0.31)*3.44;
+    let p=pitch[progress];
+    let h=voice[progress];
+    let face=rad(x,y);
+    let eye=rad(a-0.32,y-0.21);
+    let lid=abs(sin(time*1.77));
+    let baton=shine(x-0.88+sat(y+0.67)*(0.37+0.49*p),0.057);
+    let c=if y>0.57 && a<0.52-0.12*y || abs(y-0.58)<0.073 && a<0.67 { ink[sat(y-0.33)] } else if eye<0.088 && lid>0.13 { #02001c } else if eye<0.207 && lid>0.13 { #ffffff } else if a+abs(y+0.14)/(0.28+h)<0.37 { if abs(y+0.14)<h*0.152 { #370008 } else { #ff8200 } } else if face<0.69 { #1953ab } else if a<0.44 && abs(y+0.79)<0.079+0.47*a { #ff0028 } else { #000000 };
+    (c+#ffcb58*baton)*level[progress]
+  }
+}

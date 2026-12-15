@@ -1,0 +1,33 @@
+fn u() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn v() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+fn sat(a: float) -> float { clamp(a, 0.0, 1.0) }
+fn rem(a: float) -> float { a - floor(a) }
+fn shine(x: float, width: float) -> float { sat(1.0 - abs(x) / width) }
+fn rad(x: float, y: float) -> float { sqrt(x * x + y * y) }
+
+effect Unwrap {
+  param ink: gradient;
+  param mode: enum { Parcel, Garland, Parade } = Parcel;
+  param beat: curve in 0..1;
+  param voice: curve in 0..1;
+  param spins: float in -32..32 = 1;
+  param level: curve in 0..1;
+  sample {
+    let t=beat[progress]*spins;
+    let h=voice[progress];
+    let strip=mode==Parade;
+    let x=if strip { (rem(u()*8.0-t)-0.5)*2.6 } else { (u()-0.5)*2.9 };
+    let y=if strip { (v()-0.43)*2.18 } else { (v()-0.28)*3.66 };
+    let lift=if strip { 0.0 } else { sat(progress*4.0-1.7) };
+    let a=abs(x);
+    let lid=y-0.34-lift*(0.95+0.31*h);
+    let bow=rad((a-0.22)*0.77,lid-0.19);
+    let band=rem(v()*4.0+0.27*cos(5.2*x+t*TAU)+0.32*t);
+    let bauble=rad((rem(x*2.0+t*0.26)-0.5)*0.84,band-0.19);
+    let gift=if a<0.86 && abs(lid)<0.12 || abs(bow-0.16)<0.073 { #ffac04 } else if a<0.78 && y<0.27 && y> -0.81 {
+      if a<0.126 || abs(y+0.27)<0.091 { #ffcb39 } else { ink[0.1+0.24*rem(x+y+t)] }
+    } else if y>0.27 && y<lid*(-1.0)+y && a<0.17+0.28*lift && lift>0.06 { ink[0.82+0.18*cos(x*13.0+y*6.0-t*TAU)]*lift } else { #000000 };
+    let pine=if bauble<0.133 { #ff0039 } else if band<0.095 { #ffaf10 } else { #00d249*(0.18+0.59*band+0.23*h) };
+    (if mode==Garland { pine } else { gift })*level[progress]
+  }
+}

@@ -1,0 +1,55 @@
+fn u() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn v() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+fn sat(a: float) -> float { clamp(a, 0.0, 1.0) }
+fn rem(a: float) -> float { a - floor(a) }
+fn shine(x: float, width: float) -> float { sat(1.0 - abs(x) / width) }
+fn rad(x: float, y: float) -> float { sqrt(x * x + y * y) }
+
+effect Lustre {
+  param height: curve in 0..1;
+  param impact: curve in 0..1;
+  param level: curve in 0..1;
+  param square: bool = false;
+  sample {
+    let h=height[progress];
+    let v1=v();
+    let y=(v1-(if square { 0.46 } else { 0.31 }))*3.0+1.54*(1.0-h);
+    let x=(u()-0.5)*2.76+0.15*sin(time*2.6)*(1.0-v1);
+    let a=abs(x);
+    let p=impact[progress];
+    let wire=if y>0.0 { shine(x,0.08) } else { 0.0 };
+    let tier=if y>0.23 { 0.54 } else { 0.0 };
+    let z=y-tier;
+    let reach=0.88-tier*0.71;
+    let k=a/reach;
+    let chain=if k<1.0 { shine(z+0.21-0.33*k*k,0.088) } else { 0.0 };
+    let flame=shine(rad((k-0.92)*0.79,z-0.21),0.19);
+    let bead=shine(rem(k*3.0+0.5)-0.5,0.37);
+    let drop=if y< -0.06 && y> -0.76+0.59*k { bead } else { 0.0 };
+    let gem=shine(rad(x,y+0.64),0.176);
+    (#ff8605*(chain+wire)+#ffedd0*(flame*(1.0+p)+gem)+#82dfff*(drop*(0.6+0.4*cos(time*6.0+k*14.0))))*level[progress]
+  }
+}
+
+effect OrganLoft {
+  param ink: gradient;
+  param beat: curve in 0..1;
+  param drive: curve in 0..1;
+  param turns: float in -20..20 = 1;
+  param plane: enum { House, Keys, Fan } = House;
+  param level: curve in 0..1;
+  sample {
+    let t=beat[progress]*turns;
+    let x=if plane==House { pixel.x/16.0 } else { u()*2.0-1.0 };
+    let y=if plane==House { pixel.y/19.0 } else { v() };
+    let h=drive[progress];
+    let a=if plane==Fan { atan2(x,y+0.1)*0.71 } else { x };
+    let index=floor(a*11.0);
+    let cap=0.47+0.28*cos(index*0.48+t*TAU)+0.24*h;
+    let side=rem(a*11.0);
+    let glint=shine(side-0.32,0.21);
+    let brass=ink[rem(abs(index)*0.082-t*0.37)]*(0.19+0.49*glint+0.32*h);
+    let c=if y<cap { brass } else { brass*0.086 };
+    (c+#ffe09e*shine(y-cap,0.083))*level[progress]
+  }
+}

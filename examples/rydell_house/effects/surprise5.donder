@@ -1,0 +1,78 @@
+fn u() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn v() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+fn sat(a: float) -> float { clamp(a, 0.0, 1.0) }
+fn rem(a: float) -> float { a - floor(a) }
+fn shine(x: float, width: float) -> float { sat(1.0 - abs(x) / width) }
+fn rad(x: float, y: float) -> float { sqrt(x * x + y * y) }
+
+effect PassageFive {
+  param route: curve in 0..1;
+  param glow: curve in 0..1;
+  param reverse: bool = false;
+  param level: curve in 0..1;
+  sample {
+    let x=(if reverse { 1.0-u() } else { u() })*10.0;
+    let y=v();
+    let t=route[progress]*11.8-0.9;
+    let h=glow[progress];
+    let lot=floor(x);
+    let g=abs(rem(x)-0.5);
+    let a=x-t;
+    let b=y-0.24-0.031*sin(time*7.0);
+    let hill=0.36+0.078*cos(2.4*x);
+    let roof=hill+0.47-0.66*g;
+    let lamp=if a<0.14 { #ffac12 } else { #242b57 };
+    let sky=if y<hill { #001447 } else if abs(y-roof)<0.046 && g<0.46 { #71dfff } else if g<0.31 && y<roof { if g>0.072 && g<0.218 && y>hill+0.035 && y<hill+0.21 { lamp } else { #680327 } } else { #040843 };
+    let wheel=rad(abs(a)-0.305,b+0.116);
+    let car=if wheel<0.116 { if wheel<0.052 { #ffb827 } else { #000013 } } else if abs(a)<0.51 && abs(b)<0.117 { if a>0.39 { #ffffdf } else { #ff0025 } } else if abs(a+0.055)<0.39-b*0.54 && b>0.08 && b<0.31 { if b<0.25 && abs(a)>0.049 { #67daff } else { #f00012 } } else if a>0.48 && a<1.67 && abs(b)<0.163*a { #ffb454*(1.0-a*0.56) } else if y<0.07 { #0670bc } else { sky };
+    car*level[progress]*(0.84+0.16*h)
+  }
+}
+
+effect CameoFive {
+  param view: enum { Frost, Home, North, Echo } = Frost;
+  param ink: gradient;
+  param rise: curve in 0..1;
+  param voice: curve in 0..1;
+  param level: curve in 0..1;
+  param flat: bool = false;
+  sample {
+    let x=(u()-0.5)*(if flat { 2.06 } else { 2.71 });
+    let y=(v()-(if flat { 0.49 } else { 0.282 }))*(if flat { 2.02 } else { 3.21 });
+    let r=rad(x,y);
+    let q=rise[progress];
+    let p=voice[progress];
+    let a=rem(atan2(x,y)/TAU+1.0);
+    let z=abs(x);
+    let roof=0.44-z*0.87;
+    let door=if z<0.105 && y< -0.17 { #fc4016 } else if abs(z-0.32)<0.109 && abs(y+0.24)<0.136 { #ffbb2c } else { #6d0728 };
+    let home=if z<0.68 && abs(y-roof)<0.081 { #ffeaba } else if z<0.516 && y<roof && y> -0.56 { door } else { #001339 };
+    let flurry=shine(rem(x*5.7+y*0.76+time*0.39)-0.5,0.19)*shine(rem(y*4.5-time*0.67+sin(x*2.1))-0.5,0.26);
+    let pane=if a<q || view==Home { home+#a4dfff*flurry } else { ink[0.18+0.46*flurry+0.18*cos(y*11.0+x*8.0)] };
+    let halo=shine(r-0.808,0.123);
+    let glass=if r<0.82 { pane } else { #000000 };
+    let spoke=0.21+0.69*pow(abs(cos(a*TAU*2.0)),10.0)+0.29*pow(abs(sin(a*TAU*2.0)),12.0);
+    let star=if r<spoke*(0.82+0.21*p) { #ffe8a4 } else { ink[rem(r-q*2.0)]*shine(r-0.75,0.6) };
+    let ripple=rem(1.8*r-2.0*q+0.17*sin(a*TAU*5.0+q*6.28));
+    let echo=ink[ripple]*(0.32+0.39*p+0.28*ripple)+#ffcd7f*shine(ripple-0.85,0.11);
+    (if view==North { star } else if view==Echo { echo } else { glass+#ffbf52*halo*(if a<q { 1.0 } else { 0.18 }) })*level[progress]
+  }
+}
+
+effect RelayFive {
+  param ink: gradient;
+  param wave: curve in 0..1;
+  param sense: float in -1..1 = 1;
+  param px: float in -20..20 = 0;
+  param py: float in 0..25 = 0;
+  param level: curve in 0..1;
+  sample {
+    let d=rad(pixel.x-px,pixel.y-py);
+    let t=if sense>0.0 { progress } else { 1.0-progress };
+    let r=d-t*30.0;
+    let w=wave[progress];
+    let tail=shine(r+3.3,5.0+1.6*w);
+    let c=ink[sat(0.71+0.085*r)]*tail+#fff9cc*shine(r,1.44);
+    c*level[progress]
+  }
+}
