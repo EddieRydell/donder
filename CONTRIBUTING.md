@@ -44,7 +44,7 @@ dependencies can't do the job.
   abstractions or modules. Fixes should be general, not special cases for one
   effect or operator.
 - **Clear interfaces.** Make sure functionality is accessed through simple, minimal interfaces.
-  I'll admit I don't read all LLM generated code, but having good interfaces and minimal crate
+  I don't read all LLM generated code, but having good interfaces and minimal crate
   APIs makes it a lot easier to see what's going on and ensure the architecture is reasonable.
 - **One way to do things.** Keep a single source of truth for each concept, and
   put code in the crate that owns it (see
