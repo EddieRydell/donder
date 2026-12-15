@@ -16,7 +16,31 @@ Sequence noelodekirk {
     Clip {
       name: butterfly_1,
       description: none,
-      targets: [arch_tunnel, neighbor_trees],
+      target: arch_tunnel,
+      placement: Timed { start: 0s, duration: 14.048s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Butterfly,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [(0.0, #00ff00), (0.4683, #000000), (1.0, #0000ff)],
+          },
+          butterfly_type: Type1,
+          color_scheme: Gradient,
+          motion: Iterations { iterations: 7, direction: Forward },
+          repeat: 1,
+          background_chunks: 1,
+          background_skips: 2,
+          intensity: 1.0,
+        },
+      },
+    },
+    Clip {
+      name: butterfly_1_neighbor_trees,
+      description: none,
+      target: neighbor_trees,
       placement: Timed { start: 0s, duration: 14.048s },
       content: Effect {
         layer: default,
@@ -40,7 +64,52 @@ Sequence noelodekirk {
     Clip {
       name: pulse_1,
       description: none,
-      targets: [penguin_body, penguin_head, penguin_left_wing, penguin_right_wing],
+      target: penguin_body,
+      placement: Timed { start: 0s, duration: 87.151s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_1_penguin_head,
+      description: none,
+      target: penguin_head,
+      placement: Timed { start: 0s, duration: 87.151s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_1_penguin_left_wing,
+      description: none,
+      target: penguin_left_wing,
+      placement: Timed { start: 0s, duration: 87.151s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_1_penguin_right_wing,
+      description: none,
+      target: penguin_right_wing,
       placement: Timed { start: 0s, duration: 87.151s },
       content: Effect {
         layer: default,
@@ -55,7 +124,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_3,
       description: none,
-      targets: [penguin_left_foot, penguin_right_foot],
+      target: penguin_left_foot,
+      placement: Timed { start: 0s, duration: 87.151s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff9100)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_3_penguin_right_foot,
+      description: none,
+      target: penguin_right_foot,
       placement: Timed { start: 0s, duration: 87.151s },
       content: Effect {
         layer: default,
@@ -70,7 +154,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_7,
       description: none,
-      targets: [radio_1],
+      target: radio_1,
       placement: Timed { start: 0s, duration: 90.409s },
       content: Effect {
         layer: default,
@@ -85,7 +169,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_8,
       description: none,
-      targets: [radio_9_a, radio_9_b],
+      target: radio_9_a,
+      placement: Timed { start: 0s, duration: 90.409s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #3b3b3b)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_8_radio_9_b,
+      description: none,
+      target: radio_9_b,
       placement: Timed { start: 0s, duration: 90.409s },
       content: Effect {
         layer: default,
@@ -100,7 +199,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_10,
       description: none,
-      targets: [radio_dot],
+      target: radio_dot,
       placement: Timed { start: 0s, duration: 90.409s },
       content: Effect {
         layer: default,
@@ -115,7 +214,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_11,
       description: none,
-      targets: [radio_f, radio_m],
+      target: radio_f,
+      placement: Timed { start: 0s, duration: 90.409s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #101a4d)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_11_radio_m,
+      description: none,
+      target: radio_m,
       placement: Timed { start: 0s, duration: 90.409s },
       content: Effect {
         layer: default,
@@ -130,7 +244,7 @@ Sequence noelodekirk {
     Clip {
       name: clip_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 0.081s, duration: 4.621s },
       content: Effect {
         layer: default,
@@ -151,7 +265,7 @@ Sequence noelodekirk {
     Clip {
       name: clip_2,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 0.081s, duration: 4.621s },
       content: Effect {
         layer: default_2,
@@ -173,7 +287,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_13,
       description: none,
-      targets: [penguin_beak],
+      target: penguin_beak,
       placement: Timed { start: 0.081s, duration: 87.07s },
       content: Effect {
         layer: default,
@@ -188,7 +302,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_14,
       description: none,
-      targets: [penguin_belly],
+      target: penguin_belly,
       placement: Timed { start: 0.081s, duration: 87.07s },
       content: Effect {
         layer: default,
@@ -203,7 +317,7 @@ Sequence noelodekirk {
     Clip {
       name: clip_3,
       description: none,
-      targets: [penguin],
+      target: penguin,
       placement: Timed { start: 0.510806s, duration: 86.238194s },
       content: Effect {
         layer: default,
@@ -225,7 +339,7 @@ Sequence noelodekirk {
     Clip {
       name: clip_4,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 4.702s, duration: 2.489s },
       content: Effect {
         layer: default,
@@ -246,7 +360,7 @@ Sequence noelodekirk {
     Clip {
       name: clip_5,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 4.702s, duration: 2.489s },
       content: Effect {
         layer: default_2,
@@ -268,7 +382,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_15,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 7.191s, duration: 4.071s },
       content: Effect {
         layer: default_2,
@@ -283,7 +397,7 @@ Sequence noelodekirk {
     Clip {
       name: clip_6,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 7.191s, duration: 4.941s },
       content: Effect {
         layer: default,
@@ -305,7 +419,7 @@ Sequence noelodekirk {
     Clip {
       name: wipe_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 7.191s, duration: 4.941s },
       content: Effect {
         layer: default_2,
@@ -326,7 +440,7 @@ Sequence noelodekirk {
     Clip {
       name: clip_7,
       description: none,
-      targets: [all_arches],
+      target: all_arches,
       placement: Timed { start: 11.34s, duration: 2.84s },
       content: Effect {
         layer: default,
@@ -353,7 +467,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_16,
       description: none,
-      targets: [all_arches],
+      target: all_arches,
       placement: Timed { start: 11.34s, duration: 2.278s },
       content: Effect {
         layer: default_2,
@@ -368,7 +482,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_17,
       description: none,
-      targets: [all_arches],
+      target: all_arches,
       placement: Timed { start: 13.83s, duration: 0.35s },
       content: Effect {
         layer: default_2,
@@ -383,7 +497,7 @@ Sequence noelodekirk {
     Clip {
       name: clip_8,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Timed { start: 13.93s, duration: 4.181s },
       content: Effect {
         layer: default,
@@ -412,7 +526,7 @@ Sequence noelodekirk {
     Clip {
       name: clip_9,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 14.048s, duration: 4.878327s },
       content: Effect {
         layer: default,
@@ -434,7 +548,28 @@ Sequence noelodekirk {
     Clip {
       name: butterfly_3,
       description: none,
-      targets: [garage_matrix, star_points],
+      target: garage_matrix,
+      placement: Timed { start: 14.048s, duration: 5.619s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Butterfly,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00), (1.0, #0000ff)] },
+          butterfly_type: Type1,
+          color_scheme: Gradient,
+          motion: Iterations { iterations: 1, direction: Forward },
+          repeat: 1,
+          background_chunks: 1,
+          background_skips: 2,
+          intensity: 1.0,
+        },
+      },
+    },
+    Clip {
+      name: butterfly_3_star_points,
+      description: none,
+      target: star_points,
       placement: Timed { start: 14.048s, duration: 5.619s },
       content: Effect {
         layer: default,
@@ -455,7 +590,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_18,
       description: none,
-      targets: [garage_matrix, star_points],
+      target: garage_matrix,
+      placement: Timed { start: 14.048s, duration: 2.152s },
+      content: Effect {
+        layer: default_2,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_18_star_points,
+      description: none,
+      target: star_points,
       placement: Timed { start: 14.048s, duration: 2.152s },
       content: Effect {
         layer: default_2,
@@ -470,7 +620,29 @@ Sequence noelodekirk {
     Clip {
       name: clip_10,
       description: none,
-      targets: [arch_tunnel, neighbor_trees],
+      target: arch_tunnel,
+      placement: Timed { start: 14.123241s, duration: 14.594285s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Garlands,
+        params: {
+          colors: [
+            Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
+          ],
+          direction: Up,
+          garland_type: Type1,
+          iterations: 1,
+          spacing: 10.0,
+          intensity: 1.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_10_neighbor_trees,
+      description: none,
+      target: neighbor_trees,
       placement: Timed { start: 14.123241s, duration: 14.594285s },
       content: Effect {
         layer: default,
@@ -492,7 +664,52 @@ Sequence noelodekirk {
     Clip {
       name: pulse_20,
       description: none,
-      targets: [garage_matrix, star_points, above_garage_wreath, grass],
+      target: garage_matrix,
+      placement: Timed { start: 18.79s, duration: 0.877s },
+      content: Effect {
+        layer: default_2,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_20_star_points,
+      description: none,
+      target: star_points,
+      placement: Timed { start: 18.79s, duration: 0.877s },
+      content: Effect {
+        layer: default_2,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_20_above_garage_wreath,
+      description: none,
+      target: above_garage_wreath,
+      placement: Timed { start: 18.79s, duration: 0.877s },
+      content: Effect {
+        layer: default_2,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_20_grass,
+      description: none,
+      target: grass,
       placement: Timed { start: 18.79s, duration: 0.877s },
       content: Effect {
         layer: default_2,
@@ -507,7 +724,7 @@ Sequence noelodekirk {
     Clip {
       name: wipe_2,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 19.831s, duration: 7.925s },
       content: Effect {
         layer: default,
@@ -528,7 +745,28 @@ Sequence noelodekirk {
     Clip {
       name: chase_1,
       description: none,
-      targets: [above_garage, garage],
+      target: above_garage,
+      placement: Timed { start: 22.76s, duration: 3.51s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Chase,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #989898)] },
+          gradient_mode: ThroughEffect,
+          pulse_overlap: 1.0,
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          reverse: false,
+          extend_to_start: false,
+          extend_to_end: true,
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: chase_1_garage,
+      description: none,
+      target: garage,
       placement: Timed { start: 22.76s, duration: 3.51s },
       content: Effect {
         layer: default,
@@ -549,7 +787,49 @@ Sequence noelodekirk {
     Clip {
       name: chase_3,
       description: none,
-      targets: [left_roof, right_roof, windows],
+      target: left_roof,
+      placement: Timed { start: 23.21s, duration: 3.51s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Chase,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #989898)] },
+          gradient_mode: ThroughEffect,
+          pulse_overlap: 1.0,
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          reverse: false,
+          extend_to_start: false,
+          extend_to_end: true,
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: chase_3_right_roof,
+      description: none,
+      target: right_roof,
+      placement: Timed { start: 23.21s, duration: 3.51s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Chase,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #989898)] },
+          gradient_mode: ThroughEffect,
+          pulse_overlap: 1.0,
+          chase_position: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          reverse: false,
+          extend_to_start: false,
+          extend_to_end: true,
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: chase_3_windows,
+      description: none,
+      target: windows,
       placement: Timed { start: 23.21s, duration: 3.51s },
       content: Effect {
         layer: default,
@@ -570,7 +850,7 @@ Sequence noelodekirk {
     Clip {
       name: chase_6,
       description: none,
-      targets: [fletch_peak],
+      target: fletch_peak,
       placement: Timed { start: 23.38s, duration: 2.48s },
       content: Effect {
         layer: default,
@@ -591,7 +871,7 @@ Sequence noelodekirk {
     Clip {
       name: chase_7,
       description: none,
-      targets: [front_door],
+      target: front_door,
       placement: Timed { start: 23.38s, duration: 3.01s },
       content: Effect {
         layer: default,
@@ -612,7 +892,7 @@ Sequence noelodekirk {
     Clip {
       name: chase_8,
       description: none,
-      targets: [middle_roof],
+      target: middle_roof,
       placement: Timed { start: 23.91s, duration: 2.01s },
       content: Effect {
         layer: default,
@@ -633,7 +913,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_22,
       description: none,
-      targets: [fletch_peak],
+      target: fletch_peak,
       placement: Timed { start: 24.86s, duration: 1s },
       content: Effect {
         layer: default_2,
@@ -648,7 +928,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_23,
       description: none,
-      targets: [above_garage, garage],
+      target: above_garage,
+      placement: Timed { start: 25.04s, duration: 1.23s },
+      content: Effect {
+        layer: default_2,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_garage,
+      description: none,
+      target: garage,
       placement: Timed { start: 25.04s, duration: 1.23s },
       content: Effect {
         layer: default_2,
@@ -663,7 +958,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_24,
       description: none,
-      targets: [front_door],
+      target: front_door,
       placement: Timed { start: 25.04s, duration: 1.35s },
       content: Effect {
         layer: default_2,
@@ -678,7 +973,37 @@ Sequence noelodekirk {
     Clip {
       name: pulse_26,
       description: none,
-      targets: [left_roof, right_roof, windows],
+      target: left_roof,
+      placement: Timed { start: 25.04s, duration: 1.68s },
+      content: Effect {
+        layer: default_2,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_26_right_roof,
+      description: none,
+      target: right_roof,
+      placement: Timed { start: 25.04s, duration: 1.68s },
+      content: Effect {
+        layer: default_2,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_26_windows,
+      description: none,
+      target: windows,
       placement: Timed { start: 25.04s, duration: 1.68s },
       content: Effect {
         layer: default_2,
@@ -693,7 +1018,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_27,
       description: none,
-      targets: [middle_roof],
+      target: middle_roof,
       placement: Timed { start: 25.04s, duration: 0.88s },
       content: Effect {
         layer: default_2,
@@ -708,7 +1033,7 @@ Sequence noelodekirk {
     Clip {
       name: wipe_3,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 27.756s, duration: 4.023s },
       content: Effect {
         layer: default,
@@ -729,7 +1054,29 @@ Sequence noelodekirk {
     Clip {
       name: clip_12,
       description: none,
-      targets: [arch_tunnel, neighbor_trees],
+      target: arch_tunnel,
+      placement: Timed { start: 30.08907s, duration: 14.800106s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Garlands,
+        params: {
+          colors: [
+            Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
+          ],
+          direction: Up,
+          garland_type: Type1,
+          iterations: 1,
+          spacing: 10.0,
+          intensity: 1.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_12_neighbor_trees,
+      description: none,
+      target: neighbor_trees,
       placement: Timed { start: 30.08907s, duration: 14.800106s },
       content: Effect {
         layer: default,
@@ -751,7 +1098,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_30,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 34.121s, duration: 2.189s },
       content: Effect {
         layer: default_2,
@@ -766,7 +1113,7 @@ Sequence noelodekirk {
     Clip {
       name: butterfly_5,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 34.121s, duration: 13.619s },
       content: Effect {
         layer: default,
@@ -790,7 +1137,7 @@ Sequence noelodekirk {
     Clip {
       name: chase_9,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Timed { start: 35.155s, duration: 2.53s },
       content: Effect {
         layer: mask_and_fill,
@@ -811,7 +1158,7 @@ Sequence noelodekirk {
     Clip {
       name: clip_14,
       description: none,
-      targets: [jesus],
+      target: jesus,
       placement: Timed { start: 35.371809s, duration: 4.69252s },
       content: Effect {
         layer: default,
@@ -833,20 +1180,172 @@ Sequence noelodekirk {
     Clip {
       name: pulse_31,
       description: none,
-      targets: [
-        mega_tree_01,
-        mega_tree_02,
-        mega_tree_03,
-        mega_tree_04,
-        mega_tree_05,
-        mega_tree_06,
-        mega_tree_07,
-        mega_tree_08,
-        mega_tree_09,
-        mega_tree_10,
-        mega_tree_11,
-        mega_tree_12,
-      ],
+      target: mega_tree_01,
+      placement: Timed { start: 37.684845s, duration: 1.487s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_31_mega_tree_02,
+      description: none,
+      target: mega_tree_02,
+      placement: Timed { start: 37.684845s, duration: 1.487s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_31_mega_tree_03,
+      description: none,
+      target: mega_tree_03,
+      placement: Timed { start: 37.684845s, duration: 1.487s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_31_mega_tree_04,
+      description: none,
+      target: mega_tree_04,
+      placement: Timed { start: 37.684845s, duration: 1.487s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_31_mega_tree_05,
+      description: none,
+      target: mega_tree_05,
+      placement: Timed { start: 37.684845s, duration: 1.487s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_31_mega_tree_06,
+      description: none,
+      target: mega_tree_06,
+      placement: Timed { start: 37.684845s, duration: 1.487s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_31_mega_tree_07,
+      description: none,
+      target: mega_tree_07,
+      placement: Timed { start: 37.684845s, duration: 1.487s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_31_mega_tree_08,
+      description: none,
+      target: mega_tree_08,
+      placement: Timed { start: 37.684845s, duration: 1.487s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_31_mega_tree_09,
+      description: none,
+      target: mega_tree_09,
+      placement: Timed { start: 37.684845s, duration: 1.487s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_31_mega_tree_10,
+      description: none,
+      target: mega_tree_10,
+      placement: Timed { start: 37.684845s, duration: 1.487s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_31_mega_tree_11,
+      description: none,
+      target: mega_tree_11,
+      placement: Timed { start: 37.684845s, duration: 1.487s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_31_mega_tree_12,
+      description: none,
+      target: mega_tree_12,
       placement: Timed { start: 37.684845s, duration: 1.487s },
       content: Effect {
         layer: mask_and_fill,
@@ -861,7 +1360,7 @@ Sequence noelodekirk {
     Clip {
       name: chase_10,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Timed { start: 37.685s, duration: 1.487s },
       content: Effect {
         layer: mask_and_fill,
@@ -882,7 +1381,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_43,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Timed { start: 37.685s, duration: 4.192s },
       content: Effect {
         layer: default_2,
@@ -897,7 +1396,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_44,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Timed { start: 39.172s, duration: 2.705s },
       content: Effect {
         layer: mask_and_fill,
@@ -912,7 +1411,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_45,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Timed { start: 41.877s, duration: 2.685853s },
       content: Effect {
         layer: mask_and_fill,
@@ -927,7 +1426,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_46,
       description: none,
-      targets: [mega_tree_01, mega_tree_02],
+      target: mega_tree_01,
+      placement: Timed { start: 42.261912s, duration: 0.381088s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_46_mega_tree_02,
+      description: none,
+      target: mega_tree_02,
       placement: Timed { start: 42.261912s, duration: 0.381088s },
       content: Effect {
         layer: mask_and_fill,
@@ -942,7 +1456,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_48,
       description: none,
-      targets: [mega_tree_01, mega_tree_02],
+      target: mega_tree_01,
+      placement: Timed { start: 42.643s, duration: 3.471s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_48_mega_tree_02,
+      description: none,
+      target: mega_tree_02,
       placement: Timed { start: 42.643s, duration: 3.471s },
       content: Effect {
         layer: mask_and_fill,
@@ -957,7 +1486,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_50,
       description: none,
-      targets: [mega_tree_03, mega_tree_04],
+      target: mega_tree_03,
+      placement: Timed { start: 42.643s, duration: 0.383s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_50_mega_tree_04,
+      description: none,
+      target: mega_tree_04,
       placement: Timed { start: 42.643s, duration: 0.383s },
       content: Effect {
         layer: mask_and_fill,
@@ -972,7 +1516,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_52,
       description: none,
-      targets: [mega_tree_03, mega_tree_04],
+      target: mega_tree_03,
+      placement: Timed { start: 43.026s, duration: 3.088s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_52_mega_tree_04,
+      description: none,
+      target: mega_tree_04,
       placement: Timed { start: 43.026s, duration: 3.088s },
       content: Effect {
         layer: mask_and_fill,
@@ -987,7 +1546,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_54,
       description: none,
-      targets: [mega_tree_05, mega_tree_06],
+      target: mega_tree_05,
+      placement: Timed { start: 43.026s, duration: 0.587299s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_54_mega_tree_06,
+      description: none,
+      target: mega_tree_06,
       placement: Timed { start: 43.026s, duration: 0.587299s },
       content: Effect {
         layer: mask_and_fill,
@@ -1002,7 +1576,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_56,
       description: none,
-      targets: [mega_tree_05, mega_tree_06],
+      target: mega_tree_05,
+      placement: Timed { start: 43.613299s, duration: 2.500701s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_56_mega_tree_06,
+      description: none,
+      target: mega_tree_06,
       placement: Timed { start: 43.613299s, duration: 2.500701s },
       content: Effect {
         layer: mask_and_fill,
@@ -1017,7 +1606,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_58,
       description: none,
-      targets: [mega_tree_07, mega_tree_08],
+      target: mega_tree_07,
+      placement: Timed { start: 43.613299s, duration: 0.178701s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_58_mega_tree_08,
+      description: none,
+      target: mega_tree_08,
       placement: Timed { start: 43.613299s, duration: 0.178701s },
       content: Effect {
         layer: mask_and_fill,
@@ -1032,7 +1636,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_60,
       description: none,
-      targets: [mega_tree_07, mega_tree_08],
+      target: mega_tree_07,
+      placement: Timed { start: 43.792s, duration: 2.322s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_60_mega_tree_08,
+      description: none,
+      target: mega_tree_08,
       placement: Timed { start: 43.792s, duration: 2.322s },
       content: Effect {
         layer: mask_and_fill,
@@ -1047,7 +1666,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_62,
       description: none,
-      targets: [mega_tree_09, mega_tree_10],
+      target: mega_tree_09,
+      placement: Timed { start: 43.792s, duration: 0.418399s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_62_mega_tree_10,
+      description: none,
+      target: mega_tree_10,
       placement: Timed { start: 43.792s, duration: 0.418399s },
       content: Effect {
         layer: mask_and_fill,
@@ -1062,7 +1696,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_64,
       description: none,
-      targets: [fran_wreath],
+      target: fran_wreath,
       placement: Timed { start: 43.937883s, duration: 2.254826s },
       content: Effect {
         layer: default_2,
@@ -1077,7 +1711,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_65,
       description: none,
-      targets: [mega_tree_09, mega_tree_10],
+      target: mega_tree_09,
+      placement: Timed { start: 44.210399s, duration: 1.903601s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_65_mega_tree_10,
+      description: none,
+      target: mega_tree_10,
       placement: Timed { start: 44.210399s, duration: 1.903601s },
       content: Effect {
         layer: mask_and_fill,
@@ -1092,7 +1741,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_67,
       description: none,
-      targets: [mega_tree_11, mega_tree_12],
+      target: mega_tree_11,
+      placement: Timed { start: 44.210399s, duration: 0.352454s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_67_mega_tree_12,
+      description: none,
+      target: mega_tree_12,
       placement: Timed { start: 44.210399s, duration: 0.352454s },
       content: Effect {
         layer: mask_and_fill,
@@ -1107,7 +1771,7 @@ Sequence noelodekirk {
     Clip {
       name: chase_11,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Timed { start: 44.562853s, duration: 1.551147s },
       content: Effect {
         layer: mask_and_fill,
@@ -1128,7 +1792,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_69,
       description: none,
-      targets: [mega_tree_11, mega_tree_12],
+      target: mega_tree_11,
+      placement: Timed { start: 44.562853s, duration: 1.551147s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: PerFixture,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_69_mega_tree_12,
+      description: none,
+      target: mega_tree_12,
       placement: Timed { start: 44.562853s, duration: 1.551147s },
       content: Effect {
         layer: mask_and_fill,
@@ -1143,7 +1822,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_71,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Timed { start: 46.114s, duration: 1.626s },
       content: Effect {
         layer: mask_and_fill,
@@ -1158,7 +1837,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_72,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 46.192709s, duration: 1.547291s },
       content: Effect {
         layer: default_2,
@@ -1173,7 +1852,29 @@ Sequence noelodekirk {
     Clip {
       name: clip_15,
       description: none,
-      targets: [arch_tunnel, neighbor_trees],
+      target: arch_tunnel,
+      placement: Timed { start: 47.74s, duration: 14.17s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Garlands,
+        params: {
+          colors: [
+            Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
+          ],
+          direction: Down,
+          garland_type: Type1,
+          iterations: 6,
+          spacing: 10.0,
+          intensity: 1.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_15_neighbor_trees,
+      description: none,
+      target: neighbor_trees,
       placement: Timed { start: 47.74s, duration: 14.17s },
       content: Effect {
         layer: default,
@@ -1195,7 +1896,7 @@ Sequence noelodekirk {
     Clip {
       name: shockwave_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 47.74s, duration: 3.75505s },
       content: Effect {
         layer: default,
@@ -1223,7 +1924,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_73,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 47.74s, duration: 1.741s },
       content: Effect {
         layer: default_2,
@@ -1243,7 +1944,7 @@ Sequence noelodekirk {
     Clip {
       name: wipe_4,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Timed { start: 47.74s, duration: 2s },
       content: Effect {
         layer: mask_and_fill,
@@ -1265,7 +1966,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_74,
       description: none,
-      targets: [star_points],
+      target: star_points,
       placement: Timed { start: 47.74s, duration: 1.3s },
       content: Effect {
         layer: mask_and_fill,
@@ -1280,7 +1981,7 @@ Sequence noelodekirk {
     Clip {
       name: clip_17,
       description: none,
-      targets: [star_points],
+      target: star_points,
       placement: Timed { start: 49.04s, duration: 2.624s },
       content: Effect {
         layer: mask_and_fill,
@@ -1302,7 +2003,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_75,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Timed { start: 49.74s, duration: 1.924s },
       content: Effect {
         layer: mask_and_fill,
@@ -1317,7 +2018,7 @@ Sequence noelodekirk {
     Clip {
       name: butterfly_6,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 51.49505s, duration: 4.55695s },
       content: Effect {
         layer: default,
@@ -1341,7 +2042,7 @@ Sequence noelodekirk {
     Clip {
       name: wipe_5,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Timed { start: 51.664s, duration: 0.859s },
       content: Effect {
         layer: mask_and_fill,
@@ -1363,7 +2064,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_76,
       description: none,
-      targets: [star_points],
+      target: star_points,
       placement: Timed { start: 51.664s, duration: 0.859s },
       content: Effect {
         layer: mask_and_fill,
@@ -1378,7 +2079,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_77,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Timed { start: 52.523s, duration: 3.529s },
       content: Effect {
         layer: mask_and_fill,
@@ -1393,7 +2094,7 @@ Sequence noelodekirk {
     Clip {
       name: clip_18,
       description: none,
-      targets: [star_points],
+      target: star_points,
       placement: Timed { start: 52.523s, duration: 3.529s },
       content: Effect {
         layer: mask_and_fill,
@@ -1415,7 +2116,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_78,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 54.98s, duration: 1.072s },
       content: Effect {
         layer: default_2,
@@ -1430,7 +2131,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_79,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 56.052s, duration: 1.078s },
       content: Effect {
         layer: default_2,
@@ -1445,7 +2146,7 @@ Sequence noelodekirk {
     Clip {
       name: pin_wheel_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 56.052s, duration: 5.858s },
       content: Effect {
         layer: default,
@@ -1480,7 +2181,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_80,
       description: none,
-      targets: [middle_arches, right_arches],
+      target: middle_arches,
+      placement: Timed { start: 56.052s, duration: 3.031s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_80_right_arches,
+      description: none,
+      target: right_arches,
       placement: Timed { start: 56.052s, duration: 3.031s },
       content: Effect {
         layer: mask_and_fill,
@@ -1495,7 +2211,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_82,
       description: none,
-      targets: [right_arches_08],
+      target: right_arches_08,
       placement: Timed { start: 56.052s, duration: 0.428s },
       content: Effect {
         layer: mask_and_fill,
@@ -1510,7 +2226,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_83,
       description: none,
-      targets: [right_arches_07],
+      target: right_arches_07,
       placement: Timed { start: 56.48s, duration: 0.43s },
       content: Effect {
         layer: mask_and_fill,
@@ -1525,7 +2241,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_84,
       description: none,
-      targets: [right_arches_06],
+      target: right_arches_06,
       placement: Timed { start: 56.91s, duration: 0.431s },
       content: Effect {
         layer: mask_and_fill,
@@ -1540,7 +2256,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_85,
       description: none,
-      targets: [right_arches_05],
+      target: right_arches_05,
       placement: Timed { start: 57.341s, duration: 0.407s },
       content: Effect {
         layer: mask_and_fill,
@@ -1555,7 +2271,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_86,
       description: none,
-      targets: [right_arches_04],
+      target: right_arches_04,
       placement: Timed { start: 57.748s, duration: 0.632s },
       content: Effect {
         layer: mask_and_fill,
@@ -1570,7 +2286,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_87,
       description: none,
-      targets: [right_arches_03],
+      target: right_arches_03,
       placement: Timed { start: 58.38s, duration: 0.703s },
       content: Effect {
         layer: mask_and_fill,
@@ -1585,7 +2301,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_88,
       description: none,
-      targets: [middle_arches, right_arches],
+      target: middle_arches,
+      placement: Timed { start: 59.083s, duration: 3.007s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0053), (0.1, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_88_right_arches,
+      description: none,
+      target: right_arches,
       placement: Timed { start: 59.083s, duration: 3.007s },
       content: Effect {
         layer: mask_and_fill,
@@ -1600,7 +2331,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_90,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 61.05s, duration: 0.86s },
       content: Effect {
         layer: default_2,
@@ -1615,7 +2346,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_91,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 61.91s, duration: 4.51s },
       content: Effect {
         layer: default_2,
@@ -1638,7 +2369,7 @@ Sequence noelodekirk {
     Clip {
       name: pin_wheel_2,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 61.91s, duration: 13.058s },
       content: Effect {
         layer: default,
@@ -1673,7 +2404,31 @@ Sequence noelodekirk {
     Clip {
       name: butterfly_7,
       description: none,
-      targets: [arch_tunnel, neighbor_trees],
+      target: arch_tunnel,
+      placement: Timed { start: 62.030529s, duration: 19.063541s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Butterfly,
+        params: {
+          gradient: Gradient {
+            space: LinearRgb,
+            stops: [(0.0, #00ff00), (0.4683, #000000), (1.0, #0000ff)],
+          },
+          butterfly_type: Type1,
+          color_scheme: Gradient,
+          motion: Iterations { iterations: 7, direction: Forward },
+          repeat: 1,
+          background_chunks: 1,
+          background_skips: 2,
+          intensity: 1.0,
+        },
+      },
+    },
+    Clip {
+      name: butterfly_7_neighbor_trees,
+      description: none,
+      target: neighbor_trees,
       placement: Timed { start: 62.030529s, duration: 19.063541s },
       content: Effect {
         layer: default,
@@ -1697,7 +2452,7 @@ Sequence noelodekirk {
     Clip {
       name: wipe_6,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Timed { start: 62.09s, duration: 0.842534s },
       content: Effect {
         layer: mask_and_fill,
@@ -1719,7 +2474,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_92,
       description: none,
-      targets: [star_points],
+      target: star_points,
       placement: Timed { start: 62.09s, duration: 0.842534s },
       content: Effect {
         layer: mask_and_fill,
@@ -1734,7 +2489,7 @@ Sequence noelodekirk {
     Clip {
       name: clip_19,
       description: none,
-      targets: [star_points],
+      target: star_points,
       placement: Timed { start: 62.932534s, duration: 2.628466s },
       content: Effect {
         layer: mask_and_fill,
@@ -1757,7 +2512,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_93,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Timed { start: 62.932534s, duration: 2.628466s },
       content: Effect {
         layer: mask_and_fill,
@@ -1772,7 +2527,7 @@ Sequence noelodekirk {
     Clip {
       name: wipe_7,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Timed { start: 65.561s, duration: 0.859s },
       content: Effect {
         layer: mask_and_fill,
@@ -1794,7 +2549,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_94,
       description: none,
-      targets: [star_points],
+      target: star_points,
       placement: Timed { start: 65.561s, duration: 0.859s },
       content: Effect {
         layer: mask_and_fill,
@@ -1809,7 +2564,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_95,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Timed { start: 66.42s, duration: 3.65715s },
       content: Effect {
         layer: mask_and_fill,
@@ -1824,7 +2579,7 @@ Sequence noelodekirk {
     Clip {
       name: clip_20,
       description: none,
-      targets: [star_points],
+      target: star_points,
       placement: Timed { start: 66.42s, duration: 2.628466s },
       content: Effect {
         layer: mask_and_fill,
@@ -1847,7 +2602,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_96,
       description: none,
-      targets: [right_arches],
+      target: right_arches,
       placement: Timed { start: 69.998742s, duration: 3.031s },
       content: Effect {
         layer: mask_and_fill,
@@ -1862,7 +2617,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_97,
       description: none,
-      targets: [right_arches_07],
+      target: right_arches_07,
       placement: Timed { start: 69.998742s, duration: 0.428s },
       content: Effect {
         layer: mask_and_fill,
@@ -1877,7 +2632,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_98,
       description: none,
-      targets: [middle_arches],
+      target: middle_arches,
       placement: Timed { start: 70.07715s, duration: 3.031s },
       content: Effect {
         layer: mask_and_fill,
@@ -1892,7 +2647,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_99,
       description: none,
-      targets: [right_arches_06],
+      target: right_arches_06,
       placement: Timed { start: 70.426742s, duration: 0.43s },
       content: Effect {
         layer: mask_and_fill,
@@ -1907,7 +2662,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_100,
       description: none,
-      targets: [right_arches_05],
+      target: right_arches_05,
       placement: Timed { start: 70.856742s, duration: 0.431s },
       content: Effect {
         layer: mask_and_fill,
@@ -1922,7 +2677,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_101,
       description: none,
-      targets: [right_arches_04],
+      target: right_arches_04,
       placement: Timed { start: 71.287742s, duration: 0.407s },
       content: Effect {
         layer: mask_and_fill,
@@ -1937,7 +2692,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_102,
       description: none,
-      targets: [right_arches_03],
+      target: right_arches_03,
       placement: Timed { start: 71.694742s, duration: 0.632s },
       content: Effect {
         layer: mask_and_fill,
@@ -1952,7 +2707,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_103,
       description: none,
-      targets: [right_arches_02],
+      target: right_arches_02,
       placement: Timed { start: 72.326742s, duration: 0.703s },
       content: Effect {
         layer: mask_and_fill,
@@ -1967,7 +2722,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_104,
       description: none,
-      targets: [right_arches],
+      target: right_arches,
       placement: Timed { start: 73.029742s, duration: 1.784258s },
       content: Effect {
         layer: mask_and_fill,
@@ -1982,7 +2737,22 @@ Sequence noelodekirk {
     Clip {
       name: pulse_105,
       description: none,
-      targets: [garage_matrix, middle_arches],
+      target: garage_matrix,
+      placement: Timed { start: 73.10815s, duration: 3.007s },
+      content: Effect {
+        layer: mask_and_fill,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0053), (0.1, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_105_middle_arches,
+      description: none,
+      target: middle_arches,
       placement: Timed { start: 73.10815s, duration: 3.007s },
       content: Effect {
         layer: mask_and_fill,
@@ -1997,7 +2767,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_107,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 74.968s, duration: 2.532s },
       content: Effect {
         layer: default_2,
@@ -2012,7 +2782,7 @@ Sequence noelodekirk {
     Clip {
       name: clip_21,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 74.968s, duration: 6.356s },
       content: Effect {
         layer: default,
@@ -2034,7 +2804,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_108,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 79.75s, duration: 1.574s },
       content: Effect {
         layer: default_2,
@@ -2049,7 +2819,7 @@ Sequence noelodekirk {
     Clip {
       name: butterfly_9,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 81.324s, duration: 7.122s },
       content: Effect {
         layer: default,
@@ -2070,7 +2840,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_109,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 81.324s, duration: 2.156s },
       content: Effect {
         layer: default_2,
@@ -2085,7 +2855,29 @@ Sequence noelodekirk {
     Clip {
       name: clip_22,
       description: none,
-      targets: [arch_tunnel, neighbor_trees],
+      target: arch_tunnel,
+      placement: Timed { start: 81.622728s, duration: 4.924678s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Garlands,
+        params: {
+          colors: [
+            Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+            Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
+          ],
+          direction: Down,
+          garland_type: Type1,
+          iterations: 2,
+          spacing: 10.0,
+          intensity: 1.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_22_neighbor_trees,
+      description: none,
+      target: neighbor_trees,
       placement: Timed { start: 81.622728s, duration: 4.924678s },
       content: Effect {
         layer: default,
@@ -2107,7 +2899,7 @@ Sequence noelodekirk {
     Clip {
       name: pulse_110,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 86.17s, duration: 2.276s },
       content: Effect {
         layer: default_2,
@@ -2122,7 +2914,7 @@ Sequence noelodekirk {
     Clip {
       name: wristband_broadcast,
       description: none,
-      targets: [wristband_broadcast],
+      target: wristband_broadcast,
       placement: Timed { start: 0s, duration: 90.409s },
       content: Effect {
         layer: default,
@@ -2137,7 +2929,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_1,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 0s, duration: 2.597861s },
       content: Effect {
         layer: default_2,
@@ -2152,7 +2944,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_2,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 0s, duration: 12.918314s },
       content: Effect {
         layer: default,
@@ -2167,7 +2959,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_3,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 11.927817s, duration: 1.010099s },
       content: Effect {
         layer: default_2,
@@ -2182,7 +2974,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_4,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 13.005927s, duration: 2.235224s },
       content: Effect {
         layer: default_2,
@@ -2197,7 +2989,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_5,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 13.005927s, duration: 17.456177s },
       content: Effect {
         layer: default,
@@ -2222,7 +3014,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_6,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 26.972352s, duration: 3.509354s },
       content: Effect {
         layer: default,
@@ -2237,7 +3029,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_7,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 30.559518s, duration: 5.43035s },
       content: Effect {
         layer: default_2,
@@ -2252,7 +3044,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_8,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 30.57912s, duration: 8.635277s },
       content: Effect {
         layer: default,
@@ -2267,7 +3059,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_9,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 36.743949s, duration: 2.509652s },
       content: Effect {
         layer: default,
@@ -2282,7 +3074,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_10,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 39.351015s, duration: 3.871991s },
       content: Effect {
         layer: default_2,
@@ -2297,7 +3089,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_11,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 39.390219s, duration: 8.752889s },
       content: Effect {
         layer: default,
@@ -2312,7 +3104,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_12,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 46.55475s, duration: 1.617761s },
       content: Effect {
         layer: default,
@@ -2327,7 +3119,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_13,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 48.407139s, duration: 0.490646s },
       content: Effect {
         layer: default_2,
@@ -2342,7 +3134,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_14,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 48.436542s, duration: 7.214132s },
       content: Effect {
         layer: default,
@@ -2357,7 +3149,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_15,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 53.680077s, duration: 2s },
       content: Effect {
         layer: default,
@@ -2372,7 +3164,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_16,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 55.846098s, duration: 6.106619s },
       content: Effect {
         layer: default,
@@ -2397,7 +3189,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_17,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 62.04033s, duration: 7.498361s },
       content: Effect {
         layer: default,
@@ -2412,7 +3204,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_18,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 69.567498s, duration: 5.155922s },
       content: Effect {
         layer: default,
@@ -2427,7 +3219,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_19,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 74.752227s, duration: 3.626966s },
       content: Effect {
         layer: default_2,
@@ -2442,7 +3234,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_20,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 74.762028s, duration: 14.702096s },
       content: Effect {
         layer: default,
@@ -2457,7 +3249,7 @@ Sequence noelodekirk {
     Clip {
       name: wristbands_21,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 87.238701s, duration: 2.284229s },
       content: Effect {
         layer: default_2,

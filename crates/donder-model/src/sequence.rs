@@ -25,7 +25,7 @@ impl Sequence {
 /// A curve that drives the parameters it binds while its clip plays.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Automation {
-    pub curve: Curve,
+    pub curve: crate::AutomationCurve,
     pub bindings: Vec<Binding>,
 }
 
@@ -105,9 +105,11 @@ impl Clip {
         else {
             return;
         };
-        if let ClipContent::Automation(automation) = &mut self.content {
-            automation.curve = crop_curve(
-                &automation.curve,
+        if let ClipContent::Automation(automation) = &mut self.content
+            && let crate::AutomationCurve::Manual(curve) = &mut automation.curve
+        {
+            *curve = crop_curve(
+                curve,
                 (old_start.0.as_secs_f64(), old_duration.0.as_secs_f64()),
                 (start.0.as_secs_f64(), duration.0.as_secs_f64()),
             );
@@ -188,8 +190,24 @@ impl Automation {
     }
 
     /// The curve as `target` sees it, through the window of its binding.
-    fn windowed_curve(&self, target: &AutomationTarget) -> Option<Curve> {
-        Some(self.binding(target)?.window.apply_to_curve(&self.curve))
+    fn windowed_curve(
+        &self,
+        target: &AutomationTarget,
+        source: Option<(&crate::DonderProject, &SequenceAudio)>,
+        start: donder_runtime_types::SampleTime,
+        duration: donder_runtime_types::SampleDuration,
+    ) -> Option<Curve> {
+        let binding = self.binding(target)?;
+        let generated;
+        let curve = match &self.curve {
+            crate::AutomationCurve::Manual(curve) => curve,
+            crate::AutomationCurve::Audio(settings) => {
+                let (project, audio) = source?;
+                generated = settings.playback(project, audio, start, duration);
+                &generated
+            }
+        };
+        Some(binding.window.apply_to_curve(curve))
     }
 }
 
@@ -274,14 +292,27 @@ impl Composition {
     /// The timedautomations bound to `target`, merged. Automations bound to one
     /// target never overlap. Before the first, the merged curve holds its
     /// first value, and each gap holds the value the previous one ended on.
-    pub fn merged_automation(&self, target: &AutomationTarget) -> Option<MergedAutomation> {
+    pub fn merged_automation(
+        &self,
+        target: &AutomationTarget,
+        source: Option<(&crate::DonderProject, &SequenceAudio)>,
+    ) -> Option<MergedAutomation> {
         // Each automation's timing, with its curve through its own window.
         let mut clips = self
             .clips
             .iter()
             .filter_map(|clip| {
                 let (start, duration) = clip.timing()?;
-                Some((start, duration, clip.automation()?.windowed_curve(target)?))
+                Some((
+                    start,
+                    duration,
+                    clip.automation()?.windowed_curve(
+                        target,
+                        source,
+                        crate::sample_time(start),
+                        crate::sample_duration(duration),
+                    )?,
+                ))
             })
             .collect::<Vec<_>>();
         if let [(start, duration, curve)] = clips.as_slice() {

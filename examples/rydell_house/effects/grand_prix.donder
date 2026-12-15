@@ -1,0 +1,120 @@
+fn u() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn v() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+fn sat(a: float) -> float { clamp(a, 0.0, 1.0) }
+fn rem(a: float) -> float { a - floor(a) }
+fn shine(x: float, width: float) -> float { sat(1.0 - abs(x) / width) }
+fn rad(x: float, y: float) -> float { sqrt(x * x + y * y) }
+
+-- A mechanical dial with a separate needle and a red sector.
+effect RevCounter {
+  param rev: curve in 0..1;
+  param warm: bool = false;
+  param level: curve in 0..1;
+  sample {
+    let x=u()-0.5;
+    let y=v()-0.5;
+    let r=rad(x,y);
+    let a=atan2(x,y)/TAU+0.5;
+    let p=0.108+0.78*rev[progress];
+    let dial=if warm { #ff3100 } else { #0077ff };
+    let ticks=sat(10.0*(r-0.29))*sat(1.8*cos(19.0*a*TAU));
+    let sweep=shine(a-p,if warm { 0.091 } else { 0.085 });
+    let tip=if warm { #ff9400 } else { #ffefbc };
+    let bg=if a<0.08 || a>0.92 { #000000 }
+      else if a>0.73 { #fc0014 }
+      else { dial };
+    (tip*(sweep+shine(r,0.12))+bg*(0.008+ticks*0.5+sat((p-a)*33.0)*sat(11.0*(r-0.36))*0.32))*level[progress]
+  }
+}
+
+-- Painted silk, an oncoming highway, chrome fins and the spinning hub.
+effect Speedway {
+  param mode: enum { Highway, Flag, Hub, Fins, Streak, Brake } = Highway;
+  param space: enum { Street, Tree, Flat, Grass } = Street;
+  param ink: gradient;
+  param travel: curve in 0..1;
+  param turns: float in -60..60 = 3;
+  param lean: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=if space==Street { (pixel.x-2.0)/14.0 } else { (u()-0.5)*(if space==Grass { 8.0 } else if space==Tree { 2.66 } else { 2.0 }) };
+    let y=if space==Street { (pixel.y-9.0)/11.0 } else if space==Tree { (v()-0.30)*3.24 } else { 2.0*v()-1.0 };
+    let l=lean[progress]-0.5;
+    let t=turns*travel[progress];
+    let r=rad(x,y);
+    let a=atan2(y,x);
+    let val=if mode==Highway {
+      let z=1.0/max(0.09,0.88-y);
+      let b=abs((x-l*0.68)*z+0.14*sin(1.9*z+1.03*t));
+      let dash=rem(z*1.34-t);
+      if y>0.77 { shine(y-1.1,0.28)*sat(sin(y*33.0)) }
+      else if b>0.54 { max(shine(b-0.62,0.14),0.74*shine(rem(b*0.58+0.29*z-t)-0.5,0.19)) }
+      else { max(shine(b-0.47,0.042),shine(b,0.074)*sat(12.0*(dash-0.46))) }
+    } else if mode==Flag {
+      let q=y+0.19*sin(x*3.3-t*TAU)+0.09*cos(y*4.0+t*3.14);
+      let h=x+0.1*cos(4.0*q-t*3.14);
+      sat(7.2*sin(h*8.0-t*3.14)*cos(q*9.4))*(0.78+0.22*cos(4.0*x-t*TAU))
+    } else if mode==Hub {
+      max(shine(r-0.82,0.12),max(shine(r,0.26),shine(rem(5.0*a/TAU+0.26*r-t)-0.48,0.25)*sat(6.0*(0.86-r))))
+    } else if mode==Fins {
+      shine(rem(1.44*y-1.31*abs(x)+t)-0.44,0.32)
+    } else if mode==Brake {
+      shine(rem(2.0*r+0.27*cos(a*3.0)-t)-0.5,0.31)
+    } else {
+      shine(rem(1.25*x+0.56*y+0.15*sin(6.0*y)-t)-0.5,0.28)
+    };
+    ink[sat(val)]*val*level[progress]
+  }
+}
+
+-- Tiny vehicles on a single continuous road. Negative lag lets the pursuit pass Santa.
+effect Roadster {
+  param path: curve in 0..1;
+  param bounce: curve in 0..1;
+  param car: enum { Nick, Patrol, Ghost } = Nick;
+  param reverse: bool = false;
+  param level: curve in 0..1;
+  sample {
+    let x=(if reverse { 1.0-u() } else { u() })*7.0-9.8*path[progress]+1.4;
+    let y=v()*0.926-0.096*bounce[progress]-0.028*sin(33.0*time);
+    let a=abs(x);
+    let cop=car==Patrol;
+    let lamp=if sin(time*12.0)>0.0 { #105aff } else { #ff0010 };
+    let tire=rad(abs(x)-0.52,y-0.18);
+    let paint=if cop { #0054ff } else if car==Ghost { #00efac } else { #ff0011 };
+    let col=if tire<0.184 { if tire>0.116 { #96bde9 } else { #160124 } }
+    else if y>0.19 && y<0.43 && a<0.90 {
+      if x>0.72 { #ffb800 } else if y<0.265 { #efffff } else { paint }
+    } else if cop && y>0.42 && y<0.62 && a<0.64 { #0029ff }
+    else if y>0.43 && y<0.64 && abs(x+0.15)<0.4 { if x>0.03 { #9affff } else { #edfbff } }
+    else if y>=0.64 && y<0.82 && abs(x+0.24)<0.34 { if cop { lamp } else { #ff0011 } }
+    else if !cop && rad(x+0.57,y-0.69)<0.091 { #ffffff }
+    else if x< -0.86 && x> -2.7 && abs(y-0.27)<0.074+0.042*sin(x*7.0+time*25.0) { #ff6600*sat(1.65+0.65*x) }
+    else if x>0.88 && x<2.2 && abs(y-0.36)<0.075*x { #ff9a00*sat(0.62-x*0.28) }
+    else { #000000 };
+    col*level[progress]
+  }
+}
+
+effect Driver {
+  param voice: curve in 0..1;
+  param look: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=(u()-0.5)*2.81;
+    let y=(v()-0.29)*3.6;
+    let p=voice[progress];
+    let a=abs(x);
+    let g=rad(a-0.39,1.25*(y-0.23));
+    let r=rad(x,y);
+    let c=if y>0.80 { if y>1.81 { #fffafa } else { #ea0011 } }
+    else if y>0.56 && a<0.87 { #c4efff }
+    else if r>0.97 { #010021 }
+    else if g<0.36 { if g>0.27 { #0affff } else { #000328+#128fff*shine(a-0.21-0.44*y-0.24*look[progress],0.076) } }
+    else if rad(x,1.43*(y+0.06))<0.221 { #ff2400 }
+    else if rad(x,(y+0.43-0.6*x*x)/(0.31+0.57*p))<0.32 { #25000c }
+    else if y< -0.23+0.13*cos(6.1*x) { #c4deff }
+    else { #ff630a };
+    c*level[progress]
+  }
+}

@@ -1,0 +1,113 @@
+-- Here It Comes. The tiny white core, colored body and frayed release recur
+-- on the little keys, the large sweeps and the distorted bass.
+fn across() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn up() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+
+fn spark(ink: color, core: color, age: float, grit: float) -> color {
+  let dust = rand(pixel.index, 123);
+  let edge = 1 - smoothstep(0.04, 0.25, age);
+  let body = 1 - smoothstep(0.13, 1, age);
+  let flake = 1 - grit * dust * dust * smoothstep(0.02, 0.44, age);
+  mix(ink, core, edge) * body * body * flake
+}
+
+effect Strike "Hard attack with a textured double decay. Hold sets the length of the bright edge." {
+  param ink: color = #007bff;
+  param core: color = #ffffff;
+  param hold: float in 0..0.85 = 0.05;
+  param grit: float in 0..1 = 0.65;
+  param power: float in 0..1 = 1;
+  sample {
+    let age = max(0, (progress - hold) / (1 - hold));
+    spark(ink, core, age, grit) * power
+  }
+}
+
+effect Runner "A parabolic chase. Ribs addresses whole fixtures and Wire follows their pixel order." {
+  param ink: color = #2167ff;
+  param core: color = #94ffff;
+  param path: enum { Across, Rise, Ribs, Wire, Split, Arch, Shock, Diamond, Wings } = Across;
+  param reverse: bool = false;
+  param gather: bool = false "Accelerate toward the end instead of leaving fast.";
+  param tail: float in 0.04..0.97 = 0.5;
+  param grit: float in 0..1 = 0.6;
+  param power: float in 0..1 = 1;
+  sample {
+    let x = across();
+    let y = up();
+    let a = abs(2 * x - 1);
+    let b = abs(2 * y - 1);
+    let pos = if path == Ribs { pixel.member / (target.members - 1.0) }
+      else if path == Rise { y }
+      else if path == Wire { pixel.fraction }
+      else if path == Split { a }
+      else if path == Arch { 0.66 * y + 0.34 * a * a }
+      else if path == Shock { sqrt(a * a + 0.64 * b * b) * 0.78 }
+      else if path == Diamond { 0.5 * (a + b) }
+      else if path == Wings { 0.65 * a + 0.35 * y * y }
+      else { x };
+    let u = clamp(if reverse { 1 - pos } else { pos }, 0, 1);
+    let hit = if gather { sqrt(u) } else { 1 - sqrt(1 - u) };
+    let grain = rand(pixel.index, 27);
+    let age = (progress - hit * (1 - tail)) / tail - grit * grain * grain * 0.13;
+    guard age >= 0 && age < 1;
+    spark(ink, core, age, grit) * power
+  }
+}
+
+-- A smooth whistle and its thinner reflection travel in opposite directions.
+-- The folded line follows the contour, so it can hang on a sung note.
+effect Skylark "A bent ribbon and its reflection. Trace the note with the pitch curve." {
+  param ink: color = #ff4a26;
+  param core: color = #ffe494;
+  param pitch: curve in 0..1;
+  param level: curve in 0..1;
+  param turns: float in -16..16 = 1;
+  param width: float in 0.02..0.55 = 0.18;
+  param strings: bool = false "Lay out the strands of a cone as a flat canvas.";
+  sample {
+    let x = if strings { pixel.member / (target.members - 1.0) } else { across() };
+    let y = up();
+    let key = pitch[progress];
+    let arc = 0.16 + 0.68 * key + 0.15 * sin(TAU * (x - turns * progress));
+    let d = abs(y - arc) / width;
+    let echo = abs(y - (1 - arc)) / width;
+    let edge = 1 - smoothstep(0.05, 0.28, d);
+    let light = 1 - smoothstep(0.12, 1, d);
+    let mirror = 0.55 * (1 - smoothstep(0, 0.42, echo));
+    max(mix(ink, core, edge) * light, ink * mirror) * level[progress]
+  }
+}
+
+-- The shape of the opening follows the sound. Dark bands stay between the
+-- jaws even at full power. A three-stripe comb scratches the receding color.
+effect Maw "Two banks of interlocking teeth driven by the bite curve." {
+  param ink: color = #ff1000;
+  param core: color = #ffbf00;
+  param bite: curve in 0..1;
+  param ridges: float in 1..6 = 2;
+  param travel: float in -8..8 = 1;
+  param turn: bool = false;
+  param strings: bool = false;
+  param grit: float in 0..1 = 0.65;
+  param power: float in 0..1 = 1;
+  sample {
+    let x = if strings { pixel.member / (target.members - 1.0) } else { across() };
+    let y = up();
+    let axis = abs(2 * (if turn { y } else { x }) - 1);
+    let cross = abs(2 * (if turn { x } else { y }) - 1);
+    let jaw = bite[progress];
+    let t = 1 - (1 - progress) * (1 - progress);
+    let phase = ridges * (axis + cross * (0.19 + 0.54 * jaw) + 0.16 * cross * cross);
+    let grain = rand(pixel.index, 55);
+    let d = fract(phase - travel * t - 0.52 * jaw + 0.065 * grit * grain);
+    let width = 0.21 + 0.48 * jaw;
+    guard d < width;
+    let age = d / width;
+    let slash = 1 - smoothstep(0.1, 0.32, age);
+    let cuts = 1 - 0.53 * smoothstep(0.41, 0.65, age) * smoothstep(0.35, 0.5, fract(age * 5));
+    let tail = 1 - smoothstep(0.57, 1, age);
+    let release = 1 - smoothstep(0.76, 1, progress);
+    mix(ink, core, slash) * cuts * tail * (1 - grit * grain * grain * age) * power * release
+  }
+}

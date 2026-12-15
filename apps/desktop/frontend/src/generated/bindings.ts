@@ -94,8 +94,8 @@ export const commands = {
 	 *  `None` when the user cancels.
 	 */
 	chooseImageFile: () => typedError<string | null, string>(__TAURI_INVOKE("choose_image_file")),
-	createFile: (parent: string, name: string) => __TAURI_INVOKE<AppSnapshot>("create_file", { parent, name }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
-	createDirectory: (parent: string, name: string) => __TAURI_INVOKE<AppSnapshot>("create_directory", { parent, name }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
+	createFile: (parent: string, name: string) => typedError<AppSnapshot, string>(__TAURI_INVOKE("create_file", { parent, name })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	createDirectory: (parent: string, name: string) => typedError<AppSnapshot, string>(__TAURI_INVOKE("create_directory", { parent, name })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
 	deletePath: (path: string) => __TAURI_INVOKE<AppSnapshot>("delete_path", { path }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
 	/**
 	 *  What deleting `path` also changes in the documents that stay, to confirm
@@ -106,6 +106,7 @@ export const commands = {
 	loadSequenceAudio: (request: GuiDocumentRequest) => __TAURI_INVOKE<AppSnapshot>("load_sequence_audio", { request }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
 	unloadAudio: () => __TAURI_INVOKE<AppSnapshot>("unload_audio").then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
 	detectSequenceBeats: (request: GuiDocumentRequest) => typedError<SequenceBeatDetection, string>(__TAURI_INVOKE("detect_sequence_beats", { request })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,beatsSeconds:v.data.beatsSeconds.map(i=>i),downbeatsSeconds:v.data.downbeatsSeconds.map(i=>i)}) } : v) as typeof v)),
+	previewAudioCurve: (request: GuiDocumentRequest, settings: AudioCurveSettings, clip: number | null) => typedError<SequenceCurvePoint[], string>(__TAURI_INVOKE("preview_audio_curve", { request, settings: ({...settings,response:settings.response.map(i=>i)}), clip })).then((v) => ((v.status === "ok" ? { ...v, data: v.data.map(i=>i) } : v) as typeof v)),
 	audioPlay: () => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_play")).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
 	audioPause: () => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_pause")).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
 	audioStop: () => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_stop")).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
@@ -150,6 +151,7 @@ export const events = {
 	languageServerMessage: makeEvent<LanguageServerMessage>("language-server-message"),
 	liveOutputChanged: makeEvent<LiveOutputChanged>("live-output-changed"),
 	performChanged: makeEvent<PerformChanged>("perform-changed", (v) => ({...v,perform:({...v.perform,session:v.perform.session==null?v.perform.session:v.perform.session})}), (v) => ({...v,perform:({...v.perform,session:v.perform.session==null?v.perform.session:v.perform.session})})),
+	previewSpacePressed: makeEvent<PreviewSpacePressed>("preview-space-pressed"),
 	previewWindowChanged: makeEvent<PreviewWindowChanged>("preview-window-changed"),
 };
 
@@ -165,6 +167,8 @@ export type AppSettings = {
 	editorViewMode: EditorViewMode,
 	reopenPreviewWindow: boolean,
 	autosaveProjectEdits: boolean,
+	/**  Opt in to handing focus to the Preview during sequence playback. */
+	sequenceFocusPreview?: boolean,
 	sequenceInitialZoomMode: SequenceInitialZoomMode,
 	sequenceFollowMode: SequenceFollowMode,
 	/**  Timeline drags snap to marks and clip edges; holding Alt inverts this for the gesture. */
@@ -212,6 +216,21 @@ export type AppSnapshot = {
 export type AppSnapshotChanged = {
 	snapshot: AppSnapshot,
 };
+
+export type AudioCurveSettings = {
+	low: number,
+	high: number,
+	attack: number,
+	release: number,
+	normalization: AudioNormalization,
+	gain: number,
+	floor: number,
+	invert: boolean,
+	offset: number,
+	response: SequenceCurvePoint[],
+};
+
+export type AudioNormalization = "song" | "clip" | "none";
 
 export type AudioTransportChanged = {
 	transport: AudioTransportSnapshot,
@@ -530,7 +549,7 @@ export type EditHistoryState = {
 };
 
 /**  Commands the focused editor surface implements. */
-export type EditorCommandId = "edit.cut" | "edit.copy" | "edit.paste" | "edit.selectAll" | "edit.duplicate" | "edit.delete" | "edit.confirm" | "edit.cancel" | "edit.moveLeft" | "edit.moveRight" | "edit.moveUp" | "edit.moveDown" | "view.reset" | "view.zoomIn" | "view.zoomOut" | "transport.togglePlayback" | "transport.stop" | "transport.toggleLooping" | "transport.cycleFollowMode" | "transport.tapMark" | "transport.rewind" | "transport.previousMark" | "transport.nextMark" | "transport.setRangeIn" | "transport.setRangeOut" | "sequence.toggleSliceTool" | "sequence.selectMatching";
+export type EditorCommandId = "edit.cut" | "edit.copy" | "edit.paste" | "edit.selectAll" | "edit.duplicate" | "edit.delete" | "edit.confirm" | "edit.cancel" | "edit.moveLeft" | "edit.moveRight" | "edit.moveUp" | "edit.moveDown" | "view.reset" | "view.zoomIn" | "view.zoomOut" | "transport.togglePlayback" | "transport.stop" | "transport.toggleLooping" | "transport.cycleFollowMode" | "transport.tapMark" | "transport.rewind" | "transport.previousMark" | "transport.nextMark" | "transport.setRangeIn" | "transport.setRangeOut" | "sequence.toggleSliceTool" | "sequence.findLane" | "sequence.selectMatching";
 
 /**  An open document as the tab bar and editor see it, without its text. */
 export type EditorTab = {
@@ -606,9 +625,8 @@ export type GuiClip = {
 	/**  The clip's name, which automations and actions use. */
 	name: string,
 	description: string | null,
-	/**  What it plays over, each target on its own; an automation's rows. */
-	targets: FixtureTarget[],
-	/**  The targets' names, in order. */
+	/**  The fixture or group this clip belongs to. */
+	target: FixtureTarget,
 	targetLabel: string,
 	placement: GuiPlacement,
 	content: GuiClipContent,
@@ -620,7 +638,7 @@ export type GuiClip = {
 };
 
 /**  What a clip plays: an effect on a layer, or an automation. */
-export type GuiClipContent = { type: "effect"; layerId: number; scope: SequenceClipScope; effect: SequenceEffectReference; effectName: string } | { type: "automation"; curve: SequenceCurvePoint[]; bindings: SequenceAutomationBinding[] };
+export type GuiClipContent = { type: "effect"; layerId: number; scope: SequenceClipScope; effect: SequenceEffectReference; effectName: string } | { type: "automation"; curve: SequenceCurvePoint[]; audio: AudioCurveSettings | null; bindings: SequenceAutomationBinding[] };
 
 /**
  *  What a control reads. A keyboard reads keys; MIDI buttons read a range of
@@ -907,7 +925,7 @@ export type GuiValue =
  */
 { type: "effect"; initialColor: string; effect: SequenceEffectReference } | { type: "param"; value: SequenceParamValue } | 
 /**  The part of an automation a binding uses. */
-{ type: "window"; window: GuiWindow } | { type: "curve"; points: SequenceCurvePoint[] } | { type: "gradient"; gradient: SequenceGradient } | { type: "marks"; marks: GuiMark[] } | 
+{ type: "window"; window: GuiWindow } | { type: "audioCurve"; settings: AudioCurveSettings } | { type: "curve"; points: SequenceCurvePoint[] } | { type: "gradient"; gradient: SequenceGradient } | { type: "marks"; marks: GuiMark[] } | 
 /**  An event's actions. */
 { type: "actions"; actions: ConsoleAction[] } | { type: "controller"; config: SetupControllerConfig; ports: SetupControllerPort[] } | { type: "inputDevice"; driver: GuiInputDriver; controls: GuiInputControl[] } | 
 /**  The project's routes from fixtures to controllers. */
@@ -1231,6 +1249,9 @@ export type PreviewAppearance = {
 	minimumRadiusPixels: number,
 };
 
+/**  Space was pressed in the native Preview window. */
+export type PreviewSpacePressed = null;
+
 /**  Whether the Preview window is open. */
 export type PreviewWindowChanged = {
 	open: boolean,
@@ -1282,8 +1303,10 @@ export type ProjectRestoreState = {
 	sequenceViewports: { [key in string]: PersistedSequenceViewportState },
 	spatialViews: { [key in string]: PersistedSpatialViewState },
 	graphViews: { [key in string]: PersistedGraphViewState },
-	/**  Group lanes every sequence collapses, by group fixture. */
-	collapsedGroups: number[],
+	/**  Collapsed group occurrences shared across sequences, each a root-to-group fixture path. */
+	collapsedGroupPaths: number[][],
+	/**  Open state of project overview sections and sequence folders. */
+	projectSections: { [key in string]: boolean },
 };
 
 export type ProjectSearchMatch = {
@@ -1776,7 +1799,7 @@ export type SequenceParamRange = {
 
 export type SequenceParamValue = { type: "int"; value: number } | { type: "float"; value: number } | { type: "bool"; value: boolean } | { type: "color"; value: string } | 
 /**  An option and, in order, every field it carries. */
-{ type: "enum"; value: string; fields: SequenceParamField[] } | { type: "curve"; value: SequenceCurveValue } | { type: "gradient"; value: SequenceGradientValue } | 
+{ type: "enum"; value: string; fields: SequenceParamField[] } | { type: "audioCurve"; settings: AudioCurveSettings } | { type: "curve"; value: SequenceCurveValue } | { type: "gradient"; value: SequenceGradientValue } | 
 /**  Each item valued as the array's element kind. */
 { type: "array"; values: SequenceParamValue[] } | 
 /**
@@ -1918,7 +1941,7 @@ export type TransitionRequest = {
 export type TransitionResult = { type: "applied"; snapshot: AppSnapshot; closeApplication: boolean } | { type: "needsDecision"; snapshot: AppSnapshot; dirtyPaths: string[] } | { type: "cancelled"; snapshot: AppSnapshot };
 
 /**  One piece of view state the workbench or an editor keeps between sessions. */
-export type ViewStateUpdate = { type: "workspaceLayout"; state: WorkspaceLayoutState } | { type: "workspaceExplorer"; state: WorkspaceExplorerState } | { type: "editor"; state: PersistedEditorViewStateUpdate } | { type: "sequenceViewport"; state: PersistedSequenceViewportStateUpdate } | { type: "graph"; state: PersistedGraphViewStateUpdate } | { type: "spatial"; state: PersistedSpatialViewStateUpdate } | { type: "collapsedGroups"; state: number[] };
+export type ViewStateUpdate = { type: "workspaceLayout"; state: WorkspaceLayoutState } | { type: "workspaceExplorer"; state: WorkspaceExplorerState } | { type: "editor"; state: PersistedEditorViewStateUpdate } | { type: "sequenceViewport"; state: PersistedSequenceViewportStateUpdate } | { type: "graph"; state: PersistedGraphViewStateUpdate } | { type: "spatial"; state: PersistedSpatialViewStateUpdate } | { type: "collapsedGroupPaths"; state: number[][] } | { type: "projectSections"; state: { [key in string]: boolean } };
 
 export type WorkspaceEntry = {
 	path: string,

@@ -61,9 +61,11 @@ pub(crate) struct PersistedProjectSession {
     pub spatial_views: BTreeMap<String, PersistedSpatialViewState>,
     pub graph_views: BTreeMap<String, PersistedGraphViewState>,
     pub sequence_transports: BTreeMap<String, PersistedSequenceTransport>,
-    /// Group lanes every sequence collapses, by group fixture.
+    /// Collapsed group occurrences shared across sequences, each a root-to-group fixture path.
     #[serde(default)]
-    pub collapsed_groups: Vec<u32>,
+    pub collapsed_group_paths: Vec<Vec<u32>>,
+    #[serde(default)]
+    pub project_sections: BTreeMap<String, bool>,
     pub workspace_explorer: WorkspaceExplorerState,
 }
 
@@ -86,7 +88,8 @@ impl PersistedProjectSession {
             spatial_views: BTreeMap::new(),
             graph_views: BTreeMap::new(),
             sequence_transports: BTreeMap::new(),
-            collapsed_groups: Vec::new(),
+            collapsed_group_paths: Vec::new(),
+            project_sections: BTreeMap::new(),
             workspace_explorer: WorkspaceExplorerState::default(),
         }
     }

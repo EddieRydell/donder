@@ -29,7 +29,7 @@ Sequence effects_tour {
     Clip {
       name: plasma_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 1s, duration: 7s },
       content: Effect {
         layer: default,
@@ -51,7 +51,7 @@ Sequence effects_tour {
     Clip {
       name: ding_1,
       description: none,
-      targets: [star_rings],
+      target: star_rings,
       placement: Timed { start: 1s, duration: 0.8s },
       content: Effect {
         layer: default,
@@ -66,7 +66,7 @@ Sequence effects_tour {
     Clip {
       name: pinwheel_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 8s, duration: 7s },
       content: Effect {
         layer: default,
@@ -96,7 +96,7 @@ Sequence effects_tour {
     Clip {
       name: ding_2,
       description: none,
-      targets: [star_rings],
+      target: star_rings,
       placement: Timed { start: 8s, duration: 0.8s },
       content: Effect {
         layer: default,
@@ -111,7 +111,7 @@ Sequence effects_tour {
     Clip {
       name: shockwave_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 15s, duration: 2.4s },
       content: Effect {
         layer: default,
@@ -133,7 +133,7 @@ Sequence effects_tour {
     Clip {
       name: shockwave_2,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 15.85s, duration: 2.4s },
       content: Effect {
         layer: default,
@@ -155,7 +155,7 @@ Sequence effects_tour {
     Clip {
       name: shockwave_3,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 16.7s, duration: 2.4s },
       content: Effect {
         layer: default,
@@ -177,7 +177,7 @@ Sequence effects_tour {
     Clip {
       name: shockwave_4,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 17.55s, duration: 2.4s },
       content: Effect {
         layer: default,
@@ -199,7 +199,7 @@ Sequence effects_tour {
     Clip {
       name: shockwave_5,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 18.4s, duration: 2.4s },
       content: Effect {
         layer: default,
@@ -221,7 +221,7 @@ Sequence effects_tour {
     Clip {
       name: shockwave_6,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 19.25s, duration: 2.4s },
       content: Effect {
         layer: default,
@@ -243,7 +243,7 @@ Sequence effects_tour {
     Clip {
       name: shockwave_7,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 20.1s, duration: 2.4s },
       content: Effect {
         layer: default,
@@ -265,7 +265,7 @@ Sequence effects_tour {
     Clip {
       name: shockwave_8,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 20.95s, duration: 2.4s },
       content: Effect {
         layer: default,
@@ -287,7 +287,7 @@ Sequence effects_tour {
     Clip {
       name: ding_3,
       description: none,
-      targets: [star_rings],
+      target: star_rings,
       placement: Timed { start: 15s, duration: 0.8s },
       content: Effect {
         layer: default,
@@ -302,7 +302,7 @@ Sequence effects_tour {
     Clip {
       name: fire_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 23.5s, duration: 7s },
       content: Effect {
         layer: default,
@@ -317,7 +317,7 @@ Sequence effects_tour {
     Clip {
       name: ding_4,
       description: none,
-      targets: [star_rings],
+      target: star_rings,
       placement: Timed { start: 23.5s, duration: 0.8s },
       content: Effect {
         layer: default,
@@ -332,7 +332,7 @@ Sequence effects_tour {
     Clip {
       name: meteors_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 30.5s, duration: 7s },
       content: Effect {
         layer: default,
@@ -354,7 +354,7 @@ Sequence effects_tour {
     Clip {
       name: ding_5,
       description: none,
-      targets: [star_rings],
+      target: star_rings,
       placement: Timed { start: 30.5s, duration: 0.8s },
       content: Effect {
         layer: default,
@@ -369,7 +369,7 @@ Sequence effects_tour {
     Clip {
       name: butterfly_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 37.5s, duration: 7s },
       content: Effect {
         layer: default,
@@ -389,7 +389,7 @@ Sequence effects_tour {
     Clip {
       name: ding_6,
       description: none,
-      targets: [star_rings],
+      target: star_rings,
       placement: Timed { start: 37.5s, duration: 0.8s },
       content: Effect {
         layer: default,
@@ -404,7 +404,7 @@ Sequence effects_tour {
     Clip {
       name: ripples_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 44.5s, duration: 7s },
       content: Effect {
         layer: default,
@@ -426,7 +426,7 @@ Sequence effects_tour {
     Clip {
       name: ding_7,
       description: none,
-      targets: [star_rings],
+      target: star_rings,
       placement: Timed { start: 44.5s, duration: 0.8s },
       content: Effect {
         layer: default,
@@ -441,7 +441,7 @@ Sequence effects_tour {
     Clip {
       name: bars_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 51.5s, duration: 7s },
       content: Effect {
         layer: default,
@@ -464,7 +464,7 @@ Sequence effects_tour {
     Clip {
       name: ding_8,
       description: none,
-      targets: [star_rings],
+      target: star_rings,
       placement: Timed { start: 51.5s, duration: 0.8s },
       content: Effect {
         layer: default,
@@ -479,7 +479,7 @@ Sequence effects_tour {
     Clip {
       name: garlands_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 58.5s, duration: 7s },
       content: Effect {
         layer: default,
@@ -499,7 +499,7 @@ Sequence effects_tour {
     Clip {
       name: ding_9,
       description: none,
-      targets: [star_rings],
+      target: star_rings,
       placement: Timed { start: 58.5s, duration: 0.8s },
       content: Effect {
         layer: default,
@@ -514,7 +514,7 @@ Sequence effects_tour {
     Clip {
       name: saddle_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 65.5s, duration: 7s },
       content: Effect {
         layer: default,
@@ -540,7 +540,7 @@ Sequence effects_tour {
     Clip {
       name: ding_10,
       description: none,
-      targets: [star_rings],
+      target: star_rings,
       placement: Timed { start: 65.5s, duration: 0.8s },
       content: Effect {
         layer: default,
@@ -555,7 +555,7 @@ Sequence effects_tour {
     Clip {
       name: spiral_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 72.5s, duration: 7s },
       content: Effect {
         layer: default,
@@ -579,7 +579,7 @@ Sequence effects_tour {
     Clip {
       name: ding_11,
       description: none,
-      targets: [star_rings],
+      target: star_rings,
       placement: Timed { start: 72.5s, duration: 0.8s },
       content: Effect {
         layer: default,
@@ -594,7 +594,7 @@ Sequence effects_tour {
     Clip {
       name: snowflakes_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 79.5s, duration: 7s },
       content: Effect {
         layer: default,
@@ -611,7 +611,7 @@ Sequence effects_tour {
     Clip {
       name: ding_12,
       description: none,
-      targets: [star_rings],
+      target: star_rings,
       placement: Timed { start: 79.5s, duration: 0.8s },
       content: Effect {
         layer: default,
@@ -626,7 +626,7 @@ Sequence effects_tour {
     Clip {
       name: fireworks_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 86.5s, duration: 9s },
       content: Effect {
         layer: default,
@@ -655,7 +655,7 @@ Sequence effects_tour {
     Clip {
       name: ding_13,
       description: none,
-      targets: [star_rings],
+      target: star_rings,
       placement: Timed { start: 86.5s, duration: 0.8s },
       content: Effect {
         layer: default,
@@ -670,7 +670,7 @@ Sequence effects_tour {
     Clip {
       name: finale_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 95.5s, duration: 2.5s },
       content: Effect {
         layer: default,
@@ -688,7 +688,7 @@ Sequence effects_tour {
     Clip {
       name: goodnight_1,
       description: none,
-      targets: [star_rings],
+      target: star_rings,
       placement: Timed { start: 96.5s, duration: 4s },
       content: Effect {
         layer: default,
@@ -703,7 +703,7 @@ Sequence effects_tour {
     Clip {
       name: wristband_broadcast,
       description: none,
-      targets: [wristband_broadcast],
+      target: wristband_broadcast,
       placement: Timed { start: 0s, duration: 101s },
       content: Effect {
         layer: wristband,
@@ -718,7 +718,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_1,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 1s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -733,7 +733,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_2,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 2s, duration: 1.25s },
       content: Effect {
         layer: wristband,
@@ -748,7 +748,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_3,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 3.25s, duration: 1.25s },
       content: Effect {
         layer: wristband,
@@ -763,7 +763,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_4,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 4.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -778,7 +778,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_5,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 5.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -793,7 +793,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_6,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 6.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -808,7 +808,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_7,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 7.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -823,7 +823,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_8,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 8.5s, duration: 1.25s },
       content: Effect {
         layer: wristband,
@@ -838,7 +838,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_9,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 9.75s, duration: 1.75s },
       content: Effect {
         layer: wristband,
@@ -853,7 +853,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_10,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 11.5s, duration: 2.75s },
       content: Effect {
         layer: wristband,
@@ -868,7 +868,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_11,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 14.25s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -883,7 +883,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_12,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 15.25s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -898,7 +898,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_13,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 16.25s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -913,7 +913,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_14,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 17.25s, duration: 1.25s },
       content: Effect {
         layer: wristband,
@@ -928,7 +928,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_15,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 18.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -943,7 +943,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_16,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 19.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -958,7 +958,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_17,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 20.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -973,7 +973,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_18,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 21.5s, duration: 2s },
       content: Effect {
         layer: wristband,
@@ -988,7 +988,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_19,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 23.5s, duration: 1.75s },
       content: Effect {
         layer: wristband,
@@ -1003,7 +1003,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_20,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 25.25s, duration: 5.25s },
       content: Effect {
         layer: wristband,
@@ -1018,7 +1018,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_21,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 30.5s, duration: 1.75s },
       content: Effect {
         layer: wristband,
@@ -1033,7 +1033,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_22,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 32.25s, duration: 3.5s },
       content: Effect {
         layer: wristband,
@@ -1048,7 +1048,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_23,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 35.75s, duration: 1.75s },
       content: Effect {
         layer: wristband,
@@ -1063,7 +1063,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_24,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 37.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1078,7 +1078,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_25,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 38.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1093,7 +1093,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_26,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 39.5s, duration: 1.5s },
       content: Effect {
         layer: wristband,
@@ -1108,7 +1108,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_27,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 41s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1123,7 +1123,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_28,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 42s, duration: 1.5s },
       content: Effect {
         layer: wristband,
@@ -1138,7 +1138,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_29,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 43.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1153,7 +1153,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_30,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 44.5s, duration: 1.25s },
       content: Effect {
         layer: wristband,
@@ -1168,7 +1168,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_31,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 45.75s, duration: 5.75s },
       content: Effect {
         layer: wristband,
@@ -1183,7 +1183,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_32,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 51.5s, duration: 1.5s },
       content: Effect {
         layer: wristband,
@@ -1198,7 +1198,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_33,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 53s, duration: 1.25s },
       content: Effect {
         layer: wristband,
@@ -1213,7 +1213,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_34,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 54.25s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1228,7 +1228,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_35,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 55.25s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1243,7 +1243,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_36,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 56.25s, duration: 1.25s },
       content: Effect {
         layer: wristband,
@@ -1258,7 +1258,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_37,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 57.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1273,7 +1273,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_38,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 58.5s, duration: 1.5s },
       content: Effect {
         layer: wristband,
@@ -1288,7 +1288,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_39,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 60s, duration: 3.5s },
       content: Effect {
         layer: wristband,
@@ -1303,7 +1303,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_40,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 63.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1318,7 +1318,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_41,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 64.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1333,7 +1333,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_42,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 65.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1348,7 +1348,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_43,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 66.5s, duration: 6s },
       content: Effect {
         layer: wristband,
@@ -1363,7 +1363,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_44,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 72.5s, duration: 1.25s },
       content: Effect {
         layer: wristband,
@@ -1378,7 +1378,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_45,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 73.75s, duration: 1.75s },
       content: Effect {
         layer: wristband,
@@ -1393,7 +1393,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_46,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 75.5s, duration: 1.75s },
       content: Effect {
         layer: wristband,
@@ -1408,7 +1408,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_47,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 77.25s, duration: 1.75s },
       content: Effect {
         layer: wristband,
@@ -1423,7 +1423,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_48,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 79s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1438,7 +1438,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_49,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 80s, duration: 15.75s },
       content: Effect {
         layer: wristband,
@@ -1453,7 +1453,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_50,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 95.75s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1468,7 +1468,7 @@ Sequence effects_tour {
     Clip {
       name: wristbands_51,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 96.75s, duration: 4.25s },
       content: Effect {
         layer: wristband,

@@ -1,0 +1,97 @@
+-- The two soloists move in opposite directions through the same elevation.
+fn unit(q: float) -> float { clamp(q,0.0,1.0) }
+fn bell(q: float,w: float) -> float { unit(1.0-abs(q)/w) }
+fn radius(x: float,y: float) -> float { sqrt(x*x+y*y) }
+
+effect Cantabile {
+  param ink: gradient;
+  param high: bool;
+  param pitch: curve in 0..1;
+  param voice: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let t=progress;
+    let x=abs(pixel.x-1.0)/16.0;
+    let y=pixel.y/22.5;
+    let p=pitch[t];
+    let v=voice[t];
+    let pos=0.58*y+0.42*x;
+    let crest=0.18+0.61*p+0.115*sin(5.0*x+3.6*t);
+    let h=bell(pos-crest,0.35);
+    let trail=bell(pos-crest+0.28,0.31);
+    let wave=bell(fract(1.16*pos-(if high { t } else { -t }))-0.5,0.5);
+    let a=unit(0.19+0.17*wave+0.25*trail+0.46*h);
+    ink[a]*(0.22+0.78*v)*(0.28+0.68*h+0.22*wave)*level[t]
+  }
+}
+
+-- A continuous arc sprouts from the porch. The two halves open like wings.
+effect Vault {
+  param ink: gradient;
+  param reach: curve in 0..1;
+  param power: curve in 0..1;
+  param level: curve in 0..1;
+  param petals: float in 1..12;
+  sample {
+    let t=progress;
+    let a=abs(pixel.x-1.0)/17.0;
+    let b=(pixel.y-9.6)/14.0;
+    let r=radius(a,b);
+    let ang=atan2(a,b);
+    let q=reach[t];
+    let p=power[t];
+    let lobe=0.5+0.5*cos(petals*ang+0.65*sin(t*TAU));
+    let field=r*(0.86+0.28*lobe);
+    let front=bell(field-1.65*q,0.21);
+    let trace=bell(field-1.65*q+0.26,0.37);
+    let rib=pow(lobe,3.0)*unit((1.67*q-field)*7.0);
+    let glint=bell(fract(1.9*field-q*2.2)-0.5,0.39);
+    let bright=unit(0.8*front+0.38*trace+rib*(0.21+0.45*glint));
+    ink[unit(0.12+0.84*bright)]*(bright*(0.53+0.47*p)+0.11*trace)*level[t]
+  }
+}
+
+-- A rose window on the wreath, star and tree. Slow movement survives a long chord.
+effect Rosette {
+  param ink: gradient;
+  param voice: curve in 0..1;
+  param turns: float in -4..4;
+  param spokes: float in 1..10;
+  param level: curve in 0..1;
+  sample {
+    let x=(pixel.x-target.min_x)/max(0.01,target.max_x-target.min_x)-0.5;
+    let y=(pixel.y-target.min_y)/max(0.01,target.max_y-target.min_y)-0.5;
+    let r=radius(x,y);
+    let a=atan2(x,y);
+    let t=progress;
+    let p=voice[t];
+    let petal=0.5+0.5*cos(spokes*a+TAU*turns*t+3.5*r);
+    let edge=bell(r-0.16-petal*0.31,0.12);
+    let flame=bell(r,0.17+0.09*p);
+    let m=unit(0.06+0.52*petal*petal+0.29*edge+0.84*flame);
+    ink[m]*(0.11+0.89*m)*(0.5+0.5*p)*level[t]
+  }
+}
+
+-- The two strands of the duet wind around a rising light.
+effect Vigil {
+  param warm: gradient;
+  param cool: gradient;
+  param rise: curve in 0..1;
+  param level: curve in 0..1;
+  param turns: float in 0..6;
+  sample {
+    let x=2.0*(pixel.x-target.min_x)/max(0.01,target.max_x-target.min_x)-1.0;
+    let y=(pixel.y-target.min_y)/max(0.01,target.max_y-target.min_y);
+    let t=progress;
+    let q=rise[t];
+    let phi=TAU*(1.28*y-turns*t);
+    let sway=0.68*(1.0-y)*sin(phi);
+    let w=0.24+0.23*(1.0-y);
+    let a=bell(x-sway,w)*(0.69+0.31*cos(phi));
+    let b=bell(x+sway,w)*(0.69-0.31*cos(phi));
+    let spark=bell(radius(x*0.49,y-q),0.15);
+    let lit=unit((q-y)*12.0+0.5);
+    (max(warm[a]*a,cool[b]*b)*lit+#fff1cb*spark)*level[t]
+  }
+}

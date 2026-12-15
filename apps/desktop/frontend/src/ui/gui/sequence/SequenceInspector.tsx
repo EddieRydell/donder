@@ -1,8 +1,10 @@
+import { AudioWindow, AudioCurveEditor, defaultAudioCurve } from "./params/AudioCurveEditor";
+import { CurveParam } from "./params/TypedParamInput";
 import { commands } from "../../../api";
 import { runGuiEditCommand } from "../../../store";
 import { useMemo, useState } from "react";
 
-import { Circle, CircleDot, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
+import { AudioWaveform, Circle, CircleDot, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
 
 import type {
   SequenceGuiDocument,
@@ -82,7 +84,7 @@ function sequenceClipFields(document: SequenceGuiDocument): ClipFieldsAdapter {
     paramControl: (clip, param) => ({ automation: {
       target: { type: "clipParam", clipId: clip.id, param: param.name },
       automations,
-      canCreate: clip.targets.every((target) => document.targets.some((lane) => targetsEqual(lane.target, target)))
+      canCreate: document.targets.some((lane) => targetsEqual(lane.target, clip.target))
     } })
   };
 }
@@ -114,7 +116,16 @@ function ClipInspectorPanel({ document }: { document: SequenceGuiDocument }) {
   }
   return <>
     <h2>{clip.content.type === "automation" ? "Automation" : "Clip"}</h2>
-    {clip.content.type === "automation" ? <AutomationFields clip={clip} /> : <ClipFields clips={clips} details={details} adapter={adapter} />}
+    <AudioWindow.Provider value={clip}>
+      {clip.content.type === "automation" ? <>
+        <AutomationFields clip={clip} />
+        {clip.content.audio === null
+          ? <Button icon={AudioWaveform} onClick={() => void put(site({ type: "clip", id: clip.id }, { type: "points" }), { type: "audioCurve", settings: defaultAudioCurve() })}>Follow audio</Button>
+          : <AudioCurveEditor name="Curve" settings={clip.content.audio} range={null} hold={null} responseEditor={CurveParam}
+            commit={async (settings) => { await put(site({ type: "clip", id: clip.id }, { type: "points" }), { type: "audioCurve", settings }); }}
+            bake={async (points) => { await put(site({ type: "clip", id: clip.id }, { type: "points" }), { type: "curve", points }); }} />}
+      </> : <ClipFields clips={clips} details={details} adapter={adapter} />}
+    </AudioWindow.Provider>
     <DeleteButton onDelete={deleteClips} />
   </>;
 }

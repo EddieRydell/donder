@@ -7,10 +7,12 @@ import controllers from <controllers/controllers.data.donder>;
 import ding_dong from <sequences/ding_dong.data.donder>;
 import most_wonderful_time from <sequences/most_wonderful_time.data.donder>;
 import carol_of_the_bells from <sequences/carol_of_the_bells.data.donder>;
+import carol_of_the_bells_short from <sequences/carol_of_the_bells_short.data.donder>;
 import jing_jing_jing from <sequences/jing_jing_jing.data.donder>;
 import hometown_christmas from <sequences/hometown_christmas.data.donder>;
 import frosty_the_snowman from <sequences/frosty_the_snowman.data.donder>;
 import all_we_are from <sequences/all_we_are.data.donder>;
+import all_we_are_afterimage from <sequences/all_we_are_afterimage.data.donder>;
 import children_go from <sequences/children_go.data.donder>;
 import here_comes_the_sun from <sequences/here_comes_the_sun.data.donder>;
 import holy from <sequences/holy.data.donder>;
@@ -45,9 +47,309 @@ import dangerzone from <sequences/dangerzone.data.donder>;
 import snowglobe from <sequences/snowglobe.data.donder>;
 import fireflies from <sequences/fireflies.data.donder>;
 import three_ships from <sequences/three_ships.data.donder>;
+import here_it_comes from <sequences/here_it_comes.data.donder>;
+import we_are_charlie_kirk from <sequences/we_are_charlie_kirk.data.donder>;
+import charlie_charlie_kirky from <sequences/charlie_charlie_kirky.data.donder>;
+import fein from <sequences/fein.data.donder>;
+import sicko_mode from <sequences/sicko_mode.data.donder>;
+import sicko_mode_audio from <sequences/sicko_mode_audio.data.donder>;
+import fein_audio from <sequences/fein_audio.data.donder>;
+import most_wonderful_time_2026 from <sequences/most_wonderful_time_2026.data.donder>;
+import ira_2026 from <sequences/ira_2026.data.donder>;
+import carol_of_the_bells_2026 from <sequences/carol_of_the_bells_2026.data.donder>;
+import jing_jing_jing_2026 from <sequences/jing_jing_jing_2026.data.donder>;
+import tiny_tree_2026 from <sequences/tiny_tree_2026.data.donder>;
+import ding_dong_2026 from <sequences/ding_dong_2026.data.donder>;
+import trans_siberian_mix_2026 from <sequences/trans_siberian_mix_2026.data.donder>;
+import children_go_2026 from <sequences/children_go_2026.data.donder>;
+import mr_grinch_2026 from <sequences/mr_grinch_2026.data.donder>;
+import here_comes_the_sun_2026 from <sequences/here_comes_the_sun_2026.data.donder>;
+import holy_2026 from <sequences/holy_2026.data.donder>;
+import oklahoma_2026 from <sequences/oklahoma_2026.data.donder>;
+import on_this_christmas_2026 from <sequences/on_this_christmas_2026.data.donder>;
+import jinglepearl_2026 from <sequences/jinglepearl_2026.data.donder>;
+import smashingchrimstas_2026 from <sequences/smashingchrimstas_2026.data.donder>;
+import posada_2026 from <sequences/posada_2026.data.donder>;
+import mega_mix_2026 from <sequences/mega_mix_2026.data.donder>;
+import jingle_bells_2026 from <sequences/jingle_bells_2026.data.donder>;
+import christmas_unicorn_2026 from <sequences/christmas_unicorn_2026.data.donder>;
+import christmas_unicorn_doubling_2026 from <sequences/christmas_unicorn_doubling_2026.data.donder>;
+import ice_ice_baby_2026 from <sequences/ice_ice_baby_2026.data.donder>;
+import jesus_within_2026 from <sequences/jesus_within_2026.data.donder>;
+import snowglobe_2026 from <sequences/snowglobe_2026.data.donder>;
+import dangerzone_2026 from <sequences/dangerzone_2026.data.donder>;
+import fireflies_2026 from <sequences/fireflies_2026.data.donder>;
+import three_ships_2026 from <sequences/three_ships_2026.data.donder>;
+import hometown_christmas_cutdown_2026 from <sequences/hometown_christmas_cutdown_2026.data.donder>;
+import fuse_2026 from <sequences/fuse_2026.data.donder>;
+import effects_tour_2026 from <sequences/effects_tour_2026.data.donder>;
+import light_party_2026 from <sequences/light_party_2026.data.donder>;
+import rainbow_refined_2026 from <sequences/rainbow_refined_2026.data.donder>;
+import noelodekirk_2026 from <sequences/noelodekirk_2026.data.donder>;
+import sufjan_v02_02_put_the_lights_on_the_tree_2026 from <sequences/sufjan/sufjan_v02_02_put_the_lights_on_the_tree_2026.data.donder>;
+import sufjan_v03_02_come_on_lets_boogey_to_the_elf_dance_2026 from <sequences/sufjan/sufjan_v03_02_come_on_lets_boogey_to_the_elf_dance_2026.data.donder>;
+import sufjan_v03_05_that_was_the_worst_christmas_ever_2026 from <sequences/sufjan/sufjan_v03_05_that_was_the_worst_christmas_ever_2026.data.donder>;
+import sufjan_v05_02_get_behind_me_santa_2026 from <sequences/sufjan/sufjan_v05_02_get_behind_me_santa_2026.data.donder>;
+import sufjan_v09_04_sleigh_ride_2026 from <sequences/sufjan/sufjan_v09_04_sleigh_ride_2026.data.donder>;
+import christmas_tree_farm_2026 from <sequences/christmas_tree_farm_2026.data.donder>;
+import sufjan_v01_01_silent_night_2026 from <sequences/sufjan/sufjan_v01_01_silent_night_2026.data.donder>;
+import sufjan_v01_02_o_come_o_come_emmanuel_2026 from <sequences/sufjan/sufjan_v01_02_o_come_o_come_emmanuel_2026.data.donder>;
+import sufjan_v01_03_were_goin_to_the_country_2026 from <sequences/sufjan/sufjan_v01_03_were_goin_to_the_country_2026.data.donder>;
+import sufjan_v01_04_lo_how_a_rose_eer_blooming_2026 from <sequences/sufjan/sufjan_v01_04_lo_how_a_rose_eer_blooming_2026.data.donder>;
+import sufjan_v01_05_its_christmas_lets_be_glad_2026 from <sequences/sufjan/sufjan_v01_05_its_christmas_lets_be_glad_2026.data.donder>;
+import sufjan_v01_06_holy_holy_etc_2026 from <sequences/sufjan/sufjan_v01_06_holy_holy_etc_2026.data.donder>;
+import sufjan_v01_07_amazing_grace_2026 from <sequences/sufjan/sufjan_v01_07_amazing_grace_2026.data.donder>;
+import sufjan_v02_01_angels_we_have_heard_on_high_2026 from <sequences/sufjan/sufjan_v02_01_angels_we_have_heard_on_high_2026.data.donder>;
+import sufjan_v02_03_come_thou_fount_of_every_blessing_2026 from <sequences/sufjan/sufjan_v02_03_come_thou_fount_of_every_blessing_2026.data.donder>;
+import sufjan_v02_04_i_saw_three_ships_2026 from <sequences/sufjan/sufjan_v02_04_i_saw_three_ships_2026.data.donder>;
+import sufjan_v02_05_only_at_christmas_time_2026 from <sequences/sufjan/sufjan_v02_05_only_at_christmas_time_2026.data.donder>;
+import sufjan_v02_06_once_in_royal_davids_city_2026 from <sequences/sufjan/sufjan_v02_06_once_in_royal_davids_city_2026.data.donder>;
+import sufjan_v02_07_hark_the_herald_angels_sing_2026 from <sequences/sufjan/sufjan_v02_07_hark_the_herald_angels_sing_2026.data.donder>;
+import sufjan_v02_08_what_child_is_this_anyway_2026 from <sequences/sufjan/sufjan_v02_08_what_child_is_this_anyway_2026.data.donder>;
+import sufjan_v02_09_bring_a_torch_jeanette_isabella_2026 from <sequences/sufjan/sufjan_v02_09_bring_a_torch_jeanette_isabella_2026.data.donder>;
+import sufjan_v03_01_o_come_o_come_emmanuel_2026 from <sequences/sufjan/sufjan_v03_01_o_come_o_come_emmanuel_2026.data.donder>;
+import sufjan_v03_03_we_three_kings_2026 from <sequences/sufjan/sufjan_v03_03_we_three_kings_2026.data.donder>;
+import sufjan_v03_04_o_holy_night_2026 from <sequences/sufjan/sufjan_v03_04_o_holy_night_2026.data.donder>;
+import sufjan_v03_06_ding_dong_2026 from <sequences/sufjan/sufjan_v03_06_ding_dong_2026.data.donder>;
+import sufjan_v03_07_all_the_kings_horns_2026 from <sequences/sufjan/sufjan_v03_07_all_the_kings_horns_2026.data.donder>;
+import sufjan_v03_08_the_friendly_beasts_2026 from <sequences/sufjan/sufjan_v03_08_the_friendly_beasts_2026.data.donder>;
+import sufjan_v04_01_the_little_drummer_boy_2026 from <sequences/sufjan/sufjan_v04_01_the_little_drummer_boy_2026.data.donder>;
+import sufjan_v04_02_away_in_a_manger_2026 from <sequences/sufjan/sufjan_v04_02_away_in_a_manger_2026.data.donder>;
+import sufjan_v04_03_hey_guys_its_christmas_time_2026 from <sequences/sufjan/sufjan_v04_03_hey_guys_its_christmas_time_2026.data.donder>;
+import sufjan_v04_04_the_first_noel_2026 from <sequences/sufjan/sufjan_v04_04_the_first_noel_2026.data.donder>;
+import sufjan_v04_05_did_i_make_you_cry_on_christmas_day_well_2026 from <sequences/sufjan/sufjan_v04_05_did_i_make_you_cry_on_christmas_day_well_2026.data.donder>;
+import sufjan_v04_06_the_incarnation_2026 from <sequences/sufjan/sufjan_v04_06_the_incarnation_2026.data.donder>;
+import sufjan_v04_07_joy_to_the_world_2026 from <sequences/sufjan/sufjan_v04_07_joy_to_the_world_2026.data.donder>;
+import sufjan_v05_01_once_in_royal_davids_city_2026 from <sequences/sufjan/sufjan_v05_01_once_in_royal_davids_city_2026.data.donder>;
+import sufjan_v05_03_jingle_bells_2026 from <sequences/sufjan/sufjan_v05_03_jingle_bells_2026.data.donder>;
+import sufjan_v05_04_christmas_in_july_2026 from <sequences/sufjan/sufjan_v05_04_christmas_in_july_2026.data.donder>;
+import sufjan_v05_05_lo_how_a_rose_eer_blooming_2026 from <sequences/sufjan/sufjan_v05_05_lo_how_a_rose_eer_blooming_2026.data.donder>;
+import sufjan_v05_06_jupiter_winter_2026 from <sequences/sufjan/sufjan_v05_06_jupiter_winter_2026.data.donder>;
+import sufjan_v05_07_sister_winter_2026 from <sequences/sufjan/sufjan_v05_07_sister_winter_2026.data.donder>;
+import sufjan_v05_08_o_come_o_come_emmanuel_2026 from <sequences/sufjan/sufjan_v05_08_o_come_o_come_emmanuel_2026.data.donder>;
+import sufjan_v05_09_star_of_wonder_2026 from <sequences/sufjan/sufjan_v05_09_star_of_wonder_2026.data.donder>;
+import sufjan_v05_10_holy_holy_holy_2026 from <sequences/sufjan/sufjan_v05_10_holy_holy_holy_2026.data.donder>;
+import sufjan_v05_11_the_winter_solstice_2026 from <sequences/sufjan/sufjan_v05_11_the_winter_solstice_2026.data.donder>;
+import sufjan_v06_01_silent_night_2026 from <sequences/sufjan/sufjan_v06_01_silent_night_2026.data.donder>;
+import sufjan_v06_02_lumberjack_christmas_no_one_can_save_you_2026 from <sequences/sufjan/sufjan_v06_02_lumberjack_christmas_no_one_can_save_you_2026.data.donder>;
+import sufjan_v06_03_coventry_carol_2026 from <sequences/sufjan/sufjan_v06_03_coventry_carol_2026.data.donder>;
+import sufjan_v06_04_the_midnight_clear_2026 from <sequences/sufjan/sufjan_v06_04_the_midnight_clear_2026.data.donder>;
+import sufjan_v06_05_carol_of_st_benjamin_the_bearded_one_2026 from <sequences/sufjan/sufjan_v06_05_carol_of_st_benjamin_the_bearded_one_2026.data.donder>;
+import sufjan_v06_06_go_nightly_cares_2026 from <sequences/sufjan/sufjan_v06_06_go_nightly_cares_2026.data.donder>;
+import sufjan_v06_07_barcarola_you_must_be_a_christmas_tree_2026 from <sequences/sufjan/sufjan_v06_07_barcarola_you_must_be_a_christmas_tree_2026.data.donder>;
+import sufjan_v06_08_auld_lang_syne_2026 from <sequences/sufjan/sufjan_v06_08_auld_lang_syne_2026.data.donder>;
+import sufjan_v07_01_christ_the_lord_is_born_2026 from <sequences/sufjan/sufjan_v07_01_christ_the_lord_is_born_2026.data.donder>;
+import sufjan_v07_02_christmas_woman_2026 from <sequences/sufjan/sufjan_v07_02_christmas_woman_2026.data.donder>;
+import sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026 from <sequences/sufjan/sufjan_v07_03_break_forth_o_beauteous_heavenly_light_2026.data.donder>;
+import sufjan_v07_04_happy_family_christmas_2026 from <sequences/sufjan/sufjan_v07_04_happy_family_christmas_2026.data.donder>;
+import sufjan_v07_05_jingle_bells_2026 from <sequences/sufjan/sufjan_v07_05_jingle_bells_2026.data.donder>;
+import sufjan_v07_06_mysteries_of_the_christmas_mist_2026 from <sequences/sufjan/sufjan_v07_06_mysteries_of_the_christmas_mist_2026.data.donder>;
+import sufjan_v07_07_lift_up_your_heads_ye_mighty_gates_2026 from <sequences/sufjan/sufjan_v07_07_lift_up_your_heads_ye_mighty_gates_2026.data.donder>;
+import sufjan_v07_08_we_wish_you_a_merry_christmas_2026 from <sequences/sufjan/sufjan_v07_08_we_wish_you_a_merry_christmas_2026.data.donder>;
+import sufjan_v07_09_ah_holy_jesus_2026 from <sequences/sufjan/sufjan_v07_09_ah_holy_jesus_2026.data.donder>;
+import sufjan_v07_10_behold_the_birth_of_man_the_face_of_glor_2026 from <sequences/sufjan/sufjan_v07_10_behold_the_birth_of_man_the_face_of_glor_2026.data.donder>;
+import sufjan_v07_11_ding_a_ling_a_ring_a_ling_2026 from <sequences/sufjan/sufjan_v07_11_ding_a_ling_a_ring_a_ling_2026.data.donder>;
+import sufjan_v07_12_how_shall_i_fitly_meet_thee_2026 from <sequences/sufjan/sufjan_v07_12_how_shall_i_fitly_meet_thee_2026.data.donder>;
+import sufjan_v07_13_mr_frosty_man_2026 from <sequences/sufjan/sufjan_v07_13_mr_frosty_man_2026.data.donder>;
+import sufjan_v07_14_make_haste_to_see_the_baby_2026 from <sequences/sufjan/sufjan_v07_14_make_haste_to_see_the_baby_2026.data.donder>;
+import sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026 from <sequences/sufjan/sufjan_v07_15_ah_holy_jesus_with_reed_organ_2026.data.donder>;
+import sufjan_v07_16_hark_the_herald_angels_sing_2026 from <sequences/sufjan/sufjan_v07_16_hark_the_herald_angels_sing_2026.data.donder>;
+import sufjan_v07_17_morning_sacred_harp_2026 from <sequences/sufjan/sufjan_v07_17_morning_sacred_harp_2026.data.donder>;
+import sufjan_v07_18_idumea_sacred_harp_2026 from <sequences/sufjan/sufjan_v07_18_idumea_sacred_harp_2026.data.donder>;
+import sufjan_v07_19_eternal_happiness_or_woe_2026 from <sequences/sufjan/sufjan_v07_19_eternal_happiness_or_woe_2026.data.donder>;
+import sufjan_v07_20_ah_holy_jesus_a_capella_2026 from <sequences/sufjan/sufjan_v07_20_ah_holy_jesus_a_capella_2026.data.donder>;
+import sufjan_v07_21_i_am_santas_helper_2026 from <sequences/sufjan/sufjan_v07_21_i_am_santas_helper_2026.data.donder>;
+import sufjan_v07_22_maoz_tzur_rock_of_ages_2026 from <sequences/sufjan/sufjan_v07_22_maoz_tzur_rock_of_ages_2026.data.donder>;
+import sufjan_v07_23_even_the_earth_will_perish_and_the_unive_2026 from <sequences/sufjan/sufjan_v07_23_even_the_earth_will_perish_and_the_unive_2026.data.donder>;
+import sufjan_v08_01_angels_we_have_heard_on_high_christmas_i_2026 from <sequences/sufjan/sufjan_v08_01_angels_we_have_heard_on_high_christmas_i_2026.data.donder>;
+import sufjan_v08_02_do_you_hear_what_i_hear_2026 from <sequences/sufjan/sufjan_v08_02_do_you_hear_what_i_hear_2026.data.donder>;
+import sufjan_v08_03_christmas_in_the_room_2026 from <sequences/sufjan/sufjan_v08_03_christmas_in_the_room_2026.data.donder>;
+import sufjan_v08_04_it_came_upon_a_midnight_clear_christmas_2026 from <sequences/sufjan/sufjan_v08_04_it_came_upon_a_midnight_clear_christmas_2026.data.donder>;
+import sufjan_v08_05_good_king_wenceslas_2026 from <sequences/sufjan/sufjan_v08_05_good_king_wenceslas_2026.data.donder>;
+import sufjan_v08_06_alphabet_st_2026 from <sequences/sufjan/sufjan_v08_06_alphabet_st_2026.data.donder>;
+import sufjan_v08_07_particle_physics_2026 from <sequences/sufjan/sufjan_v08_07_particle_physics_2026.data.donder>;
+import sufjan_v08_08_joy_to_the_world_2026 from <sequences/sufjan/sufjan_v08_08_joy_to_the_world_2026.data.donder>;
+import sufjan_v08_09_the_child_with_the_star_on_his_head_2026 from <sequences/sufjan/sufjan_v08_09_the_child_with_the_star_on_his_head_2026.data.donder>;
+import sufjan_v09_01_ill_be_home_for_christmas_2026 from <sequences/sufjan/sufjan_v09_01_ill_be_home_for_christmas_2026.data.donder>;
+import sufjan_v09_02_santa_claus_is_coming_to_town_2026 from <sequences/sufjan/sufjan_v09_02_santa_claus_is_coming_to_town_2026.data.donder>;
+import sufjan_v09_03_the_sleigh_in_the_moon_2026 from <sequences/sufjan/sufjan_v09_03_the_sleigh_in_the_moon_2026.data.donder>;
+import sufjan_v09_05_ave_maria_2026 from <sequences/sufjan/sufjan_v09_05_ave_maria_2026.data.donder>;
+import sufjan_v09_06_x_mas_spirit_catcher_2026 from <sequences/sufjan/sufjan_v09_06_x_mas_spirit_catcher_2026.data.donder>;
+import sufjan_v09_07_let_it_snow_let_it_snow_let_it_snow_2026 from <sequences/sufjan/sufjan_v09_07_let_it_snow_let_it_snow_let_it_snow_2026.data.donder>;
+import sufjan_v09_08_holly_jolly_christmas_2026 from <sequences/sufjan/sufjan_v09_08_holly_jolly_christmas_2026.data.donder>;
+import sufjan_v09_09_christmas_face_2026 from <sequences/sufjan/sufjan_v09_09_christmas_face_2026.data.donder>;
+import sufjan_v10_01_have_yourself_a_merry_little_christmas_2026 from <sequences/sufjan/sufjan_v10_01_have_yourself_a_merry_little_christmas_2026.data.donder>;
+import sufjan_v10_02_it_came_upon_a_midnight_clear_christmas_2026 from <sequences/sufjan/sufjan_v10_02_it_came_upon_a_midnight_clear_christmas_2026.data.donder>;
+import sufjan_v10_03_up_on_the_housetop_2026 from <sequences/sufjan/sufjan_v10_03_up_on_the_housetop_2026.data.donder>;
+import sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026 from <sequences/sufjan/sufjan_v10_04_angels_we_have_heard_on_high_christmas_u_2026.data.donder>;
+import sufjan_v10_05_we_need_a_little_christmas_2026 from <sequences/sufjan/sufjan_v10_05_we_need_a_little_christmas_2026.data.donder>;
+import sufjan_v10_06_happy_karma_christmas_2026 from <sequences/sufjan/sufjan_v10_06_happy_karma_christmas_2026.data.donder>;
+import sufjan_v10_07_we_three_kings_2026 from <sequences/sufjan/sufjan_v10_07_we_three_kings_2026.data.donder>;
+import sufjan_v10_08_justice_delivers_its_gift_2026 from <sequences/sufjan/sufjan_v10_08_justice_delivers_its_gift_2026.data.donder>;
+import sufjan_v10_09_christmas_unicorn_2026 from <sequences/sufjan/sufjan_v10_09_christmas_unicorn_2026.data.donder>;
+import santa_baby_ariana_2026 from <sequences/santa_baby_ariana_2026.data.donder>;
+import hometown_christmas_cutdown from <sequences/hometown_christmas_cutdown.data.donder>;
+import rainbow_refined from <sequences/rainbow_refined.data.donder>;
+import sufjan_v04_05_did_i_make_you_cry_on_christmas_day_well from <sequences/sufjan/sufjan_v04_05_did_i_make_you_cry_on_christmas_day_well.data.donder>;
+import sufjan_v04_06_the_incarnation from <sequences/sufjan/sufjan_v04_06_the_incarnation.data.donder>;
+import sufjan_v04_07_joy_to_the_world from <sequences/sufjan/sufjan_v04_07_joy_to_the_world.data.donder>;
+import sufjan_v05_01_once_in_royal_davids_city from <sequences/sufjan/sufjan_v05_01_once_in_royal_davids_city.data.donder>;
+import sufjan_v05_02_get_behind_me_santa from <sequences/sufjan/sufjan_v05_02_get_behind_me_santa.data.donder>;
+import sufjan_v05_03_jingle_bells from <sequences/sufjan/sufjan_v05_03_jingle_bells.data.donder>;
+import sufjan_v05_04_christmas_in_july from <sequences/sufjan/sufjan_v05_04_christmas_in_july.data.donder>;
+import sufjan_v05_05_lo_how_a_rose_eer_blooming from <sequences/sufjan/sufjan_v05_05_lo_how_a_rose_eer_blooming.data.donder>;
+import sufjan_v05_06_jupiter_winter from <sequences/sufjan/sufjan_v05_06_jupiter_winter.data.donder>;
+import sufjan_v05_07_sister_winter from <sequences/sufjan/sufjan_v05_07_sister_winter.data.donder>;
+import sufjan_v05_08_o_come_o_come_emmanuel from <sequences/sufjan/sufjan_v05_08_o_come_o_come_emmanuel.data.donder>;
+import sufjan_v05_09_star_of_wonder from <sequences/sufjan/sufjan_v05_09_star_of_wonder.data.donder>;
+import sufjan_v05_10_holy_holy_holy from <sequences/sufjan/sufjan_v05_10_holy_holy_holy.data.donder>;
+import sufjan_v05_11_the_winter_solstice from <sequences/sufjan/sufjan_v05_11_the_winter_solstice.data.donder>;
+import sufjan_v06_01_silent_night from <sequences/sufjan/sufjan_v06_01_silent_night.data.donder>;
+import sufjan_v06_02_lumberjack_christmas_no_one_can_save_you from <sequences/sufjan/sufjan_v06_02_lumberjack_christmas_no_one_can_save_you.data.donder>;
+import sufjan_v06_03_coventry_carol from <sequences/sufjan/sufjan_v06_03_coventry_carol.data.donder>;
+import sufjan_v06_04_the_midnight_clear from <sequences/sufjan/sufjan_v06_04_the_midnight_clear.data.donder>;
+import sufjan_v06_05_carol_of_st_benjamin_the_bearded_one from <sequences/sufjan/sufjan_v06_05_carol_of_st_benjamin_the_bearded_one.data.donder>;
+import sufjan_v06_06_go_nightly_cares from <sequences/sufjan/sufjan_v06_06_go_nightly_cares.data.donder>;
+import sufjan_v06_07_barcarola_you_must_be_a_christmas_tree from <sequences/sufjan/sufjan_v06_07_barcarola_you_must_be_a_christmas_tree.data.donder>;
+import sufjan_v06_08_auld_lang_syne from <sequences/sufjan/sufjan_v06_08_auld_lang_syne.data.donder>;
+import sufjan_v07_01_christ_the_lord_is_born from <sequences/sufjan/sufjan_v07_01_christ_the_lord_is_born.data.donder>;
+import sufjan_v07_02_christmas_woman from <sequences/sufjan/sufjan_v07_02_christmas_woman.data.donder>;
+import sufjan_v07_03_break_forth_o_beauteous_heavenly_light from <sequences/sufjan/sufjan_v07_03_break_forth_o_beauteous_heavenly_light.data.donder>;
+import sufjan_v07_04_happy_family_christmas from <sequences/sufjan/sufjan_v07_04_happy_family_christmas.data.donder>;
+import sufjan_v07_05_jingle_bells from <sequences/sufjan/sufjan_v07_05_jingle_bells.data.donder>;
+import sufjan_v07_06_mysteries_of_the_christmas_mist from <sequences/sufjan/sufjan_v07_06_mysteries_of_the_christmas_mist.data.donder>;
+import sufjan_v07_07_lift_up_your_heads_ye_mighty_gates from <sequences/sufjan/sufjan_v07_07_lift_up_your_heads_ye_mighty_gates.data.donder>;
+import sufjan_v07_08_we_wish_you_a_merry_christmas from <sequences/sufjan/sufjan_v07_08_we_wish_you_a_merry_christmas.data.donder>;
+import sufjan_v07_09_ah_holy_jesus from <sequences/sufjan/sufjan_v07_09_ah_holy_jesus.data.donder>;
+import sufjan_v07_10_behold_the_birth_of_man_the_face_of_glor from <sequences/sufjan/sufjan_v07_10_behold_the_birth_of_man_the_face_of_glor.data.donder>;
+import sufjan_v07_11_ding_a_ling_a_ring_a_ling from <sequences/sufjan/sufjan_v07_11_ding_a_ling_a_ring_a_ling.data.donder>;
+import sufjan_v07_12_how_shall_i_fitly_meet_thee from <sequences/sufjan/sufjan_v07_12_how_shall_i_fitly_meet_thee.data.donder>;
+import sufjan_v07_13_mr_frosty_man from <sequences/sufjan/sufjan_v07_13_mr_frosty_man.data.donder>;
+import sufjan_v07_14_make_haste_to_see_the_baby from <sequences/sufjan/sufjan_v07_14_make_haste_to_see_the_baby.data.donder>;
+import sufjan_v07_15_ah_holy_jesus_with_reed_organ from <sequences/sufjan/sufjan_v07_15_ah_holy_jesus_with_reed_organ.data.donder>;
+import sufjan_v07_16_hark_the_herald_angels_sing from <sequences/sufjan/sufjan_v07_16_hark_the_herald_angels_sing.data.donder>;
+import sufjan_v07_17_morning_sacred_harp from <sequences/sufjan/sufjan_v07_17_morning_sacred_harp.data.donder>;
+import sufjan_v07_18_idumea_sacred_harp from <sequences/sufjan/sufjan_v07_18_idumea_sacred_harp.data.donder>;
+import sufjan_v07_19_eternal_happiness_or_woe from <sequences/sufjan/sufjan_v07_19_eternal_happiness_or_woe.data.donder>;
+import sufjan_v07_20_ah_holy_jesus_a_capella from <sequences/sufjan/sufjan_v07_20_ah_holy_jesus_a_capella.data.donder>;
+import sufjan_v07_21_i_am_santas_helper from <sequences/sufjan/sufjan_v07_21_i_am_santas_helper.data.donder>;
+import sufjan_v07_22_maoz_tzur_rock_of_ages from <sequences/sufjan/sufjan_v07_22_maoz_tzur_rock_of_ages.data.donder>;
+import sufjan_v07_23_even_the_earth_will_perish_and_the_unive from <sequences/sufjan/sufjan_v07_23_even_the_earth_will_perish_and_the_unive.data.donder>;
+import sufjan_v08_01_angels_we_have_heard_on_high_christmas_i from <sequences/sufjan/sufjan_v08_01_angels_we_have_heard_on_high_christmas_i.data.donder>;
+import sufjan_v08_02_do_you_hear_what_i_hear from <sequences/sufjan/sufjan_v08_02_do_you_hear_what_i_hear.data.donder>;
+import sufjan_v08_03_christmas_in_the_room from <sequences/sufjan/sufjan_v08_03_christmas_in_the_room.data.donder>;
+import sufjan_v08_04_it_came_upon_a_midnight_clear_christmas from <sequences/sufjan/sufjan_v08_04_it_came_upon_a_midnight_clear_christmas.data.donder>;
+import sufjan_v08_05_good_king_wenceslas from <sequences/sufjan/sufjan_v08_05_good_king_wenceslas.data.donder>;
+import sufjan_v08_06_alphabet_st from <sequences/sufjan/sufjan_v08_06_alphabet_st.data.donder>;
+import sufjan_v08_07_particle_physics from <sequences/sufjan/sufjan_v08_07_particle_physics.data.donder>;
+import sufjan_v08_08_joy_to_the_world from <sequences/sufjan/sufjan_v08_08_joy_to_the_world.data.donder>;
+import sufjan_v08_09_the_child_with_the_star_on_his_head from <sequences/sufjan/sufjan_v08_09_the_child_with_the_star_on_his_head.data.donder>;
+import sufjan_v09_01_ill_be_home_for_christmas from <sequences/sufjan/sufjan_v09_01_ill_be_home_for_christmas.data.donder>;
+import sufjan_v09_02_santa_claus_is_coming_to_town from <sequences/sufjan/sufjan_v09_02_santa_claus_is_coming_to_town.data.donder>;
+import sufjan_v09_03_the_sleigh_in_the_moon from <sequences/sufjan/sufjan_v09_03_the_sleigh_in_the_moon.data.donder>;
+import sufjan_v09_04_sleigh_ride from <sequences/sufjan/sufjan_v09_04_sleigh_ride.data.donder>;
+import sufjan_v09_05_ave_maria from <sequences/sufjan/sufjan_v09_05_ave_maria.data.donder>;
+import sufjan_v09_06_x_mas_spirit_catcher from <sequences/sufjan/sufjan_v09_06_x_mas_spirit_catcher.data.donder>;
+import sufjan_v09_07_let_it_snow_let_it_snow_let_it_snow from <sequences/sufjan/sufjan_v09_07_let_it_snow_let_it_snow_let_it_snow.data.donder>;
+import sufjan_v09_08_holly_jolly_christmas from <sequences/sufjan/sufjan_v09_08_holly_jolly_christmas.data.donder>;
+import sufjan_v09_09_christmas_face from <sequences/sufjan/sufjan_v09_09_christmas_face.data.donder>;
+import sufjan_v10_01_have_yourself_a_merry_little_christmas from <sequences/sufjan/sufjan_v10_01_have_yourself_a_merry_little_christmas.data.donder>;
+import sufjan_v10_02_it_came_upon_a_midnight_clear_christmas from <sequences/sufjan/sufjan_v10_02_it_came_upon_a_midnight_clear_christmas.data.donder>;
+import sufjan_v10_03_up_on_the_housetop from <sequences/sufjan/sufjan_v10_03_up_on_the_housetop.data.donder>;
+import sufjan_v10_04_angels_we_have_heard_on_high_christmas_u from <sequences/sufjan/sufjan_v10_04_angels_we_have_heard_on_high_christmas_u.data.donder>;
+import sufjan_v10_05_we_need_a_little_christmas from <sequences/sufjan/sufjan_v10_05_we_need_a_little_christmas.data.donder>;
+import sufjan_v10_06_happy_karma_christmas from <sequences/sufjan/sufjan_v10_06_happy_karma_christmas.data.donder>;
+import sufjan_v10_07_we_three_kings from <sequences/sufjan/sufjan_v10_07_we_three_kings.data.donder>;
+import sufjan_v10_08_justice_delivers_its_gift from <sequences/sufjan/sufjan_v10_08_justice_delivers_its_gift.data.donder>;
+import sufjan_v10_09_christmas_unicorn from <sequences/sufjan/sufjan_v10_09_christmas_unicorn.data.donder>;
+import sufjan_v01_04_lo_how_a_rose_eer_blooming from <sequences/sufjan/sufjan_v01_04_lo_how_a_rose_eer_blooming.data.donder>;
+import sufjan_v01_05_its_christmas_lets_be_glad from <sequences/sufjan/sufjan_v01_05_its_christmas_lets_be_glad.data.donder>;
+import sufjan_v01_07_amazing_grace from <sequences/sufjan/sufjan_v01_07_amazing_grace.data.donder>;
+import sufjan_v02_02_put_the_lights_on_the_tree from <sequences/sufjan/sufjan_v02_02_put_the_lights_on_the_tree.data.donder>;
+import sufjan_v02_03_come_thou_fount_of_every_blessing from <sequences/sufjan/sufjan_v02_03_come_thou_fount_of_every_blessing.data.donder>;
+import sufjan_v02_04_i_saw_three_ships from <sequences/sufjan/sufjan_v02_04_i_saw_three_ships.data.donder>;
+import sufjan_v02_05_only_at_christmas_time from <sequences/sufjan/sufjan_v02_05_only_at_christmas_time.data.donder>;
+import sufjan_v02_06_once_in_royal_davids_city from <sequences/sufjan/sufjan_v02_06_once_in_royal_davids_city.data.donder>;
+import sufjan_v02_08_what_child_is_this_anyway from <sequences/sufjan/sufjan_v02_08_what_child_is_this_anyway.data.donder>;
+import sufjan_v02_09_bring_a_torch_jeanette_isabella from <sequences/sufjan/sufjan_v02_09_bring_a_torch_jeanette_isabella.data.donder>;
+import sufjan_v03_02_come_on_lets_boogey_to_the_elf_dance from <sequences/sufjan/sufjan_v03_02_come_on_lets_boogey_to_the_elf_dance.data.donder>;
+import sufjan_v03_03_we_three_kings from <sequences/sufjan/sufjan_v03_03_we_three_kings.data.donder>;
+import sufjan_v03_04_o_holy_night from <sequences/sufjan/sufjan_v03_04_o_holy_night.data.donder>;
+import sufjan_v03_05_that_was_the_worst_christmas_ever from <sequences/sufjan/sufjan_v03_05_that_was_the_worst_christmas_ever.data.donder>;
+import sufjan_v03_07_all_the_kings_horns from <sequences/sufjan/sufjan_v03_07_all_the_kings_horns.data.donder>;
+import sufjan_v03_08_the_friendly_beasts from <sequences/sufjan/sufjan_v03_08_the_friendly_beasts.data.donder>;
+import sufjan_v04_01_the_little_drummer_boy from <sequences/sufjan/sufjan_v04_01_the_little_drummer_boy.data.donder>;
+import sufjan_v04_02_away_in_a_manger from <sequences/sufjan/sufjan_v04_02_away_in_a_manger.data.donder>;
+import sufjan_v04_03_hey_guys_its_christmas_time from <sequences/sufjan/sufjan_v04_03_hey_guys_its_christmas_time.data.donder>;
+import sufjan_v01_02_o_come_o_come_emmanuel from <sequences/sufjan/sufjan_v01_02_o_come_o_come_emmanuel.data.donder>;
+import sufjan_v01_03_were_goin_to_the_country from <sequences/sufjan/sufjan_v01_03_were_goin_to_the_country.data.donder>;
+import sufjan_v01_06_holy_holy_etc from <sequences/sufjan/sufjan_v01_06_holy_holy_etc.data.donder>;
+import sufjan_v02_01_angels_we_have_heard_on_high from <sequences/sufjan/sufjan_v02_01_angels_we_have_heard_on_high.data.donder>;
+import sufjan_v02_07_hark_the_herald_angels_sing from <sequences/sufjan/sufjan_v02_07_hark_the_herald_angels_sing.data.donder>;
+import sufjan_v03_01_o_come_o_come_emmanuel from <sequences/sufjan/sufjan_v03_01_o_come_o_come_emmanuel.data.donder>;
+import sufjan_v03_06_ding_dong from <sequences/sufjan/sufjan_v03_06_ding_dong.data.donder>;
+import sufjan_v04_04_the_first_noel from <sequences/sufjan/sufjan_v04_04_the_first_noel.data.donder>;
+import sufjan_v01_01_silent_night from <sequences/sufjan/sufjan_v01_01_silent_night.data.donder>;
+import live_hits from <consoles/live_hits.data.donder>;
+import dasher from <consoles/dasher.data.donder>;
+import claude_hello from <sequences/claude_hello.data.donder>;
+import little_saint_nick_codex from <sequences/little_saint_nick_codex.data.donder>;
+import christmas_baby_please_come_home_codex from <sequences/christmas_baby_please_come_home_codex.data.donder>;
+import little_saint_nick_codex_v2 from <sequences/little_saint_nick_codex_v2.data.donder>;
+import little_saint_nick_codex_v3 from <sequences/little_saint_nick_codex_v3.data.donder>;
+import christmas_baby_please_come_home_codex_v2 from <sequences/christmas_baby_please_come_home_codex_v2.data.donder>;
+import christmas_baby_please_come_home_codex_v3 from <sequences/christmas_baby_please_come_home_codex_v3.data.donder>;
+import christmas_baby_please_come_home_codex_v4 from <sequences/christmas_baby_please_come_home_codex_v4.data.donder>;
+import christmas_baby_please_come_home_codex_v5 from <sequences/christmas_baby_please_come_home_codex_v5.data.donder>;
+import little_saint_nick_codex_v4 from <sequences/little_saint_nick_codex_v4.data.donder>;
+import midnight_limited from <sequences/midnight_limited.data.donder>;
+import moonhorn from <sequences/moonhorn.data.donder>;
+import grand_prix from <sequences/grand_prix.data.donder>;
+import last_light from <sequences/last_light.data.donder>;
+import rainbow_prism from <sequences/rainbow_prism.data.donder>;
+import rainbow_prism_live from <sequences/rainbow_prism_live.data.donder>;
+import holy_bethlehem from <sequences/holy_bethlehem.data.donder>;
+import surprise1 from <sequences/surprise1.data.donder>;
+import surprise2 from <sequences/surprise2.data.donder>;
+import surprise3 from <sequences/surprise3.data.donder>;
+import surprise4 from <sequences/surprise4.data.donder>;
+import marybaby from <sequences/marybaby.data.donder>;
+import phantom_overture from <sequences/phantom_overture.data.donder>;
+import surprise5 from <sequences/surprise5.data.donder>;
+import surprise6 from <sequences/surprise6.data.donder>;
+import rainbow_after_rain from <sequences/rainbow_after_rain.data.donder>;
+import rainbow_toy_shop from <sequences/rainbow_toy_shop.data.donder>;
+import rainbow_rose_window from <sequences/rainbow_rose_window.data.donder>;
+import rainbow_relay from <sequences/rainbow_relay.data.donder>;
+import rainbow_counterpoint from <sequences/rainbow_counterpoint.data.donder>;
+import ding_dong_foundry from <sequences/ding_dong_foundry.data.donder>;
+import ding_dong_choir from <sequences/ding_dong_choir.data.donder>;
+import ding_dong_pinball from <sequences/ding_dong_pinball.data.donder>;
+import ding_dong_four_hands from <sequences/ding_dong_four_hands.data.donder>;
+import ding_dong_last_match from <sequences/ding_dong_last_match.data.donder>;
+import rainbow_nursery from <sequences/rainbow_nursery.data.donder>;
+import rainbow_night_train from <sequences/rainbow_night_train.data.donder>;
+import rainbow_paintbox from <sequences/rainbow_paintbox.data.donder>;
+import rainbow_wrapping from <sequences/rainbow_wrapping.data.donder>;
+import rainbow_solstice from <sequences/rainbow_solstice.data.donder>;
+import ding_dong_tower from <sequences/ding_dong_tower.data.donder>;
+import ding_dong_boots from <sequences/ding_dong_boots.data.donder>;
+import ding_dong_snowdrift from <sequences/ding_dong_snowdrift.data.donder>;
+import ding_dong_carolers from <sequences/ding_dong_carolers.data.donder>;
+import ding_dong_lightkeeper from <sequences/ding_dong_lightkeeper.data.donder>;
+import rainbow_glass from <sequences/rainbow_glass.data.donder>;
+import rainbow_afterglow from <sequences/rainbow_afterglow.data.donder>;
+import rainbow_evergreen_2026 from <sequences/rainbow_evergreen_2026.data.donder>;
+import snow_orbit from <sequences/snow_orbit.data.donder>;
+import clockmaker_chimes from <sequences/clockmaker_chimes.data.donder>;
+import blues_traveler_christmas_2023 from <sequences/blues_traveler_christmas_2023.data.donder>;
+import blues_traveler_christmas_homeward from <sequences/blues_traveler_christmas_homeward.data.donder>;
+import blues_traveler_christmas_lanterns from <sequences/blues_traveler_christmas_lanterns.data.donder>;
+import prayer_two_voices from <sequences/prayer_two_voices.data.donder>;
+import prayer_stardust from <sequences/prayer_stardust.data.donder>;
 
 Project rydell_house {
-  format: 9,
+  format: 10,
   description: none,
   layout: layouts.layout,
   routes: [
@@ -1556,186 +1858,6 @@ Project rydell_house {
       pixels: PixelSpan { start: 10, count: 90 },
       reverse: false,
       controller: controllers.neighbor_trees,
-      port: "1",
-      start: Next,
-      encoding: Rgb { order: (0, 1, 2) },
-      gamma: 1.0,
-      brightness: 1.0,
-      dither: false,
-    },
-    Route {
-      target: penguin_left_foot,
-      pixels: none,
-      reverse: false,
-      controller: controllers.neighbor_trees_2,
-      port: "1",
-      start: Next,
-      encoding: Rgb { order: (0, 1, 2) },
-      gamma: 1.0,
-      brightness: 1.0,
-      dither: false,
-    },
-    Route {
-      target: penguin_body,
-      pixels: PixelSpan { start: 0, count: 3 },
-      reverse: false,
-      controller: controllers.neighbor_trees_2,
-      port: "1",
-      start: Next,
-      encoding: Rgb { order: (0, 1, 2) },
-      gamma: 1.0,
-      brightness: 1.0,
-      dither: false,
-    },
-    Route {
-      target: penguin_belly,
-      pixels: PixelSpan { start: 0, count: 8 },
-      reverse: false,
-      controller: controllers.neighbor_trees_2,
-      port: "1",
-      start: Next,
-      encoding: Rgb { order: (0, 1, 2) },
-      gamma: 1.0,
-      brightness: 1.0,
-      dither: false,
-    },
-    Route {
-      target: penguin_body,
-      pixels: PixelSpan { start: 3, count: 4 },
-      reverse: false,
-      controller: controllers.neighbor_trees_2,
-      port: "1",
-      start: Next,
-      encoding: Rgb { order: (0, 1, 2) },
-      gamma: 1.0,
-      brightness: 1.0,
-      dither: false,
-    },
-    Route {
-      target: penguin_left_wing,
-      pixels: none,
-      reverse: false,
-      controller: controllers.neighbor_trees_2,
-      port: "1",
-      start: Next,
-      encoding: Rgb { order: (0, 1, 2) },
-      gamma: 1.0,
-      brightness: 1.0,
-      dither: false,
-    },
-    Route {
-      target: penguin_body,
-      pixels: PixelSpan { start: 7, count: 77 },
-      reverse: false,
-      controller: controllers.neighbor_trees_2,
-      port: "1",
-      start: Next,
-      encoding: Rgb { order: (0, 1, 2) },
-      gamma: 1.0,
-      brightness: 1.0,
-      dither: false,
-    },
-    Route {
-      target: penguin_right_wing,
-      pixels: none,
-      reverse: false,
-      controller: controllers.neighbor_trees_2,
-      port: "1",
-      start: Next,
-      encoding: Rgb { order: (0, 1, 2) },
-      gamma: 1.0,
-      brightness: 1.0,
-      dither: false,
-    },
-    Route {
-      target: penguin_body,
-      pixels: PixelSpan { start: 84, count: 7 },
-      reverse: false,
-      controller: controllers.neighbor_trees_2,
-      port: "1",
-      start: Next,
-      encoding: Rgb { order: (0, 1, 2) },
-      gamma: 1.0,
-      brightness: 1.0,
-      dither: false,
-    },
-    Route {
-      target: penguin_body,
-      pixels: PixelSpan { start: 91, count: 2 },
-      reverse: false,
-      controller: controllers.neighbor_trees_2,
-      port: "1",
-      start: Next,
-      encoding: Rgb { order: (0, 1, 2) },
-      gamma: 1.0,
-      brightness: 1.0,
-      dither: false,
-    },
-    Route {
-      target: penguin_right_foot,
-      pixels: PixelSpan { start: 0, count: 10 },
-      reverse: false,
-      controller: controllers.neighbor_trees_2,
-      port: "1",
-      start: Next,
-      encoding: Rgb { order: (0, 1, 2) },
-      gamma: 1.0,
-      brightness: 1.0,
-      dither: false,
-    },
-    Route {
-      target: penguin_body,
-      pixels: PixelSpan { start: 93, count: 1 },
-      reverse: false,
-      controller: controllers.neighbor_trees_2,
-      port: "1",
-      start: Next,
-      encoding: Rgb { order: (0, 1, 2) },
-      gamma: 1.0,
-      brightness: 1.0,
-      dither: false,
-    },
-    Route {
-      target: penguin_right_foot,
-      pixels: PixelSpan { start: 10, count: 8 },
-      reverse: false,
-      controller: controllers.neighbor_trees_2,
-      port: "1",
-      start: Next,
-      encoding: Rgb { order: (0, 1, 2) },
-      gamma: 1.0,
-      brightness: 1.0,
-      dither: false,
-    },
-    Route {
-      target: penguin_belly,
-      pixels: PixelSpan { start: 8, count: 42 },
-      reverse: false,
-      controller: controllers.neighbor_trees_2,
-      port: "1",
-      start: Next,
-      encoding: Rgb { order: (0, 1, 2) },
-      gamma: 1.0,
-      brightness: 1.0,
-      dither: false,
-    },
-    Route {
-      target: penguin_head,
-      pixels: none,
-      reverse: false,
-      controller: controllers.neighbor_trees_2,
-      port: "1",
-      start: Channel { channel: 702 },
-      encoding: Rgb { order: (0, 1, 2) },
-      gamma: 1.0,
-      brightness: 1.0,
-      dither: false,
-    },
-    Route {
-      target: penguin_beak,
-      pixels: none,
-      reverse: false,
-      controller: controllers.neighbor_trees_2,
       port: "1",
       start: Next,
       encoding: Rgb { order: (0, 1, 2) },
@@ -5215,9 +5337,93 @@ Project rydell_house {
       target: mailbox,
       pixels: none,
       reverse: false,
-      controller: controllers.left_magnolia_2,
+      controller: controllers.penguins_mailbox,
+      port: "4",
+      start: Channel { channel: 2703 },
+      encoding: Rgb { order: (0, 1, 2) },
+      gamma: 1.0,
+      brightness: 1.0,
+      dither: false,
+    },
+    Route {
+      target: lawn_left,
+      pixels: none,
+      reverse: false,
+      controller: controllers.lawn_left,
+      port: "2",
+      start: Channel { channel: 0 },
+      encoding: Rgb { order: (0, 1, 2) },
+      gamma: 1.0,
+      brightness: 1.0,
+      dither: false,
+    },
+    Route {
+      target: penguin_og,
+      pixels: none,
+      reverse: false,
+      controller: controllers.penguins_mailbox,
       port: "1",
-      start: Next,
+      start: Channel { channel: 0 },
+      encoding: Rgb { order: (0, 1, 2) },
+      gamma: 1.0,
+      brightness: 1.0,
+      dither: false,
+    },
+    Route {
+      target: penguin_eddie,
+      pixels: none,
+      reverse: false,
+      controller: controllers.penguins_mailbox,
+      port: "2",
+      start: Channel { channel: 915 },
+      encoding: Rgb { order: (0, 1, 2) },
+      gamma: 1.0,
+      brightness: 1.0,
+      dither: false,
+    },
+    Route {
+      target: penguin_sliding,
+      pixels: none,
+      reverse: false,
+      controller: controllers.penguins_mailbox,
+      port: "3",
+      start: Channel { channel: 1962 },
+      encoding: Rgb { order: (0, 1, 2) },
+      gamma: 1.0,
+      brightness: 1.0,
+      dither: false,
+    },
+    Route {
+      target: mailbox_sign,
+      pixels: none,
+      reverse: false,
+      controller: controllers.mailbox_sign,
+      port: "1",
+      start: Channel { channel: 0 },
+      encoding: Rgb { order: (0, 1, 2) },
+      gamma: 1.0,
+      brightness: 1.0,
+      dither: false,
+    },
+    Route {
+      target: qr_code,
+      pixels: PixelSpan { start: 0, count: 200 },
+      reverse: false,
+      controller: controllers.qr_code,
+      port: "3",
+      start: Channel { channel: 0 },
+      encoding: Rgb { order: (0, 1, 2) },
+      gamma: 1.0,
+      brightness: 1.0,
+      dither: false,
+    },
+    Route {
+      target: qr_code,
+      pixels: PixelSpan { start: 200, count: 241 },
+      reverse: false,
+      controller: controllers.qr_code,
+      port: "4",
+      start: Channel { channel: 600 },
       encoding: Rgb { order: (0, 1, 2) },
       gamma: 1.0,
       brightness: 1.0,

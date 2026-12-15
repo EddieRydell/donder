@@ -376,6 +376,9 @@ pub enum SequenceParamValue {
         value: String,
         fields: Vec<SequenceParamField>,
     },
+    AudioCurve {
+        settings: AudioCurveSettings,
+    },
     Curve {
         value: SequenceCurveValue,
     },
@@ -577,4 +580,27 @@ pub struct SequenceGradientStop {
 pub struct SequenceBeatDetection {
     pub beats_seconds: Vec<f64>,
     pub downbeats_seconds: Vec<f64>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum AudioNormalization {
+    Song,
+    Clip,
+    None,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct AudioCurveSettings {
+    pub low: f32,
+    pub high: f32,
+    pub attack: f64,
+    pub release: f64,
+    pub normalization: AudioNormalization,
+    pub gain: f32,
+    pub floor: f32,
+    pub invert: bool,
+    pub offset: f32,
+    pub response: Vec<SequenceCurvePoint>,
 }

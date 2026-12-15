@@ -33,6 +33,10 @@ pub(crate) struct PreviewWindowChanged {
     pub open: bool,
 }
 
+/// Space was pressed in the native Preview window.
+#[derive(Clone, Debug, Serialize, Deserialize, Type, Event)]
+pub(crate) struct PreviewSpacePressed;
+
 /// The window, the Preview or the OS asked to quit; the window confirms
 /// unsaved changes first.
 #[derive(Clone, Debug, Serialize, Deserialize, Type, Event)]
@@ -51,6 +55,7 @@ pub(crate) fn events() -> Events {
         LiveOutputChanged,
         PerformChanged,
         PreviewWindowChanged,
+        PreviewSpacePressed,
         CloseRequested,
         LanguageServerMessage,
     ]

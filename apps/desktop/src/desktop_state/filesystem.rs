@@ -1,63 +1,51 @@
 use fs_err as fs;
 
-use camino::{Utf8Path, Utf8PathBuf};
+use camino::Utf8Path;
 
 use super::{
     DesktopState, absolute_project_path, lock_unpoisoned, path_matches_or_is_child,
     valid_child_name, workspace_entries,
 };
-use donder_editor::dto::AppSnapshot;
+use donder_editor::dto::{AppSnapshot, WorkspaceEntryKind};
 
 impl DesktopState {
     pub(super) fn create_fs_entry(
         &self,
         parent: &str,
         name: &str,
-        kind: donder_editor::dto::WorkspaceEntryKind,
-    ) -> AppSnapshot {
+        kind: WorkspaceEntryKind,
+    ) -> Result<AppSnapshot, String> {
         let _authoring = self.settled_authoring();
-        let Some(project) = self.project_session() else {
-            return self.snapshot();
-        };
+        let project = self
+            .project_session()
+            .ok_or("Fix project errors before creating files or folders.")?;
         if !valid_child_name(name) {
-            return self.snapshot_with_error("Name must be a single path segment");
+            return Err("Name must be a single path segment".to_string());
         }
-        let parent_path = Utf8PathBuf::from(parent);
+        // Workspace paths use forward slashes on every platform, including Windows.
         let relative_path = if parent.is_empty() {
-            Utf8PathBuf::from(name)
+            name.to_owned()
         } else {
-            parent_path.join(name)
+            format!("{parent}/{name}")
         };
-        let Some(path) = absolute_project_path(&project, &relative_path) else {
-            return self.snapshot_with_error("Path is outside the loaded project");
-        };
+        let path = absolute_project_path(&project, Utf8Path::new(&relative_path))
+            .ok_or("Path is outside the loaded project")?;
         let result = {
             let _filesystem = lock_unpoisoned(&self.filesystem);
             match kind {
-                donder_editor::dto::WorkspaceEntryKind::File => {
-                    if let Some(parent) = path.parent() {
-                        fs::create_dir_all(parent).and_then(|()| {
-                            fs::OpenOptions::new()
-                                .write(true)
-                                .create_new(true)
-                                .open(&path)
-                                .map(|_| ())
-                        })
-                    } else {
-                        fs::OpenOptions::new()
-                            .write(true)
-                            .create_new(true)
-                            .open(&path)
-                            .map(|_| ())
-                    }
-                }
-                donder_editor::dto::WorkspaceEntryKind::Directory => fs::create_dir_all(&path),
+                WorkspaceEntryKind::File => fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .open(&path)
+                    .map(|_| ()),
+                WorkspaceEntryKind::Directory => fs::create_dir(&path),
             }
         };
-        match result {
-            Ok(()) => self.after_workspace_changed(None, Some(relative_path.as_str())),
-            Err(error) => self.snapshot_with_error(&error.to_string()),
-        }
+        result.map_err(|error| match error.kind() {
+            std::io::ErrorKind::AlreadyExists => format!("{name} already exists."),
+            _ => error.to_string(),
+        })?;
+        Ok(self.after_workspace_changed(None, Some(&relative_path)))
     }
 
     pub(super) fn after_workspace_changed(

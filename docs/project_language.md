@@ -229,7 +229,7 @@ import sequences from <sequences/empty.data.donder>, <sequences/layer_test.data.
 import consoles from <consoles/jam.data.donder>;
 
 Project starter {
-  format: 9,
+  format: 10,
   description: none,
   layout: layouts.outputs_layout,
   routes: [
@@ -524,7 +524,7 @@ Sequence layer_test {
     Clip {
       name: pulse,
       description: none,
-      targets: [all_outputs],
+      target: all_outputs,
       placement: Timed { start: 58.971401s, duration: 1s },
       content: Effect {
         layer: default,
@@ -539,7 +539,7 @@ Sequence layer_test {
     Clip {
       name: automation,
       description: none,
-      targets: [all_outputs],
+      target: all_outputs,
       placement: Timed { start: 0s, duration: 249.753832s },
       content: Automation {
         curve: Curve { points: [(0.0, 0.505), (0.103248, 0.787)] },
@@ -579,10 +579,9 @@ Sequence layer_test {
 - `Layer`: `name`, `description`, `color`, `enabled`. The first layer is the
   default layer, which new clips use and which cannot be deleted. Deleting
   another layer deletes its clips.
-- `Clip`: `name`, `description`, `targets` (fixtures or groups, at least one
-  and none twice: what an effect plays over, each target on its own, or the
-  rows an automation clip is drawn in; a console's played clip has one),
-  `placement`, `content`.
+- `Clip`: `name`, `description`, `target`, `placement`, `content`. The target is
+  one fixture or group. An effect plays over that target. An automation uses
+  it for its timeline row and can bind several parameters.
   `placement` is `Timed { start, duration }`, or, only for a console's effect,
   `Played { values }` for a clip its actions play. `content` is
   `Effect { layer, scope, effect, params }`, with `scope` `PerFixture` or
@@ -658,6 +657,9 @@ automation clip is for a curve that drives several parameters or clips.
 
 In the editor:
 
+- A fixture or group listed in several places shows the same clips in every
+  occurrence. To play the same effect on separate targets, create one clip per
+  target. Select those clips together to edit or copy them as a set.
 - Copy and cut put the selection on the system clipboard as a data document:
   one `Sequence clipboard`, the copied sequence with only the selected clips
   or marks, and the imports its references need. Paste reads
@@ -716,7 +718,7 @@ Console jam {
     Clip {
       name: background,
       description: "Pulses on every tapped beat.",
-      targets: [all_outputs],
+      target: all_outputs,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -733,7 +735,7 @@ Console jam {
     Clip {
       name: flash,
       description: none,
-      targets: [all_outputs],
+      target: all_outputs,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -745,7 +747,7 @@ Console jam {
     Clip {
       name: wash,
       description: none,
-      targets: [all_outputs],
+      target: all_outputs,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -838,6 +840,50 @@ Console jam {
 In the GUI, the project lists its consoles with a Perform button each, the project
 lists its input devices, and each input device and console has its own editor;
 a console's layers and graph use the sequence graph editor.
+
+### Audio-following curves
+
+Use an inline `AudioCurve` wherever a sequence accepts an inline curve,
+including an automation clip, an array item, a curve parameter or a parameter
+that follows its own curve. Each use owns its settings. A shared library
+declaration and the response editor hold ordinary points. Consoles have no song.
+
+```text
+AudioCurve {
+  low: 30.0,
+  high: 120.0,
+  attack: 0.01s,
+  release: 0.18s,
+  normalization: Song,
+  gain: 1.0,
+  floor: 0.0,
+  invert: false,
+  offset: 0.0,
+  response: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+}
+```
+
+The band increases from `low` to `high` within 0 to 24000 Hz. Attack and
+release smooth rising and falling mono RMS levels across the recording.
+A positive `offset` delays the lights by that many seconds. The result spans
+the clip, or the sequence for an operator. `Song` divides by the song peak,
+`Clip` by the peak of this window and `None` keeps the raw amplitude. Silence
+has zero level. Subtract `floor` (0 inclusive to 1 exclusive), rescale the
+remaining range to 0..1, multiply by nonnegative `gain`, clamp, sample
+`response` and optionally invert. The receiving parameter maps this result
+onto its range as usual.
+
+Moving, pasting, resizing (even with Ctrl) or splitting follows the new
+part of the recording. Split halves normalized with `Clip` each get their
+own peak. Choose `Song` to keep levels comparable across cuts.
+
+Select Audio in the curve picker or use Follow audio beside a value or on
+an automation clip. Choosing Audio replaces a library link locally. Scrubbing
+previews the graph, release commits one edit and Escape cancels. Advanced
+contains the response, gain, floor, timing and inversion. Bake to Custom
+or choosing Custom replaces the source with editable points, retaining
+the current shape independently of later timing and song changes. Undo
+restores the audio settings. Baking requires a successful analysis.
 
 ### Curves and gradients
 

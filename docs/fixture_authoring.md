@@ -145,7 +145,11 @@ members keeps its first position.
 In the sequence editor, a member of several groups has a lane under each. Every
 copy shows the same clips; hovering or selecting a clip highlights each copy,
 and moving one moves them all. A vertical drag moves a clip from the copy it was
-grabbed on. Click a lane's ×N badge to jump to its next copy.
+grabbed on. Each group occurrence folds independently. Click a lane's ×N button
+to visit its next occurrence, or press `/`, Ctrl+F or Cmd+F to search
+fixtures and groups, including hidden lanes. Results show their parent groups.
+Choose one with the arrow keys and Enter, or press Escape to cancel. Both
+ways of jumping open the destination's ancestors and leave other branches alone.
 
 Duplicating a fixture or group copies its geometry into independently owned
 values, even when the original used a reusable declaration. A duplicated group copies

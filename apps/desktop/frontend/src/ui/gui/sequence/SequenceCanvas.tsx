@@ -1,3 +1,4 @@
+import { useAudioEnvelopes } from "./useAudioEnvelopes";
 import { commands, errorMessage } from "../../../api";
 import { useAppStore, runGuiEditCommand, runSnapshotCommand } from "../../../store";
 import { put, site } from "../edits";
@@ -12,10 +13,10 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type
 import { createStore, useStore, type StoreApi } from "zustand";
 
 import { ChevronRight, Scissors, Trash2 } from "lucide-react";
-import { ContextMenuEntries, Tip, type MenuEntry } from "../../kit";
+import { Button, ContextMenuEntries, type MenuEntry } from "../../kit";
 
 
-import { useCollapsedGroups, useObjectViewState } from "../../../viewStatePersistence";
+import { useCollapsedGroupPaths, useObjectViewState } from "../../../viewStatePersistence";
 
 import type { AppSettings, SequenceClipArrangement, SequenceClipMatch, SequenceSelection, SequenceClipParamMatch, GuiDocumentRequest, FixtureTarget, PersistedSequenceViewportState, PlaybackRange, SequenceCurvePoint, SequenceFollowMode, SequenceAutomationTarget, SequenceGuiDocument, SequenceClipScope, SequenceEffectDefinition, SequenceGuiEdit } from "../../../types";
 
@@ -49,6 +50,7 @@ import {
   expandedTimelineHeight,
   minRowHeight,
   laneIndexFromCanvasY,
+  laneScrollY,
   sequenceRowLayout,
   collapseRows,
   type SequenceRowKind,
@@ -62,7 +64,9 @@ import { CascadeDialog, ClipArrangeMenus } from "./ClipArrange";
 import { ClipMatchDialog, ClipMatchMenuItems, type ClipMatchSeed, type MatchClips } from "./ClipMatch";
 import { sameGuiDocument } from "../../../snapshotState";
 
-import { hit, laneLabelLayout, reduce, sharedBadgeX, TIMELINE_STRIPS, type CanvasLayout, type GestureContext, type GestureState, type TimelineStrip } from "./canvasGestures";
+import { SequenceLaneFinder } from "./SequenceLaneFinder";
+import { collapsedGroupIndices, laneBranches, revealLane } from "./sequenceNavigation";
+import { hit, laneLabelLayout, reduce, TIMELINE_STRIPS, type CanvasLayout, type GestureContext, type GestureState, type TimelineStrip } from "./canvasGestures";
 import { buildSequenceClipLayout, clipRowKind, constrainMarkDelta, earliestStartSeconds, selectionStartSeconds, markMoveDrafts, markRefLookup, mergeSequenceSelection, nextClipSelection, nextMarkSelection, normalizedRect, selectionCount, selectionFromMarqueeClips, selectionFromMarqueeMarks, selectionFromTimeSpan, sequenceHoverEqual, sequenceSelectionsEqual, setMarkDraft, singleSelectionFocus, type MarkDraftLookup, type MarqueeBox, type SequenceClipLayout, type SequenceContextMenu, type SequenceHover, type SequenceMarquee, type SequenceDraft, type SequenceViewport } from "./sequenceSelection";
 
 const SEQUENCE_FOLLOW = {
@@ -141,11 +145,6 @@ type SequenceOverlayState = { seekHover: SeekHover | null; rangeDraft: PlaybackR
 /** The slice tool's cut line: a time, and the vertical span it cuts across. */
 type SliceGuide = { seconds: number; fromY: number; toY: number };
 
-/** A shared lane's "×N" badge, in canvas coordinates. */
-type SharedBadgeHover = { laneIndex: number; y: number; height: number; scrollY: number; left: number };
-
-
-
 export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) {
   const sequenceSelection = useSequenceSelection(document);
   // One selected clip or mark is the focused one; a sequence never stores focus apart from its selection.
@@ -193,14 +192,8 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
   const setStripResizeHover = (next: TimelineStrip | null) => { setTransient(stripResizeHoverRef, next); };
   const gutterResizeHoverRef = useRef(false);
   const setGutterResizeHover = (next: boolean) => { setTransient(gutterResizeHoverRef, next); };
-  // The "×N" badge of the lane under the pointer, and the tooltip shown after the hover delay.
-  const [badgeHover, setBadgeHover] = useState<SharedBadgeHover | null>(null);
-  const [badgeDelayed, setBadgeDelayed] = useState<SharedBadgeHover | null>(null);
-  useEffect(() => {
-    if (badgeHover === null) return;
-    const timer = window.setTimeout(() => { setBadgeDelayed(badgeHover); }, THEME_METRICS.tooltipDelayMs);
-    return () => { window.clearTimeout(timer); };
-  }, [badgeHover]);
+  const laneButtons = useRef<HTMLDivElement>(null);
+  const [findingLane, setFindingLane] = useState(false);
   const dragCursorRef = useRef<"grabbing" | null>(null);
   const setDragCursor = (next: "grabbing" | null) => { setTransient(dragCursorRef, next); };
   const [overlay] = useState(() => createStore<SequenceOverlayState>(() => ({ seekHover: null, rangeDraft: null })));
@@ -265,12 +258,17 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
   const top = audioStripBottom + markRulerHeight;
   const targetMarkCollectionKey = activeMarkCollection(document.markCollections, activeMarkCollectionKey)?.name ?? null;
   const automationRowHeight = automationLaneRowHeight(initialSequenceLaneHeight(settings));
-  const automationTargets = useMemo(() => document.clips.filter((clip) => clip.content.type === "automation").flatMap((clip) => clip.targets), [document.clips]);
+  const automationTargets = useMemo(() => document.clips.filter((clip) => clip.content.type === "automation").map((clip) => clip.target), [document.clips]);
   // Group lanes collapse like folders in a file tree; their members and automations take no rows.
-  const [collapsedGroups, saveCollapsedGroups] = useCollapsedGroups();
+  const branches = useMemo(() => laneBranches(document.targets), [document.targets]);
+  const [collapsedPaths, saveCollapsedPaths] = useCollapsedGroupPaths();
+  const collapsedGroups = useMemo(() => collapsedGroupIndices(branches, collapsedPaths), [branches, collapsedPaths]);
+  const saveCollapsedGroups = (groups: ReadonlySet<number>) => {
+    saveCollapsedPaths(branches.filter((_, index) => groups.has(index)).map((branch) => branch.path));
+  };
   const layoutRows = useCallback(
-    (rowHeights: SequenceRowHeightMap, reveal: boolean) =>
-      collapseRows(sequenceRowLayout(document.targets, automationTargets, rowHeights, initialSequenceLaneHeight(settings), automationRowHeight, reveal), document.targets, collapsedGroups),
+    (rowHeights: SequenceRowHeightMap, reveal: boolean, groups = collapsedGroups) =>
+      collapseRows(sequenceRowLayout(document.targets, automationTargets, rowHeights, initialSequenceLaneHeight(settings), automationRowHeight, reveal), document.targets, groups),
     [document.targets, automationTargets, settings, automationRowHeight, collapsedGroups]
   );
   const rows = useMemo(() => layoutRows(viewport.rowHeights, revealAutomation), [layoutRows, viewport.rowHeights, revealAutomation]);
@@ -279,14 +277,23 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
     [document.markCollections, visibleMarkCollectionKeys]
   );
   const markTimes = useMemo(() => markSnapTimes(visibleMarkCollections), [visibleMarkCollections]);
-  /** The "×N" badge of a shared lane, where its tooltip shows. */
-  const sharedBadge = (laneIndex: number): SharedBadgeHover | null => {
-    const row = rows.find((candidate) => candidate.laneIndex === laneIndex && candidate.kind === "clips");
-    return row === undefined ? null : { laneIndex, y: top + row.top - viewport.scrollY, height: row.height, scrollY: viewport.scrollY, left };
+  const dismissFinder = (restoreFocus: boolean) => {
+    setFindingLane(false);
+    if (restoreFocus) canvas.current?.focus({ preventScroll: true });
   };
-  // The tooltip shows once the hover delay passes, until scrolling or resizing moves the badge.
-  const badgeTooltip = badgeHover !== null && badgeDelayed === badgeHover && badgeHover.scrollY === viewport.scrollY && badgeHover.left === left ? badgeHover : null;
-  const badgeLane = badgeTooltip === null ? undefined : document.targets[badgeTooltip.laneIndex];
+  const goToLane = (index: number) => {
+    const branch = branches[index];
+    if (branch === undefined) return;
+    const next = revealLane(branch, collapsedGroups);
+    const expanded = next.size !== collapsedGroups.size;
+    const visibleRows = expanded ? layoutRows(viewport.rowHeights, revealAutomation, next) : rows;
+    const scrollY = laneScrollY(visibleRows, index, Math.max(1, canvasSize.height - top));
+    if (expanded) saveCollapsedGroups(next);
+    setViewport((current) => ({ ...current, scrollY }));
+    setSelectedLaneIndex(index);
+    dismissFinder(true);
+  };
+  const badgeX = left - THEME_METRICS.sequenceLabelX - THEME_METRICS.sequenceSharedBadgeWidth;
   const canvasCursor = (slice: SliceGuide | null) => {
     const seekHover = overlay.getState().seekHover;
     const hover = hoverRef.current;
@@ -397,8 +404,11 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
   useEffect(() => {
     const target = canvas.current;
     if (target === null) return;
+    const buttons = laneButtons.current;
+    buttons?.addEventListener("wheel", handleWheel, { passive: false });
     target.addEventListener("wheel", handleWheel, { passive: false });
     return () => {
+      buttons?.removeEventListener("wheel", handleWheel);
       target.removeEventListener("wheel", handleWheel);
     };
   }, [handleWheel]);
@@ -556,6 +566,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
       .filter((clip) => clip.clip.content.type === "effect" && clip.rect.x + clip.rect.width >= left && clip.rect.x <= canvasSize.width && clip.rect.y + clip.rect.height >= top && clip.rect.y <= canvasSize.height);
   }, [canvasSize.height, canvasSize.width, left, top, visibleClips]);
   const visibleAutomations = useMemo(() => visibleClips.filter((layout) => layout.clip.content.type === "automation"), [visibleClips]);
+  const audioEnvelopes = useAudioEnvelopes(visibleAutomations, requestPaint);
   const clipRasters = useSequenceClipRasters(document, visibleRasterClips);
   /** The slice tool's cut line, while the tool is on. */
   const activeSlice = () => tool === "slice" ? sliceGuideRef.current : null;
@@ -636,31 +647,28 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
       if (y > rect.height || y + row.height < top) return;
       ctx.fillStyle = index % 2 === 0 ? SEQUENCE_COLORS.page : SEQUENCE_COLORS.laneAlt;
       ctx.fillRect(left, y, timelineWidth, row.height);
-      if (row.kind === "clips" && selectedLaneIndex === row.laneIndex) {
+      const selectedLane = row.kind === "clips" && selectedLaneIndex === row.laneIndex;
+      if (selectedLane) {
         ctx.fillStyle = SEQUENCE_COLORS.laneSelected;
         ctx.fillRect(left, y, timelineWidth, row.height);
       }
-      ctx.fillStyle = SEQUENCE_COLORS.panel;
+      ctx.fillStyle = selectedLane ? THEME_COLORS.hover : SEQUENCE_COLORS.panel;
       ctx.fillRect(0, y, left, row.height);
       ctx.strokeStyle = SEQUENCE_COLORS.grid;
       ctx.beginPath();
       ctx.moveTo(0, y + row.height - THEME_METRICS.visualHairlineOffset);
       ctx.lineTo(rect.width, y + row.height - THEME_METRICS.visualHairlineOffset);
       ctx.stroke();
-      ctx.fillStyle = row.kind === "clips" ? SEQUENCE_COLORS.textMuted : SEQUENCE_COLORS.automation;
+      ctx.fillStyle = selectedLane ? THEME_COLORS.textStrong : row.kind === "clips" ? SEQUENCE_COLORS.textMuted : SEQUENCE_COLORS.automation;
       const lane = document.targets[row.laneIndex];
       if (lane === undefined) throw new Error("Timeline row has no lane.");
       const label = row.kind === "clips" ? lane.label : "Automations";
-      const labelLayout = laneLabelLayout(lane);
+      const labelLayout = laneLabelLayout(lane, left);
       const labelY = y + row.height / 2;
       if (row.kind === "clips" && lane.kind === "group") {
-        drawDisclosure(ctx, labelLayout.disclosureX, labelY, collapsedGroups.has(lane.target.fixture));
+        drawDisclosure(ctx, labelLayout.disclosureX, labelY, collapsedGroups.has(row.laneIndex));
       }
-      const shared = row.kind === "clips" && lane.occurrences > 1;
-      const badgeX = sharedBadgeX(left);
-      ctx.fillText(fitCanvasLabel(ctx, label, (shared ? badgeX : left) - labelLayout.textX - THEME_METRICS.sequenceLabelX), labelLayout.textX, labelY + THEME_METRICS.sequenceLabelYOffset);
-      // The same target under several groups; clicking the badge visits its next lane.
-      if (shared) ctx.fillText(`×${lane.occurrences}`, badgeX, labelY + THEME_METRICS.sequenceLabelYOffset);
+      ctx.fillText(fitCanvasLabel(ctx, label, labelLayout.textWidth), labelLayout.textX, labelY + THEME_METRICS.sequenceLabelYOffset);
       if (rowResizeHover?.laneIndex === row.laneIndex && rowResizeHover.rowKind === row.kind) {
         ctx.fillStyle = SEQUENCE_COLORS.accent;
         ctx.fillRect(0, y + row.height - THEME_METRICS.sequenceLaneResizeIndicatorHeight / 2, rect.width, THEME_METRICS.sequenceLaneResizeIndicatorHeight);
@@ -740,6 +748,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
       if (automation !== null) {
         const activePointIndex = drag.current?.kind === "automationPoint" && drag.current.clipId === clip.clip.id ? drag.current.index : null;
         drawAutomation(ctx, clip, {
+          audioPoints: audioEnvelopes.get(clip.clip.id),
           label: automationLabel(document, automation.bindings),
           selected: selectedClipIds.has(clip.clip.id),
           hovered: hoverResize !== null,
@@ -993,7 +1002,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
     const edges = current.resize === "left" ? [startSeconds] : current.resize === "right" ? [end] : [startSeconds, end];
     const rowTarget = targetAtLane(document, current.resize === "none" ? destinationLane : current.laneIndex);
     // The peers are the unselected clips of the row the grabbed one lands in.
-    const peers = document.clips.filter(isTimed).filter((peer) => !selection.ids.includes(peer.id) && clipRowKind(peer) === clipRowKind(clip) && peer.targets.some((target) => targetsEqual(target, rowTarget)));
+    const peers = document.clips.filter(isTimed).filter((peer) => !selection.ids.includes(peer.id) && clipRowKind(peer) === clipRowKind(clip) && targetsEqual(peer.target, rowTarget));
     return roundToNanosecond(snapDeltaToTimes(edges, delta, [...markTimes, ...clipEdgeSnapTimes(peers.map((peer) => peer.placement))], viewport.pxPerSecond));
   };
 
@@ -1112,8 +1121,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
   };
   const paste = () => {
     const focused = document.clips.filter(isTimed).find((clip) => clip.id === focusedClipId(selected));
-    // A clip of several targets pastes from its first target's row.
-    const focusedTarget = focused?.targets[0];
+    const focusedTarget = focused?.target;
     const lane = selectedLaneIndex ?? (focusedTarget === undefined ? -1 : nearestLane(document, focusedTarget, 0));
     const markTime = selectedMark === null ? undefined : document.markCollections.find((collection) => collection.id === selectedMark.collectionId)?.marksSeconds[selectedMark.index];
     const timeSeconds = selectedTimeSeconds ?? focused?.placement.startSeconds ?? markTime ?? 0;
@@ -1196,6 +1204,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
     "edit.moveRight": arrowCommand(1),
     // M drops a mark at the playhead, so marks can be tapped along with the music.
     "transport.tapMark": { enabled: transportCommands["transport.togglePlayback"].enabled, run: ({ repeat }) => { if (!repeat) tapMark(); } },
+    "sequence.findLane": { enabled: () => drag.current === null, run: () => { setFindingLane(true); } },
     "sequence.toggleSliceTool": { run: toggleSliceTool },
     "sequence.selectMatching": {
       enabled: () => clipMatch !== null && selectedClipSeed() !== null,
@@ -1265,7 +1274,6 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
           case "stripResize":
           case "gutterResize":
           case "rowResize":
-          case "sharedBadge":
           case "disclosure":
           case "rowLabel":
         }
@@ -1299,7 +1307,6 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
         event.currentTarget.focus();
         event.currentTarget.setPointerCapture(event.pointerId);
         setMarkDrafts(new Map());
-        setBadgeHover(null);
         // A curve is edited by a plain click on one clip.
         const editsCurve = !event.shiftKey && !event.ctrlKey && !event.metaKey && (sequenceSelection?.type !== "clips" || selectionCount(sequenceSelection) <= 1);
         const target = hit(layout, { x, y }, { curves: editsCurve, automationsOnly: bindingChooser !== null });
@@ -1376,30 +1383,16 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
             };
             setRowResizeHover({ laneIndex: target.laneIndex, rowKind: target.rowKind });
             return;
-          case "sharedBadge": {
-            const lane = document.targets[target.laneIndex];
-            if (lane === undefined) return;
-            const copies = lanesForTarget(document, lane.target);
-            const next = copies.find((copy) => copy > target.laneIndex) ?? copies[0] ?? target.laneIndex;
-            const nextRow = rows.find((candidate) => candidate.laneIndex === next && candidate.kind === "clips");
-            setSelectedLaneIndex(next);
-            if (nextRow !== undefined) {
-              const maxScrollY = Math.max(0, expandedTimelineHeight(rows) - Math.max(1, canvasSize.height - top));
-              setViewport((previous) => ({ ...previous, scrollY: clamp(nextRow.top, 0, maxScrollY) }));
-            }
-            return;
-          }
           case "disclosure": {
-            const group = targetAtLane(document, target.laneIndex).fixture;
             const next = new Set(collapsedGroups);
-            if (!next.delete(group)) next.add(group);
+            if (!next.delete(target.laneIndex)) next.add(target.laneIndex);
             saveCollapsedGroups(next);
             return;
           }
           case "rowLabel": {
             const { row } = target;
             const laneTarget = targetAtLane(document, target.laneIndex);
-            const rowSelection: SequenceSelection = { type: "clips", ids: row === null ? [] : document.clips.filter((clip) => clipRowKind(clip) === row.kind && clip.targets.some((target) => targetsEqual(target, laneTarget))).map((clip) => clip.id) };
+            const rowSelection: SequenceSelection = { type: "clips", ids: row === null ? [] : document.clips.filter((clip) => clipRowKind(clip) === row.kind && targetsEqual(clip.target, laneTarget)).map((clip) => clip.id) };
             setSelectedLaneIndex(target.laneIndex);
             updateSequenceSelection(selectionCount(rowSelection) > 0 ? rowSelection : null);
             return;
@@ -1466,11 +1459,8 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
             setSlice(null);
             setRowResizeHover(null);
             setHover(null);
-            setBadgeHover(null);
             return;
           }
-          const nextBadgeHover = target.type === "sharedBadge" ? sharedBadge(target.laneIndex) : null;
-          setBadgeHover((previous) => previous?.laneIndex === nextBadgeHover?.laneIndex && previous?.y === nextBadgeHover?.y && previous?.scrollY === nextBadgeHover?.scrollY && previous?.left === nextBadgeHover?.left ? previous : nextBadgeHover);
           setRowResizeHover(target.type === "rowResize" ? { laneIndex: target.laneIndex, rowKind: target.rowKind } : null);
           if (tool === "slice") {
             const inLanes = x >= left && y >= top;
@@ -1684,7 +1674,6 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
           setRowResizeHover(null);
           setStripResizeHover(null);
           setGutterResizeHover(false);
-          setBadgeHover(null);
           setSlice(null);
         }
       }}
@@ -1760,17 +1749,28 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
         />
       )}
       <div className="sequence-gutter-scrollbar-divider" style={{ left }} aria-hidden="true" />
-      <Tip
-        side="right"
-        open={badgeTooltip !== null && badgeLane !== undefined}
-        label={badgeLane === undefined ? null : `${badgeLane.label} is in ${badgeLane.occurrences} places in this list because it belongs to more than one group. Every copy shows the same clips. Click to jump to the next one.`}
-      >
-        <span
-          className="sequence-shared-badge-anchor"
-          style={badgeTooltip === null ? undefined : { left: sharedBadgeX(left), top: badgeTooltip.y, width: left - sharedBadgeX(left), height: badgeTooltip.height }}
-          aria-hidden="true"
-        />
-      </Tip>
+      {findingLane && <SequenceLaneFinder branches={branches} onChoose={goToLane} onDismiss={dismissFinder} />}
+      <div ref={laneButtons} className="sequence-lane-buttons" style={{ top, left: badgeX }}>
+        {rows.map((row) => {
+          const y = row.top - viewport.scrollY;
+          if (row.kind !== "clips" || row.height === 0 || y + row.height <= 0 || y >= canvasSize.height - top) return null;
+          const lane = document.targets[row.laneIndex];
+          if (lane === undefined || lane.occurrences < 2) return null;
+          return (
+            <Button
+              key={row.laneIndex}
+              style={{ top: y + row.height / 2 }}
+              aria-label={`Next occurrence of ${lane.label}`}
+              tip={`Jump to the next occurrence of ${lane.label}. All ${lane.occurrences} occurrences show the same clips.`}
+              onClick={() => {
+                const copies = lanesForTarget(document, lane.target);
+                const next = copies.find((index) => index > row.laneIndex) ?? copies[0];
+                if (next !== undefined) goToLane(next);
+              }}
+            >×{lane.occurrences}</Button>
+          );
+        })}
+      </div>
       <div className="sequence-horizontal-scrollbar" style={{ left, width: timelineWidth }} onPointerDown={handleScrollbarPointerDown} onPointerMove={handleScrollbarPointerMove} onPointerUp={() => { sequenceScrollbar.current = null; }} onPointerCancel={() => { sequenceScrollbar.current = null; }} aria-label="Sequence horizontal scrollbar" role="scrollbar" aria-orientation="horizontal" aria-valuemin={0} aria-valuemax={Math.round(maxScrollXSeconds * 1000)} aria-valuenow={Math.round(viewport.scrollXSeconds * 1000)}>
         <div className={`sequence-horizontal-scrollbar-thumb ${maxScrollXSeconds === 0 ? "disabled" : ""}`} style={{ left: scrollbarThumbLeft, width: scrollbarThumbWidth }} />
       </div>

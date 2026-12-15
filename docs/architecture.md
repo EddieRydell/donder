@@ -74,6 +74,13 @@ GUI edit:
 4. asks the person to confirm repairs that remove or change what they made;
 5. publishes the accepted snapshot to state, history, save and render work.
 
+An audio curve stores only its local settings in the typed project. Host
+derivation shares unscaled 50 Hz RMS levels by audio asset and band. Model
+admission smooths them across the song, selects the clip or operator window
+and simplifies the shaped envelope within 1/255 at the original samples.
+The graph preview and baking use the same envelope calculation. Playback
+receives ordinary curves, with no audio decoding or filtering on the device.
+
 The audio analyses, font rasters and decoded images effects read are derived
 from asset files, not documents: the project holds them beside its typed
 state (`DonderProject::with_derived`), outside its equality, and admission

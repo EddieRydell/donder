@@ -21,9 +21,8 @@ pub struct Clip {
     /// Unique among its composition's clips; automations and actions name it.
     pub name: Identifier,
     pub description: Option<String>,
-    /// What the clip plays over, each target on its own in the effect's
-    /// scope; an automation's rows. Never empty, and never repeats a target.
-    pub targets: Vec<crate::layout::FixtureId>,
+    /// The fixture or group an effect plays over, or the row of an automation.
+    pub target: crate::layout::FixtureId,
     pub placement: Placement,
     pub content: ClipContent,
 }
@@ -288,6 +287,7 @@ impl ParamValue {
 /// A curve parameter: a curve written in the value, or a link to a declared one.
 #[derive(Clone, Debug, PartialEq)]
 pub enum CurveValue {
+    Audio(Box<crate::AudioCurve>),
     Literal(Curve),
     Linked(CurveId),
 }

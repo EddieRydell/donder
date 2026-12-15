@@ -1,0 +1,217 @@
+fn u() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn v() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+fn sat(a: float) -> float { clamp(a, 0.0, 1.0) }
+fn rem(a: float) -> float { a - floor(a) }
+fn shine(x: float, width: float) -> float { sat(1.0 - abs(x) / width) }
+fn rad(x: float, y: float) -> float { sqrt(x * x + y * y) }
+
+effect StudioDrizzle {
+  param plane: enum { House, Cone, Plate, Garden } = House;
+  param ink: gradient;
+  param cycles: float in -48..48 = 1;
+  param music: curve in 0..1;
+  param note: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=if plane==House { pixel.x/15.0 } else { (u()-0.5)*(if plane==Cone { 2.8 } else if plane==Garden { 8.0 } else { 2.1 }) };
+    let y=if plane==House { (pixel.y-10.0)/10.0 } else if plane==Cone { (v()-0.30)*3.49 } else { 2.0*v()-1.0 };
+    let t=cycles*progress;
+    let b=note[progress];
+    let h=music[progress];
+    let c={
+      let i=floor((x-0.13*y)*16.0);
+      let z=rem(y*0.58+t*(0.8+0.5*rand(i,3.0,2.0))+rand(i,0.2,0.7));
+      ink[0.13+0.87*z]*(0.046+0.95*pow(z,8.0))
+    };
+    c*level[progress]
+  }
+}
+
+effect StudioBow {
+  param plane: enum { House, Cone, Plate, Garden } = House;
+  param ink: gradient;
+  param cycles: float in -48..48 = 1;
+  param music: curve in 0..1;
+  param note: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=if plane==House { pixel.x/15.0 } else { (u()-0.5)*(if plane==Cone { 2.8 } else if plane==Garden { 8.0 } else { 2.1 }) };
+    let y=if plane==House { (pixel.y-10.0)/10.0 } else if plane==Cone { (v()-0.30)*3.49 } else { 2.0*v()-1.0 };
+    let t=cycles*progress;
+    let b=note[progress];
+    let h=music[progress];
+    let c={
+      let q=rad(x*0.91,y+0.71+0.14*cos(t*TAU));
+      let v1=rem(q*1.21-t*0.26);
+      let edge=shine(q-1.02,0.64+0.24*h);
+      ink[v1]*(0.12+0.88*sat(edge*2.1))*(0.56+0.44*sat(10.0*abs(rem(v1*7.0)-0.5)))
+    };
+    c*level[progress]
+  }
+}
+
+effect StudioMosaic {
+  param plane: enum { House, Cone, Plate, Garden } = House;
+  param ink: gradient;
+  param cycles: float in -48..48 = 1;
+  param music: curve in 0..1;
+  param note: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=if plane==House { pixel.x/15.0 } else { (u()-0.5)*(if plane==Cone { 2.8 } else if plane==Garden { 8.0 } else { 2.1 }) };
+    let y=if plane==House { (pixel.y-10.0)/10.0 } else if plane==Cone { (v()-0.30)*3.49 } else { 2.0*v()-1.0 };
+    let t=cycles*progress;
+    let b=note[progress];
+    let h=music[progress];
+    let c={
+      let a=atan2(y,x)/TAU;
+      let r=rad(x,y);
+      let pane=rem(r*2.3+0.41*cos(a*TAU*6.0+t*TAU));
+      let seam=rem(a*12.0+t*0.8);
+      let cut=sat(min(abs(pane-0.5),abs(seam-0.5))*11.0);
+      ink[rem(floor(12.0*a+t*0.8+0.5)/6.0+0.18*r+0.18*pane-t*0.12)]*(0.66+0.34*h)*cut
+    };
+    c*level[progress]
+  }
+}
+
+effect StudioDuet {
+  param plane: enum { House, Cone, Plate, Garden } = House;
+  param ink: gradient;
+  param cycles: float in -48..48 = 1;
+  param music: curve in 0..1;
+  param note: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=if plane==House { pixel.x/15.0 } else { (u()-0.5)*(if plane==Cone { 2.8 } else if plane==Garden { 8.0 } else { 2.1 }) };
+    let y=if plane==House { (pixel.y-10.0)/10.0 } else if plane==Cone { (v()-0.30)*3.49 } else { 2.0*v()-1.0 };
+    let t=cycles*progress;
+    let b=note[progress];
+    let h=music[progress];
+    let c={
+      let f=rem(y*0.68+0.35*cos(x*4.0-t*TAU)+t*0.4);
+      ink[f]*(0.09+0.91*shine(f-0.52,0.26+0.13*h))
+    };
+    c*level[progress]
+  }
+}
+
+effect StudioSwing {
+  param plane: enum { House, Cone, Plate, Garden } = House;
+  param ink: gradient;
+  param cycles: float in -48..48 = 1;
+  param music: curve in 0..1;
+  param note: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=if plane==House { pixel.x/15.0 } else { (u()-0.5)*(if plane==Cone { 2.8 } else if plane==Garden { 8.0 } else { 2.1 }) };
+    let y=if plane==House { (pixel.y-10.0)/10.0 } else if plane==Cone { (v()-0.30)*3.49 } else { 2.0*v()-1.0 };
+    let t=cycles*progress;
+    let b=note[progress];
+    let h=music[progress];
+    let c={
+      let a=0.51*sin(t*TAU);
+      let j=abs(x*cos(a)+(y-0.54)*sin(a));
+      let k=(y-0.54)*cos(a)-x*sin(a)+0.54;
+      let z=0.34+0.40*pow(sat(0.56-k),2.2);
+      let rim=shine(k+0.42,0.11)*sat((0.91-j)*13.0);
+      let metal=if k> -0.41 && k<0.58 && j<z { ink[0.43+0.47*cos(j*9.0-t*1.7)] } else { #000000 };
+      metal+#ffd74c*rim+#fffad3*shine(rad(j,k+0.61),0.21)+#ff9b00*shine(rad(j,k-0.63)-0.14,0.08)
+    };
+    c*level[progress]
+  }
+}
+
+effect StudioKeys {
+  param plane: enum { House, Cone, Plate, Garden } = House;
+  param ink: gradient;
+  param cycles: float in -48..48 = 1;
+  param music: curve in 0..1;
+  param note: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=if plane==House { pixel.x/15.0 } else { (u()-0.5)*(if plane==Cone { 2.8 } else if plane==Garden { 8.0 } else { 2.1 }) };
+    let y=if plane==House { (pixel.y-10.0)/10.0 } else if plane==Cone { (v()-0.30)*3.49 } else { 2.0*v()-1.0 };
+    let t=cycles*progress;
+    let b=note[progress];
+    let h=music[progress];
+    let c={
+      let u1=(x+4.0)*3.1;
+      let m=floor(u1);
+      let i=rem(u1);
+      let key=shine(m-floor(b*17.0)-4.0,1.44);
+      let dark=rem(m/7.0)<0.27 || rem(m/7.0)>0.41 && rem(m/7.0)<0.81;
+      if i<0.095 || dark && y> -0.08 && i<0.57 { #00021c } else { ink[rem(m*0.12-t*0.25)]*(0.26+0.73*key+0.14*h) }
+    };
+    c*level[progress]
+  }
+}
+
+effect StudioRicochet {
+  param plane: enum { House, Cone, Plate, Garden } = House;
+  param ink: gradient;
+  param cycles: float in -48..48 = 1;
+  param music: curve in 0..1;
+  param note: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=if plane==House { pixel.x/15.0 } else { (u()-0.5)*(if plane==Cone { 2.8 } else if plane==Garden { 8.0 } else { 2.1 }) };
+    let y=if plane==House { (pixel.y-10.0)/10.0 } else if plane==Cone { (v()-0.30)*3.49 } else { 2.0*v()-1.0 };
+    let t=cycles*progress;
+    let b=note[progress];
+    let h=music[progress];
+    let c={
+      let f=abs(rem(t)*2.0-1.0)*2.0-1.0;
+      let j=1.0-1.61*pow(abs(rem(t*1.5)*2.0-1.0),2.0);
+      let r=rad(x-f,y-j);
+      ink[rem(r*0.88-t)]*(0.055+0.92*shine(r,0.72))+#ffedac*shine(r,0.23)
+    };
+    c*level[progress]
+  }
+}
+
+effect StudioLantern {
+  param plane: enum { House, Cone, Plate, Garden } = House;
+  param ink: gradient;
+  param cycles: float in -48..48 = 1;
+  param music: curve in 0..1;
+  param note: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=if plane==House { pixel.x/15.0 } else { (u()-0.5)*(if plane==Cone { 2.8 } else if plane==Garden { 8.0 } else { 2.1 }) };
+    let y=if plane==House { (pixel.y-10.0)/10.0 } else if plane==Cone { (v()-0.30)*3.49 } else { 2.0*v()-1.0 };
+    let t=cycles*progress;
+    let b=note[progress];
+    let h=music[progress];
+    let c={
+      let f=x+0.07*sin(time*3.3+y*4.1);
+      let r=rad(f*(1.2+0.65*y),y-0.18-0.09*h);
+      ink[sat(1.0-r)]*(0.14+0.86*shine(r,0.84))+#fff3b0*shine(r,0.17)
+    };
+    c*level[progress]
+  }
+}
+
+effect StudioChord {
+  param plane: enum { House, Cone, Plate, Garden } = House;
+  param ink: gradient;
+  param cycles: float in -48..48 = 1;
+  param music: curve in 0..1;
+  param note: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=if plane==House { pixel.x/15.0 } else { (u()-0.5)*(if plane==Cone { 2.8 } else if plane==Garden { 8.0 } else { 2.1 }) };
+    let y=if plane==House { (pixel.y-10.0)/10.0 } else if plane==Cone { (v()-0.30)*3.49 } else { 2.0*v()-1.0 };
+    let t=cycles*progress;
+    let b=note[progress];
+    let h=music[progress];
+    let c={
+      let d=abs(x);
+      let k=rem(d*4.6);
+      let q=0.51*cos(floor(d*4.6)*0.94+t*TAU)+0.4*h+0.1;
+      ink[sat(0.35+0.39*y+0.29*k)]*(if y<q { 0.42+0.56*shine(k-0.5,0.4) } else { 0.055 })+#ffe49a*shine(y-q,0.089)
+    };
+    c*level[progress]
+  }
+}
+

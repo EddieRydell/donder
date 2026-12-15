@@ -200,15 +200,10 @@ pub enum ClipProblem {
     NeverPlays,
     /// A console's automation plays on the session's clock, so it has a start.
     AutomationPlayed,
-    /// A console's played clip plays over one target: each press plays one
-    /// copy of it.
-    PlayedTargets,
     /// A value each copy takes from its press.
     Played(Identifier, PlayedProblem),
     Automation(AutomationProblem),
     MissingTarget,
-    NoTargets,
-    RepeatedTarget,
     Definition(DefinitionProblem),
     Param(ParamProblem),
 }
@@ -216,6 +211,7 @@ pub enum ClipProblem {
 /// A parameter value of a clip or operator.
 #[derive(Clone, Debug, PartialEq)]
 pub enum ParamProblem {
+    Audio(Identifier, &'static str),
     WrongType(Identifier),
     MissingRequired(Identifier),
     Undeclared(Identifier),
@@ -245,6 +241,7 @@ pub enum RegionProblem {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum AutomationProblem {
+    Audio(&'static str),
     InvalidCurve(CurveValidationError),
     CurveOutOfRange,
     BindsTwice,
@@ -486,7 +483,9 @@ impl ClipProblem {
             Self::NeverPlays | Self::AutomationPlayed => return None,
             Self::Played(param, _) => Field::Played(param.clone()),
             Self::Automation(
-                AutomationProblem::InvalidCurve(_) | AutomationProblem::CurveOutOfRange,
+                AutomationProblem::Audio(_)
+                | AutomationProblem::InvalidCurve(_)
+                | AutomationProblem::CurveOutOfRange,
             ) => Field::Points,
             Self::Automation(
                 AutomationProblem::Binding(target, _) | AutomationProblem::AlsoSet(target),
@@ -498,9 +497,7 @@ impl ClipProblem {
             Self::Region(RegionProblem::StartBeyondClock) => Field::Start,
             Self::Region(_) => Field::Duration,
             Self::Definition(_) => Field::Definition,
-            Self::MissingTarget | Self::NoTargets | Self::RepeatedTarget | Self::PlayedTargets => {
-                Field::Target
-            }
+            Self::MissingTarget => Field::Target,
             Self::Param(problem) => Field::Param(problem.param().clone()),
         })
     }
@@ -514,6 +511,7 @@ impl ParamProblem {
             | Self::MissingRequired(param)
             | Self::Undeclared(param)
             | Self::MissingMarks(param)
+            | Self::Audio(param, _)
             | Self::MissingCurve(param)
             | Self::MissingGradient(param)
             | Self::InvalidCurve(param, _)
@@ -771,10 +769,7 @@ impl fmt::Display for ClipProblem {
             }
             Self::MissingLayer => f.write_str("the clip's layer is missing"),
             Self::Region(problem) => problem.fmt(f),
-            Self::MissingTarget => f.write_str("one of the clip's targets isn't in the layout"),
-            Self::NoTargets => f.write_str("the clip has no target"),
-            Self::PlayedTargets => f.write_str("a console's clip plays over one target"),
-            Self::RepeatedTarget => f.write_str("the clip lists a target twice"),
+            Self::MissingTarget => f.write_str("the clip's target isn't in the layout"),
             Self::Definition(problem) => problem.fmt(f),
             Self::Param(problem) => problem.fmt(f),
         }
@@ -794,6 +789,7 @@ impl fmt::Display for ParamProblem {
             Self::MissingMarks(param) => {
                 write!(f, "parameter {}'s marks are missing", param.as_str())
             }
+            Self::Audio(param, message) => write!(f, "{}: {message}", param.as_str()),
             Self::MissingCurve(param) => {
                 write!(f, "parameter {}'s curve is missing", param.as_str())
             }
@@ -854,6 +850,7 @@ impl fmt::Display for RegionProblem {
 impl fmt::Display for AutomationProblem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            Self::Audio(message) => f.write_str(message),
             Self::InvalidCurve(error) => {
                 write!(f, "invalid automation: {}", curve_error(error))
             }

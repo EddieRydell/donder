@@ -46,6 +46,9 @@ pub struct AppSettings {
     pub editor_view_mode: EditorViewMode,
     pub reopen_preview_window: bool,
     pub autosave_project_edits: bool,
+    /// Opt in to handing focus to the Preview during sequence playback.
+    #[serde(default)]
+    pub sequence_focus_preview: bool,
     sequence_initial_zoom_mode: SequenceInitialZoomMode,
     sequence_follow_mode: SequenceFollowMode,
     /// Timeline drags snap to marks and clip edges; holding Alt inverts this for the gesture.
@@ -70,6 +73,7 @@ impl Default for AppSettings {
             reopen_last_project: true,
             editor_view_mode: EditorViewMode::Gui,
             reopen_preview_window: true,
+            sequence_focus_preview: false,
             autosave_project_edits: true,
             sequence_initial_zoom_mode: SequenceInitialZoomMode::FitToWidth,
             sequence_follow_mode: SequenceFollowMode::Page,
@@ -256,6 +260,8 @@ pub enum EditorCommandId {
     TransportSetRangeOut,
     #[serde(rename = "sequence.toggleSliceTool")]
     SequenceToggleSliceTool,
+    #[serde(rename = "sequence.findLane")]
+    SequenceFindLane,
     #[serde(rename = "sequence.selectMatching")]
     SequenceSelectMatching,
 }

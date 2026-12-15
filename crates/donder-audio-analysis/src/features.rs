@@ -66,18 +66,7 @@ pub fn analyze_audio(
             attack,
             decay,
         } => {
-            let hop = sample_rate / f64::from(LEVEL_RATE);
-            let mut signal = signal;
-            if low > 0.0 {
-                signal = Biquad::high_pass(low, sample_rate).run(&signal);
-            }
-            if high < sample_rate / 2.0 {
-                signal = Biquad::low_pass(high, sample_rate).run(&signal);
-            }
-            let window = hop.max(LEVEL_WINDOW * sample_rate);
-            let mut values: Vec<f64> = (0..count(&signal, hop))
-                .map(|index| rms(&signal, index as f64 * hop, window))
-                .collect();
+            let mut values = levels(signal, sample_rate, low, high);
             follow(&mut values, 1, attack, decay, LEVEL_RATE);
             normalize(&mut values);
             (LEVEL_RATE, 1, false, values)
@@ -290,5 +279,55 @@ impl Biquad {
                 y
             })
             .collect()
+    }
+}
+
+/// Unscaled RMS for authoring audio curves. Do not peak-normalize or quantize here.
+pub fn band_levels(audio: &DecodedAudio, low: f32, high: f32) -> Vec<f64> {
+    let rate = f64::from(audio.sample_rate);
+    let mut values = levels(
+        audio.mono(),
+        rate,
+        f64::from(low),
+        f64::from(high).min(rate / 2.),
+    );
+    if f64::from(low) >= rate / 2. {
+        values.fill(0.);
+    }
+    values
+}
+fn levels(signal: Vec<f64>, sample_rate: f64, low: f64, high: f64) -> Vec<f64> {
+    let hop = sample_rate / f64::from(LEVEL_RATE);
+    let mut signal = signal;
+    if low > 0.0 && low < sample_rate / 2. {
+        signal = Biquad::high_pass(low, sample_rate).run(&signal);
+    }
+    if high < sample_rate / 2.0 {
+        signal = Biquad::low_pass(high, sample_rate).run(&signal);
+    }
+    let window = hop.max(LEVEL_WINDOW * sample_rate);
+    let values: Vec<f64> = (0..count(&signal, hop))
+        .map(|index| rms(&signal, index as f64 * hop, window))
+        .collect();
+    values
+}
+
+#[cfg(test)]
+mod band_tests {
+    use super::*;
+    #[test]
+    fn bass_passes_and_treble_is_attenuated_without_normalizing() {
+        let audio = DecodedAudio {
+            sample_rate: 48000,
+            channels: 1,
+            samples: (0..48000)
+                .map(|i| 0.5 * (std::f32::consts::TAU * 60. * i as f32 / 48000.).sin())
+                .collect(),
+        };
+        let bass = band_levels(&audio, 30., 120.);
+        let high = band_levels(&audio, 4000., 8000.);
+        assert_eq!(bass.len(), LEVEL_RATE as usize);
+        assert!(bass[25] > 0.2 && bass[25] < 0.5);
+        assert!(high[25] < 0.005);
     }
 }

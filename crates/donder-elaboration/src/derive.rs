@@ -14,6 +14,17 @@ pub fn derive(path: &Path, derivations: &[Derivation]) -> Vec<Derived> {
     derivations
         .iter()
         .map(|derivation| match derivation {
+            Derivation::Band { low, high, .. } => {
+                match audio.get_or_insert_with(|| {
+                    donder_audio_analysis::decode_audio(path).map_err(|error| error.to_string())
+                }) {
+                    Ok(audio) => Derived::Band(Arc::new(donder_model::BandLevels {
+                        rate: donder_audio_analysis::LEVEL_RATE,
+                        values: donder_audio_analysis::band_levels(audio, low.0, high.0),
+                    })),
+                    Err(error) => Derived::Failed(error.clone()),
+                }
+            }
             Derivation::Audio(analysis) => {
                 let audio = audio.get_or_insert_with(|| {
                     donder_audio_analysis::decode_audio(path).map_err(|error| error.to_string())

@@ -89,14 +89,24 @@ fn admit_sequence(
         let compiled = definition.compiled();
         let mut automation = super::automation::admit_targets(
             &sequence.composition,
+            Some((project, &sequence.audio)),
             definition.params(),
             clip_targets.get(&clip.id).cloned().unwrap_or_default(),
         )
         .map_err(at(sequence_id))?
         .into_vec();
         automation.extend(
-            super::automation::own_curves(project, definition.params(), &effect.params)
-                .map_err(at(sequence_id))?,
+            super::automation::own_curves(
+                project,
+                Some((
+                    &sequence.audio,
+                    crate::sample_time(start),
+                    crate::sample_duration(duration),
+                )),
+                definition.params(),
+                &effect.params,
+            )
+            .map_err(at(sequence_id))?,
         );
         let invocation = compiled
             .invoke(values.into_vec(), automation.into())
@@ -131,12 +141,22 @@ fn admit_sequence(
         let compiled = definition.compiled();
         let mut automation = super::automation::admit(
                 &sequence.composition,
+                Some((project, &sequence.audio)),
                 definition.params(),
                 |target| matches!(target, AutomationTarget::CompositionNodeParam { node_id, .. } if node_id == &node.id),
             ).map_err(at(sequence_id))?.into_vec();
         automation.extend(
-            super::automation::own_curves(project, definition.params(), &operator.params)
-                .map_err(at(sequence_id))?,
+            super::automation::own_curves(
+                project,
+                Some((
+                    &sequence.audio,
+                    SampleTime::default(),
+                    crate::sample_duration(&sequence.duration),
+                )),
+                definition.params(),
+                &operator.params,
+            )
+            .map_err(at(sequence_id))?,
         );
         let invocation = compiled
             .invoke(values.into_vec(), automation.into())

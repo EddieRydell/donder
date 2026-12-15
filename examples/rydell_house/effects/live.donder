@@ -1,0 +1,550 @@
+-- Effects for light played live from pads and keys, on its own or over a show the
+-- player is running; consoles/live_hits.data.donder plays them. Each takes `level`,
+-- how hard the pad or key was struck, and `colour`, which a knob sets. A hit starts
+-- at once and is black again when its clip ends, so black is all it leaves behind.
+
+-- The colour a hit burns in. 0 is white, and the rest of the travel runs once
+-- round the colour wheel from red.
+fn live_colour(colour: float) -> color {
+  hsv(clamp((colour - 0.08) / 0.92, 0.0, 1.0) * 0.9, smoothstep(0.02, 0.1, colour), 1.0)
+}
+
+-- How bright a strike of `level` is. Squared, so a soft tap is dim and only a hard
+-- hit is full: the eye reads half the light as far more than half as bright.
+fn struck(level: float) -> float { level * level }
+
+effect LiveFlash "The whole target flashes at once and fades out over the clip, white-hot at first and cooling to its colour." {
+  param level: float in 0.0..1.0 = 1.0 "How hard it was struck: its brightness.";
+  param colour: float in 0.0..1.0 = 0.0 "0 is white; the rest runs once round the colour wheel.";
+
+  sample {
+    let left = 1.0 - progress;
+    mix(live_colour(colour), #ffffff, left ** 6) * (left ** 2.5 * struck(level))
+  }
+}
+
+effect LiveSweep "A bar of light crosses the target once, its white crest leading and its colour trailing behind." {
+  param level: float in 0.0..1.0 = 1.0 "How hard it was struck: its brightness.";
+  param colour: float in 0.0..1.0 = 0.0 "0 is white; the rest runs once round the colour wheel.";
+  param reverse: bool = false "Right to left instead of left to right.";
+  param width: float in 0.05..1.0 = 0.3 "The bar's length as a share of the target's width.";
+
+  sample {
+    let across = (pixel.x - target.min_x) / (target.max_x - target.min_x);
+    let across = if reverse { 1.0 - across } else { across };
+    -- Thrown, not driven: it sets off fast and slows, and its tail has left the far
+    -- edge when the clip ends.
+    let crest = (1.0 - (1.0 - progress) ** 1.5) * (1.0 + width);
+    let behind = (crest - across) / width;
+    guard behind >= 0.0 && behind <= 1.0;
+    mix(#ffffff, live_colour(colour), min(1.0, behind * 3.0)) * ((1.0 - behind) ** 1.5 * struck(level))
+  }
+}
+
+effect LiveBurst "A ring of light bursts outward from a point of the target until it has passed its farthest corner, its white front leading." {
+  param level: float in 0.0..1.0 = 1.0 "How hard it was struck: its brightness.";
+  param colour: float in 0.0..1.0 = 0.0 "0 is white; the rest runs once round the colour wheel.";
+  param center_x: float in 0.0..1.0 = 0.5 "Where the burst starts across the target, 0 at its left.";
+  param center_y: float in 0.0..1.0 = 0.5 "Where the burst starts up the target, 0 at its bottom.";
+  param width: float in 0.02..1.0 = 0.25 "The ring's thickness as a share of its farthest reach.";
+
+  sample {
+    let from_x = mix(target.min_x, target.max_x, center_x);
+    let from_y = mix(target.min_y, target.max_y, center_y);
+    let far_x = max(from_x - target.min_x, target.max_x - from_x);
+    let far_y = max(from_y - target.min_y, target.max_y - from_y);
+    let out = distance((pixel.x, pixel.y), (from_x, from_y)) / length((far_x, far_y));
+    let front = (1.0 - (1.0 - progress) ** 2) * (1.0 + width);
+    let behind = (front - out) / width;
+    guard behind >= 0.0 && behind <= 1.0;
+    -- The ring thins as it spreads, as a ripple does.
+    mix(#ffffff, live_colour(colour), min(1.0, behind * 3.0)) * ((1.0 - behind) ** 1.5 * (1.0 - 0.6 * progress) * struck(level))
+  }
+}
+
+effect LiveSparkle "Points of light twinkle at random over the target for as long as the clip plays." {
+  param level: float in 0.0..1.0 = 1.0 "How hard it was struck: how many points twinkle, and how bright.";
+  param colour: float in 0.0..1.0 = 0.0 "0 is white; the rest runs once round the colour wheel.";
+  param rate: float in 0.5..30.0 = 7.0 "Twinkles a second at each point.";
+
+  sample {
+    -- Each point keeps its own clock, so no two blink in step.
+    let clock = time * rate + rand(pixel.index, 11);
+    let turn = floor(clock);
+    guard rand(pixel.index, turn, 3) < 0.06 + 0.3 * level;
+    live_colour(colour) * (sin((clock - turn) * PI) * min(1.0, time / 0.12) * struck(level))
+  }
+}
+
+effect LiveSpin "Bands of light run round the target's strands and lean as they climb, so a megatree turns like a barber's pole, slowing and fading over the clip." {
+  param level: float in 0.0..1.0 = 1.0 "How hard it was struck: its brightness.";
+  param colour: float in 0.0..1.0 = 0.0 "0 is white; the rest runs once round the colour wheel.";
+  param turns: float in 0.25..8.0 = 1.25 "Times round the target over the clip.";
+  param twist: float in -2.0..2.0 = 0.5 "How far round a band leans from the target's bottom to its top, in turns.";
+  param bands: int in 1..8 = 2 "Bands at once, evenly spaced round the target.";
+  param width: float in 0.02..1.0 = 0.4 "A band's width as a share of the gap from one band to the next.";
+
+  sample {
+    let round: float = pixel.strand;
+    let up = (pixel.y - target.min_y) / (target.max_y - target.min_y);
+    let turned = (1.0 - (1.0 - progress) ** 1.6) * turns;
+    -- How far behind the nearest band's leading edge the strand is, in gaps between bands.
+    let behind = fract((turned - round / target.strands - twist * up) * bands) / width;
+    guard behind <= 1.0;
+    mix(#ffffff, live_colour(colour), min(1.0, behind * 3.0)) * ((1.0 - behind) ** 1.5 * (1.0 - progress) ** 1.2 * struck(level))
+  }
+}
+
+effect LiveFall "Light drops down a few of the target's strands together, white at its head with its colour trailing above; each strike picks other strands." {
+  param level: float in 0.0..1.0 = 1.0 "How hard it was struck: its brightness. It also picks the strands, so no two strikes fall alike.";
+  param colour: float in 0.0..1.0 = 0.0 "0 is white; the rest runs once round the colour wheel.";
+  param falls: int in 1..16 = 3 "How many places round the target light drops at, evenly spaced.";
+  param thick: int in 1..8 = 2 "Strands side by side at each place.";
+  param tail: float in 0.05..1.0 = 0.5 "The tail's length as a share of the target's height.";
+
+  sample {
+    let first: int = rand(floor(level * 1000.0), 5) * target.strands;
+    -- Counting the strands round from `first`, every (strands / falls)th one and its
+    -- neighbours drop.
+    guard (pixel.strand - first) * falls % target.strands < falls * thick;
+    let up = (pixel.y - target.min_y) / (target.max_y - target.min_y);
+    -- It gathers speed as it falls, and its tail has left the bottom when the clip ends.
+    let head = 1.0 - progress ** 1.4 * (1.0 + tail);
+    let above = (up - head) / tail;
+    guard above >= 0.0 && above <= 1.0;
+    mix(#ffffff, live_colour(colour), min(1.0, above * 3.0)) * ((1.0 - above) ** 1.5 * struck(level))
+  }
+}
+
+effect LiveKey "A struck key lights its own slice of the target, a twelfth of its width for each of the twelve note names from C at the left, white at its heart, and fades as a piano string does." {
+  param place: float in 0.0..1.0 = 0.0 "The note's name: C at 0 up the chromatic scale to B at 11/12.";
+  param level: float in 0.0..1.0 = 1.0 "How hard it was struck: its brightness.";
+  param colour: float in 0.0..1.0 = 0.0 "0 is white; the rest runs once round the colour wheel.";
+  param width: float in 0.02..1.0 = 0.0833 "The slice's width as a share of the target's width.";
+
+  sample {
+    let across = (pixel.x - target.min_x) / (target.max_x - target.min_x);
+    -- Full across the slice, softening just past its edges into its neighbours'.
+    let off = abs(across - place - width / 2.0) / (width / 2.0);
+    guard off < 1.4;
+    let left = 1.0 - progress;
+    mix(live_colour(colour), #ffffff, (1.0 - min(1.0, off)) * left ** 3) * ((1.0 - smoothstep(0.8, 1.4, off)) * left ** 2 * struck(level))
+  }
+}
+
+effect LiveBeam "A round beam of light on the target, as a torch pointed at the display: full at its heart and soft at its edge. `x` and `y` aim it, and a control that moves them sweeps it about." {
+  param x: float in 0.0..1.0 = 0.5 "Where the beam points across the target, 0 at its left.";
+  param y: float in 0.0..1.0 = 0.5 "Where the beam points up the target, 0 at its bottom.";
+  param size: float in 0.01..1.0 = 0.1 "The beam's radius as a share of the target's width.";
+  param level: float in 0.0..1.0 = 1.0 "Its brightness.";
+  param colour: float in 0.0..1.0 = 0.0 "0 is white; the rest runs once round the colour wheel.";
+
+  sample {
+    let reach = size * (target.max_x - target.min_x);
+    let at_x = mix(target.min_x, target.max_x, x);
+    let at_y = mix(target.min_y, target.max_y, y);
+    let off = distance((pixel.x, pixel.y), (at_x, at_y)) / reach;
+    guard off < 1.0;
+    live_colour(colour) * ((1.0 - smoothstep(0.45, 1.0, off)) * level)
+  }
+}
+
+-- The megatree game: four lanes (or five, with orange) of strands round the tree, each its own colour, with notes falling
+-- down them to the strike zone at the bottom as a song plays.
+fn lane_colour(lane: float) -> color {
+  if lane < 0.5 { #10ff40 } else if lane < 1.5 { #ff1830 } else if lane < 2.5 { #ffd010 } else if lane < 3.5 { #2050ff } else { #ff7a10 }
+}
+-- Lanes are equal columns as the tree is seen from the front: a light's place across the tree at its
+-- own height (the tree narrows to a tenth of its width at the top), so every lane looks as wide as
+-- the others, the ones round the sides included.
+fn across_at(x: float, min_x: float, max_x: float, up: float) -> float {
+  let half = (max_x - min_x) * 0.5 * (1.0 - 0.92 * up);
+  min(0.9999, max(0.0, (x - (min_x + max_x) * 0.5) / half * 0.5 + 0.5))
+}
+fn lane_at(x: float, min_x: float, max_x: float, up: float, lanes: float) -> float {
+  floor(across_at(x, min_x, max_x, up) * lanes)
+}
+-- A light's place across the tree, 0 to 1: by the front view (above), or with `by_strand` by its strand,
+-- so each lane keeps to its own strands all the way up (Like a Dino's columns).
+fn game_across(by_strand: bool, strand: float, strands: float, x: float, min_x: float, max_x: float, up: float) -> float {
+  if by_strand { (strand + 0.5) / max(1.0, strands) } else { across_at(x, min_x, max_x, up) }
+}
+fn game_lane(by_strand: bool, strand: float, strands: float, x: float, min_x: float, max_x: float, up: float, lanes: float) -> float {
+  min(lanes - 1.0, floor(game_across(by_strand, strand, strands, x, min_x, max_x, up) * lanes))
+}
+-- Beginner's one lane, for "any fret" notes: a rainbow across the tree, as YARG draws them, from
+-- amber on the left through pink, violet and blue to mint on the right.
+fn any_colour(across: float) -> color {
+  if across < 0.2 { mix(#ffb030, #ff50c8, across / 0.2) }
+  else if across < 0.45 { mix(#ff50c8, #c040ff, (across - 0.2) / 0.25) }
+  else if across < 0.6 { mix(#c040ff, #3060ff, (across - 0.45) / 0.15) }
+  else if across < 0.8 { mix(#3060ff, #80e0ff, (across - 0.6) / 0.2) }
+  else { mix(#80e0ff, #a0ffc8, (across - 0.8) / 0.2) }
+}
+-- A light's colour in the game: its lane's, or with one lane the rainbow at its place across the tree.
+fn game_colour(lane: float, lanes: float, x: float, min_x: float, max_x: float, up: float) -> color {
+  if lanes < 1.5 { any_colour(across_at(x, min_x, max_x, up)) } else { lane_colour(lane) }
+}
+
+effect LiveNote "A note falls down one lane of the target's strands and reaches the strike zone at the bottom just as the clip ends: a block of its lane's colour (a rainbow across the tree with one lane), white at its leading edge, gliding smoothly from light to light." {
+  param lane: int in 0..7 = 0 "Which lane, counting across the tree as seen from the front.";
+  param lanes: int in 1..8 = 4 "How many lanes the tree is shared into.";
+  param zone: float in 0.0..0.5 = 0.1 "The strike zone's height, as a share of the target's.";
+  param length: float in 0.02..0.5 = 0.15 "The note's height, as a share of the target's.";
+  param level: float in 0.0..1.0 = 1.0 "Its brightness.";
+  param by_strand: bool = false "Lanes keep to their own strands all the way up, instead of equal columns as seen from the front.";
+
+  sample {
+    let strand_f: float = pixel.strand;
+    let strands_f: float = target.strands;
+    let lanes_f: float = lanes;
+    let lane_f: float = lane;
+    let up = (pixel.y - target.min_y) / (target.max_y - target.min_y);
+    guard game_lane(by_strand, strand_f, strands_f, pixel.x, target.min_x, target.max_x, up, lanes_f) == lane_f;
+    let head = 1.0 - progress * (1.0 - zone);
+    -- How far behind the head this light is; a light just ahead of it fades in, so the note glides.
+    let behind = up - head;
+    let soft = 0.04;
+    guard behind >= 0.0 - soft && behind <= length;
+    let lead = min(1.0, (behind + soft) / soft);
+    let back = min(1.0, (length - behind) / (length * 0.35));
+    mix(#ffffff, game_colour(lane_f, lanes_f, pixel.x, target.min_x, target.max_x, up), min(1.0, max(0.0, behind) / 0.035)) * (lead * back * level)
+  }
+}
+
+effect LiveTail "A held note's tail: a band of its lane's colour trailing the note down the lane, as long as the note is held, flowing into the strike zone until its end has passed. The clip lasts the fall plus the hold." {
+  param lane: int in 0..7 = 0 "Which lane, counting round the strands.";
+  param lanes: int in 1..8 = 4 "How many lanes the strands are shared into.";
+  param zone: float in 0.0..0.5 = 0.1 "The strike zone's height, as a share of the target's.";
+  param fall: float in 0.2..5.0 = 1.6 "Seconds a note takes to fall from the top to the strike zone; the rest of the clip is the hold.";
+  param level: float in 0.0..1.0 = 1.0 "Its brightness; dimmed when the player lets go early.";
+  param by_strand: bool = false "Lanes keep to their own strands all the way up, instead of equal columns as seen from the front.";
+
+  sample {
+    let strand_f: float = pixel.strand;
+    let strands_f: float = target.strands;
+    let lanes_f: float = lanes;
+    let lane_f: float = lane;
+    let up = (pixel.y - target.min_y) / (target.max_y - target.min_y);
+    guard game_lane(by_strand, strand_f, strands_f, pixel.x, target.min_x, target.max_x, up, lanes_f) == lane_f;
+    guard up >= zone;
+    -- The part of the note this pixel shows started falling `since` seconds after the head did.
+    let since = time - fall * (1.0 - up) / (1.0 - zone);
+    guard since >= 0.0 && since <= duration - fall;
+    game_colour(lane_f, lanes_f, pixel.x, target.min_x, target.max_x, up) * (0.45 * level)
+  }
+}
+
+effect LiveHoldGlow "While a held note is held: the strike zone of its lane shimmers bright, white at its heart." {
+  param lane: int in 0..7 = 0 "Which lane, counting round the strands.";
+  param lanes: int in 1..8 = 4 "How many lanes the strands are shared into.";
+  param zone: float in 0.0..0.5 = 0.1 "The strike zone's height, as a share of the target's.";
+  param level: float in 0.0..1.0 = 1.0 "Its brightness.";
+
+  sample {
+    let strand: float = pixel.strand;
+    let strands: float = target.strands;
+    let lanes_f: float = lanes;
+    let lane_f: float = lane;
+    guard lane_at(pixel.x, target.min_x, target.max_x, (pixel.y - target.min_y) / (target.max_y - target.min_y), lanes_f) == lane_f;
+    let up = (pixel.y - target.min_y) / (target.max_y - target.min_y);
+    guard up <= zone * 1.6;
+    let flicker = 0.7 + 0.3 * sin(time * 40.0 + strand * 2.3 + up * 30.0);
+    mix(game_colour(lane_f, lanes_f, pixel.x, target.min_x, target.max_x, up), #ffffff, 0.5) * (level * flicker * (1.0 - up / (zone * 1.6)) ** 0.5)
+  }
+}
+
+effect LiveZone "The strike zone: the bottom of each lane glows dimly in its colour while the game plays." {
+  param lanes: int in 1..8 = 4 "How many lanes the strands are shared into.";
+  param zone: float in 0.0..0.5 = 0.1 "The strike zone's height, as a share of the target's.";
+  param level: float in 0.0..1.0 = 0.25 "Its brightness.";
+  param by_strand: bool = false "Lanes keep to their own strands all the way up, instead of equal columns as seen from the front.";
+
+  sample {
+    let strand_f: float = pixel.strand;
+    let strands_f: float = target.strands;
+    let strand: float = pixel.strand;
+    let strands: float = target.strands;
+    let lanes_f: float = lanes;
+    let up = (pixel.y - target.min_y) / (target.max_y - target.min_y);
+    guard up <= zone;
+    game_colour(game_lane(by_strand, strand_f, strands_f, pixel.x, target.min_x, target.max_x, up, lanes_f), lanes_f, pixel.x, target.min_x, target.max_x, up) * (level * min(1.0, time / 0.3))
+  }
+}
+
+effect LiveLaneHit "A hit: the lane flares white from the strike zone up the tree and fades." {
+  param lane: int in 0..7 = 0 "Which lane, counting round the strands.";
+  param lanes: int in 1..8 = 4 "How many lanes the strands are shared into.";
+  param level: float in 0.0..1.0 = 1.0 "Its brightness.";
+  param by_strand: bool = false "Lanes keep to their own strands all the way up, instead of equal columns as seen from the front.";
+
+  sample {
+    let strand_f: float = pixel.strand;
+    let strands_f: float = target.strands;
+    let strand: float = pixel.strand;
+    let strands: float = target.strands;
+    let lanes_f: float = lanes;
+    let lane_f: float = lane;
+    guard game_lane(by_strand, strand_f, strands_f, pixel.x, target.min_x, target.max_x, (pixel.y - target.min_y) / (target.max_y - target.min_y), lanes_f) == lane_f;
+    let up = (pixel.y - target.min_y) / (target.max_y - target.min_y);
+    let reach = 0.15 + 0.85 * (1.0 - (1.0 - progress) ** 3);
+    guard up <= reach;
+    let left = 1.0 - progress;
+    mix(game_colour(lane_f, lanes_f, pixel.x, target.min_x, target.max_x, up), #ffffff, left ** 2) * ((1.0 - up / reach) ** 0.7 * left ** 1.5 * level)
+  }
+}
+
+effect LiveLaneMiss "A miss: the bottom of the lane sputters dimly in its colour, three times, and goes out." {
+  param lane: int in 0..7 = 0 "Which lane, counting round the strands.";
+  param lanes: int in 1..8 = 4 "How many lanes the strands are shared into.";
+  param level: float in 0.0..1.0 = 1.0 "Its brightness.";
+  param by_strand: bool = false "Lanes keep to their own strands all the way up, instead of equal columns as seen from the front.";
+
+  sample {
+    let strand_f: float = pixel.strand;
+    let strands_f: float = target.strands;
+    let strand: float = pixel.strand;
+    let strands: float = target.strands;
+    let lanes_f: float = lanes;
+    let lane_f: float = lane;
+    guard game_lane(by_strand, strand_f, strands_f, pixel.x, target.min_x, target.max_x, (pixel.y - target.min_y) / (target.max_y - target.min_y), lanes_f) == lane_f;
+    let up = (pixel.y - target.min_y) / (target.max_y - target.min_y);
+    guard up <= 0.3;
+    guard fract(progress * 3.0) < 0.45;
+    game_colour(lane_f, lanes_f, pixel.x, target.min_x, target.max_x, up) * (0.35 * (1.0 - up / 0.3) * (1.0 - progress) * level)
+  }
+}
+
+-- Gestures: a phone's motion played on the display. A swing throws a comet, a twist of the
+-- wrist turns the megatree, and raising the phone fills it; a shake plays LiveSparkle.
+
+effect LiveSwing "A comet shoots across the target the way the phone was swung, a white head with its colour glittering behind; a harder swing is faster and brighter." {
+  param level: float in 0.0..1.0 = 1.0 "How hard the swing was: its speed and brightness.";
+  param colour: float in 0.0..1.0 = 0.0 "0 is white; the rest runs once round the colour wheel.";
+  param way: int in 0..3 = 0 "Which way it goes: 0 left to right, 1 right to left, 2 up, 3 down.";
+  param tail: float in 0.05..1.0 = 0.35 "The tail's length as a share of the way across.";
+
+  sample {
+    let way_f: float = way;
+    let across = (pixel.x - target.min_x) / (target.max_x - target.min_x);
+    let up = (pixel.y - target.min_y) / (target.max_y - target.min_y);
+    let along = if way_f < 0.5 { across } else if way_f < 1.5 { 1.0 - across } else if way_f < 2.5 { up } else { 1.0 - up };
+    -- A hard swing is across in half the clip; a soft one takes all of it.
+    let flight = progress / (1.0 - 0.5 * level);
+    guard flight <= 1.0;
+    let head = (1.0 - (1.0 - flight) ** 1.5) * (1.0 + tail);
+    let behind = (head - along) / tail;
+    guard behind >= 0.0 && behind <= 1.0;
+    let glint = 0.55 + 0.45 * rand(pixel.index, floor(time * 30.0), 17);
+    mix(#ffffff, live_colour(colour), min(1.0, behind * 3.0)) * ((1.0 - behind) ** 1.5 * mix(1.0, glint, behind) * (0.25 + 0.75 * struck(level)))
+  }
+}
+
+effect LiveTwist "Bands of light round the target's strands, leaning as they climb, turned as far round as `angle` says: a control that follows a twisting wrist spins a megatree with the hand." {
+  param angle: float in 0.0..1.0 = 0.0 "How far round the bands are turned, in turns.";
+  param level: float in 0.0..1.0 = 1.0 "Its brightness.";
+  param colour: float in 0.0..1.0 = 0.0 "0 is white; the rest runs once round the colour wheel.";
+  param bands: int in 1..8 = 3 "Bands at once, evenly spaced round the target.";
+  param twist: float in -2.0..2.0 = 0.5 "How far round a band leans from the target's bottom to its top, in turns.";
+  param width: float in 0.02..1.0 = 0.45 "A band's width as a share of the gap from one band to the next.";
+
+  sample {
+    let round: float = pixel.strand;
+    let up = (pixel.y - target.min_y) / (target.max_y - target.min_y);
+    let behind = fract((angle - round / target.strands - twist * up) * bands) / width;
+    guard behind <= 1.0;
+    mix(#ffffff, live_colour(colour), min(1.0, behind * 3.0)) * ((1.0 - behind) ** 1.5 * level)
+  }
+}
+
+effect LiveRise "The target fills with light from its bottom up to `fill`, as a level meter: its colour, brighter as it climbs, under a white crest; full, it all flashes white." {
+  param fill: float in 0.0..1.0 = 0.0 "How far up it is filled.";
+  param level: float in 0.0..1.0 = 1.0 "Its brightness.";
+  param colour: float in 0.0..1.0 = 0.0 "0 is white; the rest runs once round the colour wheel.";
+
+  sample {
+    guard fill > 0.01;
+    let up = (pixel.y - target.min_y) / (target.max_y - target.min_y);
+    guard up <= fill;
+    let crest = 1.0 - smoothstep(0.0, 0.07, fill - up);
+    let full = smoothstep(0.94, 1.0, fill);
+    mix(live_colour(colour), #ffffff, max(crest, full)) * ((0.4 + 0.6 * up / fill) * level)
+  }
+}
+
+effect LiveGlow "The whole target glows in its colour as bright as `level`, a control that follows the music moving it: every light shimmers a little on its own, so a steady glow still looks alive." {
+  param level: float in 0.0..1.0 = 0.0 "How bright it glows.";
+  param colour: float in 0.0..1.0 = 0.0 "0 is white; the rest runs once round the colour wheel.";
+
+  sample {
+    guard level > 0.01;
+    let shimmer = 0.85 + 0.15 * sin(time * 5.0 + rand(pixel.index, 5) * 6.283);
+    live_colour(colour) * (level ** 1.6 * shimmer)
+  }
+}
+
+-- Like a Dino, the megatree's second game: notes fall down five lanes, and the player slides a dino
+-- along the bottom of the tree to stand under each note as it lands.
+
+-- How much of a soft-edged band from `lo` to `hi` the value `v` is in, fading over `soft` either side.
+fn soft_in(v: float, lo: float, hi: float, soft: float) -> float {
+  smoothstep(lo - soft, lo, v) * (1.0 - smoothstep(hi, hi + soft, v))
+}
+
+effect LiveDino "The dino: a white figure standing at the bottom of the tree, head up on the right and tail out on the left, gliding across as `spot` moves it from the left lane (0) to the right one (1)." {
+  param spot: float in 0.0..1.0 = 0.5 "Where the dino stands, from the middle of the left lane (0) to the middle of the right one (1).";
+  param lanes: int in 2..8 = 5 "How many lanes the tree is shared into.";
+  param level: float in 0.0..1.0 = 1.0 "Its brightness.";
+  param by_strand: bool = false "Lanes keep to their own strands all the way up, instead of equal columns as seen from the front.";
+
+  sample {
+    let strand_f: float = pixel.strand;
+    let strands_f: float = target.strands;
+    let up = (pixel.y - target.min_y) / (target.max_y - target.min_y);
+    guard up <= 0.22;
+    let lanes_f: float = lanes;
+    let lane_width = 1.0 / lanes_f;
+    let centre = mix(lane_width * 0.5, 1.0 - lane_width * 0.5, spot);
+    let d = (game_across(by_strand, strand_f, strands_f, pixel.x, target.min_x, target.max_x, up) - centre) / lane_width;
+    let soft = 0.12;
+    let body = soft_in(d, -0.38, 0.30, soft) * soft_in(up, -1.0, 0.10, 0.02);
+    let head = soft_in(d, 0.05, 0.48, soft) * soft_in(up, 0.10, 0.17, 0.02);
+    let tail = soft_in(d, -0.62, -0.38, soft) * soft_in(up, 0.02, 0.06, 0.015);
+    let shape = max(body, max(head, tail));
+    guard shape > 0.01;
+    mix(#a8ffb8, #ffffff, smoothstep(0.0, 0.12, up)) * (shape * level)
+  }
+}
+
+effect LiveDinoOver "Game over: the whole target flashes red and fades, pulsing twice on its way out." {
+  param level: float in 0.0..1.0 = 1.0 "Its brightness.";
+
+  sample {
+    let left = 1.0 - progress;
+    #ff1010 * (left ** 1.5 * (0.65 + 0.35 * cos(progress * 12.566)) * level)
+  }
+}
+
+effect LiveDinoWin "Like a Dino's song is over and the dino lived: a rainbow spirals up the tree, spinning, and fades. The more hearts were left, the higher it climbs and the more it sparkles; with all three the whole tree flashes white at the top of the climb and glitters gold on its way out." {
+  param hearts: int in 1..3 = 3 "Hearts left at the end of the song.";
+  param level: float in 0.0..1.0 = 1.0 "Its brightness.";
+
+  sample {
+    let h: float = hearts;
+    let round: float = pixel.strand / max(1.0, target.strands);
+    let up = (pixel.y - target.min_y) / (target.max_y - target.min_y);
+    let top = if h > 2.5 { 1.0 } else if h > 1.5 { 0.85 } else { 0.55 };
+    let fill = top * smoothstep(0.0, 0.45, progress);
+    let fade = 1.0 - smoothstep(0.55, 1.0, progress);
+    -- The spiral: the colour wheel wound round the strands, turning as it climbs.
+    let hue = fract(round + up * 0.8 - time * 0.6);
+    let lit = 1.0 - smoothstep(fill - 0.02, fill + 0.02, up);
+    let crest = lit * (1.0 - smoothstep(0.0, 0.08, fill - up)) * (1.0 - smoothstep(0.4, 0.5, progress));
+    let spiral = mix(hsv(hue, 1.0, 1.0), #ffffff, crest) * (lit * fade * (0.35 + 0.65 * up / max(0.05, fill)));
+    -- Sparkles over the lit part: none with one heart, some with two, many with three.
+    let twinkle = rand(pixel.index, floor(time * 9.0), 5) < 0.05 * (h - 1.0);
+    let sparkle = if twinkle && up <= fill { #ffffff * fade } else { #000000 };
+    -- All three hearts: a white flash at the top of the climb, then gold glitter.
+    let flash = if h > 2.5 { max(0.0, 1.0 - abs(progress - 0.47) / 0.07) } else { 0.0 };
+    let gold = if h > 2.5 && progress > 0.5 && rand(pixel.index, floor(time * 6.0), 9) < 0.18 { #ffc040 * fade } else { #000000 };
+    max(max(spiral, sparkle), max(#ffffff * flash, gold)) * level
+  }
+}
+
+-- Lawn Runner, the game on the right lawn: as in the browser's offline dino game, the dino runs on
+-- the left of the lawn and cacti and birds scroll at it from the right; the player jumps the cacti
+-- and ducks the birds. The engine runs the game and moves these clips' params every frame.
+
+-- One thing on the lawn `dx` right of its middle and `h` up (metres before LiveRunner's `size`): 1 a small cactus, 2 a
+-- tall one, 3 two small ones side by side, 4 a bird flapping at head height. Soft edges across, so
+-- it glides from column to column as it scrolls.
+fn runner_thing(dx: float, h: float, kind: float, flap: float) -> color {
+  if kind < 0.5 { #000000 }
+  else if kind < 1.5 {
+    let trunk = soft_in(dx, -0.09, 0.09, 0.08) * soft_in(h, -1.0, 0.25, 0.03);
+    let arms = soft_in(dx, -0.2, 0.2, 0.06) * soft_in(h, 0.11, 0.17, 0.025);
+    #18d048 * max(trunk, arms * 0.8)
+  }
+  else if kind < 2.5 {
+    let trunk = soft_in(dx, -0.11, 0.11, 0.08) * soft_in(h, -1.0, 0.36, 0.03);
+    let arms = soft_in(dx, -0.25, 0.25, 0.06) * soft_in(h, 0.16, 0.24, 0.025);
+    #10b83c * max(trunk, arms * 0.8)
+  }
+  else if kind < 3.5 {
+    let left = soft_in(dx, -0.3, -0.1, 0.07) * soft_in(h, -1.0, 0.24, 0.03);
+    let right = soft_in(dx, 0.1, 0.3, 0.07) * soft_in(h, -1.0, 0.29, 0.03);
+    #20d850 * max(left, right)
+  }
+  else {
+    let body = soft_in(dx, -0.2, 0.2, 0.07) * soft_in(h, 0.30, 0.42, 0.025);
+    let beak = soft_in(dx, -0.32, -0.18, 0.05) * soft_in(h, 0.35, 0.39, 0.02);
+    let wing_up = soft_in(dx, -0.08, 0.14, 0.06) * soft_in(h, 0.42, 0.52, 0.025);
+    let wing_down = soft_in(dx, -0.08, 0.14, 0.06) * soft_in(h, 0.21, 0.30, 0.025);
+    let wing = if flap < 0.5 { wing_up } else { wing_down };
+    #ff8a1c * max(max(body, beak), wing)
+  }
+}
+
+-- A runner's colour: 0 white, 1 cyan, 2 violet, 3 pink, so players tell their dinos apart.
+fn runner_colour(look: float) -> color {
+  if look < 0.5 { #e8fff0 } else if look < 1.5 { #40d8ff } else if look < 2.5 { #b070ff } else { #ff60d0 }
+}
+
+effect LiveRunnerWorld "Lawn Runner's world: up to four cacti and birds (`o1`-`o4` where, `k1`-`k4` which) scrolling from the right over a ground whose specks scroll by (`scroll`). The dinos are LiveRunnerDino clips over it." {
+  param size: float in 0.5..3.0 = 1.25 "How big the things are, against their drawing in metres.";
+  param scroll: float in 0.0..20.0 = 0.0 "How far the ground has run by, in metres (it repeats every 20).";
+  param o1: float in -4.0..20.0 = -4.0 "The first thing's middle, in metres across the lawn.";
+  param o2: float in -4.0..20.0 = -4.0 "The second thing's middle.";
+  param o3: float in -4.0..20.0 = -4.0 "The third thing's middle.";
+  param o4: float in -4.0..20.0 = -4.0 "The fourth thing's middle.";
+  param k1: float in 0.0..4.0 = 0.0 "The first thing: 0 none, 1 small cactus, 2 tall cactus, 3 two cacti, 4 bird.";
+  param k2: float in 0.0..4.0 = 0.0 "The second thing.";
+  param k3: float in 0.0..4.0 = 0.0 "The third thing.";
+  param k4: float in 0.0..4.0 = 0.0 "The fourth thing.";
+  param level: float in 0.0..1.0 = 1.0 "Its brightness.";
+
+  sample {
+    let h = pixel.y - target.min_y;
+    -- The ground: a dim strip along the bottom with brighter specks running left as the dinos run.
+    let cell = floor((pixel.x + scroll) / 0.45);
+    let speck = if rand(cell - floor(cell / 44.0) * 44.0, 7) < 0.3 { 1.0 } else { 0.25 };
+    let ground = #403018 * (speck * (1.0 - smoothstep(0.03, 0.09, h)));
+    let flap = floor(time * 3.0) - floor(time * 1.5) * 2.0;
+    let things = max(max(runner_thing((pixel.x - o1) / size, h / size, k1, flap), runner_thing((pixel.x - o2) / size, h / size, k2, flap)),
+                     max(runner_thing((pixel.x - o3) / size, h / size, k3, flap), runner_thing((pixel.x - o4) / size, h / size, k4, flap)));
+    max(things, ground) * level
+  }
+}
+
+effect LiveRunnerDino "One Lawn Runner dino at `dino_x`, in its player's colour: running, jumping (`lift`) and ducking (`duck`); `mode` 0 runs, 1 waits for its player's first jump (dim, blinking), 2 has crashed (red)." {
+  param dino_x: float in -2.0..16.0 = 1.3 "Where the dino's middle stands, in metres across the lawn.";
+  param size: float in 0.5..3.0 = 1.25 "How big the dino is, against its drawing in metres.";
+  param look: int in 0..3 = 0 "Its colour: 0 white, 1 cyan, 2 violet, 3 pink.";
+  param lift: float in 0.0..1.0 = 0.0 "How high the dino is off the ground, in metres.";
+  param duck: float in 0.0..1.0 = 0.0 "Over half: the dino ducks, long and low.";
+  param step: float in 0.0..1.0 = 0.0 "Under half the back leg is down, over half the front one.";
+  param mode: float in 0.0..2.0 = 0.0 "Under 0.5 running, under 1.5 waiting to start, else crashed.";
+  param level: float in 0.0..1.0 = 1.0 "Its brightness.";
+
+  sample {
+    let h = pixel.y - target.min_y;
+    let dx = (pixel.x - dino_x) / size;
+    guard dx > -0.75 && dx < 0.75;
+    let dh = (h - lift) / size;
+    let back_leg = soft_in(dx, -0.2, -0.04, 0.07) * soft_in(dh, if step < 0.5 { -1.0 } else { 0.05 }, 0.12, 0.02);
+    let front_leg = soft_in(dx, -0.02, 0.12, 0.07) * soft_in(dh, if step < 0.5 { 0.05 } else { -1.0 }, 0.12, 0.02);
+    let legs = max(back_leg, front_leg);
+    let stand = max(max(soft_in(dx, -0.22, 0.12, 0.07) * soft_in(dh, 0.10, 0.36, 0.025),
+                        soft_in(dx, -0.46, -0.2, 0.07) * soft_in(dh, 0.18, 0.30, 0.025)),
+                    max(soft_in(dx, -0.02, 0.32, 0.07) * soft_in(dh, 0.33, 0.48, 0.025),
+                        soft_in(dx, -0.02, 0.14, 0.07) * soft_in(dh, 0.28, 0.36, 0.025)));
+    let low = max(max(soft_in(dx, -0.34, 0.28, 0.07) * soft_in(dh, 0.07, 0.24, 0.025),
+                      soft_in(dx, -0.52, -0.3, 0.07) * soft_in(dh, 0.12, 0.20, 0.025)),
+                  soft_in(dx, 0.24, 0.5, 0.07) * soft_in(dh, 0.12, 0.27, 0.025));
+    let body = max(if duck > 0.5 { low } else { stand }, legs * (if dh > -0.02 { 1.0 } else { 0.0 }));
+    let waiting = 0.25 + 0.2 * sin(time * 6.0);
+    let lit = if mode < 0.5 { 1.0 } else if mode < 1.5 { waiting } else { 1.0 };
+    let look_f: float = look;
+    (if mode > 1.5 { #ff1a1a } else { runner_colour(look_f) }) * (body * lit * level)
+  }
+}

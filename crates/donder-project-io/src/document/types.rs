@@ -559,10 +559,9 @@ pub(crate) struct Layer {
 pub(crate) struct Clip {
     pub name: Name,
     pub description: Option<String>,
-    /// Fixtures or groups of the project's layout, by name: what an effect
-    /// plays over, each on its own, or the rows an automation is drawn in.
+    /// The fixture or group an effect plays over, or the row of an automation.
     #[refers(Fixture)]
-    pub targets: Vec<Reference>,
+    pub target: Reference,
     pub placement: Placement,
     pub content: ClipContent,
 }
@@ -582,7 +581,7 @@ pub(crate) enum ClipContent {
     },
     /// Each binding uses the window `(low, high)` of the curve's `0..1`.
     Automation {
-        curve: CurveValue,
+        curve: InlineCurve,
         bindings: Vec<Bound>,
     },
 }
@@ -790,6 +789,25 @@ pub(crate) struct ImageValue {
 
 /// A curve written in place, where only its value matters: a declaration's
 /// fields without its description.
+#[derive(Clone, Debug, PartialEq, Data)]
+pub(crate) enum InlineCurve {
+    Curve {
+        points: Vec<(f32, f32)>,
+    },
+    AudioCurve {
+        low: f32,
+        high: f32,
+        attack: Duration,
+        release: Duration,
+        normalization: Normalization,
+        gain: f32,
+        floor: f32,
+        invert: bool,
+        offset: f32,
+        response: CurveValue,
+    },
+}
+model_choice!(Normalization(donder_model::Normalization){Song,Clip,None});
 #[derive(Clone, Debug, PartialEq, Data)]
 #[data(name = "Curve")]
 pub(crate) struct CurveValue {

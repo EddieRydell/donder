@@ -219,7 +219,8 @@ impl Loader {
             .shift_remove(&id)
             .unwrap_or_else(|| unreachable!("the sequence was just resolved"));
         // The text numbers a layout's items in order; `session` may not.
-        let fixture = |target: &mut donder_model::FixtureId| {
+        for clip in &mut sequence.composition.clips {
+            let target = &mut std::sync::Arc::make_mut(clip).target;
             let item = session
                 .project
                 .layout()
@@ -228,12 +229,6 @@ impl Loader {
                 .get(target.0 as usize - 1)
                 .unwrap_or_else(|| unreachable!("the text printed the session's layout"));
             *target = item.id;
-        };
-        for clip in &mut sequence.composition.clips {
-            std::sync::Arc::make_mut(clip)
-                .targets
-                .iter_mut()
-                .for_each(fixture);
         }
         Ok(sequence)
     }

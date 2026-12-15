@@ -21,7 +21,10 @@ pub(crate) struct DerivationPayload {
 /// Results the worker keeps by file and settings, so an undo, redo or reload
 /// that brings back a derivation takes its result at once.
 #[derive(Default)]
-pub(crate) struct DerivedResults(HashMap<(Utf8PathBuf, Derivation), Derived>);
+pub(crate) struct DerivedResults(
+    HashMap<(Utf8PathBuf, Derivation), Derived>,
+    HashMap<Utf8PathBuf, Option<std::time::SystemTime>>,
+);
 
 impl DerivedResults {
     /// The result of each payload derivation, deriving the ones not kept.
@@ -31,6 +34,10 @@ impl DerivedResults {
     ) -> (u32, Vec<(Derivation, Derived)>) {
         let mut results = payload.immediate;
         for (path, derivations) in payload.files {
+            let modified = fs_err::metadata(&path).and_then(|m| m.modified()).ok();
+            if self.1.insert(path.clone(), modified) != Some(modified) {
+                self.0.retain(|(file, _), _| file != &path);
+            }
             // Asset ids differ between loads; the file and settings do not.
             let key = |derivation: &Derivation| (path.clone(), derivation.with_asset(AssetId(0)));
             let missing: Vec<Derivation> = derivations
@@ -122,5 +129,64 @@ impl DesktopState {
         ) {
             self.snapshot_with_error(&error);
         }
+    }
+}
+
+impl DesktopState {
+    /// A draft reads the same band cache as admission, without publishing a snapshot.
+    pub(crate) fn preview_audio_curve(
+        &self,
+        request: &donder_editor::dto::GuiDocumentRequest,
+        settings: donder_editor::dto::AudioCurveSettings,
+        clip: Option<u32>,
+    ) -> Result<Vec<donder_editor::dto::SequenceCurvePoint>, String> {
+        let id = self
+            .resolve_sequence_id(request)
+            .ok_or("The sequence changed.")?;
+        let session = self.project_session().ok_or("No open project.")?;
+        let project = session.project();
+        let sequence = project
+            .get::<donder_model::Sequence>(id)
+            .ok_or("Sequence missing.")?;
+        let (start, duration) = if let Some(id) = clip {
+            let (start, duration) = sequence
+                .composition
+                .clip(donder_model::ClipId(id))
+                .and_then(|c| c.timing())
+                .ok_or("Clip missing.")?;
+            (
+                donder_model::sample_time(start),
+                donder_model::sample_duration(duration),
+            )
+        } else {
+            (
+                donder_runtime_types::SampleTime::default(),
+                donder_model::sample_duration(&sequence.duration),
+            )
+        };
+        let settings = settings.into_curve()?;
+        let key = settings
+            .derivation(&sequence.audio)
+            .ok_or("Choose sequence audio.")?;
+        let curve = if let Some(curve) = settings.resolve(project, &sequence.audio, start, duration)
+        {
+            curve
+        } else {
+            let path = session
+                .asset(key.asset())
+                .and_then(|a| a.available_path())
+                .ok_or("Audio file missing.")?;
+            let (_, values) = lock_unpoisoned(&self.derived_results).derive(DerivationPayload {
+                project_epoch: self.snapshot().project_epoch,
+                files: vec![(path.to_owned(), vec![key])],
+                immediate: vec![],
+            });
+            match values.first().map(|(_, result)| result) {
+                Some(Derived::Band(levels)) => settings.envelope(levels, start, duration),
+                Some(Derived::Failed(error)) => return Err(error.clone()),
+                _ => return Err("Audio analysis unavailable.".into()),
+            }
+        };
+        Ok(donder_editor::audio_curve_points(&curve))
     }
 }

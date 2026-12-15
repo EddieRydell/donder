@@ -1,3 +1,4 @@
+import { AudioCurveEditor, AudioWindow, defaultAudioCurve } from "./AudioCurveEditor";
 import { commands, errorMessage } from "../../../../api";
 import { runGuiEditCommand } from "../../../../store";
 import { put, remove, site } from "../../edits";
@@ -6,7 +7,7 @@ import { isSecondaryClick } from "../../../../platform";
 import { matchesCommand } from "../../../../commandRegistry";
 import { normalizeHexColor } from "../../../../color";
 import { createContext, useContext, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, FlipHorizontal2, FlipVertical2, Image as ImageIcon, Link2, Link2Off, Minus, Plus, Spline, SquareArrowOutUpRight, Trash2, Type, X, type LucideIcon } from "lucide-react";
+import { AudioWaveform, ArrowDown, ArrowUp, FlipHorizontal2, FlipVertical2, Image as ImageIcon, Link2, Link2Off, Minus, Plus, Spline, SquareArrowOutUpRight, Trash2, Type, X, type LucideIcon } from "lucide-react";
 
 import { THEME_COLORS, THEME_METRICS } from "../../../../theme";
 
@@ -125,6 +126,7 @@ function TypedParamValue({
   const commit = (value: SequenceParamValue) => {
     return commitParam(param.name, value);
   };
+  const audio = useContext(AudioWindow);
   const automated = linked || param.automation !== null;
   const tip = paramTip(param);
 
@@ -132,17 +134,27 @@ function TypedParamValue({
     return <ParamField label={param.name} tip={tip}><span className="effect-param-unavailable">Unavailable</span></ParamField>;
   }
 
+  const followAudio = () => { void commit({ type: "audioCurve", settings: defaultAudioCurve() }); };
+  if (param.value.type === "audioCurve") {
+    return <AudioCurveEditor name={param.name} settings={param.value.settings} range={param.range}
+      commit={(settings) => commit({ type: "audioCurve", settings })}
+      bake={(points) => commit({ type: "curve", value: { points, link: { type: "inline" } } })}
+      hold={followable ? (level) => commit(heldValue(param, level)) : null}
+      declarations={curveLibrary} link={(curve) => commit({ type: "curve", value: { points: curve.points, link: { type: "library", path: curve.path, objectKey: curve.objectKey, displayName: curve.displayName } } })}
+      responseEditor={CurveParam} />;
+  }
   // A parameter that follows its own curve edits the curve, and holds one value again from its start.
   if (followable && param.value.type === "curve") {
     const curve = param.value.value;
     return (
-      <CurveValueEditor name={param.name} tip={tip} value={curve} declarations={curveLibrary} range={param.range}
+      <CurveValueEditor followAudio={audio === undefined ? undefined : followAudio} name={param.name} tip={tip} value={curve} declarations={curveLibrary} range={param.range}
         commit={(value) => commit({ type: "curve", value })}
         actions={<IconButton icon={Minus} label="Hold one value" onClick={() => void commit(heldValue(param, curve.points[0]?.value ?? 0))} />} />
     );
   }
   const follow = followable && !automated
-    ? <IconButton icon={Spline} label="Follow a curve" onClick={() => void commit(followedCurve(param))} />
+    ? <><IconButton icon={Spline} label="Follow a curve" onClick={() => void commit(followedCurve(param))} />
+      {audio !== undefined && <IconButton icon={AudioWaveform} label="Follow audio" onClick={followAudio} />}</>
     : null;
   const automationActions = <>
     {automationControl !== null ? automationControl :
@@ -204,7 +216,7 @@ function TypedParamValue({
     }
     case "curve":
       return (
-        <CurveValueEditor name={param.name} tip={tip} value={param.value.value} declarations={curveLibrary} range={param.range}
+        <CurveValueEditor followAudio={audio === undefined ? undefined : followAudio} name={param.name} tip={tip} value={param.value.value} declarations={curveLibrary} range={param.range}
           commit={(value) => commit({ type: "curve", value })}
           disabled={automated} actions={automationActions} />
       );
@@ -487,9 +499,10 @@ type CurveEditorProps<T extends { time: number }> = {
   showName?: boolean;
 };
 
-function CurveValueEditor({ name, tip, value, declarations, range, commit, disabled = false, actions = null }: {
+function CurveValueEditor({ followAudio, name, tip, value, declarations, range, commit, disabled = false, actions = null }: {
   name: string;
   tip: string | undefined;
+  followAudio: (() => void) | undefined;
   value: SequenceCurveValue;
   declarations: SequenceCurveLibraryItem[];
   range: SequenceParamRange | null;
@@ -499,7 +512,7 @@ function CurveValueEditor({ name, tip, value, declarations, range, commit, disab
 }) {
   // Curves are stored normalized; the editor shows them in the param's range.
   const points = toCurveAxis(normalizeSequenceCurvePoints(value.points), range);
-  return <LibraryValueShell name={name} tip={tip} label="curve" libraryLink={value.link} declarations={declarations}
+  return <LibraryValueShell name={name} tip={tip} label="curve" followAudio={followAudio} libraryLink={value.link} declarations={declarations}
     points={points} commit={(points) => commit({ points: fromCurveAxis(points, range), link: { type: "inline" } })}
     disabled={disabled} actions={actions}
     link={(curve) => commit({ points: curve.points, link: { type: "library", path: curve.path, objectKey: curve.objectKey, displayName: curve.displayName } })}
@@ -538,6 +551,7 @@ function LibraryValueShell<T extends { time: number }, S extends LibraryItem>({
   tip,
   label,
   libraryLink,
+  followAudio,
   declarations,
   points,
   commit,
@@ -552,6 +566,7 @@ function LibraryValueShell<T extends { time: number }, S extends LibraryItem>({
   tip: string | undefined;
   label: "curve" | "gradient";
   libraryLink: SequenceLibraryLink;
+  followAudio?: (() => void) | undefined;
   declarations: S[];
   points: T[];
   commit: (points: T[]) => Promise<void>;
@@ -569,6 +584,7 @@ function LibraryValueShell<T extends { time: number }, S extends LibraryItem>({
     : declarations.findIndex((item) => item.path === linkedDeclaration.path && item.objectKey === linkedDeclaration.objectKey);
   const sourceOptions = [
     { value: CUSTOM_SOURCE, label: "Custom" },
+    ...(followAudio === undefined ? [] : [{ value: "audio", label: "Audio", icon: AudioWaveform }]),
     ...(linkedDeclaration !== null && selectedDeclarationIndex === -1 ? [{ value: "library:-1", label: linkedDeclaration.displayName }] : []),
     ...declarations.map((item, index) => ({ value: `library:${index}`, label: item.displayName }))
   ];
@@ -581,6 +597,7 @@ function LibraryValueShell<T extends { time: number }, S extends LibraryItem>({
           value={linkedDeclaration === null ? CUSTOM_SOURCE : `library:${selectedDeclarationIndex}`}
           options={sourceOptions}
           onChange={(value) => {
+            if (value === "audio") { followAudio?.(); return; }
             if (value === CUSTOM_SOURCE) {
               if (linkedDeclaration !== null) void unlink();
               return;

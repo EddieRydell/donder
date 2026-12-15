@@ -130,7 +130,9 @@ fn library_parameter_arrays_preserve_links_when_editing_and_saving() {
                     SequenceParamValue::Curve {
                         value: curve.clone(),
                     },
-                    SequenceParamValue::Curve { value: curve },
+                    SequenceParamValue::Curve {
+                        value: curve.clone(),
+                    },
                 ],
             },
         ),
@@ -186,6 +188,38 @@ fn library_parameter_arrays_preserve_links_when_editing_and_saving() {
         assert!(matches!(inline, SequenceLibraryLink::Inline));
         assert!(matches!(linked, SequenceLibraryLink::Library { .. }));
     }
+    // A single array can mix local audio settings and shared manual curves.
+    let settings = donder_editor::dto::AudioCurveSettings {
+        low: 30.,
+        high: 120.,
+        attack: 0.01,
+        release: 0.18,
+        normalization: donder_editor::dto::AudioNormalization::Clip,
+        gain: 1.,
+        floor: 0.,
+        invert: false,
+        offset: -0.02,
+        response: curve.points.clone(),
+    };
+    let audio = SequenceParamValue::AudioCurve { settings };
+    let array = SequenceParamValue::Array {
+        values: vec![
+            audio.clone(),
+            SequenceParamValue::Curve {
+                value: curve.clone(),
+            },
+        ],
+    };
+    let changed = put_param(clip_id, "shapes", array.clone());
+    let edited = params(changed.clips[0].id);
+    assert_eq!(
+        edited
+            .iter()
+            .find(|param| param.name == "shapes")
+            .unwrap()
+            .value,
+        array
+    );
     state.save_all().unwrap();
     crate::desktop_foundation_tests::tests::assert_reloads(
         &root,

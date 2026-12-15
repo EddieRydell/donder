@@ -5,7 +5,7 @@ import { openProjectDialog, runWorkspaceTransition, useTransitionStore } from ".
 import { navigateToText } from "./workspace/navigation";
 import { runSnapshotCommand, useAppStore } from "./store";
 import type { AppCommandId, CommandId, EditorCommandId, KeyBinding, Shortcut, SidebarView } from "./types";
-import { editTarget, formatShortcut, isMac, matchesShortcut, shortcut } from "./platform";
+import { editTarget, formatShortcut, isMac, matchesShortcut, sameShortcut, shortcut } from "./platform";
 import { activeEditorCommand, editorSurfaceRoot } from "./shortcuts";
 import { dispatchUiEvent, focusSidebar } from "./ui/uiEvents";
 import { openLayerGraph, requestExport, setDocumentUi } from "./ui/gui/documentUi";
@@ -17,6 +17,8 @@ export type CommandDefinition = {
   keywords: string[];
   /** The keys the command has until a binding in the settings replaces them. */
   defaultShortcuts: Shortcut[];
+  /** Bindable in settings, but omitted from the command palette. */
+  shortcutOnly?: boolean;
   /** Shift is an argument, such as a larger step, so the command's keys answer with or without it. */
   shiftArgument?: boolean;
   enabled: () => boolean;
@@ -146,7 +148,7 @@ const editorCommands: Record<EditorCommandId, CommandDefinition> = {
   "view.reset": editorCommand("view.reset", "Reset View", "View", ["zoom", "fit"], [shortcut("Home")]),
   "view.zoomIn": editorCommand("view.zoomIn", "Zoom In", "View", ["magnify", "timeline"], [shortcut("=")]),
   "view.zoomOut": editorCommand("view.zoomOut", "Zoom Out", "View", ["timeline"], [shortcut("-")]),
-  "transport.togglePlayback": editorCommand("transport.togglePlayback", "Play / Pause", "Transport", ["audio", "start"], [shortcut(" ")]),
+  "transport.togglePlayback": editorCommand("transport.togglePlayback", "Play / Stop", "Transport", ["audio", "start"], [shortcut(" ")]),
   "transport.stop": editorCommand("transport.stop", "Stop", "Transport", ["audio", "playback"], [shortcut("s")]),
   "transport.toggleLooping": editorCommand("transport.toggleLooping", "Toggle Looping", "Transport", ["loop", "repeat", "range"], [shortcut("l")]),
   "transport.cycleFollowMode": editorCommand("transport.cycleFollowMode", "Cycle Follow Mode", "Transport", ["playhead", "scroll"], [shortcut("f")]),
@@ -158,6 +160,10 @@ const editorCommands: Record<EditorCommandId, CommandDefinition> = {
   "transport.setRangeIn": editorCommand("transport.setRangeIn", "Set Range Start", "Transport", ["loop", "in point"], [shortcut("i")]),
   "transport.setRangeOut": editorCommand("transport.setRangeOut", "Set Range End", "Transport", ["loop", "out point"], [shortcut("o")]),
   "sequence.toggleSliceTool": editorCommand("sequence.toggleSliceTool", "Toggle Slice Tool", "Sequence", ["cut", "split", "razor"], [shortcut("c")]),
+  "sequence.findLane": {
+    ...editorCommand("sequence.findLane", "Find Fixture or Group", "Sequence", ["search", "lane", "jump"], [shortcut("f", { primary: true }), shortcut("/")]),
+    shortcutOnly: true
+  },
   "sequence.selectMatching": editorCommand("sequence.selectMatching", "Select Matching", "Sequence", ["similar", "selection"], [shortcut("s", { shift: true })])
 };
 
@@ -204,11 +210,13 @@ export function shortcutLabel(id: CommandId): string | undefined {
 }
 
 // Widgets with their own keyboard navigation keep their unmodified keys while focused.
-const KEYBOARD_WIDGETS = "[role=\"dialog\"], [role=\"alertdialog\"], [role=\"menu\"], [role=\"menubar\"], [role=\"listbox\"], [role=\"tree\"]";
+const KEYBOARD_OVERLAYS = "[role=\"dialog\"], [role=\"alertdialog\"], [role=\"menu\"], [role=\"menubar\"], [role=\"listbox\"]";
+const KEYBOARD_WIDGETS = KEYBOARD_OVERLAYS + ", [role=\"tree\"]";
+const SPACE = shortcut(" ");
 
-function widgetOwnsKey(target: EventTarget | null, root: HTMLElement | null, pressed: Shortcut): boolean {
+function widgetOwnsKey(target: EventTarget | null, root: HTMLElement | null, pressed: Shortcut, selector = KEYBOARD_WIDGETS): boolean {
   if (pressed.primary || !(target instanceof Element)) return false;
-  const widget = target.closest(KEYBOARD_WIDGETS);
+  const widget = target.closest(selector);
   // A dialog that holds the surface, such as the graph editor, is the surface.
   return widget !== null && (root === null || !widget.contains(root));
 }
@@ -223,6 +231,8 @@ function dispatchEditorShortcut(event: KeyboardEvent): boolean {
   for (const id of EDITOR_COMMAND_IDS) {
     const pressed = commandShortcuts(id).find((candidate) => matchesShortcut(event, candidate, editorCommands[id].shiftArgument));
     if (pressed === undefined || widgetOwnsKey(event.target, root, pressed)) continue;
+    // Plain Space was already considered during capture, including any reason to leave it alone.
+    if (id === "transport.togglePlayback" && sameShortcut(pressed, SPACE)) continue;
     const command = activeEditorCommand(id);
     if (command === undefined) continue;
     event.preventDefault();
@@ -232,10 +242,22 @@ function dispatchEditorShortcut(event: KeyboardEvent): boolean {
   return false;
 }
 
-/**
- * The window's single key handler: editor surfaces first, then app commands. On macOS the native
- * menu receives app shortcuts before the page, so only editor keys arrive here.
- */
+/** Preview has no DOM target. Both windows honor the user's binding for plain Space. */
+export function dispatchPlaybackSpace(event?: KeyboardEvent) {
+  if (event && (event.defaultPrevented || event.isComposing || !matchesShortcut(event, SPACE))) return;
+  const id = "transport.togglePlayback";
+  const root = editorSurfaceRoot();
+  if (root === undefined || isPerforming() || useTransitionStore.getState().inProgress) return;
+  if (event && (editTarget(event.target) !== "app" || widgetOwnsKey(event.target, root, SPACE, KEYBOARD_OVERLAYS))) return;
+  if (!commandShortcuts(id).some((key) => sameShortcut(key, SPACE))) return;
+  const command = activeEditorCommand(id);
+  if (command === undefined) return;
+  event?.preventDefault();
+  event?.stopPropagation();
+  command.run({ shift: false, repeat: event?.repeat ?? false });
+}
+
+/** Capture Space before trees, buttons and draggable tabs can take it. Other keys bubble. */
 export function installKeyboardShortcuts() {
   const onKeyDown = (event: KeyboardEvent) => {
     if (dispatchEditorShortcut(event) || isMac) return;
@@ -246,8 +268,12 @@ export function installKeyboardShortcuts() {
     event.preventDefault();
     runCommand(id);
   };
+  window.addEventListener("keydown", dispatchPlaybackSpace, true);
   window.addEventListener("keydown", onKeyDown);
-  return () => { window.removeEventListener("keydown", onKeyDown); };
+  return () => {
+    window.removeEventListener("keydown", dispatchPlaybackSpace, true);
+    window.removeEventListener("keydown", onKeyDown);
+  };
 }
 
 function command(

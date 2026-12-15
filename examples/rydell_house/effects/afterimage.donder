@@ -1,0 +1,279 @@
+-- All We Are / Afterimage
+-- All coordinates here are local to the selected group. One large sweep can
+-- cross the property or split into identical movements on individual props.
+fn across() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn height() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+
+-- Match Wipe's projection in layout coordinates so wide and tall props
+-- preserve the same travel angle.
+fn angled_position(direction_angle: float) -> float {
+  let radians = direction_angle * 0.017453292519943295;
+  let dx = cos(radians);
+  let dy = sin(radians);
+  let projection = pixel.x * dx + pixel.y * dy;
+  let projection_min = min(target.min_x * dx, target.max_x * dx) + min(target.min_y * dy, target.max_y * dy);
+  let span = (target.max_x - target.min_x) * abs(dx) + (target.max_y - target.min_y) * abs(dy);
+  if span > 0 { clamp((projection - projection_min) / span, 0, 1) } else { 0.0 }
+}
+
+-- A bright leading filament, a saturated body and a second, much finer echo.
+fn filament(ink: color, age: float, glint: float) -> color {
+  let life = 1 - smoothstep(0.02, 1, age);
+  let edge = 1 - smoothstep(0, 0.19, age);
+  let echo = 1 - smoothstep(0, 0.07, abs(age - 0.64));
+  mix(ink, #ffffff, glint * edge) * (life * life + 0.32 * echo)
+}
+
+effect Slipstream "A comet with a second edge. Fold it in half for mirrored chases." {
+  param ink: color = #00cfff;
+  param path: enum { Wire, Horizontal, Vertical, Diamond, Wave, Ribs, Angled } = Wire;
+  param direction_angle: float in 0..360 = 0 "Travel direction in degrees for the Angled path. Uses the same angles as Wipe.";
+  param fold: bool = false;
+  param reverse: bool = false;
+  param tail: float in 0.05..1 = 0.32;
+  param power: float in 0..1 = 1;
+  param grit: float in 0..1 = 0;
+  param glint: float in 0..1 = 1;
+
+  sample {
+    let pos = if path == Horizontal { across() }
+      else if path == Vertical { height() }
+      else if path == Diamond { abs(across() - 0.5) + abs(height() - 0.5) }
+      else if path == Wave { 0.7 * height() + 0.3 * abs(2 * across() - 1) }
+      else if path == Ribs { pixel.member / (target.members - 1.0) }
+      else if path == Angled { angled_position(direction_angle) }
+      else { pixel.fraction };
+    let folded = if fold { abs(2 * pos - 1) } else { pos };
+    let travel = if reverse { 1 - folded } else { folded };
+    let grain = rand(pixel.index, 19);
+    let age = (progress - (1 - tail) * mix(travel, grain, grit * 0.21)) / tail;
+    guard age >= 0 && age < 1;
+    filament(ink, age, glint) * power * (1 - grit * grain * grain)
+  }
+}
+
+effect StruckGlass "A struck note opens from the middle, leaving its own color behind." {
+  param ink: color = #ff6611;
+  param power: float in 0..1 = 1;
+  param spread: float in 0..0.8 = 0.19;
+  param glint: float in 0..1 = 1;
+
+  sample {
+    let age = (progress - spread * abs(2 * pixel.fraction - 1)) / (1 - spread);
+    guard age >= 0;
+    filament(ink, age, glint) * power
+  }
+}
+
+effect IonDust "Independent breathing sparks. Drive the density of light with the air in the recording." {
+  param cold: color = #3e29ff;
+  param hot: color = #ffffff;
+  param speed: float in 0..12 = 1;
+  param density: float in 0.01..1 = 0.18;
+  param level: curve in 0..1;
+  sample {
+    let seed = rand(pixel.index, 52);
+    let phase = fract(seed + time * speed * (0.55 + rand(pixel.index, 7)));
+    let light = 1 - smoothstep(0, density, abs(phase * 2 - 1));
+    mix(cold, hot, seed * seed) * light * level[progress]
+  }
+}
+
+effect Aperture "A shutter with curved blades and a counter-rotating outline." {
+  param ink: color = #ff1040;
+  param rim: color = #4100ff;
+  param blades: int in 1..12 = 4;
+  param turns: float in -24..24 = 1 "Blade spacings traveled over the clip. Set to the blade count for one revolution. Negative reverses rotation.";
+  param twist: float in -4..4 = 0.7 "Blade curvature. Zero gives straight spokes. Negative bends them the other way.";
+  param breathing_depth: float in 0..0.8 = 0 "How far the curvature swings around its resting shape. Zero keeps the spiral steady.";
+  param breathing_cycles: float in -24..24 = 1 "Full cycles of tightening and relaxing over the clip. Either sign gives the same breathing rate.";
+  param x_offset: float in -1..1 = 0 "Horizontal pivot position. -1 is the left edge, 0 is centered, and 1 is the right edge.";
+  param y_offset: float in -1..1 = 0 "Vertical pivot position. -1 is the bottom edge, 0 is centered, and 1 is the top edge.";
+  param opening: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x = 2 * across() - 1 - x_offset;
+    let y = 2 * height() - 1 - y_offset;
+    let r = sqrt(x * x + y * y);
+    let phase = turns * progress;
+    let angle = atan2(y, x) / TAU * blades;
+    let breath = breathing_depth * cos(breathing_cycles * progress * TAU);
+    let curl = twist * r * (0.8 + breath);
+    let a = fract(angle - phase + curl);
+    let b = abs(fract(angle + phase * 0.5 - curl - 0.5) - 0.5);
+    let width = 0.105 + opening[progress] * 0.82;
+    let crest = filament(ink, a / width, 0.83);
+    let trace = rim * (1 - smoothstep(0.015, 0.124, b));
+    max(crest, trace) * level[progress]
+  }
+}
+
+effect PitchBend "A pair of oscillating ribbons follows the pitch of the lead." {
+  param ink: color = #00eaff;
+  param answer: color = #ff0068;
+  param pitch: curve in 0..1;
+  param level: curve in 0..1;
+  param cycles: float in -18..18 = 2;
+  param width: float in 0.02..0.5 = 0.13;
+  param vertical: bool = false;
+  sample {
+    let x = if vertical { height() } else { across() };
+    let y = if vertical { across() } else { height() };
+    let key = pitch[progress];
+    let bend = sin(TAU * (x * (1 + key) - progress * cycles));
+    let spine = 0.15 + key * 0.7 + 0.145 * bend;
+    let d = abs(y - spine) / width;
+    let e = abs(y - (1 - spine)) / width;
+    let line = filament(ink, d, 0.92);
+    let reflection = answer * (1 - smoothstep(0, 0.65, e));
+    max(line, reflection) * level[progress]
+  }
+}
+
+effect SplitReed "Interlocking teeth expand with the bass. The gaps stay dark between hits." {
+  param ink: color = #f30031;
+  param tips: color = #ffca30;
+  param level: curve in 0..1;
+  param teeth: int in 2..48 = 12;
+  param travel: float in -12..12 = 1;
+  sample {
+    let column = floor(across() * teeth);
+    let y = if int(column) % 2 == 0 { height() } else { 1 - height() };
+    let wave = 0.5 + 0.5 * cos(TAU * (column / teeth * 2 - progress * travel));
+    let reach = level[progress] * (0.38 + 0.61 * wave);
+    let d = reach - y;
+    guard d >= 0;
+    mix(tips, ink, smoothstep(0, 0.14, d)) * (1 - 0.86 * d) * smoothstep(0, 0.15, reach)
+  }
+}
+
+effect Silk "Slow folds of two colors drifting through the low harmonics." {
+  param deep: color = #2400ed;
+  param glow: color = #00ffd4;
+  param level: curve in 0..1;
+  param turns: float in -12..12 = 1;
+  sample {
+    let x = across();
+    let y = height();
+    let p = TAU * progress * turns;
+    let fold = sin(8 * x + 2 * y - p) + 0.58 * sin(14 * y + 3 * x + p);
+    let sheen = 0.5 + 0.5 * cos(4 * fold + p);
+    mix(deep, glow, sheen * sheen) * (0.06 + 0.94 * sheen) * level[progress]
+  }
+}
+
+enum GradientMode { AcrossTrail, ThroughEffect }
+
+-- Land the final color on the echo line while it is still bright.
+fn edge_position(distance: float, mode: GradientMode, age: float) -> float {
+  if mode == ThroughEffect { age } else { clamp(distance / 0.19, 0, 1) }
+}
+
+-- Grain moves the edge a little, then eats holes in the longer trail. Leave
+-- a bright lip between the breaks so a loud hit can reach its full level even at high grit.
+fn etched_edge(distance: float, grit: float, grain: float) -> float {
+  let front = distance + grit * 0.052 * (grain - 0.5);
+  let core = 1 - smoothstep(0.028, 0.062, abs(front));
+  let behind = front + grit * 0.18 * grain * grain;
+  let tail = clamp(1 - behind / 0.42, 0, 1);
+  let plume = smoothstep(-0.02, 0.065, behind) * tail * tail;
+  let line = 1 - smoothstep(0.004, 0.027, abs(behind - 0.19));
+  let tooth = 1 - grit * smoothstep(0.15, 0.76, grain);
+  max(core, (0.94 * plume + 0.5 * line) * tooth)
+}
+
+effect Wraith "Paired wings sweep and turn around a shared hinge. Motion drives travel and rotation together." {
+  param gradient: gradient;
+  param gradient_mode: GradientMode = AcrossTrail "Color each wing from its leading edge to its echo, or change color over the clip.";
+  param power: float in 0..1 = 1;
+  param fade_out: bool = false "Fade to black from 24% of the clip through the end.";
+  param motion: curve in 0..1;
+  param angle: float in -360..360 = 0 "Starting direction in degrees.";
+  param spin: float in -8..8 = 0.12 "Revolutions over the clip.";
+  param phase: float in 0..1 = 0 "Starting position within a fold.";
+  param travel: float in -24..24 = 1 "Fold spacings traveled. Negative pulls inward.";
+  param bend: float in -2..2 = 0.7;
+  param width: float in 0.3..2 = 1;
+  param grit: float in 0..1 = 0.7;
+  param center_x: float in 0..1 = 0.5;
+  param center_y: float in 0..1 = 0.5;
+
+  sample {
+    let x = abs(2 * (across() - center_x));
+    let y = 1.35 * (height() - center_y);
+    let t = motion[progress];
+    let a = TAU * (angle / 360 + spin * t);
+    let p = x * cos(a) + y * sin(a);
+    let q = y * cos(a) - x * sin(a);
+    let field = 1.55 * p + bend * q * (q + 0.38 * p);
+    let delta = phase + travel * t - field;
+    let d = fract((if travel < 0 { -delta } else { delta }) + 0.19) - 0.19;
+    let grain = rand(pixel.index, 37);
+    let tooth = 1 - grit * smoothstep(0.7, 0.95, grain);
+    let offset = d / width;
+    let shape = etched_edge(offset, grit, grain) * tooth;
+    let ink = gradient[edge_position(offset, gradient_mode, progress)];
+    let attack = smoothstep(0, 0.014, time);
+    let air = if fade_out { 1 - smoothstep(0.24, 1, progress) } else { 1.0 };
+    ink * power * shape * attack * air * air
+  }
+}
+
+effect Shiver "Concentric broken edges close in by steps and spring back on the last click." {
+  param gradient: gradient;
+  param gradient_mode: GradientMode = AcrossTrail "Color each ring from its leading edge to its echo, or change color over the clip.";
+  param power: float in 0..1 = 1;
+  param fade_out: bool = false "Fade to black from 18% of the clip through the end.";
+  param phase: float in 0..1 = 0;
+  param travel: float in -2..2 = -0.2;
+  param rings: float in 1..8 = 3;
+  param width: float in 0.25..1.5 = 0.65 "Thickness of the strike. Open this up over a roll.";
+  param grit: float in 0..1 = 0.85;
+  param center_x: float in 0..1 = 0.5;
+  param center_y: float in 0..1 = 0.5;
+
+  sample {
+    let x = 2 * (across() - center_x);
+    let y = 1.35 * (height() - center_y);
+    let radius = sqrt(x * x + y * y);
+    let t = 1 - (1 - progress) * (1 - progress);
+    let delta = phase + travel * t - rings * radius;
+    let d = fract((if travel < 0 { -delta } else { delta }) + 0.19) - 0.19;
+    let offset = d / width;
+    guard offset > -0.12 && offset < 0.43;
+    let grain = rand(pixel.index, 71);
+    let shape = etched_edge(offset, grit, grain);
+    let ink = gradient[edge_position(offset, gradient_mode, progress)];
+    let gaps = 1 - smoothstep(0.38, 0.8, grain) * grit;
+    let release = if fade_out { 1 - smoothstep(0.18, 1, progress) } else { 1.0 };
+    ink * power * shape * gaps * smoothstep(0, 0.005, time) * release * release
+  }
+}
+
+-- Two mirrored banks of slats meet at a moving crease. The little broken
+-- lines stay attached to the lamp positions as the longer facets slide by.
+effect PrismFold "A folded fan of glass with a bright bevel and a chipped trailing edge." {
+  param gradient: gradient "From the cutting edge to the back of each pane.";
+  param motion: curve in 0..1;
+  param panes: float in 1..16 = 4;
+  param travel: float in -12..12 = 2;
+  param slope: float in -3..3 = 0.7 "Lean the panes in toward the fold or out from it.";
+  param crease: float in 0..1 = 0.5;
+  param width: float in 0.1..1 = 0.7;
+  param grit: float in 0..1 = 0.4;
+
+  sample {
+    let x = abs(across() - crease);
+    let y = height() - 0.5;
+    let t = motion[progress];
+    let grain = rand(pixel.index, 163);
+    let panel = panes * (x + slope * y * (0.85 + x));
+    let age = fract(travel * t - panel + 0.053 * grit * (grain - 0.5)) / width;
+    guard age < 1;
+    let bevel = 1 - smoothstep(0.04, 0.28, age);
+    let body = 1 - smoothstep(0.2, 0.8, age);
+    let chip = 1 - smoothstep(0.014, 0.077, abs(age - 0.88));
+    let cut = 1 - grit * smoothstep(0.38, 0.9, grain);
+    gradient[age] * max(bevel, cut * max(0.86 * body, chip))
+  }
+}

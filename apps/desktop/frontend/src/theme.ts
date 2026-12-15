@@ -159,6 +159,7 @@ export const THEME_METRICS = {
   tabReorderDurationMs: cssNumber("--donder-tab-reorder-duration-ms"),
   tabReorderEasing: cssValue("--donder-ease-standard"),
   unsavedIndicatorDelayMs: cssNumber("--donder-unsaved-indicator-delay-ms"),
+  bandDebounceMs: cssNumber("--donder-band-debounce-ms"),
   searchDebounceMs: cssNumber("--donder-search-debounce-ms"),
   sequenceLeftGutter: cssNumber("--donder-sequence-left-gutter"),
   sequenceMinLeftGutter: cssNumber("--donder-sequence-min-left-gutter"),

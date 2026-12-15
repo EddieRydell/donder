@@ -559,11 +559,7 @@ impl Encoder<'_> {
         Ok(types::Clip {
             name: name(&clip.name),
             description: clip.description.clone(),
-            targets: clip
-                .targets
-                .iter()
-                .map(|&target| self.fixture_target(target))
-                .collect(),
+            target: self.fixture_target(clip.target),
             placement: match &clip.placement {
                 Placement::Timed { start, duration } => types::Placement::Timed {
                     start: start.0,
@@ -592,7 +588,10 @@ impl Encoder<'_> {
                     )?,
                 },
                 ClipContent::Automation(automation) => types::ClipContent::Automation {
-                    curve: curve_value(&automation.curve),
+                    curve: match &automation.curve {
+                        donder_model::AutomationCurve::Manual(curve) => curve_value(curve),
+                        donder_model::AutomationCurve::Audio(settings) => audio_curve(settings),
+                    },
                     bindings: automation
                         .bindings
                         .iter()
@@ -717,6 +716,7 @@ impl Encoder<'_> {
             ParamValue::Curve(CurveValue::Linked(id)) => {
                 self.object_reference(ObjectKind::Curve, *id)?.encode()
             }
+            ParamValue::Curve(CurveValue::Audio(settings)) => audio_curve(settings).encode(),
             ParamValue::Curve(CurveValue::Literal(curve)) => curve_value(curve).encode(),
             ParamValue::Gradient(GradientValue::Linked(id)) => {
                 self.object_reference(ObjectKind::Gradient, *id)?.encode()
@@ -958,8 +958,24 @@ fn curve_points(curve: &Curve) -> Vec<(f32, f32)> {
         .collect()
 }
 
-fn curve_value(curve: &Curve) -> types::CurveValue {
-    types::CurveValue {
+fn audio_curve(settings: &donder_model::AudioCurve) -> types::InlineCurve {
+    types::InlineCurve::AudioCurve {
+        low: settings.low,
+        high: settings.high,
+        attack: settings.attack,
+        release: settings.release,
+        normalization: types::Normalization(settings.normalization),
+        gain: settings.gain,
+        floor: settings.floor,
+        invert: settings.invert,
+        offset: settings.offset,
+        response: types::CurveValue {
+            points: curve_points(&settings.response),
+        },
+    }
+}
+fn curve_value(curve: &Curve) -> types::InlineCurve {
+    types::InlineCurve::Curve {
         points: curve_points(curve),
     }
 }

@@ -96,7 +96,7 @@ fn param(owner: ObjectId, value: &ParamValue, f: &mut Visit<'_>) {
         | ParamValue::Text(_)
         | ParamValue::Font(_)
         | ParamValue::Image(_)
-        | ParamValue::Curve(crate::CurveValue::Literal(_))
+        | ParamValue::Curve(crate::CurveValue::Literal(_) | crate::CurveValue::Audio(_))
         | ParamValue::Gradient(crate::GradientValue::Literal(_)) => {}
     }
 }

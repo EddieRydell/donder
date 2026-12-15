@@ -1,0 +1,136 @@
+-- FE!N. The eye looks across the street before the light travels there.
+fn across() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn high() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+fn line(d: float, width: float) -> float { 1 - smoothstep(0.25 * width, width, abs(d)) }
+
+effect Lookout "A slit of light opens on the cone. The pupil tracks the answering side of the house." {
+  param iris: color = #ef001f;
+  param rim: color = #ff9515;
+  param gaze: curve in 0..1;
+  param lid: curve in 0..1;
+  param pressure: curve in 0..1;
+  sample {
+    let x = (across() - 0.5) * 2.9;
+    let y = (pixel.along / 49.0 - 0.365) * 5.6;
+    let a = lid[progress];
+    let k = pressure[progress];
+    let opening = (0.72 - 1.35 * x * x) * a;
+    let edge = opening - abs(y);
+    let dx = x - (gaze[progress] - 0.5) * 0.82;
+    let r = length((dx, y * 0.64));
+    let ring = 0.26 + 0.093 * k;
+    let fibre = 0.62 + 0.38 * sin(atan2(y * 0.64, dx) * 11 + 3 * time + r * 10);
+    let pupil = smoothstep(0.06, 0.15, r - 0.04 * k);
+    let white = mix(rim, #fff5d7, 0.56) * (0.34 + 0.55 * k);
+    let inside = mix(iris * fibre * pupil, white, smoothstep(ring - 0.05, ring + 0.01, r));
+    let glint = line(length((dx + 0.12, y - 0.17)), 0.102);
+    let eye = max(inside, #ffffff * glint) * smoothstep(0, 0.07, edge);
+    let seam = line(edge, 0.11) * (1 - smoothstep(0.59, 0.74, abs(x)));
+    let rays = line(fract(2.6 * (abs(y) - opening) - 2 * progress + 0.5) - 0.5, 0.18);
+    let aura = rays * (1 - smoothstep(0.09, 1.32, -edge)) * (0.13 + 0.45 * k) * a;
+    max(eye, max(rim * seam, iris * aura)) * smoothstep(0, 0.06, a)
+  }
+}
+
+-- Four hand-drawn glyphs on the staggered sixteen-column garage curtain.
+effect Marquee "FE!N. The four letters ignite in sequence or hit as one stamp." {
+  param ink: color = #ff1900;
+  param paper: color = #fff6da;
+  param spread: float in 0..0.65 = 0;
+  param negative: bool = false;
+  sample {
+    let x = pixel.member;
+    let y = pixel.along;
+    let rail = y == 8 || y == 5;
+    let f = x == 0 || (x < 3 && rail);
+    let e = x == 4 || (x > 4 && x < 7 && (rail || y == 1));
+    let bang = x == 8 && y != 3;
+    let n = x == 10 || x == 15 || (x > 10 && x < 15 && abs((x - 10) * 1.4 + y - 8) < 0.95);
+    let glyph = y >= 1 && y <= 8 && (f || e || bang || n);
+    let offset = if x < 4 { 0.0 } else if x < 8 { 0.33 } else if x < 10 { 0.67 } else { 1.0 };
+    let t = (progress - offset * spread) / (1 - offset * spread);
+    let sign = if glyph { mix(paper, ink, smoothstep(0.14, 0.88, t)) } else { #000000 };
+    let mask = if glyph { #000000 } else { ink };
+    let burn = line(y - 9 * t, 1.8);
+    let print = if negative { mask } else { max(sign, paper * burn * 0.22) };
+    print * smoothstep(0, 0.045, t) * (1 - smoothstep(0.69, 1, t))
+  }
+}
+
+effect Rift "Broken neon contours. Bass pushes the leading edge through the field." {
+  param ink: color = #ef0025;
+  param edge: color = #ffe48a;
+  param shape: enum { Horizon, Chevron, Coil, Blades, Circuit, Tunnel, Fangs, Lattice } = Horizon;
+  param force: curve in 0..1;
+  param turns: float in -16..16 = 1;
+  param scale: float in 0.5..9 = 2;
+  param power: float in 0..1 = 1;
+  sample {
+    let x = 2 * across() - 1;
+    let y = 2 * high() - 1;
+    let k = force[progress];
+    let t = progress * turns;
+    let a = abs(x);
+    let b = abs(y);
+    let lane = pixel.member / (target.members - 1.0);
+    let place = if shape == Chevron { 0.5 * y + a * (0.45 + 0.22 * k) }
+      else if shape == Coil { length((x, y)) * 0.62 + atan2(y, x) / TAU }
+      else if shape == Blades { x * cos(t * 1.4) + y * sin(t * 1.4) }
+      else if shape == Circuit { lane + 0.22 * abs(2 * pixel.fraction - 1) }
+      else if shape == Tunnel { max(a, b) * 0.87 }
+      else if shape == Fangs { a * 0.48 + abs(y - 0.33 * sin(8 * x + t * 2)) * 0.45 }
+      else if shape == Lattice { abs(a - b) + 0.2 * cos(5 * x + t) }
+      else { y * 0.5 + 0.18 * sin(4 * x + t * 2) };
+    let phase = place * scale - t - 0.22 * k;
+    let h = fract(phase);
+    let width = 0.26 + 0.44 * k;
+    let spine = line(h - 0.075, 0.087);
+    let echo = line(h - 0.84, 0.048) * 0.31;
+    let cut = (1 - smoothstep(0.04, width, h)) * smoothstep(0, 0.073, h);
+    let ribbon = max(mix(ink, edge, spine) * cut, ink * echo);
+    let envelope = smoothstep(0, 0.025, progress) * (1 - smoothstep(0.91, 1, progress));
+    ribbon * envelope * (0.41 + 0.59 * k) * power
+  }
+}
+
+effect Skyline "Each strand is a different length of an animated spectrum. Peaks detach and hover." {
+  param ink: color = #005aff;
+  param cap: color = #cdff00;
+  param volume: curve in 0..1;
+  param mirror: bool = false;
+  sample {
+    let x = pixel.member / (target.members - 1.0);
+    let y = pixel.along / 49.0;
+    let value = volume[progress];
+    let wave = 0.58 + 0.21 * cos(11 * x - 6 * time) + 0.14 * sin(26 * x + 9 * time);
+    let height = 0.07 + wave * (0.23 + 0.78 * value);
+    let pos = if mirror { abs(2 * y - 1) } else { y };
+    let strip = (1 - smoothstep(height - 0.05, height, pos)) * (0.53 + 0.47 * cos(62 * pos));
+    let peak = line(pos - height - 0.05, 0.053);
+    max(mix(ink, cap, pos * pos) * strip, cap * peak) * (1 - smoothstep(0.91, 1, progress))
+  }
+}
+
+-- The two beams pivot from the lower eaves. Changing their separation
+-- carries a vocal phrase from the middle windows to the outer trees.
+effect Crosslight "A pair of swinging beams with split, colored edges." {
+  param ink: color = #4700ff;
+  param edge: color = #00ffce;
+  param voice: curve in 0..1;
+  param swing: float in -8..8 = 1;
+  param height: float in 0..1 = 0;
+  param power: float in 0..1 = 1;
+  sample {
+    let x = 2 * across() - 1;
+    let y = high();
+    let k = voice[progress];
+    let sweep = (0.5 - 0.5 * cos(TAU * swing * progress)) * 1.32 - 0.14;
+    let pos = 0.2 + (y - height) * sweep;
+    let f = abs(abs(x) - abs(pos)) / (0.118 + 0.128 * y + 0.055 * k);
+    let body = line(f, 1.0);
+    let accent = line(f - 1.24, 0.16);
+    let blade = mix(ink, edge, line(f, 0.29)) * body;
+    let fade = smoothstep(0, 0.048, progress) * (1 - smoothstep(0.923, 1, progress));
+    max(blade, edge * accent * 0.66) * (0.49 + 0.51 * k) * power * fade
+  }
+}

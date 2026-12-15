@@ -96,12 +96,13 @@ fn admit_console(
         }
         // Then the automations that drive it, after the bindings `Set`s set.
         automation.extend(super::automation::admit(
-            &console.composition,
+            &console.composition,None,
             definition.params(),
             |target| matches!(target, AutomationTarget::CompositionNodeParam { node_id, .. } if node_id == &node.id),
         )?);
         automation.extend(super::automation::own_curves(
             project,
+            None,
             definition.params(),
             &operator.params,
         )?);
@@ -160,13 +161,14 @@ fn admit_clip(
     let mut live: Vec<LiveBinding> = set.iter().map(|(binding, _)| *binding).collect();
     // The automations that drive a timed clip come first; the live bindings follow.
     let mut automation = super::automation::admit(
-        &console.composition,
+        &console.composition,None,
         params,
         |target| matches!(target, AutomationTarget::ClipParam { clip_id, .. } if *clip_id == clip.id),
     )?
     .into_vec();
     automation.extend(super::automation::own_curves(
         project,
+        None,
         params,
         &effect.params,
     )?);

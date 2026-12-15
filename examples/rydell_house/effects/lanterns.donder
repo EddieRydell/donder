@@ -1,0 +1,76 @@
+fn sat(x: float) -> float { clamp(x,0.0,1.0) }
+fn tent(x: float,w: float) -> float { sat(1.0-abs(x)/w) }
+
+-- A sung line opens like a pair of curtains, moving outward and up on high notes.
+effect Choir {
+  param shades: gradient;
+  param voice: curve in 0..1;
+  param height: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=abs(pixel.x-1.0)/16.0;
+    let y=(pixel.y-8.5)/14.0;
+    let h=height[progress];
+    let v=voice[progress];
+    let seat=0.56*x+0.44*y;
+    let band=tent(seat-0.11-h*0.78,0.27);
+    let fill=sat((h-seat+0.24)*5.0);
+    let shimmer=0.5+0.5*sin(16.0*seat-time*2.5);
+    let base=(0.16+0.32*fill+0.09*shimmer)*(0.46+0.54*v);
+    (shades[0.22*fill+0.74*band]*(base+band*0.68*v)+#ffe4b5*(band*band*band*v*0.39))*level[progress]
+  }
+}
+
+-- In the little wreath each pluck winds two lights around the rim.
+effect Carillon {
+  param shades: gradient;
+  param turns: float in 0..16;
+  param strike: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=pixel.x-(target.min_x+target.max_x)*0.5;
+    let y=pixel.y-(target.min_y+target.max_y)*0.5;
+    let r=sqrt(x*x+y*y)/max(target.max_x-target.min_x,0.01);
+    let z=fract(2.0*atan2(y,x)/TAU-progress*turns+0.43*r);
+    let p=strike[progress];
+    let head=tent(z-0.76,0.185);
+    let trail=sat(1.0-fract(0.76-z)*1.55);
+    (shades[trail]*(0.075+trail*0.82)+#ffe3a4*head*head*p*0.7)*level[progress]
+  }
+}
+
+-- A five-lobed expanding chord, projected in house coordinates.
+effect Peal {
+  param shades: gradient;
+  param origin: enum { Star, Wreath, Door, Sky };
+  param inward: bool;
+  param level: curve in 0..1;
+  sample {
+    let x=pixel.x-(if origin==Star { 6.57 } else if origin==Wreath { -6.15 } else { 1.0 });
+    let y=pixel.y-(if origin==Star { 15.77 } else if origin==Wreath { 12.8 } else if origin==Sky { 21.4 } else { 10.3 });
+    let a=atan2(y,x);
+    let r=sqrt(x*x+y*y)*(1.0+0.124*sin(5.0*a+progress*1.7));
+    let q=if inward { 1.0-progress } else { progress };
+    let d=27.0*q-r;
+    let head=tent(d,1.8);
+    let tail=tent(d-3.4,6.6);
+    let chime=tent(d-8.4,1.9);
+    (shades[sat(0.92-d/10.0)]*(0.82*tail+0.43*chime)+#ffdca2*head*head*0.69)*level[progress]
+  }
+}
+
+-- Two overlapping banks of falling snow. Each flake has its own speed and sway.
+effect Flurry {
+  param shades: gradient;
+  param level: curve in 0..1;
+  sample {
+    let x=pixel.x+0.38*sin(1.1*time+0.31*pixel.y);
+    let lane=floor(x/1.36);
+    let seed=fract(37.41*sin(11.71*lane+0.4));
+    let y=pixel.y+(2.55+2.3*seed)*time+seed*32.7;
+    let flake=tent(fract(x/1.36)-0.5,0.32)*tent(fract(y/6.71)-0.5,0.14);
+    let dust=tent(fract((x+0.55)*0.98)-0.5,0.4)*tent(fract((pixel.y+1.64*time)/4.11-seed)-0.5,0.1);
+    let f=max(flake,dust*0.61);
+    shades[f]*(0.045+0.95*f)*level[progress]
+  }
+}

@@ -1,0 +1,51 @@
+-- The lead draws a singing edge through the entire elevation. Its reflection
+-- opens from the opposite side when the second voice comes in.
+fn edge(d: float, width: float) -> float { clamp(1.0-abs(d)/width,0.0,1.0) }
+fn frac(x: float) -> float { x-floor(x) }
+effect Bend {
+  param tones: gradient;
+  param pitch: curve in 0..1;
+  param drive: curve in 0..1;
+  param duet: bool;
+  param level: curve in 0..1;
+  sample {
+    let x=(pixel.x+16.0)/32.0;
+    let y=pixel.y/20.0;
+    let t=progress;
+    let p=pitch[t];
+    let a=drive[t];
+    let bend=y-0.13-0.68*p-0.20*sin(6.283*(x-1.8*t))-0.11*cos(14.0*x+24.0*t);
+    let wave=0.5+0.47*cos(12.566*t+0.58*sin(21.0*t));
+    let left=abs(x-wave+0.19*(y-0.5)+0.15*(p-0.5));
+    let right=abs(x+wave-1.0-0.19*(y-0.5)-0.12*(p-0.5));
+    let front=if duet { left } else { abs(bend) };
+    let glow=edge(front,0.19+0.085*a);
+    let thread=edge(front,0.025+0.034*a);
+    let stripe=edge(frac(4.3*x-6.0*t+0.6*y)-0.5,0.25);
+    let echo=if duet && right<left {
+      mix(#00411e,#00ee57,edge(right,0.15))*edge(right,0.245)+#ccffde*edge(right,0.028)
+    } else {
+      tones[clamp(0.9-4.3*front,0.0,1.0)]*glow*(0.52+0.36*a+0.13*stripe)+#fff8df*thread*thread*0.74
+    };
+    echo*level[t]
+  }
+}
+
+-- A thaw travels out from the front door. The snow is anchored to the
+-- building so the same lights change temperature as the leading rim passes.
+effect Thaw {
+  param radius: curve in 0..1;
+  param glow: curve in 0..1;
+  sample {
+    let x=(pixel.x-1.2)/18.0;
+    let y=(pixel.y-9.0)/12.0;
+    let r=sqrt(x*x+y*y);
+    let q=radius[progress]*1.65-r;
+    let warm=clamp(q*8.0,0.0,1.0);
+    let frost=frac(sin(floor(pixel.x*8.0)*11.0+floor(pixel.y*9.0)*43.0)*1331.4);
+    let shine=edge(frac(frost+progress*1.8)-0.5,0.072);
+    let ice=#0037b7*0.32+#8decff*shine*shine;
+    let fire=mix(#f12000,#ffa51b,frost)*(0.46+0.21*cos(14.0*r-19.0*progress));
+    (mix(ice,fire,warm)+#ffdfa0*edge(q,0.122))*glow[progress]
+  }
+}

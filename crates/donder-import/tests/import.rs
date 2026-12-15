@@ -7,7 +7,7 @@ use donder_model::{FixtureShape, Layout, LayoutFixtureKind};
 use donder_project_io::ProjectSession;
 
 const EMPTY_PROJECT: &str = "Project house {
-  format: 9,
+  format: 10,
   description: none,
   layout: layout,
   routes: [],

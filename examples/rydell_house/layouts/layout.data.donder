@@ -8,8 +8,11 @@ Layout layout {
     garage_matrix,
     arch_tunnel,
     everything,
+    everything_but_mega_tree,
     wristbands,
     wristband_broadcast,
+    penguin_body_parts,
+    qr_code,
   ],
   items: [
     Group {
@@ -534,6 +537,11 @@ Layout layout {
       members: [house_and_trees, yard, mega_tree, star_rings, garage_matrix, arch_tunnel],
     },
     Group {
+      name: everything_but_mega_tree,
+      description: "The whole house except the megatree, so live light can leave the megatree to one part.",
+      members: [house_and_trees, yard, star_rings, garage_matrix, arch_tunnel],
+    },
+    Group {
       name: house_and_trees,
       description: none,
       members: [house, magnolia, meteors, plums, trees_and_trunks],
@@ -670,23 +678,177 @@ Layout layout {
     },
     Group {
       name: penguin,
+      description: "The OG penguin, flippers out (.169 output 1). Parts from the Vixen profile.",
+      members: [penguin_og],
+    },
+    Group {
+      name: penguin_parts,
       description: none,
       members: [
         penguin_head,
-        penguin_beak,
         penguin_body,
         penguin_left_wing,
         penguin_right_wing,
+        penguin_feet,
         penguin_belly,
-        penguin_left_foot,
-        penguin_right_foot,
+        penguin_beak,
       ],
+    },
+    Group {
+      name: penguin_head,
+      description: none,
+      members: [Slice { fixture: penguin_og, start: 234, count: 40 }],
+    },
+    Group {
+      name: penguin_body,
+      description: none,
+      members: [
+        Slice { fixture: penguin_og, start: 24, count: 3 },
+        Slice { fixture: penguin_og, start: 35, count: 4 },
+        Slice { fixture: penguin_og, start: 65, count: 77 },
+        Slice { fixture: penguin_og, start: 163, count: 9 },
+        Slice { fixture: penguin_og, start: 182, count: 1 },
+      ],
+    },
+    Group {
+      name: penguin_left_wing,
+      description: none,
+      members: [Slice { fixture: penguin_og, start: 39, count: 26 }],
+    },
+    Group {
+      name: penguin_right_wing,
+      description: none,
+      members: [Slice { fixture: penguin_og, start: 142, count: 22 }],
+    },
+    Group {
+      name: penguin_left_foot,
+      description: none,
+      members: [Slice { fixture: penguin_og, start: 0, count: 24 }],
+    },
+    Group {
+      name: penguin_right_foot,
+      description: none,
+      members: [
+        Slice { fixture: penguin_og, start: 172, count: 10 },
+        Slice { fixture: penguin_og, start: 183, count: 8 },
+      ],
+    },
+    Group {
+      name: penguin_feet,
+      description: none,
+      members: [penguin_left_foot, penguin_right_foot],
+    },
+    Group {
+      name: penguin_belly,
+      description: none,
+      members: [
+        Slice { fixture: penguin_og, start: 27, count: 8 },
+        Slice { fixture: penguin_og, start: 191, count: 42 },
+      ],
+    },
+    Group {
+      name: penguin_beak,
+      description: none,
+      members: [Slice { fixture: penguin_og, start: 274, count: 20 }],
+    },
+    Group {
+      name: penguin_eddie_body,
+      description: none,
+      members: [
+        Slice { fixture: penguin_eddie, start: 0, count: 42 },
+        Slice { fixture: penguin_eddie, start: 56, count: 84 },
+        Slice { fixture: penguin_eddie, start: 152, count: 38 },
+        Slice { fixture: penguin_eddie, start: 205, count: 57 },
+        Slice { fixture: penguin_eddie, start: 280, count: 9 },
+        Slice { fixture: penguin_eddie, start: 291, count: 1 },
+      ],
+    },
+    Group {
+      name: penguin_eddie_belly,
+      description: none,
+      members: [
+        Slice { fixture: penguin_eddie, start: 140, count: 12 },
+        Slice { fixture: penguin_eddie, start: 190, count: 15 },
+        Slice { fixture: penguin_eddie, start: 262, count: 18 },
+      ],
+    },
+    Group {
+      name: penguin_eddie_feet,
+      description: none,
+      members: [
+        Slice { fixture: penguin_eddie, start: 289, count: 2 },
+        Slice { fixture: penguin_eddie, start: 292, count: 29 },
+        Slice { fixture: penguin_eddie, start: 322, count: 27 },
+      ],
+    },
+    Group {
+      name: penguin_eddie_beak,
+      description: none,
+      members: [Slice { fixture: penguin_eddie, start: 42, count: 14 }],
+    },
+    Group {
+      name: penguin_sliding_body,
+      description: none,
+      members: [
+        Slice { fixture: penguin_sliding, start: 48, count: 31 },
+        Slice { fixture: penguin_sliding, start: 80, count: 7 },
+        Slice { fixture: penguin_sliding, start: 92, count: 74 },
+        Slice { fixture: penguin_sliding, start: 172, count: 44 },
+        Slice { fixture: penguin_sliding, start: 245, count: 2 },
+      ],
+    },
+    Group {
+      name: penguin_sliding_belly,
+      description: none,
+      members: [
+        Slice { fixture: penguin_sliding, start: 0, count: 48 },
+        Slice { fixture: penguin_sliding, start: 79, count: 1 },
+      ],
+    },
+    Group {
+      name: penguin_sliding_feet,
+      description: none,
+      members: [Slice { fixture: penguin_sliding, start: 216, count: 29 }],
+    },
+    Group {
+      name: penguin_sliding_beak,
+      description: none,
+      members: [
+        Slice { fixture: penguin_sliding, start: 87, count: 5 },
+        Slice { fixture: penguin_sliding, start: 166, count: 6 },
+      ],
+    },
+    Group {
+      name: penguin_eddie_parts,
+      description: "The standing penguin's parts.",
+      members: [penguin_eddie_body, penguin_eddie_belly, penguin_eddie_feet, penguin_eddie_beak],
+    },
+    Group {
+      name: penguin_sliding_parts,
+      description: "The sliding penguin's parts.",
+      members: [
+        penguin_sliding_body,
+        penguin_sliding_belly,
+        penguin_sliding_feet,
+        penguin_sliding_beak,
+      ],
+    },
+    Group {
+      name: penguins,
+      description: "Mr. Paul's Penguins: all three.",
+      members: [penguin, penguin_sliding, penguin_eddie],
+    },
+    Group {
+      name: penguin_body_parts,
+      description: "Every penguin's body parts, from the Vixen profile: heads, beaks, bodies, bellies, wings and feet.",
+      members: [penguin_parts, penguin_sliding_parts, penguin_eddie_parts],
     },
     Group {
       name: yard,
       description: none,
       members: [
         grass,
+        lawn_left,
         front_lines,
         left_pot,
         right_pot,
@@ -702,7 +864,8 @@ Layout layout {
         dads_mistake,
         spiral_trees,
         neighbor_trees,
-        penguin,
+        penguins,
+        mailbox_sign,
         bench,
       ],
     },
@@ -2349,12 +2512,12 @@ Layout layout {
     },
     Fixture {
       name: mailbox,
-      description: none,
+      description: "The mailbox at the front of the left lawn. It stands upright, so it is drawn flat front to back.",
       definition: mailbox,
       transform: Transform {
-        position: (-14.951423m, 0.014266m, 0m),
+        position: (-14.951423m, -1.3m, 0m),
         rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
+        scale: (1.0, 0.08, 1.0),
       },
     },
     Fixture {
@@ -2723,86 +2886,6 @@ Layout layout {
       definition: neighbor_trees_06,
       transform: Transform {
         position: (20.714137m, 7.004716m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-    },
-    Fixture {
-      name: penguin_head,
-      description: none,
-      definition: penguin_head,
-      transform: Transform {
-        position: (-14.109716m, 0.042799m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-    },
-    Fixture {
-      name: penguin_beak,
-      description: none,
-      definition: penguin_beak,
-      transform: Transform {
-        position: (-14.109716m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-    },
-    Fixture {
-      name: penguin_body,
-      description: none,
-      definition: penguin_body,
-      transform: Transform {
-        position: (-14.052651m, 0.670513m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-    },
-    Fixture {
-      name: penguin_left_wing,
-      description: none,
-      definition: penguin_left_wing,
-      transform: Transform {
-        position: (-14.066918m, 0.627714m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-    },
-    Fixture {
-      name: penguin_right_wing,
-      description: none,
-      definition: penguin_right_wing,
-      transform: Transform {
-        position: (-14.081184m, 0.313857m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-    },
-    Fixture {
-      name: penguin_belly,
-      description: none,
-      definition: penguin_belly,
-      transform: Transform {
-        position: (-14.052651m, 0.656246m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-    },
-    Fixture {
-      name: penguin_left_foot,
-      description: none,
-      definition: penguin_left_foot,
-      transform: Transform {
-        position: (-14.052651m, 0.741844m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-    },
-    Fixture {
-      name: penguin_right_foot,
-      description: none,
-      definition: penguin_right_foot,
-      transform: Transform {
-        position: (-14.09545m, 0.22826m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -3793,6 +3876,66 @@ Layout layout {
       definition: grass_5,
       transform: Transform {
         position: (-2.011m, -1.5m, 0m),
+        rotation: (0.0, 0.0, 0.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+    },
+    Fixture {
+      name: lawn_left,
+      description: "Lawn matrix left of the driveway, in front of the penguins (on .102 output 2).",
+      definition: lawn_left,
+      transform: Transform {
+        position: (-11.8m, -1.5m, 0m),
+        rotation: (0.0, 0.0, 0.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+    },
+    Fixture {
+      name: qr_code,
+      description: "The QR code matrix, 21 by 21, by the street (on .102 outputs 3 and 4). It is in no group, so house-wide effects cannot cover the code. Its position and size are estimates.",
+      definition: qr_code,
+      transform: Transform {
+        position: (-16.4m, -1.3m, 0m),
+        rotation: (0.0, 0.0, 0.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+    },
+    Fixture {
+      name: penguin_og,
+      description: "The OG penguin, flippers out, between the mailbox and the sign.",
+      definition: penguin_og,
+      transform: Transform {
+        position: (-14.75m, -0.85m, 0m),
+        rotation: (0.0, 0.0, 0.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+    },
+    Fixture {
+      name: mailbox_sign,
+      description: "The mailbox sign, between the OG penguin and the sliding penguin.",
+      definition: mailbox_sign,
+      transform: Transform {
+        position: (-14.05m, -0.85m, 0m),
+        rotation: (0.0, 0.0, 0.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+    },
+    Fixture {
+      name: penguin_sliding,
+      description: "The sliding penguin, in front of and a little left of the standing penguin.",
+      definition: penguin_sliding,
+      transform: Transform {
+        position: (-13.35m, -1.1m, 0m),
+        rotation: (0.0, 0.0, 0.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+    },
+    Fixture {
+      name: penguin_eddie,
+      description: "The standing penguin, flippers down, rightmost of the three.",
+      definition: penguin_eddie,
+      transform: Transform {
+        position: (-12.65m, -0.85m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -15215,384 +15358,6 @@ FixtureDefinition neighbor_trees_06 {
   ],
 }
 
-FixtureDefinition penguin_head {
-  description: none,
-  shapes: [
-    Shape {
-      name: shape_1,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, -90.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Line { length: 0.043, count: 40 },
-    },
-  ],
-}
-
-FixtureDefinition penguin_beak {
-  description: none,
-  shapes: [
-    Shape {
-      name: shape_1,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-    Shape {
-      name: shape_2,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-    Shape {
-      name: shape_3,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-    Shape {
-      name: shape_4,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-    Shape {
-      name: shape_5,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-    Shape {
-      name: shape_6,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-    Shape {
-      name: shape_7,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-    Shape {
-      name: shape_8,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-    Shape {
-      name: shape_9,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-    Shape {
-      name: shape_10,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-    Shape {
-      name: shape_11,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-    Shape {
-      name: shape_12,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-    Shape {
-      name: shape_13,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-    Shape {
-      name: shape_14,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-    Shape {
-      name: shape_15,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-    Shape {
-      name: shape_16,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-    Shape {
-      name: shape_17,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-    Shape {
-      name: shape_18,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-    Shape {
-      name: shape_19,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-    Shape {
-      name: shape_20,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, 0.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Pixel,
-    },
-  ],
-}
-
-FixtureDefinition penguin_body {
-  description: none,
-  shapes: [
-    Shape {
-      name: shape_1,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, -108.03429),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Line { length: 0.045221675, count: 7 },
-    },
-    Shape {
-      name: shape_2,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (-0.014m, -0.128m, 0m),
-        rotation: (0.0, 0.0, -94.0095),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Line { length: 0.21452506, count: 77 },
-    },
-    Shape {
-      name: shape_3,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (-0.043m, -0.414m, 0m),
-        rotation: (0.0, 0.0, -90.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Line { length: 0.057, count: 10 },
-    },
-  ],
-}
-
-FixtureDefinition penguin_left_wing {
-  description: none,
-  shapes: [
-    Shape {
-      name: shape_1,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, -90.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Line { length: 0.071, count: 26 },
-    },
-  ],
-}
-
-FixtureDefinition penguin_right_wing {
-  description: none,
-  shapes: [
-    Shape {
-      name: shape_1,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, -103.799484),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Line { length: 0.058694124, count: 21 },
-    },
-  ],
-}
-
-FixtureDefinition penguin_belly {
-  description: none,
-  shapes: [
-    Shape {
-      name: shape_1,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, -135.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Line { length: 0.01979899, count: 8 },
-    },
-    Shape {
-      name: shape_2,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (-0.043m, -0.485m, 0m),
-        rotation: (0.0, 0.0, -97.00127),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Line { length: 0.11485643, count: 42 },
-    },
-  ],
-}
-
-FixtureDefinition penguin_left_foot {
-  description: none,
-  shapes: [
-    Shape {
-      name: shape_1,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, -90.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Line { length: 0.071, count: 24 },
-    },
-  ],
-}
-
-FixtureDefinition penguin_right_foot {
-  description: none,
-  shapes: [
-    Shape {
-      name: shape_1,
-      diameter: 0.043m,
-      reverse: false,
-      transform: Transform {
-        position: (0m, 0m, 0m),
-        rotation: (0.0, 0.0, -90.0),
-        scale: (1.0, 1.0, 1.0),
-      },
-      geometry: Line { length: 0.057, count: 18 },
-    },
-  ],
-}
-
 FixtureDefinition mega_tree_01 {
   description: none,
   shapes: [
@@ -20462,6 +20227,325 @@ FixtureDefinition single_light {
         scale: (1.0, 1.0, 1.0),
       },
       geometry: Pixel,
+    },
+  ],
+}
+
+FixtureDefinition lawn_left {
+  description: "Lawn matrix left of the driveway: 20 columns from the bottom right, up then down, stepping left. Column spacing and length are estimates.",
+  shapes: [
+    Shape {
+      name: column_01,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (0m, 0m, 0m),
+        rotation: (0.0, 0.0, 90.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 20 },
+    },
+    Shape {
+      name: column_02,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (-0.19m, 1.3m, 0m),
+        rotation: (0.0, 0.0, 270.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 20 },
+    },
+    Shape {
+      name: column_03,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (-0.38m, 0m, 0m),
+        rotation: (0.0, 0.0, 90.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 19 },
+    },
+    Shape {
+      name: column_04,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (-0.57m, 1.3m, 0m),
+        rotation: (0.0, 0.0, 270.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 20 },
+    },
+    Shape {
+      name: column_05,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (-0.76m, 0m, 0m),
+        rotation: (0.0, 0.0, 90.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 20 },
+    },
+    Shape {
+      name: column_06,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (-0.95m, 1.3m, 0m),
+        rotation: (0.0, 0.0, 270.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 19 },
+    },
+    Shape {
+      name: column_07,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (-1.14m, 0m, 0m),
+        rotation: (0.0, 0.0, 90.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 20 },
+    },
+    Shape {
+      name: column_08,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (-1.33m, 1.3m, 0m),
+        rotation: (0.0, 0.0, 270.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 20 },
+    },
+    Shape {
+      name: column_09,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (-1.52m, 0m, 0m),
+        rotation: (0.0, 0.0, 90.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 20 },
+    },
+    Shape {
+      name: column_10,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (-1.71m, 1.3m, 0m),
+        rotation: (0.0, 0.0, 270.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 20 },
+    },
+    Shape {
+      name: column_11,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (-1.9m, 0m, 0m),
+        rotation: (0.0, 0.0, 90.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 20 },
+    },
+    Shape {
+      name: column_12,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (-2.09m, 1.3m, 0m),
+        rotation: (0.0, 0.0, 270.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 20 },
+    },
+    Shape {
+      name: column_13,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (-2.28m, 0m, 0m),
+        rotation: (0.0, 0.0, 90.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 21 },
+    },
+    Shape {
+      name: column_14,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (-2.47m, 1.3m, 0m),
+        rotation: (0.0, 0.0, 270.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 21 },
+    },
+    Shape {
+      name: column_15,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (-2.66m, 0m, 0m),
+        rotation: (0.0, 0.0, 90.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 20 },
+    },
+    Shape {
+      name: column_16,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (-2.85m, 1.3m, 0m),
+        rotation: (0.0, 0.0, 270.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 20 },
+    },
+    Shape {
+      name: column_17,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (-3.04m, 0m, 0m),
+        rotation: (0.0, 0.0, 90.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 20 },
+    },
+    Shape {
+      name: column_18,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (-3.23m, 1.3m, 0m),
+        rotation: (0.0, 0.0, 270.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 20 },
+    },
+    Shape {
+      name: column_19,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (-3.42m, 0m, 0m),
+        rotation: (0.0, 0.0, 90.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 21 },
+    },
+    Shape {
+      name: column_20,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (-3.61m, 1.3m, 0m),
+        rotation: (0.0, 0.0, 270.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 1.3, count: 19 },
+    },
+  ],
+}
+
+FixtureDefinition penguin_og {
+  description: "Drawn as a line, as in Vixen; the body parts are groups. The string has 305 pixels; the last 11, after the beak, stay off.",
+  shapes: [
+    Shape {
+      name: string,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (0m, 0m, 0m),
+        rotation: (0.0, 0.0, 0.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 0.55, count: 294 },
+    },
+  ],
+}
+
+FixtureDefinition penguin_eddie {
+  description: "The standing penguin, flippers down. Drawn as a line, as in Vixen; the body parts are groups.",
+  shapes: [
+    Shape {
+      name: string,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (0m, 0m, 0m),
+        rotation: (0.0, 0.0, 0.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 0.55, count: 349 },
+    },
+  ],
+}
+
+FixtureDefinition penguin_sliding {
+  description: "The sliding penguin. Drawn as a line, as in Vixen; the body parts are groups.",
+  shapes: [
+    Shape {
+      name: string,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (0m, 0m, 0m),
+        rotation: (0.0, 0.0, 0.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 0.55, count: 247 },
+    },
+  ],
+}
+
+FixtureDefinition mailbox_sign {
+  description: "The mailbox sign, drawn as a line.",
+  shapes: [
+    Shape {
+      name: string,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (0m, 0m, 0m),
+        rotation: (0.0, 0.0, 0.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Line { length: 0.55, count: 70 },
+    },
+  ],
+}
+
+FixtureDefinition qr_code {
+  description: "QR code matrix: 21 columns of 21 from the bottom left, up then down, stepping right. The size is an estimate.",
+  shapes: [
+    Shape {
+      name: matrix,
+      diameter: 0.043m,
+      reverse: false,
+      transform: Transform {
+        position: (0m, 0m, 0m),
+        rotation: (0.0, 0.0, 0.0),
+        scale: (1.0, 1.0, 1.0),
+      },
+      geometry: Grid {
+        columns: 21,
+        rows: 21,
+        width: 1.0,
+        height: 1.0,
+        axis: Columns,
+        corner: BottomLeft,
+        serpentine: true,
+      },
     },
   ],
 }

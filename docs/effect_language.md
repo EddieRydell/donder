@@ -326,6 +326,13 @@ effect's speed without jumps, and `min(time, t)` freezes it at `t`.
 
 ### Audio
 
+A sequence can bind an [audio-following curve](project_language.md#audio-following-curves)
+to an ordinary curve parameter or use one to automate a value. The script
+reads a regular curve, so indexing, integration and crossing queries work
+as usual. A position of 0.5 reads the middle of the owning time range even
+when the index comes from pixel position.
+
+
 `audio_level`, `audio_band` and `audio_wave` read the sequence's audio: its
 loudness in a frequency range, one band of its spectrum, or its signal. Each
 call names an analysis by its settings, numbers or parameters, so each clip

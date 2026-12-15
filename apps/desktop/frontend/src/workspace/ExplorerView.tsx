@@ -38,6 +38,7 @@ import { commands, errorMessage } from "../api";
 import { runSnapshotCommand, useAppStore } from "../store";
 import { THEME_METRICS } from "../theme";
 import type {
+  WorkspaceEntryKind,
   WorkspaceEntryRole,
   WorkspaceExplorerState,
   WorkspaceOperation
@@ -46,11 +47,14 @@ import type { AppStaticSnapshot } from "../store";
 import { buildSemanticTree, type WorkspaceTreeNode } from "./helpers";
 import { startPerforming, usePerformStore } from "../perform";
 import { useConfirmDialog, type Confirm } from "../ui/ConfirmDialog";
-import { Badge, ContextMenuArea, IconButton, TextField, type MenuEntry } from "../ui/kit";
+import { Badge, Button, ContextMenuArea, Dialog, Field, IconButton, TextField, type MenuEntry } from "../ui/kit";
 
-type InlineEdit =
-  | { mode: "createFile" | "createDirectory"; parent: string; value: string; error: string | null }
-  | { mode: "rename"; path: string; value: string; error: string | null };
+type CreateEntry = { parent: string; kind: WorkspaceEntryKind };
+type RenameEntry = { path: string; parent: string; value: string; error: string | null };
+
+function childPath(parent: string, name: string) {
+  return parent === "" ? name : `${parent}/${name}`;
+}
 
 export function ExplorerView({
   snapshot,
@@ -65,51 +69,33 @@ export function ExplorerView({
   );
   const treeRef = useRef<TreeApi<WorkspaceTreeNode> | null>(null);
   const { ref: treeHostRef, width = 1, height = 1 } = useResizeObserver<HTMLDivElement>();
-  const [inlineEdit, setInlineEdit] = useState<InlineEdit | null>(null);
+  const [creating, setCreating] = useState<CreateEntry | null>(null);
+  const [renaming, setRenaming] = useState<RenameEntry | null>(null);
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const explorer = snapshot.workspaceExplorer;
 
   const saveExplorer = (next: WorkspaceExplorerState) => {
     void runSnapshotCommand(() => commands.saveViewState({ type: "workspaceExplorer", state: next }));
   };
-  const beginCreate = (parent: string, directory: boolean) => {
-    setInlineEdit({
-      mode: directory ? "createDirectory" : "createFile",
-      parent,
-      value: "",
-      error: null
-    });
-  };
-  const commitInlineEdit = async (typed: string) => {
-    if (inlineEdit === null) return;
+  const commitRename = async (typed: string) => {
+    if (renaming === null) return;
     const value = typed.trim();
     const validation = validateName(value);
     if (validation !== null) {
-      setInlineEdit({ ...inlineEdit, value: typed, error: validation });
+      setRenaming({ ...renaming, value: typed, error: validation });
       return;
     }
     try {
-      if (inlineEdit.mode === "createFile") {
-        await runSnapshotCommand(() => commands.createFile(inlineEdit.parent, value));
-      } else if (inlineEdit.mode === "createDirectory") {
-        await runSnapshotCommand(() => commands.createDirectory(inlineEdit.parent, value));
-      } else {
-        const rename = inlineEdit as Extract<InlineEdit, { mode: "rename" }>;
-        const parent = rename.path.includes("/")
-          ? rename.path.slice(0, rename.path.lastIndexOf("/"))
-          : "";
-        const destination = parent === "" ? value : `${parent}/${value}`;
-        await onRequestPathChange(rename.path, destination);
-      }
-      setInlineEdit(null);
+      await onRequestPathChange(renaming.path, childPath(renaming.parent, value));
+      setRenaming(null);
     } catch (error) {
-      setInlineEdit({ ...inlineEdit, value: typed, error: errorMessage(error) });
+      setRenaming({ ...renaming, value: typed, error: errorMessage(error) });
     }
   };
   const reload = () => void runWorkspaceTransition({ type: "reloadProject" });
   const rootEntries: MenuEntry[] = [
-    { type: "action", label: "New file", icon: FilePlus2, onSelect: () => { beginCreate("", false); } },
-    { type: "action", label: "New folder", icon: FolderPlus, onSelect: () => { beginCreate("", true); } },
+    { type: "action", label: "New file", icon: FilePlus2, onSelect: () => { setCreating({ parent: "", kind: "file" }); } },
+    { type: "action", label: "New folder", icon: FolderPlus, onSelect: () => { setCreating({ parent: "", kind: "directory" }); } },
     { type: "separator" },
     { type: "action", label: "Collapse all", icon: SquareStack, onSelect: () => treeRef.current?.closeAll() },
     { type: "action", label: "Refresh", icon: RefreshCw, shortcut: "project.reload", onSelect: reload }
@@ -120,17 +106,14 @@ export function ExplorerView({
       <header className="sidebar-view-header">
         <h2>Explorer</h2>
         <div className="sidebar-toolbar">
-          <IconButton icon={FilePlus2} label="New file" onClick={() => { beginCreate("", false); }} />
-          <IconButton icon={FolderPlus} label="New folder" onClick={() => { beginCreate("", true); }} />
+          <IconButton icon={FilePlus2} label="New file" onClick={() => { setCreating({ parent: "", kind: "file" }); }} />
+          <IconButton icon={FolderPlus} label="New folder" onClick={() => { setCreating({ parent: "", kind: "directory" }); }} />
           <IconButton icon={SquareStack} label="Collapse all" onClick={() => treeRef.current?.closeAll()} />
           <IconButton icon={RefreshCw} label="Refresh" command="project.reload" onClick={reload} />
         </div>
       </header>
-      <div className="explorer-tree-content">
-        {inlineEdit !== null && inlineEdit.mode !== "rename" && (
-          <InlineInput edit={inlineEdit} onSubmit={commitInlineEdit} onCancel={() => { setInlineEdit(null); }} />
-        )}
-        <ContextMenuArea entries={rootEntries}><div className="explorer-tree-host" ref={treeHostRef}>
+      <ContextMenuArea entries={rootEntries}>
+        <div className="explorer-tree-host" ref={treeHostRef}>
           <Tree
             ref={treeRef}
             data={data}
@@ -162,24 +145,32 @@ export function ExplorerView({
               const parts = source.split("/");
               const name = parts[parts.length - 1];
               if (name === undefined) return;
-              const destination = parentId === null ? name : `${parentId}/${name}`;
-              await onRequestPathChange(source, destination);
+              await onRequestPathChange(source, childPath(parentId ?? "", name));
             }}
           >
             {(props) => (
               <TreeRow
                 {...props}
-                editing={inlineEdit}
-                onCommit={commitInlineEdit}
-                onCancel={() => { setInlineEdit(null); }}
-                onBeginCreate={beginCreate}
-                onBeginRename={(node) => { setInlineEdit({ mode: "rename", path: node.path, value: node.name, error: null }); }}
+                editing={renaming}
+                onCommit={commitRename}
+                onCancel={() => { setRenaming(null); }}
+                onBeginCreate={setCreating}
+                onBeginRename={({ path, parent, name }) => { setRenaming({ path, parent, value: name, error: null }); }}
                 onDelete={(node) => { void deletePath(node, confirm); }}
               />
             )}
           </Tree>
-        </div></ContextMenuArea>
-      </div>
+        </div>
+      </ContextMenuArea>
+      {creating !== null && <CreateEntryDialog
+        entry={creating}
+        onClose={() => { setCreating(null); }}
+        onCreated={(name) => {
+          setCreating(null);
+          if (creating.parent !== "") treeRef.current?.open(creating.parent);
+          void treeRef.current?.scrollTo(childPath(creating.parent, name));
+        }}
+      />}
       {confirmDialog}
     </section>
   );
@@ -199,22 +190,22 @@ function TreeRow({
   node: NodeApi<WorkspaceTreeNode>;
   style: CSSProperties;
   dragHandle?: (element: HTMLDivElement | null) => void;
-  editing: InlineEdit | null;
+  editing: RenameEntry | null;
   onCommit: (value: string) => Promise<void>;
   onCancel: () => void;
-  onBeginCreate: (parent: string, directory: boolean) => void;
+  onBeginCreate: (entry: CreateEntry) => void;
   onBeginRename: (node: WorkspaceTreeNode) => void;
   onDelete: (node: WorkspaceTreeNode) => void;
 }) {
-  const isRenaming = editing?.mode === "rename" && editing.path === node.data.path;
+  const isRenaming = editing?.path === node.data.path;
   const consoles = usePerformStore((store) => store.perform?.consoles);
   const performable = node.data.kind === "file" ? (consoles ?? []).filter((performed) => performed.path === node.data.path) : [];
   const entries: MenuEntry[] = [
     ...performable.map((performed): MenuEntry => ({ type: "action", label: `Perform ${performed.name}`, icon: Play, onSelect: () => { startPerforming(performed.index); } })),
     ...(performable.length > 0 ? [{ type: "separator" } as const] : []),
     ...(node.data.kind === "directory" && hasOperation(node.data, "create") ? [
-      { type: "action", label: "New file", icon: FilePlus2, onSelect: () => { onBeginCreate(node.data.path, false); } },
-      { type: "action", label: "New folder", icon: FolderPlus, onSelect: () => { onBeginCreate(node.data.path, true); } }
+      { type: "action", label: "New file", icon: FilePlus2, onSelect: () => { onBeginCreate({ parent: node.data.path, kind: "file" }); } },
+      { type: "action", label: "New folder", icon: FolderPlus, onSelect: () => { onBeginCreate({ parent: node.data.path, kind: "directory" }); } }
     ] satisfies MenuEntry[] : []),
     { type: "action", label: "Rename", icon: Pencil, disabled: !hasOperation(node.data, "rename"), onSelect: () => { onBeginRename(node.data); } },
     { type: "action", label: "Delete", icon: Trash2, danger: true, disabled: !hasOperation(node.data, "delete"), onSelect: () => { onDelete(node.data); } }
@@ -238,7 +229,11 @@ function TreeRow({
         </span>
         {roleIcon(node.data.role, node.data.kind === "directory" && node.isOpen)}
         {isRenaming ? (
-          <InlineInput edit={editing} onSubmit={onCommit} onCancel={onCancel} compact />
+          <div className="inline-tree-edit">
+            <TextField autoFocus name="New name" value={editing.value} invalid={editing.error !== null}
+              onCommit={(value) => void onCommit(value)} onCancel={onCancel} />
+            {editing.error !== null && <span className="inline-edit-error">{editing.error}</span>}
+          </div>
         ) : (
           <span className="tree-row-name">{node.data.name}</span>
         )}
@@ -250,30 +245,54 @@ function TreeRow({
   );
 }
 
-function InlineInput({
-  edit,
-  onSubmit,
-  onCancel,
-  compact = false
-}: {
-  edit: InlineEdit;
-  onSubmit: (value: string) => Promise<void>;
-  onCancel: () => void;
-  compact?: boolean;
+function CreateEntryDialog({ entry, onClose, onCreated }: {
+  entry: CreateEntry;
+  onClose: () => void;
+  onCreated: (name: string) => void;
 }) {
-  return (
-    <div className={`inline-tree-edit ${compact ? "compact" : ""}`}>
+  const [name, setName] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const value = name.trim();
+  const problem = error ?? (name === "" ? null : validateName(value));
+  const blocked = pending || value === "" || problem !== null;
+  const create = async () => {
+    if (blocked) return;
+    setPending(true);
+    try {
+      await runSnapshotCommand(() => entry.kind === "file"
+        ? commands.createFile(entry.parent, value)
+        : commands.createDirectory(entry.parent, value));
+      onCreated(value);
+    } catch (caught) {
+      setError(errorMessage(caught));
+      setPending(false);
+    }
+  };
+  return <Dialog
+    open
+    title={entry.kind === "file" ? "New file" : "New folder"}
+    onOpenChange={(open) => { if (!open && !pending) onClose(); }}
+    actions={<>
+      <Button disabled={pending} onClick={onClose}>Cancel</Button>
+      <Button variant="primary" disabled={blocked} onClick={() => void create()}>Create</Button>
+    </>}
+  >
+    <Field label="Location"><span className="explorer-create-location">{entry.parent || "Project root"}</span></Field>
+    <Field label="Name">
       <TextField
         autoFocus
-        value={edit.value}
-        name={edit.mode === "rename" ? "New name" : "Name"}
-        invalid={edit.error !== null}
-        onCommit={(value) => void onSubmit(value)}
-        onCancel={onCancel}
+        live
+        name="Name"
+        value={name}
+        disabled={pending}
+        invalid={problem !== null}
+        onCommit={(next) => { setName(next); setError(null); }}
+        onSubmit={() => void create()}
       />
-      {edit.error !== null && <span className="inline-edit-error">{edit.error}</span>}
-    </div>
-  );
+    </Field>
+    {problem !== null && <div className="kit-status-error" role="alert">{problem}</div>}
+  </Dialog>;
 }
 
 /** Deleting from disk cannot be undone, so it asks first, listing what the documents that stay lose. */

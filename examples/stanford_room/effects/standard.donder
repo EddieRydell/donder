@@ -550,15 +550,18 @@ effect Alternating {
   }
 }
 
--- BASIC: Strobe, time-interval mode with a 50% duty cycle.
+-- BASIC: Strobe. The gradient and intensity curve run once per flash.
 effect Strobe {
   param colors: gradient;
   param intensity_curve: curve in 0.0..1.0;
   param cycle_time_ms: float in 3.0..60000.0 = 150.0;
+  param duty_cycle: float in 0.0..1.0 = 0.5 "Fraction of each cycle the flash occupies. Zero is off, 0.5 is half the cycle, and 1 leaves no gap.";
 
   sample {
-    let local = (time * 1000.0) % cycle_time_ms / (cycle_time_ms * 0.5);
-    guard local < 1.0;
+    let elapsed_ms = (time * 1000.0) % cycle_time_ms;
+    let on_ms = cycle_time_ms * duty_cycle;
+    guard elapsed_ms < on_ms;
+    let local = elapsed_ms / on_ms;
     colors[local] * value_or(intensity_curve[local], 1.0)
   }
 }

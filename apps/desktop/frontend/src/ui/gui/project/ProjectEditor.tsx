@@ -1,20 +1,21 @@
-import { guiObjectKey } from "../../../workspace/guiIdentity";
-import { Cable, CircuitBoard, Keyboard, LayoutGrid, ListVideo, Play, Plus, Radio } from "lucide-react";
-import { useCallback, useState, type ReactNode } from "react";
+import { Cable, CircuitBoard, Keyboard, LayoutGrid, ListVideo, Play, Plus, Radio, Search, X, type LucideIcon } from "lucide-react";
+import { useCallback, useRef, useState, type ReactNode } from "react";
 import { commands } from "../../../api";
 import { runGuiEditCommand, useAppStore } from "../../../store";
 import { THEME_COLORS } from "../../../theme";
-import { AddRow, Dialog, Field, IconButton, TextField } from "../../kit";
+import { useProjectSection } from "../../../viewStatePersistence";
+import type { GuiEdit, GuiInputControl, GuiInputDriver, GuiObjectRef, ProjectGuiDocument, SetupControllerConfig, SetupControllerPort } from "../../../types";
+import { guiObjectKey } from "../../../workspace/guiIdentity";
+import { naturalCollator } from "../../../workspace/helpers";
+import { navigateToGuiObject, playSequence } from "../../../workspace/navigation";
+import { countOf } from "../../count";
+import { AddRow, Dialog, Field, IconButton, Section, TextField } from "../../kit";
 import { PerformButton } from "../../PerformBar";
 import { MemberActions } from "../MemberActions";
 import { NameDialog } from "../NameDialog";
 import { ControllerForm } from "../controller/ControllerForm";
 import { InputDeviceForm } from "../inputDevice/InputDeviceForm";
 import { PatchEditor } from "../patch/PatchEditor";
-
-import type { GuiEdit, GuiInputControl, GuiInputDriver, GuiObjectRef, ProjectGuiDocument, SetupControllerConfig, SetupControllerPort } from "../../../types";
-import { navigateToGuiObject, playSequence } from "../../../workspace/navigation";
-import { countOf } from "../../count";
 
 const addSequence = (name: string): GuiEdit =>
   ({ type: "project", edit: { type: "addSequence", initialColor: THEME_COLORS.defaultSequenceColor, name } });
@@ -35,33 +36,145 @@ export function ProjectEditor({ document }: { document: ProjectGuiDocument }) {
         <span>{countOf(document.sequences.length, "sequence")} · {countOf(document.consoles.length, "console")}</span>
       </header>
 
-      <section className="object-overview-group">
-        <h3>Display</h3>
-        <div className="object-overview-row-with-actions"><ObjectRow icon={<LayoutGrid aria-hidden="true" />} title="Layout" onOpen={() => void navigateToGuiObject(document.layoutRef)} />
-          <MemberActions source={document.layoutRef} label={document.layoutRef.objectKey} deletable={false} /></div>
-        <ObjectRow icon={<Cable aria-hidden="true" />} title="Outputs" detail={countOf(document.outputs.routes.length, "output")} onOpen={() => { setOutputs(true); }} />
-      </section>
-      <CreationGroup title="Controllers" addLabel="Add controller" empty={document.controllers.length === 0} form={(close) => <AddController newName={document.newControllerName} onApplied={close} />}>
-        {document.controllers.map((controller) => <div className="object-overview-row-with-actions" key={guiObjectKey(controller.sourceRef)}>
-          <ObjectRow icon={<CircuitBoard aria-hidden="true" />} title={controller.label} detail={controller.config.type === "donder" ? countOf(controller.ports.length, "output") : countOf(controller.config.universes.count, "universe")} onOpen={() => void navigateToGuiObject(controller.sourceRef)} />
-          <MemberActions source={controller.sourceRef} label={controller.label} />
-        </div>)}
-      </CreationGroup>
-      <CreationGroup title="Input devices" addLabel="Add input device" empty={document.inputDevices.length === 0} form={(close) => <AddInputDevice document={document} onApplied={close} />}>
-        {document.inputDevices.map((device) => <div className="object-overview-row-with-actions" key={guiObjectKey(device.sourceRef)}>
-          <ObjectRow icon={<Keyboard aria-hidden="true" />} title={device.name} detail={countOf(device.controls.length, "control")} onOpen={() => void navigateToGuiObject(device.sourceRef)} />
-          <MemberActions source={device.sourceRef} label={device.name} />
-        </div>)}
-      </CreationGroup>
-
-      <MemberList title="Sequences" noun="sequence" members={document.sequences} newName={document.newSequenceName} add={addSequence}
-        row={(sequence, name) => <><ObjectRow icon={<ListVideo aria-hidden="true" />} title={name} onOpen={() => void navigateToGuiObject(sequence)} />
-          <IconButton icon={Play} label={`Play ${name}`} onClick={() => void playSequence(sequence)} /></>} />
-      <MemberList title="Consoles" noun="console" members={document.consoles} newName={document.newConsoleName} add={addConsole}
-        row={(console, name, index) => <><ObjectRow icon={<Radio aria-hidden="true" />} title={name} onOpen={() => void navigateToGuiObject(console)} />
-          <PerformButton index={index} /></>} />
+      <ProjectSection title="Consoles" create={namedMember("Add console", document.newConsoleName, addConsole)}
+        rows={document.consoles.map((source, index) => ({
+          name: source.objectKey, source, icon: Radio, action: <PerformButton index={index} />
+        }))} />
+      <ProjectSection title="Controllers" create={setupMember("Add controller", (close) =>
+        <AddController newName={document.newControllerName} onApplied={close} />)}
+        rows={document.controllers.map((controller) => ({
+          name: controller.label, source: controller.sourceRef, icon: CircuitBoard,
+          detail: controller.config.type === "donder" ? countOf(controller.ports.length, "output") : countOf(controller.config.universes.count, "universe")
+        }))} />
+      <ProjectSection title="Display" rows={[
+        { name: "Layout", source: document.layoutRef, icon: LayoutGrid, deletable: false },
+        { name: "Outputs", icon: Cable, detail: countOf(document.outputs.routes.length, "output"), onOpen: () => { setOutputs(true); } }
+      ]} />
+      <ProjectSection title="Input devices" create={setupMember("Add input device", (close) =>
+        <AddInputDevice document={document} onApplied={close} />)}
+        rows={document.inputDevices.map((device) => ({
+          name: device.name, source: device.sourceRef, icon: Keyboard, detail: countOf(device.controls.length, "control")
+        }))} />
+      <ProjectSection title="Sequences" create={namedMember("Add sequence", document.newSequenceName, addSequence)}
+        rows={document.sequences.map((source) => ({
+          name: source.objectKey, source, icon: ListVideo,
+          folder: source.path.split("/").slice(0, -1).join("/").replace(/^sequences(?:\/|$)/, ""),
+          action: <IconButton icon={Play} label={`Play ${source.objectKey}`} onClick={() => void playSequence(source)} />
+        }))} />
     </main>
   );
+}
+
+type ProjectRow = {
+  name: string;
+  icon: LucideIcon;
+  folder?: string;
+  detail?: string;
+  action?: ReactNode;
+} & ({ source: GuiObjectRef; deletable?: boolean } | { onOpen: () => void });
+
+type Creation = { label: string; dialog: (close: () => void) => ReactNode };
+
+function namedMember(label: string, initial: string, add: (name: string) => GuiEdit): Creation {
+  return { label, dialog: (close) => <NameDialog title={label} action="Add" initial={initial} draft={add}
+    submit={(name) => runGuiEditCommand((request) => commands.applyGuiEdit(request, add(name)))}
+    onClose={close} /> };
+}
+
+function setupMember(label: string, form: (close: () => void) => ReactNode): Creation {
+  return { label, dialog: (close) => <Dialog open onOpenChange={(open) => { if (!open) close(); }} title={label} size="md">
+    {form(close)}
+  </Dialog> };
+}
+
+/** Keep actions bound to the original project objects and console indices as the view changes. */
+function ProjectSection({ title, rows, create }: { title: string; rows: ProjectRow[]; create?: Creation }) {
+  const pending = useAppStore((state) => state.guiEditPending);
+  const [open, setOpen] = useProjectSection(title, true);
+  const [adding, setAdding] = useState(false);
+  const [query, setQuery] = useState<string | null>(null);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const searchLabel = `Search ${title.toLowerCase()}`;
+  const searching = open && query !== null;
+  const terms = (query ?? "").toLowerCase().split(/[_\s-]+/).filter(Boolean);
+  const matches = rows.filter(({ name }) => {
+    const lower = name.toLowerCase();
+    return terms.every((term) => lower.includes(term));
+  }).sort((left, right) => naturalCollator.compare(left.name, right.name));
+  const count = terms.length === 0 ? rows.length : `${matches.length} / ${rows.length}`;
+  const closeSearch = () => {
+    setQuery(null);
+    searchButton.current?.focus();
+  };
+  const showSearch = () => {
+    setOpen(true);
+    setQuery(query ?? "");
+  };
+  const showAdd = () => {
+    setOpen(true);
+    setQuery(null);
+    setAdding(true);
+  };
+  return <>
+    <Section title={`${title} · ${count}`} open={open} onOpenChange={setOpen} actions={<>
+      {rows.length > 0 && <IconButton ref={searchButton} icon={searching ? X : Search}
+        label={searching ? `Close ${title.toLowerCase()} search` : searchLabel}
+        onClick={searching ? closeSearch : showSearch} />}
+      {create !== undefined && (rows.length > 0 || !open) &&
+        <IconButton icon={Plus} label={create.label} disabled={pending} onClick={showAdd} />}
+    </>}>
+      {query !== null && rows.length > 0 &&
+        <TextField name={searchLabel} placeholder={searchLabel} live autoFocus value={query} onCommit={setQuery} onCancel={closeSearch} />}
+      {rows.length === 0 && create !== undefined && <AddRow label={create.label} disabled={pending} onAdd={showAdd} />}
+      {rows.length > 0 && matches.length === 0 && <span className="object-overview-detail" role="status">No matches</span>}
+      <ProjectRows rows={matches} flat={terms.length > 0} />
+    </Section>
+    {adding && create?.dialog(() => { setAdding(false); })}
+  </>;
+}
+
+/** Searching shows matches even in closed folders, without changing their saved state. */
+function ProjectRows({ rows, flat }: { rows: ProjectRow[]; flat: boolean }) {
+  const folders = new Map<string, ProjectRow[]>();
+  const top: ProjectRow[] = [];
+  for (const row of rows) {
+    if (flat || row.folder === undefined || row.folder === "") {
+      top.push(row);
+      continue;
+    }
+    const members = folders.get(row.folder) ?? [];
+    members.push(row);
+    folders.set(row.folder, members);
+  }
+  return <>
+    {[...folders].sort(([a], [b]) => naturalCollator.compare(a, b)).map(([path, members]) =>
+      <SequenceFolder key={path} path={path} rows={members} />)}
+    {top.map(renderRow)}
+  </>;
+}
+
+function SequenceFolder({ path, rows }: { path: string; rows: ProjectRow[] }) {
+  const [open, setOpen] = useProjectSection(`sequences/${path}`, false);
+  return <Section title={`${path} · ${rows.length}`} open={open} onOpenChange={setOpen}>
+    {rows.map(renderRow)}
+  </Section>;
+}
+
+function renderRow(row: ProjectRow) {
+  return <ObjectRow key={"source" in row ? guiObjectKey(row.source) : row.name} row={row} />;
+}
+
+function ObjectRow({ row }: { row: ProjectRow }) {
+  const onOpen = "source" in row ? () => void navigateToGuiObject(row.source) : row.onOpen;
+  return <div className="object-overview-row-with-actions">
+    <a href="#" className="object-overview-row" onClick={(event) => { event.preventDefault(); onOpen(); }}>
+      <span className="object-overview-icon"><row.icon aria-hidden /></span>
+      <strong className="object-overview-label">{row.name}</strong>
+      {row.detail !== undefined && <span className="object-overview-detail">{row.detail}</span>}
+    </a>
+    {row.action}
+    {"source" in row && <MemberActions source={row.source} label={row.source.objectKey} deletable={row.deletable ?? true} />}
+  </div>;
 }
 
 /** A new controller's name, then its connection and outputs. */
@@ -88,59 +201,4 @@ function AddInputDevice({ document, onApplied }: { document: ProjectGuiDocument;
 
 function NewName({ name, onChange }: { name: string; onChange: (name: string) => void }) {
   return <Field label="Name"><TextField name="Name" live autoFocus value={name} invalid={name.trim() === ""} onCommit={onChange} /></Field>;
-}
-
-/** A group of the project's controllers or input devices with the dialog that adds one: a "+" in its header, or in
- * place of an empty list. */
-function CreationGroup({ title, addLabel, empty, form, children }: { title: string; addLabel: string; empty: boolean; form: (close: () => void) => ReactNode; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const show = () => { setOpen(true); };
-  return <section className="object-overview-group">
-    <div className="object-overview-group-header"><h3>{title}</h3>{!empty && <IconButton icon={Plus} label={addLabel} onClick={show} />}</div>
-    {empty ? <AddRow label={addLabel} onAdd={show} /> : children}
-    <Dialog open={open} onOpenChange={setOpen} title={addLabel} size="md">{open && form(() => { setOpen(false); })}</Dialog>
-  </section>;
-}
-
-/** A list of the project's members with the "+" that names and adds one: in its header, or in place of an empty
- * list. */
-function MemberList({ title, noun, members, newName, add, row }: {
-  title: string;
-  noun: string;
-  members: GuiObjectRef[];
-  newName: string;
-  add: (name: string) => GuiEdit;
-  row: (member: GuiObjectRef, name: string, index: number) => ReactNode;
-}) {
-  const pending = useAppStore((state) => state.guiEditPending);
-  const [adding, setAdding] = useState(false);
-  const label = `Add ${noun}`;
-  const show = () => { setAdding(true); };
-  return <section className="object-overview-group">
-    <div className="object-overview-group-header">
-      <h3>{title}</h3>
-      {members.length > 0 && <IconButton icon={Plus} label={label} disabled={pending} onClick={show} />}
-    </div>
-    {members.length === 0 ? <AddRow label={label} disabled={pending} onAdd={show} />
-      : members.map((member, index) => {
-        const name = member.objectKey;
-        return <div className="object-overview-row-with-actions" key={guiObjectKey(member)}>
-          {row(member, name, index)}
-          <MemberActions source={member} label={name} />
-        </div>;
-      })}
-    {adding && <NameDialog title={label} action="Add" initial={newName} draft={add}
-      submit={(name) => runGuiEditCommand((request) => commands.applyGuiEdit(request, add(name)))}
-      onClose={() => { setAdding(false); }} />}
-  </section>;
-}
-
-function ObjectRow({ icon, title, detail, onOpen }: { icon: ReactNode; title: string; detail?: string; onOpen: () => void }) {
-  return (
-    <a href="#" className="object-overview-row" onClick={(event) => { event.preventDefault(); onOpen(); }}>
-      <span className="object-overview-icon">{icon}</span>
-      <span className="object-overview-label"><strong>{title}</strong></span>
-      {detail !== undefined && <span className="object-overview-detail">{detail}</span>}
-    </a>
-  );
 }

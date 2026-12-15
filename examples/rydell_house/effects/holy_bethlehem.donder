@@ -1,0 +1,104 @@
+fn u() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn v() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+fn sat(a: float) -> float { clamp(a, 0.0, 1.0) }
+fn rem(a: float) -> float { a - floor(a) }
+fn shine(x: float, width: float) -> float { sat(1.0 - abs(x) / width) }
+fn rad(x: float, y: float) -> float { sqrt(x * x + y * y) }
+
+-- A pin of gold becomes the guiding star. The longer lower ray points into the house.
+effect Epiphany {
+  param figure: enum { Beacon, Feathers, Morning, Windows, Spire, Offering } = Beacon;
+  param scale: enum { World, Tree, Window, Lawn } = World;
+  param ink: gradient;
+  param rise: curve in 0..1;
+  param voice: curve in 0..1;
+  param turn: float in -20..20 = 1;
+  param level: curve in 0..1;
+  sample {
+    let x=if scale==World { (pixel.x-0.1)/14.0 } else { (u()-0.5)*(if scale==Lawn { 6.0 } else if scale==Tree { 2.88 } else { 2.07 }) };
+    let y=if scale==World { (pixel.y-9.0)/10.0 } else if scale==Tree { (v()-0.30)*3.56 } else { v()*2.0-1.0 };
+    let t=turn*progress;
+    let p=voice[progress];
+    let b=rise[progress];
+    let h=abs(x);
+    let a=atan2(x,y-0.26);
+    let r=rad(x,y-0.26);
+    let z=if figure==Beacon {
+      let q=abs(sin(a*2.0));
+      let point=0.16+0.85*pow(1.0-q,4.0)+0.25*pow(abs(sin(a*2.0)),8.0);
+      let d=r/(point*(0.76+0.26*b+0.13*p));
+      max(sat(1.85-d*1.21),0.62*shine(r-0.62-0.17*b,0.055))
+    } else if figure==Feathers {
+      let line=y+0.69-1.24*h+0.54*h*h-0.27*b+0.14*cos(6.0*h-t*TAU);
+      let wing=sat((1.32-h)*4.0)*sat((0.85-abs(line))*3.5);
+      let rib=shine(rem(line*3.1-0.44*h-0.45*t)-0.51,0.43);
+      wing*(rib+0.18)*(0.64+0.36*p)
+    } else if figure==Morning {
+      let sun=y+1.14-1.26*b;
+      let sunr=rad(x,sun);
+      let ray=shine(rem(atan2(x,sun)*2.23+0.18*t)-0.5,0.35);
+      max(sat((0.47-sunr)*7.0),sat(1.08-sunr*0.57)*ray*(0.54+0.46*p))
+    } else if figure==Windows {
+      let q=rem(1.61*r-0.36*cos(8.0*a+TAU*t+1.11*r)-b*0.29);
+      shine(q-0.5,0.43)*(0.67+0.33*p)
+    } else if figure==Spire {
+      let rib=rad(h-1.17,y+0.76);
+      shine(rem(1.77*rib-t)-0.5,0.37)*(0.68+0.32*p)
+    } else {
+      let bend=abs(y+0.81-1.57*b+0.49*cos(3.55*x+t*TAU));
+      shine(bend,0.43+0.18*p)
+    };
+    ink[sat(z)]*sat(z)*level[progress]
+  }
+}
+
+-- A landscape on the long grass, two depths of hills, windows, sheep and starlight.
+effect Judea {
+  param glow: curve in 0..1;
+  param moon: curve in 0..1;
+  param flock: bool = false;
+  param level: curve in 0..1;
+  sample {
+    let x=u()*10.0;
+    let y=v();
+    let p=glow[progress];
+    let t=moon[progress];
+    let hill=0.24+0.11*cos(2.4*x)+0.059*sin(5.6*x);
+    let far=0.46+0.093*sin(2.7*x+1.5);
+    let s=floor(x*2.0);
+    let k=abs(rem(x*2.0)-0.5);
+    let height=0.38+0.27*rand(s,3.0,4.0);
+    let star=rad(x-1.6-6.14*t,y-0.79);
+    let glowpoint=shine(star,0.19)+shine(star,0.47)*0.24;
+    let snow=shine(rad(k,y-0.71-0.22*rand(s,7.0,1.0)),0.082)*(0.59+0.4*sin(s*1.41+time*1.6));
+    let q=rem(x*0.9+t*0.25);
+    let sheep=rad((q-0.43)*0.74,(y-hill-0.12)*1.04);
+    let c=if y<hill { #001252*0.46+#0045af*shine(hill-y,0.11) }
+    else if flock && sheep<0.115 { #fff6c3 }
+    else if flock && abs(q-0.59)<0.058 && abs(y-hill-0.17)<0.071 { #ff8309 }
+    else if !flock && y<height && k<0.46 {
+      if k<0.16 && abs(y-height+0.133)<0.075 { #ff8b03*(0.32+0.62*p) } else { #180689 }
+    } else if y<far { #051898*(0.24+0.54*shine(y-far,0.086)) }
+    else { #ffe99f*glowpoint+#9ecaff*snow };
+    c*level[progress]
+  }
+}
+
+-- A single taper. A long vowel lifts the flame rather than flashing the wick.
+effect Votive {
+  param singing: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=(u()-0.5)*2.7;
+    let y=(v()-0.31)*3.47;
+    let p=singing[progress];
+    let h=(y-0.12)/(1.03+0.63*p);
+    let a=abs(x-0.104*h*sin(4.3*time+3.5*y));
+    let wick=rad(a*(1.0+1.27*h),h-0.35);
+    let light=if y<0.08 && abs(x)<0.29 && y> -0.84 { #ff7305*(1.0-abs(x)*2.1) }
+      else if wick<0.32 && h>0.0 { #ff5700+#00a1ae*shine(wick,0.25) }
+      else if y> -0.88 && y< -0.72 && abs(x)<0.68 { #ffae34 }
+      else { #ff2c00*shine(wick,0.81)*0.087 };
+    light*level[progress]
+  }
+}

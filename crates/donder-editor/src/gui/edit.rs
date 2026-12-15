@@ -129,7 +129,7 @@ pub(super) fn edit_sequence(
                     (effect, clip_scope(scope), &initial_color),
                 )?,
                 NewClipContent::Automation => {
-                    new_automation(&draft.composition, vec![target], placement)?
+                    new_automation(&draft.composition, target, placement)?
                 }
             };
             draft.composition.clips.push(std::sync::Arc::new(clip));
@@ -162,16 +162,16 @@ pub(super) fn edit_sequence(
 /// A new automation of `composition` that rises from 0 to 1 and binds nothing.
 fn new_automation(
     composition: &donder_model::Composition,
-    rows: Vec<donder_model::FixtureId>,
+    row: donder_model::FixtureId,
     placement: Placement,
 ) -> Result<Clip, GuiMutationError> {
     super::graph::new_clip(
         composition,
         "automation",
-        rows,
+        row,
         placement,
         ClipContent::Automation(Automation {
-            curve: Curve {
+            curve: donder_model::AutomationCurve::Manual(Curve {
                 points: vec![
                     CurvePoint {
                         position: 0.0,
@@ -182,7 +182,7 @@ fn new_automation(
                         value: 1.0,
                     },
                 ],
-            },
+            }),
             bindings: Vec::new(),
         }),
     )
@@ -211,25 +211,23 @@ fn automation_timing(
     session: &ProjectSession,
     sequence: &donder_model::Sequence,
     target: &AutomationTarget,
-) -> Result<(Placement, Vec<donder_model::FixtureId>), GuiMutationError> {
+) -> Result<(Placement, donder_model::FixtureId), GuiMutationError> {
     match target {
         AutomationTarget::ClipParam { clip_id, .. } => {
             let clip = sequence
                 .composition
                 .clip(*clip_id)
                 .ok_or_else(|| GuiMutationError::Invalid("Clip was not found.".to_string()))?;
-            Ok((clip.placement.clone(), clip.targets.clone()))
+            Ok((clip.placement.clone(), clip.target))
         }
         AutomationTarget::CompositionNodeParam { .. } => Ok((
             Placement::Timed {
                 start: super::checked_gui_time(0.0)?,
                 duration: sequence.duration.clone(),
             },
-            vec![
-                super::selection::target_for_lane(session, 0).ok_or_else(|| {
-                    GuiMutationError::Invalid("Sequence has no target for automation.".into())
-                })?,
-            ],
+            super::selection::target_for_lane(session, 0).ok_or_else(|| {
+                GuiMutationError::Invalid("Sequence has no target for automation.".into())
+            })?,
         )),
     }
 }

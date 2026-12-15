@@ -1,4 +1,5 @@
 import type { SequenceGraphNode } from "../../../types";
+import { AudioWindow } from "./params/AudioCurveEditor";
 import { TypedParamInput } from "./params/TypedParamInput";
 import { LayerProperties, useSequenceEditable } from "./sequenceLayers";
 import { NameField } from "./NameField";
@@ -23,6 +24,7 @@ export function GraphNodeControls({ node, composition }: { node: SequenceGraphNo
   if (node.kind.type !== "operator") return null;
   return <fieldset className="graph-node-parameters" disabled={!editable} aria-label="Project operator parameters">
     <NameField name={node.kind.name} label="Name" member={{ type: "node", id: node.id }} commit={(name) => rename({ type: "node", id: node.id }, name)} />
+    <AudioWindow.Provider value={composition.operatorParamControl === null ? null : undefined}>
     {node.kind.params.map((param, index) => {
       const live = composition.operatorParamControl === null || !param.supportsAutomation ? null : composition.operatorParamControl(node.id, param.name, param.range);
       return <div key={param.name} className={`effect-param-row ${index % 2 === 0 ? "effect-param-row-even" : "effect-param-row-odd"}`}>
@@ -34,5 +36,6 @@ export function GraphNodeControls({ node, composition }: { node: SequenceGraphNo
           automations: automation.automations, canCreate: document.layers.length > 0 }} />
     </div>;
     })}
+    </AudioWindow.Provider>
   </fieldset>;
 }

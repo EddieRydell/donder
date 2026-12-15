@@ -139,16 +139,13 @@ impl CompositionProblem {
 impl ClipProblem {
     fn give_way(&self) -> Option<GiveWay> {
         match self {
-            Self::MissingLayer
-            | Self::MissingTarget
-            | Self::NoTargets
-            | Self::RepeatedTarget
-            | Self::Definition(_) => Some(GiveWay::Remove),
+            Self::MissingLayer | Self::MissingTarget | Self::Definition(_) => Some(GiveWay::Remove),
             Self::Region(region) => region.give_way(),
             Self::Param(problem) => problem.give_way(),
-            Self::NeverPlays | Self::AutomationPlayed | Self::PlayedTargets => None,
+            Self::NeverPlays | Self::AutomationPlayed => None,
             Self::Automation(problem) => match problem {
-                AutomationProblem::InvalidCurve(_)
+                AutomationProblem::Audio(_)
+                | AutomationProblem::InvalidCurve(_)
                 | AutomationProblem::CurveOutOfRange
                 | AutomationProblem::BindsTwice
                 | AutomationProblem::Binding(_, BindingProblem::WindowOutOfRange) => None,
@@ -200,6 +197,7 @@ impl ParamProblem {
             Self::WrongType(_)
             | Self::Undeclared(_)
             | Self::MissingMarks(_)
+            | Self::Audio(..)
             | Self::MissingCurve(_)
             | Self::MissingGradient(_) => Some(GiveWay::Reset),
             Self::MissingRequired(_)

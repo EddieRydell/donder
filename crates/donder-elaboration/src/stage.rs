@@ -77,12 +77,9 @@ pub(crate) fn build(
                 .collect(),
         };
         let mut live = route.map(|route| crate::console::Live::new(route, clips.builder));
-        // Each of a clip's targets plays its own copy of the clip.
-        for (clip, &authored_target) in show
-            .clips()
-            .flat_map(|clip| clip.clip().targets.iter().map(move |target| (clip, target)))
-        {
+        for clip in show.clips() {
             let authored = clip.clip();
+            let authored_target = authored.target;
             let effect = clip.effect();
             // A dropped played clip keeps its voices, so commands still
             // address them, but plays in no layer.

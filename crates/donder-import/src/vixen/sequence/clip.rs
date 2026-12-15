@@ -252,7 +252,7 @@ pub(crate) fn clip(
         id,
         name,
         description: Some(description),
-        targets: vec![spec.target],
+        target: spec.target,
         placement: Placement::Timed {
             start: donder_language::DonderTime(spec.start),
             duration: donder_language::DonderDuration(spec.duration),

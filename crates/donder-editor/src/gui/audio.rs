@@ -23,7 +23,7 @@ pub(super) fn derived_status(session: &ProjectSession, sequence: &Sequence) -> D
                 };
             }
             None => status = DerivedDataStatus::Reading,
-            Some(Derived::Track(_) | Derived::Font(_) | Derived::Image(_)) => {}
+            Some(Derived::Band(_) | Derived::Track(_) | Derived::Font(_) | Derived::Image(_)) => {}
         }
     }
     status

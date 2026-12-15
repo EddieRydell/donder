@@ -14,6 +14,7 @@ pub mod dto;
 mod gui;
 mod source_documents;
 
+pub use gui::model::curve_points as audio_curve_points;
 pub use gui::model::{new_object_name, object_id_from_gui, source_identity_from_gui};
 pub use gui::{
     DeletedMember, GuiEditOutcome, GuiMutationError, ResolvedGuiObject, affected_paths, apply_edit,

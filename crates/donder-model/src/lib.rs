@@ -12,6 +12,8 @@
     )
 )]
 
+mod audio_curve;
+pub use audio_curve::{AudioCurve, AutomationCurve, BandLevels, Normalization};
 mod clock;
 mod composition;
 mod console;

@@ -1,0 +1,22 @@
+-- A vaulted spectrum with a travelling leading edge. Coordinates shared by every fixture.
+effect Vault {
+ param colors: gradient;
+ 
+ param origin: float in -16..16 = 0;
+ param density: float in 0..5 = 1;
+ param turn: curve in 0..1;
+ param opening: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let t=turn[progress];
+  let x=(pixel.x-origin)/18.0;
+  let y=(pixel.y+0.7)/17.5;
+  let r=sqrt(x*x+y*y);
+  let a=r*density-2.0*t+0.08*sin(4.0*x+6.28*t);
+  let n=(a-floor(a))*7.0;
+  let cut=clamp(min(n-floor(n),1.0-(n-floor(n)))*8.0,0.0,1.0);
+  let color=colors[floor(n)/7.0];
+  let boundary=opening[progress]*2.2-r;
+  color*(0.32+0.68*cut)*clamp(boundary*12.0,0.0,1.0)*level[progress]
+ }
+}

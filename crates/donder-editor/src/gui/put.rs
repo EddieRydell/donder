@@ -169,7 +169,7 @@ fn set(
             }
         },
         (M::Clip(clip), Some(F::Target), V::Target { target }) => {
-            clip.targets = vec![target_from_gui(target)];
+            clip.target = target_from_gui(target);
         }
         (
             M::Clip(clip),
@@ -219,7 +219,12 @@ fn set(
         (M::Clip(clip), Some(F::Points), V::Curve { points }) => {
             let mut curve = curve_from_points(points);
             super::model::collapse_coincident_points(&mut curve);
-            automation(clip)?.curve = curve;
+            automation(clip)?.curve = donder_model::AutomationCurve::Manual(curve);
+        }
+        (M::Clip(clip), Some(F::Points), V::AudioCurve { settings }) => {
+            automation(clip)?.curve = donder_model::AutomationCurve::Audio(Box::new(
+                settings.into_curve().map_err(GuiMutationError::Invalid)?,
+            ));
         }
         (M::Clip(clip), Some(F::Binding { target }), V::Window { window }) => {
             let target = super::edit::automation_target_from_gui(target.clone())?;

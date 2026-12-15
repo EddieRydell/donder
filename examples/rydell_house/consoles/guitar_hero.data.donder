@@ -10,7 +10,7 @@ Console guitar_hero {
     Clip {
       name: gem_green,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -22,7 +22,7 @@ Console guitar_hero {
     Clip {
       name: spgem_green,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -34,7 +34,7 @@ Console guitar_hero {
     Clip {
       name: hopo_green,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -46,7 +46,7 @@ Console guitar_hero {
     Clip {
       name: sphopo_green,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -58,7 +58,7 @@ Console guitar_hero {
     Clip {
       name: tap_green,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -70,7 +70,7 @@ Console guitar_hero {
     Clip {
       name: sptap_green,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -82,7 +82,7 @@ Console guitar_hero {
     Clip {
       name: tail_green,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played {
         values: [PlayedValue { param: length, from: Velocity, window: (0.0, 1.0) }],
       },
@@ -96,7 +96,7 @@ Console guitar_hero {
     Clip {
       name: gem_red,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -108,7 +108,7 @@ Console guitar_hero {
     Clip {
       name: spgem_red,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -120,7 +120,7 @@ Console guitar_hero {
     Clip {
       name: hopo_red,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -132,7 +132,7 @@ Console guitar_hero {
     Clip {
       name: sphopo_red,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -144,7 +144,7 @@ Console guitar_hero {
     Clip {
       name: tap_red,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -156,7 +156,7 @@ Console guitar_hero {
     Clip {
       name: sptap_red,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -168,7 +168,7 @@ Console guitar_hero {
     Clip {
       name: tail_red,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played {
         values: [PlayedValue { param: length, from: Velocity, window: (0.0, 1.0) }],
       },
@@ -182,7 +182,7 @@ Console guitar_hero {
     Clip {
       name: gem_yellow,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -194,7 +194,7 @@ Console guitar_hero {
     Clip {
       name: spgem_yellow,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -206,7 +206,7 @@ Console guitar_hero {
     Clip {
       name: hopo_yellow,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -218,7 +218,7 @@ Console guitar_hero {
     Clip {
       name: sphopo_yellow,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -230,7 +230,7 @@ Console guitar_hero {
     Clip {
       name: tap_yellow,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -242,7 +242,7 @@ Console guitar_hero {
     Clip {
       name: sptap_yellow,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -254,7 +254,7 @@ Console guitar_hero {
     Clip {
       name: tail_yellow,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played {
         values: [PlayedValue { param: length, from: Velocity, window: (0.0, 1.0) }],
       },
@@ -268,7 +268,7 @@ Console guitar_hero {
     Clip {
       name: gem_blue,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -280,7 +280,7 @@ Console guitar_hero {
     Clip {
       name: spgem_blue,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -292,7 +292,7 @@ Console guitar_hero {
     Clip {
       name: hopo_blue,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -304,7 +304,7 @@ Console guitar_hero {
     Clip {
       name: sphopo_blue,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -316,7 +316,7 @@ Console guitar_hero {
     Clip {
       name: tap_blue,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -328,7 +328,7 @@ Console guitar_hero {
     Clip {
       name: sptap_blue,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -340,7 +340,7 @@ Console guitar_hero {
     Clip {
       name: tail_blue,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played {
         values: [PlayedValue { param: length, from: Velocity, window: (0.0, 1.0) }],
       },
@@ -354,7 +354,7 @@ Console guitar_hero {
     Clip {
       name: gem_orange,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -366,7 +366,7 @@ Console guitar_hero {
     Clip {
       name: spgem_orange,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -378,7 +378,7 @@ Console guitar_hero {
     Clip {
       name: hopo_orange,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -390,7 +390,7 @@ Console guitar_hero {
     Clip {
       name: sphopo_orange,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -402,7 +402,7 @@ Console guitar_hero {
     Clip {
       name: tap_orange,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -414,7 +414,7 @@ Console guitar_hero {
     Clip {
       name: sptap_orange,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -426,7 +426,7 @@ Console guitar_hero {
     Clip {
       name: tail_orange,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played {
         values: [PlayedValue { param: length, from: Velocity, window: (0.0, 1.0) }],
       },
@@ -440,7 +440,7 @@ Console guitar_hero {
     Clip {
       name: gem_open,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -452,7 +452,7 @@ Console guitar_hero {
     Clip {
       name: spgem_open,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -464,7 +464,7 @@ Console guitar_hero {
     Clip {
       name: hopo_open,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -476,7 +476,7 @@ Console guitar_hero {
     Clip {
       name: sphopo_open,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -488,7 +488,7 @@ Console guitar_hero {
     Clip {
       name: tap_open,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -500,7 +500,7 @@ Console guitar_hero {
     Clip {
       name: sptap_open,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -512,7 +512,7 @@ Console guitar_hero {
     Clip {
       name: tail_open,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played {
         values: [PlayedValue { param: length, from: Velocity, window: (0.0, 1.0) }],
       },
@@ -526,7 +526,7 @@ Console guitar_hero {
     Clip {
       name: hit_green,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -538,7 +538,7 @@ Console guitar_hero {
     Clip {
       name: miss_green,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -550,7 +550,7 @@ Console guitar_hero {
     Clip {
       name: sustain_green,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -562,7 +562,7 @@ Console guitar_hero {
     Clip {
       name: hit_red,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -574,7 +574,7 @@ Console guitar_hero {
     Clip {
       name: miss_red,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -586,7 +586,7 @@ Console guitar_hero {
     Clip {
       name: sustain_red,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -598,7 +598,7 @@ Console guitar_hero {
     Clip {
       name: hit_yellow,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -610,7 +610,7 @@ Console guitar_hero {
     Clip {
       name: miss_yellow,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -622,7 +622,7 @@ Console guitar_hero {
     Clip {
       name: sustain_yellow,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -634,7 +634,7 @@ Console guitar_hero {
     Clip {
       name: hit_blue,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -646,7 +646,7 @@ Console guitar_hero {
     Clip {
       name: miss_blue,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -658,7 +658,7 @@ Console guitar_hero {
     Clip {
       name: sustain_blue,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -670,7 +670,7 @@ Console guitar_hero {
     Clip {
       name: hit_orange,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -682,7 +682,7 @@ Console guitar_hero {
     Clip {
       name: miss_orange,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -694,7 +694,7 @@ Console guitar_hero {
     Clip {
       name: sustain_orange,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -706,7 +706,7 @@ Console guitar_hero {
     Clip {
       name: hit_open,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -718,7 +718,7 @@ Console guitar_hero {
     Clip {
       name: miss_open,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -730,7 +730,7 @@ Console guitar_hero {
     Clip {
       name: sustain_open,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -742,7 +742,7 @@ Console guitar_hero {
     Clip {
       name: fret_green,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -754,7 +754,7 @@ Console guitar_hero {
     Clip {
       name: strike_green,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -766,7 +766,7 @@ Console guitar_hero {
     Clip {
       name: fret_red,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -778,7 +778,7 @@ Console guitar_hero {
     Clip {
       name: strike_red,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -790,7 +790,7 @@ Console guitar_hero {
     Clip {
       name: fret_yellow,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -802,7 +802,7 @@ Console guitar_hero {
     Clip {
       name: strike_yellow,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -814,7 +814,7 @@ Console guitar_hero {
     Clip {
       name: fret_blue,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -826,7 +826,7 @@ Console guitar_hero {
     Clip {
       name: strike_blue,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -838,7 +838,7 @@ Console guitar_hero {
     Clip {
       name: fret_orange,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -850,7 +850,7 @@ Console guitar_hero {
     Clip {
       name: strike_orange,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -862,7 +862,7 @@ Console guitar_hero {
     Clip {
       name: overstrum,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
@@ -874,92 +874,82 @@ Console guitar_hero {
     Clip {
       name: star_power,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
       content: Effect {
         layer: default,
         scope: WholeTarget,
         effect: highway.StarPowerGlow,
-        params: {  },
+        params: {},
       },
     },
     Clip {
       name: star_meter,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Played { values: [] },
-      content: Effect {
-        layer: default,
-        scope: WholeTarget,
-        effect: highway.EdgeMeter,
-        params: {  },
-      },
+      content: Effect { layer: default, scope: WholeTarget, effect: highway.EdgeMeter, params: {} },
     },
   ],
-  always: [Always { clip: strike_green, length: 4s }, Always { clip: strike_red, length: 4s }, Always { clip: strike_yellow, length: 4s }, Always { clip: strike_blue, length: 4s }, Always { clip: strike_orange, length: 4s }, Always { clip: star_meter, length: 4s }],
+  always: [
+    Always { clip: strike_green, length: 4s },
+    Always { clip: strike_red, length: 4s },
+    Always { clip: strike_yellow, length: 4s },
+    Always { clip: strike_blue, length: 4s },
+    Always { clip: strike_orange, length: 4s },
+    Always { clip: star_meter, length: 4s },
+  ],
   events: [
     On {
       happening: Press,
       control: devices.yarg.gem_green,
-      actions: [
-        Play { clip: gem_green, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: gem_green, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.spgem_green,
-      actions: [
-        Play { clip: spgem_green, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: spgem_green, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.hopo_green,
-      actions: [
-        Play { clip: hopo_green, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: hopo_green, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.sphopo_green,
-      actions: [
-        Play { clip: sphopo_green, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: sphopo_green, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.tap_green,
-      actions: [
-        Play { clip: tap_green, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: tap_green, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.sptap_green,
-      actions: [
-        Play { clip: sptap_green, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: sptap_green, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.tail_green,
       actions: [
-        Play { clip: tail_green, copies: 16, length: Scaled { by: Velocity, shortest: 1s, longest: 9s } },
+        Play {
+          clip: tail_green,
+          copies: 16,
+          length: Scaled { by: Velocity, shortest: 1s, longest: 9s },
+        },
       ],
     },
     On {
       happening: Press,
       control: devices.yarg.hit_green,
-      actions: [
-        Play { clip: hit_green, copies: 8, length: Fixed { duration: 0.3s } },
-      ],
+      actions: [Play { clip: hit_green, copies: 8, length: Fixed { duration: 0.3s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.miss_green,
-      actions: [
-        Play { clip: miss_green, copies: 4, length: Fixed { duration: 0.25s } },
-      ],
+      actions: [Play { clip: miss_green, copies: 4, length: Fixed { duration: 0.25s } }],
     },
     On {
       happening: Press,
@@ -980,65 +970,53 @@ Console guitar_hero {
     On {
       happening: Press,
       control: devices.yarg.gem_red,
-      actions: [
-        Play { clip: gem_red, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: gem_red, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.spgem_red,
-      actions: [
-        Play { clip: spgem_red, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: spgem_red, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.hopo_red,
-      actions: [
-        Play { clip: hopo_red, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: hopo_red, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.sphopo_red,
-      actions: [
-        Play { clip: sphopo_red, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: sphopo_red, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.tap_red,
-      actions: [
-        Play { clip: tap_red, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: tap_red, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.sptap_red,
-      actions: [
-        Play { clip: sptap_red, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: sptap_red, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.tail_red,
       actions: [
-        Play { clip: tail_red, copies: 16, length: Scaled { by: Velocity, shortest: 1s, longest: 9s } },
+        Play {
+          clip: tail_red,
+          copies: 16,
+          length: Scaled { by: Velocity, shortest: 1s, longest: 9s },
+        },
       ],
     },
     On {
       happening: Press,
       control: devices.yarg.hit_red,
-      actions: [
-        Play { clip: hit_red, copies: 8, length: Fixed { duration: 0.3s } },
-      ],
+      actions: [Play { clip: hit_red, copies: 8, length: Fixed { duration: 0.3s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.miss_red,
-      actions: [
-        Play { clip: miss_red, copies: 4, length: Fixed { duration: 0.25s } },
-      ],
+      actions: [Play { clip: miss_red, copies: 4, length: Fixed { duration: 0.25s } }],
     },
     On {
       happening: Press,
@@ -1059,65 +1037,53 @@ Console guitar_hero {
     On {
       happening: Press,
       control: devices.yarg.gem_yellow,
-      actions: [
-        Play { clip: gem_yellow, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: gem_yellow, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.spgem_yellow,
-      actions: [
-        Play { clip: spgem_yellow, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: spgem_yellow, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.hopo_yellow,
-      actions: [
-        Play { clip: hopo_yellow, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: hopo_yellow, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.sphopo_yellow,
-      actions: [
-        Play { clip: sphopo_yellow, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: sphopo_yellow, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.tap_yellow,
-      actions: [
-        Play { clip: tap_yellow, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: tap_yellow, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.sptap_yellow,
-      actions: [
-        Play { clip: sptap_yellow, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: sptap_yellow, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.tail_yellow,
       actions: [
-        Play { clip: tail_yellow, copies: 16, length: Scaled { by: Velocity, shortest: 1s, longest: 9s } },
+        Play {
+          clip: tail_yellow,
+          copies: 16,
+          length: Scaled { by: Velocity, shortest: 1s, longest: 9s },
+        },
       ],
     },
     On {
       happening: Press,
       control: devices.yarg.hit_yellow,
-      actions: [
-        Play { clip: hit_yellow, copies: 8, length: Fixed { duration: 0.3s } },
-      ],
+      actions: [Play { clip: hit_yellow, copies: 8, length: Fixed { duration: 0.3s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.miss_yellow,
-      actions: [
-        Play { clip: miss_yellow, copies: 4, length: Fixed { duration: 0.25s } },
-      ],
+      actions: [Play { clip: miss_yellow, copies: 4, length: Fixed { duration: 0.25s } }],
     },
     On {
       happening: Press,
@@ -1138,65 +1104,53 @@ Console guitar_hero {
     On {
       happening: Press,
       control: devices.yarg.gem_blue,
-      actions: [
-        Play { clip: gem_blue, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: gem_blue, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.spgem_blue,
-      actions: [
-        Play { clip: spgem_blue, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: spgem_blue, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.hopo_blue,
-      actions: [
-        Play { clip: hopo_blue, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: hopo_blue, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.sphopo_blue,
-      actions: [
-        Play { clip: sphopo_blue, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: sphopo_blue, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.tap_blue,
-      actions: [
-        Play { clip: tap_blue, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: tap_blue, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.sptap_blue,
-      actions: [
-        Play { clip: sptap_blue, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: sptap_blue, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.tail_blue,
       actions: [
-        Play { clip: tail_blue, copies: 16, length: Scaled { by: Velocity, shortest: 1s, longest: 9s } },
+        Play {
+          clip: tail_blue,
+          copies: 16,
+          length: Scaled { by: Velocity, shortest: 1s, longest: 9s },
+        },
       ],
     },
     On {
       happening: Press,
       control: devices.yarg.hit_blue,
-      actions: [
-        Play { clip: hit_blue, copies: 8, length: Fixed { duration: 0.3s } },
-      ],
+      actions: [Play { clip: hit_blue, copies: 8, length: Fixed { duration: 0.3s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.miss_blue,
-      actions: [
-        Play { clip: miss_blue, copies: 4, length: Fixed { duration: 0.25s } },
-      ],
+      actions: [Play { clip: miss_blue, copies: 4, length: Fixed { duration: 0.25s } }],
     },
     On {
       happening: Press,
@@ -1217,65 +1171,53 @@ Console guitar_hero {
     On {
       happening: Press,
       control: devices.yarg.gem_orange,
-      actions: [
-        Play { clip: gem_orange, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: gem_orange, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.spgem_orange,
-      actions: [
-        Play { clip: spgem_orange, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: spgem_orange, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.hopo_orange,
-      actions: [
-        Play { clip: hopo_orange, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: hopo_orange, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.sphopo_orange,
-      actions: [
-        Play { clip: sphopo_orange, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: sphopo_orange, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.tap_orange,
-      actions: [
-        Play { clip: tap_orange, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: tap_orange, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.sptap_orange,
-      actions: [
-        Play { clip: sptap_orange, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: sptap_orange, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.tail_orange,
       actions: [
-        Play { clip: tail_orange, copies: 16, length: Scaled { by: Velocity, shortest: 1s, longest: 9s } },
+        Play {
+          clip: tail_orange,
+          copies: 16,
+          length: Scaled { by: Velocity, shortest: 1s, longest: 9s },
+        },
       ],
     },
     On {
       happening: Press,
       control: devices.yarg.hit_orange,
-      actions: [
-        Play { clip: hit_orange, copies: 8, length: Fixed { duration: 0.3s } },
-      ],
+      actions: [Play { clip: hit_orange, copies: 8, length: Fixed { duration: 0.3s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.miss_orange,
-      actions: [
-        Play { clip: miss_orange, copies: 4, length: Fixed { duration: 0.25s } },
-      ],
+      actions: [Play { clip: miss_orange, copies: 4, length: Fixed { duration: 0.25s } }],
     },
     On {
       happening: Press,
@@ -1296,65 +1238,53 @@ Console guitar_hero {
     On {
       happening: Press,
       control: devices.yarg.gem_open,
-      actions: [
-        Play { clip: gem_open, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: gem_open, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.spgem_open,
-      actions: [
-        Play { clip: spgem_open, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: spgem_open, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.hopo_open,
-      actions: [
-        Play { clip: hopo_open, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: hopo_open, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.sphopo_open,
-      actions: [
-        Play { clip: sphopo_open, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: sphopo_open, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.tap_open,
-      actions: [
-        Play { clip: tap_open, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: tap_open, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.sptap_open,
-      actions: [
-        Play { clip: sptap_open, copies: 16, length: Fixed { duration: 1s } },
-      ],
+      actions: [Play { clip: sptap_open, copies: 16, length: Fixed { duration: 1s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.tail_open,
       actions: [
-        Play { clip: tail_open, copies: 16, length: Scaled { by: Velocity, shortest: 1s, longest: 9s } },
+        Play {
+          clip: tail_open,
+          copies: 16,
+          length: Scaled { by: Velocity, shortest: 1s, longest: 9s },
+        },
       ],
     },
     On {
       happening: Press,
       control: devices.yarg.hit_open,
-      actions: [
-        Play { clip: hit_open, copies: 8, length: Fixed { duration: 0.3s } },
-      ],
+      actions: [Play { clip: hit_open, copies: 8, length: Fixed { duration: 0.3s } }],
     },
     On {
       happening: Press,
       control: devices.yarg.miss_open,
-      actions: [
-        Play { clip: miss_open, copies: 4, length: Fixed { duration: 0.25s } },
-      ],
+      actions: [Play { clip: miss_open, copies: 4, length: Fixed { duration: 0.25s } }],
     },
     On {
       happening: Press,
@@ -1375,79 +1305,49 @@ Console guitar_hero {
     On {
       happening: Press,
       control: devices.yarg.fret_green,
-      actions: [
-        Start { clip: fret_green, length: 4s },
-      ],
+      actions: [Start { clip: fret_green, length: 4s }],
     },
     On {
       happening: Release,
       control: devices.yarg.fret_green,
-      actions: [
-        Stop { clip: fret_green },
-      ],
+      actions: [Stop { clip: fret_green }],
     },
     On {
       happening: Press,
       control: devices.yarg.fret_red,
-      actions: [
-        Start { clip: fret_red, length: 4s },
-      ],
+      actions: [Start { clip: fret_red, length: 4s }],
     },
-    On {
-      happening: Release,
-      control: devices.yarg.fret_red,
-      actions: [
-        Stop { clip: fret_red },
-      ],
-    },
+    On { happening: Release, control: devices.yarg.fret_red, actions: [Stop { clip: fret_red }] },
     On {
       happening: Press,
       control: devices.yarg.fret_yellow,
-      actions: [
-        Start { clip: fret_yellow, length: 4s },
-      ],
+      actions: [Start { clip: fret_yellow, length: 4s }],
     },
     On {
       happening: Release,
       control: devices.yarg.fret_yellow,
-      actions: [
-        Stop { clip: fret_yellow },
-      ],
+      actions: [Stop { clip: fret_yellow }],
     },
     On {
       happening: Press,
       control: devices.yarg.fret_blue,
-      actions: [
-        Start { clip: fret_blue, length: 4s },
-      ],
+      actions: [Start { clip: fret_blue, length: 4s }],
     },
-    On {
-      happening: Release,
-      control: devices.yarg.fret_blue,
-      actions: [
-        Stop { clip: fret_blue },
-      ],
-    },
+    On { happening: Release, control: devices.yarg.fret_blue, actions: [Stop { clip: fret_blue }] },
     On {
       happening: Press,
       control: devices.yarg.fret_orange,
-      actions: [
-        Start { clip: fret_orange, length: 4s },
-      ],
+      actions: [Start { clip: fret_orange, length: 4s }],
     },
     On {
       happening: Release,
       control: devices.yarg.fret_orange,
-      actions: [
-        Stop { clip: fret_orange },
-      ],
+      actions: [Stop { clip: fret_orange }],
     },
     On {
       happening: Press,
       control: devices.yarg.overstrum,
-      actions: [
-        Play { clip: overstrum, copies: 2, length: Fixed { duration: 0.2s } },
-      ],
+      actions: [Play { clip: overstrum, copies: 2, length: Fixed { duration: 0.2s } }],
     },
     On {
       happening: Press,
@@ -1550,9 +1450,7 @@ Console guitar_hero {
     On {
       happening: Move,
       control: devices.yarg.starmeter,
-      actions: [
-        Set { param: ClipParam { clip: star_meter, param: amount }, window: (0.0, 1.0) },
-      ],
+      actions: [Set { param: ClipParam { clip: star_meter, param: amount }, window: (0.0, 1.0) }],
     },
     On {
       happening: Move,

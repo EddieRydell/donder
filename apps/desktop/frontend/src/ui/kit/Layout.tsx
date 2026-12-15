@@ -39,11 +39,23 @@ export function FieldGroup({ children }: { children: ReactNode }) {
 }
 
 /** A collapsible group with a small uppercase header and optional header actions. */
-export function Section({ title, actions, defaultOpen = true, children }: { title: string; actions?: ReactNode; defaultOpen?: boolean; children: ReactNode }) {
-  const [open, setOpen] = useState(defaultOpen);
+export function Section({ title, actions, defaultOpen = true, open: controlled, onOpenChange, children }: {
+  title: string;
+  actions?: ReactNode;
+  defaultOpen?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  const [localOpen, setLocalOpen] = useState(defaultOpen);
+  const open = controlled ?? localOpen;
+  const toggle = () => {
+    if (controlled === undefined) setLocalOpen(!open);
+    onOpenChange?.(!open);
+  };
   return <section className="kit-section" data-open={open}>
     <div className="kit-section-header">
-      <button type="button" className="kit-section-toggle" aria-expanded={open} onClick={() => { setOpen(!open); }}>
+      <button type="button" className="kit-section-toggle" aria-expanded={open} onClick={toggle}>
         <ChevronRight size={THEME_METRICS.iconSizeExtraSmall} aria-hidden className="kit-section-chevron" />
         <span>{title}</span>
       </button>

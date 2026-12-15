@@ -60,10 +60,14 @@ impl DesktopState {
                 .persistence
                 .record_spatial_view(root, update)
                 .map_err(|error| format!("Spatial view state was not saved: {error}")),
-            (ViewStateUpdate::CollapsedGroups(groups), Some(root)) => self
+            (ViewStateUpdate::CollapsedGroupPaths(groups), Some(root)) => self
                 .persistence
-                .record_collapsed_groups(root, groups)
+                .update_project_view(root, |session| session.collapsed_group_paths = groups)
                 .map_err(|error| format!("Collapsed groups were not saved: {error}")),
+            (ViewStateUpdate::ProjectSections(sections), Some(root)) => self
+                .persistence
+                .update_project_view(root, |session| session.project_sections = sections)
+                .map_err(|error| format!("Project sections were not saved: {error}")),
         };
         match result {
             Ok(()) => snapshot,
@@ -74,13 +78,7 @@ impl DesktopState {
     pub(crate) fn restored_view_state(&self) -> ProjectRestoreState {
         let snapshot = self.snapshot();
         let Some(project_root) = snapshot.project_root.as_deref() else {
-            return ProjectRestoreState {
-                editor_states: Default::default(),
-                sequence_viewports: Default::default(),
-                spatial_views: Default::default(),
-                graph_views: Default::default(),
-                collapsed_groups: Vec::new(),
-            };
+            return ProjectRestoreState::default();
         };
         self.persistence.restore_view_state(project_root)
     }
@@ -398,11 +396,11 @@ impl DesktopState {
         self.update_app_settings(settings)
     }
 
-    pub(crate) fn create_file(&self, parent: &str, name: &str) -> AppSnapshot {
+    pub(crate) fn create_file(&self, parent: &str, name: &str) -> Result<AppSnapshot, String> {
         self.create_fs_entry(parent, name, donder_editor::dto::WorkspaceEntryKind::File)
     }
 
-    pub(crate) fn create_directory(&self, parent: &str, name: &str) -> AppSnapshot {
+    pub(crate) fn create_directory(&self, parent: &str, name: &str) -> Result<AppSnapshot, String> {
         self.create_fs_entry(
             parent,
             name,

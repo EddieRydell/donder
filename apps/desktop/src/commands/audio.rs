@@ -28,7 +28,11 @@ pub(crate) async fn audio_play(
         .map_err(|error| format!("Audio transport worker failed: {error}"))?;
     let snapshot = publish_audio_snapshot(&app, snapshot);
     if matches!(snapshot.audio_transport.state, AudioTransportState::Playing) {
-        start_audio_transport_poll(app);
+        start_audio_transport_poll(app.clone());
+        if snapshot.settings.sequence_focus_preview && !snapshot.preview_open {
+            let preview = app.state::<crate::preview::PreviewWindowService>();
+            return Ok(set_preview_window_open(true, app.clone(), preview, state));
+        }
     }
     Ok(snapshot)
 }
@@ -140,4 +144,20 @@ pub(crate) async fn detect_sequence_beats(
     tauri::async_runtime::spawn_blocking(move || state.detect_sequence_beats(&request))
         .await
         .map_err(|error| format!("Beat detection worker failed: {error}"))?
+}
+
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn preview_audio_curve(
+    request: GuiDocumentRequest,
+    settings: donder_editor::dto::AudioCurveSettings,
+    clip: Option<u32>,
+    state: State<'_, DesktopState>,
+) -> Result<Vec<donder_editor::dto::SequenceCurvePoint>, String> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        state.preview_audio_curve(&request, settings, clip)
+    })
+    .await
+    .map_err(|error| format!("Audio preview failed: {error}"))?
 }

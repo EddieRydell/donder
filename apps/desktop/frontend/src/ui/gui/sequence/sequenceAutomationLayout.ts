@@ -17,6 +17,7 @@ export type AutomationGuide = { time: number | null; value: number | null };
 type CanvasRect = { x: number; y: number; width: number; height: number };
 
 export type AutomationVisualState = {
+  audioPoints: SequenceCurvePoint[] | undefined;
   label: string;
   selected: boolean;
   hovered: boolean;
@@ -54,6 +55,7 @@ function hitAutomationCurvePointAt(clip: SequenceClipLayout, index: number, x: n
 }
 
 export function hitAutomationCurvePoint(clip: SequenceClipLayout, x: number, y: number): number | null {
+  if (automationOf(clip.clip)?.audio) return null;
   const points = automationCurveCanvasPoints(curveOf(clip), clip.curveRect);
   for (let index = points.length - 1; index >= 0; index -= 1) {
     const point = points[index];
@@ -93,6 +95,7 @@ export function insertAutomationCurvePoint(curve: SequenceCurvePoint[], point: S
 
 /** The curve without the points under the cursor, as a right-drag sweeps them away; a curve keeps one point. */
 export function eraseAutomationCurvePoints(curve: SequenceCurvePoint[], clip: SequenceClipLayout, x: number, y: number): SequenceCurvePoint[] {
+  if (automationOf(clip.clip)?.audio) return curve;
   const kept = curve.filter((_, index) => !hitAutomationCurvePointAt(clip, index, x, y));
   return kept.length === 0 ? curve.slice(0, 1) : kept;
 }
@@ -120,7 +123,7 @@ export function drawAutomation(
   state: AutomationVisualState
 ) {
   const { rect } = layout;
-  const curve = curveOf(layout);
+  const curve = state.audioPoints ?? curveOf(layout);
   const bindings = automationOf(layout.clip)?.bindings ?? [];
   const graph = automationCurveGraphRect(rect);
   const curveGraph = automationCurveGraphRect(layout.curveRect);
@@ -191,7 +194,7 @@ export function drawAutomation(
     drawAutomationLine(ctx, displayPoints, THEME_COLORS.automationCurveShadow, THEME_METRICS.automationCurveShadowWidth);
     drawAutomationLine(ctx, displayPoints, THEME_COLORS.automation, THEME_METRICS.automationCurveWidth);
 
-    if (state.selected || state.hovered) {
+    if (!automationOf(layout.clip)?.audio && (state.selected || state.hovered)) {
       points.forEach((point, index) => {
         const active = state.activePointIndex === index;
         ctx.fillStyle = THEME_COLORS.automationPointFill;
@@ -237,7 +240,7 @@ export function drawAutomation(
     ctx.textBaseline = "alphabetic";
     const labelX = rect.x + THEME_METRICS.automationLabelInset;
     const labelWidth = Math.max(0, rect.x + rect.width - THEME_METRICS.automationLabelInset - labelX);
-    ctx.fillText(fitCanvasLabel(ctx, state.label, labelWidth), labelX, rect.y + THEME_METRICS.automationLabelBaseline);
+    ctx.fillText(fitCanvasLabel(ctx, automationOf(layout.clip)?.audio ? "Audio · " + state.label : state.label, labelWidth), labelX, rect.y + THEME_METRICS.automationLabelBaseline);
   }
 
   ctx.restore();

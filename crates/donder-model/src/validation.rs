@@ -592,7 +592,7 @@ fn validate_composition(
         };
         validate_overrides(definition.params(), &operator.params).map_err(problem)?;
         for (name, value) in &operator.params {
-            validate_param_references(project, name, value, &mark_keys).map_err(problem)?;
+            validate_param_references(project, name, value, &mark_keys, clock).map_err(problem)?;
         }
     }
     let layer_ids = layers.iter().map(|layer| &layer.id).collect::<HashSet<_>>();
@@ -643,9 +643,6 @@ fn validate_composition(
         (Placement::Played(_), Clock::Session) if clip.automation().is_some() => {
             Err(ClipProblem::AutomationPlayed)
         }
-        (Placement::Played(_), Clock::Session) if clip.targets.len() > 1 => {
-            Err(ClipProblem::PlayedTargets)
-        }
         (Placement::Played(_), Clock::Session) => Ok(()),
     };
     for clip in clips {
@@ -661,14 +658,20 @@ fn validate_composition(
                 if is_unchanged(clip) {
                     return Ok(());
                 }
-                validate_targets(project, &clip.targets)?;
-                validate_params(project, &effect.definition, &effect.params, &mark_keys)
+                validate_target(project, clip.target)?;
+                validate_params(
+                    project,
+                    &effect.definition,
+                    &effect.params,
+                    &mark_keys,
+                    clock,
+                )
             }
             // An automation's checks read the clips and nodes it binds.
             ClipContent::Automation(automation) => {
                 placement(clip)?;
-                validate_targets(project, &clip.targets)?;
-                validate_automation(project, composition, automation)
+                validate_target(project, clip.target)?;
+                validate_automation(project, composition, automation, clock)
                     .map_err(ClipProblem::Automation)
             }
         };
@@ -716,13 +719,18 @@ fn validate_automation(
     project: &DonderProject,
     composition: &Composition,
     automation: &crate::Automation,
+    clock: Clock,
 ) -> Result<(), AutomationProblem> {
-    automation
-        .curve
-        .validate()
-        .map_err(AutomationProblem::InvalidCurve)?;
-    if !curve_is_normalized(&automation.curve) {
-        return Err(AutomationProblem::CurveOutOfRange);
+    match &automation.curve {
+        crate::AutomationCurve::Manual(curve) => {
+            curve.validate().map_err(AutomationProblem::InvalidCurve)?;
+            if !curve_is_normalized(curve) {
+                return Err(AutomationProblem::CurveOutOfRange);
+            }
+        }
+        crate::AutomationCurve::Audio(settings) => {
+            validate_audio(settings, clock).map_err(AutomationProblem::Audio)?
+        }
     }
     let mut targets = HashSet::new();
     for binding in &automation.bindings {
@@ -749,22 +757,12 @@ fn validate_automation(
 }
 
 /// A clip's target names a fixture or group of the project's layout.
-fn validate_targets(
+fn validate_target(
     project: &DonderProject,
-    targets: &[crate::layout::FixtureId],
+    target: crate::layout::FixtureId,
 ) -> Result<(), ClipProblem> {
-    if targets.is_empty() {
-        return Err(ClipProblem::NoTargets);
-    }
-    if targets
-        .iter()
-        .any(|&target| project.layout().fixture(target).is_none())
-    {
+    if project.layout().fixture(target).is_none() {
         return Err(ClipProblem::MissingTarget);
-    }
-    let mut seen = HashSet::new();
-    if !targets.iter().all(|target| seen.insert(target)) {
-        return Err(ClipProblem::RepeatedTarget);
     }
     Ok(())
 }
@@ -776,13 +774,15 @@ fn validate_params(
     definition: &crate::effect::ScriptId,
     overrides: &IndexMap<Identifier, ParamValue>,
     mark_keys: &HashSet<&MarkCollectionId>,
+    clock: Clock,
 ) -> Result<(), ClipProblem> {
     let definition = project
         .script(*definition, DeclarationKind::Effect)
         .map_err(ClipProblem::Definition)?;
     validate_overrides(definition.params(), overrides).map_err(ClipProblem::Param)?;
     for (name, value) in overrides {
-        validate_param_references(project, name, value, mark_keys).map_err(ClipProblem::Param)?;
+        validate_param_references(project, name, value, mark_keys, clock)
+            .map_err(ClipProblem::Param)?;
     }
     Ok(())
 }
@@ -1227,11 +1227,15 @@ fn validate_param_references(
     param: &Identifier,
     value: &ParamValue,
     mark_keys: &HashSet<&MarkCollectionId>,
+    clock: Clock,
 ) -> Result<(), ParamProblem> {
     let name = || param.clone();
     match value {
         ParamValue::Marks(Some(key)) if !mark_keys.contains(key) => {
             Err(ParamProblem::MissingMarks(name()))
+        }
+        ParamValue::Curve(CurveValue::Audio(settings)) => {
+            validate_audio(settings, clock).map_err(|msg| ParamProblem::Audio(name(), msg))
         }
         ParamValue::Curve(CurveValue::Literal(curve)) => curve
             .validate()
@@ -1253,9 +1257,12 @@ fn validate_param_references(
         ParamValue::Gradient(GradientValue::Literal(gradient)) => gradient
             .validate()
             .map_err(|error| ParamProblem::InvalidGradient(name(), error)),
+        ParamValue::Enum { fields, .. } => fields
+            .values()
+            .try_for_each(|v| validate_param_references(project, param, v, mark_keys, clock)),
         ParamValue::Array(values) => {
             for value in values {
-                validate_param_references(project, param, value, mark_keys)?;
+                validate_param_references(project, param, value, mark_keys, clock)?;
             }
             Ok(())
         }
@@ -1331,4 +1338,11 @@ fn target_param<'a>(
             find(definition.params(), param)
         }
     }
+}
+
+fn validate_audio(settings: &crate::AudioCurve, clock: Clock) -> Result<(), &'static str> {
+    if matches!(clock, Clock::Session) {
+        return Err("Audio curves require a sequence.");
+    }
+    settings.validate()
 }

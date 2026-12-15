@@ -253,6 +253,7 @@
   --donder-path-refactor-max-width: 680px;
   --donder-tooltip-delay-ms: 400;
   --donder-tab-reorder-duration-ms: 180;
+  --donder-band-debounce-ms: 140;
   --donder-search-debounce-ms: 220;
   --donder-graph-dialog-max-width: 1180px;
   --donder-editor-tooltip-max-width: 420px;
@@ -313,7 +314,7 @@
   --donder-z-kit-tip: 260;
   --donder-field-label-width: 88px;
   --donder-workspace-layout-save-delay: 250ms;
-  --donder-sequence-left-gutter: 128px;
+  --donder-sequence-left-gutter: 208px;
   --donder-sequence-min-left-gutter: 80px;
   --donder-sequence-max-left-gutter: 480px;
   --donder-sequence-left-gutter-resize-hit-width: 8px;
@@ -373,7 +374,8 @@
   --donder-sequence-lane-indent: 12px;
   --donder-sequence-disclosure-size: 8px;
   --donder-sequence-disclosure-gap: 6px;
-  --donder-sequence-shared-badge-width: 28px;
+  --donder-sequence-shared-badge-width: 32px;
+  --donder-sequence-finder-width: 360px;
   --donder-sequence-clip-min-width: 12px;
   --donder-sequence-clip-slot-offset: 2px;
   --donder-sequence-clip-handle-half-width: 2px;
@@ -1201,11 +1203,48 @@ html.donder-app-shell body {
   touch-action: none;
 }
 
-/* Positions the "×N" badge tooltip over the canvas-drawn badge; the canvas keeps the pointer. */
-.sequence-shared-badge-anchor {
+.sequence-lane-finder.command-dialog {
   position: absolute;
+  top: 0;
+  left: 0;
+  width: min(100%, var(--donder-sequence-finder-width));
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  transform: none;
+  z-index: var(--donder-z-notification);
+}
+
+.command-dialog.sequence-lane-finder [cmdk-input] {
+  flex: none;
+  border-bottom-color: var(--donder-focus);
+}
+
+.sequence-lane-finder .command-item-main { overflow-wrap: anywhere; }
+.sequence-lane-finder [cmdk-list] { overscroll-behavior: contain; }
+
+/* Leave the spaces between visible buttons available for resizing and selecting rows. */
+.sequence-lane-buttons {
+  position: absolute;
+  z-index: var(--donder-z-sequence-gutter);
+  width: var(--donder-sequence-shared-badge-width);
+  bottom: var(--donder-scrollbar-width);
+  overflow: clip;
   pointer-events: none;
 }
+
+.sequence-lane-buttons .kit-button {
+  position: absolute;
+  width: 100%;
+  height: calc(var(--donder-control-height-sm) - var(--donder-space-4));
+  border: 0;
+  padding: 0;
+  transform: translateY(-50%);
+  font-size: var(--donder-font-size-sm);
+  pointer-events: auto;
+}
+
+.sequence-lane-buttons .kit-button:focus-visible { outline-offset: calc(-1 * var(--donder-border-width-strong)); }
 
 .sequence-gutter-scrollbar-divider {
   position: absolute;
@@ -1733,6 +1772,39 @@ html.donder-app-shell body {
 .param-source-shell.linked .float-curve-graph,
 .param-source-shell.linked .color-curve-gradient {
   cursor: default;
+}
+
+.audio-curve-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  gap: var(--donder-space-8);
+}
+
+.audio-envelope {
+  position: relative;
+}
+
+.audio-envelope-status {
+  position: absolute;
+  top: var(--donder-space-8);
+  left: var(--donder-space-8);
+  background: var(--donder-bg);
+  font-size: var(--donder-font-size-sm);
+  color: var(--donder-text-muted);
+  pointer-events: none;
+}
+
+.audio-curve-axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--donder-text-muted);
+  font-size: var(--donder-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.audio-curve-playhead {
+  stroke: var(--donder-text);
+  stroke-width: var(--donder-border-width);
 }
 
 .float-curve-editor {
@@ -2660,8 +2732,7 @@ fieldset.sequence-layer-row {
   gap: var(--donder-space-12);
 }
 
-.object-overview-header h2,
-.object-overview-group h3 { margin: 0; }
+.object-overview-header h2 { margin: 0; }
 
 .object-overview-eyebrow {
   display: block;
@@ -2672,13 +2743,7 @@ fieldset.sequence-layer-row {
   letter-spacing: var(--donder-letter-spacing-label);
 }
 
-.object-overview-group {
-  display: grid;
-  gap: var(--donder-space-8);
-  margin-top: var(--donder-space-16);
-}
-
-.object-overview-group h3 { margin-bottom: var(--donder-space-4); }
+.project-overview .kit-section-body { grid-template-columns: minmax(0, 1fr); }
 
 .object-overview-row {
   min-height: var(--donder-object-overview-row-min-height);
@@ -2725,26 +2790,18 @@ fieldset.sequence-layer-row {
 
 .object-overview-label {
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--donder-space-4);
-}
-
-.object-overview-label > span,
-.object-overview-detail { color: var(--donder-text-muted); }
-
-.object-overview-label > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.object-overview-detail { color: var(--donder-text-muted); }
+
 .object-overview-group-header {
   min-height: var(--donder-control-height-md);
 }
 
-.object-overview-group-header button:not([class*="kit-"]),
-.object-overview-group > button:not([class*="kit-"]) {
+.object-overview-group-header button:not([class*="kit-"]) {
   min-height: var(--donder-control-height-md);
   padding: 0;
   border: 0;
@@ -2754,8 +2811,7 @@ fieldset.sequence-layer-row {
   font-weight: var(--donder-font-weight-semibold);
 }
 
-.object-overview-group-header button:not([class*="kit-"]):hover:not(:disabled),
-.object-overview-group > button:not([class*="kit-"]):hover:not(:disabled) {
+.object-overview-group-header button:not([class*="kit-"]):hover:not(:disabled) {
   background: transparent;
   color: var(--donder-text-strong);
   filter: none;
@@ -3130,21 +3186,15 @@ fieldset.sequence-layer-row {
 }
 
 .explorer-tree-host {
-  flex: 1 1 auto;
-  height: 0;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
 
-.explorer-tree-content {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
+.explorer-create-location {
+  overflow-wrap: anywhere;
+  font-size: var(--donder-font-size-md);
 }
-
 
 .tree-row-chevron {
   display: grid;
@@ -3176,13 +3226,8 @@ fieldset.sequence-layer-row {
 .inline-tree-edit {
   display: grid;
   gap: var(--donder-space-4);
-  padding: var(--donder-space-4) var(--donder-space-8);
-}
-
-.inline-tree-edit.compact {
   min-width: 0;
   flex: 1;
-  padding: 0;
 }
 
 .inline-edit-error,
@@ -3818,7 +3863,7 @@ button.status-chip:hover {
 
 .kit-section-toggle:hover { color: var(--donder-text); }
 .kit-section-chevron { transition: var(--donder-transition-transform); }
-.kit-section[data-open="true"] .kit-section-chevron { transform: rotate(90deg); }
+.kit-section[data-open="true"] > .kit-section-header > .kit-section-toggle > .kit-section-chevron { transform: rotate(90deg); }
 .kit-section-actions { display: flex; gap: var(--donder-space-2); }
 .kit-section-body { display: grid; gap: var(--donder-space-4); padding: 0 var(--donder-space-12) var(--donder-space-12); }
 

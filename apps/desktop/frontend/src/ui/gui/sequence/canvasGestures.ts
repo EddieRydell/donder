@@ -53,8 +53,6 @@ export type CanvasHit =
   | { type: "mark"; mark: SequenceMarkHit }
   | { type: "markRuler" }
   | { type: "rowResize"; laneIndex: number; rowKind: SequenceRowKind }
-  /** A shared lane's "×N" badge, which visits the target's next lane. */
-  | { type: "sharedBadge"; laneIndex: number }
   | { type: "disclosure"; laneIndex: number }
   | { type: "rowLabel"; laneIndex: number; row: SequenceRowLayout | null }
   | { type: "curvePoint"; layout: SequenceClipLayout; index: number }
@@ -83,15 +81,14 @@ function rowResizeHit(y: number, top: number, scrollY: number, rows: SequenceRow
   return rows.find((row) => row.height > 0 && Math.abs(contentY - row.bottom) <= THEME_METRICS.sequenceLaneResizeHitHeight) ?? null;
 }
 
-/** Left edge of a shared lane's "×N" badge in the label column. */
-export function sharedBadgeX(left: number) {
-  return left - THEME_METRICS.sequenceLabelX - THEME_METRICS.sequenceSharedBadgeWidth;
-}
-
-/** A lane label's disclosure triangle and text positions, indented by depth like a file tree. */
-export function laneLabelLayout(lane: SequenceLane) {
-  const disclosureX = THEME_METRICS.sequenceLabelX + lane.depth * THEME_METRICS.sequenceLaneIndent;
-  return { disclosureX, textX: disclosureX + THEME_METRICS.sequenceDisclosureSize + THEME_METRICS.sequenceDisclosureGap };
+/** Keep the disclosure clear of the jump button even in a narrow, deeply nested tree. */
+export function laneLabelLayout(lane: SequenceLane, left: number) {
+  const padding = THEME_METRICS.sequenceLabelX;
+  const right = left - padding - (lane.occurrences > 1 ? THEME_METRICS.sequenceSharedBadgeWidth + THEME_METRICS.sequenceDisclosureGap : 0);
+  const disclosureWidth = THEME_METRICS.sequenceDisclosureSize + THEME_METRICS.sequenceDisclosureGap;
+  const disclosureX = Math.min(padding + lane.depth * THEME_METRICS.sequenceLaneIndent, right - disclosureWidth - padding);
+  const textX = disclosureX + disclosureWidth;
+  return { disclosureX, textX, textWidth: right - textX };
 }
 
 /** The playhead's head is in the ruler, so range edges under it stay grabbable in the waveform strip. */
@@ -125,8 +122,7 @@ export function hit(layout: CanvasLayout, point: { x: number; y: number }, mode:
     const lane = layout.lanes[laneIndex];
     if (lane === undefined) return { type: "none" };
     const row = rowFromCanvasY(y, top, viewport.scrollY, rows);
-    if (row?.kind === "clips" && lane.occurrences > 1 && x >= sharedBadgeX(left)) return { type: "sharedBadge", laneIndex };
-    if (row?.kind === "clips" && lane.kind === "group" && x < laneLabelLayout(lane).textX) return { type: "disclosure", laneIndex };
+    if (row?.kind === "clips" && lane.kind === "group" && x < laneLabelLayout(lane, left).textX) return { type: "disclosure", laneIndex };
     return { type: "rowLabel", laneIndex, row };
   }
   // A point wins over the automation edge it sits on.
@@ -134,7 +130,7 @@ export function hit(layout: CanvasLayout, point: { x: number; y: number }, mode:
   if (curvePoint !== null) return { type: "curvePoint", layout: curvePoint.layout, index: curvePoint.index };
   const clip = hitSequence(mode.automationsOnly ? layout.automations : layout.clips, x, y);
   if (clip !== null) {
-    if (mode.curves && clip.clip.content.type === "automation") {
+    if (mode.curves && clip.clip.content.type === "automation" && !clip.clip.content.audio) {
       const index = hitAutomationCurvePoint(clip, x, y);
       if (index !== null) return { type: "curvePoint", layout: clip, index };
       if (clip.resize === "none" && y > clip.rect.y + Math.min(THEME_METRICS.automationHeaderHeight, clip.rect.height)) return { type: "curve", hit: clip };

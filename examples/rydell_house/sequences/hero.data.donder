@@ -163,21 +163,475 @@ Sequence hero {
     Clip {
       name: mark_wipe,
       description: none,
-      targets: [
-        front_lines,
-        left_pot,
-        right_pot,
-        radio_sign,
-        nativity,
-        bushes,
-        stairs,
-        pilasters,
-        spiral_trees,
-        neighbor_trees,
-        penguin,
-        garage_matrix,
-        arch_tunnel,
-      ],
+      target: front_lines,
+      placement: Timed { start: 67.624034681s, duration: 26.97991492s },
+      content: Effect {
+        layer: hue_shift,
+        scope: PerFixture,
+        effect: effects.MarkWipe,
+        params: {
+          beats: marks,
+          gradients: [
+            Gradient {
+              space: LinearRgb,
+              stops: [(0.05, #ffffff), (0.249, #0000ff), (0.542, #ff0090)],
+            },
+          ],
+          offset_seconds: -0.08,
+          wipe_seconds: 0.3,
+          pulse_width: 0.4,
+          direction_angle: Curve {
+            points: [
+              (0.0, 1.0), (0.1, 0.0), (0.21, 1.0), (0.396, 0.661), (0.494, 0.967), (0.687, 0.103),
+              (0.871, 1.0), (1.0, 0.0),
+            ],
+          },
+          wipe_positions: [
+            Curve {
+              points: [
+                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
+                (1.0, 1.0),
+              ],
+            },
+          ],
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          overlap_marks: true,
+        },
+      },
+    },
+    Clip {
+      name: mark_wipe_left_pot,
+      description: none,
+      target: left_pot,
+      placement: Timed { start: 67.624034681s, duration: 26.97991492s },
+      content: Effect {
+        layer: hue_shift,
+        scope: PerFixture,
+        effect: effects.MarkWipe,
+        params: {
+          beats: marks,
+          gradients: [
+            Gradient {
+              space: LinearRgb,
+              stops: [(0.05, #ffffff), (0.249, #0000ff), (0.542, #ff0090)],
+            },
+          ],
+          offset_seconds: -0.08,
+          wipe_seconds: 0.3,
+          pulse_width: 0.4,
+          direction_angle: Curve {
+            points: [
+              (0.0, 1.0), (0.1, 0.0), (0.21, 1.0), (0.396, 0.661), (0.494, 0.967), (0.687, 0.103),
+              (0.871, 1.0), (1.0, 0.0),
+            ],
+          },
+          wipe_positions: [
+            Curve {
+              points: [
+                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
+                (1.0, 1.0),
+              ],
+            },
+          ],
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          overlap_marks: true,
+        },
+      },
+    },
+    Clip {
+      name: mark_wipe_right_pot,
+      description: none,
+      target: right_pot,
+      placement: Timed { start: 67.624034681s, duration: 26.97991492s },
+      content: Effect {
+        layer: hue_shift,
+        scope: PerFixture,
+        effect: effects.MarkWipe,
+        params: {
+          beats: marks,
+          gradients: [
+            Gradient {
+              space: LinearRgb,
+              stops: [(0.05, #ffffff), (0.249, #0000ff), (0.542, #ff0090)],
+            },
+          ],
+          offset_seconds: -0.08,
+          wipe_seconds: 0.3,
+          pulse_width: 0.4,
+          direction_angle: Curve {
+            points: [
+              (0.0, 1.0), (0.1, 0.0), (0.21, 1.0), (0.396, 0.661), (0.494, 0.967), (0.687, 0.103),
+              (0.871, 1.0), (1.0, 0.0),
+            ],
+          },
+          wipe_positions: [
+            Curve {
+              points: [
+                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
+                (1.0, 1.0),
+              ],
+            },
+          ],
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          overlap_marks: true,
+        },
+      },
+    },
+    Clip {
+      name: mark_wipe_radio_sign,
+      description: none,
+      target: radio_sign,
+      placement: Timed { start: 67.624034681s, duration: 26.97991492s },
+      content: Effect {
+        layer: hue_shift,
+        scope: PerFixture,
+        effect: effects.MarkWipe,
+        params: {
+          beats: marks,
+          gradients: [
+            Gradient {
+              space: LinearRgb,
+              stops: [(0.05, #ffffff), (0.249, #0000ff), (0.542, #ff0090)],
+            },
+          ],
+          offset_seconds: -0.08,
+          wipe_seconds: 0.3,
+          pulse_width: 0.4,
+          direction_angle: Curve {
+            points: [
+              (0.0, 1.0), (0.1, 0.0), (0.21, 1.0), (0.396, 0.661), (0.494, 0.967), (0.687, 0.103),
+              (0.871, 1.0), (1.0, 0.0),
+            ],
+          },
+          wipe_positions: [
+            Curve {
+              points: [
+                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
+                (1.0, 1.0),
+              ],
+            },
+          ],
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          overlap_marks: true,
+        },
+      },
+    },
+    Clip {
+      name: mark_wipe_nativity,
+      description: none,
+      target: nativity,
+      placement: Timed { start: 67.624034681s, duration: 26.97991492s },
+      content: Effect {
+        layer: hue_shift,
+        scope: PerFixture,
+        effect: effects.MarkWipe,
+        params: {
+          beats: marks,
+          gradients: [
+            Gradient {
+              space: LinearRgb,
+              stops: [(0.05, #ffffff), (0.249, #0000ff), (0.542, #ff0090)],
+            },
+          ],
+          offset_seconds: -0.08,
+          wipe_seconds: 0.3,
+          pulse_width: 0.4,
+          direction_angle: Curve {
+            points: [
+              (0.0, 1.0), (0.1, 0.0), (0.21, 1.0), (0.396, 0.661), (0.494, 0.967), (0.687, 0.103),
+              (0.871, 1.0), (1.0, 0.0),
+            ],
+          },
+          wipe_positions: [
+            Curve {
+              points: [
+                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
+                (1.0, 1.0),
+              ],
+            },
+          ],
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          overlap_marks: true,
+        },
+      },
+    },
+    Clip {
+      name: mark_wipe_bushes,
+      description: none,
+      target: bushes,
+      placement: Timed { start: 67.624034681s, duration: 26.97991492s },
+      content: Effect {
+        layer: hue_shift,
+        scope: PerFixture,
+        effect: effects.MarkWipe,
+        params: {
+          beats: marks,
+          gradients: [
+            Gradient {
+              space: LinearRgb,
+              stops: [(0.05, #ffffff), (0.249, #0000ff), (0.542, #ff0090)],
+            },
+          ],
+          offset_seconds: -0.08,
+          wipe_seconds: 0.3,
+          pulse_width: 0.4,
+          direction_angle: Curve {
+            points: [
+              (0.0, 1.0), (0.1, 0.0), (0.21, 1.0), (0.396, 0.661), (0.494, 0.967), (0.687, 0.103),
+              (0.871, 1.0), (1.0, 0.0),
+            ],
+          },
+          wipe_positions: [
+            Curve {
+              points: [
+                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
+                (1.0, 1.0),
+              ],
+            },
+          ],
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          overlap_marks: true,
+        },
+      },
+    },
+    Clip {
+      name: mark_wipe_stairs,
+      description: none,
+      target: stairs,
+      placement: Timed { start: 67.624034681s, duration: 26.97991492s },
+      content: Effect {
+        layer: hue_shift,
+        scope: PerFixture,
+        effect: effects.MarkWipe,
+        params: {
+          beats: marks,
+          gradients: [
+            Gradient {
+              space: LinearRgb,
+              stops: [(0.05, #ffffff), (0.249, #0000ff), (0.542, #ff0090)],
+            },
+          ],
+          offset_seconds: -0.08,
+          wipe_seconds: 0.3,
+          pulse_width: 0.4,
+          direction_angle: Curve {
+            points: [
+              (0.0, 1.0), (0.1, 0.0), (0.21, 1.0), (0.396, 0.661), (0.494, 0.967), (0.687, 0.103),
+              (0.871, 1.0), (1.0, 0.0),
+            ],
+          },
+          wipe_positions: [
+            Curve {
+              points: [
+                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
+                (1.0, 1.0),
+              ],
+            },
+          ],
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          overlap_marks: true,
+        },
+      },
+    },
+    Clip {
+      name: mark_wipe_pilasters,
+      description: none,
+      target: pilasters,
+      placement: Timed { start: 67.624034681s, duration: 26.97991492s },
+      content: Effect {
+        layer: hue_shift,
+        scope: PerFixture,
+        effect: effects.MarkWipe,
+        params: {
+          beats: marks,
+          gradients: [
+            Gradient {
+              space: LinearRgb,
+              stops: [(0.05, #ffffff), (0.249, #0000ff), (0.542, #ff0090)],
+            },
+          ],
+          offset_seconds: -0.08,
+          wipe_seconds: 0.3,
+          pulse_width: 0.4,
+          direction_angle: Curve {
+            points: [
+              (0.0, 1.0), (0.1, 0.0), (0.21, 1.0), (0.396, 0.661), (0.494, 0.967), (0.687, 0.103),
+              (0.871, 1.0), (1.0, 0.0),
+            ],
+          },
+          wipe_positions: [
+            Curve {
+              points: [
+                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
+                (1.0, 1.0),
+              ],
+            },
+          ],
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          overlap_marks: true,
+        },
+      },
+    },
+    Clip {
+      name: mark_wipe_spiral_trees,
+      description: none,
+      target: spiral_trees,
+      placement: Timed { start: 67.624034681s, duration: 26.97991492s },
+      content: Effect {
+        layer: hue_shift,
+        scope: PerFixture,
+        effect: effects.MarkWipe,
+        params: {
+          beats: marks,
+          gradients: [
+            Gradient {
+              space: LinearRgb,
+              stops: [(0.05, #ffffff), (0.249, #0000ff), (0.542, #ff0090)],
+            },
+          ],
+          offset_seconds: -0.08,
+          wipe_seconds: 0.3,
+          pulse_width: 0.4,
+          direction_angle: Curve {
+            points: [
+              (0.0, 1.0), (0.1, 0.0), (0.21, 1.0), (0.396, 0.661), (0.494, 0.967), (0.687, 0.103),
+              (0.871, 1.0), (1.0, 0.0),
+            ],
+          },
+          wipe_positions: [
+            Curve {
+              points: [
+                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
+                (1.0, 1.0),
+              ],
+            },
+          ],
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          overlap_marks: true,
+        },
+      },
+    },
+    Clip {
+      name: mark_wipe_neighbor_trees,
+      description: none,
+      target: neighbor_trees,
+      placement: Timed { start: 67.624034681s, duration: 26.97991492s },
+      content: Effect {
+        layer: hue_shift,
+        scope: PerFixture,
+        effect: effects.MarkWipe,
+        params: {
+          beats: marks,
+          gradients: [
+            Gradient {
+              space: LinearRgb,
+              stops: [(0.05, #ffffff), (0.249, #0000ff), (0.542, #ff0090)],
+            },
+          ],
+          offset_seconds: -0.08,
+          wipe_seconds: 0.3,
+          pulse_width: 0.4,
+          direction_angle: Curve {
+            points: [
+              (0.0, 1.0), (0.1, 0.0), (0.21, 1.0), (0.396, 0.661), (0.494, 0.967), (0.687, 0.103),
+              (0.871, 1.0), (1.0, 0.0),
+            ],
+          },
+          wipe_positions: [
+            Curve {
+              points: [
+                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
+                (1.0, 1.0),
+              ],
+            },
+          ],
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          overlap_marks: true,
+        },
+      },
+    },
+    Clip {
+      name: mark_wipe_penguin,
+      description: none,
+      target: penguin,
+      placement: Timed { start: 67.624034681s, duration: 26.97991492s },
+      content: Effect {
+        layer: hue_shift,
+        scope: PerFixture,
+        effect: effects.MarkWipe,
+        params: {
+          beats: marks,
+          gradients: [
+            Gradient {
+              space: LinearRgb,
+              stops: [(0.05, #ffffff), (0.249, #0000ff), (0.542, #ff0090)],
+            },
+          ],
+          offset_seconds: -0.08,
+          wipe_seconds: 0.3,
+          pulse_width: 0.4,
+          direction_angle: Curve {
+            points: [
+              (0.0, 1.0), (0.1, 0.0), (0.21, 1.0), (0.396, 0.661), (0.494, 0.967), (0.687, 0.103),
+              (0.871, 1.0), (1.0, 0.0),
+            ],
+          },
+          wipe_positions: [
+            Curve {
+              points: [
+                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
+                (1.0, 1.0),
+              ],
+            },
+          ],
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          overlap_marks: true,
+        },
+      },
+    },
+    Clip {
+      name: mark_wipe_garage_matrix,
+      description: none,
+      target: garage_matrix,
+      placement: Timed { start: 67.624034681s, duration: 26.97991492s },
+      content: Effect {
+        layer: hue_shift,
+        scope: PerFixture,
+        effect: effects.MarkWipe,
+        params: {
+          beats: marks,
+          gradients: [
+            Gradient {
+              space: LinearRgb,
+              stops: [(0.05, #ffffff), (0.249, #0000ff), (0.542, #ff0090)],
+            },
+          ],
+          offset_seconds: -0.08,
+          wipe_seconds: 0.3,
+          pulse_width: 0.4,
+          direction_angle: Curve {
+            points: [
+              (0.0, 1.0), (0.1, 0.0), (0.21, 1.0), (0.396, 0.661), (0.494, 0.967), (0.687, 0.103),
+              (0.871, 1.0), (1.0, 0.0),
+            ],
+          },
+          wipe_positions: [
+            Curve {
+              points: [
+                (0.0, 0.0), (0.163, 0.353), (0.322, 0.605), (0.508, 0.818), (0.718, 0.937),
+                (1.0, 1.0),
+              ],
+            },
+          ],
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+          overlap_marks: true,
+        },
+      },
+    },
+    Clip {
+      name: mark_wipe_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
       placement: Timed { start: 67.624034681s, duration: 26.97991492s },
       content: Effect {
         layer: hue_shift,
@@ -216,7 +670,7 @@ Sequence hero {
     Clip {
       name: mark_wipe_4,
       description: none,
-      targets: [all_arches],
+      target: all_arches,
       placement: Timed { start: 67.624034681s, duration: 26.97991492s },
       content: Effect {
         layer: hue_shift,
@@ -255,7 +709,111 @@ Sequence hero {
     Clip {
       name: mark_wipe_8_2_2,
       description: none,
-      targets: [house_and_trees, yard, mega_tree, arch_tunnel, garage_matrix],
+      target: house_and_trees,
+      placement: Timed { start: 80.239132513s, duration: 1.062888866s },
+      content: Effect {
+        layer: hue_shift,
+        scope: WholeTarget,
+        effect: effects.MarkWipe,
+        params: {
+          beats: beats,
+          gradients: [
+            Gradient {
+              space: LinearRgb,
+              stops: [(0.09, #ffffff), (0.352, #0022ff), (0.694, #ff00a6)],
+            },
+          ],
+          offset_seconds: -0.1,
+          wipe_seconds: 0.4,
+          pulse_width: 0.8,
+          direction_angle: Curve { points: [(0.0, 0.752), (1.0, 0.0)] },
+          wipe_positions: [Curve { points: [(0.0, 0.0), (1.0, 1.0)] }],
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: mark_wipe_8_2_2_yard,
+      description: none,
+      target: yard,
+      placement: Timed { start: 80.239132513s, duration: 1.062888866s },
+      content: Effect {
+        layer: hue_shift,
+        scope: WholeTarget,
+        effect: effects.MarkWipe,
+        params: {
+          beats: beats,
+          gradients: [
+            Gradient {
+              space: LinearRgb,
+              stops: [(0.09, #ffffff), (0.352, #0022ff), (0.694, #ff00a6)],
+            },
+          ],
+          offset_seconds: -0.1,
+          wipe_seconds: 0.4,
+          pulse_width: 0.8,
+          direction_angle: Curve { points: [(0.0, 0.752), (1.0, 0.0)] },
+          wipe_positions: [Curve { points: [(0.0, 0.0), (1.0, 1.0)] }],
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: mark_wipe_8_2_2_mega_tree,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 80.239132513s, duration: 1.062888866s },
+      content: Effect {
+        layer: hue_shift,
+        scope: WholeTarget,
+        effect: effects.MarkWipe,
+        params: {
+          beats: beats,
+          gradients: [
+            Gradient {
+              space: LinearRgb,
+              stops: [(0.09, #ffffff), (0.352, #0022ff), (0.694, #ff00a6)],
+            },
+          ],
+          offset_seconds: -0.1,
+          wipe_seconds: 0.4,
+          pulse_width: 0.8,
+          direction_angle: Curve { points: [(0.0, 0.752), (1.0, 0.0)] },
+          wipe_positions: [Curve { points: [(0.0, 0.0), (1.0, 1.0)] }],
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: mark_wipe_8_2_2_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
+      placement: Timed { start: 80.239132513s, duration: 1.062888866s },
+      content: Effect {
+        layer: hue_shift,
+        scope: WholeTarget,
+        effect: effects.MarkWipe,
+        params: {
+          beats: beats,
+          gradients: [
+            Gradient {
+              space: LinearRgb,
+              stops: [(0.09, #ffffff), (0.352, #0022ff), (0.694, #ff00a6)],
+            },
+          ],
+          offset_seconds: -0.1,
+          wipe_seconds: 0.4,
+          pulse_width: 0.8,
+          direction_angle: Curve { points: [(0.0, 0.752), (1.0, 0.0)] },
+          wipe_positions: [Curve { points: [(0.0, 0.0), (1.0, 1.0)] }],
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: mark_wipe_8_2_2_garage_matrix,
+      description: none,
+      target: garage_matrix,
       placement: Timed { start: 80.239132513s, duration: 1.062888866s },
       content: Effect {
         layer: hue_shift,
@@ -281,7 +839,7 @@ Sequence hero {
     Clip {
       name: mark_wipe_8_2_2_2,
       description: none,
-      targets: [house_and_trees],
+      target: house_and_trees,
       placement: Timed { start: 81.302021379s, duration: 9.560489231s },
       content: Effect {
         layer: hue_shift,
@@ -307,7 +865,7 @@ Sequence hero {
     Clip {
       name: mark_wipe_9_2,
       description: none,
-      targets: [house_and_trees],
+      target: house_and_trees,
       placement: Timed { start: 90.621024464s, duration: 3.531483571s },
       content: Effect {
         layer: hue_shift,
@@ -346,7 +904,7 @@ Sequence hero {
     Clip {
       name: mark_wipe_8_2_2_2_2,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 93.516961068s, duration: 0.801163663s },
       content: Effect {
         layer: hue_shift,
@@ -372,7 +930,7 @@ Sequence hero {
     Clip {
       name: field_wipe,
       description: none,
-      targets: [house_and_trees],
+      target: house_and_trees,
       placement: Timed { start: 67.843028281s, duration: 10.143018877s },
       content: Effect {
         layer: hue_shift,
@@ -404,7 +962,7 @@ Sequence hero {
     Clip {
       name: field_wipe_2,
       description: none,
-      targets: [house_and_trees],
+      target: house_and_trees,
       placement: Timed { start: 77.892128286s, duration: 2.442170233s },
       content: Effect {
         layer: hue_shift,
@@ -437,7 +995,7 @@ Sequence hero {
     Clip {
       name: mark_field_wipe,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Timed { start: 67.556560902s, duration: 27.111698471s },
       content: Effect {
         layer: default,
@@ -482,7 +1040,7 @@ Sequence hero {
     Clip {
       name: automation,
       description: none,
-      targets: [house_and_trees],
+      target: house_and_trees,
       placement: Timed { start: 63.883301869s, duration: 37.762129549s },
       content: Automation {
         curve: Curve {

@@ -70,6 +70,13 @@ export function expandedTimelineHeight(rows: SequenceRowLayout[]): number {
   return rows[rows.length - 1]?.bottom ?? 0;
 }
 
+/** Center the revealed row with context above and below, keeping tall rows at their start. */
+export function laneScrollY(rows: SequenceRowLayout[], laneIndex: number, visibleHeight: number): number {
+  const row = rows.find((candidate) => candidate.laneIndex === laneIndex && candidate.kind === "clips");
+  if (row === undefined || row.height === 0) throw new Error("Cannot navigate to a hidden lane.");
+  return clamp(row.top - Math.max(0, visibleHeight - row.height) / 2, 0, Math.max(0, expandedTimelineHeight(rows) - visibleHeight));
+}
+
 export function rowFromCanvasY(y: number, top: number, scrollY: number, rows: SequenceRowLayout[]): SequenceRowLayout | null {
   const contentY = Math.max(0, y - top + scrollY);
   return rows.find((row) => contentY < row.bottom) ?? null;
@@ -125,8 +132,7 @@ export function assignOverlapSlots<T>(group: T[], timing: (clip: T) => ClipTimin
   });
 }
 
-/** Indices of lanes inside collapsed groups. Lanes are depth-first with their depth; collapsing
- * a group collapses every copy of it. */
+/** Both sets contain lane indices. Each occurrence folds independently. */
 export function collapsedLanes(lanes: SequenceLane[], collapsedGroups: ReadonlySet<number>): Set<number> {
   const hidden = new Set<number>();
   let collapsedDepth: number | null = null;
@@ -135,7 +141,7 @@ export function collapsedLanes(lanes: SequenceLane[], collapsedGroups: ReadonlyS
       hidden.add(index);
       continue;
     }
-    collapsedDepth = lane.kind === "group" && collapsedGroups.has(lane.target.fixture) ? lane.depth : null;
+    collapsedDepth = lane.kind === "group" && collapsedGroups.has(index) ? lane.depth : null;
   }
   return hidden;
 }
@@ -147,7 +153,7 @@ export function collapseRows(rows: SequenceRowLayout[], lanes: SequenceLane[], c
   const hiddenLanes = collapsedLanes(lanes, collapsedGroups);
   let top = 0;
   return rows.map((row) => {
-    const folded = row.kind === "automation" && lanes[row.laneIndex]?.kind === "group" && collapsedGroups.has(row.target.fixture);
+    const folded = row.kind === "automation" && collapsedGroups.has(row.laneIndex);
     const height = hiddenLanes.has(row.laneIndex) || folded ? 0 : row.height;
     const collapsed = { ...row, top, height, bottom: top + height };
     top += height;

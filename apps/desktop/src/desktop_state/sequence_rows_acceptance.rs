@@ -37,8 +37,8 @@ fn moving_and_resizing_a_mixed_selection_is_atomic_and_never_rebinds_automation(
         .find(|clip| clip.id.0 == timeline.effect)
         .unwrap();
     let moved_automation = automation(&moved, timeline.automation);
-    assert_eq!(clip.targets[0].0, timeline.targets()[1].fixture);
-    assert_eq!(moved_automation.targets, clip.targets);
+    assert_eq!(clip.target.0, timeline.targets()[1].fixture);
+    assert_eq!(moved_automation.target, clip.target);
     assert_eq!(
         moved_automation.automation(),
         automation(&before, timeline.automation).automation()
@@ -275,8 +275,8 @@ fn mixed_clipboard_remaps_bindings_and_is_one_undoable_persisted_edit() {
         .find(|clip| clip.id.0 == clip_ids[0])
         .unwrap();
     let automation = automation(&pasted, automation_ids[0]);
-    assert_eq!(clip.targets[0].0, target.fixture);
-    assert_eq!(automation.targets, clip.targets);
+    assert_eq!(clip.target.0, target.fixture);
+    assert_eq!(automation.target, clip.target);
     assert!(
         matches!(&automation.automation().unwrap().bindings[0].target, AutomationTarget::ClipParam { clip_id, .. } if clip_id == &clip.id)
     );
@@ -417,7 +417,7 @@ fn shared_members_have_a_lane_per_group_and_move_from_the_nearest_copy() {
             .iter()
             .find(|clip| clip.id.0 == timeline.effect)
             .unwrap()
-            .targets[0]
+            .target
             .0
     };
     let move_clip = |anchor_lane: usize, lane_delta| {
@@ -462,4 +462,77 @@ fn automation(sequence: &Sequence, id: u32) -> &donder_model::Clip {
     let clip = automation_of(sequence, id);
     assert!(clip.automation().is_some());
     clip
+}
+
+#[test]
+fn audio_automation_keeps_its_source_and_bindings_across_a_cut() {
+    let timeline = Timeline::new();
+    let site = GuiSite::of(
+        Some(GuiMember::Clip {
+            id: timeline.automation,
+        }),
+        Some(GuiField::Points),
+    );
+    let settings = donder_editor::dto::AudioCurveSettings {
+        low: 30.,
+        high: 120.,
+        attack: 0.01,
+        release: 0.18,
+        normalization: donder_editor::dto::AudioNormalization::None,
+        gain: 1.,
+        floor: 0.,
+        invert: false,
+        offset: 0.,
+        response: serde_json::from_str(r#"[{"time":0,"value":0},{"time":1,"value":1}]"#).unwrap(),
+    };
+    timeline.put(
+        site.clone(),
+        GuiValue::AudioCurve {
+            settings: settings.clone(),
+        },
+    );
+    let before = timeline.sequence();
+    let clip = automation(&before, timeline.automation);
+    let (start, duration) = clip.timing().unwrap();
+    let source = clip.automation().unwrap();
+    assert!(matches!(
+        source.curve,
+        donder_model::AutomationCurve::Audio(_)
+    ));
+    timeline.selection_edit(SequenceGuiEdit::SplitClips {
+        ids: vec![timeline.automation],
+        time_seconds: start.as_seconds_f64() + duration.as_seconds_f64() / 2.,
+    });
+    let split = timeline.sequence();
+    assert_eq!(
+        split
+            .composition
+            .clips
+            .iter()
+            .filter(|clip| clip.automation() == Some(source))
+            .count(),
+        2
+    );
+    timeline.state.undo_active_edit();
+    assert_eq!(timeline.sequence(), before);
+    timeline.put(
+        site,
+        GuiValue::Curve {
+            points: settings.response,
+        },
+    );
+    assert!(matches!(
+        automation(&timeline.sequence(), timeline.automation)
+            .automation()
+            .unwrap()
+            .curve,
+        donder_model::AutomationCurve::Manual(_)
+    ));
+    timeline.state.undo_active_edit();
+    assert_eq!(timeline.sequence(), before);
+    timeline.state.save_all().unwrap();
+    crate::desktop_foundation_tests::tests::assert_reloads(
+        &timeline.root,
+        &timeline.state.project_session().unwrap(),
+    );
 }

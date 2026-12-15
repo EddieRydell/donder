@@ -82,8 +82,7 @@ fn sequence_clips(
             };
             Ok(Clip {
                 id: clip.id.0,
-                // A clip of several targets arranges in its first target's row.
-                row: row(&clip.targets[0], kind)?,
+                row: row(&clip.target, kind)?,
                 span: {
                     let (start, duration) = timed(clip);
                     Span::of(start, duration)

@@ -96,15 +96,17 @@ pub struct PersistedSequenceViewportStateUpdate {
     pub state: PersistedSequenceViewportState,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ProjectRestoreState {
     pub editor_states: BTreeMap<String, PersistedEditorViewState>,
     pub sequence_viewports: BTreeMap<String, PersistedSequenceViewportState>,
     pub spatial_views: BTreeMap<String, PersistedSpatialViewState>,
     pub graph_views: BTreeMap<String, PersistedGraphViewState>,
-    /// Group lanes every sequence collapses, by group fixture.
-    pub collapsed_groups: Vec<u32>,
+    /// Collapsed group occurrences shared across sequences, each a root-to-group fixture path.
+    pub collapsed_group_paths: Vec<Vec<u32>>,
+    /// Open state of project overview sections and sequence folders.
+    pub project_sections: BTreeMap<String, bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -145,5 +147,6 @@ pub enum ViewStateUpdate {
     SequenceViewport(PersistedSequenceViewportStateUpdate),
     Graph(PersistedGraphViewStateUpdate),
     Spatial(PersistedSpatialViewStateUpdate),
-    CollapsedGroups(Vec<u32>),
+    CollapsedGroupPaths(Vec<Vec<u32>>),
+    ProjectSections(BTreeMap<String, bool>),
 }

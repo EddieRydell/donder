@@ -57,13 +57,14 @@ Data documents are strict so that the app and the text always agree:
   document may only refer to declarations it imports itself:
   `import effects from <effects/standard.donder>;`.
 
-A clip looks like this:
+Each clip targets one fixture or group. For independent effects on several
+rows, write a separate clip for each target. A clip looks like this:
 
 ```text
 Clip {
   name: chorus_pulse,
   description: none,
-  targets: [all_outputs],
+  target: all_outputs,
   placement: Timed { start: 58.97s, duration: 1s },
   content: Effect {
     layer: default,
@@ -157,6 +158,12 @@ and curves run `0..1` like every other effect's; sliders Vixen sets in its own
 work on each pixel's exact position, stretched around the target's center by
 `scale_x` and `scale_y`. They look close to Vixen's effects, not identical.
 Read a definition's comment before using it.
+
+In a sequence, a local audio curve can drive a parameter or automation clip.
+For a bass pulse use `AudioCurve { low: 30.0, high: 120.0, attack: 0.01s, release: 0.18s, normalization: Song, gain: 1.0, floor: 0.0, invert: false, offset: 0.0, response: Curve { points: [(0.0, 0.0), (1.0, 1.0)] } }`.
+Use `Song` to retain relative levels, `Clip` to scale each passage by its own
+peak, or `None` for raw amplitude. A positive offset delays the lights in
+seconds. Moving or resizing follows the new section of the song.
 
 A curve is stored with values in `0..1`; a `curve in a..b` parameter maps it
 onto its own range, so any curve fits any curve parameter.

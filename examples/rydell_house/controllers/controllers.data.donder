@@ -73,18 +73,26 @@ Controller neighbor_trees {
   },
 }
 
-Controller neighbor_trees_2 {
-  description: "Vixen controller: penguin",
+Controller penguins_mailbox {
+  description: "Advatek by the mailbox (192.168.168.169): three penguins and the mailbox.",
   protocol: E131 {
     sender_name: "Donder",
     bind_address: "0.0.0.0",
     priority: 100,
     mode: Unicast { destination: "192.168.168.169" },
     start_universe: 232,
-    universes: 2,
+    universes: 7,
     channels: 510,
     fseq_channel: 103723,
-    ports: [Port { name: "1", description: none }],
+    ports: [
+      Port { name: "1", description: "Penguin 1: 305 pixels from universe 232 channel 1." },
+      Port {
+        name: "2",
+        description: "Penguin 2: 349 pixels (51 null) from universe 233 channel 406.",
+      },
+      Port { name: "3", description: "Penguin 3: 247 pixels from universe 235 channel 433." },
+      Port { name: "4", description: "Mailbox: 150 pixels from universe 237 channel 154." },
+    ],
   },
 }
 
@@ -467,21 +475,6 @@ Controller left_magnolia {
   },
 }
 
-Controller left_magnolia_2 {
-  description: "Vixen controllers: Left Magnolia, Mailbox Controller (Left Magnolia)",
-  protocol: E131 {
-    sender_name: "Donder",
-    bind_address: "0.0.0.0",
-    priority: 100,
-    mode: Unicast { destination: "192.168.168.237" },
-    start_universe: 72,
-    universes: 1,
-    channels: 510,
-    fseq_channel: none,
-    ports: [Port { name: "1", description: none }],
-  },
-}
-
 Controller grass {
   description: "YPS VIVID 8-port: lawn grass lights",
   protocol: E131 {
@@ -524,5 +517,53 @@ Controller wristband {
     channels: 510,
     fseq_channel: 19438,
     ports: [Port { name: "1", description: none }],
+  },
+}
+
+Controller mailbox_sign {
+  description: "Advatek by the mailbox (192.168.168.102), output 1: the mailbox sign, 70 pixels.",
+  protocol: E131 {
+    sender_name: "Donder",
+    bind_address: "0.0.0.0",
+    priority: 100,
+    mode: Unicast { destination: "192.168.168.102" },
+    start_universe: 243,
+    universes: 1,
+    channels: 510,
+    fseq_channel: 109333,
+    ports: [Port { name: "1", description: "Mailbox sign: 70 pixels." }],
+  },
+}
+
+Controller lawn_left {
+  description: "Advatek by the mailbox (192.168.168.102), output 2: the lawn matrix left of the driveway, 400 pixels.",
+  protocol: E131 {
+    sender_name: "Donder",
+    bind_address: "0.0.0.0",
+    priority: 100,
+    mode: Unicast { destination: "192.168.168.102" },
+    start_universe: 244,
+    universes: 3,
+    channels: 510,
+    fseq_channel: 115963,
+    ports: [Port { name: "2", description: "Lawn left: 400 pixels from universe 244 channel 1." }],
+  },
+}
+
+Controller qr_code {
+  description: "Advatek by the mailbox (192.168.168.102), outputs 3 and 4: the QR code matrix, 441 pixels split after pixel 200.",
+  protocol: E131 {
+    sender_name: "Donder",
+    bind_address: "0.0.0.0",
+    priority: 100,
+    mode: Unicast { destination: "192.168.168.102" },
+    start_universe: 247,
+    universes: 3,
+    channels: 510,
+    fseq_channel: 117493,
+    ports: [
+      Port { name: "3", description: "Pixels 1 to 200 from universe 247 channel 1." },
+      Port { name: "4", description: "Pixels 201 to 441 from universe 248 channel 91." },
+    ],
   },
 }

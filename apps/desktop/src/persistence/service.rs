@@ -289,21 +289,21 @@ impl PersistenceService {
         inner.save_now()
     }
 
-    pub(crate) fn record_collapsed_groups(
+    pub(crate) fn update_project_view(
         &self,
         project_root: &str,
-        groups: Vec<u32>,
+        update: impl FnOnce(&mut PersistedProjectSession),
     ) -> Result<(), String> {
         let mut inner = self.inner();
         if !inner.write_allowed {
             return Ok(());
         }
-        inner
+        let session = inner
             .store
             .projects
             .entry(project_root.to_string())
-            .or_insert_with(PersistedProjectSession::new)
-            .collapsed_groups = groups;
+            .or_insert_with(PersistedProjectSession::new);
+        update(session);
         inner.save_now()
     }
 
@@ -365,20 +365,15 @@ impl PersistenceService {
     pub(crate) fn restore_view_state(&self, project_root: &str) -> ProjectRestoreState {
         let inner = self.inner();
         let Some(session) = inner.store.projects.get(project_root) else {
-            return ProjectRestoreState {
-                editor_states: BTreeMap::new(),
-                sequence_viewports: BTreeMap::new(),
-                spatial_views: BTreeMap::new(),
-                graph_views: BTreeMap::new(),
-                collapsed_groups: Vec::new(),
-            };
+            return ProjectRestoreState::default();
         };
         ProjectRestoreState {
             editor_states: session.editor_states.clone(),
             sequence_viewports: session.sequence_viewports.clone(),
             spatial_views: session.spatial_views.clone(),
             graph_views: session.graph_views.clone(),
-            collapsed_groups: session.collapsed_groups.clone(),
+            collapsed_group_paths: session.collapsed_group_paths.clone(),
+            project_sections: session.project_sections.clone(),
         }
     }
 

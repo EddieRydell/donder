@@ -11,7 +11,7 @@ export type WorkspaceTreeNode = WorkspaceEntry & {
   warningCount: number;
 };
 
-const naturalCollator = new Intl.Collator(undefined, {
+export const naturalCollator = new Intl.Collator(undefined, {
   numeric: true,
   sensitivity: "base"
 });

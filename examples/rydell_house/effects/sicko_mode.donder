@@ -1,0 +1,194 @@
+-- SICKO MODE. Most fields use the physical span of the prop. The sun and
+-- the turning solid use strand height so their edges stay put on the cone.
+fn x_pos() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn y_pos() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+fn seam(d: float, w: float) -> float { 1 - smoothstep(0.21 * w, w, abs(d)) }
+fn crest(phase: float, width: float) -> float { seam(fract(phase + 0.5) - 0.5, width) }
+fn breathe(t: float) -> float { smoothstep(0, 0.035, t) * (1 - smoothstep(0.935, 1, t)) }
+
+effect Transit "A striped sun, a passing moon and a broken reflection. Height follows the organ." {
+  param sky: gradient;
+  param corona: color = #ffd093;
+  param altitude: curve in 0..1;
+  param transit: curve in 0..1;
+  param sound: curve in 0..1;
+  sample {
+    let x = (x_pos() - 0.5) * 2;
+    let row = pixel.along / 49.0;
+    let k = sound[progress];
+    let horizon = 0.14;
+    let water = row < horizon;
+    let ripple = 0.046 * sin(110 * row + 5 * time) + 0.025 * sin(180 * row - 2 * time);
+    let u = if water { x + ripple } else { x };
+    let v = if water { 0.14 + 3.25 * (horizon - row) } else { row };
+    let y = (v - 0.19 - 0.255 * altitude[progress]) * 3.3;
+    let r = length((u, y));
+    let moon = length((u - 1.96 * (transit[progress] - 0.5), y + 0.055));
+    let radius = 0.42 + 0.039 * k;
+    let stripes = 1 - 0.94 * crest(y * 4.9 - time * 0.23, 0.18) * (1 - smoothstep(-0.21, 0.25, y));
+    let disc = sky[0.5 + y] * stripes * (1 - smoothstep(radius - 0.03, radius + 0.02, r));
+    let halo = seam(r - radius, 0.089) + 0.28 * seam(r - radius - 0.13, 0.041);
+    let lip = seam(moon - 0.398, 0.04) * (1 - smoothstep(0.41, 0.53, r));
+    let surface = max(disc, corona * halo) * smoothstep(0.363, 0.412, moon);
+    let light = max(surface, corona * lip);
+    let reflection = if water { 0.27 + 0.36 * cos(92 * row + time * 4) } else { 1.0 };
+    light * max(0, reflection) * breathe(progress) * (0.78 + 0.22 * k)
+  }
+}
+
+effect Emulsion "Moving color plates. The outer two drift apart with the stereo image, then snap into register." {
+  param left: color = #00f7ed;
+  param center: color = #ff0051;
+  param right: color = #ffc400;
+  param shape: enum { Offset, Ripple, Fan, Fold, Coil, Scales, Screen, Rungs } = Offset;
+  param motion: curve in 0..1;
+  param separation: curve in 0..1;
+  param travel: float in -16..16 = 1;
+  param frequency: float in 0.5..8 = 2;
+  param strength: float in 0..1 = 1;
+  sample {
+    let x = 2 * x_pos() - 1;
+    let y = 2 * y_pos() - 1;
+    let a = abs(x);
+    let t = travel * progress;
+    let m = motion[progress];
+    let split = separation[progress];
+    let (u, v) = rotate((x, y), 0.52 * t);
+    let p = if shape == Ripple { 0.55 * length((x, y)) + 0.1 * sin(7 * x - t) }
+      else if shape == Fan { (a * cos(1.92 * t) + y * sin(1.92 * t)) * 0.65 }
+      else if shape == Fold { abs(y * 0.46 + 0.39 * a - 0.19 * sin(t)) }
+      else if shape == Coil { atan2(y, x) / TAU + 0.53 * length((x, y)) }
+      else if shape == Scales { 0.55 * y + 0.24 * abs(sin(4.8 * x + t)) }
+      else if shape == Screen { 0.38 * (abs(u) + abs(v)) }
+      else if shape == Rungs { pixel.member / (target.members - 1.0) + 0.14 * cos(TAU * pixel.fraction) }
+      else { 0.44 * x + 0.26 * y + 0.09 * sin(8 * y + 2 * t) };
+    let phase = frequency * p - t - 0.14 * m;
+    let offset = 0.08 + 0.28 * split;
+    let width = 0.084 + 0.127 * m;
+    let red = left * crest(phase - offset, width);
+    let print = center * crest(phase, 1.21 * width);
+    let blue = right * crest(phase + offset, width);
+    max(red, max(print, blue)) * strength * (0.46 + 0.54 * m) * breathe(progress)
+  }
+}
+
+effect Marbling "Drifting oil colors with narrow metallic seams. Dark pools hold between the bright contours." {
+  param dyes: gradient;
+  param vein: color = #baffe7;
+  param tide: curve in 0..1;
+  param turns: float in -8..8 = 1;
+  param density: float in 0.4..4 = 1;
+  param power: float in 0..1 = 1;
+  sample {
+    let x = 2 * x_pos() - 1;
+    let y = 2 * y_pos() - 1;
+    let v = tide[progress];
+    let t = turns * TAU * progress;
+    let u = 2.7 * x + 0.92 * cos(4.4 * y - t);
+    let w = 3.3 * y + 0.88 * sin(3.5 * x + 0.74 * t);
+    let d = density * (0.39 * sin(u + t) + 0.26 * sin(w + 0.5 * u) + 0.2 * cos(1.4 * w - t)) + 0.11 * v;
+    let light = 0.5 + 0.5 * cos(TAU * d);
+    let pool = dyes[0.5 + 0.5 * sin(4.5 * d + 0.5 * t)] * light * light;
+    max(pool, vein * crest(d - 0.237, 0.049)) * power * (0.38 + 0.62 * v) * breathe(progress)
+  }
+}
+
+effect Runway "A vanishing point banked from side to side. The farther frames bunch up behind each other." {
+  param glass: gradient;
+  param rails: color = #90fff0;
+  param bass: curve in 0..1;
+  param travel: float in -24..24 = 3;
+  param bank: float in -4..4 = 0;
+  param sides: enum { Box, Diamond, Round } = Box;
+  sample {
+    let k = bass[progress];
+    let t = travel * progress;
+    let x = 2 * x_pos() - 1 - 0.29 * sin(t * 0.9);
+    let y = 2 * y_pos() - 1 - 0.21 * cos(t * 0.7);
+    let (u, v) = rotate((x, y), bank * TAU * progress);
+    let r = if sides == Round { length((u, v)) }
+      else if sides == Diamond { 0.73 * (abs(u) + abs(v)) }
+      else { max(abs(u), abs(v)) };
+    let depth = 1.94 / (0.36 + r);
+    let ring = fract(depth + t + 0.13 * k);
+    let spokes = crest(atan2(v, u) * 8 / TAU, 0.074);
+    let beam = seam(ring - 0.19, 0.18 + 0.086 * k);
+    let lane = glass[0.5 + 0.5 * sin(1.4 * depth + t * 0.75)] * beam;
+    let dash = rails * spokes * smoothstep(0.04, 0.78, ring);
+    max(lane, dash) * smoothstep(0.026, 0.47, r) * (0.51 + 0.49 * k) * breathe(progress)
+  }
+}
+
+-- Trace an orthographic ray into a rotating cube. Each pair of planes gives
+-- an interval in depth. The first visible plane determines the face color.
+fn slab(p: float, v: float) -> (float, float) {
+  let a = (-1 - p) / v;
+  let b = (1 - p) / v;
+  (min(a, b), max(a, b))
+}
+
+effect Ice "A turning glass cube on the cone. Each face breaks the palette at a different angle." {
+  param colors: gradient;
+  param wire: color = #fff7c0;
+  param pressure: curve in 0..1;
+  param turns: float in -6..6 = 1;
+  param hollow: bool = false;
+  sample {
+    let k = pressure[progress];
+    let t = progress * TAU * turns;
+    let pitch = 0.55 + 0.28 * sin(1.5 * t);
+    let yaw = t + 0.56;
+    let u = 2 * x_pos() - 1;
+    let v = (pixel.along / 49.0 - 0.36) * 3.32;
+    let (a, b) = rotate((u, v) / (0.307 + 0.066 * k), 0.24 * sin(t));
+    let px = a * cos(yaw) + b * sin(pitch) * sin(yaw);
+    let py = b * cos(pitch);
+    let pz = -a * sin(yaw) + b * sin(pitch) * cos(yaw);
+    let vx = cos(pitch) * sin(yaw);
+    let vy = -sin(pitch);
+    let vz = cos(pitch) * cos(yaw);
+    let (x0, x1) = slab(px, vx);
+    let (y0, y1) = slab(py, vy);
+    let (z0, z1) = slab(pz, vz);
+    let near = max(x0, y0, z0);
+    let far = min(x1, y1, z1);
+    guard far >= near;
+    let x = px + near * vx;
+    let y = py + near * vy;
+    let z = pz + near * vz;
+    let d = if near == x0 { max(abs(y), abs(z)) }
+      else if near == y0 { max(abs(x), abs(z)) } else { max(abs(x), abs(y)) };
+    let dye = if near == x0 { 0.13 + 0.11 * y } else if near == y0 { 0.48 + 0.14 * z } else { 0.84 + 0.14 * x };
+    let etch = crest(1.82 * d - 2 * t / TAU, 0.118);
+    let fill = if hollow { 0.044 + 0.61 * etch } else { 0.56 + 0.29 * etch };
+    let shine = smoothstep(0.77, 0.96, d);
+    mix(colors[dye] * fill, wire, shine) * (0.74 + 0.26 * k) * breathe(progress)
+  }
+}
+
+-- A pair of low projectors. The outer edges leave a second, colored image
+-- that separates from the beam as the center vocal gets louder.
+effect Parallax "Mirrored, split-color beams that open with the vocal and turn on the beat." {
+  param main: color = #52efff;
+  param ghost: color = #ffd60a;
+  param edge: color = #ff217a;
+  param opening: curve in 0..1;
+  param turns: float in -12..12 = 2;
+  param invert: bool = false;
+  sample {
+    let x = abs(2 * x_pos() - 1);
+    let y = if invert { 1 - y_pos() } else { y_pos() };
+    let k = opening[progress];
+    let sweep = TAU * turns * progress;
+    let source = 0.5 - 0.38 * cos(sweep * 0.5);
+    let angle = atan2(x - source, y + 0.21);
+    let center = 0.75 * sin(sweep) + 0.22 * cos(2 * sweep);
+    let d = angle - center;
+    let arc = 0.22 + 0.52 * k;
+    let beam = main * seam(d, 0.18 + 0.14 * k);
+    let flare = ghost * seam(d + arc, 0.164);
+    let fringe = edge * seam(d - arc, 0.127);
+    let spill = main * (0.115 * seam(d, 1.18));
+    max(max(beam, spill), max(fringe, flare)) * breathe(progress) * (0.6 + 0.39 * k)
+  }
+}

@@ -11,7 +11,7 @@ import consoles from <consoles/console.data.donder>;
 import consoles_2 from <consoles/console_2.data.donder>;
 
 Project stanford_room {
-  format: 9,
+  format: 10,
   description: none,
   layout: layout.layout,
   routes: [

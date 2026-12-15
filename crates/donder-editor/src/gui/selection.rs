@@ -157,16 +157,16 @@ fn paste_clips(
             "Select a row to paste into.".into(),
         ));
     }
-    let lane = |target: &FixtureId| {
-        target_lane_index(session, target).ok_or_else(|| {
-            GuiMutationError::Invalid("A copied clip's row isn't in this sequence.".into())
-        })
-    };
+    // Clipboard rows use the first occurrence of each fixture.
     let lanes = pasted
         .composition
         .clips
         .iter()
-        .map(|clip| clip.targets.iter().map(lane).collect::<Result<Vec<_>, _>>())
+        .map(|clip| {
+            nearest_lane(&targets, &clip.target, 0).ok_or_else(|| {
+                GuiMutationError::Invalid("A copied clip's row isn't in this sequence.".into())
+            })
+        })
         .collect::<Result<Vec<_>, _>>()?;
     let min_start = pasted
         .composition
@@ -176,7 +176,6 @@ fn paste_clips(
         .fold(f64::INFINITY, f64::min);
     let min_lane = lanes
         .iter()
-        .flatten()
         .copied()
         .min()
         .ok_or_else(|| GuiMutationError::Invalid("Nothing to paste.".into()))?;
@@ -188,13 +187,8 @@ fn paste_clips(
     };
     // Resolve every destination before mutation; never collapse distinct rows at the boundary.
     let destinations = lanes
-        .iter()
-        .map(|lanes| {
-            lanes
-                .iter()
-                .map(|&lane| destination(lane))
-                .collect::<Result<Vec<_>, _>>()
-        })
+        .into_iter()
+        .map(destination)
         .collect::<Result<Vec<_>, _>>()?;
     let mut ids_after = IdAllocator::after(sequence.composition.clips.iter().map(|clip| clip.id.0));
     let id_map = pasted
@@ -205,7 +199,7 @@ fn paste_clips(
         .collect::<Result<BTreeMap<_, _>, GuiMutationError>>()?;
     let existing = sequence.composition.clips.len();
     let mut ids = Vec::new();
-    for (pasted_clip, targets) in pasted.composition.clips.iter().zip(destinations) {
+    for (pasted_clip, target) in pasted.composition.clips.iter().zip(destinations) {
         let mut clip = (**pasted_clip).clone();
         clip.id = id_map[&pasted_clip.id];
         clip.name = donder_language::unique_name(clip.name.as_str(), |name| {
@@ -218,7 +212,7 @@ fn paste_clips(
         *timed_mut(&mut clip).0 = super::checked_gui_time(
             anchor.time_seconds + timed(pasted_clip).0.as_seconds_f64() - min_start,
         )?;
-        clip.targets = targets;
+        clip.target = target;
         let placed = clip.clone();
         match &mut clip.content {
             ClipContent::Effect(effect) => {
@@ -378,11 +372,7 @@ pub(super) fn move_clip_selection(
     let sequence = &mut draft;
     for id in ids {
         let clip = clip_mut(sequence, *id)?;
-        clip.targets = clip
-            .targets
-            .iter()
-            .map(destination)
-            .collect::<Result<_, _>>()?;
+        clip.target = destination(&clip.target)?;
         let start = timed_mut(clip).0;
         *start = shifted_time(start, time_delta_seconds)?;
     }
@@ -518,11 +508,6 @@ pub(super) fn nearest_lane(
         .filter(|(_, lane)| *lane == target)
         .min_by_key(|(index, _)| index.abs_diff(anchor))
         .map(|(index, _)| index)
-}
-
-/// A target's first lane, which clipboard entries use as their row.
-fn target_lane_index(session: &ProjectSession, target: &FixtureId) -> Option<usize> {
-    nearest_lane(&lane_targets(session), target, 0)
 }
 
 pub(super) fn target_for_lane(session: &ProjectSession, lane_index: usize) -> Option<FixtureId> {

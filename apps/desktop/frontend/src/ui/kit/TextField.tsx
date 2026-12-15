@@ -16,6 +16,8 @@ type TextFieldProps = {
   secret?: boolean;
   /** Escape was pressed: the edit was abandoned. */
   onCancel?: () => void;
+  /** Submit a live field on Enter without committing anything on blur. */
+  onSubmit?: () => void;
   className?: string;
 };
 
@@ -23,7 +25,7 @@ type TextFieldProps = {
  * The app's text control: edits locally, commits on Enter or blur, Escape reverts. It carries the
  * committed text's length, so a layout that sizes it to its content keeps one width while typing.
  */
-export function TextField({ value, onCommit, name, placeholder, multiline = false, disabled = false, invalid = false, live = false, autoFocus = false, secret = false, onCancel, className }: TextFieldProps) {
+export function TextField({ value, onCommit, name, placeholder, multiline = false, disabled = false, invalid = false, live = false, autoFocus = false, secret = false, onCancel, onSubmit, className }: TextFieldProps) {
   const [draft, setDraft] = useState<string | null>(null);
   // Escape blurs the field before its reset renders, so the blur must know not to commit.
   const cancelled = useRef(false);
@@ -41,9 +43,10 @@ export function TextField({ value, onCommit, name, placeholder, multiline = fals
       setDraft(null);
       event.currentTarget.blur();
       onCancel?.();
-    } else if (event.key === "Enter" && !(multiline && event.shiftKey)) {
+    } else if (event.key === "Enter" && !event.nativeEvent.isComposing && !(multiline && event.shiftKey)) {
       event.preventDefault();
-      event.currentTarget.blur();
+      if (live && onSubmit !== undefined) onSubmit();
+      else event.currentTarget.blur();
     }
   };
   const props = {

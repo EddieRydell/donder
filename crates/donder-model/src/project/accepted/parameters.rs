@@ -76,6 +76,13 @@ pub(crate) fn derivations(
             _ => None,
         })
         .collect();
+    if let MarkOrigin::Authored(sequence) = origin {
+        for value in overrides.values() {
+            value.audio_curves(&mut |settings| {
+                derivations.extend(settings.derivation(&sequence.audio))
+            });
+        }
+    }
     if !definition.audio().is_empty() {
         let values = declared_program_values(&context, definition.params(), overrides);
         derivations.extend(
@@ -350,6 +357,14 @@ fn prepare_param_value(context: &Context<'_>, value: &ParamValue) -> Value {
         }
         ParamValue::Curve(source) => Value::Curve(Arc::new(match source {
             CurveValue::Literal(curve) => curve.clone(),
+            CurveValue::Audio(settings) => settings.playback(
+                project,
+                &sequence
+                    .unwrap_or_else(|| unreachable!("sequence only"))
+                    .audio,
+                context.timing.start,
+                context.timing.duration,
+            ),
             CurveValue::Linked(id) => project.reusable::<crate::CurveDefinition>()[id]
                 .curve
                 .clone(),

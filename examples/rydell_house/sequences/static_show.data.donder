@@ -19,7 +19,7 @@ Sequence static_show {
     Clip {
       name: stripes_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 0s, duration: 51.5s },
       content: Effect {
         layer: default,
@@ -42,7 +42,7 @@ Sequence static_show {
     Clip {
       name: stripes_2,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 48.5s, duration: 48s },
       content: Effect {
         layer: default,
@@ -65,7 +65,7 @@ Sequence static_show {
     Clip {
       name: stripes_3,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 93.5s, duration: 26s },
       content: Effect {
         layer: default,
@@ -92,7 +92,7 @@ Sequence static_show {
     Clip {
       name: stripes_4,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 116.5s, duration: 25s },
       content: Effect {
         layer: default,
@@ -119,7 +119,7 @@ Sequence static_show {
     Clip {
       name: stripes_5,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 138.5s, duration: 41.5s },
       content: Effect {
         layer: default,
@@ -142,7 +142,7 @@ Sequence static_show {
     Clip {
       name: wristband_broadcast,
       description: none,
-      targets: [wristband_broadcast],
+      target: wristband_broadcast,
       placement: Timed { start: 0s, duration: 180s },
       content: Effect {
         layer: wristband,
@@ -157,7 +157,7 @@ Sequence static_show {
     Clip {
       name: wristbands_1,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 0s, duration: 2.25s },
       content: Effect {
         layer: wristband,
@@ -172,7 +172,7 @@ Sequence static_show {
     Clip {
       name: wristbands_2,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 2.25s, duration: 4.5s },
       content: Effect {
         layer: wristband,
@@ -187,7 +187,7 @@ Sequence static_show {
     Clip {
       name: wristbands_3,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 6.75s, duration: 2.25s },
       content: Effect {
         layer: wristband,
@@ -202,7 +202,7 @@ Sequence static_show {
     Clip {
       name: wristbands_4,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 9s, duration: 4.5s },
       content: Effect {
         layer: wristband,
@@ -217,7 +217,7 @@ Sequence static_show {
     Clip {
       name: wristbands_5,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 13.5s, duration: 2.25s },
       content: Effect {
         layer: wristband,
@@ -232,7 +232,7 @@ Sequence static_show {
     Clip {
       name: wristbands_6,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 15.75s, duration: 4.25s },
       content: Effect {
         layer: wristband,
@@ -247,7 +247,7 @@ Sequence static_show {
     Clip {
       name: wristbands_7,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 20s, duration: 2.25s },
       content: Effect {
         layer: wristband,
@@ -262,7 +262,7 @@ Sequence static_show {
     Clip {
       name: wristbands_8,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 22.25s, duration: 4.5s },
       content: Effect {
         layer: wristband,
@@ -277,7 +277,7 @@ Sequence static_show {
     Clip {
       name: wristbands_9,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 26.75s, duration: 2.25s },
       content: Effect {
         layer: wristband,
@@ -292,7 +292,7 @@ Sequence static_show {
     Clip {
       name: wristbands_10,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 29s, duration: 4.5s },
       content: Effect {
         layer: wristband,
@@ -307,7 +307,7 @@ Sequence static_show {
     Clip {
       name: wristbands_11,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 33.5s, duration: 2.25s },
       content: Effect {
         layer: wristband,
@@ -322,7 +322,7 @@ Sequence static_show {
     Clip {
       name: wristbands_12,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 35.75s, duration: 4.25s },
       content: Effect {
         layer: wristband,
@@ -337,7 +337,7 @@ Sequence static_show {
     Clip {
       name: wristbands_13,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 40s, duration: 2.25s },
       content: Effect {
         layer: wristband,
@@ -352,7 +352,7 @@ Sequence static_show {
     Clip {
       name: wristbands_14,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 42.25s, duration: 4.5s },
       content: Effect {
         layer: wristband,
@@ -367,7 +367,7 @@ Sequence static_show {
     Clip {
       name: wristbands_15,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 46.75s, duration: 2.25s },
       content: Effect {
         layer: wristband,
@@ -382,7 +382,7 @@ Sequence static_show {
     Clip {
       name: wristbands_16,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 49s, duration: 1.25s },
       content: Effect {
         layer: wristband,
@@ -397,7 +397,7 @@ Sequence static_show {
     Clip {
       name: wristbands_17,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 50.25s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -412,7 +412,7 @@ Sequence static_show {
     Clip {
       name: wristbands_18,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 51.25s, duration: 3s },
       content: Effect {
         layer: wristband,
@@ -427,7 +427,7 @@ Sequence static_show {
     Clip {
       name: wristbands_19,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 54.25s, duration: 8.5s },
       content: Effect {
         layer: wristband,
@@ -442,7 +442,7 @@ Sequence static_show {
     Clip {
       name: wristbands_20,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 62.75s, duration: 4s },
       content: Effect {
         layer: wristband,
@@ -457,7 +457,7 @@ Sequence static_show {
     Clip {
       name: wristbands_21,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 66.75s, duration: 8.5s },
       content: Effect {
         layer: wristband,
@@ -472,7 +472,7 @@ Sequence static_show {
     Clip {
       name: wristbands_22,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 75.25s, duration: 4s },
       content: Effect {
         layer: wristband,
@@ -487,7 +487,7 @@ Sequence static_show {
     Clip {
       name: wristbands_23,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 79.25s, duration: 8.5s },
       content: Effect {
         layer: wristband,
@@ -502,7 +502,7 @@ Sequence static_show {
     Clip {
       name: wristbands_24,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 87.75s, duration: 4s },
       content: Effect {
         layer: wristband,
@@ -517,7 +517,7 @@ Sequence static_show {
     Clip {
       name: wristbands_25,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 91.75s, duration: 3.5s },
       content: Effect {
         layer: wristband,
@@ -532,7 +532,7 @@ Sequence static_show {
     Clip {
       name: wristbands_26,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 95.25s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -547,7 +547,7 @@ Sequence static_show {
     Clip {
       name: wristbands_27,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 96.25s, duration: 1.25s },
       content: Effect {
         layer: wristband,
@@ -562,7 +562,7 @@ Sequence static_show {
     Clip {
       name: wristbands_28,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 97.5s, duration: 1.25s },
       content: Effect {
         layer: wristband,
@@ -577,7 +577,7 @@ Sequence static_show {
     Clip {
       name: wristbands_29,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 98.75s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -592,7 +592,7 @@ Sequence static_show {
     Clip {
       name: wristbands_30,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 99.75s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -607,7 +607,7 @@ Sequence static_show {
     Clip {
       name: wristbands_31,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 100.75s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -622,7 +622,7 @@ Sequence static_show {
     Clip {
       name: wristbands_32,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 101.75s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -637,7 +637,7 @@ Sequence static_show {
     Clip {
       name: wristbands_33,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 102.75s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -652,7 +652,7 @@ Sequence static_show {
     Clip {
       name: wristbands_34,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 103.75s, duration: 1.5s },
       content: Effect {
         layer: wristband,
@@ -667,7 +667,7 @@ Sequence static_show {
     Clip {
       name: wristbands_35,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 105.25s, duration: 1.5s },
       content: Effect {
         layer: wristband,
@@ -682,7 +682,7 @@ Sequence static_show {
     Clip {
       name: wristbands_36,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 106.75s, duration: 1.5s },
       content: Effect {
         layer: wristband,
@@ -697,7 +697,7 @@ Sequence static_show {
     Clip {
       name: wristbands_37,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 108.25s, duration: 1.75s },
       content: Effect {
         layer: wristband,
@@ -712,7 +712,7 @@ Sequence static_show {
     Clip {
       name: wristbands_38,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 110s, duration: 1.75s },
       content: Effect {
         layer: wristband,
@@ -727,7 +727,7 @@ Sequence static_show {
     Clip {
       name: wristbands_39,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 111.75s, duration: 1.5s },
       content: Effect {
         layer: wristband,
@@ -742,7 +742,7 @@ Sequence static_show {
     Clip {
       name: wristbands_40,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 113.25s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -757,7 +757,7 @@ Sequence static_show {
     Clip {
       name: wristbands_41,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 114.25s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -772,7 +772,7 @@ Sequence static_show {
     Clip {
       name: wristbands_42,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 115.25s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -787,7 +787,7 @@ Sequence static_show {
     Clip {
       name: wristbands_43,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 116.25s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -802,7 +802,7 @@ Sequence static_show {
     Clip {
       name: wristbands_44,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 117.25s, duration: 1.25s },
       content: Effect {
         layer: wristband,
@@ -817,7 +817,7 @@ Sequence static_show {
     Clip {
       name: wristbands_45,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 118.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -832,7 +832,7 @@ Sequence static_show {
     Clip {
       name: wristbands_46,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 119.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -847,7 +847,7 @@ Sequence static_show {
     Clip {
       name: wristbands_47,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 120.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -862,7 +862,7 @@ Sequence static_show {
     Clip {
       name: wristbands_48,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 121.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -877,7 +877,7 @@ Sequence static_show {
     Clip {
       name: wristbands_49,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 122.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -892,7 +892,7 @@ Sequence static_show {
     Clip {
       name: wristbands_50,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 123.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -907,7 +907,7 @@ Sequence static_show {
     Clip {
       name: wristbands_51,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 124.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -922,7 +922,7 @@ Sequence static_show {
     Clip {
       name: wristbands_52,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 125.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -937,7 +937,7 @@ Sequence static_show {
     Clip {
       name: wristbands_53,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 126.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -952,7 +952,7 @@ Sequence static_show {
     Clip {
       name: wristbands_54,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 127.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -967,7 +967,7 @@ Sequence static_show {
     Clip {
       name: wristbands_55,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 128.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -982,7 +982,7 @@ Sequence static_show {
     Clip {
       name: wristbands_56,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 129.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -997,7 +997,7 @@ Sequence static_show {
     Clip {
       name: wristbands_57,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 130.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1012,7 +1012,7 @@ Sequence static_show {
     Clip {
       name: wristbands_58,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 131.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1027,7 +1027,7 @@ Sequence static_show {
     Clip {
       name: wristbands_59,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 132.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1042,7 +1042,7 @@ Sequence static_show {
     Clip {
       name: wristbands_60,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 133.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1057,7 +1057,7 @@ Sequence static_show {
     Clip {
       name: wristbands_61,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 134.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1072,7 +1072,7 @@ Sequence static_show {
     Clip {
       name: wristbands_62,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 135.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1087,7 +1087,7 @@ Sequence static_show {
     Clip {
       name: wristbands_63,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 136.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1102,7 +1102,7 @@ Sequence static_show {
     Clip {
       name: wristbands_64,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 137.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1117,7 +1117,7 @@ Sequence static_show {
     Clip {
       name: wristbands_65,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 138.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1132,7 +1132,7 @@ Sequence static_show {
     Clip {
       name: wristbands_66,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 139.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -1147,7 +1147,7 @@ Sequence static_show {
     Clip {
       name: wristbands_67,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 140.5s, duration: 3.75s },
       content: Effect {
         layer: wristband,
@@ -1162,7 +1162,7 @@ Sequence static_show {
     Clip {
       name: wristbands_68,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 144.25s, duration: 2.75s },
       content: Effect {
         layer: wristband,
@@ -1177,7 +1177,7 @@ Sequence static_show {
     Clip {
       name: wristbands_69,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 147s, duration: 5.5s },
       content: Effect {
         layer: wristband,
@@ -1192,7 +1192,7 @@ Sequence static_show {
     Clip {
       name: wristbands_70,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 152.5s, duration: 2.75s },
       content: Effect {
         layer: wristband,
@@ -1207,7 +1207,7 @@ Sequence static_show {
     Clip {
       name: wristbands_71,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 155.25s, duration: 5.5s },
       content: Effect {
         layer: wristband,
@@ -1222,7 +1222,7 @@ Sequence static_show {
     Clip {
       name: wristbands_72,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 160.75s, duration: 3s },
       content: Effect {
         layer: wristband,
@@ -1237,7 +1237,7 @@ Sequence static_show {
     Clip {
       name: wristbands_73,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 163.75s, duration: 5.5s },
       content: Effect {
         layer: wristband,
@@ -1252,7 +1252,7 @@ Sequence static_show {
     Clip {
       name: wristbands_74,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 169.25s, duration: 2.75s },
       content: Effect {
         layer: wristband,
@@ -1267,7 +1267,7 @@ Sequence static_show {
     Clip {
       name: wristbands_75,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 172s, duration: 5.5s },
       content: Effect {
         layer: wristband,
@@ -1282,7 +1282,7 @@ Sequence static_show {
     Clip {
       name: wristbands_76,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 177.5s, duration: 2.5s },
       content: Effect {
         layer: wristband,

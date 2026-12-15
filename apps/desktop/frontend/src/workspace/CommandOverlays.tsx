@@ -18,7 +18,7 @@ export function CommandOverlays() {
   const availableCommands = (
     Object.entries(commandRegistry) as Array<[CommandId, (typeof commandRegistry)[CommandId]]>
   )
-    .filter(([, command]) => command.enabled())
+    .filter(([, command]) => command.shortcutOnly !== true && command.enabled())
     .filter(([, command]) =>
       matchesCommand(command.label, command.category, command.keywords, paletteQuery)
     );

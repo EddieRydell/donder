@@ -21,7 +21,7 @@ Sequence fuse {
     Clip {
       name: match_1,
       description: none,
-      targets: [grass],
+      target: grass,
       placement: Timed { start: 0.7s, duration: 0.18s },
       content: Effect {
         layer: default,
@@ -51,7 +51,7 @@ Sequence fuse {
     Clip {
       name: match_2,
       description: none,
-      targets: [grass],
+      target: grass,
       placement: Timed { start: 1.05s, duration: 0.18s },
       content: Effect {
         layer: default,
@@ -81,7 +81,7 @@ Sequence fuse {
     Clip {
       name: match_3,
       description: none,
-      targets: [grass],
+      target: grass,
       placement: Timed { start: 1.3s, duration: 0.4s },
       content: Effect {
         layer: default,
@@ -111,7 +111,7 @@ Sequence fuse {
     Clip {
       name: fuse_1,
       description: none,
-      targets: [grass],
+      target: grass,
       placement: Timed { start: 0s, duration: 10.4773s },
       content: Effect {
         layer: default,
@@ -143,7 +143,7 @@ Sequence fuse {
     Clip {
       name: fuse_2,
       description: none,
-      targets: [lower_right_front_line],
+      target: lower_right_front_line,
       placement: Timed { start: 0s, duration: 10.8852s },
       content: Effect {
         layer: default,
@@ -175,7 +175,7 @@ Sequence fuse {
     Clip {
       name: fuse_3,
       description: none,
-      targets: [lower_right_front_line],
+      target: lower_right_front_line,
       placement: Timed { start: 0s, duration: 11.7103s },
       content: Effect {
         layer: default,
@@ -207,7 +207,7 @@ Sequence fuse {
     Clip {
       name: fuse_4,
       description: none,
-      targets: [lower_right_front_line],
+      target: lower_right_front_line,
       placement: Timed { start: 0s, duration: 13.2688s },
       content: Effect {
         layer: default,
@@ -239,7 +239,7 @@ Sequence fuse {
     Clip {
       name: fuse_5,
       description: none,
-      targets: [lower_right_front_line],
+      target: lower_right_front_line,
       placement: Timed { start: 0s, duration: 13.7259s },
       content: Effect {
         layer: default,
@@ -271,7 +271,7 @@ Sequence fuse {
     Clip {
       name: fuse_6,
       description: none,
-      targets: [lower_right_front_line],
+      target: lower_right_front_line,
       placement: Timed { start: 0s, duration: 14.0926s },
       content: Effect {
         layer: default,
@@ -303,7 +303,7 @@ Sequence fuse {
     Clip {
       name: fuse_7,
       description: none,
-      targets: [upper_right_front_line],
+      target: upper_right_front_line,
       placement: Timed { start: 0s, duration: 17.0075s },
       content: Effect {
         layer: default,
@@ -335,7 +335,7 @@ Sequence fuse {
     Clip {
       name: fuse_8,
       description: none,
-      targets: [mega_tree_01],
+      target: mega_tree_01,
       placement: Timed { start: 0s, duration: 19.6595s },
       content: Effect {
         layer: default,
@@ -368,7 +368,7 @@ Sequence fuse {
     Clip {
       name: fuse_9,
       description: none,
-      targets: [star_rings],
+      target: star_rings,
       placement: Timed { start: 0s, duration: 20.162s },
       content: Effect {
         layer: default,
@@ -400,7 +400,7 @@ Sequence fuse {
     Clip {
       name: fuse_10,
       description: none,
-      targets: [star_rings],
+      target: star_rings,
       placement: Timed { start: 0s, duration: 20.662s },
       content: Effect {
         layer: default,
@@ -432,7 +432,7 @@ Sequence fuse {
     Clip {
       name: fuse_11,
       description: none,
-      targets: [right_roof],
+      target: right_roof,
       placement: Timed { start: 0s, duration: 21.0977s },
       content: Effect {
         layer: default,
@@ -464,7 +464,7 @@ Sequence fuse {
     Clip {
       name: fuse_12,
       description: none,
-      targets: [middle_roof],
+      target: middle_roof,
       placement: Timed { start: 0s, duration: 21.9788s },
       content: Effect {
         layer: default,
@@ -497,7 +497,7 @@ Sequence fuse {
     Clip {
       name: fuse_13,
       description: none,
-      targets: [middle_roof],
+      target: middle_roof,
       placement: Timed { start: 0s, duration: 22.6871s },
       content: Effect {
         layer: default,
@@ -530,7 +530,7 @@ Sequence fuse {
     Clip {
       name: fizz_1,
       description: none,
-      targets: [middle_roof],
+      target: middle_roof,
       placement: Timed { start: 20.0871s, duration: 0.9s },
       content: Effect {
         layer: default,
@@ -560,7 +560,7 @@ Sequence fuse {
     Clip {
       name: swell_1,
       description: none,
-      targets: [middle_roof],
+      target: middle_roof,
       placement: Timed { start: 20.0871s, duration: 0.9s },
       content: Effect {
         layer: default,
@@ -575,7 +575,7 @@ Sequence fuse {
     Clip {
       name: flash_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 20.9871s, duration: 0.35s },
       content: Effect {
         layer: default,
@@ -590,7 +590,7 @@ Sequence fuse {
     Clip {
       name: afterglow_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 21.0871s, duration: 1.6s },
       content: Effect {
         layer: default,
@@ -608,7 +608,7 @@ Sequence fuse {
     Clip {
       name: ring_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 20.9871s, duration: 1.5s },
       content: Effect {
         layer: default,
@@ -629,7 +629,7 @@ Sequence fuse {
     Clip {
       name: ring_2,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 21.3371s, duration: 1.8s },
       content: Effect {
         layer: default,
@@ -650,7 +650,7 @@ Sequence fuse {
     Clip {
       name: ring_3,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 21.6871s, duration: 2.1s },
       content: Effect {
         layer: default,
@@ -671,7 +671,7 @@ Sequence fuse {
     Clip {
       name: tree_burst_1,
       description: none,
-      targets: [mega_tree],
+      target: mega_tree,
       placement: Timed { start: 20.9871s, duration: 1s },
       content: Effect {
         layer: default,
@@ -692,7 +692,7 @@ Sequence fuse {
     Clip {
       name: star_strobe_1,
       description: none,
-      targets: [star_rings],
+      target: star_rings,
       placement: Timed { start: 20.9871s, duration: 1.6s },
       content: Effect {
         layer: default,
@@ -708,7 +708,7 @@ Sequence fuse {
     Clip {
       name: fireworks_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 21.5871s, duration: 9s },
       content: Effect {
         layer: default,
@@ -738,7 +738,7 @@ Sequence fuse {
     Clip {
       name: embers_fall_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 22.1871s, duration: 6s },
       content: Effect {
         layer: default,
@@ -759,7 +759,7 @@ Sequence fuse {
     Clip {
       name: crackle_1,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 23.4871s, duration: 1.5s },
       content: Effect {
         layer: default,
@@ -778,7 +778,7 @@ Sequence fuse {
     Clip {
       name: crackle_2,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 24.9871s, duration: 1.5s },
       content: Effect {
         layer: default,
@@ -797,7 +797,7 @@ Sequence fuse {
     Clip {
       name: crackle_3,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 26.4871s, duration: 1.5s },
       content: Effect {
         layer: default,
@@ -816,7 +816,7 @@ Sequence fuse {
     Clip {
       name: crackle_4,
       description: none,
-      targets: [everything],
+      target: everything,
       placement: Timed { start: 27.9871s, duration: 1.5s },
       content: Effect {
         layer: default,
@@ -835,7 +835,7 @@ Sequence fuse {
     Clip {
       name: last_ember_1,
       description: none,
-      targets: [star_rings],
+      target: star_rings,
       placement: Timed { start: 30.4871s, duration: 4s },
       content: Effect {
         layer: default,
@@ -850,7 +850,7 @@ Sequence fuse {
     Clip {
       name: wristband_broadcast,
       description: none,
-      targets: [wristband_broadcast],
+      target: wristband_broadcast,
       placement: Timed { start: 0s, duration: 34.99s },
       content: Effect {
         layer: wristband,
@@ -865,7 +865,7 @@ Sequence fuse {
     Clip {
       name: wristbands_1,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 0s, duration: 17.5s },
       content: Effect {
         layer: wristband,
@@ -880,7 +880,7 @@ Sequence fuse {
     Clip {
       name: wristbands_2,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 17.5s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -895,7 +895,7 @@ Sequence fuse {
     Clip {
       name: wristbands_3,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 18.5s, duration: 2.5s },
       content: Effect {
         layer: wristband,
@@ -910,7 +910,7 @@ Sequence fuse {
     Clip {
       name: wristbands_4,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 21s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -925,7 +925,7 @@ Sequence fuse {
     Clip {
       name: wristbands_5,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 22s, duration: 1.75s },
       content: Effect {
         layer: wristband,
@@ -940,7 +940,7 @@ Sequence fuse {
     Clip {
       name: wristbands_6,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 23.75s, duration: 4s },
       content: Effect {
         layer: wristband,
@@ -955,7 +955,7 @@ Sequence fuse {
     Clip {
       name: wristbands_7,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 27.75s, duration: 1s },
       content: Effect {
         layer: wristband,
@@ -970,7 +970,7 @@ Sequence fuse {
     Clip {
       name: wristbands_8,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 28.75s, duration: 2s },
       content: Effect {
         layer: wristband,
@@ -985,7 +985,7 @@ Sequence fuse {
     Clip {
       name: wristbands_9,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 30.75s, duration: 4.24s },
       content: Effect {
         layer: wristband,

@@ -314,6 +314,12 @@ fn monitor_process(
                     );
                 }
             }
+            Ok(PreviewEvent::SpacePressed) => {
+                let state = monitor.app.state::<crate::desktop_state::DesktopState>();
+                if !state.is_performing() {
+                    crate::events::send(&monitor.app, crate::events::PreviewSpacePressed);
+                }
+            }
             Ok(PreviewEvent::Key { code, pressed }) => {
                 let state = monitor.app.state::<crate::desktop_state::DesktopState>();
                 state.perform_key(&code, pressed);
@@ -324,10 +330,9 @@ fn monitor_process(
                 state.perform_release_all();
                 crate::commands::publish_perform_snapshot(&monitor.app);
             }
+            Ok(PreviewEvent::FocusEditor) => focus_editor(&monitor.app),
             Ok(PreviewEvent::QuitRequested) => {
-                if let Some(window) = monitor.app.get_window("main") {
-                    let _ = window.set_focus();
-                }
+                focus_editor(&monitor.app);
                 crate::events::send(&monitor.app, crate::events::CloseRequested);
             }
             Ok(PreviewEvent::Error { message }) | Err(message) => {
@@ -383,6 +388,15 @@ fn monitor_process(
     }
 }
 
+fn focus_editor(app: &AppHandle) {
+    if let Some(window) = app.get_window("main") {
+        if let Ok(true) = window.is_minimized() {
+            let _ = window.unminimize();
+        }
+        let _ = window.set_focus();
+    }
+}
+
 fn run_sync_loop(
     app: AppHandle,
     writer: PreviewWriter,
@@ -396,6 +410,7 @@ fn run_sync_loop(
     let mut performance = None;
     let mut performance_events = 0usize;
     let mut clock_key = None;
+    let mut sequence_playing = false;
     while active.load(Ordering::Acquire) {
         let state = app.state::<crate::desktop_state::DesktopState>();
         let identity = state.preview_content_identity();
@@ -442,6 +457,23 @@ fn run_sync_loop(
         let clock = state.preview_clock();
         let next_clock_key = PreviewClockKey::from(&clock);
         let playing = matches!(clock.state, AudioTransportState::Playing);
+        // Follow transport transitions only. Clock corrections, seeks and loops must
+        // never take focus back from a window the user switched to during playback.
+        let next_sequence_playing = playing && performance.is_none();
+        if sequence_playing != next_sequence_playing {
+            sequence_playing = next_sequence_playing;
+            if state.persistence().settings().sequence_focus_preview {
+                let command = if sequence_playing {
+                    PreviewCommand::Focus
+                } else {
+                    PreviewCommand::ReleaseFocus
+                };
+                if send(&writer, &command).is_err() {
+                    active.store(false, Ordering::Release);
+                    break;
+                }
+            }
+        }
         if (playing || clock_key.as_ref() != Some(&next_clock_key))
             && send_clock(&writer, clock).is_err()
         {

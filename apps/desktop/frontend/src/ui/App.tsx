@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { commands, events } from "../api";
 import { FolderOpen, Plus } from "lucide-react";
-import { installKeyboardShortcuts, runCommand } from "../commandRegistry";
+import { dispatchPlaybackSpace, installKeyboardShortcuts, runCommand } from "../commandRegistry";
 import { installNativeMenu } from "../nativeMenu";
 import { isMac } from "../platform";
 import { runSnapshotCommand, subscribeToSnapshots, useAppStore, useStaticAppSnapshot, type AppStaticSnapshot } from "../store";
@@ -61,10 +61,12 @@ export function App() {
 
   useEffect(() => {
     const close = events.closeRequested.listen(() => { void runWorkspaceTransition({ type: "closeApplication" }); });
+    const space = events.previewSpacePressed.listen(() => { dispatchPlaybackSpace(); });
     const onFocus = () => { void runSnapshotCommand(commands.reconcileExternalFiles); };
     window.addEventListener("focus", onFocus);
     return () => {
       void close.then((unlisten) => { unlisten(); });
+      void space.then((unlisten) => { unlisten(); });
       window.removeEventListener("focus", onFocus);
     };
   }, []);

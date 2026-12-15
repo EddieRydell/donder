@@ -4,6 +4,7 @@ import { THEME_METRICS } from "../../theme";
 type NumberFieldProps = {
   value: number;
   onCommit: (value: number) => void;
+  onDraft?: (value: number | null) => void;
   /** The value one scrub step or arrow press moves by. */
   step: number;
   /** Double-click resets to this value. */
@@ -36,7 +37,7 @@ const CARET_KEYS = new Set(["ArrowLeft", "ArrowRight", "Home", "End"]);
  * to reset, click to type; Enter commits and Escape reverts. A scrub commits once, on release.
  * The value is as wide shown as typed: wide enough for its range, or for itself when the range is open.
  */
-export function NumberField({ value, onCommit, step, defaultValue, min, max, integer = false, label, unit, showRange = false, format, disabled = false, invalid = false, name, className }: NumberFieldProps) {
+export function NumberField({ value, onCommit, onDraft, step, defaultValue, min, max, integer = false, label, unit, showRange = false, format, disabled = false, invalid = false, name, className }: NumberFieldProps) {
   const [draft, setDraft] = useState<number | null>(null);
   const [text, setText] = useState<string | null>(null);
   const scrub = useRef<Scrub | null>(null);
@@ -63,6 +64,7 @@ export function NumberField({ value, onCommit, step, defaultValue, min, max, int
     if (disabled || event.button !== 0 || text !== null) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
+    if (onDraft) event.currentTarget.focus();
     scrub.current = { pointer: event.pointerId, startValue: value, travel: 0, scrubbing: false };
   };
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -75,7 +77,9 @@ export function NumberField({ value, onCommit, step, defaultValue, min, max, int
       void event.currentTarget.requestPointerLock();
     }
     const steps = Math.round(current.travel / THEME_METRICS.numberScrubPixelsPerStep);
-    setDraft(clamp(current.startValue + steps * step * stepScale(event)));
+    const next = clamp(current.startValue + steps * step * stepScale(event));
+    setDraft(next);
+    onDraft?.(next);
   };
   const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
     const current = scrub.current;
@@ -85,6 +89,7 @@ export function NumberField({ value, onCommit, step, defaultValue, min, max, int
     if (current.scrubbing) {
       if (draft !== null) commit(draft);
       setDraft(null);
+      onDraft?.(null);
       return;
     }
     setText(String(value));
@@ -96,8 +101,19 @@ export function NumberField({ value, onCommit, step, defaultValue, min, max, int
     commit(defaultValue);
   };
   // Up and Down step, as on any spinbutton; Left and Right step as well, so arrows on a focused field never nudge the canvas behind it.
+  const cancelScrub = () => {
+    scrub.current = null;
+    if (document.pointerLockElement === root.current) document.exitPointerLock();
+    setDraft(null);
+    onDraft?.(null);
+  };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (disabled || event.target !== event.currentTarget) return;
+    if (event.key === "Escape" && scrub.current !== null) {
+      event.stopPropagation();
+      cancelScrub();
+      return;
+    }
     const direction = event.key === "ArrowUp" || event.key === "ArrowRight" ? 1 : event.key === "ArrowDown" || event.key === "ArrowLeft" ? -1 : 0;
     if (direction !== 0) {
       event.preventDefault();
@@ -148,7 +164,7 @@ export function NumberField({ value, onCommit, step, defaultValue, min, max, int
     onPointerDown={onPointerDown}
     onPointerMove={onPointerMove}
     onPointerUp={onPointerUp}
-    onPointerCancel={onPointerUp}
+    onPointerCancel={cancelScrub}
     onMouseDown={onMouseDown}
     onKeyDown={onKeyDown}
   >

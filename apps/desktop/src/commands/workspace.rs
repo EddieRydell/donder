@@ -48,7 +48,7 @@ pub(crate) fn create_file(
     parent: String,
     name: String,
     state: State<'_, DesktopState>,
-) -> AppSnapshot {
+) -> Result<AppSnapshot, String> {
     state.create_file(&parent, &name)
 }
 
@@ -58,7 +58,7 @@ pub(crate) fn create_directory(
     parent: String,
     name: String,
     state: State<'_, DesktopState>,
-) -> AppSnapshot {
+) -> Result<AppSnapshot, String> {
     state.create_directory(&parent, &name)
 }
 

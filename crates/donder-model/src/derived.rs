@@ -9,6 +9,11 @@ use std::sync::Arc;
 #[derive(Clone, Debug, Eq, PartialEq, Hash)]
 pub enum Derivation {
     Audio(AudioAnalysis),
+    Band {
+        file: AssetId,
+        low: Number,
+        high: Number,
+    },
     Font(FontRaster),
     Image(crate::ImageSource),
 }
@@ -18,6 +23,7 @@ impl Derivation {
     pub fn asset(&self) -> &AssetId {
         match self {
             Self::Audio(analysis) => &analysis.audio,
+            Self::Band { file, .. } => file,
             Self::Font(raster) => &raster.file,
             Self::Image(image) => &image.file,
         }
@@ -28,6 +34,7 @@ impl Derivation {
         let mut derivation = self.clone();
         match &mut derivation {
             Self::Audio(analysis) => analysis.audio = asset,
+            Self::Band { file, .. } => *file = asset,
             Self::Font(raster) => raster.file = asset,
             Self::Image(image) => image.file = asset,
         }
@@ -90,6 +97,7 @@ impl std::hash::Hash for Number {
 /// A derivation's outcome.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Derived {
+    Band(Arc<crate::BandLevels>),
     Track(Arc<donder_runtime_types::Track>),
     Font(Arc<donder_runtime_types::Font>),
     Image(Arc<donder_runtime_types::Image>),

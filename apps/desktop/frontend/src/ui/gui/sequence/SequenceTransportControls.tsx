@@ -41,7 +41,7 @@ export function SequenceTransportControls({
   return (
     <div className="sequence-toolbar" aria-label="Sequence transport">
       <IconButton icon={Play} label="Play" command="transport.togglePlayback" disabled={unsupported || activePlayback} onClick={() => void runSnapshotCommand(commands.audioPlay)} />
-      <IconButton icon={Pause} label="Pause" command="transport.togglePlayback" disabled={unsupported || !activePlayback} onClick={() => void runSnapshotCommand(commands.audioPause)} />
+      <IconButton icon={Pause} label="Pause" disabled={unsupported || !activePlayback} onClick={() => void runSnapshotCommand(commands.audioPause)} />
       <IconButton icon={Square} label="Stop" command="transport.stop" disabled={unsupported} onClick={() => void runSnapshotCommand(commands.audioStop)} />
       <IconButton icon={Repeat} label="Loop" command="transport.toggleLooping" pressed={transport.looping} disabled={unsupported}
         onClick={() => void runSnapshotCommand(() => commands.audioSetLooping(!transport.looping))} />

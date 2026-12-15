@@ -1,0 +1,391 @@
+fn sat(a: float) -> float { clamp(a,0.0,1.0) }
+fn band(a: float,w: float) -> float { sat(1.0-abs(a)/w) }
+fn rad(a: float,b: float) -> float { sqrt(a*a+b*b) }
+fn rem(a: float) -> float { a-floor(a) }
+effect Breath {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=band(r-0.32-0.46*sin(3.14*t),0.33);
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+effect Brook {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=band(y+0.33-0.18*sin(9.0*x-q)-0.11*cos(5.0*x-2.0*q),0.32);
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+effect Seed {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=band(x,0.11+0.67*max(0.0,t-y))*sat(9.0*(t-y))*band(y+0.52-t,0.56);
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+effect Turntable {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=band(x*cos(q)+y*sin(q),0.23);
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+effect Skipping {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=band(x+1.18-2.36*t,0.28)*band(y+0.55-1.06*abs(sin(q*1.5)),0.36);
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+effect Bauble {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=band(rad(x-0.44+1.3*max(0.0,t-0.5),y-0.6+min(1.25,5.0*t*t))-0.1,0.24);
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+effect Drain {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=band(r+1.35*t-1.39,0.31);
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+effect Rime {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=sat((t*2.6-1.23-x-0.16*sin(y*7.0))*7.0)*(0.58+0.38*cos(y*11.0+x*6.0));
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+effect Hourglass {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=band(abs(x)-abs(y)*0.71,0.23)*band(y-1.18+2.36*t,0.61);
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+effect Fold {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=band(abs(x)-0.87*abs(cos(q*0.5)),0.24);
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+effect Ribbon {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=band(y-0.63*sin(4.3*x-q),0.26);
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+effect Bell {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=band(r-0.44-0.19*cos(q*2.0+4.0*x),0.21);
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+effect Pinwheel {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=band(x*cos(q+2.1*r)-y*sin(q+2.1*r),0.19);
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+effect Orbit {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=band(rad(x-0.55*cos(q),y-0.51*sin(q)),0.46);
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+effect Lanterns {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=band(rem(x*2.5+0.5)-0.5,0.4)*band(rem(y*0.76-t+x*x)-0.5,0.39);
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+effect Drawbridge {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=band(y+0.52-abs(x)*1.4*sin(q*0.5),0.31);
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+effect Fan {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=band(rem(2.25*x/(1.32+abs(y))-t)-0.5,0.38);
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+effect Lace {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=band(cos(7.4*x+q)+sin(5.6*y-q),0.73);
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+effect Compass {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=band(abs(x*cos(q*0.5)+y*sin(q*0.5))-0.32,0.2);
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+effect Gravity {
+ param colors: gradient;
+ param route: enum { Front, Mirror, Rise, Fall, Twins, Echo, Slope, Lens, Curtain, Pendulum } = Front;
+ param clock: curve in 0..1;
+ param level: curve in 0..1;
+ sample {
+  let a=pixel.x/14.0;
+  let b=(pixel.y-9.0)/10.0;
+  let t=clock[progress];
+  let q=t*TAU;
+  let x=if route==Front { a } else { if route==Mirror { -a } else { if route==Rise { b } else { if route==Fall { -b } else { if route==Twins { abs(a)*2.0-0.89 } else { if route==Echo { a } else { if route==Slope { 0.73*a-0.68*b } else { if route==Lens { a*(0.52+abs(b)) } else { if route==Curtain { a+0.2*sin(b*5.0+q) } else { a+0.46*cos(q) } } } } } } } } };
+  let y=if route==Front { b } else { if route==Mirror { b } else { if route==Rise { a } else { if route==Fall { a } else { if route==Twins { b } else { if route==Echo { abs(b)*2.0-0.73 } else { if route==Slope { 0.68*a+0.73*b } else { if route==Lens { b*(0.52+abs(a)) } else { if route==Curtain { b } else { b+0.19*sin(q) } } } } } } } } };
+  let r=rad(x,y);
+  let energy=band(rem(y*0.7+t*t*1.37+0.31*cos(9.0*x))-0.5,0.36);
+  colors[sat(0.5+0.27*x+0.23*y+0.19*cos(q))]*level[progress]*energy
+ }
+}
+
+effect Rosette {
+ param level: curve in 0..1;
+ sample {
+  let q=progress*TAU;
+  let x=0.79*cos(8.0*q)+0.13*sin(3.0*q);
+  let y=0.64*sin(11.0*q)+0.12*cos(6.0*q);
+  let dist=rad(pixel.x/14.0-x,(pixel.y-9.0)/10.0-y);
+  mix(#ff9944,#84eeff,0.5+0.5*cos(3.0*q))*band(dist,0.39)*level[progress]
+ }
+}
+
+effect PocketWatch {
+ param turn: curve in 0..1;
+ param revolutions: float in 0..22;
+ param level: curve in 0..1;
+ sample {
+  let x=(pixel.x-target.min_x)/max(0.001,target.max_x-target.min_x)-0.5;
+  let y=(pixel.y-target.min_y)/max(0.001,target.max_y-target.min_y)-0.5;
+  let a=turn[progress]*TAU*revolutions;
+  let r=max(0.01,rad(x,y));
+  let fast=sat((x*sin(a)+y*cos(a))/r);
+  let slow=sat((x*sin(a/6.0)+y*cos(a/6.0))/r);
+  let dial=fast*fast*fast;
+  (#ffae36*dial*dial*dial+#90dfff*slow*slow*slow*slow+#aa2103*0.39)*level[progress]
+ }
+}
+
+effect SpunFir {
+ param grow: curve in 0..1;
+ param level: curve in 0..1;
+ param colors: gradient;
+ sample {
+  let x=2.0*(pixel.x-target.min_x)/max(0.001,target.max_x-target.min_x)-1.0;
+  let y=(pixel.y-target.min_y)/max(0.001,target.max_y-target.min_y);
+  let h=grow[progress];
+  let tier=rem(6.0*y);
+  let edge=sat((1.15-y-0.24*tier-abs(x))*22.0);
+  let leaf=#00842d*(0.46+0.54*tier);
+  let garland=band(rem(4.7*y+0.13*cos(x*3.5)+progress*0.8)-0.5,0.115);
+  let bead=band(rem(4.8*x+0.5*floor(6.0*y))-0.5,0.24)*band(tier-0.49,0.35);
+  let branch=(leaf+#ffb732*garland+colors[rem(0.31*x+1.42*y+progress)]*bead*1.7)*edge;
+  let pine=if y<0.145 { #c05b14*band(x,0.24) } else { branch };
+  let spark=band(rad(x-0.82*(1.0-h)*sin(h*TAU*3.5),y-h),0.18);
+  (pine*sat((h-y)*21.0)+#fff4cc*spark*(1.0-h))*level[progress]
+ }
+}

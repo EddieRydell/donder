@@ -5,7 +5,9 @@ use crate::project::DonderProject;
 use crate::sequence::AutomationTarget;
 use crate::validation::{AdmissionProblem, ValidationProblem};
 use donder_language::compiler::ParamDecl;
-use donder_runtime_types::{AutomationSource, Identifier, PreparedAutomation};
+use donder_runtime_types::{
+    AutomationSource, Identifier, PreparedAutomation, SampleDuration, SampleTime,
+};
 use indexmap::IndexMap;
 
 use std::collections::HashMap;
@@ -15,6 +17,7 @@ use std::sync::Arc;
 /// invocation's own time, as an automation drives a parameter.
 pub(super) fn own_curves(
     project: &DonderProject,
+    window: Option<(&crate::SequenceAudio, SampleTime, SampleDuration)>,
     params: &[ParamDecl],
     overrides: &IndexMap<Identifier, ParamValue>,
 ) -> Result<Vec<PreparedAutomation>, ValidationProblem> {
@@ -28,6 +31,11 @@ pub(super) fn own_curves(
         }
         let curve = match source {
             CurveValue::Literal(curve) => curve.clone(),
+            CurveValue::Audio(settings) => {
+                let (audio, start, duration) =
+                    window.unwrap_or_else(|| unreachable!("sequence only"));
+                settings.playback(project, audio, start, duration)
+            }
             CurveValue::Linked(id) => project.reusable::<crate::CurveDefinition>()[id]
                 .curve
                 .clone(),
@@ -48,6 +56,7 @@ pub(super) fn own_curves(
 /// sees a single binding per target.
 pub(super) fn admit(
     composition: &Composition,
+    source: Option<(&DonderProject, &crate::SequenceAudio)>,
     params: &[ParamDecl],
     target: impl Fn(&AutomationTarget) -> bool,
 ) -> Result<Box<[PreparedAutomation]>, ValidationProblem> {
@@ -62,7 +71,7 @@ pub(super) fn admit(
             targets.push(&binding.target);
         }
     }
-    admit_targets(composition, params, targets)
+    admit_targets(composition, source, params, targets)
 }
 
 /// Each clip's automated parameters in `composition`, in binding order, so
@@ -88,6 +97,7 @@ pub(super) fn clip_targets(composition: &Composition) -> HashMap<ClipId, Vec<&Au
 /// The automations of `targets`, distinct targets bound in `composition`.
 pub(super) fn admit_targets(
     composition: &Composition,
+    source: Option<(&DonderProject, &crate::SequenceAudio)>,
     params: &[ParamDecl],
     targets: Vec<&AutomationTarget>,
 ) -> Result<Box<[PreparedAutomation]>, ValidationProblem> {
@@ -106,7 +116,7 @@ pub(super) fn admit_targets(
             let param_index = u16::try_from(index)
                 .map_err(|_| ValidationProblem::Admission(AdmissionProblem::TooManyParams))?;
             let automation = composition
-                .merged_automation(target)
+                .merged_automation(target, source)
                 .unwrap_or_else(|| unreachable!("the target came from a binding"));
             let mut curve = automation.curve;
             curve

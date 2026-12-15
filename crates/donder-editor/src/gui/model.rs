@@ -204,6 +204,9 @@ pub(crate) fn param_value_from_gui(
                 size: image.size,
             }))
         }
+        SequenceParamValue::AudioCurve { settings } => ParamValue::Curve(CurveValue::Audio(
+            Box::new(settings.into_curve().map_err(GuiMutationError::Invalid)?),
+        )),
         SequenceParamValue::Curve { value } => ParamValue::Curve(
             match library_identity(session, donder_model::ObjectKind::Curve, value.link)? {
                 Some(id) => CurveValue::Linked(library_id(id)?),
@@ -259,7 +262,7 @@ pub(super) fn curve_from_points(points: Vec<SequenceCurvePoint>) -> Curve {
     }
 }
 
-pub(super) fn curve_points(curve: &Curve) -> Vec<SequenceCurvePoint> {
+pub fn curve_points(curve: &Curve) -> Vec<SequenceCurvePoint> {
     curve
         .points
         .iter()
@@ -431,5 +434,55 @@ pub(super) fn timed_mut(clip: &mut Clip) -> (&mut DonderTime, &mut DonderDuratio
         donder_model::Placement::Played(_) => {
             unreachable!("validation keeps a sequence's clips timed")
         }
+    }
+}
+
+use crate::dto::{AudioCurveSettings, AudioNormalization};
+use donder_model::{AudioCurve, Normalization};
+
+impl From<&AudioCurve> for AudioCurveSettings {
+    fn from(x: &AudioCurve) -> Self {
+        Self {
+            low: x.low,
+            high: x.high,
+            attack: x.attack.as_secs_f64(),
+            release: x.release.as_secs_f64(),
+            normalization: match x.normalization {
+                Normalization::Song => AudioNormalization::Song,
+                Normalization::Clip => AudioNormalization::Clip,
+                Normalization::None => AudioNormalization::None,
+            },
+            gain: x.gain,
+            floor: x.floor,
+            invert: x.invert,
+            offset: x.offset,
+            response: curve_points(&x.response),
+        }
+    }
+}
+impl AudioCurveSettings {
+    pub fn into_curve(self) -> Result<AudioCurve, String> {
+        let duration = |v| {
+            std::time::Duration::try_from_secs_f64(v)
+                .map_err(|_| "Attack and release must be nonnegative.")
+        };
+        let curve = AudioCurve {
+            low: self.low,
+            high: self.high,
+            attack: duration(self.attack)?,
+            release: duration(self.release)?,
+            normalization: match self.normalization {
+                AudioNormalization::Song => Normalization::Song,
+                AudioNormalization::Clip => Normalization::Clip,
+                AudioNormalization::None => Normalization::None,
+            },
+            gain: self.gain,
+            floor: self.floor,
+            invert: self.invert,
+            offset: self.offset,
+            response: curve_from_points(self.response),
+        };
+        curve.validate()?;
+        Ok(curve)
     }
 }

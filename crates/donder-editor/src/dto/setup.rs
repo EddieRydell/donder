@@ -146,6 +146,9 @@ pub enum GuiValue {
     Window {
         window: GuiWindow,
     },
+    AudioCurve {
+        settings: crate::dto::AudioCurveSettings,
+    },
     Curve {
         points: Vec<SequenceCurvePoint>,
     },

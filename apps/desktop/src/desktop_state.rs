@@ -56,6 +56,7 @@ pub(crate) struct DesktopServices {
     external_reconcile: LatestScheduler<(u32, Result<(), String>)>,
     render_refresh: LatestScheduler<RenderRefreshPayload>,
     derivations: LatestScheduler<audio_analysis::DerivationPayload>,
+    derived_results: Mutex<audio_analysis::DerivedResults>,
     audio: Arc<Mutex<crate::audio::AudioEngine>>,
     /// The open sequence as it plays, once prepared.
     sequence: Mutex<Option<crate::playing::Playing>>,
@@ -159,12 +160,12 @@ impl DesktopState {
                             }
                         }
                     }),
+                    derived_results: Mutex::default(),
                     derivations: LatestScheduler::new({
-                        // Owned by the derivation worker, which reuses earlier results.
-                        let mut results = audio_analysis::DerivedResults::default();
                         move |request| {
-                            let (epoch, derived) = results.derive(request);
                             if let Some(state) = derivation_state.upgrade() {
+                                let (epoch, derived) =
+                                    lock_unpoisoned(&state.derived_results).derive(request);
                                 DesktopState(state).complete_derivations(epoch, derived);
                             }
                         }

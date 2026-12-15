@@ -1,0 +1,235 @@
+-- The Barnyard Express. Coordinates on the cone are measured in tree
+-- heights. The other fields use the full extent of their own fixtures.
+fn horizontal() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn vertical() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+fn ellipse(x: float, y: float, w: float, h: float) -> float {
+  length((x / w, y / h))
+}
+
+effect Headliner "A singing penguin. His bill follows the syllables, his hat gets left behind on the high notes." {
+  param voice: curve in 0..1;
+  param scarf: color = #ff1644;
+  param small: bool = false;
+  param yodel: bool = false;
+  param encore: bool = false;
+  sample {
+    let row = pixel.along / 49.0;
+    let x0 = (horizontal() - 0.5 + 0.018 * row) * 0.58;
+    let beat = TAU * time / 0.6;
+    let swing = sin(beat * 0.5);
+    let jaw = voice[progress];
+    let stretch = if yodel { 0.16 * jaw } else { 0.0 };
+    let hop = 0.029 * (1 - cos(beat)) + stretch;
+    let size = if small { 0.7 } else { 1 - stretch * 0.65 };
+    let sway = 0.021 * swing;
+    let (x, y) = rotate(((x0 - sway) / size, (row - 0.06 - hop) / size - 0.29), swing * 0.095);
+    let u = abs(x);
+    let head = ellipse(x, y - 0.135, 0.125, 0.14);
+    let tux = ellipse(x, y + 0.08, 0.148, 0.192);
+    let belly = ellipse(x, y + 0.087, 0.102, 0.149);
+    let cheek = ellipse(u - 0.046, y - 0.144, 0.064, 0.089);
+    let blink = 1 - smoothstep(0.017, 0.081, abs(time - 0.96));
+    let pupil = ellipse(u - 0.051, y - 0.165, 0.019, 0.031 - 0.026 * blink);
+    let bill = abs(y - 0.096 + 0.021 * jaw) / (0.031 + jaw * 0.044) + u / 0.082;
+    let mouth = abs(y - 0.096 + 0.025 * jaw) + 0.55 * u;
+    let tip = if x > 0 { swing } else { -swing };
+    let flipper = ellipse(u - 0.162, y + 0.025 - (u - 0.12) * (1.07 * tip + 0.6 * jaw), 0.073, 0.047);
+    let foot = ellipse(u - 0.075, y + 0.258 - 0.035 * max(0, tip), 0.058, 0.026);
+    let hat_y = y - 0.25 - 0.038 * jaw - stretch * 0.39;
+    let crown = u < 0.084 - 0.12 * hat_y && hat_y > 0 && hat_y < 0.094 + 0.019 * sin(u * 60);
+    let brim = u < 0.123 && abs(hat_y - 2.1 * x * x) < 0.018;
+    let vest = if encore { #b313ef } else { #0638aa };
+    let bird = if brim { #ffce42 }
+      else if crown { if hat_y < 0.046 { scarf } else { #ff7912 } }
+      else if mouth < 0.034 * jaw { #270008 }
+      else if bill < 1 || foot < 1 { #ff9700 }
+      else if pupil < 1 { #000000 }
+      else if u < 0.13 && abs(y - 0.023 + 0.19 * u) < 0.023 { scarf }
+      else if cheek < 1 || belly < 1 { #e4fbff }
+      else if min(head, tux, flipper) < 1 { vest }
+      else if min(head, tux, flipper) < 1.16 { #21e3ff }
+      else { #000000 };
+    let floor_light = #1963ff * (exp(-45 * abs(row - 0.022)) * (0.6 + 0.4 * sin(beat - x0 * 27)));
+    (bird + floor_light) * (1 - smoothstep(duration - 0.09, duration, time))
+  }
+}
+
+effect DoubleTake "The garage watches the singer, blinks in the rests and looks for the next sound." {
+  param look: curve in 0..1;
+  param lid: curve in 0..1;
+  param tint: color = #adfcff;
+  sample {
+    let x = horizontal() - 0.5;
+    let y = vertical() - 0.5;
+    let u = abs(x) - 0.236;
+    let h = lid[progress];
+    let eye = ellipse(u, y, 0.193, 0.061 + 0.307 * h);
+    let d = ellipse(u - (look[progress] - 0.5) * (if x > 0 { 0.22 } else { -0.22 }), y, 0.091, 0.205);
+    let brow = abs(y - 0.21 - h * 0.26 + u * 0.39);
+    if brow < 0.059 && abs(u) < 0.177 { #ff9400 }
+    else { tint * (1 - smoothstep(0.89, 1.08, eye)) * smoothstep(0.66, 1.09, d) }
+  }
+}
+
+-- A low horizon and a distant, slower ridge give the passing landscape depth.
+effect HighCountry "A moving mountain pass at sunset. The last ridge turns to neon under the stars." {
+  param night: bool = false;
+  param speed: float in 0..3 = 1;
+  sample {
+    let x = horizontal();
+    let y = vertical();
+    let u = x + time * 0.13 * speed;
+    let v = x + time * 0.052 * speed;
+    let far = 0.61 - 0.46 * abs(2 * fract(v * 1.9) - 1) + 0.018 * sin(40 * v);
+    let near = 0.34 - 0.26 * abs(2 * fract(u * 1.59) - 1) + 0.034 * sin(24 * u);
+    let d = ellipse(x - 0.5, y - 0.61 - 0.08 * sin(time * 0.85), 0.24, 0.153);
+    let glint = 0.5 + 0.5 * cos(time * 4 + rand(pixel.index, 73) * TAU);
+    let stars = if rand(pixel.index, 13) > 0.935 { #fffad4 * glint } else { #000000 };
+    let sky = mix(if night { #600059 } else { #ff3013 }, #020233, smoothstep(0.27, 0.85, y));
+    let sun = if night { #adfaff } else { #ffdf43 };
+    let rim = if night { #00fffa } else { #ff8623 };
+    let base = if y < near { #040430 + rim * exp(-60 * (near - y)) }
+      else if y < far { mix(#2827af, #f7fbff, smoothstep(0.45, 0.59, y)) }
+      else if d < 1 { sun }
+      else { sky + stars + sun * (0.34 * exp(-4 * abs(d - 1))) };
+    let beat = exp(-5 * (1 - cos(TAU * time / 0.6)));
+    base + rim * (beat * exp(-42 * abs(y - near)))
+  }
+}
+
+effect Express "A steam engine, moving wheels, three lit coaches and a plume of steam." {
+  param reverse: bool = false;
+  param paint: color = #ff1038;
+  param distant: bool = false;
+  sample {
+    let x = 6.8 * (if reverse { 1 - horizontal() } else { horizontal() });
+    let y = vertical();
+    let travel = 12.75 * progress;
+    let u = travel - x;
+    let rail = if y < 0.075 { #1641a3 * (0.62 + 0.38 * sin(36 * x)) } else { #000000 };
+    let engine = u < 1.42;
+    let k = if engine { u } else { fract((u - 1.42) / 1.35) * 1.35 };
+    let axle = fract((k - 0.06) / 0.44) - 0.5;
+    let wheel = ellipse(axle * 0.44, y - 0.194, 0.151, 0.135);
+    let angle = atan2(y - 0.194, axle * 0.44);
+    let smoke = ellipse(fract((u - 0.26) / 0.53 - time * 1.65) - 0.5, y - 0.81 - 0.093 * (u - 0.25), 0.34, 0.086);
+    let train = if u < 0 || u > 5.47 { rail }
+    else if u > 0.32 && u < 2.5 && smoke < 1 { #acdfff * (1 - 0.29 * u) }
+    else if y < 0.33 && wheel < 1 {
+      if wheel > 0.65 || wheel < 0.26 || cos(angle * 3 + travel * 19) > 0.55 { #ffb515 } else { #251257 }
+    }
+    else if y < 0.24 { rail }
+    else if y < 0.33 { #ff5724 }
+    else if k < 0.075 || k > 1.29 { #000000 }
+    else if engine && k < 0.78 {
+      if k < 0.21 && y < 0.54 { #fffca0 }
+      else if y < 0.54 { paint }
+      else if abs(k - 0.31) < 0.135 && y < 0.77 { #10cbc6 }
+      else { #000000 }
+    }
+    else if y > 0.78 { #000000 }
+    else if y > 0.68 { #fff4aa }
+    else if y > 0.449 && (engine || fract(k * 2.45) < 0.62) { #ffc641 }
+    else { if engine { paint } else { #155aff } };
+    train * (if distant { 0.39 * (1 - smoothstep(0.38, 1, progress)) } else { 1 })
+  }
+}
+
+effect Stampede "Six white horses in staggered stride, each with a different saddle silk." {
+  param reverse: bool = false;
+  sample {
+    let u = 6.8 * (if reverse { 1 - horizontal() } else { horizontal() });
+    let travel = 13.4 * progress + 1.5 * sin(progress * TAU);
+    let index = floor((travel - u) / 1.1);
+    let x = 0.55 - (travel - u - 1.1 * index);
+    let phase = TAU * (time / 0.6 - index * 0.12);
+    let gallop = sin(phase);
+    let y = vertical() - 0.052 * (1 + cos(phase * 2));
+    let dirt = if vertical() < 0.06 { #ff5d06 * (0.22 + 0.16 * sin(19 * u + time * 13)) } else { #000000 };
+    let body = ellipse(x + 0.04, y - 0.418, 0.296, 0.145);
+    let neck = abs(x - 0.2 - 0.43 * (y - 0.48)) < 0.093 && y > 0.39 && y < 0.777;
+    let head = ellipse(x - 0.361, y - 0.699 + (x - 0.36) * 0.56, 0.139, 0.094);
+    let ear = abs(x - 0.289) < 0.046 && y > 0.75 && y < 0.877;
+    let tail = abs(y - 0.48 - 0.36 * (x + 0.31) - 0.048 * sin(phase + 8 * x)) < 0.055 && x < -0.26;
+    let hip = if x > -0.044 { 0.155 } else { -0.235 };
+    let leg = (0.37 - y) * gallop * (if hip > 0 { 0.58 } else { -0.58 });
+    let near = abs(x - hip - leg) < 0.044 && y > 0.045 + 0.093 * max(0, gallop) && y < 0.39;
+    let far = abs(x - hip + leg) < 0.04 && y > 0.045 + 0.093 * max(0, -gallop) && y < 0.39;
+    if index < 0 || index > 5 { dirt }
+    else if abs(x + 0.049) < 0.128 && y > 0.392 && y < 0.578 { hsv(0.94 + index / 6, 1, 1) }
+    else if body < 1 || neck || head < 1 || ear || near { #fff9ee }
+    else if tail || far { #53abff }
+    else { dirt }
+  }
+}
+
+effect Crossing "A railway crossing with alternating lamps and a white crossbuck." {
+  sample {
+    let x = (horizontal() - 0.5) * 1.55;
+    let y = vertical() - 0.5;
+    let left = 0.5 + 0.5 * cos(TAU * time / 1.2);
+    let bulb = ellipse(abs(x) - 0.496, y + 0.049, 0.218, 0.217);
+    if bulb < 1 { #ff1500 * (if x < 0 { left } else { 1 - left }) }
+    else if bulb < 1.67 { #ffb31c * 0.56 }
+    else if abs(abs(x) - 0.98 * abs(y - 0.205)) < 0.094 && abs(x) < 0.34 { #e9feff }
+    else if y < 0.24 && abs(x) < 0.083 { #4659ce }
+    else { #000000 }
+  }
+}
+
+effect Lucky "A gold horseshoe turns end over end. Five white studs catch the light." {
+  sample {
+    let (x, y) = rotate(((horizontal() - 0.5) * 1.47, vertical() - 0.5), TAU * time / 2.4);
+    let d = length((x, min(y, 0)));
+    let t = atan2(x, -y);
+    guard abs(d - 0.345) < 0.121 && y < 0.388;
+    if (cos(t * 7) > 0.42 && y < 0 && abs(d - 0.345) < 0.064) || y > 0.262 { #fffece }
+    else { #ff8e09 }
+  }
+}
+
+effect Marquee "The chord runs through a string of bulbs. Two counter-rotating colors share a white leading edge." {
+  param first: color = #ff175b;
+  param second: color = #0cfce7;
+  param cycles: float in 0..32 = 4;
+  param ribs: float in 0..16 = 2;
+  param depth: float in 0..1 = 0.6;
+  param spin: bool = false;
+  sample {
+    let x = horizontal() - 0.5;
+    let y = vertical() - 0.5;
+    let pos = if spin { atan2(y, x) / TAU } else { x + 0.21 * sin(y * 7 + time * 2.4) };
+    let a = 0.5 + 0.5 * cos(TAU * (pos * ribs - progress * cycles));
+    let b = 0.5 + 0.5 * sin(TAU * (pos * ribs + progress * cycles));
+    let fade = smoothstep(0, 0.09, time) * (1 - smoothstep(duration - 0.16, duration, time));
+    (first * pow(a, 4) + second * pow(b, 4) + #ffffff * pow(a * b, 8)) * depth * fade
+  }
+}
+
+effect Pluck "A gold guitar string snaps back into place with a pair of travelling waves." {
+  param ink: color = #ff9412;
+  param note: float in 0..1 = 0.5;
+  sample {
+    let x = horizontal();
+    let y = vertical();
+    let amp = 0.26 * sin(PI * x) * exp(-4 * progress);
+    let center = note + amp * sin(TAU * (1.5 * x - 3 * progress));
+    let bright = exp(-16 * abs(y - center));
+    let ripple = exp(-14 * abs(abs(2 * x - 1) - 1.23 * progress));
+    (ink * bright + #fff4bd * ripple * (0.22 + bright)) * (1 - smoothstep(0.4, 1, progress))
+  }
+}
+
+effect LastTrain "A passenger's sleepy moon, dimming with the music box." {
+  sample {
+    let x = horizontal() - 0.5;
+    let y = vertical();
+    let v = y - 0.53 + 0.31 * progress * progress;
+    let moon = ellipse(x, v, 0.239, 0.148);
+    let shade = ellipse(x - 0.098, v - 0.021, 0.182, 0.126);
+    let glow = exp(-4 * abs(moon - 1));
+    let star = if rand(pixel.index, 184) > 0.906 { 0.45 + 0.42 * sin(time * 3 + rand(pixel.index, 83) * TAU) } else { 0.0 };
+    let field = if moon < 1 && shade > 1 { #ffdf7c } else { #324bd1 * (0.086 + 0.48 * glow) + #a1eeff * star };
+    field * smoothstep(0, 0.4, time) * (1 - smoothstep(0.53, 1, progress))
+  }
+}

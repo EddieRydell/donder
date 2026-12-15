@@ -115,9 +115,8 @@ pub struct GuiClip {
     /// The clip's name, which automations and actions use.
     pub(crate) name: String,
     pub(crate) description: Option<String>,
-    /// What it plays over, each target on its own; an automation's rows.
-    pub(crate) targets: Vec<FixtureTarget>,
-    /// The targets' names, in order.
+    /// The fixture or group this clip belongs to.
+    pub(crate) target: FixtureTarget,
     pub(crate) target_label: String,
     pub(crate) placement: GuiPlacement,
     pub content: GuiClipContent,
@@ -142,6 +141,7 @@ pub enum GuiClipContent {
     },
     Automation {
         curve: Vec<SequenceCurvePoint>,
+        audio: Option<crate::dto::AudioCurveSettings>,
         bindings: Vec<SequenceAutomationBinding>,
     },
 }

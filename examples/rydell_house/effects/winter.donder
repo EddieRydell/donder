@@ -1,0 +1,277 @@
+fn u() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn v() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+fn sat(a: float) -> float { clamp(a, 0.0, 1.0) }
+fn rem(a: float) -> float { a - floor(a) }
+fn shine(x: float, width: float) -> float { sat(1.0 - abs(x) / width) }
+fn rad(x: float, y: float) -> float { sqrt(x * x + y * y) }
+
+-- Five tiers with cut-in shoulders, a trunk and lamps that stay attached to the boughs.
+effect DouglasTrim {
+  param lights: gradient;
+  param style: enum { Orchard, Dance, Train, Sash } = Orchard;
+  param cue: curve in 0..1;
+  param growth: curve in 0..1;
+  param trim: curve in 0..1;
+  param frost: curve in 0..1;
+  param beat: curve in 0..1;
+  param wind: float in 0..2 = 0;
+  param level: curve in 0..1;
+  sample {
+    let y=v();
+    let x=(u()-0.5)*2.0-wind*y*y*0.044*sin(2.3*time+y*2.5);
+    let w=abs(x);
+    let g=growth[progress];
+    let p=beat[progress];
+    let b=trim[progress];
+    let i=floor((y-0.142)*6.0);
+    let r=rem((y-0.142)*6.0);
+    let edge=0.883-0.156*i-(0.413-0.045*i)*r;
+    let branch=w<edge && y>=0.142 && y<0.972;
+    let m=cue[progress];
+    let pace=if style==Dance { 0.67*m } else { 0.0 };
+    let q=rem(x*3.1+0.5*i+0.5+pace);
+    let bulb=rad(q-0.5,(r-0.32)*0.97);
+    let cell=floor(x*3.1+i*0.5+0.5);
+    let id=rand(cell,i,4.0);
+    let spark=pow(sat(cos(time*2.8+id*35.0)),9.0);
+    let lamp=lights[rem(cell*0.31+i*0.43+0.12)]*(0.69+0.19*p+0.12*spark);
+    let twine=abs(r-0.39-0.23*cos(x*10.4+i*3.14));
+    let green=if r<0.13+frost[progress]*0.11 { #005f1f+#477594*frost[progress] } else { #007914*(0.095+0.22*r+0.13*p+0.105*abs(sin(22.0*x+i))) };
+    let trim_on=y+0.06*id<b*1.1;
+    let jewels=if trim_on && bulb<0.25 { lamp } else if trim_on && twine<0.061 { #ff7e00*0.72 } else { green };
+    let needles=if style==Sash {
+      let silk=rem(y*3.71-x*0.58+time*0.39);
+      if silk<0.05 { #ffb702 } else if silk<0.255 { lights[sat(silk*4.0)] } else { jewels*0.72 }
+    } else if style==Train {
+      if trim_on && abs(r-0.32)<0.12 && abs(x-1.78*rem(time*0.48-i*0.14)+0.89)<0.29 { #ff9b0b } else { jewels*0.69 }
+    } else { jewels*(0.57+0.43*m) };
+    let c=if y<0.142 && w<0.117 { #d85404*(0.61+0.35*shine(x,0.09)) } else if y>0.932 && w<0.048 { #ffc123 } else if branch { needles } else { #000000 };
+    c*sat((g-y)*33.0+0.8)*level[progress]
+  }
+}
+
+effect DouglasSeason {
+  param lights: gradient;
+  param style: enum { Blizzard, Aurora, Candy } = Blizzard;
+  param cue: curve in 0..1;
+  param growth: curve in 0..1;
+  param trim: curve in 0..1;
+  param frost: curve in 0..1;
+  param beat: curve in 0..1;
+  param wind: float in 0..2 = 0;
+  param level: curve in 0..1;
+  sample {
+    let y=v();
+    let x=(u()-0.5)*2.0-wind*y*y*0.044*sin(2.3*time+y*2.5);
+    let w=abs(x);
+    let g=growth[progress];
+    let p=beat[progress];
+    let b=trim[progress];
+    let i=floor((y-0.142)*6.0);
+    let r=rem((y-0.142)*6.0);
+    let edge=0.883-0.156*i-(0.413-0.045*i)*r;
+    let branch=w<edge && y>=0.142 && y<0.972;
+    let m=cue[progress];
+    let pace=0.0;
+    let q=rem(x*3.1+0.5*i+0.5+pace);
+    let bulb=rad(q-0.5,(r-0.32)*0.97);
+    let cell=floor(x*3.1+i*0.5+0.5);
+    let id=rand(cell,i,4.0);
+    let spark=pow(sat(cos(time*2.8+id*35.0)),9.0);
+    let lamp=lights[rem(cell*0.31+i*0.43+0.12)]*(0.69+0.19*p+0.12*spark);
+    let twine=abs(r-0.39-0.23*cos(x*10.4+i*3.14));
+    let green=if r<0.13+frost[progress]*0.11 { #005f1f+#477594*frost[progress] } else { #007914*(0.095+0.22*r+0.13*p+0.105*abs(sin(22.0*x+i))) };
+    let trim_on=y+0.06*id<b*1.1;
+    let jewels=if trim_on && bulb<0.25 { lamp } else if trim_on && twine<0.061 { #ff7e00*0.72 } else { green };
+    let needles=if style==Aurora {
+      jewels*(0.28+0.72*m)+#0676ef*shine(y-0.54-0.31*sin(3.6*x+time*1.49),0.15)
+    } else if style==Candy {
+      if trim_on && bulb<0.26 { lights[rem((i+1.0)*0.31+floor(time*1.406)*0.143)] } else if twine<0.084 { #ff1612 } else { green }
+    } else if style==Blizzard {
+      jewels*(0.38+0.62*m)+#779fea*shine(rem(y*1.41+time*0.33+0.08*sin(x*9.1))-0.5,0.082)
+    } else { jewels*(0.57+0.43*m) };
+    let c=if y<0.142 && w<0.117 { #d85404*(0.61+0.35*shine(x,0.09)) } else if y>0.932 && w<0.048 { #ffc123 } else if branch { needles } else { #000000 };
+    c*sat((g-y)*33.0+0.8)*level[progress]
+  }
+}
+
+effect DouglasGlow {
+  param lights: gradient;
+  param style: enum { Keeper, Bells, Candle } = Keeper;
+  param cue: curve in 0..1;
+  param growth: curve in 0..1;
+  param trim: curve in 0..1;
+  param frost: curve in 0..1;
+  param beat: curve in 0..1;
+  param wind: float in 0..2 = 0;
+  param level: curve in 0..1;
+  sample {
+    let y=v();
+    let x=(u()-0.5)*2.0-wind*y*y*0.044*sin(2.3*time+y*2.5);
+    let w=abs(x);
+    let g=growth[progress];
+    let p=beat[progress];
+    let b=trim[progress];
+    let i=floor((y-0.142)*6.0);
+    let r=rem((y-0.142)*6.0);
+    let edge=0.883-0.156*i-(0.413-0.045*i)*r;
+    let branch=w<edge && y>=0.142 && y<0.972;
+    let m=cue[progress];
+    let pace=0.0;
+    let q=rem(x*3.1+0.5*i+0.5+pace);
+    let bulb=rad(q-0.5,(r-0.32)*0.97);
+    let cell=floor(x*3.1+i*0.5+0.5);
+    let id=rand(cell,i,4.0);
+    let spark=pow(sat(cos(time*2.8+id*35.0)),9.0);
+    let lamp=lights[rem(cell*0.31+i*0.43+0.12)]*(0.69+0.19*p+0.12*spark);
+    let twine=abs(r-0.39-0.23*cos(x*10.4+i*3.14));
+    let green=if r<0.13+frost[progress]*0.11 { #005f1f+#477594*frost[progress] } else { #007914*(0.095+0.22*r+0.13*p+0.105*abs(sin(22.0*x+i))) };
+    let trim_on=y+0.06*id<b*1.1;
+    let jewels=if trim_on && bulb<0.25 { lamp } else if trim_on && twine<0.061 { #ff7e00*0.72 } else { green };
+    let needles=if style==Candle {
+      if bulb<0.129 && trim_on { #ffaf21*(0.63+0.35*spark) } else { green+green*0.45 }
+    } else if style==Keeper {
+      jewels*(0.24+0.72*shine(x-0.79*sin(time*1.7),0.55))+green*0.48
+    } else if style==Bells {
+      jewels*(0.27+0.72*shine(rem(0.69*y+time*0.542)-0.5,0.34))+green*0.39
+    } else { jewels*(0.57+0.43*m) };
+    let c=if y<0.142 && w<0.117 { #d85404*(0.61+0.35*shine(x,0.09)) } else if y>0.932 && w<0.048 { #ffc123 } else if branch { needles } else { #000000 };
+    c*sat((g-y)*33.0+0.8)*level[progress]
+  }
+}
+
+effect CrossingTrain {
+  param travel: curve in 0..1;
+  param colors: gradient;
+  param level: curve in 0..1;
+  sample {
+    let x=u()*12.0;
+    let y=v();
+    let t=travel[progress];
+    let d=t*22.0-0.3-x;
+    let car=floor(d/1.68);
+    let j=rem(d/1.68);
+    let wheel=rad((abs(j-0.5)-0.264)*1.68,y-0.17);
+    let smoke=rad(rem(d*1.37-t*12.0)-0.5,(y-0.79-0.066*sin(16.0*d))*1.9);
+    let coach=if y>0.428 && y<0.658 && abs(rem(4.0*j)-0.5)<0.28 { #ffba16 } else { colors[rem(car*0.166)] };
+    let engine=if j>0.62 && y>0.48 && y<0.74 { #ffb402 } else if y<0.51 || abs(j-0.21)<0.067 { #f0000e } else { #000000 };
+    let c=if y<0.073 { #0750a2 } else if d>0.31 && d<4.5 && y>0.71 && smoke<0.27 { #94cafe*0.62 } else if d<0.0 && d> -1.44 && abs(y-0.37)<0.1-0.09*d { #ffc669*sat(1.0+d*0.69) } else if d<0.0 || d>8.37 { #000000 } else if wheel<0.126 { #ff9714 } else if y<0.24 || j<0.052 || j>0.94 || y>0.735 { #000000 } else if car==0.0 { engine } else { coach };
+    c*level[progress]
+  }
+}
+
+effect Hillside {
+  param roofline: bool = false;
+  param season: gradient;
+  param open: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let n=u()*9.0;
+    let k=floor(n);
+    let x=abs(rem(n)-0.5);
+    let y=v();
+    let h=rand(k,5.0,1.0);
+    let b=0.12+0.114*cos(n*1.45);
+    let z=y-b;
+    let high=0.64+h*0.21;
+    let warm=if k/9.0<open[progress] { season[rem(k*0.323)] } else { #00144c };
+    let edge=high-x*0.89;
+    let pane=if abs(x-0.18)<0.089 && abs(z-0.22)<0.079 { #ffbd40 } else { warm*0.5 };
+    let c=if z<0.04 { #1c70bf } else if roofline {
+      if abs(z-edge)<0.07 && x<0.47 { #6db4df } else if x<0.36 && z<edge { pane } else { #000000 }
+    } else if z<0.18 && x<0.079 { #eb6200 } else if x<0.475*(1.0-z/high)+0.1*rem(4.0*z) && z>0.147 && z<high { warm } else { #000000 };
+    c*level[progress]
+  }
+}
+
+effect Bunting {
+  param colors: gradient;
+  param count: float in 1..14 = 3;
+  param roll: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let t=roll[progress];
+    let x=pixel.x/28.0+0.5;
+    let y=pixel.y/20.0;
+    let r=y-0.20*cos(6.28*x+0.8*t);
+    let band=rem(x*count+0.46*r+1.84*t);
+    let cut=sat(min(band,1.0-band)*21.0);
+    colors[rem(floor(x*count+0.46*r+1.84*t)/7.0)]*cut*level[progress]
+  }
+}
+
+effect Weather {
+  param colors: gradient;
+  param depth: float in 1..32 = 5;
+  param flurry: bool = false;
+  param reverse: bool = false;
+  param trail: float in 0.04..0.9 = 0.2;
+  param level: curve in 0..1;
+  sample {
+    let x=pixel.x;
+    let y=pixel.y;
+    let t=depth*progress*(if reverse { -1.0 } else { 1.0 });
+    let col=floor((x+0.34*y+0.17*sin(y*0.3+t))*2.0);
+    let phase=rand(col,1.0,1.0);
+    let p=if flurry { rem(0.22*y+t*(0.74+phase*0.45)+rand(col,8.1,4.2)) } else { rem(0.084*y+t+0.13*sin(0.5*x+t*3.14)) };
+    colors[if flurry { phase } else { p }]*sat(1.0-abs(0.5-p)/trail)*level[progress]
+  }
+}
+
+effect Streamer {
+  param colors: gradient;
+  param progressor: curve in 0..1;
+  param width: float in 0.04..1 = 0.2;
+  param direction: float in -8..8 = 1;
+  param level: curve in 0..1;
+  sample {
+    let x=pixel.x/16.0;
+    let y=(pixel.y-10.0)/11.0;
+    let t=progressor[progress]*direction;
+    let a=0.32*x+0.14*y+0.21*sin(2.73*y-t*TAU)+0.093*sin(3.8*x+2.5*y);
+    let r=rem(a-t);
+    let f=shine(r-0.5,width);
+    colors[sat(0.5+(r-0.5)/(2.0*width))]*sat(f*4.0)*level[progress]
+  }
+}
+
+effect Sounding {
+  param x: float in -19..19 = 0;
+  param y: float in 0..24 = 12;
+  param colors: gradient;
+  param inward: bool = false;
+  param level: curve in 0..1;
+  sample {
+    let d=rad(pixel.x-x,pixel.y-y);
+    let t=if inward { 1.0-progress } else { progress };
+    let f=(d-t*27.0)/4.6;
+    let echo=shine(f+1.53,0.54);
+    (colors[sat(0.62+0.49*f)]*shine(f,1.04)+colors[0.25]*echo*0.48)*level[progress]
+  }
+}
+
+effect Drift {
+  param line: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=pixel.x;
+    let y=pixel.y;
+    let edge=24.0*line[progress]-2.0+0.93*sin(x*0.56+time)+0.28*cos(x*2.3);
+    let snow=if y<edge { #0b44cf*(0.17+0.24*cos((edge-y)*0.32)) } else { #000000 };
+    (snow+#8cddff*shine(y-edge,1.91))*level[progress]
+  }
+}
+
+effect BeaconTurn {
+  param glint: gradient;
+  param angle: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x=pixel.x-6.61;
+    let y=15.71-pixel.y;
+    let a=atan2(x,y);
+    let t=(angle[progress]-0.5)*4.79;
+    let q=abs(a-t);
+    glint[sat(1.0-q*1.9)]*(shine(q,0.41)+shine(q,0.89)*0.22)*level[progress]
+  }
+}

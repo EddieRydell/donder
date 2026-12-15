@@ -49,6 +49,9 @@ export function SettingsDialog() {
       <Toggle label="Autosave" name="Autosave project edits" checked={draft.autosaveProjectEdits} onChange={(autosaveProjectEdits) => void update({ ...draft, autosaveProjectEdits })} />
     </Section>
     <Section title="Sequence">
+      <Field label="Preview" tip="Bring Preview forward on play and return to the editor on pause or stop">
+        <Toggle label="Focus on play" name="Focus preview on play" checked={draft.sequenceFocusPreview === true} onChange={(sequenceFocusPreview) => void update({ ...draft, sequenceFocusPreview })} />
+      </Field>
       <Field label="Zoom" tip="Initial zoom">
         <Select name="Initial zoom" value={draft.sequenceInitialZoomMode} options={ZOOM_OPTIONS} onChange={(sequenceInitialZoomMode) => void update({ ...draft, sequenceInitialZoomMode })} />
       </Field>

@@ -116,6 +116,36 @@ fn fixture_index(items: &[types::LayoutItem], name: &Identifier) -> Option<(u32,
     })
 }
 
+fn inline_curve(value: &types::InlineCurve) -> donder_model::AutomationCurve {
+    match value {
+        types::InlineCurve::Curve { points } => {
+            donder_model::AutomationCurve::Manual(curve(points))
+        }
+        types::InlineCurve::AudioCurve {
+            low,
+            high,
+            attack,
+            release,
+            normalization,
+            gain,
+            floor,
+            invert,
+            offset,
+            response,
+        } => donder_model::AutomationCurve::Audio(Box::new(donder_model::AudioCurve {
+            low: *low,
+            high: *high,
+            attack: *attack,
+            release: *release,
+            normalization: normalization.0,
+            gain: *gain,
+            floor: *floor,
+            invert: *invert,
+            offset: *offset,
+            response: curve(&response.points),
+        })),
+    }
+}
 pub(super) fn curve(points: &[(f32, f32)]) -> Curve {
     Curve {
         points: points
@@ -1247,7 +1277,7 @@ impl DomainResolver<'_> {
                 }
                 types::ClipContent::Automation { curve, bindings } => (
                     ClipContent::Automation(Automation {
-                        curve: self::curve(&curve.points),
+                        curve: inline_curve(curve),
                         bindings: bindings
                             .iter()
                             .map(|bound| {
@@ -1270,11 +1300,7 @@ impl DomainResolver<'_> {
                 id,
                 name: name(&clip.name),
                 description: clip.description.clone(),
-                targets: clip
-                    .targets
-                    .iter()
-                    .map(|target| self.fixture_target(document, target))
-                    .collect::<Result<_, _>>()?,
+                target: self.fixture_target(document, &clip.target)?,
                 content,
                 placement: match &clip.placement {
                     types::Placement::Timed { start, duration } => Placement::Timed {
@@ -1735,9 +1761,12 @@ impl DomainResolver<'_> {
                     .resolve_reference(document, &reference(segments))?;
                 ParamValue::Curve(CurveValue::Linked(curve))
             }
-            (Type::Curve, DataValue::Record(..)) => ParamValue::Curve(CurveValue::Literal(curve(
-                &self.decode::<types::CurveValue>(document, value)?.points,
-            ))),
+            (Type::Curve, DataValue::Record(..)) => ParamValue::Curve(
+                match inline_curve(&self.decode::<types::InlineCurve>(document, value)?) {
+                    donder_model::AutomationCurve::Manual(curve) => CurveValue::Literal(curve),
+                    donder_model::AutomationCurve::Audio(audio) => CurveValue::Audio(audio),
+                },
+            ),
             (Type::Gradient, DataValue::Reference(segments)) => {
                 let gradient = self
                     .loader
@@ -1848,7 +1877,8 @@ fn describe(
             "`none` or an image like `Image { file: <images/tree.png>, size: 32 }`".into()
         }
         Type::Curve => {
-            "a curve: a reference or `Curve { points: [(position, value), ...] }`".into()
+            "a curve: a reference, an AudioCurve or `Curve { points: [(position, value), ...] }`"
+                .into()
         }
         Type::Gradient => "a gradient: a reference or \
             `Gradient { space: LinearRgb, stops: [(position, #color), ...] }`"

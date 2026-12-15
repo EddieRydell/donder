@@ -97,6 +97,7 @@ pub(crate) fn register(builder: Builder<tauri::Wry>) -> Builder<tauri::Wry> {
         load_sequence_audio,
         unload_audio,
         detect_sequence_beats,
+        preview_audio_curve,
         audio_play,
         audio_pause,
         audio_stop,

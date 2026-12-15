@@ -53,13 +53,8 @@ pub(super) fn project_clip(
         id: clip.id.0,
         name: clip.name.as_str().to_string(),
         description: clip.description.clone(),
-        targets: clip.targets.iter().copied().map(target_to_gui).collect(),
-        target_label: clip
-            .targets
-            .iter()
-            .map(|&target| target_label(session, target))
-            .collect::<Vec<_>>()
-            .join(", "),
+        target: target_to_gui(clip.target),
+        target_label: target_label(session, clip.target),
         content: match &clip.content {
             donder_model::ClipContent::Effect(effect) => GuiClipContent::Effect {
                 layer_id: effect.layer.0,
@@ -72,7 +67,17 @@ pub(super) fn project_clip(
                     .to_string(),
             },
             donder_model::ClipContent::Automation(automation) => GuiClipContent::Automation {
-                curve: super::model::curve_points(&automation.curve),
+                curve: match &automation.curve {
+                    donder_model::AutomationCurve::Manual(curve) => {
+                        super::model::curve_points(curve)
+                    }
+                    // Generated points are requested only for visible rows.
+                    donder_model::AutomationCurve::Audio(_) => Vec::new(),
+                },
+                audio: match &automation.curve {
+                    donder_model::AutomationCurve::Manual(_) => None,
+                    donder_model::AutomationCurve::Audio(x) => Some(x.as_ref().into()),
+                },
                 bindings: automation
                     .bindings
                     .iter()
@@ -128,7 +133,7 @@ pub(super) fn project_sequence_clips(
         session,
         &sequence.composition.layers,
         &sequence.composition.graph,
-        |node, param, value| sequence_node_automation(sequence, node, param, value),
+        |node, param, value| sequence_node_automation(session, sequence, node, param, value),
     );
     GuiDocument::Sequence {
         document: SequenceGuiDocument {

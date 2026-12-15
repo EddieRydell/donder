@@ -11,7 +11,7 @@ use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
 use winit::event::{ElementState, KeyEvent, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
-use winit::keyboard::{Key, ModifiersState, PhysicalKey};
+use winit::keyboard::{Key, KeyCode, ModifiersState, PhysicalKey};
 use winit::window::{Window, WindowId};
 
 use super::protocol::{PreviewCommand, PreviewEvent, PreviewStartup};
@@ -217,7 +217,21 @@ impl PreviewHostApplication {
                 .map(|()| CommandEffect::Redraw),
             PreviewCommand::Focus => {
                 if let Some(window) = self.window.as_ref() {
+                    if window.is_minimized() == Some(true) {
+                        window.set_minimized(false);
+                    }
                     window.focus_window();
+                }
+                Ok(CommandEffect::Unchanged)
+            }
+            PreviewCommand::ReleaseFocus => {
+                // Leave the user where they are if they switched away during playback.
+                if self
+                    .window
+                    .as_ref()
+                    .is_some_and(|window| window.has_focus())
+                {
+                    let _ = emit(&PreviewEvent::FocusEditor);
                 }
                 Ok(CommandEffect::Unchanged)
             }
@@ -365,6 +379,12 @@ impl PreviewHostApplication {
             return;
         }
         if let PhysicalKey::Code(code) = event.physical_key {
+            if code == KeyCode::Space
+                && event.state == ElementState::Pressed
+                && self.modifiers.is_empty()
+            {
+                let _ = emit(&PreviewEvent::SpacePressed);
+            }
             // winit names its key codes as `KeyboardEvent.code` does.
             let _ = emit(&PreviewEvent::Key {
                 code: format!("{code:?}"),
@@ -429,7 +449,12 @@ impl ApplicationHandler<HostEvent> for PreviewHostApplication {
             }
             WindowEvent::Moved(_) | WindowEvent::Resized(_) => self.report_geometry(false),
             WindowEvent::ModifiersChanged(modifiers) => self.modifiers = modifiers.state(),
-            WindowEvent::KeyboardInput { event, .. } => self.handle_key(event_loop, &event),
+            // Focus changes can synthesize a press for the Space that started playback.
+            WindowEvent::KeyboardInput {
+                event,
+                is_synthetic: false,
+                ..
+            } => self.handle_key(event_loop, &event),
             WindowEvent::Focused(false) => {
                 let _ = emit(&PreviewEvent::KeysReleased);
             }

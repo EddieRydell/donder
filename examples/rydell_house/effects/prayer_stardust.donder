@@ -1,0 +1,38 @@
+fn peak(x: float,w: float) -> float { clamp(1.0-abs(x)/w,0.0,1.0) }
+
+effect Diamonds {
+  param light: gradient;
+  param strength: curve in 0..1;
+  param seed: float in 0..400;
+  param pace: float in 0..2;
+  sample {
+    let key=rand(seed,pixel.index);
+    let phase=fract(key+time*pace*(0.6+0.65*rand(key,17)));
+    let glint=peak(phase-0.25,0.064);
+    let tail=peak(phase-0.31,0.117);
+    light[0.63+0.37*rand(key,9)]*max(glint,0.27*tail)*strength[progress]
+  }
+}
+
+-- A bowl of starlight rising in tiers, or a luminous canopy pouring from the tip.
+effect Canopy {
+  param ink: gradient;
+  param open: curve in 0..1;
+  param level: curve in 0..1;
+  param falls: bool;
+  sample {
+    let x=abs(2.0*(pixel.x-target.min_x)/max(0.01,target.max_x-target.min_x)-1.0);
+    let y=(pixel.y-target.min_y)/max(0.01,target.max_y-target.min_y);
+    let q=open[progress];
+    let pos=if falls { 1.0-y+0.32*x } else { y-0.31*x*x };
+    let h=1.39*q-pos;
+    let lane=rand(31.0,pixel.strand);
+    let front=peak(h-0.16*lane,0.19);
+    let trail=clamp(h*9.0,0.0,1.0);
+    let bow=peak(fract(3.6*pos-0.8*q)-0.5,0.34);
+    let fold=0.5+0.5*cos(18.0*x+4.0*y+6.28*progress);
+    let glow=if falls { lane*(0.25+0.75*fold)+0.24*bow } else { 0.12+0.83*bow*bow };
+    let a=clamp(0.98*front+trail*glow,0.0,1.0);
+    ink[a]*a*level[progress]
+  }
+}

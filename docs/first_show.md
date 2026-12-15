@@ -45,6 +45,12 @@ Open the sequence from the project overview. Right-click Pixel A's timeline row 
 Pulse. Set its start to 0 and duration to 60 seconds. Open preview and play:
 A should light up while B stays dark. Playback does not require an audio file.
 
+With the sequence editor open, press Space in either Donder or Preview to
+play or stop. Text fields and menus keep their usual keys. Turn on
+**Settings → Sequence → Preview → Focus on play** to bring Preview forward
+when playback starts. If Preview still has focus when you pause, stop, or
+reach the end, focus returns to the editor.
+
 Save All, close, and reopen the project. Definitions, placements, routes, and
 effects persist. GUI edits support undo and redo.
 

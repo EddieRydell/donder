@@ -63,7 +63,10 @@ export function ContextMenuArea({ entries, children, disabled = false }: { entri
   return <ContextMenu.Root modal={false}>
     <ContextMenu.Trigger asChild disabled={disabled}>{children}</ContextMenu.Trigger>
     <ContextMenu.Portal container={container}>
-      <ContextMenu.Content className="menu-content"><Entries parts={ContextMenu} entries={entries} /></ContextMenu.Content>
+      {/* A portalled menu click would also activate the row behind it and steal focus from the action. */}
+      <ContextMenu.Content className="menu-content" onClick={(event) => { event.stopPropagation(); }}>
+        <Entries parts={ContextMenu} entries={entries} />
+      </ContextMenu.Content>
     </ContextMenu.Portal>
   </ContextMenu.Root>;
 }

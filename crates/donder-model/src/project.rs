@@ -297,7 +297,19 @@ impl DonderProject {
             .filter_map(|clip| clip.effect())
             .map(|effect| (&effect.definition, &effect.params));
         let origin = accepted::MarkOrigin::Authored(sequence);
-        self.derivations(origin, clips, &sequence.composition.graph)
+        let mut result = self.derivations(origin, clips, &sequence.composition.graph);
+        for clip in &sequence.composition.clips {
+            if let Some(crate::Automation {
+                curve: crate::AutomationCurve::Audio(settings),
+                ..
+            }) = clip.automation()
+                && let Some(key) = settings.derivation(&sequence.audio)
+                && !result.contains(&key)
+            {
+                result.push(key);
+            }
+        }
+        result
     }
 
     /// What the clips and operators of a sequence or console read, once.

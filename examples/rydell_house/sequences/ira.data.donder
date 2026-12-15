@@ -12,7 +12,7 @@ Sequence ira {
     Clip {
       name: pulse_1,
       description: none,
-      targets: [penguin_right_foot],
+      target: penguin_right_foot,
       placement: Timed { start: 0.0924s, duration: 6.8922s },
       content: Effect {
         layer: default,
@@ -27,7 +27,7 @@ Sequence ira {
     Clip {
       name: pulse_2,
       description: none,
-      targets: [penguin_left_foot],
+      target: penguin_left_foot,
       placement: Timed { start: 0.1024s, duration: 6.8922s },
       content: Effect {
         layer: default,
@@ -42,7 +42,7 @@ Sequence ira {
     Clip {
       name: pulse_3,
       description: none,
-      targets: [penguin_left_wing],
+      target: penguin_left_wing,
       placement: Timed { start: 0.1024s, duration: 6.8922s },
       content: Effect {
         layer: default,
@@ -57,7 +57,22 @@ Sequence ira {
     Clip {
       name: pulse_4,
       description: none,
-      targets: [penguin_body, penguin_right_wing],
+      target: penguin_body,
+      placement: Timed { start: 0.1324s, duration: 6.8922s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_4_penguin_right_wing,
+      description: none,
+      target: penguin_right_wing,
       placement: Timed { start: 0.1324s, duration: 6.8922s },
       content: Effect {
         layer: default,
@@ -72,7 +87,7 @@ Sequence ira {
     Clip {
       name: pulse_6,
       description: none,
-      targets: [penguin_belly],
+      target: penguin_belly,
       placement: Timed { start: 0.1624s, duration: 6.8922s },
       content: Effect {
         layer: default,
@@ -87,7 +102,7 @@ Sequence ira {
     Clip {
       name: pulse_7,
       description: none,
-      targets: [penguin_beak],
+      target: penguin_beak,
       placement: Timed { start: 0.1724s, duration: 6.8922s },
       content: Effect {
         layer: default,
@@ -102,7 +117,7 @@ Sequence ira {
     Clip {
       name: pulse_8,
       description: none,
-      targets: [penguin_head],
+      target: penguin_head,
       placement: Timed { start: 0.1724s, duration: 6.8922s },
       content: Effect {
         layer: default,
@@ -117,7 +132,29 @@ Sequence ira {
     Clip {
       name: clip_1,
       description: none,
-      targets: [wreath_2, above_garage_wreath],
+      target: wreath_2,
+      placement: Timed { start: 0.5s, duration: 1.18s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 1.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_1_above_garage_wreath,
+      description: none,
+      target: above_garage_wreath,
       placement: Timed { start: 0.5s, duration: 1.18s },
       content: Effect {
         layer: default,
@@ -139,7 +176,7 @@ Sequence ira {
     Clip {
       name: clip_2,
       description: none,
-      targets: [wreath_1],
+      target: wreath_1,
       placement: Timed { start: 0.51s, duration: 1.14s },
       content: Effect {
         layer: default,
@@ -161,7 +198,7 @@ Sequence ira {
     Clip {
       name: clip_3,
       description: none,
-      targets: [bathroom_wreath],
+      target: bathroom_wreath,
       placement: Timed { start: 0.52s, duration: 1.18s },
       content: Effect {
         layer: default,
@@ -183,7 +220,7 @@ Sequence ira {
     Clip {
       name: clip_4,
       description: none,
-      targets: [fran_wreath],
+      target: fran_wreath,
       placement: Timed { start: 0.52s, duration: 1.18s },
       content: Effect {
         layer: default,
@@ -205,7 +242,7 @@ Sequence ira {
     Clip {
       name: clip_5,
       description: none,
-      targets: [front_door_wreath],
+      target: front_door_wreath,
       placement: Timed { start: 0.52s, duration: 1.18s },
       content: Effect {
         layer: default,
@@ -227,7 +264,7 @@ Sequence ira {
     Clip {
       name: clip_6,
       description: none,
-      targets: [wreath_3],
+      target: wreath_3,
       placement: Timed { start: 0.52s, duration: 1.18s },
       content: Effect {
         layer: default,
@@ -249,7 +286,29 @@ Sequence ira {
     Clip {
       name: clip_7,
       description: none,
-      targets: [bathroom_wreath, above_garage_wreath],
+      target: bathroom_wreath,
+      placement: Timed { start: 2.36s, duration: 0.84s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 8.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_7_above_garage_wreath,
+      description: none,
+      target: above_garage_wreath,
       placement: Timed { start: 2.36s, duration: 0.84s },
       content: Effect {
         layer: default,
@@ -271,7 +330,7 @@ Sequence ira {
     Clip {
       name: clip_8,
       description: none,
-      targets: [fran_wreath],
+      target: fran_wreath,
       placement: Timed { start: 2.36s, duration: 0.84s },
       content: Effect {
         layer: default,
@@ -293,7 +352,7 @@ Sequence ira {
     Clip {
       name: clip_9,
       description: none,
-      targets: [front_door_wreath],
+      target: front_door_wreath,
       placement: Timed { start: 2.36s, duration: 0.84s },
       content: Effect {
         layer: default,
@@ -315,7 +374,7 @@ Sequence ira {
     Clip {
       name: clip_10,
       description: none,
-      targets: [wreath_3],
+      target: wreath_3,
       placement: Timed { start: 2.36s, duration: 0.84s },
       content: Effect {
         layer: default,
@@ -337,7 +396,7 @@ Sequence ira {
     Clip {
       name: clip_11,
       description: none,
-      targets: [wreath_2],
+      target: wreath_2,
       placement: Timed { start: 2.37s, duration: 0.84s },
       content: Effect {
         layer: default,
@@ -359,7 +418,7 @@ Sequence ira {
     Clip {
       name: clip_12,
       description: none,
-      targets: [wreath_1],
+      target: wreath_1,
       placement: Timed { start: 2.38s, duration: 0.84s },
       content: Effect {
         layer: default,
@@ -381,7 +440,7 @@ Sequence ira {
     Clip {
       name: pulse_9,
       description: none,
-      targets: [nativity],
+      target: nativity,
       placement: Timed { start: 3.97s, duration: 3.109s },
       content: Effect {
         layer: default,
@@ -396,7 +455,22 @@ Sequence ira {
     Clip {
       name: pulse_10,
       description: none,
-      targets: [star_points, above_garage_wreath],
+      target: star_points,
+      placement: Timed { start: 4.174965s, duration: 0.022345s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_10_above_garage_wreath,
+      description: none,
+      target: above_garage_wreath,
       placement: Timed { start: 4.174965s, duration: 0.022345s },
       content: Effect {
         layer: default,
@@ -411,7 +485,22 @@ Sequence ira {
     Clip {
       name: pulse_11,
       description: none,
-      targets: [star_points, above_garage_wreath],
+      target: star_points,
+      placement: Timed { start: 4.19731s, duration: 0.362953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_11_above_garage_wreath,
+      description: none,
+      target: above_garage_wreath,
       placement: Timed { start: 4.19731s, duration: 0.362953s },
       content: Effect {
         layer: default,
@@ -426,7 +515,22 @@ Sequence ira {
     Clip {
       name: pulse_12,
       description: none,
-      targets: [star_points, above_garage_wreath],
+      target: star_points,
+      placement: Timed { start: 5.147827s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #6115ff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_12_above_garage_wreath,
+      description: none,
+      target: above_garage_wreath,
       placement: Timed { start: 5.147827s, duration: 0.071307s },
       content: Effect {
         layer: default,
@@ -441,7 +545,22 @@ Sequence ira {
     Clip {
       name: pulse_13,
       description: none,
-      targets: [star_points, above_garage_wreath],
+      target: star_points,
+      placement: Timed { start: 5.219134s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #6115ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_13_above_garage_wreath,
+      description: none,
+      target: above_garage_wreath,
       placement: Timed { start: 5.219134s, duration: 0.071307s },
       content: Effect {
         layer: default,
@@ -456,7 +575,7 @@ Sequence ira {
     Clip {
       name: pulse_14,
       description: none,
-      targets: [star_points],
+      target: star_points,
       placement: Timed { start: 5.268096s, duration: 0.071307s },
       content: Effect {
         layer: default,
@@ -471,7 +590,22 @@ Sequence ira {
     Clip {
       name: pulse_15,
       description: none,
-      targets: [star_points, above_garage_wreath],
+      target: star_points,
+      placement: Timed { start: 5.339404s, duration: 0.30864s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #6115ff)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_15_above_garage_wreath,
+      description: none,
+      target: above_garage_wreath,
       placement: Timed { start: 5.339404s, duration: 0.30864s },
       content: Effect {
         layer: default,
@@ -486,7 +620,7 @@ Sequence ira {
     Clip {
       name: butterfly_1,
       description: none,
-      targets: [left_magnolia],
+      target: left_magnolia,
       placement: Timed { start: 6.282089s, duration: 0.790525s },
       content: Effect {
         layer: default,
@@ -507,7 +641,7 @@ Sequence ira {
     Clip {
       name: butterfly_2,
       description: none,
-      targets: [right_magnolia],
+      target: right_magnolia,
       placement: Timed { start: 6.284218s, duration: 0.790525s },
       content: Effect {
         layer: default,
@@ -528,7 +662,7 @@ Sequence ira {
     Clip {
       name: butterfly_3,
       description: none,
-      targets: [fran_wreath],
+      target: fran_wreath,
       placement: Timed { start: 6.286346s, duration: 0.788839s },
       content: Effect {
         layer: default,
@@ -549,7 +683,7 @@ Sequence ira {
     Clip {
       name: butterfly_4,
       description: none,
-      targets: [front_lines],
+      target: front_lines,
       placement: Timed { start: 6.286346s, duration: 0.790525s },
       content: Effect {
         layer: default,
@@ -570,7 +704,7 @@ Sequence ira {
     Clip {
       name: butterfly_5,
       description: none,
-      targets: [trees],
+      target: trees,
       placement: Timed { start: 6.288475s, duration: 0.790525s },
       content: Effect {
         layer: default,
@@ -591,7 +725,7 @@ Sequence ira {
     Clip {
       name: butterfly_6,
       description: none,
-      targets: [wreaths],
+      target: wreaths,
       placement: Timed { start: 6.289718s, duration: 0.788839s },
       content: Effect {
         layer: default,
@@ -612,30 +746,469 @@ Sequence ira {
     Clip {
       name: clip_13,
       description: none,
-      targets: [
-        house_and_trees,
-        front_lines,
-        left_pot,
-        right_pot,
-        all_arches,
-        radio_sign,
-        mailbox,
-        nativity,
-        bushes,
-        stairs,
-        pilasters,
-        far_left_wall_top,
-        right_wall_top,
-        dads_mistake,
-        spiral_trees,
-        neighbor_trees,
-        penguin,
-        bench,
-        mega_tree,
-        star_rings,
-        garage_matrix,
-        arch_tunnel,
-      ],
+      target: house_and_trees,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_front_lines,
+      description: none,
+      target: front_lines,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_left_pot,
+      description: none,
+      target: left_pot,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_right_pot,
+      description: none,
+      target: right_pot,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_all_arches,
+      description: none,
+      target: all_arches,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_radio_sign,
+      description: none,
+      target: radio_sign,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_mailbox,
+      description: none,
+      target: mailbox,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_nativity,
+      description: none,
+      target: nativity,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_bushes,
+      description: none,
+      target: bushes,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_stairs,
+      description: none,
+      target: stairs,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_pilasters,
+      description: none,
+      target: pilasters,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_far_left_wall_top,
+      description: none,
+      target: far_left_wall_top,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_right_wall_top,
+      description: none,
+      target: right_wall_top,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_dads_mistake,
+      description: none,
+      target: dads_mistake,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_spiral_trees,
+      description: none,
+      target: spiral_trees,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_neighbor_trees,
+      description: none,
+      target: neighbor_trees,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_penguin,
+      description: none,
+      target: penguin,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_bench,
+      description: none,
+      target: bench,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_mega_tree,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_star_rings,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_garage_matrix,
+      description: none,
+      target: garage_matrix,
+      placement: Timed { start: 6.34865s, duration: 0.31629s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Twinkle,
+        params: {
+          color_handling: GradientPerPulse,
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ffffff)] },
+          minimum_level: 0.0,
+          maximum_level: 1.0,
+          average_pulse_time_ms: 400,
+          pulse_time_variation: 0.3,
+          average_coverage: 0.5,
+          individual_elements: true,
+          random_seed: 13.0,
+        },
+      },
+    },
+    Clip {
+      name: clip_13_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
       placement: Timed { start: 6.34865s, duration: 0.31629s },
       content: Effect {
         layer: default,
@@ -657,30 +1230,322 @@ Sequence ira {
     Clip {
       name: pulse_16,
       description: none,
-      targets: [
-        house_and_trees,
-        front_lines,
-        left_pot,
-        right_pot,
-        all_arches,
-        radio_sign,
-        mailbox,
-        nativity,
-        bushes,
-        stairs,
-        pilasters,
-        far_left_wall_top,
-        right_wall_top,
-        dads_mistake,
-        spiral_trees,
-        neighbor_trees,
-        penguin,
-        bench,
-        mega_tree,
-        star_rings,
-        garage_matrix,
-        arch_tunnel,
-      ],
+      target: house_and_trees,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_front_lines,
+      description: none,
+      target: front_lines,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_left_pot,
+      description: none,
+      target: left_pot,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_right_pot,
+      description: none,
+      target: right_pot,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_all_arches,
+      description: none,
+      target: all_arches,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_radio_sign,
+      description: none,
+      target: radio_sign,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_mailbox,
+      description: none,
+      target: mailbox,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_nativity,
+      description: none,
+      target: nativity,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_bushes,
+      description: none,
+      target: bushes,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_stairs,
+      description: none,
+      target: stairs,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_pilasters,
+      description: none,
+      target: pilasters,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_far_left_wall_top,
+      description: none,
+      target: far_left_wall_top,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_right_wall_top,
+      description: none,
+      target: right_wall_top,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_dads_mistake,
+      description: none,
+      target: dads_mistake,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_spiral_trees,
+      description: none,
+      target: spiral_trees,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_neighbor_trees,
+      description: none,
+      target: neighbor_trees,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_penguin,
+      description: none,
+      target: penguin,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_bench,
+      description: none,
+      target: bench,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_mega_tree,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_star_rings,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_garage_matrix,
+      description: none,
+      target: garage_matrix,
+      placement: Timed { start: 6.34865s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_16_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
       placement: Timed { start: 6.34865s, duration: 0.071307s },
       content: Effect {
         layer: default,
@@ -695,7 +1560,7 @@ Sequence ira {
     Clip {
       name: pulse_17,
       description: none,
-      targets: [meteors],
+      target: meteors,
       placement: Timed { start: 6.376748s, duration: 0.071307s },
       content: Effect {
         layer: default,
@@ -710,7 +1575,7 @@ Sequence ira {
     Clip {
       name: pulse_18,
       description: none,
-      targets: [all_arches],
+      target: all_arches,
       placement: Timed { start: 6.394795s, duration: 0.071307s },
       content: Effect {
         layer: default,
@@ -725,7 +1590,7 @@ Sequence ira {
     Clip {
       name: butterfly_7,
       description: none,
-      targets: [inside_tree],
+      target: inside_tree,
       placement: Timed { start: 6.412843s, duration: 0.666157s },
       content: Effect {
         layer: default,
@@ -746,30 +1611,322 @@ Sequence ira {
     Clip {
       name: pulse_19,
       description: none,
-      targets: [
-        house_and_trees,
-        front_lines,
-        left_pot,
-        right_pot,
-        all_arches,
-        radio_sign,
-        mailbox,
-        nativity,
-        bushes,
-        stairs,
-        pilasters,
-        far_left_wall_top,
-        right_wall_top,
-        dads_mistake,
-        spiral_trees,
-        neighbor_trees,
-        penguin,
-        bench,
-        mega_tree,
-        star_rings,
-        garage_matrix,
-        arch_tunnel,
-      ],
+      target: house_and_trees,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_front_lines,
+      description: none,
+      target: front_lines,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_left_pot,
+      description: none,
+      target: left_pot,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_right_pot,
+      description: none,
+      target: right_pot,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_all_arches,
+      description: none,
+      target: all_arches,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_radio_sign,
+      description: none,
+      target: radio_sign,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_mailbox,
+      description: none,
+      target: mailbox,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_nativity,
+      description: none,
+      target: nativity,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_bushes,
+      description: none,
+      target: bushes,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_stairs,
+      description: none,
+      target: stairs,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_pilasters,
+      description: none,
+      target: pilasters,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_far_left_wall_top,
+      description: none,
+      target: far_left_wall_top,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_right_wall_top,
+      description: none,
+      target: right_wall_top,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_dads_mistake,
+      description: none,
+      target: dads_mistake,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_spiral_trees,
+      description: none,
+      target: spiral_trees,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_neighbor_trees,
+      description: none,
+      target: neighbor_trees,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_penguin,
+      description: none,
+      target: penguin,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_bench,
+      description: none,
+      target: bench,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_mega_tree,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_star_rings,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_garage_matrix,
+      description: none,
+      target: garage_matrix,
+      placement: Timed { start: 6.419957s, duration: 0.071307s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_19_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
       placement: Timed { start: 6.419957s, duration: 0.071307s },
       content: Effect {
         layer: default,
@@ -784,7 +1941,7 @@ Sequence ira {
     Clip {
       name: pulse_20,
       description: none,
-      targets: [meteors],
+      target: meteors,
       placement: Timed { start: 6.448055s, duration: 0.071307s },
       content: Effect {
         layer: default,
@@ -799,7 +1956,7 @@ Sequence ira {
     Clip {
       name: pulse_21,
       description: none,
-      targets: [all_arches],
+      target: all_arches,
       placement: Timed { start: 6.466103s, duration: 0.071307s },
       content: Effect {
         layer: default,
@@ -814,30 +1971,322 @@ Sequence ira {
     Clip {
       name: pulse_22,
       description: none,
-      targets: [
-        house_and_trees,
-        front_lines,
-        left_pot,
-        right_pot,
-        all_arches,
-        radio_sign,
-        mailbox,
-        nativity,
-        bushes,
-        stairs,
-        pilasters,
-        far_left_wall_top,
-        right_wall_top,
-        dads_mistake,
-        spiral_trees,
-        neighbor_trees,
-        penguin,
-        bench,
-        mega_tree,
-        star_rings,
-        garage_matrix,
-        arch_tunnel,
-      ],
+      target: house_and_trees,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_front_lines,
+      description: none,
+      target: front_lines,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_left_pot,
+      description: none,
+      target: left_pot,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_right_pot,
+      description: none,
+      target: right_pot,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_all_arches,
+      description: none,
+      target: all_arches,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_radio_sign,
+      description: none,
+      target: radio_sign,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_mailbox,
+      description: none,
+      target: mailbox,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_nativity,
+      description: none,
+      target: nativity,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_bushes,
+      description: none,
+      target: bushes,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_stairs,
+      description: none,
+      target: stairs,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_pilasters,
+      description: none,
+      target: pilasters,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_far_left_wall_top,
+      description: none,
+      target: far_left_wall_top,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_right_wall_top,
+      description: none,
+      target: right_wall_top,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_dads_mistake,
+      description: none,
+      target: dads_mistake,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_spiral_trees,
+      description: none,
+      target: spiral_trees,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_neighbor_trees,
+      description: none,
+      target: neighbor_trees,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_penguin,
+      description: none,
+      target: penguin,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_bench,
+      description: none,
+      target: bench,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_mega_tree,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_star_rings,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_garage_matrix,
+      description: none,
+      target: garage_matrix,
+      placement: Timed { start: 6.512552s, duration: 0.026602s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_22_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
       placement: Timed { start: 6.512552s, duration: 0.026602s },
       content: Effect {
         layer: default,
@@ -852,30 +2301,322 @@ Sequence ira {
     Clip {
       name: pulse_23,
       description: none,
-      targets: [
-        house_and_trees,
-        front_lines,
-        left_pot,
-        right_pot,
-        all_arches,
-        radio_sign,
-        mailbox,
-        nativity,
-        bushes,
-        stairs,
-        pilasters,
-        far_left_wall_top,
-        right_wall_top,
-        dads_mistake,
-        spiral_trees,
-        neighbor_trees,
-        penguin,
-        bench,
-        mega_tree,
-        star_rings,
-        garage_matrix,
-        arch_tunnel,
-      ],
+      target: house_and_trees,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_front_lines,
+      description: none,
+      target: front_lines,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_left_pot,
+      description: none,
+      target: left_pot,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_right_pot,
+      description: none,
+      target: right_pot,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_all_arches,
+      description: none,
+      target: all_arches,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_radio_sign,
+      description: none,
+      target: radio_sign,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_mailbox,
+      description: none,
+      target: mailbox,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_nativity,
+      description: none,
+      target: nativity,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_bushes,
+      description: none,
+      target: bushes,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_stairs,
+      description: none,
+      target: stairs,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_pilasters,
+      description: none,
+      target: pilasters,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_far_left_wall_top,
+      description: none,
+      target: far_left_wall_top,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_right_wall_top,
+      description: none,
+      target: right_wall_top,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_dads_mistake,
+      description: none,
+      target: dads_mistake,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_spiral_trees,
+      description: none,
+      target: spiral_trees,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_neighbor_trees,
+      description: none,
+      target: neighbor_trees,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_penguin,
+      description: none,
+      target: penguin,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_bench,
+      description: none,
+      target: bench,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_mega_tree,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_star_rings,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_garage_matrix,
+      description: none,
+      target: garage_matrix,
+      placement: Timed { start: 6.539155s, duration: 0.538953s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Pulse,
+        params: {
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #00ff00)] },
+          pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pulse_23_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
       placement: Timed { start: 6.539155s, duration: 0.538953s },
       content: Effect {
         layer: default,
@@ -890,7 +2631,7 @@ Sequence ira {
     Clip {
       name: pulse_24,
       description: none,
-      targets: [meteors],
+      target: meteors,
       placement: Timed { start: 6.54065s, duration: 0.026602s },
       content: Effect {
         layer: default,
@@ -905,7 +2646,7 @@ Sequence ira {
     Clip {
       name: pulse_25,
       description: none,
-      targets: [all_arches],
+      target: all_arches,
       placement: Timed { start: 6.558698s, duration: 0.026602s },
       content: Effect {
         layer: default,
@@ -920,7 +2661,7 @@ Sequence ira {
     Clip {
       name: pulse_26,
       description: none,
-      targets: [meteors],
+      target: meteors,
       placement: Timed { start: 6.567253s, duration: 0.511747s },
       content: Effect {
         layer: default,
@@ -935,7 +2676,7 @@ Sequence ira {
     Clip {
       name: pulse_27,
       description: none,
-      targets: [all_arches],
+      target: all_arches,
       placement: Timed { start: 6.5853s, duration: 0.4937s },
       content: Effect {
         layer: default,
@@ -950,7 +2691,24 @@ Sequence ira {
     Clip {
       name: text_1,
       description: none,
-      targets: [garage_matrix, arch_tunnel],
+      target: garage_matrix,
+      placement: Timed { start: 4.03865s, duration: 0.69762s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Text,
+        params: {
+          message: "LIGHTS",
+          font: Font { file: <fonts/Anton-Regular.ttf>, height: 16 },
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #ff0000)] },
+          size: 0.75,
+        },
+      },
+    },
+    Clip {
+      name: text_1_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
       placement: Timed { start: 4.03865s, duration: 0.69762s },
       content: Effect {
         layer: default,
@@ -967,7 +2725,24 @@ Sequence ira {
     Clip {
       name: text_2,
       description: none,
-      targets: [garage_matrix, arch_tunnel],
+      target: garage_matrix,
+      placement: Timed { start: 5.1282s, duration: 0.69762s },
+      content: Effect {
+        layer: default,
+        scope: WholeTarget,
+        effect: effects.Text,
+        params: {
+          message: "CAMERA",
+          font: Font { file: <fonts/Anton-Regular.ttf>, height: 16 },
+          gradient: Gradient { space: LinearRgb, stops: [(0.0, #0000ff)] },
+          size: 0.75,
+        },
+      },
+    },
+    Clip {
+      name: text_2_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
       placement: Timed { start: 5.1282s, duration: 0.69762s },
       content: Effect {
         layer: default,
@@ -984,7 +2759,7 @@ Sequence ira {
     Clip {
       name: text_3,
       description: none,
-      targets: [garage_matrix],
+      target: garage_matrix,
       placement: Timed { start: 6.3525s, duration: 0.97097s },
       content: Effect {
         layer: default,
@@ -1002,7 +2777,7 @@ Sequence ira {
     Clip {
       name: lawn_text_1,
       description: none,
-      targets: [grass],
+      target: grass,
       placement: Timed { start: 3.7s, duration: 1.32s },
       content: Effect {
         layer: default,
@@ -1027,7 +2802,7 @@ Sequence ira {
     Clip {
       name: lawn_text_2,
       description: none,
-      targets: [grass],
+      target: grass,
       placement: Timed { start: 4.7s, duration: 1.34s },
       content: Effect {
         layer: default,
@@ -1052,7 +2827,7 @@ Sequence ira {
     Clip {
       name: lawn_text_3,
       description: none,
-      targets: [grass],
+      target: grass,
       placement: Timed { start: 5.72s, duration: 2.359s },
       content: Effect {
         layer: default,
@@ -1077,7 +2852,7 @@ Sequence ira {
     Clip {
       name: wristband_broadcast,
       description: none,
-      targets: [wristband_broadcast],
+      target: wristband_broadcast,
       placement: Timed { start: 0s, duration: 8.079s },
       content: Effect {
         layer: default,
@@ -1092,7 +2867,7 @@ Sequence ira {
     Clip {
       name: wristbands_1,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 6.34865s, duration: 0.31629s },
       content: Effect {
         layer: default,
@@ -1114,7 +2889,7 @@ Sequence ira {
     Clip {
       name: wristbands_2,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 6.34865s, duration: 0.0713072s },
       content: Effect {
         layer: default,
@@ -1129,7 +2904,7 @@ Sequence ira {
     Clip {
       name: wristbands_3,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 6.4199572s, duration: 0.0713072s },
       content: Effect {
         layer: default,
@@ -1144,7 +2919,7 @@ Sequence ira {
     Clip {
       name: wristbands_4,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 6.5125524s, duration: 0.0266024s },
       content: Effect {
         layer: default,
@@ -1159,7 +2934,7 @@ Sequence ira {
     Clip {
       name: wristbands_5,
       description: none,
-      targets: [wristbands],
+      target: wristbands,
       placement: Timed { start: 6.5391548s, duration: 0.5389532s },
       content: Effect {
         layer: default,

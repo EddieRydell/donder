@@ -47,6 +47,7 @@ pub(crate) enum PreviewCommand {
         appearance: PreviewAppearance,
     },
     Focus,
+    ReleaseFocus,
     Close,
 }
 
@@ -65,6 +66,8 @@ pub(crate) enum PreviewEvent {
         window: PersistedWindowState,
     },
     QuitRequested,
+    FocusEditor,
+    SpacePressed,
     /// A key pressed or released in the Preview, by its `KeyboardEvent.code` name.
     Key {
         code: String,

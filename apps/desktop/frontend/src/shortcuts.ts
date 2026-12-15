@@ -32,8 +32,11 @@ export function editorSurfaceRoot(): HTMLElement | null | undefined {
   return layers[layers.length - 1]?.root.current;
 }
 
-/** The topmost surface's command, while it is enabled. */
+/** Play / Stop stays available on the sequence underneath its graph editor. */
 export function activeEditorCommand(id: EditorCommandId): EditorCommand | undefined {
-  const command = layers[layers.length - 1]?.commands.current[id];
+  const layer = id === "transport.togglePlayback"
+    ? layers.find((candidate) => candidate.commands.current[id] !== undefined)
+    : layers[layers.length - 1];
+  const command = layer?.commands.current[id];
   return command !== undefined && (command.enabled?.() ?? true) ? command : undefined;
 }

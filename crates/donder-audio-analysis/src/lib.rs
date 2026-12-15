@@ -30,7 +30,7 @@ use std::path::Path;
 pub use decode::{DecodedAudio, decode_audio};
 pub use features::{
     AudioFeature, AudioTrack, LEVEL_RATE, MAX_BANDS, SPECTRUM_HIGH, SPECTRUM_LOW, WAVE_RATE,
-    analyze_audio,
+    analyze_audio, band_levels,
 };
 
 /// Beat and downbeat times in seconds, ascending. Every downbeat is also a beat.

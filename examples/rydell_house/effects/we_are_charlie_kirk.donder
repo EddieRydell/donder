@@ -1,0 +1,370 @@
+-- We Are Charlie Kirk. Gold for faith, red, white and blue for the country,
+-- amber for home and white for heaven.
+fn across() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn up() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+
+effect Flash "A hit that holds its white core, then cools into its color and dies away." {
+  param ink: color = #ff2a00;
+  param core: color = #ffffff;
+  param hold: float in 0..0.9 = 0.05;
+  param grit: float in 0..1 = 0.4;
+  param power: float in 0..1 = 1;
+  sample {
+    let age = max(0, (progress - hold) / (1 - hold));
+    let dust = rand(pixel.index, 77);
+    let edge = 1 - smoothstep(0, 0.3, age);
+    let body = 1 - smoothstep(0.1, 1, age);
+    let flake = 1 - grit * dust * dust * smoothstep(0.05, 0.5, age);
+    mix(ink, core, edge) * body * body * flake * power
+  }
+}
+
+effect Sweep "A band of light crossing the target once, its tail cooling behind it, or staying lit with fill." {
+  param ink: color = #ffb000;
+  param core: color = #ffffff;
+  param path: enum { Across, Rise, Split, Gather, Ribs, Wire, Radial } = Across;
+  param reverse: bool = false;
+  param tail: float in 0.02..0.98 = 0.4;
+  param fill: bool = false "Stay lit behind the head instead of fading.";
+  param power: float in 0..1 = 1;
+  sample {
+    let x = across();
+    let y = up();
+    let a = abs(2 * x - 1);
+    let b = 2 * y - 1;
+    let pos = if path == Rise { y }
+      else if path == Split { a }
+      else if path == Gather { 1 - a }
+      else if path == Ribs { pixel.member / (target.members - 1.0) }
+      else if path == Wire { pixel.fraction }
+      else if path == Radial { sqrt(a * a + b * b) * 0.7072 }
+      else { x };
+    let u = if reverse { 1 - pos } else { pos };
+    let age = (progress * (1 + tail) - u) / tail;
+    guard age >= 0 && (fill || age < 1);
+    let edge = 1 - smoothstep(0, 0.2, age);
+    let body = if fill { 1 } else { (1 - age) * (1 - age) };
+    mix(ink, core, edge) * body * power
+  }
+}
+
+effect Glow "A steady wash that follows its level curve, with a slow shimmer." {
+  param ink: color = #ffaa44;
+  param level: curve in 0..1;
+  param shimmer: float in 0..1 = 0.2;
+  param rate: float in 0..8 = 1.5 "Shimmer waves per second.";
+  sample {
+    let wave = 0.5 + 0.5 * sin(time * rate * TAU + rand(pixel.index, 5) * TAU);
+    ink * level[progress] * (1 - shimmer * wave)
+  }
+}
+
+effect Flag "The stars and stripes waving across the target." {
+  param level: curve in 0..1;
+  param wave: float in 0..1 = 0.5;
+  param speed: float in 0..4 = 0.8 "Waves per second.";
+  sample {
+    let x = across();
+    let ripple = sin((x * 2.2 - time * speed) * TAU);
+    let y = up() + wave * 0.06 * ripple;
+    let shade = 0.75 + 0.25 * ripple;
+    -- Keep the stars in place while their light catches on the folds.
+    let star = smoothstep(0.65, 0.8, rand(pixel.index, 15)) * (0.68 + 0.32 * sin(time * 6 + rand(pixel.index, 43) * TAU));
+    let field = if x < 0.42 && y > 0.46 { mix(#000adb, #ffffff, star) }
+      else if fract(y * 6.5) < 0.5 { rgb(1, 0, 0) }
+      else { rgb(1, 1, 1) };
+    field * shade * level[progress]
+  }
+}
+
+effect Cross "A cross standing in the middle of the target, its beams glowing outward." {
+  param ink: color = #ffc65a;
+  param core: color = #ffffff;
+  param level: curve in 0..1;
+  param width: float in 0.02..0.4 = 0.1;
+  param glow: float in 0.01..0.5 = 0.1;
+  sample {
+    let x = across();
+    let y = up();
+    let dx = abs(x - 0.5);
+    let upright = max(dx - width * 0.5, 0) + max(0.04 - y, 0) + max(y - 0.97, 0);
+    let beam = max(abs(y - 0.68) - width * 0.5, 0) + max(dx - 0.3, 0);
+    let d = min(upright, beam);
+    -- Inside the beams is the white core; outside, the colored halo.
+    if d <= 0 { core * level[progress] } else { ink * exp(-d / glow) * 0.6 * level[progress] }
+  }
+}
+
+effect Heartbeat "A heart beating: two quick pulses, then rest." {
+  param ink: color = #ff1030;
+  param bpm: float in 20..180 = 66;
+  param level: curve in 0..1;
+  param rest: float in 0..1 = 0.05 "Level between beats.";
+  sample {
+    let t = fract(time * bpm / 60);
+    let a = (t - 0.06) / 0.04;
+    let b = (t - 0.28) / 0.05;
+    let beat = max(exp(-a * a), 0.7 * exp(-b * b));
+    ink * (rest + (1 - rest) * beat) * level[progress]
+  }
+}
+
+effect Rays "Beams of light fanning down from above the target, turning slowly." {
+  param ink: color = #ffe7a8;
+  param level: curve in 0..1;
+  param beams: float in 2..24 = 9;
+  param turn: float in -1..1 = 0.04 "Turns per second.";
+  param sharpness: float in 1..12 = 4;
+  sample {
+    let x = across() - 0.5;
+    let y = up() - 1.3;
+    let beam = 0.5 + 0.5 * cos(atan2(y, x * 2) * beams + time * turn * TAU);
+    let fade = clamp(1.4 - sqrt(x * x + y * y) * 0.7, 0, 1);
+    ink * pow(beam, sharpness) * fade * level[progress]
+  }
+}
+
+effect Listen "Breathes with the song: brightness follows the loudness between low and high hertz, or fills upward like a meter." {
+  param ink: color = #ff9a2e;
+  param core: color = #fff4d6;
+  param low: float in 0..20000 = 250;
+  param high: float in 0..20000 = 3500;
+  param gain: float in 0..4 = 1.3;
+  param meter: bool = false;
+  param level: curve in 0..1;
+  sample {
+    let v = clamp(audio_level(time, low, high, 0.03, 0.3) * gain, 0, 1);
+    guard !meter || up() <= v;
+    mix(ink, core, v * v) * (if meter { 1 } else { v }) * level[progress]
+  }
+}
+
+-- The 32 strands of the tree converge. Work in units of tree height so
+-- the negative space between the arms and the coat survives the taper.
+fn tree_x(y: float) -> float {
+  (across() - 0.5 + 0.018 * y) * 0.58
+}
+
+fn oval(x: float, y: float, w: float, h: float) -> float {
+  let u = x / w;
+  let v = y / h;
+  u * u + v * v
+}
+
+-- Distance to a tapered limb, with round joints where two segments meet.
+fn limb(p: (float, float), a: (float, float), b: (float, float), r: float, end_r: float) -> float {
+  let v = b - a;
+  let along = clamp(dot(p - a, v) / dot(v, v), 0, 1);
+  distance(p, a + v * along) - mix(r, end_r, along)
+}
+
+-- Four steps toward the viewer. Each raised knee pulls in toward the center
+-- while the opposite arm comes forward. The last foot plants before the salute.
+fn figure(x: float, y: float) -> float {
+  let approach = smoothstep(0, 1.92, time);
+  let size = 0.68 + 0.16 * approach;
+  let floor_y = 0.127 - 0.075 * approach;
+  let stride = sin((time - 0.08) * TAU / 0.9) * (1 - smoothstep(1.61, 1.92, time));
+  let sway = 0.021 * stride;
+  let bob = 0.023 * stride * stride;
+  let u = (x / size) - sway;
+  let v = (y - floor_y) / size + 0.05 - bob;
+  let p = (u, v);
+  let head = length((u, (v - 0.658) * 0.77)) - 0.043;
+  let neck = limb(p, (0, 0.56), (0, 0.629), 0.032, 0.025);
+  let coat = max(abs(u) - 0.065 - 0.018 * smoothstep(0.39, 0.54, v),
+    0.325 - v, v - 0.597 + 0.42 * abs(u));
+  let side = if u < 0 { -1.0 } else { 1.0 };
+  let step = side * stride;
+  let knee = (side * (0.049 - 0.019 * max(step, 0)), 0.206 + 0.044 * step);
+  let ankle = (side * (0.067 - 0.022 * abs(step)) - sway, 0.077 + 0.07 * max(step, 0) - bob);
+  let thigh = limb(p, (side * 0.032, 0.35), knee, 0.036, 0.027);
+  let shin = limb(p, knee, ankle, 0.028, 0.02);
+  let shoe = limb(p, ankle, ankle + (side * 0.024, -0.009), 0.021, 0.018);
+
+  -- His right arm, on the viewer's left. The wrist leads the elbow up
+  -- across the chest, then the forearm frames a triangle of fire.
+  let salute = if u < 0 { smoothstep(1.66, 2.12, time) } else { 0.0 };
+  let reach = sin(PI * salute);
+  let shoulder = (side * 0.077, 0.534);
+  let elbow = (side * (0.109 + 0.082 * salute), 0.432 + 0.111 * salute - 0.024 * step);
+  let wrist = (side * (0.129 - 0.057 * salute - 0.049 * reach + 0.016 * step),
+    0.335 + 0.315 * salute - 0.055 * step);
+  let fingers = wrist + (side * (0.006 - 0.043 * salute), -0.038 + 0.057 * salute);
+  let arm = limb(p, shoulder, elbow, 0.032, 0.023);
+  let sleeve = limb(p, elbow, wrist, 0.024, 0.018);
+  let hand = limb(p, wrist, fingers, 0.019, 0.014);
+  let d = min(head, neck, coat, thigh, shin, shoe, arm, sleeve, hand);
+  1 - smoothstep(-0.008, 0.008, d * size)
+}
+
+effect Furnace "Four steps through the fire, a salute on the held note, then a dissolve into gold." {
+  param crescendo: float in 0..1 = 0;
+  sample {
+    let y = pixel.along / 49.0;
+    let x = tree_x(y);
+    let lift = time * (1.1 + 0.25 * crescendo);
+    let curl = x * 32 + 0.9 * sin(y * 11 - lift * 4) + 0.4 * sin(y * 23 - lift * 7);
+    let tongue = 0.5 + 0.5 * sin(curl + 2 * sin(curl * 1.7 + y * 5 - lift * 2));
+    let tip = 0.5 + 0.5 * cos(curl * 2.7 - y * 12 + lift * 8);
+    let sun = 1 - smoothstep(0.045, 0.275, sqrt(x * x + (y - 0.60) * (y - 0.60)));
+    let flash = smoothstep(0.42, 0.58, progress);
+    let heat = clamp(0.86 - y + 0.35 * tongue + 0.16 * tip + 0.48 * sun + 0.13 * crescendo + 0.11 * flash, 0, 1.5);
+    let flame = rgb(smoothstep(0, 0.39, heat), smoothstep(0.42, 1.37, heat), 0.56 * smoothstep(1.05, 1.48, heat));
+    let ash = fract(y + rand(pixel.member, 19) - time * (0.48 + 0.42 * rand(pixel.member, 88)));
+    let spark = (1 - smoothstep(0, 0.09, ash)) * smoothstep(0.35, 0.8, y);
+    let sky = flame + #fff3a0 * spark;
+    let curtain = smoothstep(-0.15, 0.1, time * 2.8 - y);
+    let dissolve = smoothstep(0.85, 1, progress + 0.05 * (rand(pixel.index, 37) - y));
+    let shadow = if y < 0.054 - 0.32 * x * x { dissolve } else { 1 - figure(x, y) * (1 - dissolve) };
+    sky * curtain * shadow
+  }
+}
+
+effect Vigil "One candle with a moving wick and a small pool of reflected light." {
+  param level: curve in 0..1;
+  sample {
+    let x = across() - 0.5;
+    let y = up();
+    let flicker = 0.68 + 0.18 * sin(time * 9) + 0.14 * sin(time * 16);
+    let bend = 0.075 * sin(time * 4.5) + 0.03 * sin(time * 11);
+    let u = x - bend * smoothstep(0.45, 0.9, y);
+    let d = oval(u, y - 0.58, 0.12 - 0.09 * (y - 0.54), 0.19 + 0.13 * flicker);
+    let light = mix(#ff5305, #fff2a1, 1 - smoothstep(0.08, 0.92, d)) * (1 - smoothstep(0.8, 1.22, d));
+    let wax = if y < 0.35 && abs(x) < 0.105 { #ff9832 * (0.09 + 1.4 * y) } else { #000000 };
+    (light + wax + #ff5100 * (0.25 * flicker * exp(-0.42 * d))) * level[progress]
+  }
+}
+
+effect PulseHeart "The two beats push the outline outwards and leave a ruby center." {
+  param level: curve in 0..1;
+  sample {
+    let t = fract(time / 0.905);
+    let beat = exp(-pow((t - 0.08) * 13, 2)) + 0.74 * exp(-pow((t - 0.32) * 11, 2));
+    let x = abs(across() - 0.5) * 1.5 / (0.78 + 0.22 * beat);
+    let y = (up() - 0.47) / (0.78 + 0.22 * beat);
+    let d = oval(x, y - 0.34 * sqrt(x), 0.44, 0.37);
+    let edge = 1 - smoothstep(0.06, 0.5, abs(d - 0.83));
+    mix(#c00025, #ff8082, edge * (0.5 + 0.5 * beat)) * (1 - smoothstep(0.88, 1.16, d)) * (0.35 + 0.65 * beat + 0.4 * edge) * level[progress]
+  }
+}
+
+effect Bow "A line of light tracing the pitch of the strings. The trailing harmonics follow the same notes." {
+  param pitch: curve in 0..1;
+  param ink: color = #ff9e28;
+  param power: float in 0..1 = 1;
+  sample {
+    let x = across();
+    let y = up();
+    let u = progress - 0.19 * (x - 0.5) / duration;
+    let ribbon = y - pitch[u] - 0.06 * sin(8 * x - time * 2.4);
+    let trailing = y - pitch[u - 0.32 / duration] + 0.09 - 0.04 * sin(8 * x - time * 2.4);
+    let bow = 0.5 + 0.5 * sin(time * 1.73);
+    let dot = exp(-48 * (x - bow) * (x - bow));
+    let fade = smoothstep(0, 0.06, progress) * (1 - smoothstep(0.89, 1, progress));
+    let halo = exp(-14 * abs(ribbon)) + 0.42 * exp(-32 * abs(trailing));
+    (ink * halo + #fff6ce * ((0.38 + dot) * exp(-49 * abs(ribbon)))) * fade * power
+  }
+}
+
+effect Fork "A branching bolt draws down the tree and leaves a violet afterimage." {
+  param side: float in -1..1 = 0;
+  sample {
+    let y = pixel.along / 49.0;
+    let x = tree_x(y);
+    let k = y * 12;
+    let noise = mix(rand(floor(k), side), rand(floor(k) + 1, side), fract(k)) - 0.5;
+    let vein = x - (1 - y) * (0.10 * side + 0.19 * noise);
+    let branch = abs(vein - (0.6 - y) * 0.32 * side);
+    let d = if y < 0.6 { min(abs(vein), 1.6 * branch) } else { abs(vein) };
+    let age = progress - (1 - y) * 0.22;
+    guard age >= 0;
+    (#b0efff * (1 - smoothstep(0.008, 0.021, d)) + #491fff * exp(-18 * d)) * (1 - smoothstep(0.09, 0.78, age))
+  }
+}
+
+effect Confluence "Red and blue arcs meet at a white seam, then open into a pair of wings." {
+  param turns: float in 0..8 = 2;
+  param power: float in 0..1 = 1;
+  sample {
+    let x = 2 * across() - 1;
+    let y = up();
+    let phase = progress * turns * TAU - 3.5 * y + 2.4 * abs(x);
+    let a = 0.5 + 0.42 * sin(phase);
+    let r = abs(y - a);
+    let b = abs(y + a - 1);
+    let red = exp(-10 * r);
+    let blue = exp(-10 * b);
+    let flare = exp(-38 * min(r, b));
+    let fade = smoothstep(0, 0.06, progress) * (1 - smoothstep(0.9, 1, progress));
+    (#ff0014 * red + #092bff * blue + #ffffff * (flare * 0.65 + red * blue)) * power * fade
+  }
+}
+
+effect Ascend "Each strand lifts a single ember, stretching into a trail of light as it leaves the house." {
+  param spread: float in 0..1 = 0.3;
+  sample {
+    let y = up();
+    let seed = rand(pixel.strand, 61);
+    let speed = 1 + spread * (seed - 0.5);
+    let head = progress * 1.65 * speed - spread * rand(pixel.strand, 12);
+    let age = head - y;
+    let trail = smoothstep(-0.05, 0, age) * exp(-max(0, age) * 8);
+    let twinkle = 0.6 + 0.4 * sin(time * 8 + rand(pixel.index, 6) * TAU);
+    mix(#ff720b, #fff9df, exp(-abs(age) * 14)) * trail * (0.65 + 0.35 * twinkle) * (1 - smoothstep(0.86, 1, progress))
+  }
+}
+
+-- A visitor on the big tree answers the little wire penguin in the yard.
+-- The last step goes sideways. The cap stays up for another half beat.
+effect Captain "A penguin in dress whites. A salute, a march, and a very short skating career." {
+  sample {
+    let h = pixel.along / 49.0;
+    let v = tree_x(h);
+    let step = sin((time - 0.23) * TAU / 0.9);
+    let fall = smoothstep(5.47, 5.92, time);
+    let skid = smoothstep(5.86, 6.77, time);
+    let hop = 0.036 * step * step * (1 - fall);
+    let sway = 0.026 * step + 0.54 * skid;
+    let (x, y) = rotate((v - sway, h - 0.348 - hop + fall * 0.19), 0.11 * step + fall * 1.57);
+    let u = abs(x);
+    let head = oval(x, y - 0.157, 0.109, 0.129);
+    let body = oval(x, y + 0.056, 0.147, 0.213);
+    let belly = oval(x, y + 0.056, 0.104, 0.168);
+    let mask = oval(u - 0.038, y - 0.16, 0.054, 0.085);
+    let blink = smoothstep(0.04, 0.115, abs(time - 2.04));
+    let pupil = oval(u - 0.046, y - 0.181, 0.017, 0.008 + blink * 0.017);
+    let salute = smoothstep(0.48, 0.84, time) - smoothstep(2.2, 2.6, time);
+    let wing = if x > 0 { 1.25 * salute + 0.4 * step } else { -0.42 * step };
+    let flipper = oval(u - 0.146, y - 0.02 - (u - 0.104) * (wing * 2 - 0.6), 0.075, 0.049);
+    let lift = if x > 0 { step } else { -step };
+    let feet = oval(u - 0.078, y + 0.266 - max(lift, 0) * 0.042, 0.058, 0.031);
+    let release = smoothstep(5.34, 5.48, time);
+    let hat_x = mix(x, v + 0.026, release);
+    let hat_y = mix(y, h - 0.38 + 0.8 * smoothstep(6.1, 6.82, time), release);
+    let brim = abs(hat_x) < 0.105 && abs(hat_y - 0.25) < 0.015;
+    let cap = oval(hat_x, hat_y - 0.304, 0.102, 0.059);
+    let bird = if brim { #ffc321 }
+      else if cap < 1 { if abs(hat_x) < 0.02 { #ffac12 } else { #ddf9ff } }
+      else if u + 1.5 * abs(y - 0.121) < 0.065 { #ff7800 }
+      else if pupil < 1 { #000000 }
+      else if u < 0.13 && abs(y - 0.056 + 0.1 * x) < 0.026 { #ff0716 }
+      else if mask < 1 || belly < 1 { #e9fcff }
+      else if feet < 1 { #ff7200 }
+      else if min(body, head, flipper) < 1 { #082583 }
+      else if min(body, head, flipper) < 1.26 { #18bfff }
+      else { #000000 };
+    let ice = #449eff * ((1 - smoothstep(0.01, 0.048, abs(h - 0.036))) * (0.65 + 0.34 * cos(v * 49 - time * 4)));
+    (ice + bird) * smoothstep(0, 0.2, time) * (1 - smoothstep(6.5, 6.92, time))
+  }
+}
+
+effect Orders "A drill sergeant's directions. The last arrow points back at the missing penguin." {
+  param right: bool = false;
+  sample {
+    let x = (across() - 0.5) * (if right { 1 } else { -1 }) - 0.07 * sin(PI * progress);
+    let y = abs(up() - 0.5);
+    guard (x > -0.42 && x < 0.16 && y < 0.116) || (x > 0 && x < 0.34 - 0.78 * y);
+    (if right { #22cfff } else { #ff4100 }) * (1 - smoothstep(0.7, 1, progress))
+  }
+}

@@ -11,6 +11,7 @@ pub(in crate::gui) fn clip_params(
         |name, value| {
             let (start, duration) = clip.timing()?;
             param_automation(
+                session,
                 sequence,
                 &AutomationTarget::ClipParam {
                     clip_id: clip.id,
@@ -211,12 +212,14 @@ fn graph_operator_to_gui(session: &ProjectSession, id: &ScriptId) -> SequenceGra
 /// The automation of a sequence's operator node parameter, over the
 /// sequence.
 pub(super) fn sequence_node_automation(
+    session: &ProjectSession,
     sequence: &donder_model::Sequence,
     node_id: &CompositionGraphNodeId,
     param: &Identifier,
     value: &mut SequenceParamValue,
 ) -> Option<SequenceParamAutomation> {
     param_automation(
+        session,
         sequence,
         &AutomationTarget::CompositionNodeParam {
             node_id: node_id.clone(),
@@ -229,6 +232,7 @@ pub(super) fn sequence_node_automation(
 }
 
 fn param_automation(
+    session: &ProjectSession,
     sequence: &donder_model::Sequence,
     target: &AutomationTarget,
     start: &donder_language::DonderTime,
@@ -236,12 +240,13 @@ fn param_automation(
     value: &mut SequenceParamValue,
 ) -> Option<SequenceParamAutomation> {
     let composition = &sequence.composition;
-    let automation = composition.merged_automation(target)?;
     let (clip, binding) = composition
         .clips
         .iter()
         .find_map(|clip| Some((clip, clip.automation()?.binding(target)?)))?;
     if let SequenceParamValue::Curve { value } = value {
+        let automation =
+            composition.merged_automation(target, Some((session.project(), &sequence.audio)))?;
         value.points = curve_points(&automation.curve_in_range(start, duration));
     }
     Some(SequenceParamAutomation {
@@ -438,22 +443,25 @@ fn param_value_to_gui(
         ParamValue::Marks(value) => SequenceParamValue::Marks {
             id: value.map(|collection| collection.0),
         },
-        ParamValue::Curve(source) => SequenceParamValue::Curve {
-            value: SequenceCurveValue {
-                points: curve_points(match source {
-                    CurveValue::Literal(curve) => curve,
-                    CurveValue::Linked(id) => {
+        ParamValue::Curve(source) => match source {
+            CurveValue::Audio(x) => SequenceParamValue::AudioCurve {
+                settings: x.as_ref().into(),
+            },
+            CurveValue::Literal(curve) => SequenceParamValue::Curve {
+                value: SequenceCurveValue {
+                    points: curve_points(curve),
+                    link: SequenceLibraryLink::Inline,
+                },
+            },
+            CurveValue::Linked(id) => SequenceParamValue::Curve {
+                value: SequenceCurveValue {
+                    points: curve_points(
                         &session
                             .project()
                             .reusable::<donder_model::CurveDefinition>()[id]
-                            .curve
-                    }
-                }),
-                link: match source {
-                    CurveValue::Literal(_) => SequenceLibraryLink::Inline,
-                    CurveValue::Linked(id) => {
-                        library_link(&crate::gui::model::declared_identity(session, *id))
-                    }
+                            .curve,
+                    ),
+                    link: library_link(&crate::gui::model::declared_identity(session, *id)),
                 },
             },
         },

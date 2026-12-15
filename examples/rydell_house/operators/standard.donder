@@ -271,3 +271,23 @@ operator Saturate {
     hsv(hue(source), mix(saturation(source), end, abs(amount)), intensity(source))
   }
 }
+
+-- Where red and green are both lit, as where a red layer and a green layer
+-- overlap and make yellow, keep only the stronger of the two; a pixel that is
+-- mostly one colour, or has neither, passes unchanged.
+operator RedOrGreen {
+  input input;
+  -- How lit the weaker of red and green must be, as a share of the stronger,
+  -- before the pixel counts as mixed.
+  param mixed: float in 0.0..1.0 = 0.25;
+
+  sample {
+    let r = red(input);
+    let g = green(input);
+    if min(r, g) > 0.0 && min(r, g) > max(r, g) * mixed {
+      if r >= g { rgb(r, 0.0, blue(input)) } else { rgb(0.0, g, blue(input)) }
+    } else {
+      input
+    }
+  }
+}
