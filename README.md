@@ -19,7 +19,7 @@ You don't need to write code to use Donder. It ships with a library of effects
 and operators, and everything has a graphical editor. When you want something
 the library doesn't have, you can write it yourself (or ask an LLM to write it for you).
 
-## What makes it different
+## Features
 
 - **Effects and sequences are programs** Every effect, including every bundled one, is a
   short program you can open, change or copy. Sequences are timelines containing effects
@@ -36,15 +36,14 @@ the library doesn't have, you can write it yourself (or ask an LLM to write it f
 - **A layer graph** Layers feed a node graph of operators:
   blends, dimming, hue shifts, blurs, blooms, trails, mirrors.
   Operators are written the same way as effects, and they can sample their
-  inputs at any pixel. A trail is one line:
-  `sample { scan forward input decay decay }`.
+  inputs at any pixel.
   → [Operator inputs](docs/effect_language.md#operator-inputs)
 - **Automation like a DAW.** An automation clip is a curve on the timeline that
   can drive any number of effect and operator parameters at once. Beat marks
   retrigger effects. Donder detects a song's beats and bars for you, or you can
   tap marks in while it plays.
   → [Sequences](docs/project_language.md#sequences)
-- **The whole show is text.** Fixtures, layouts, patching, controllers and
+- **The whole show is code.** Fixtures, layouts, patching, controllers and
   sequences are plain documents in one language. They diff cleanly in git and
   import each other, so a fixture, gradient or effect can be shared across
   shows. `donder check` validates a project the way a compiler does. That also
@@ -54,14 +53,14 @@ the library doesn't have, you can write it yourself (or ask an LLM to write it f
   the text view at any time. Every editor state is a document, every edit can be
   undone, and saving never rewrites a token you typed. A language server gives
   any editor diagnostics, completion and navigation (`donder lsp`).
-- **Play it live.** A console maps buttons to effects: a key starts a chase, taps a
+- **Live Input.** A console maps buttons to effects: a key starts a chase, taps a
   beat a running effect follows, or drives a parameter while held. Only the
   button presses travel; every device that plays the console renders the frames
   itself. → [Live input](docs/live_input.md)
 - **Plays on multiple platforms.** Stream live over E1.31 or Art-Net, export an FSEQ
   file and schedule it in FPP next to your existing shows, or play it on ESP32
   controllers running the Donder VM. The preview, the live output and the firmware run
-  the same runtime, and their frames match checksum for checksum.
+  the same runtime.
   → [ESP32 controllers](docs/esp32_loading.md)
 
 ## Installation
