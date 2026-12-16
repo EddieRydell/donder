@@ -110,7 +110,7 @@ The user guides are also published at
 
 ## Status
 
-Donder is pre-release and moving fast. Project and show formats change
+Donder project and show formats change
 without migrations for now.
 
 Donder is currently very un user friendly. A lot of the UI is very vibe coded but I'm
@@ -123,12 +123,6 @@ File > Import Project; see [profile import](docs/profile_import.md).
 Donder controllers are classic ESP32 boards with 4 MB flash, including the
 QuinLED Dig-Quad, with up to 800 pixels on four outputs of 200 per controller. Larger
 displays use live E1.31/Art-Net output or FSEQ export.
-
-Not yet supported:
-- Code-signed installers
-- Non-pixel DMX fixtures such as moving heads
-- Audio input, and live input read by an ESP32 controller itself. Consoles play
-  from the computer keyboard, MIDI and OSC today; see [live input](docs/live_input.md).
 
 ## License
 
