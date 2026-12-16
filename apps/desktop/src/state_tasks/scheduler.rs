@@ -1,5 +1,5 @@
 use camino::Utf8PathBuf;
-use donder_project_io::{ProjectCheckReport, ProjectSession, SourceOverrides};
+use donder_project_io::{ProjectCheckReport, ProjectSession, SharedSources};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread;
 
@@ -104,7 +104,7 @@ pub(crate) struct WorkingCopyPayload {
     pub root: Utf8PathBuf,
     pub epoch: u32,
     pub revision: u32,
-    pub sources: Arc<SourceOverrides>,
+    pub sources: Arc<SharedSources>,
     pub typed: Option<Arc<ProjectSession>>,
     pub save: bool,
     pub autosave_generation: u32,
@@ -117,7 +117,7 @@ pub(crate) fn analyze_working_copy(
     request
         .typed
         .is_none()
-        .then(|| donder_project_io::check_project(&request.root, &request.sources, cache))
+        .then(|| donder_project_io::check_shared_project(&request.root, &request.sources, cache))
 }
 
 pub(crate) struct RenderRefreshPayload {

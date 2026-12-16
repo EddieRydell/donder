@@ -28,6 +28,7 @@ pub enum ShowId {
 /// A show's playback inputs, admitted with the project.
 #[derive(Debug)]
 pub(super) struct CompositionInputs {
+    pub(super) derivations: std::sync::OnceLock<Vec<crate::Derivation>>,
     pub(super) timing: donder_runtime_types::SequenceTiming,
     /// Of the effect clips, in the composition's order.
     pub(super) clips: Box<[std::sync::Arc<ClipInputs>]>,

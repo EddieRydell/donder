@@ -7,23 +7,47 @@ pub(super) fn copy_sequence_selection(
     selection: &SequenceSelection,
 ) -> Result<Option<String>, GuiMutationError> {
     let sequence = resolved.view::<donder_model::Sequence>(session).object();
-    let mut copied = sequence.clone();
-    copied.description = None;
-    copied.audio = donder_model::SequenceAudio::None;
+    let mut copied = donder_model::Sequence {
+        description: None,
+        duration: sequence.duration.clone(),
+        frame_rate: sequence.frame_rate,
+        audio: donder_model::SequenceAudio::None,
+        composition: donder_model::Composition {
+            layers: sequence.composition.layers.clone(),
+            graph: sequence.composition.graph.clone(),
+            marks: sequence
+                .composition
+                .marks
+                .iter()
+                .map(|collection| donder_model::MarkCollection {
+                    id: collection.id,
+                    name: collection.name.clone(),
+                    description: collection.description.clone(),
+                    display_color: collection.display_color,
+                    marks: Vec::new(),
+                })
+                .collect(),
+            clips: Vec::new(),
+        },
+    };
     let copied_count = match selection {
         SequenceSelection::Clips { ids } => {
-            if ids
+            let ids = ids
                 .iter()
-                .any(|id| sequence.composition.clip(ClipId(*id)).is_none())
-            {
+                .copied()
+                .collect::<std::collections::HashSet<_>>();
+            copied.composition.clips = sequence
+                .composition
+                .clips
+                .iter()
+                .filter(|clip| ids.contains(&clip.id.0))
+                .cloned()
+                .collect();
+            if copied.composition.clips.len() != ids.len() {
                 return Err(GuiMutationError::Invalid(
                     "Selected clip is missing.".into(),
                 ));
             }
-            copied
-                .composition
-                .clips
-                .retain(|clip| ids.contains(&clip.id.0));
             for clip in &mut copied.composition.clips {
                 let copies = |target: &AutomationTarget| !matches!(target, AutomationTarget::ClipParam { clip_id, .. } if !ids.contains(&clip_id.0));
                 if clip.automation().is_some_and(|automation| {
@@ -38,24 +62,25 @@ pub(super) fn copy_sequence_selection(
                         .retain(|binding| copies(&binding.target));
                 }
             }
-            for collection in &mut copied.composition.marks {
-                collection.marks.clear();
-            }
             copied.composition.clips.len()
         }
         SequenceSelection::Marks { marks } => {
-            copied.composition.clips.clear();
-            for collection in &mut copied.composition.marks {
-                let id = collection.id.0;
-                collection.marks = std::mem::take(&mut collection.marks)
-                    .into_iter()
+            let selected = marks
+                .iter()
+                .map(|mark| (mark.collection_id, mark.index as usize))
+                .collect::<std::collections::HashSet<_>>();
+            for (collection, original) in copied
+                .composition
+                .marks
+                .iter_mut()
+                .zip(&sequence.composition.marks)
+            {
+                collection.marks = original
+                    .marks
+                    .iter()
                     .enumerate()
-                    .filter(|(index, _)| {
-                        marks
-                            .iter()
-                            .any(|mark| mark.collection_id == id && mark.index as usize == *index)
-                    })
-                    .map(|(_, mark)| mark)
+                    .filter(|(index, _)| selected.contains(&(collection.id.0, *index)))
+                    .map(|(_, mark)| mark.clone())
                     .collect();
             }
             copied
@@ -89,6 +114,7 @@ pub(super) fn delete_sequence_selection(
     let sequence = &mut draft;
     match selection {
         SequenceSelection::Clips { ids } => {
+            let ids = ids.iter().collect::<std::collections::HashSet<_>>();
             sequence
                 .composition
                 .clips
@@ -111,7 +137,7 @@ pub(super) fn delete_sequence_selection(
     Ok(())
 }
 
-/// Paste the clipboard's `text` at `anchor`: its clips from the anchor's lane
+/// Paste the clipboard selection at `anchor`: its clips from the anchor's lane
 /// and time, each effect on this sequence's layer of its layer's name, or
 /// else its marks into this sequence's collections of the same names. An
 /// automation keeps the bindings of the clips pasted with it, and of this
@@ -120,20 +146,17 @@ pub(super) fn paste_sequence_clipboard(
     session: &mut ProjectSession,
     resolved: &ResolvedGuiObject,
     anchor: SequencePasteAnchor,
-    text: &str,
-    texts: &mut donder_project_io::DocumentTextCache,
+    pasted: &donder_model::Sequence,
 ) -> Result<GuiEditOutcome, GuiMutationError> {
-    let pasted = donder_project_io::read_sequence_clipboard(session, text, texts)
-        .map_err(GuiMutationError::Invalid)?;
     let mut draft = resolved
         .view::<donder_model::Sequence>(session)
         .object()
         .clone();
     super::checked_gui_time(anchor.time_seconds)?;
     let outcome = if pasted.composition.clips.is_empty() {
-        paste_marks(&mut draft, &pasted, &anchor)?
+        paste_marks(&mut draft, pasted, &anchor)?
     } else {
-        paste_clips(session, &mut draft, &pasted, &anchor)?
+        paste_clips(session, &mut draft, pasted, &anchor)?
     };
     session
         .put((resolved.id(), draft))
@@ -158,12 +181,16 @@ fn paste_clips(
         ));
     }
     // Clipboard rows use the first occurrence of each fixture.
+    let mut first_lane = std::collections::HashMap::new();
+    for (lane, target) in targets.iter().enumerate() {
+        first_lane.entry(target).or_insert(lane);
+    }
     let lanes = pasted
         .composition
         .clips
         .iter()
         .map(|clip| {
-            nearest_lane(&targets, &clip.target, 0).ok_or_else(|| {
+            first_lane.get(&clip.target).copied().ok_or_else(|| {
                 GuiMutationError::Invalid("A copied clip's row isn't in this sequence.".into())
             })
         })
@@ -198,22 +225,23 @@ fn paste_clips(
         .map(|clip| Ok((clip.id, ClipId(ids_after.next()?))))
         .collect::<Result<BTreeMap<_, _>, GuiMutationError>>()?;
     let existing = sequence.composition.clips.len();
+    let mut names = sequence
+        .composition
+        .clips
+        .iter()
+        .map(|clip| clip.name.clone())
+        .collect::<std::collections::HashSet<_>>();
     let mut ids = Vec::new();
     for (pasted_clip, target) in pasted.composition.clips.iter().zip(destinations) {
         let mut clip = (**pasted_clip).clone();
         clip.id = id_map[&pasted_clip.id];
-        clip.name = donder_language::unique_name(clip.name.as_str(), |name| {
-            sequence
-                .composition
-                .clips
-                .iter()
-                .any(|other| other.name.as_str() == name)
-        });
+        clip.name = donder_language::unique_name(clip.name.as_str(), |name| names.contains(name));
+        names.insert(clip.name.clone());
         *timed_mut(&mut clip).0 = super::checked_gui_time(
             anchor.time_seconds + timed(pasted_clip).0.as_seconds_f64() - min_start,
         )?;
         clip.target = target;
-        let placed = clip.clone();
+        let placed = clip.automation().map(|_| clip.clone());
         match &mut clip.content {
             ClipContent::Effect(effect) => {
                 effect.layer = pasted_layer(sequence, pasted, effect.layer.clone())?;
@@ -239,7 +267,7 @@ fn paste_clips(
                                 .iter()
                                 .any(|node| node.id == node_id)
                                 && !composition.clips[..existing].iter().any(|other| {
-                                    other.overlaps(&placed)
+                                    placed.as_ref().is_some_and(|placed| other.overlaps(placed))
                                         && other
                                             .automation()
                                             .is_some_and(|other| other.binding(target).is_some())

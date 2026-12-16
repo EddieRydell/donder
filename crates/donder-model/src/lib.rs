@@ -86,7 +86,7 @@ pub use patch::{
 pub use project::{
     AcceptedClip, AcceptedOperatorInputs, AcceptedShow, DonderProject, EditError, EditRejection,
     LiveBinding, MemberRef, MemberValue, Object, PlaybackRoute, ProjectData, ProjectEdit,
-    ProjectObject, ProjectRoot, ShowId, View,
+    ProjectObject, ProjectRoot, Sequences, ShowId, View,
 };
 pub use sequence::{
     AssetId, Automation, AutomationTarget, Binding, MergedAutomation, Sequence, SequenceAudio,

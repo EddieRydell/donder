@@ -19,6 +19,7 @@ pub fn parse(source: &str) -> (DataDocument, Vec<Diagnostic>) {
         tokens: lex_mode(source, LexMode::Data),
         position: 0,
         depth: 0,
+        names: Default::default(),
         diagnostics: Vec::new(),
     };
     let document = parser.document();
@@ -30,6 +31,7 @@ struct Parser<'a> {
     tokens: Vec<Token>,
     position: usize,
     depth: usize,
+    names: std::collections::HashSet<Identifier>,
     diagnostics: Vec<Diagnostic>,
 }
 
@@ -103,21 +105,33 @@ impl Parser<'_> {
         }
     }
 
+    /// Most tokens in a large clip list repeat the same field, parameter,
+    /// type and fixture names. Intern within this document only.
+    fn name(&mut self, span: TextSpan) -> Identifier {
+        let text = self.text(span);
+        if let Some(name) = self.names.get(text) {
+            return name.clone();
+        }
+        let name = Identifier::new(text.to_owned())
+            .unwrap_or_else(|_| unreachable!("a name token is an identifier"));
+        self.names.insert(name.clone());
+        name
+    }
+
     /// An identifier with a casing rule.
     fn identifier(&mut self, what: &str, pascal: bool) -> Parsed<Spanned<Identifier>> {
         let token = self.expect(TokenKind::Identifier, what)?;
-        let text = self.text(token.span).to_string();
+        let text = self.text(token.span);
         let cased = if pascal {
-            is_pascal_case(&text)
+            is_pascal_case(text)
         } else {
-            is_snake_case(&text)
+            is_snake_case(text)
         };
         if !cased {
             let rule = if pascal { "PascalCase" } else { "snake_case" };
             self.error(token.span, format!("{what} must be {rule}"));
         }
-        let identifier = Identifier::new(text)
-            .unwrap_or_else(|_| unreachable!("identifier tokens are valid identifiers"));
+        let identifier = self.name(token.span);
         Ok(Spanned::new(identifier, token.span))
     }
 
@@ -239,8 +253,7 @@ impl Parser<'_> {
         let name = match self.peek().kind {
             TokenKind::Keyword(Keyword::Import | Keyword::From) => {
                 let token = self.advance();
-                let identifier = Identifier::new(self.text(token.span).to_string())
-                    .unwrap_or_else(|_| unreachable!("keywords are valid identifiers"));
+                let identifier = self.name(token.span);
                 Spanned::new(identifier, token.span)
             }
             _ => self.identifier("a field name", false)?,
@@ -388,9 +401,9 @@ impl Parser<'_> {
     /// what follows: `alias.name`, `name`, `Multicast`, `Port { ... }`.
     fn name_value(&mut self) -> Parsed<Spanned<DataValue>> {
         let first = self.peek();
-        let text = self.text(first.span).to_string();
+        let text = self.text(first.span);
         let dotted = self.peek_at(1).kind == TokenKind::Dot;
-        if is_pascal_case(&text) && !dotted {
+        if is_pascal_case(text) && !dotted {
             let ty = self.identifier("a type", true)?;
             if self.at(TokenKind::Identifier) && self.peek_at(1).kind == TokenKind::LeftBrace {
                 let name = self.identifier("an object's name", false)?;
@@ -411,8 +424,7 @@ impl Parser<'_> {
             // Later segments name declarations, which may be PascalCase
             // effect and operator definitions.
             let token = self.expect(TokenKind::Identifier, "a name after `.`")?;
-            let identifier = Identifier::new(self.text(token.span).to_string())
-                .unwrap_or_else(|_| unreachable!("identifier tokens are valid identifiers"));
+            let identifier = self.name(token.span);
             segments.push(Spanned::new(identifier, token.span));
         }
         let span = segments[0].span.to(segments[segments.len() - 1].span);
@@ -424,14 +436,17 @@ impl Parser<'_> {
         let negative = self.eat(TokenKind::Minus);
         let token = self.peek();
         let span = start.to(token.span);
-        let text = format!(
-            "{}{}",
-            if negative { "-" } else { "" },
-            self.text(token.span)
-        );
+        let literal = self.text(token.span);
+        let signed;
+        let text = if negative {
+            signed = format!("-{literal}");
+            signed.as_str()
+        } else {
+            literal
+        };
         let value = match token.kind {
-            TokenKind::Integer => literal::integer(&text).map(DataValue::Integer),
-            TokenKind::Float => literal::float(&text).map(DataValue::Float),
+            TokenKind::Integer => literal::integer(text).map(DataValue::Integer),
+            TokenKind::Float => literal::float(text).map(DataValue::Float),
             TokenKind::Duration if negative => Err("durations are never negative".into()),
             TokenKind::Duration => {
                 literal::seconds(&text[..text.len() - 1]).map(DataValue::Duration)

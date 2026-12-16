@@ -254,7 +254,7 @@ impl DesktopState {
                     })
                     .and_then(|bytes| {
                         let text =
-                            String::from_utf8(bytes.clone()).map_err(|error| error.to_string())?;
+                            String::from_utf8(bytes.to_vec()).map_err(|error| error.to_string())?;
                         Ok((bytes, text))
                     });
                 match refreshed {

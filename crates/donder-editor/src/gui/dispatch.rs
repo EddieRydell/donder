@@ -105,18 +105,16 @@ pub fn cut_selection(
     Ok(copied)
 }
 
-/// Paste the clipboard's `text` into the sequence `request` opens; the
-/// pasted items become the selection. `texts` keeps printed clips between
-/// calls.
+/// Paste the resolved clipboard selection into the sequence `request` opens; the
+/// pasted items become the selection.
 pub fn paste(
     session: &mut ProjectSession,
     request: &GuiDocumentRequest,
     anchor: crate::dto::SequencePasteAnchor,
-    text: &str,
-    texts: &mut donder_project_io::DocumentTextCache,
+    pasted: &donder_model::Sequence,
 ) -> Result<GuiEditOutcome, GuiMutationError> {
     let sequence = opened_sequence(session, request)?;
-    paste_sequence_clipboard(session, &sequence, anchor, text, texts)
+    paste_sequence_clipboard(session, &sequence, anchor, pasted)
 }
 
 /// A sequence edit: selection edits change the clips and marks they name,

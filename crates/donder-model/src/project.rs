@@ -18,7 +18,7 @@ mod members;
 pub(crate) use members::MemberMut;
 pub use members::{MemberRef, MemberValue};
 mod objects;
-pub use objects::ProjectObject;
+pub use objects::{ProjectObject, Sequences};
 mod accepted;
 mod view;
 pub use view::View;
@@ -81,7 +81,7 @@ pub struct DonderProject {
     pub(crate) layouts: Shared<IndexMap<LayoutId, Layout>>,
     pub(crate) controllers: Shared<IndexMap<ControllerId, Controller>>,
     pub(crate) input_devices: Shared<IndexMap<InputDeviceId, InputDevice>>,
-    pub(crate) sequences: Shared<IndexMap<SequenceId, Sequence>>,
+    pub(crate) sequences: Shared<Sequences>,
     pub(crate) consoles: Shared<IndexMap<ConsoleId, Console>>,
     pub(crate) fixtures: Shared<IndexMap<FixtureDefinitionId, FixtureDefinition>>,
     curves: Shared<IndexMap<CurveId, CurveDefinition>>,
@@ -172,13 +172,72 @@ impl std::fmt::Display for EditRejection {
 }
 
 impl DonderProject {
+    /// Recheck a load whose declaration order and dependencies are stable.
+    /// Compare every store before sharing prior admission. In particular an
+    /// asset used by a console can be renumbered by a sequence edit.
+    pub fn recheck(&self, data: ProjectData) -> Result<Self, crate::ProjectValidationError> {
+        if *self.root != data.root
+            || *self.layouts != data.layouts
+            || *self.controllers != data.controllers
+            || *self.input_devices != data.input_devices
+            || *self.consoles != data.consoles
+            || *self.fixtures != data.fixtures
+            || *self.curves != data.curves
+            || *self.gradients != data.gradients
+            || *self.scripts != data.scripts
+            || !self.sequences.keys().eq(data.sequences.keys())
+            || !self.derived.is_empty()
+        {
+            return Self::try_new(data);
+        }
+        let mut candidate = self.clone();
+        candidate.next_id = data.next_id;
+        candidate.repairs.clear();
+        for (id, sequence) in data.sequences {
+            let before = &self.sequences[&id];
+            let a = &before.composition;
+            let b = &sequence.composition;
+            if before.description == sequence.description
+                && before.audio == sequence.audio
+                && before.frame_rate == sequence.frame_rate
+                && before.duration == sequence.duration
+                && a.layers == b.layers
+                && a.graph == b.graph
+                && a.marks == b.marks
+                && a.clips.len() == b.clips.len()
+                && a.clips
+                    .iter()
+                    .zip(&b.clips)
+                    .all(|(x, y)| Arc::ptr_eq(x, y) || x == y)
+            {
+                continue;
+            }
+            candidate.sequences.insert(id, sequence);
+        }
+        if let Some(error) = crate::validation::project_problems(&candidate, Some(self))
+            .into_iter()
+            .next()
+        {
+            return Err(error);
+        }
+        candidate.accepted_inputs =
+            Arc::new(accepted::ProjectInputs::admit(&candidate, Some(self))?);
+        Ok(candidate)
+    }
+
     pub fn try_new(data: ProjectData) -> Result<Self, crate::validation::ProjectValidationError> {
         let mut project = Self {
             root: data.root.into(),
             layouts: data.layouts.into(),
             controllers: data.controllers.into(),
             input_devices: data.input_devices.into(),
-            sequences: data.sequences.into(),
+            sequences: Sequences(
+                data.sequences
+                    .into_iter()
+                    .map(|(id, s)| (id, Arc::new(s)))
+                    .collect(),
+            )
+            .into(),
             consoles: data.consoles.into(),
             fixtures: data.fixtures.into(),
             curves: data.curves.into(),
@@ -212,12 +271,12 @@ impl DonderProject {
 
     /// The object of kind `T` with `id`.
     pub fn get<T: ProjectObject>(&self, id: T::Id) -> Option<&T> {
-        T::store(self).get(&id)
+        T::get(self, id)
     }
 
     /// Every object of kind `T`, in the order the project lists them.
     pub fn objects<T: ProjectObject>(&self) -> impl Iterator<Item = (T::Id, &T)> {
-        T::store(self).iter().map(|(id, object)| (*id, object))
+        T::iter(self)
     }
 
     /// Each fixture definition's pixel count.
@@ -227,12 +286,12 @@ impl DonderProject {
     }
 
     /// The objects of kind `T`, by id.
-    pub fn reusable<T: ProjectObject>(&self) -> &IndexMap<T::Id, T> {
+    pub fn reusable<T: ProjectObject>(&self) -> &T::Store {
         T::store(self)
     }
 
     pub(crate) fn find_mut<T: objects::Stored>(&mut self, id: T::Id) -> Option<&mut T> {
-        T::store_mut(self).get_mut(&id)
+        T::find_mut(self, id)
     }
 
     /// Whether `other` shares every store with this project except sequences:
@@ -263,9 +322,19 @@ impl DonderProject {
     /// Each derivation the sequences' and consoles' clips and operators read
     /// that has no result yet, once.
     pub fn pending_derivations(&self) -> Vec<crate::Derivation> {
+        use rayon::prelude::*;
         let sequences = self
             .objects::<crate::Sequence>()
-            .map(|(_, sequence)| self.sequence_derivations(sequence));
+            .collect::<Vec<_>>()
+            .into_par_iter()
+            .map(|(id, sequence)| {
+                self.accepted_inputs.shows[&ShowId::Sequence(id)]
+                    .derivations
+                    .get_or_init(|| self.compute_derivations(sequence))
+                    .clone()
+            })
+            .collect::<Vec<_>>()
+            .into_iter();
         let consoles = self.objects::<crate::Console>().map(|(_, console)| {
             let clips = console
                 .composition
@@ -290,6 +359,19 @@ impl DonderProject {
 
     /// What `sequence`'s clips and operators read, once.
     pub fn sequence_derivations(&self, sequence: &crate::Sequence) -> Vec<crate::Derivation> {
+        if let Some((id, _)) = self
+            .objects::<Sequence>()
+            .find(|(_, s)| std::ptr::eq(*s, sequence))
+        {
+            return self.accepted_inputs.shows[&ShowId::Sequence(id)]
+                .derivations
+                .get_or_init(|| self.compute_derivations(sequence))
+                .clone();
+        }
+        self.compute_derivations(sequence)
+    }
+
+    fn compute_derivations(&self, sequence: &Sequence) -> Vec<crate::Derivation> {
         let clips = sequence
             .composition
             .clips

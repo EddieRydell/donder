@@ -105,15 +105,32 @@ impl DonderProject {
     /// Every object-to-object reference, as `(referrer, target)`. The referrer
     /// is the object that holds the reference.
     pub fn for_each_reference(&self, visit: &mut dyn FnMut(ObjectId, ObjectId)) {
-        root(self.root.id.into(), &self.root, visit);
+        self.references_from(|_| true, visit);
+    }
+
+    /// Visit only references held by the selected objects.
+    pub fn references_from(
+        &self,
+        include: impl Fn(ObjectId) -> bool,
+        visit: &mut dyn FnMut(ObjectId, ObjectId),
+    ) {
+        if include(self.root.id.into()) {
+            root(self.root.id.into(), &self.root, visit);
+        }
         for (value_id, value) in self.objects::<Layout>() {
-            layout(value_id.into(), value, visit);
+            if include(value_id.into()) {
+                layout(value_id.into(), value, visit);
+            }
         }
         for (value_id, value) in self.objects::<Sequence>() {
-            sequence(value_id.into(), value, visit);
+            if include(value_id.into()) {
+                sequence(value_id.into(), value, visit);
+            }
         }
         for (value_id, value) in self.objects::<Console>() {
-            console(value_id.into(), value, visit);
+            if include(value_id.into()) {
+                console(value_id.into(), value, visit);
+            }
         }
     }
 }
@@ -122,6 +139,15 @@ impl DonderProject {
     /// Every asset file an object uses, as `(user, asset)`: a sequence's
     /// audio and the fonts its own or a console's parameters name.
     pub fn for_each_asset(&self, visit: &mut dyn FnMut(ObjectId, &crate::AssetId)) {
+        self.assets_from(|_| true, visit);
+    }
+
+    /// Visit only asset uses held by the selected objects.
+    pub fn assets_from(
+        &self,
+        include: impl Fn(ObjectId) -> bool,
+        visit: &mut dyn FnMut(ObjectId, &crate::AssetId),
+    ) {
         fn params<'a>(
             owner: ObjectId,
             values: impl Iterator<Item = &'a ParamValue>,
@@ -146,6 +172,9 @@ impl DonderProject {
         }
         for (sequence_id, sequence) in self.objects::<Sequence>() {
             let owner = sequence_id.into();
+            if !include(owner) {
+                continue;
+            }
             if let crate::SequenceAudio::Asset(asset) = &sequence.audio {
                 visit(owner, asset);
             }
@@ -161,6 +190,9 @@ impl DonderProject {
         }
         for (console_id, console) in self.objects::<Console>() {
             let owner = console_id.into();
+            if !include(owner) {
+                continue;
+            }
             for effect in console
                 .composition
                 .clips
@@ -171,5 +203,16 @@ impl DonderProject {
             }
             operators(owner, &console.composition.graph, visit);
         }
+    }
+}
+
+impl Sequence {
+    /// Objects needed to encode this detached sequence.
+    pub fn for_each_reference(
+        &self,
+        id: crate::SequenceId,
+        visit: &mut dyn FnMut(ObjectId, ObjectId),
+    ) {
+        sequence(id.into(), self, visit);
     }
 }

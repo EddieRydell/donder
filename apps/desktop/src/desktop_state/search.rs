@@ -99,7 +99,7 @@ impl DesktopState {
                     response.skipped_binary = response.skipped_binary.saturating_add(1);
                     continue;
                 };
-                text
+                std::sync::Arc::new(text)
             };
             for (line_index, line) in text.lines().enumerate() {
                 for column in match_columns(line, &query, request.match_case) {

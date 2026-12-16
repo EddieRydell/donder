@@ -68,7 +68,7 @@ pub(crate) fn analyze_project_documents(
             );
             continue;
         }
-        let text = match texts.text(&path) {
+        let text = match texts.shared(&path) {
             Ok(text) => text,
             Err(error) => {
                 push_diagnostic(
@@ -142,7 +142,7 @@ pub(crate) fn project_file_inventory(root: &Utf8Path) -> Vec<Utf8PathBuf> {
 
 fn analyze_data_text(
     path: &Utf8Path,
-    text: &str,
+    text: &std::sync::Arc<String>,
     cache: &mut crate::ProjectCheckCache,
     diagnostics: &mut Vec<IoDiagnostic>,
 ) -> RecoveryDocument {

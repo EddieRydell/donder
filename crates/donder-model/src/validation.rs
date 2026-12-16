@@ -60,6 +60,12 @@ pub(crate) fn project_problems(
         && project.only_sequences_differ_from(previous)
     {
         for (sequence_id, sequence) in project.objects::<crate::Sequence>() {
+            if previous
+                .get::<crate::Sequence>(sequence_id)
+                .is_some_and(|old| std::ptr::eq(old, sequence))
+            {
+                continue;
+            }
             sequence_problems(
                 project,
                 sequence_id,
@@ -127,9 +133,18 @@ pub(crate) fn project_problems(
     validate_routes(project, &counts, &mut found);
     validate_root(project, &mut found);
     problems.extend(found.into_iter().map(at(project.root().id)));
-    for (sequence_id, sequence) in project.objects::<crate::Sequence>() {
-        sequence_problems(project, sequence_id, sequence, None, &mut problems);
-    }
+    use rayon::prelude::*;
+    let sequences = project
+        .objects::<crate::Sequence>()
+        .collect::<Vec<_>>()
+        .into_par_iter()
+        .map(|(id, sequence)| {
+            let mut found = Vec::new();
+            sequence_problems(project, id, sequence, None, &mut found);
+            found
+        })
+        .collect::<Vec<_>>();
+    problems.extend(sequences.into_iter().flatten());
     for (console_id, console) in project.objects::<crate::Console>() {
         let mut found = Vec::new();
         if let Err(problem) = console_problems(project, console, &mut found) {
@@ -1176,7 +1191,7 @@ fn snake_case<'a>(
 
 /// Names others refer to are unique; the second of two is the duplicate.
 fn distinct<'a>(names: impl Iterator<Item = (Member, &'a Identifier)>) -> Result<(), NameProblem> {
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::with_capacity(names.size_hint().0);
     for (member, name) in names {
         if !seen.insert(name) {
             return Err(NameProblem::Duplicate(member, name.clone()));
@@ -1187,7 +1202,7 @@ fn distinct<'a>(names: impl Iterator<Item = (Member, &'a Identifier)>) -> Result
 
 /// The first item whose key an earlier item has.
 fn first_repeat<T, K: Eq + std::hash::Hash>(items: &[T], key: impl Fn(&T) -> K) -> Option<&T> {
-    let mut seen = HashSet::new();
+    let mut seen = HashSet::with_capacity(items.len());
     items.iter().find(|item| !seen.insert(key(item)))
 }
 

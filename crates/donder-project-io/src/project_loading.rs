@@ -9,26 +9,70 @@ use fs_err as fs;
 use indexmap::IndexSet;
 use std::collections::HashMap;
 use std::io;
+use std::sync::Arc;
 
-pub type SourceOverrides = std::collections::BTreeMap<Utf8PathBuf, String>;
+type TextMap = std::collections::BTreeMap<Utf8PathBuf, String>;
+
+/// Immutable buffers shared by an editor, its checker and its language server.
+pub type SharedSources = std::collections::BTreeMap<Utf8PathBuf, Arc<String>>;
+
+/// Texts read from disk. They can be edited as overrides or frozen into a
+/// snapshot without copying the file contents.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct SourceOverrides(TextMap);
+
+impl<const N: usize> From<[(Utf8PathBuf, String); N]> for SourceOverrides {
+    fn from(items: [(Utf8PathBuf, String); N]) -> Self {
+        Self(items.into())
+    }
+}
+impl std::ops::Deref for SourceOverrides {
+    type Target = TextMap;
+    fn deref(&self) -> &TextMap {
+        &self.0
+    }
+}
+impl std::ops::DerefMut for SourceOverrides {
+    fn deref_mut(&mut self) -> &mut TextMap {
+        &mut self.0
+    }
+}
+impl<'a> IntoIterator for &'a SourceOverrides {
+    type Item = (&'a Utf8PathBuf, &'a String);
+    type IntoIter = std::collections::btree_map::Iter<'a, Utf8PathBuf, String>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.0.iter()
+    }
+}
+impl From<SourceOverrides> for Arc<SharedSources> {
+    fn from(disk: SourceOverrides) -> Self {
+        Arc::new(
+            disk.0
+                .into_iter()
+                .map(|(path, text)| (path, Arc::new(text)))
+                .collect(),
+        )
+    }
+}
 
 pub fn project_source_texts(root: &Utf8Path) -> io::Result<SourceOverrides> {
     analysis::project_file_inventory(root)
         .into_iter()
         .filter(|path| path.extension() == Some("donder"))
         .map(|path| fs::read_to_string(root.join(&path)).map(|text| (path, text)))
-        .collect()
+        .collect::<io::Result<_>>()
+        .map(SourceOverrides)
 }
 
 /// Each document's text during one check, read once: its override, or the
 /// file under the project root.
 pub(crate) struct SourceTexts {
     root: Utf8PathBuf,
-    texts: HashMap<Utf8PathBuf, io::Result<String>>,
+    texts: HashMap<Utf8PathBuf, io::Result<Arc<String>>>,
 }
 
 impl SourceTexts {
-    pub(crate) fn new(root: &Utf8Path, overrides: &SourceOverrides) -> Self {
+    pub(crate) fn new(root: &Utf8Path, overrides: &SharedSources) -> Self {
         Self {
             root: root.to_path_buf(),
             texts: overrides
@@ -39,12 +83,12 @@ impl SourceTexts {
     }
 
     /// The text of the document at project-relative `path`.
-    pub(crate) fn text(&mut self, path: &Utf8Path) -> Result<&str, &io::Error> {
+    pub(crate) fn shared(&mut self, path: &Utf8Path) -> Result<&Arc<String>, &io::Error> {
         let root = &self.root;
         self.texts
             .entry(path.to_path_buf())
-            .or_insert_with(|| fs::read_to_string(root.join(path)))
-            .as_deref()
+            .or_insert_with(|| fs::read_to_string(root.join(path)).map(Arc::new))
+            .as_ref()
     }
 
     /// Whether a document exists at `path`: overridden, read, or on disk.
@@ -62,11 +106,23 @@ impl SourceTexts {
 
 /// Check the project at `root`: load it, and diagnose every document. Texts in
 /// `overrides` stand in for the files at their paths. `cache` keeps the
-/// documents read in earlier checks, so a caller that checks repeatedly, as an
-/// editor does after each edit, parses only the documents that changed.
+/// readings and resolved shows that remain valid across checks.
 pub fn check_project(
     root: &Utf8Path,
-    overrides: &SourceOverrides,
+    overrides: &TextMap,
+    cache: &mut ProjectCheckCache,
+) -> ProjectCheckReport {
+    let shared = overrides
+        .iter()
+        .map(|(path, text)| (path.clone(), Arc::new(text.clone())))
+        .collect();
+    check_shared_project(root, &shared, cache)
+}
+
+/// Check a snapshot without duplicating its source text.
+pub fn check_shared_project(
+    root: &Utf8Path,
+    overrides: &SharedSources,
     cache: &mut ProjectCheckCache,
 ) -> ProjectCheckReport {
     let mut texts = SourceTexts::new(root, overrides);
@@ -96,15 +152,21 @@ pub fn check_project(
                 crate::SourceDocumentFormat::Data
             )
         })
-        .filter_map(|path| Some((path.clone(), texts.text(path).ok()?.to_owned())))
+        .filter_map(|path| Some((path.clone(), Arc::clone(texts.shared(path).ok()?))))
         .collect();
-    cache.read_ahead(ahead);
+    let scripts = inventory
+        .iter()
+        .filter(|path| crate::source_document_format(path) == crate::SourceDocumentFormat::Script)
+        .filter_map(|path| Some((path.clone(), Arc::clone(texts.shared(path).ok()?))))
+        .collect();
+    cache.read_ahead(ahead, scripts);
     let compiled = match workspace {
         Ok(workspace) => {
             let mut loader = Loader::new(workspace, texts, std::mem::take(cache));
             let result = loader.load();
             checked_scripts = std::mem::take(&mut loader.checked_scripts);
-            index.links = loader.links.take().into_iter().collect();
+            index = loader.links.take();
+            index.finish();
             for diagnostic in loader.diagnostics.take() {
                 push_diagnostic(&mut diagnostics, diagnostic);
             }
@@ -140,7 +202,7 @@ pub fn check_project(
     if let Some(compiled) = &compiled {
         crate::inclusion::unreferenced_documents(compiled, &recovery, &mut diagnostics);
     }
-    cache.finish();
+    cache.finish(compiled.is_some());
     analysis::sort_diagnostics(&mut diagnostics);
     let session = compiled.filter(|_| {
         !diagnostics

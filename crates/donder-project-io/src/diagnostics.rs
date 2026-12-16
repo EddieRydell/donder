@@ -240,19 +240,17 @@ pub(crate) fn byte_range(text: &str, start: usize, end: usize) -> TextRange {
 
 fn byte_position(text: &str, byte_offset: usize) -> TextPosition {
     let clamped = byte_offset.min(text.len());
-    let mut line = 0;
-    let mut line_start = 0;
-    for (index, character) in text.char_indices() {
-        if index >= clamped {
-            break;
-        }
-        if character == '\n' {
-            line += 1;
-            line_start = index + character.len_utf8();
-        }
-    }
+    // A missing asset can point to an entire multi-megabyte declaration.
+    // Count ASCII newlines as bytes. Only its last line needs UTF-16.
+    let prefix = &text[..clamped];
+    let line = prefix
+        .as_bytes()
+        .iter()
+        .filter(|&&byte| byte == b'\n')
+        .count();
+    let last = prefix.rsplit_once('\n').map_or(prefix, |(_, tail)| tail);
     TextPosition {
-        line,
-        character: text[line_start..clamped].encode_utf16().count() as u32,
+        line: line as u32,
+        character: last.encode_utf16().count() as u32,
     }
 }

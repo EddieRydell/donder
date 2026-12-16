@@ -7,7 +7,7 @@ use donder_language::compiler::TextSpan;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ProjectIndex {
-    pub(crate) links: Vec<Link>,
+    documents: indexmap::IndexMap<DocumentId, std::sync::Arc<DocumentLinks>>,
 }
 
 /// One name in a data document and the object it names.
@@ -46,16 +46,90 @@ pub enum ScriptMember {
     Input(String),
 }
 
+/// Most names in a show point to the same few scripts, parameters,
+/// layers and fixtures. Keep their owned paths and names once per file.
+#[derive(Clone, Debug, Default, PartialEq)]
+struct DocumentLinks {
+    targets: indexmap::IndexSet<LinkTarget>,
+    uses: Vec<Occurrence>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct Occurrence {
+    start: usize,
+    length: u32,
+    target: u32,
+}
+
+impl Occurrence {
+    fn span(self) -> TextSpan {
+        TextSpan {
+            start: self.start,
+            end: self.start + self.length as usize,
+        }
+    }
+}
+
 impl ProjectIndex {
-    /// The link whose name covers `offset` in `document`.
-    pub fn link_at(&self, document: &DocumentId, offset: usize) -> Option<&Link> {
-        self.links.iter().find(|link| {
-            &link.document == document && link.span.start <= offset && offset <= link.span.end
+    pub(crate) fn record(&mut self, document: &DocumentId, span: TextSpan, target: LinkTarget) {
+        if !self.documents.contains_key(document) {
+            self.documents.insert(document.clone(), Default::default());
+        }
+        let links = std::sync::Arc::make_mut(&mut self.documents[document]);
+        let (id, _) = links.targets.insert_full(target);
+        links.uses.push(Occurrence {
+            start: span.start,
+            length: u32::try_from(span.end - span.start)
+                .unwrap_or_else(|_| unreachable!("a name fits in 32 bits")),
+            target: u32::try_from(id)
+                .unwrap_or_else(|_| unreachable!("a document has fewer than 2^32 targets")),
+        });
+    }
+
+    pub(crate) fn extend(&mut self, other: Self) {
+        self.documents.extend(other.documents);
+    }
+
+    pub(crate) fn finish(&mut self) {
+        for links in self.documents.values_mut() {
+            if let Some(links) = std::sync::Arc::get_mut(links) {
+                links.uses.sort_unstable();
+                links.uses.dedup();
+                links.uses.shrink_to_fit();
+            }
+        }
+    }
+
+    /// The link whose name covers the offset, including the end of a name.
+    pub fn link_at(&self, document: &DocumentId, offset: usize) -> Option<Link> {
+        let links = self.documents.get(document)?;
+        // Name tokens in a file do not overlap.
+        let index = links.uses.partition_point(|item| item.span().end < offset);
+        let item = links.uses.get(index)?;
+        (item.start <= offset).then(|| Link {
+            document: document.clone(),
+            span: item.span(),
+            target: links.targets[item.target as usize].clone(),
         })
     }
 
-    /// Every link to `target`.
-    pub fn links_to<'a>(&'a self, target: &'a LinkTarget) -> impl Iterator<Item = &'a Link> {
-        self.links.iter().filter(move |link| &link.target == target)
+    /// Every link to the given target.
+    pub fn links_to<'a>(&'a self, target: &'a LinkTarget) -> impl Iterator<Item = Link> + 'a {
+        self.documents
+            .iter()
+            .filter_map(move |(document, links)| {
+                Some((document, links, links.targets.get_index_of(target)?))
+            })
+            .flat_map(move |(document, links, id)| {
+                links
+                    .uses
+                    .iter()
+                    .filter(move |item| item.target as usize == id)
+                    .map(move |item| Link {
+                        document: document.clone(),
+                        span: item.span(),
+                        target: target.clone(),
+                    })
+            })
     }
 }

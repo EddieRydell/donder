@@ -319,14 +319,16 @@ impl DesktopState {
         text: &str,
     ) -> GuiEditUpdate {
         let _authoring = lock_unpoisoned(&self.authoring);
+        let Some(current) = self.project_session() else {
+            return self.unchanged_gui_update(&request);
+        };
+        let pasted = match donder_project_io::read_sequence_clipboard(&current, text) {
+            Ok(Some(pasted)) => pasted,
+            Ok(None) => return self.unchanged_gui_update(&request),
+            Err(message) => return self.clipboard_failed(&request, None, &message),
+        };
         match self.mutate_gui_project_locked(&request, None, |session| {
-            donder_editor::paste(
-                session,
-                &request,
-                anchor,
-                text,
-                &mut lock_unpoisoned(&self.document_texts),
-            )
+            donder_editor::paste(session, &request, anchor, &pasted)
         }) {
             Ok((update, outcome)) => with_outcome(update, outcome),
             Err(problem) => self.clipboard_failed(&request, None, problem.message()),

@@ -188,9 +188,9 @@ fn bench_large_show(c: &mut Criterion) {
             session
                 .source()
                 .declared_name((**id).into())
-                .is_some_and(|name| name.as_str() == "ding_dong")
+                .is_some_and(|name| name.as_str() == "ding_dong_2026")
         })
-        .expect("rydell_house should include the ding_dong sequence");
+        .expect("rydell_house should include the ding_dong_2026 sequence");
 
     c.bench_function("prepare_large_show_cold", |b| {
         b.iter(|| {

@@ -2,6 +2,8 @@
 //! declarations then resolved into typed state, where every object gets a
 //! fresh session identity.
 mod locate;
+mod sequences;
+pub(crate) use sequences::CachedSequence;
 mod resolve;
 
 use donder_model::ObjectKind;
@@ -27,14 +29,14 @@ use crate::diagnostics::LoadError;
 use crate::diagnostics::{byte_range, data_diagnostic, dsl_diagnostic};
 use crate::document::Declaration;
 use crate::imports::ParsedImport;
-use crate::index::{Link, LinkTarget, ScriptMember};
+use crate::index::{LinkTarget, ProjectIndex, ScriptMember};
 use crate::source::{ProjectSession, ReferencedAsset, SourceDocument, SourceProject};
 use crate::{IoDiagnosticCode, TextRange};
 use resolve::DomainResolver;
 
 /// Session ids by address. A reference and the object it names get the same
 /// id in either order, so references resolve before the object is built.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub(crate) struct Interner {
     ids: std::collections::HashMap<SourceIdentity, u32>,
     /// `None` for an id of [`Interner::of`]'s session that no object has.
@@ -71,7 +73,7 @@ impl Interner {
 
 /// A data document's text and its declarations by name.
 pub(crate) struct DataDocument {
-    text: String,
+    text: Arc<String>,
     read: Arc<ReadDocument>,
     /// Each declaration's index in the reading.
     declarations: IndexMap<String, usize>,
@@ -120,15 +122,21 @@ pub(super) struct Loader {
     loading_documents: IndexSet<DocumentId>,
     definitions: LoadedDefinitions,
     referenced_assets: RefCell<Vec<ReferencedAsset>>,
+    asset_requests: RefCell<Option<Vec<sequences::AssetRequest>>>,
     pub(crate) diagnostics: RefCell<Vec<crate::IoDiagnostic>>,
     pub(crate) checked_scripts: IndexSet<Utf8PathBuf>,
     pub(crate) texts: crate::project_loading::SourceTexts,
     cache: ProjectCheckCache,
     /// Where each resolved name points, for the language server.
-    pub(crate) links: RefCell<IndexSet<Link>>,
+    pub(crate) links: RefCell<ProjectIndex>,
     interner: RefCell<Interner>,
     /// The project's one layout, which fixture references name members of.
     pub(crate) layout: Option<SourceIdentity>,
+    pub(crate) detached: Option<DonderProject>,
+    fixtures: std::collections::HashMap<
+        donder_runtime_types::Identifier,
+        (donder_model::FixtureId, TextSpan),
+    >,
 }
 
 impl Loader {
@@ -148,13 +156,16 @@ impl Loader {
             loading_documents: IndexSet::new(),
             definitions: LoadedDefinitions::default(),
             referenced_assets: RefCell::default(),
+            asset_requests: RefCell::default(),
             diagnostics: RefCell::default(),
             checked_scripts: IndexSet::new(),
             texts,
             cache,
-            links: RefCell::new(IndexSet::new()),
+            links: RefCell::default(),
             interner: RefCell::default(),
             layout: None,
+            detached: None,
+            fixtures: Default::default(),
         }
     }
 
@@ -172,10 +183,17 @@ impl Loader {
         self.build_document_scopes()?;
         let mut project = self.resolve_project(&entrypoint)?;
         self.resolve_loaded_objects(&mut project)?;
+        self.data
+            .retain(|doc, _| !self.cache.sequences.contains_key(doc.path()));
+        self.cache.release_bodies();
         project.next_id = u32::try_from(self.interner.borrow().addresses.len())
             .unwrap_or_else(|_| unreachable!("a project has fewer than 2^32 objects"));
-        let project =
-            DonderProject::try_new(project).map_err(|error| self.validation_error(&error))?;
+        let project = match &self.cache.previous {
+            Some(previous) => previous.recheck(project),
+            None => DonderProject::try_new(project),
+        }
+        .map_err(|error| self.validation_error(&error))?;
+        self.cache.previous = Some(Box::new(project.clone()));
         Ok(ProjectSession::loaded(
             project,
             SourceProject {
@@ -193,44 +211,54 @@ impl Loader {
         &mut self,
         session: &ProjectSession,
         document: &DocumentId,
+        imports: &[donder_language::data::DataImport],
     ) -> Result<donder_model::Sequence, LoadError> {
         *self.interner.borrow_mut() = Interner::of(session);
         let layout = session.address_of(session.project().root().layout);
-        self.load_document(layout.document_id())?;
         self.layout = Some(layout);
+        self.detached = Some(session.project.clone());
+        for item in &session.project.layout().object().fixtures {
+            self.fixtures
+                .entry(item.name.clone())
+                .or_insert((item.id, NO_SPAN));
+        }
+        for target in imports.iter().flat_map(|import| &import.paths) {
+            let path = DocumentId::new(target.value.clone().into());
+            let Some(source) = session.source.documents.get(&path) else {
+                continue;
+            };
+            self.visible_objects.insert(
+                path,
+                source
+                    .objects()
+                    .iter()
+                    .map(|object| (SourceReference::Local(object.name().clone()), object.id()))
+                    .collect(),
+            );
+        }
+        self.referenced_assets = RefCell::new(session.source.referenced_assets.clone());
         self.load_document(document)?;
         self.build_document_scopes()?;
         let Some(&ObjectId::Sequence(id)) = self.visible_objects[document].values().next() else {
             unreachable!("the caller read one sequence declaration")
         };
-        let mut project = self.project_data(ProjectRoot {
-            id: ProjectId(u32::MAX),
-            description: None,
-            layout: LayoutId(u32::MAX),
-            routes: Vec::new(),
-        });
+        let mut project = self.project_data(session.project.root().clone());
         DomainResolver {
             loader: self,
             project: &mut project,
         }
         .resolve::<donder_model::Sequence>(id)?;
-        let mut sequence = project
+        if self.referenced_assets.borrow().len() != session.source.referenced_assets.len() {
+            return Err(self.invalid(
+                document,
+                NO_SPAN,
+                "clipboard references an asset outside this project",
+            ));
+        }
+        Ok(project
             .sequences
             .shift_remove(&id)
-            .unwrap_or_else(|| unreachable!("the sequence was just resolved"));
-        // The text numbers a layout's items in order; `session` may not.
-        for clip in &mut sequence.composition.clips {
-            let target = &mut std::sync::Arc::make_mut(clip).target;
-            let item = session
-                .project
-                .layout()
-                .object()
-                .fixtures
-                .get(target.0 as usize - 1)
-                .unwrap_or_else(|| unreachable!("the text printed the session's layout"));
-            *target = item.id;
-        }
-        Ok(sequence)
+            .unwrap_or_else(|| unreachable!("the sequence was just resolved")))
     }
 
     /// Refuse a project saved in another format before reading any of it, so
@@ -260,6 +288,19 @@ impl Loader {
     /// A broken project rule, at the text of the object or member it concerns.
     fn validation_error(&self, error: &donder_model::ProjectValidationError) -> LoadError {
         let root = self.address(error.object);
+        if self.cache.sequences.contains_key(root.document()) {
+            let text = self.cache.sequence_text(root.document());
+            let (decoded, _) = crate::document::read(text);
+            let range = decoded.declarations.first().map(|(name, _, declaration)| {
+                let span = locate::site_span(declaration, &error.site()).unwrap_or(name.span);
+                byte_range(text, span.start, span.end)
+            });
+            return crate::diagnostics::invalid_document(
+                root.document().to_owned(),
+                range,
+                crate::address::object_problem(&root, &error.problem),
+            );
+        }
         let span = self.data.get(root.document_id()).and_then(|data| {
             let (_, declaration) = data.declaration(root.object())?;
             locate::site_span(declaration, &error.site())
@@ -329,6 +370,9 @@ impl Loader {
             project,
         };
         let order = objects.clone();
+        let mut sequences = resolver
+            .loader
+            .resolve_sequences(&objects, resolver.project);
         for (document, object) in objects {
             match object {
                 ObjectId::Project(id) => {
@@ -361,7 +405,14 @@ impl Loader {
                 ObjectId::FixtureDefinition(id) => {
                     resolver.resolve::<donder_model::FixtureDefinition>(id)?
                 }
-                ObjectId::Sequence(id) => resolver.resolve::<donder_model::Sequence>(id)?,
+                ObjectId::Sequence(id) => {
+                    if let Some(result) = sequences.remove(&id) {
+                        let sequence = result.commit(&mut resolver, &document)?;
+                        resolver.project.sequences.insert(id, sequence);
+                    } else {
+                        resolver.resolve::<donder_model::Sequence>(id)?;
+                    }
+                }
                 ObjectId::Console(id) => resolver.resolve::<donder_model::Console>(id)?,
                 ObjectId::Curve(_) | ObjectId::Gradient(_) | ObjectId::Script(_) => {}
             }
@@ -387,7 +438,9 @@ impl Loader {
     }
 
     pub(super) fn load_document(&mut self, document_id: &DocumentId) -> Result<(), LoadError> {
-        if self.documents.contains_key(document_id) {
+        if self.documents.contains_key(document_id)
+            || (self.detached.is_some() && self.visible_objects.contains_key(document_id))
+        {
             return Ok(());
         }
         if self.loading_documents.contains(document_id) {
@@ -436,10 +489,10 @@ impl Loader {
         &mut self,
         document_id: &DocumentId,
         absolute: &Utf8Path,
-    ) -> Result<String, LoadError> {
+    ) -> Result<Arc<String>, LoadError> {
         self.texts
-            .text(document_id.path())
-            .map(str::to_owned)
+            .shared(document_id.path())
+            .cloned()
             .map_err(|source| crate::diagnostics::read_error(absolute, source))
     }
 
@@ -492,9 +545,10 @@ impl Loader {
             }
         }
         self.visible_objects.insert(document_id.clone(), visible);
-        let document = SourceDocument::script(objects, source).map_err(|message| {
-            crate::diagnostics::invalid_document(relative.to_path_buf(), None, message)
-        })?;
+        let document =
+            SourceDocument::script(objects, source.as_ref().clone()).map_err(|message| {
+                crate::diagnostics::invalid_document(relative.to_path_buf(), None, message)
+            })?;
         self.import_locations
             .insert(document_id.clone(), Vec::new());
         self.documents.insert(document_id.clone(), document);
@@ -601,11 +655,7 @@ impl Loader {
     /// Record that the name at `span` in `document` points at `target`.
     pub(crate) fn link(&self, document: &DocumentId, span: TextSpan, target: LinkTarget) {
         if span != NO_SPAN {
-            self.links.borrow_mut().insert(Link {
-                document: document.clone(),
-                span,
-                target,
-            });
+            self.links.borrow_mut().record(document, span, target);
         }
     }
 
@@ -705,7 +755,13 @@ impl Loader {
             routes: Vec::new(),
         });
         let layout = self.resolve_reference::<LayoutId>(entrypoint, &root.layout)?;
-        self.layout = Some(self.address(layout));
+        let identity = self.address(layout);
+        if let Some((_, Declaration::Layout(data))) =
+            self.data[identity.document_id()].declaration(identity.object())
+        {
+            self.fixtures = resolve::fixture_index(&data.items);
+        }
+        self.layout = Some(identity);
         let mut resolver = DomainResolver {
             loader: self,
             project: &mut project,

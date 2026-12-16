@@ -125,7 +125,7 @@ pub(crate) fn target_at(
             if let (Some(document), Some(check)) = (&document, workspace.current_check())
                 && let Some(link) = check.index.link_at(document, offset)
             {
-                return Some(Target::Link(link.target.clone()));
+                return Some(Target::Link(link.target));
             }
             // A declared name: a declaration, an item, an import alias.
             let token = text.token_at(offset).filter(|token| token.declaration)?;

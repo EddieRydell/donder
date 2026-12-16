@@ -275,9 +275,7 @@ pub(crate) fn paste_sequence(
 ) -> GuiEditUpdate {
     use tauri_plugin_clipboard_manager::ClipboardExt;
     match app.clipboard().read_text() {
-        Ok(text) if donder_project_io::holds_sequence_clipboard(&text) => {
-            state.paste_sequence(request, anchor, &text)
-        }
+        Ok(text) => state.paste_sequence(request, anchor, &text),
         _ => state.unchanged_gui_update(&request),
     }
 }

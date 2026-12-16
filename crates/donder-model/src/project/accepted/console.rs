@@ -119,6 +119,7 @@ fn admit_console(
         operator_automations.insert(node.id.clone(), automations.into());
     }
     Ok(CompositionInputs {
+        derivations: Default::default(),
         timing: timing(console),
         clips,
         operators,

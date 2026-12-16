@@ -150,7 +150,7 @@ impl DesktopState {
                 let text = disk
                     .as_ref()
                     .map(|bytes| {
-                        String::from_utf8(bytes.clone()).map_err(|error| error.to_string())
+                        String::from_utf8(bytes.to_vec()).map_err(|error| error.to_string())
                     })
                     .transpose()?;
                 Ok((path, disk, text))

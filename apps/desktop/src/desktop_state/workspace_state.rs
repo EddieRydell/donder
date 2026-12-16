@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 pub(super) struct WorkingDocument {
     pub buffer: EditorBuffer,
-    pub observed: Option<Vec<u8>>,
+    pub observed: Option<super::working_copy::DiskContents>,
 }
 
 /// The rendered sequence and the project it renders on, by address: a text

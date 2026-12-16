@@ -109,7 +109,8 @@ impl ProjectSession {
             )
             .into());
         }
-        maintain_sources(self).map_err(|error| SessionEditError::Source(error.to_string()))?;
+        maintain_sources(self, None)
+            .map_err(|error| SessionEditError::Source(error.to_string()))?;
         Ok(result)
     }
 
@@ -118,7 +119,21 @@ impl ProjectSession {
         &mut self,
         edit: impl FnOnce(&mut DonderProject) -> Result<R, E>,
     ) -> Result<R, E> {
-        self.edit(|session| edit(session.project_mut()))
+        let previous = self.project.clone();
+        let result = edit(&mut self.project)?;
+        if !self.declares_its_objects() {
+            return Err(SessionEditError::Source(
+                "The edit added or removed an object without its declaration.".into(),
+            )
+            .into());
+        }
+        let scope = self
+            .project
+            .only_sequences_differ_from(&previous)
+            .then_some(&previous);
+        maintain_sources(self, scope)
+            .map_err(|error| SessionEditError::Source(error.to_string()))?;
+        Ok(result)
     }
 
     /// Write one object in place of the object with its id.
@@ -193,7 +208,7 @@ fn project_objects(project: &DonderProject) -> impl Iterator<Item = ObjectId> + 
     fn ids<T: donder_model::ProjectObject>(
         project: &DonderProject,
     ) -> impl Iterator<Item = ObjectId> + '_ {
-        project.reusable::<T>().keys().map(|&id| id.into())
+        project.objects::<T>().map(|(id, _)| id.into())
     }
     std::iter::once(project.root().id.into())
         .chain(ids::<donder_model::Controller>(project))
@@ -211,7 +226,10 @@ fn project_objects(project: &DonderProject) -> impl Iterator<Item = ObjectId> + 
 /// imports the documents its references name, every document is reachable
 /// from the root, so it is part of the project, and each asset records the
 /// documents that use it.
-fn maintain_sources(session: &mut ProjectSession) -> Result<(), ExportProjectError> {
+fn maintain_sources(
+    session: &mut ProjectSession,
+    previous: Option<&DonderProject>,
+) -> Result<(), ExportProjectError> {
     let addresses = session.addresses();
     let address = |id: ObjectId| {
         addresses
@@ -219,10 +237,30 @@ fn maintain_sources(session: &mut ProjectSession) -> Result<(), ExportProjectErr
             .unwrap_or_else(|| unreachable!("every object of a session has an address"))
     };
     // Each object and the objects it refers to.
-    let mut references: Vec<(ObjectId, ObjectId)> = Vec::new();
+    // A project-only edit cannot move declarations. Rebuild all uses in
+    // each changed document, including any other objects declared beside it.
+    let changed = previous.map(|old| {
+        session
+            .project
+            .objects::<donder_model::Sequence>()
+            .filter(|(id, seq)| {
+                !old.get::<donder_model::Sequence>(*id)
+                    .is_some_and(|before| std::ptr::eq(before, *seq))
+            })
+            .map(|(id, _)| address(id.into()).document_id())
+            .collect::<HashSet<_>>()
+    });
+    let include = |id| {
+        changed
+            .as_ref()
+            .is_none_or(|docs| docs.contains(address(id).document_id()))
+    };
+    let mut references = HashSet::new();
     session
         .project
-        .for_each_reference(&mut |from, target| references.push((from, target)));
+        .references_from(include, &mut |from, target| {
+            references.insert((from, target));
+        });
     let mut visible: BTreeMap<DocumentId, BTreeSet<SourceIdentity>> = BTreeMap::new();
     for (from, target) in references {
         visible
@@ -236,15 +274,19 @@ fn maintain_sources(session: &mut ProjectSession) -> Result<(), ExportProjectErr
             crate::imports::ensure_document_can_reference_source(session, &from, kind, &target)?;
         }
     }
-    import_unreachable_documents(session)?;
+    if previous.is_none() {
+        import_unreachable_documents(session)?;
+    }
     // Asset identity is retained when a sequence moves or is copied; membership
     // records the documents that currently use it, rather than its old owners.
     let mut uses = Vec::new();
     session
         .project
-        .for_each_asset(&mut |user, asset| uses.push((user, asset.clone())));
+        .assets_from(include, &mut |user, asset| uses.push((user, asset.clone())));
     for asset in &mut session.source.referenced_assets {
-        asset.referenced_by.clear();
+        asset
+            .referenced_by
+            .retain(|doc| changed.as_ref().is_some_and(|docs| !docs.contains(doc)));
     }
     for (user, id) in uses {
         let document = address(user).document_id().clone();

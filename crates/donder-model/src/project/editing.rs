@@ -59,13 +59,12 @@ pub enum ProjectEdit {
 }
 
 fn put<T: Stored>(project: &mut DonderProject, id: T::Id, value: T) {
-    T::store_mut(project).insert(id, value);
+    T::insert(project, id, value);
 }
 
 fn remove<T: Stored>(project: &mut DonderProject, id: T::Id) -> Result<(), EditRejection> {
-    T::store_mut(project)
-        .shift_remove(&id)
-        .map(drop)
+    T::remove(project, id)
+        .then_some(())
         .ok_or(EditRejection::Missing(<T::Id as crate::TypedId>::KIND))
 }
 

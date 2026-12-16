@@ -4,7 +4,7 @@
 //! canonical printer; pasting reads it as the loader reads any document.
 use crate::address::DocumentId;
 use crate::loader::Loader;
-use crate::{DocumentTextCache, ProjectCheckCache, ProjectSession, SessionEditError};
+use crate::{ExportProjectError, ProjectCheckCache, ProjectSession};
 use camino::Utf8PathBuf;
 use donder_model::{Sequence, SequenceId};
 use donder_runtime_types::Identifier;
@@ -21,58 +21,75 @@ pub fn write_sequence_clipboard(
     let mut session = session.clone();
     let document = clipboard_document(&session);
     let name = Identifier::new(DECLARED.to_string()).map_err(|error| format!("{error:?}"))?;
+    let id = SequenceId(session.new_id());
     session
-        .edit(|edit| {
-            let id = SequenceId(edit.project_mut().new_id());
-            edit.add_data_document(document.path().to_path_buf(), vec![(id.into(), name)])?;
-            edit.project_mut().put((id, sequence))?;
-            Ok::<_, SessionEditError>(())
-        })
-        .map_err(|error| error.to_string())?;
-    crate::source_document_text(&session, &document)
-        .map_err(|error| error.to_string())?
-        .ok_or_else(|| unreachable!("the clipboard document was just added"))
+        .source
+        .add_data_document(document.path().to_owned(), vec![(id.into(), name.clone())])?;
+    let addresses = session.addresses();
+    let mut targets = std::collections::BTreeSet::new();
+    sequence.for_each_reference(id, &mut |_, target| {
+        targets.insert(&addresses[&target]);
+    });
+    let encode = || -> Result<String, ExportProjectError> {
+        for target in targets {
+            let kind = session.declared_kind(target);
+            crate::imports::ensure_document_can_reference_source(
+                &mut session,
+                &document,
+                kind,
+                target,
+            )?;
+        }
+        let encoder = crate::document::encode::Encoder {
+            session: &session,
+            addresses: &addresses,
+            document: &document,
+        };
+        let imports =
+            crate::document::save::data_imports(&document, &session.source.documents[&document])?;
+        let mut data = encoder.sequence(&sequence)?;
+        data.clips = sequence
+            .composition
+            .clips
+            .iter()
+            .map(|clip| encoder.clip(&sequence.composition, clip))
+            .collect::<Result<_, _>>()?;
+        Ok(crate::document::write(
+            imports,
+            &[(name, crate::document::Declaration::Sequence(data))],
+            &[],
+        ))
+    };
+    encode().map_err(|error| error.to_string())
 }
 
-/// Whether `text` is sequence clipboard text: a document declaring one
-/// sequence and nothing else.
-pub fn holds_sequence_clipboard(text: &str) -> bool {
-    let (parsed, diagnostics) = crate::document::read(text);
-    diagnostics.is_empty()
-        && matches!(
-            parsed.declarations.as_slice(),
-            [(_, _, crate::document::Declaration::Sequence(_))]
-        )
-}
-
-/// The sequence clipboard `text` declares, its references resolved in
-/// `session`: every object it names has the id it has in `session`. `texts`
-/// keeps printed clips between calls. The caller checks
-/// [`holds_sequence_clipboard`] first.
+/// Resolve against the current session. Plain clipboard text is ignored.
 pub fn read_sequence_clipboard(
     session: &ProjectSession,
     text: &str,
-    texts: &mut DocumentTextCache,
-) -> Result<Sequence, String> {
-    if !holds_sequence_clipboard(text) {
-        return Err("Nothing to paste.".to_string());
-    }
-    let documents = session.source.documents.keys().cloned().collect::<Vec<_>>();
-    let mut overrides = crate::source_document_texts(session, &documents, texts)
-        .map_err(|error| error.to_string())?
-        .into_iter()
-        .zip(&documents)
-        .filter_map(|(text, document)| Some((document.path().to_path_buf(), text?)))
-        .collect::<crate::SourceOverrides>();
+) -> Result<Option<Sequence>, String> {
+    let mut overrides = crate::SharedSources::new();
+    let text = std::sync::Arc::new(text.to_owned());
     let document = clipboard_document(session);
-    overrides.insert(document.path().to_path_buf(), text.to_string());
+    overrides.insert(document.path().to_path_buf(), text.clone());
+    let mut cache = ProjectCheckCache::default();
+    let read = cache.read(document.path(), &text);
+    if !read.diagnostics.is_empty()
+        || !matches!(
+            read.document.declarations.as_slice(),
+            [(_, _, crate::document::Declaration::Sequence(_))]
+        )
+    {
+        return Ok(None);
+    }
     let mut loader = Loader::new(
         session.source.workspace.clone(),
         crate::project_loading::SourceTexts::new(session.source.project_root(), &overrides),
-        ProjectCheckCache::default(),
+        cache,
     );
     loader
-        .detached_sequence(session, &document)
+        .detached_sequence(session, &document, &read.document.imports)
+        .map(Some)
         .map_err(|errors| {
             errors
                 .iter()

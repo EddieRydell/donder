@@ -67,34 +67,41 @@ impl DocumentTextCache {
             cached.marks = sequence.composition.marks.clone();
             cached.clips.clear();
         }
-        let mut texts = Vec::with_capacity(sequence.composition.clips.len());
-        for clip in &sequence.composition.clips {
-            // An automation's text names what it binds, so it is printed every time.
-            if clip.automation().is_some() {
-                texts.push(
-                    list_item(
-                        &encoder.clip(&sequence.composition, clip)?.encode(),
-                        CLIP_LEVEL,
-                    )
-                    .into(),
-                );
-                continue;
+        // Print only cache misses. A first edit can have thousands of
+        // them, so encode those independently and preserve their order.
+        use rayon::prelude::*;
+        let clips = &sequence.composition.clips;
+        let mut texts = Vec::with_capacity(clips.len());
+        let mut missing = Vec::new();
+        for (index, clip) in clips.iter().enumerate() {
+            // Automation names depend on other clips and graph nodes.
+            let text = cached
+                .clips
+                .get(&clip.id)
+                .filter(|(printed, _)| Arc::ptr_eq(printed, clip) && clip.automation().is_none())
+                .map(|(_, text)| Arc::clone(text));
+            if text.is_none() {
+                missing.push(index);
             }
-            let text = match cached.clips.get(&clip.id) {
-                Some((printed, text)) if Arc::ptr_eq(printed, clip) => Arc::clone(text),
-                _ => {
-                    let text: Arc<str> = list_item(
-                        &encoder.clip(&sequence.composition, clip)?.encode(),
-                        CLIP_LEVEL,
-                    )
-                    .into();
-                    cached
-                        .clips
-                        .insert(clip.id, (Arc::clone(clip), Arc::clone(&text)));
-                    text
-                }
-            };
             texts.push(text);
+        }
+        let printed = missing
+            .par_iter()
+            .with_min_len(64)
+            .map(|&index| {
+                let clip = encoder.clip(&sequence.composition, &clips[index])?;
+                Ok::<Arc<str>, ExportProjectError>(list_item(&clip.encode(), CLIP_LEVEL).into())
+            })
+            .collect::<Vec<_>>();
+        for (index, printed) in missing.into_iter().zip(printed) {
+            let clip = &clips[index];
+            let text = printed?;
+            if clip.automation().is_none() {
+                cached
+                    .clips
+                    .insert(clip.id, (Arc::clone(clip), Arc::clone(&text)));
+            }
+            texts[index] = Some(text);
         }
         if cached.clips.len() > sequence.composition.clips.len() {
             let current = sequence
@@ -105,6 +112,9 @@ impl DocumentTextCache {
                 .collect::<std::collections::HashSet<_>>();
             cached.clips.retain(|id, _| current.contains(id));
         }
-        Ok(texts)
+        Ok(texts
+            .into_iter()
+            .map(|text| text.unwrap_or_else(|| unreachable!("every missing clip was printed")))
+            .collect())
     }
 }

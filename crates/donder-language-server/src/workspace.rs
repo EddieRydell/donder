@@ -8,7 +8,7 @@ use camino::{Utf8Path, Utf8PathBuf};
 use donder_project_io::DocumentId;
 use donder_project_io::{
     IoDiagnostic, PROJECT_ROOT_FILE, ProjectCheckCache, ProjectCheckReport, ProjectIndex,
-    SourceOverrides, check_project,
+    SharedSources, check_shared_project,
 };
 use indexmap::IndexMap;
 
@@ -56,14 +56,14 @@ pub struct ProjectCheck {
     root: Utf8PathBuf,
     pub(crate) diagnostics: Vec<IoDiagnostic>,
     pub(crate) index: ProjectIndex,
-    texts: Arc<SourceOverrides>,
+    texts: Arc<SharedSources>,
 }
 
 impl ProjectCheck {
     /// The check `report` of the project at `root` with `texts` over disk.
     pub fn new(
         root: &Utf8Path,
-        texts: Arc<SourceOverrides>,
+        texts: Arc<SharedSources>,
         diagnostics: Vec<IoDiagnostic>,
         index: ProjectIndex,
     ) -> Self {
@@ -215,7 +215,7 @@ impl Workspace {
                 };
                 let ProjectCheckReport {
                     diagnostics, index, ..
-                } = check_project(&root, &texts, cache);
+                } = check_shared_project(&root, &texts, cache);
                 self.check = Some(Arc::new(ProjectCheck::new(
                     &root,
                     Arc::new(texts),
@@ -228,12 +228,12 @@ impl Workspace {
     }
 
     /// The open documents' texts, by project-relative path.
-    fn open_texts(&self) -> SourceOverrides {
+    fn open_texts(&self) -> SharedSources {
         self.open
             .iter()
             .filter_map(|(uri, document)| {
                 let relative = self.relative(uri)?;
-                is_source(&relative).then(|| (relative, document.text().to_string()))
+                is_source(&relative).then(|| (relative, Arc::new(document.text().to_string())))
             })
             .collect()
     }
@@ -248,7 +248,7 @@ impl Workspace {
                 Some(relative) if is_source(&relative) => check
                     .texts
                     .get(&relative)
-                    .is_some_and(|text| text == document.text()),
+                    .is_some_and(|text| text.as_str() == document.text()),
                 _ => true,
             })
             .then_some(check)

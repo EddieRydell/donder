@@ -356,8 +356,13 @@ impl Loader {
                     )
                 })?;
                 let target = DocumentId::new(path.clone());
+                if self.documents.contains_key(&target) {
+                    return Ok(target);
+                }
                 self.absolute_document_path(&target)?;
-                if !self.texts.exists(target.path()) {
+                if (self.detached.is_some() && !self.visible_objects.contains_key(&target))
+                    || (self.detached.is_none() && !self.texts.exists(target.path()))
+                {
                     return Err(crate::diagnostics::invalid_document(
                         importer.path().to_path_buf(),
                         target_range(import, index),

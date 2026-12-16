@@ -43,8 +43,8 @@ use donder_runtime_types::PixelEncoding;
 use donder_runtime_types::{Curve, CurvePoint, Gradient, GradientStop};
 use donder_runtime_types::{Identifier, Type};
 
-#[derive(Clone, Copy)]
-enum AssetKind {
+#[derive(Clone, Copy, Debug)]
+pub(super) enum AssetKind {
     Audio,
     Font,
     Image,
@@ -104,16 +104,22 @@ type NodeIds = IndexMap<
 
 /// The identity a layout assigns its item `name`, and the item's name span:
 /// items are numbered from 1 in document order.
-fn fixture_index(items: &[types::LayoutItem], name: &Identifier) -> Option<(u32, TextSpan)> {
-    items.iter().zip(1..).find_map(|(item, id)| {
+pub(super) fn fixture_index(
+    items: &[types::LayoutItem],
+) -> std::collections::HashMap<Identifier, (FixtureId, TextSpan)> {
+    let mut fixtures = std::collections::HashMap::new();
+    items.iter().zip(1..).for_each(|(item, id)| {
         let (types::LayoutItem::Group {
             name: item_name, ..
         }
         | types::LayoutItem::Fixture {
             name: item_name, ..
         }) = item;
-        (&item_name.0.value == name).then_some((id, item_name.0.span))
-    })
+        fixtures
+            .entry(item_name.0.value.clone())
+            .or_insert((FixtureId(id), item_name.0.span));
+    });
+    fixtures
 }
 
 fn inline_curve(value: &types::InlineCurve) -> donder_model::AutomationCurve {
@@ -328,14 +334,14 @@ impl DomainResolver<'_> {
         let [fixture] = reference.segments.as_slice() else {
             return Err(self.loader.unresolved(document, reference));
         };
-        let Some(address) = self.loader.layout.clone() else {
-            unreachable!("the project's layout is found before its fixtures are named");
+        let Some(address) = &self.loader.layout else {
+            unreachable!("the layout is resolved first")
         };
-        let (index, item) = self
-            .with_declaration(&address, |declaration| match declaration {
-                Declaration::Layout(layout) => fixture_index(&layout.items, &fixture.value),
-                _ => None,
-            })
+        let (id, item) = self
+            .loader
+            .fixtures
+            .get(&fixture.value)
+            .copied()
             .ok_or_else(|| {
                 self.invalid(
                     document,
@@ -354,7 +360,7 @@ impl DomainResolver<'_> {
                 span: item,
             },
         );
-        Ok(FixtureId(index))
+        Ok(id)
     }
 
     fn port(
@@ -801,7 +807,11 @@ impl DomainResolver<'_> {
             .map(|(index, shape)| {
                 let span = shape.name.0.span;
                 let diameter = u32::try_from(shape.diameter.0).map_err(|_| {
-                    self.invalid(document, span, "a pixel's diameter is 1µm to 100m")
+                    self.invalid(
+                        document,
+                        span,
+                        "a pixel's diameter is 1ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Âµm to 100m",
+                    )
                 })?;
                 Ok(FixtureElement {
                     id: FixtureElementId(index as u32 + 1),
@@ -1072,16 +1082,9 @@ impl DomainResolver<'_> {
                     let definition = self
                         .loader
                         .resolve_reference::<donder_model::ScriptId>(document, operator)?;
-                    let declarations = self
-                        .project
-                        .scripts
-                        .get(&definition)
-                        .map(|definition| definition.params().to_vec())
-                        .unwrap_or_else(|| {
-                            unreachable!("a resolved operator definition is stored")
-                        });
+                    let declarations = self.definition_params(&definition);
                     let params =
-                        self.params(document, definition.into(), &declarations, marks, params)?;
+                        self.params(document, definition.into(), declarations, marks, params)?;
                     (
                         position,
                         CompositionGraphNodeKind::Operator(GraphOperatorNode {
@@ -1207,7 +1210,14 @@ impl DomainResolver<'_> {
         let (layers, layer_ids) = Self::layers(&sequence.layers);
         let (composition_graph, node_ids) =
             self.graph(document, &layer_ids, &marks, &sequence.graph)?;
-        let (clips, _) = self.clips(document, &layer_ids, &marks, &node_ids, &sequence.clips)?;
+        let (clips, _) = self.clips(
+            document,
+            &layer_ids,
+            &marks,
+            &node_ids,
+            &sequence.clips,
+            false,
+        )?;
         Ok(Sequence {
             description: sequence.description.clone(),
             duration: DonderDuration(sequence.duration),
@@ -1232,8 +1242,14 @@ impl DomainResolver<'_> {
         marks: &[(Identifier, TextSpan)],
         node_ids: &NodeIds,
         clips: &[types::Clip],
+        for_events: bool,
     ) -> Result<(Vec<Arc<Clip>>, ClipIds), LoadError> {
+        let needs_names = for_events
+            || clips
+                .iter()
+                .any(|clip| matches!(clip.content, types::ClipContent::Automation { .. }));
         let mut clip_ids = ClipIds::new();
+        let mut definitions = Vec::with_capacity(clips.len());
         for (clip, index) in clips.iter().zip(1..) {
             let definition = match &clip.content {
                 types::ClipContent::Effect { effect, .. } => {
@@ -1241,23 +1257,27 @@ impl DomainResolver<'_> {
                 }
                 types::ClipContent::Automation { .. } => None,
             };
-            clip_ids.entry(name(&clip.name)).or_insert((
-                ClipId(index),
-                clip.name.0.span,
-                definition,
-            ));
+            definitions.push(definition);
+            if needs_names {
+                clip_ids.entry(name(&clip.name)).or_insert((
+                    ClipId(index),
+                    clip.name.0.span,
+                    definition,
+                ));
+            }
         }
         let mut resolved = Vec::with_capacity(clips.len());
-        for (clip, index) in clips.iter().zip(1..) {
+        for ((clip, index), definition) in clips.iter().zip(1..).zip(definitions) {
             let id = ClipId(index);
             let (content, definition) = match &clip.content {
                 types::ClipContent::Effect {
                     layer,
                     scope,
-                    effect,
+                    effect: _,
                     params,
                 } => {
-                    let definition = self.effect_definition(document, effect)?;
+                    let definition = definition
+                        .unwrap_or_else(|| unreachable!("each effect was resolved above"));
                     let declarations = self.definition_params(&definition);
                     (
                         ClipContent::Effect(Effect {
@@ -1267,7 +1287,7 @@ impl DomainResolver<'_> {
                             params: self.params(
                                 document,
                                 definition.into(),
-                                &declarations,
+                                declarations,
                                 marks,
                                 params,
                             )?,
@@ -1385,8 +1405,14 @@ impl DomainResolver<'_> {
         let (layers, layer_ids) = Self::layers(&console.layers);
         let (composition_graph, node_ids) =
             self.graph(document, &layer_ids, &marks, &console.graph)?;
-        let (clips, clip_ids) =
-            self.clips(document, &layer_ids, &marks, &node_ids, &console.clips)?;
+        let (clips, clip_ids) = self.clips(
+            document,
+            &layer_ids,
+            &marks,
+            &node_ids,
+            &console.clips,
+            true,
+        )?;
         let clip = |clip: &Name| {
             let (id, span, _) = clip_ids.get(&clip.0.value).copied().ok_or_else(|| {
                 self.invalid(
@@ -1523,23 +1549,38 @@ impl DomainResolver<'_> {
         }
     }
 
-    fn definition_params(&self, definition: &ScriptId) -> Vec<ParamDecl> {
-        self.project
-            .scripts
+    fn definition_params(&self, definition: &ScriptId) -> &[ParamDecl] {
+        self.loader
+            .detached
+            .as_ref()
+            .map_or(&self.project.scripts, |project| {
+                project.reusable::<donder_model::ScriptDefinition>()
+            })
             .get(definition)
-            .map(|definition| definition.params().to_vec())
+            .map(|definition| definition.params())
             .unwrap_or_else(|| unreachable!("a resolved effect definition is stored"))
     }
 
     /// The asset at `path`, which `document` references as `kind`. A missing
     /// file remains typed and warns; invalid or inaccessible paths fail.
-    fn asset(
+    pub(super) fn asset(
         &self,
         document: &DocumentId,
         span: TextSpan,
         kind: AssetKind,
         path: &str,
     ) -> Result<AssetId, LoadError> {
+        if let Some(requests) = self.loader.asset_requests.borrow_mut().as_mut() {
+            requests.push(super::sequences::AssetRequest {
+                span,
+                kind,
+                path: path.to_owned(),
+            });
+            return Ok(AssetId(
+                u32::try_from(requests.len())
+                    .unwrap_or_else(|_| unreachable!("asset count fits in u32")),
+            ));
+        }
         let root = &self.loader.workspace.root;
         let mut assets = self.loader.referenced_assets.borrow_mut();
         let first_reference_in_document = assets
@@ -1583,7 +1624,7 @@ impl DomainResolver<'_> {
         marks: &[(Identifier, TextSpan)],
         params: &Params,
     ) -> Result<IndexMap<Identifier, ParamValue>, LoadError> {
-        let mut values = IndexMap::new();
+        let mut values = IndexMap::with_capacity(params.0.len());
         let mut previous = None;
         for (param, value) in &params.0 {
             let Some(index) = declarations

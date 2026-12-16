@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use camino::{Utf8Path, Utf8PathBuf};
-use donder_project_io::{ProjectCheckReport, ProjectSession, SourceOverrides, SourceTextWrite};
+use donder_project_io::{ProjectCheckReport, ProjectSession, SharedSources, SourceTextWrite};
 
 use super::workspace_state::WorkingDocument;
 use super::{DesktopState, LoadedProject, absolute_root_path, lock_unpoisoned};
@@ -44,10 +44,29 @@ fn language_server_edits(edits: &[DocumentTextEdit]) -> Vec<lsp_types::TextEdit>
         .collect()
 }
 
+/// Retain invalid UTF-8 too, so a conflicting external write can still be
+/// compared byte-for-byte before the user chooses how to resolve it.
+#[derive(Clone, PartialEq)]
+pub(super) enum DiskContents {
+    Text(Arc<String>),
+    Invalid(Vec<u8>),
+}
+
+impl std::ops::Deref for DiskContents {
+    type Target = [u8];
+    fn deref(&self) -> &[u8] {
+        match self {
+            Self::Text(text) => text.as_bytes(),
+            Self::Invalid(bytes) => bytes,
+        }
+    }
+}
+
 impl WorkingDocument {
-    pub(super) fn new(path: &Utf8Path, text: String) -> Self {
+    pub(super) fn new(path: &Utf8Path, text: impl Into<Arc<String>>) -> Self {
+        let text = text.into();
         Self {
-            observed: Some(text.as_bytes().to_vec()),
+            observed: Some(DiskContents::Text(Arc::clone(&text))),
             buffer: EditorBuffer {
                 path: path.to_string(),
                 name: path.file_name().unwrap_or(path.as_str()).to_string(),
@@ -63,11 +82,11 @@ impl WorkingDocument {
     }
 
     pub(super) fn edit(&mut self, text: String) {
-        if self.buffer.text == text {
+        if *self.buffer.text == text {
             return;
         }
         self.buffer.document_revision += 1;
-        self.buffer.text = text;
+        self.buffer.text = Arc::new(text);
         self.buffer.dirty = self.observed.as_deref() != Some(self.buffer.text.as_bytes());
         if !self.buffer.dirty {
             self.buffer.saved_revision = self.buffer.document_revision;
@@ -115,13 +134,14 @@ impl DesktopState {
             if document.buffer.document_revision != update.expected_document_revision {
                 return Err("The document changed before the edits were received".into());
             }
-            let text = update
-                .changes
-                .iter()
-                .fold(document.buffer.text.clone(), |text, batch| {
-                    donder_language_server::apply_edits(&text, &language_server_edits(batch))
-                });
-            if document.buffer.text == text {
+            let text =
+                update
+                    .changes
+                    .iter()
+                    .fold(document.buffer.text.as_ref().clone(), |text, batch| {
+                        donder_language_server::apply_edits(&text, &language_server_edits(batch))
+                    });
+            if *document.buffer.text == text {
                 return Ok(workspace.snapshot());
             }
             document.edit(text);
@@ -224,7 +244,7 @@ impl DesktopState {
             .ok_or("Document is not open")?;
         Ok(DocumentText {
             document_revision: document.buffer.document_revision,
-            text: document.buffer.text.clone(),
+            text: document.buffer.text.as_ref().clone(),
         })
     }
 
@@ -238,7 +258,7 @@ impl DesktopState {
     pub(super) fn accept_check(
         &self,
         root: &Utf8Path,
-        sources: Arc<SourceOverrides>,
+        sources: Arc<SharedSources>,
         mut report: ProjectCheckReport,
     ) {
         let check = donder_language_server::ProjectCheck::new(
@@ -263,7 +283,7 @@ impl DesktopState {
         lock_unpoisoned(&self.workspace)
             .documents
             .get(path)
-            .map(|document| document.buffer.text.clone())
+            .map(|document| document.buffer.text.as_ref().clone())
     }
 
     pub(super) fn invalidate_prepared_project(&self) {
@@ -282,13 +302,17 @@ impl DesktopState {
                 root: Utf8PathBuf::from(root),
                 epoch: workspace.view.project_epoch,
                 revision: workspace.view.project_revision,
-                sources: Arc::new(
-                    workspace
-                        .documents
-                        .iter()
-                        .map(|(path, doc)| (path.clone(), doc.buffer.text.clone()))
-                        .collect(),
-                ),
+                sources: if matches!(workspace.project, LoadedProject::Ready(_)) {
+                    Arc::default()
+                } else {
+                    Arc::new(
+                        workspace
+                            .documents
+                            .iter()
+                            .map(|(path, doc)| (path.clone(), doc.buffer.text.clone()))
+                            .collect(),
+                    )
+                },
                 typed: match &workspace.project {
                     LoadedProject::Ready(session) => Some(Arc::clone(session)),
                     _ => None,
@@ -374,8 +398,8 @@ impl DesktopState {
                 writes.insert(
                     path.clone(),
                     SourceTextWrite {
-                        text: document.buffer.text.clone(),
-                        expected: document.observed.clone(),
+                        text: document.buffer.text.as_ref().clone(),
+                        expected: document.observed.as_deref().map(<[u8]>::to_vec),
                     },
                 );
             }
@@ -389,13 +413,13 @@ impl DesktopState {
         let result = donder_project_io::write_source_texts(&root, &writes)
             .map_err(|error| error.to_string());
         let mut workspace = lock_unpoisoned(&self.workspace);
-        for (path, write) in writes {
-            let Some(document) = workspace.documents.get_mut(&path) else {
+        for path in writes.keys() {
+            let Some(document) = workspace.documents.get_mut(path) else {
                 continue;
             };
             match &result {
                 Ok(_) => {
-                    document.observed = Some(write.text.into_bytes());
+                    document.observed = Some(DiskContents::Text(Arc::clone(&document.buffer.text)));
                     document.buffer.saved_revision = document.buffer.document_revision;
                     document.buffer.dirty = false;
                     document.buffer.save_state = DocumentSaveState::Saved;
@@ -489,8 +513,9 @@ impl DesktopState {
         let Some(root) = self.project_root_path() else {
             return Ok(self.snapshot());
         };
-        let disk_sources =
-            donder_project_io::project_source_texts(&root).map_err(|error| error.to_string())?;
+        let disk_sources: Arc<SharedSources> = donder_project_io::project_source_texts(&root)
+            .map_err(|error| error.to_string())?
+            .into();
         let mut changed = false;
         {
             let mut workspace = lock_unpoisoned(&self.workspace);
@@ -500,12 +525,16 @@ impl DesktopState {
                 .documents
                 .iter()
                 .map(|(path, document)| {
-                    let actual = read_disk(&root.join(path))?;
+                    let actual = if let Some(text) = disk_sources.get(path) {
+                        Some(DiskContents::Text(Arc::clone(text)))
+                    } else {
+                        read_disk(&root.join(path))?
+                    };
                     let text = if !document.buffer.dirty && actual != document.observed {
                         actual
                             .as_ref()
                             .map(|bytes| {
-                                String::from_utf8(bytes.clone()).map_err(|error| error.to_string())
+                                String::from_utf8(bytes.to_vec()).map_err(|error| error.to_string())
                             })
                             .transpose()?
                     } else {
@@ -553,11 +582,11 @@ impl DesktopState {
                     workspace.view.active_file = workspace.tabs.first().map(ToString::to_string);
                 }
             }
-            for (path, text) in disk_sources {
+            for (path, text) in disk_sources.iter() {
                 if let std::collections::btree_map::Entry::Vacant(entry) =
                     workspace.documents.entry(path.clone())
                 {
-                    entry.insert(WorkingDocument::new(&path, text));
+                    entry.insert(WorkingDocument::new(path, Arc::clone(text)));
                     changed = true;
                 }
             }
@@ -608,7 +637,7 @@ impl DesktopState {
             ExternalConflictDecision::Reload => {
                 let bytes =
                     disk.ok_or("The file was deleted. Keep your working copy to recreate it.")?;
-                let text = String::from_utf8(bytes.clone()).map_err(|error| error.to_string())?;
+                let text = String::from_utf8(bytes.to_vec()).map_err(|error| error.to_string())?;
                 document.observed = Some(bytes);
                 document.edit(text);
                 document.buffer.dirty = false;
@@ -634,9 +663,12 @@ impl DesktopState {
     }
 }
 
-pub(super) fn read_disk(path: &Utf8Path) -> Result<Option<Vec<u8>>, String> {
+pub(super) fn read_disk(path: &Utf8Path) -> Result<Option<DiskContents>, String> {
     match fs_err::read(path) {
-        Ok(bytes) => Ok(Some(bytes)),
+        Ok(bytes) => Ok(Some(match String::from_utf8(bytes) {
+            Ok(text) => DiskContents::Text(Arc::new(text)),
+            Err(error) => DiskContents::Invalid(error.into_bytes()),
+        })),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(format!("{path}: {error}")),
     }

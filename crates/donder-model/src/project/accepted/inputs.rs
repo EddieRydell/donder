@@ -12,12 +12,13 @@ use donder_runtime_types::Value;
 use indexmap::IndexMap;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use std::num::NonZeroU32;
+use std::sync::Arc;
 
 #[derive(Debug, Default)]
 pub(in crate::project) struct ProjectInputs {
-    pub(super) shows: IndexMap<ShowId, CompositionInputs>,
+    pub(in crate::project) shows: IndexMap<ShowId, Arc<CompositionInputs>>,
     pub(super) layouts: IndexMap<crate::layout::LayoutId, super::geometry::LayoutGeometry>,
-    pub(super) routes: super::patch::AdmittedRoutes,
+    pub(super) routes: Arc<super::patch::AdmittedRoutes>,
 }
 
 impl ProjectInputs {
@@ -28,13 +29,27 @@ impl ProjectInputs {
         // Sequences admit independently, so they are spread over the cores;
         // the indexed collect keeps project order, so the first problem in
         // that order wins.
+        let unchanged = previous.filter(|old| project.only_sequences_differ_from(old));
         let admitted = project
             .objects::<crate::Sequence>()
             .collect::<Vec<_>>()
             .into_par_iter()
             .map(|(sequence_id, sequence)| {
+                let id = ShowId::Sequence(sequence_id);
+                if let Some(old) = unchanged
+                    && old
+                        .get::<Sequence>(sequence_id)
+                        .is_some_and(|s| std::ptr::eq(s, sequence))
+                    && (project.same_derived(old)
+                        || old
+                            .sequence_derivations(sequence)
+                            .iter()
+                            .all(|key| project.derived(key) == old.derived(key)))
+                {
+                    return Ok((id, Arc::clone(&old.accepted_inputs.shows[&id])));
+                }
                 admit_sequence(project, previous, sequence_id, sequence)
-                    .map(|inputs| (ShowId::Sequence(sequence_id), inputs))
+                    .map(|inputs| (id, Arc::new(inputs)))
             })
             .collect::<Vec<_>>();
         let mut shows = IndexMap::new();
@@ -42,11 +57,26 @@ impl ProjectInputs {
             let (id, inputs) = show?;
             shows.insert(id, inputs);
         }
-        shows.extend(super::console::admit(project)?);
+        if let Some(old) = unchanged.filter(|old| project.same_derived(old)) {
+            for (id, _) in project.objects::<Console>() {
+                let show = ShowId::Console(id);
+                shows.insert(show, Arc::clone(&old.accepted_inputs.shows[&show]));
+            }
+            return Ok(Self {
+                shows,
+                layouts: old.accepted_inputs.layouts.clone(),
+                routes: Arc::clone(&old.accepted_inputs.routes),
+            });
+        }
+        shows.extend(
+            super::console::admit(project)?
+                .into_iter()
+                .map(|(id, inputs)| (id, Arc::new(inputs))),
+        );
         Ok(Self {
             shows,
             layouts: super::geometry::admit(project, previous)?,
-            routes: super::patch::admit(project)?,
+            routes: Arc::new(super::patch::admit(project)?),
         })
     }
 }
@@ -169,6 +199,7 @@ fn admit_sequence(
         operators.insert(node.id.clone(), invocation);
     }
     Ok(CompositionInputs {
+        derivations: Default::default(),
         timing: admit_timing(sequence),
         clips: clips.into(),
         operators,

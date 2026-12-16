@@ -26,14 +26,15 @@ impl DesktopState {
         self.stop_live_output();
         self.invalidate_prepared_project();
         lock_unpoisoned(&self.gui_history).clear();
-        let sources = match donder_project_io::project_source_texts(&root) {
-            Ok(sources) => Arc::new(sources),
-            Err(error) => {
-                return self.snapshot_with_error(&error.to_string());
-            }
-        };
+        let sources: Arc<donder_project_io::SharedSources> =
+            match donder_project_io::project_source_texts(&root) {
+                Ok(sources) => sources.into(),
+                Err(error) => {
+                    return self.snapshot_with_error(&error.to_string());
+                }
+            };
         // Open from a single captured source input, including project configuration.
-        let report = donder_project_io::check_project(
+        let report = donder_project_io::check_shared_project(
             &root,
             &sources,
             &mut lock_unpoisoned(&self.check_cache),

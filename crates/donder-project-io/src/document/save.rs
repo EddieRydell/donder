@@ -13,20 +13,11 @@ use donder_language::data::{DataImport, Spanned};
 use donder_model::ObjectId;
 use donder_runtime_types::Identifier;
 
-pub(crate) fn data_document_text(
-    session: &ProjectSession,
+pub(crate) fn data_imports(
     document_id: &DocumentId,
     document: &SourceDocument,
-    cache: &mut DocumentTextCache,
-) -> Result<String, ExportProjectError> {
-    cache.begin(&session.project);
-    let addresses = session.addresses();
-    let encoder = Encoder {
-        session,
-        addresses: &addresses,
-        document: document_id,
-    };
-    let imports = document
+) -> Result<Vec<DataImport>, ExportProjectError> {
+    document
         .imports()
         .iter()
         .map(|import| {
@@ -46,7 +37,23 @@ pub(crate) fn data_document_text(
                     .collect(),
             })
         })
-        .collect::<Result<Vec<_>, ExportProjectError>>()?;
+        .collect::<Result<Vec<_>, ExportProjectError>>()
+}
+
+pub(crate) fn data_document_text(
+    session: &ProjectSession,
+    document_id: &DocumentId,
+    document: &SourceDocument,
+    cache: &mut DocumentTextCache,
+) -> Result<String, ExportProjectError> {
+    cache.begin(&session.project);
+    let addresses = session.addresses();
+    let encoder = Encoder {
+        session,
+        addresses: &addresses,
+        document: document_id,
+    };
+    let imports = data_imports(document_id, document)?;
     let declarations = document
         .objects()
         .iter()
@@ -88,8 +95,7 @@ pub(crate) fn data_document_text(
 fn declared<T: donder_model::ProjectObject>(session: &ProjectSession, id: T::Id) -> &T {
     session
         .project
-        .reusable::<T>()
-        .get(&id)
+        .get::<T>(id)
         .unwrap_or_else(|| unreachable!("a session declares exactly its objects"))
 }
 

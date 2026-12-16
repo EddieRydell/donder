@@ -16,7 +16,7 @@ mod analysis;
 mod check_cache;
 pub use check_cache::ProjectCheckCache;
 mod clipboard;
-pub use clipboard::{holds_sequence_clipboard, read_sequence_clipboard, write_sequence_clipboard};
+pub use clipboard::{read_sequence_clipboard, write_sequence_clipboard};
 mod diagnostics;
 mod document;
 mod errors;
@@ -57,7 +57,9 @@ pub use path_refactor::{
 pub use project_edit::{
     DocumentTextCache, save_project, source_document_text, source_document_texts,
 };
-pub use project_loading::{SourceOverrides, check_project, project_source_texts};
+pub use project_loading::{
+    SharedSources, SourceOverrides, check_project, check_shared_project, project_source_texts,
+};
 pub use serialization::{SourceTextWrite, write_source_texts};
 pub use source::{
     AssetError, ImportEdge, ProjectSession, ReferencedAsset, SourceDocument, SourceDocumentFormat,

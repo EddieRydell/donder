@@ -447,7 +447,7 @@ pub struct EditorBuffer {
     pub path: String,
     pub name: String,
     pub syntax: TextDocumentSyntax,
-    pub text: String,
+    pub text: std::sync::Arc<String>,
     pub dirty: bool,
     pub document_revision: u32,
     pub saved_revision: u32,
