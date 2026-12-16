@@ -415,6 +415,16 @@ impl GuiEdit {
         }
     }
 
+    pub fn is_sequence_member_edit(&self) -> bool {
+        let local = |site: &GuiSite| site.object.is_none() && site.member.is_some();
+        match self {
+            Self::Sequence { .. } => true,
+            Self::Put { sites, .. } => !sites.is_empty() && sites.iter().all(local),
+            Self::Remove { site } => local(site),
+            _ => false,
+        }
+    }
+
     /// The site the edit writes: where a refusal shows when the rule it
     /// breaks names no field.
     pub fn site(&self) -> Option<GuiSite> {

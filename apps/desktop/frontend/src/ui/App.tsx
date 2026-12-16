@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { listenForAuthoring } from "../authoring";
 import { commands, events } from "../api";
 import { FolderOpen, Plus } from "lucide-react";
 import { dispatchPlaybackSpace, installKeyboardShortcuts, runCommand } from "../commandRegistry";
@@ -60,11 +61,13 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const stopAuthoring = listenForAuthoring();
     const close = events.closeRequested.listen(() => { void runWorkspaceTransition({ type: "closeApplication" }); });
     const space = events.previewSpacePressed.listen(() => { dispatchPlaybackSpace(); });
     const onFocus = () => { void runSnapshotCommand(commands.reconcileExternalFiles); };
     window.addEventListener("focus", onFocus);
     return () => {
+      stopAuthoring();
       void close.then((unlisten) => { unlisten(); });
       void space.then((unlisten) => { unlisten(); });
       window.removeEventListener("focus", onFocus);

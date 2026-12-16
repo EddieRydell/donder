@@ -8,9 +8,11 @@ license = "MIT"
 default-run = "donder-desktop"
 
 [dependencies]
+tempfile.workspace = true
+uuid.workspace = true
 fs-err.workspace = true
+donder-preview.workspace = true
 camino.workspace = true
-bytemuck.workspace = true
 donder-project-io.workspace = true
 donder-language-server.workspace = true
 lsp-types.workspace = true
@@ -22,13 +24,9 @@ donder-output.workspace = true
 donder-audio-analysis.workspace = true
 donder-fixture-capture.workspace = true
 donder-device-protocol = { workspace = true, features = ["diff"] }
-fdk-aac.workspace = true
-openh264.workspace = true
-shiguredo_mp4.workspace = true
 donder-elaboration.workspace = true
 donder-runtime.workspace = true
 donder-import.workspace = true
-glam.workspace = true
 ignore.workspace = true
 notify.workspace = true
 kira.workspace = true
@@ -52,8 +50,6 @@ donder-workspace-hack.workspace = true
 [build-dependencies]
 tauri-build.workspace = true
 
-[dev-dependencies]
-tempfile.workspace = true
 
 [[bin]]
 name = "donder-desktop"

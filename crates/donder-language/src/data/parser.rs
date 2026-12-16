@@ -14,9 +14,27 @@ const MAX_NESTING: usize = 128;
 /// Parse a data document. The tree is always returned, with every error
 /// reported in `diagnostics`; a document is valid when there are none.
 pub fn parse(source: &str) -> (DataDocument, Vec<Diagnostic>) {
+    parse_tokens(source, lex_mode(source, LexMode::Data))
+}
+
+/// Read just the imports, type and name of a single declaration. The body
+/// is deliberately unchecked. Mixed documents require a full parse.
+pub fn declaration_header(
+    source: &str,
+) -> Option<(Vec<DataImport>, Spanned<Identifier>, Spanned<Identifier>)> {
+    let tokens = crate::compiler::syntax::lexer::data_outline(source)?;
+    let (mut tree, diagnostics) = parse_tokens(source, tokens);
+    if !diagnostics.is_empty() || tree.declarations.len() != 1 {
+        return None;
+    }
+    let item = tree.declarations.pop()?;
+    Some((tree.imports, item.ty, item.name))
+}
+
+fn parse_tokens(source: &str, tokens: Vec<Token>) -> (DataDocument, Vec<Diagnostic>) {
     let mut parser = Parser {
         source,
-        tokens: lex_mode(source, LexMode::Data),
+        tokens,
         position: 0,
         depth: 0,
         names: Default::default(),

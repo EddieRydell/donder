@@ -716,7 +716,7 @@ fn definition_params(
 ) -> Option<(std::sync::Arc<Document>, usize)> {
     let document = workspace.document_id(uri)?;
     let check = workspace.current_check()?;
-    let link = check.index.link_at(&document, span?.start)?;
+    let link = check.index_for(&document).link_at(&document, span?.start)?;
     let LinkTarget::Script {
         document,
         declaration,

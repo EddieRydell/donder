@@ -1,3 +1,4 @@
+import { useTimelineWindow } from "./timelineWindow";
 import { useAudioEnvelopes } from "./useAudioEnvelopes";
 import { commands, errorMessage } from "../../../api";
 import { useAppStore, runGuiEditCommand, runSnapshotCommand } from "../../../store";
@@ -240,6 +241,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
   const left = viewport.leftGutterWidth;
   const scrollbarHeight = THEME_METRICS.scrollbarWidth;
   const timelineWidth = Math.max(1, canvasSize.width - left);
+  useTimelineWindow(viewport.scrollXSeconds, Math.min(document.durationSeconds, viewport.scrollXSeconds + timelineWidth / viewport.pxPerSecond));
   const maxScrollXSeconds = Math.max(0, document.durationSeconds - timelineWidth / viewport.pxPerSecond);
   const scrollbarThumbWidth = maxScrollXSeconds === 0
     ? timelineWidth

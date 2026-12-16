@@ -69,15 +69,24 @@ pub(super) fn project_root(session: &ProjectSession, resolved: &ResolvedGuiObjec
         Ok(outputs) => outputs,
         Err(reason) => return super::blocked(reason, Vec::new()),
     };
+    // Session ids follow declaration order, even for mutual imports.
+    // Body load order must never reorder the project page.
+    let mut sequences = session
+        .source()
+        .documents()
+        .values()
+        .flat_map(|document| document.objects())
+        .filter_map(|object| SequenceId::try_from(object.id()).ok())
+        .collect::<Vec<_>>();
+    sequences.sort_unstable();
     GuiDocument::Project {
         document: ProjectGuiDocument {
             description: root.description.clone(),
             path: resolved.identity.document().to_string(),
             object_key: resolved.identity.object().to_string(),
-            sequences: project
-                .reusable::<donder_model::Sequence>()
-                .keys()
-                .map(|id| object_ref(session, *id))
+            sequences: sequences
+                .into_iter()
+                .map(|id| object_ref(session, id))
                 .collect(),
             consoles: project
                 .reusable::<donder_model::Console>()

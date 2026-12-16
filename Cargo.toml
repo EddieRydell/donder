@@ -1,5 +1,5 @@
 [workspace]
-members = ["apps/desktop", "crates/donder-runtime", "crates/donder-runtime-iram", "crates/donder-language", "crates/donder-runtime-types", "crates/donder-device-protocol", "crates/donder-model", "crates/donder-data-derive", "crates/donder-elaboration", "crates/donder-editor", "crates/donder-output", "crates/donder-project-io", "crates/donder-language-server", "crates/donder-cli", "crates/donder-test-support", "crates/donder-audio-analysis", "crates/donder-import", "crates/donder-fixture-capture", "crates/donder-workspace-hack"]
+members = ["apps/desktop", "apps/desktop/src/preview", "crates/donder-runtime", "crates/donder-runtime-iram", "crates/donder-language", "crates/donder-runtime-types", "crates/donder-device-protocol", "crates/donder-model", "crates/donder-data-derive", "crates/donder-elaboration", "crates/donder-editor", "crates/donder-output", "crates/donder-project-io", "crates/donder-language-server", "crates/donder-cli", "crates/donder-test-support", "crates/donder-audio-analysis", "crates/donder-import", "crates/donder-fixture-capture", "crates/donder-workspace-hack"]
 exclude = ["firmware/esp32"]
 resolver = "2"
 
@@ -28,6 +28,8 @@ donder-elaboration = { path = "crates/donder-elaboration" }
 donder-audio-analysis = { path = "crates/donder-audio-analysis" }
 donder-data-derive = { path = "crates/donder-data-derive" }
 donder-device-protocol = { path = "crates/donder-device-protocol" }
+futures-executor = "0.3.34"
+donder-preview = { path = "apps/desktop/src/preview" }
 donder-editor = { path = "crates/donder-editor" }
 donder-language = { path = "crates/donder-language" }
 donder-language-server = { path = "crates/donder-language-server" }

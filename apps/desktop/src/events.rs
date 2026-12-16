@@ -48,8 +48,16 @@ pub(crate) struct LanguageServerMessage {
     pub message: String,
 }
 
+/// The main webview owns selection and focus. Sample them on demand.
+#[derive(Clone, Debug, Serialize, Deserialize, Type, Event)]
+pub(crate) struct AuthoringRequested {
+    pub id: String,
+    pub action: donder_editor::dto::AuthoringAction,
+}
+
 pub(crate) fn events() -> Events {
     collect_events![
+        AuthoringRequested,
         AppSnapshotChanged,
         AudioTransportChanged,
         LiveOutputChanged,

@@ -2,7 +2,7 @@
 //! files on disk, and the last check of the project they form.
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use camino::{Utf8Path, Utf8PathBuf};
 use donder_project_io::DocumentId;
@@ -52,10 +52,13 @@ pub trait DocumentSource: Send {
 }
 
 /// A project check and the document texts it read over disk.
+#[derive(Clone)]
 pub struct ProjectCheck {
     root: Utf8PathBuf,
     pub(crate) diagnostics: Vec<IoDiagnostic>,
-    pub(crate) index: ProjectIndex,
+    index: ProjectIndex,
+    deferred: HashMap<DocumentId, OnceLock<ProjectIndex>>,
+    complete: OnceLock<Result<ProjectIndex, String>>,
     texts: Arc<SharedSources>,
 }
 
@@ -70,23 +73,82 @@ impl ProjectCheck {
         Self {
             root: root.to_path_buf(),
             diagnostics,
+            deferred: index
+                .deferred_documents()
+                .iter()
+                .cloned()
+                .map(|document| (document, OnceLock::new()))
+                .collect(),
+            complete: OnceLock::new(),
             index,
             texts,
         }
+    }
+
+    /// Opening a deferred show can add diagnostics without a text change.
+    pub fn set_diagnostics(&mut self, diagnostics: &[IoDiagnostic]) {
+        self.diagnostics.clear();
+        self.diagnostics.extend_from_slice(diagnostics);
+    }
+
+    /// Navigation in a newly opened file needs only that show's links.
+    pub(crate) fn index_for(&self, document: &DocumentId) -> &ProjectIndex {
+        if let Some(Ok(index)) = self.complete.get() {
+            return index;
+        }
+        let Some(cell) = self.deferred.get(document) else {
+            return &self.index;
+        };
+        cell.get_or_init(|| {
+            let mut cache = ProjectCheckCache::default();
+            cache.request_document(document.path());
+            donder_project_io::check_editor_project(&self.root, &self.texts, &mut cache).index
+        })
+    }
+
+    /// A cross-file rename must never use only the visible shows' links.
+    pub(crate) fn complete_index(&self) -> Result<&ProjectIndex, String> {
+        if self.deferred.is_empty() {
+            return Ok(&self.index);
+        }
+        self.complete
+            .get_or_init(|| {
+                let report = check_shared_project(
+                    &self.root,
+                    &self.texts,
+                    &mut ProjectCheckCache::default(),
+                );
+                if report.session.is_none() {
+                    let problem = report
+                        .diagnostics
+                        .iter()
+                        .find(|item| {
+                            item.severity == donder_project_io::IoDiagnosticSeverity::Error
+                        })
+                        .map(ToString::to_string)
+                        .unwrap_or_default();
+                    return Err(format!(
+                        "Cannot find all references until the project is valid. {problem}"
+                    ));
+                }
+                Ok(report.index)
+            })
+            .as_ref()
+            .map_err(Clone::clone)
     }
 }
 
 /// Who checks the project.
 pub(crate) enum Checker {
     /// The server, after edits, reusing what earlier checks read.
-    Own(ProjectCheckCache),
+    Own(Box<ProjectCheckCache>),
     /// The host, which also supplies the documents the client has not opened.
     Host(Arc<dyn DocumentSource + Sync>),
 }
 
 impl Default for Checker {
     fn default() -> Self {
-        Self::Own(ProjectCheckCache::default())
+        Self::Own(Box::default())
     }
 }
 

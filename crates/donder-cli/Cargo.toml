@@ -7,7 +7,10 @@ authors = ["Donder"]
 license = "MIT"
 
 [dependencies]
+donder-preview.workspace = true
+donder-editor.workspace = true
 camino.workspace = true
+fs-err.workspace = true
 clap.workspace = true
 mimalloc.workspace = true
 donder-elaboration.workspace = true

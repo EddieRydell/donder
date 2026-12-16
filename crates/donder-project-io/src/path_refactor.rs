@@ -36,6 +36,9 @@ pub fn plan_path_change(
     source: &Utf8Path,
     destination: &Utf8Path,
 ) -> Result<PathChangePlan, String> {
+    if !session.deferred.is_empty() {
+        return Err("Load all sequences before moving project files.".into());
+    }
     let project_root = session.source.project_root();
     let source = normalize_relative(source)?;
     let destination = normalize_relative(destination)?;

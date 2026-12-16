@@ -3,7 +3,7 @@
 //! second, decoded tree of every clip.
 use crate::document::{self, ParsedDocument};
 use camino::{Utf8Path, Utf8PathBuf};
-use donder_language::compiler::Diagnostic;
+use donder_language::compiler::{CompiledDefinition, Diagnostic, compile_script};
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -19,8 +19,10 @@ pub(crate) struct ReadDocument {
 /// it finishes.
 #[derive(Debug, Default)]
 pub struct ProjectCheckCache {
+    requested: std::collections::HashSet<Utf8PathBuf>,
     documents: HashMap<Utf8PathBuf, CachedDocument>,
     scripts: crate::SharedSources,
+    compiled: HashMap<Utf8PathBuf, Vec<CompiledDefinition>>,
     pub(crate) previous: Option<Box<donder_model::DonderProject>>,
     pub(crate) sequences: HashMap<Utf8PathBuf, crate::loader::CachedSequence>,
 }
@@ -33,10 +35,33 @@ struct CachedDocument {
 }
 
 impl ProjectCheckCache {
+    /// Keep opened and edited documents fully checked across text changes.
+    pub fn request_document(&mut self, path: &Utf8Path) {
+        self.requested.insert(path.to_owned());
+    }
+
+    /// A script compiles independently of the importing project. Session
+    /// IDs and links are still rebuilt for every changed declaration graph.
+    pub(crate) fn compile(
+        &mut self,
+        path: &Utf8Path,
+        source: &Arc<String>,
+    ) -> Result<Vec<CompiledDefinition>, Vec<Diagnostic>> {
+        if self.scripts.get(path) != Some(source) {
+            return compile_script(source);
+        }
+        if let Some(definitions) = self.compiled.get(path) {
+            return Ok(definitions.clone());
+        }
+        let definitions = compile_script(source)?;
+        self.compiled.insert(path.to_owned(), definitions.clone());
+        Ok(definitions)
+    }
+
     /// The reading of `text`, the current text of the document at `path`.
     pub(crate) fn read(&mut self, path: &Utf8Path, text: &Arc<String>) -> Arc<ReadDocument> {
         if let Some(cached) = self.documents.get_mut(path)
-            && &cached.text == text
+            && (Arc::ptr_eq(&cached.text, text) || &cached.text == text)
         {
             cached.used = true;
             return Arc::clone(&cached.read);
@@ -64,17 +89,37 @@ impl ProjectCheckCache {
         &mut self,
         documents: crate::SharedSources,
         scripts: crate::SharedSources,
+        editor: bool,
     ) {
         let mut stable = self.scripts == scripts && self.documents.len() == documents.len();
+        self.compiled.retain(|path, _| {
+            scripts.contains_key(path) && scripts.get(path) == self.scripts.get(path)
+        });
         self.scripts = scripts;
+        // Small files cost little to check and give immediate diagnostics.
+        const MIN_DEFER_BYTES: usize = 64 * 1024;
         let fresh = documents
             .iter()
-            .filter(|(path, text)| {
-                self.documents
-                    .get(*path)
-                    .is_none_or(|old| &old.text != *text)
+            .filter_map(|(path, text)| {
+                let old = self.documents.get(path);
+                let unchanged =
+                    old.is_some_and(|old| Arc::ptr_eq(&old.text, text) || old.text == *text);
+                if editor && old.is_some() && !unchanged {
+                    self.request_document(path);
+                }
+                let defer = editor
+                    && text.len() >= MIN_DEFER_BYTES
+                    && path != Utf8Path::new(crate::PROJECT_ROOT_FILE)
+                    && !self.requested.contains(path);
+                if self
+                    .documents
+                    .get(path)
+                    .is_some_and(|old| unchanged && (defer || !old.read.document.deferred()))
+                {
+                    return None;
+                }
+                Some((path.clone(), Arc::clone(text), defer))
             })
-            .map(|(path, text)| (path.clone(), Arc::clone(text)))
             .collect();
         for (path, cached) in parse(fresh) {
             let old = self.documents.insert(path.clone(), cached);
@@ -87,8 +132,8 @@ impl ProjectCheckCache {
                 let [two] = after.declarations.as_slice() else {
                     return false;
                 };
-                matches!(one.2, document::Declaration::Sequence(_))
-                    && matches!(two.2, document::Declaration::Sequence(_))
+                one.2.kind() == donder_model::ObjectKind::Sequence
+                    && two.2.kind() == donder_model::ObjectKind::Sequence
                     && one.0.value == two.0.value
                     && before.imports == after.imports
             });
@@ -99,10 +144,23 @@ impl ProjectCheckCache {
             let invalidated = self
                 .sequences
                 .drain()
-                .filter_map(|(path, _)| Some((path.clone(), Arc::clone(documents.get(&path)?))))
+                .filter_map(|(path, _)| {
+                    Some((path.clone(), Arc::clone(documents.get(&path)?), false))
+                })
                 .collect();
             self.documents.extend(parse(invalidated));
         }
+    }
+
+    pub(crate) fn deferred_documents(&self) -> Vec<crate::DocumentId> {
+        let mut documents: Vec<_> = self
+            .documents
+            .iter()
+            .filter(|(_, cached)| cached.used && cached.read.document.deferred())
+            .map(|(path, _)| crate::DocumentId::new(path.clone()))
+            .collect();
+        documents.sort_by(|a, b| a.path().cmp(b.path()));
+        documents
     }
 
     pub(crate) fn sequence_text(&self, path: &Utf8Path) -> &str {
@@ -146,11 +204,16 @@ impl ProjectCheckCache {
     }
 }
 
-fn parse(documents: Vec<(Utf8PathBuf, Arc<String>)>) -> Vec<(Utf8PathBuf, CachedDocument)> {
+fn parse(documents: Vec<(Utf8PathBuf, Arc<String>, bool)>) -> Vec<(Utf8PathBuf, CachedDocument)> {
     documents
         .into_par_iter()
-        .map(|(path, text)| {
-            let (document, diagnostics) = document::read(&text);
+        .map(|(path, text, defer)| {
+            let (document, diagnostics) =
+                if defer && let Some(header) = ParsedDocument::sequence_header(&text) {
+                    (header, Vec::new())
+                } else {
+                    document::read(&text)
+                };
             let read = Arc::new(ReadDocument {
                 document,
                 diagnostics,

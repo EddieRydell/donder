@@ -34,11 +34,11 @@ impl DesktopState {
                 }
             };
         // Open from a single captured source input, including project configuration.
-        let report = donder_project_io::check_shared_project(
-            &root,
-            &sources,
-            &mut lock_unpoisoned(&self.check_cache),
-        );
+        let report = {
+            let mut cache = lock_unpoisoned(&self.check_cache);
+            *cache = Default::default();
+            donder_project_io::check_editor_project(&root, &sources, &mut cache)
+        };
         let valid_paths = report
             .recovery
             .documents
@@ -137,6 +137,7 @@ impl DesktopState {
         if session.is_none() {
             self.invalidate_prepared_project();
         }
+        let deferred = session.as_ref().map_or(0, |s| s.deferred_sequences().len());
         self.update_snapshot(|snapshot| {
             snapshot.project_health = if session.is_some() {
                 ProjectHealth::Ready
@@ -146,7 +147,9 @@ impl DesktopState {
             snapshot.project_entries = entries;
             snapshot.active_document_descriptor = descriptor;
             snapshot.diagnostics = diagnostics;
-            snapshot.status = if session.is_some() {
+            snapshot.status = if deferred > 0 {
+                format!("{deferred} sequences will be checked when opened")
+            } else if session.is_some() {
                 "Project checked".into()
             } else {
                 "Fix the project errors in Text to use GUI editing".into()
@@ -159,6 +162,87 @@ impl DesktopState {
             self.schedule_derivations(&session);
             self.schedule_render_refresh(session);
         }
+    }
+
+    /// Authoring is locked. Loading is not an edit: keep the revision,
+    /// history and any in-flight playback of other admitted shows.
+    pub(super) fn load_for_path(&self, path: &Utf8Path) -> Result<(), String> {
+        if let Some(session) = self.project_session()
+            && session.is_deferred(path)
+        {
+            self.load_bodies(&session, &[path.to_owned()])?;
+        }
+        Ok(())
+    }
+
+    /// A structural change can touch references in any sequence.
+    pub(super) fn complete_project(&self) -> Result<Arc<ProjectSession>, String> {
+        let session = self.project_session().ok_or("No project is loaded.")?;
+        let paths = session.deferred_sequences().cloned().collect::<Vec<_>>();
+        if paths.is_empty() {
+            return Ok(session);
+        }
+        self.load_bodies(&session, &paths)
+    }
+
+    fn load_bodies(
+        &self,
+        current: &ProjectSession,
+        paths: &[Utf8PathBuf],
+    ) -> Result<Arc<ProjectSession>, String> {
+        let mut candidate = current.clone();
+        let result = candidate.load_sequences(paths);
+        let failed = result.is_err();
+        let diagnostics = result.unwrap_or_else(|errors| errors);
+        // A failed body must continue to be checked until it is fixed.
+        let mut cache = lock_unpoisoned(&self.check_cache);
+        for path in paths {
+            cache.request_document(path);
+        }
+        drop(cache);
+        let session = Arc::new(candidate);
+        {
+            let mut workspace = lock_unpoisoned(&self.workspace);
+            if failed {
+                workspace.typed_revision = None;
+                workspace.project = LoadedProject::Invalid;
+            } else {
+                workspace.project = LoadedProject::Ready(Arc::clone(&session));
+            }
+        }
+        if failed {
+            self.invalidate_prepared_project();
+            lock_unpoisoned(&self.pending_gui_edit).take();
+        }
+        let has_diagnostics = !diagnostics.is_empty();
+        let snapshot = self.update_snapshot(|snapshot| {
+            for diagnostic in diagnostics {
+                if !snapshot.diagnostics.contains(&diagnostic) {
+                    snapshot.diagnostics.push(diagnostic);
+                }
+            }
+            if failed {
+                snapshot.active_document_descriptor = None;
+                snapshot.project_health = ProjectHealth::Invalid;
+                super::show_problems(&mut snapshot.settings, &mut snapshot.workspace_layout);
+                snapshot.status = "Fix the sequence errors in Text to use GUI editing".into();
+            } else {
+                let remaining = session.deferred_sequences().len();
+                snapshot.status = if remaining == 0 {
+                    "Project checked".into()
+                } else {
+                    format!("{remaining} sequences will be checked when opened")
+                };
+            }
+        });
+        if has_diagnostics && let Some(check) = lock_unpoisoned(&self.project_check).as_mut() {
+            Arc::make_mut(check).set_diagnostics(&snapshot.diagnostics);
+        }
+        if failed {
+            return Err(snapshot.status);
+        }
+        self.schedule_derivations(&session);
+        Ok(session)
     }
 
     pub(super) fn focus_first_diagnostic(&self) {

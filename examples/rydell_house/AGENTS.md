@@ -5,6 +5,22 @@ write and change the show: its sequences, effects, operators, fixtures and
 layout. You edit this project's documents only; Donder itself, the app that
 plays the show, is not part of this folder and is not yours to change.
 
+## Before sequencing
+
+Read the sequencing guide in [the Donder docs](../../docs/sequencing.md). Listen to the passage when possible. Check the
+actual layout, effect and operator definitions, existing mark collections and
+the graph feeding `root`. Give each layer a musical role. Consider a mask or
+blend, a shared automation with different binding windows, an audio curve for
+texture, or a custom effect before multiplying clips. Decide by watching and
+listening to short rendered passages with their transitions.
+
+Edit project files directly for whole phrases and custom scripts. For work on
+a person's current selection, use `donder sessions`, then explicitly choose
+`donder --attach <PID> context --graph --effects`. Refresh context when the
+sequence changes. Check pending saves before touching the same file on disk.
+Use `preview` for PNGs and short videos, and finish with `donder check`.
+The guide includes working examples of both workflows.
+
 ## The documents
 
 - `project.data.donder` is the entry point. Its `Project` declaration names the
@@ -69,7 +85,10 @@ Clip {
     layer: default,
     scope: WholeTarget,
     effect: effects.Pulse,
-    params: { gradient: gradients.ember_core_gradient },
+    params: {
+      gradient: Gradient { space: Oklab, stops: [(0.0, #fffaff), (1.0, #ff3355)] },
+      pulse_shape: Curve { points: [(0.0, 1.0), (1.0, 0.0)] },
+    },
   },
 }
 ```
@@ -84,7 +103,7 @@ can follow a curve of its own instead, over its clip's time:
 Use that for a value that changes over one clip; use an automation clip for a
 curve that drives several clips or an operator.
 
-`params` lists only the parameters that differ from the effect's defaults, in
+`params` lists all required parameters and any explicit overrides, in
 the order the effect declares them. Enum values are the option names
 (`direction: Inward`), curves and gradients are references or literals
 (`Curve { points: [(0.0, 1.0), (1.0, 0.0)] }`,
@@ -148,7 +167,7 @@ such as `max(x, 0.000001)` divisors, near-zero checks or `if d > 0.0` branches
 only add work to every pixel. Branch only when a case should look different, and
 say why.
 
-`effects/standard.donder` is the one effect library. Beside Pulse, Chase,
+`effects/standard.donder` is the starter effect library. Beside Pulse, Chase,
 Wipe, Spin, their mark-driven versions and the wipes, it holds effects ported
 from Vixen 3 (Twinkle, Butterfly, Meteors, Pinwheel and others). Their levels
 and curves run `0..1` like every other effect's; sliders Vixen sets in its own

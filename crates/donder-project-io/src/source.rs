@@ -30,22 +30,23 @@ pub fn source_document_format(path: &Utf8Path) -> SourceDocumentFormat {
     }
 }
 
-/// A typed project and the documents it is written in. The documents declare
-/// exactly the project's objects, each once, so every object has a
-/// declaration. The loader
-/// builds a session and the edits in `session_edit` are the only ways one
-/// changes, each keeping this so.
+/// The source inventory declares every typed object once. In an editor
+/// session it can also reserve ids for standalone sequence declarations
+/// whose bodies have not yet been admitted.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ProjectSession {
     pub(crate) project: DonderProject,
     pub(crate) source: SourceProject,
+    pub(crate) deferred: crate::SharedSources,
 }
 
 impl ProjectSession {
-    /// A session the loader read: every declaration it resolved is an
-    /// object of `project`, and every object came from one.
-    pub(crate) fn loaded(project: DonderProject, source: SourceProject) -> Self {
-        Self { project, source }
+    pub fn deferred_sequences(&self) -> impl ExactSizeIterator<Item = &Utf8PathBuf> {
+        self.deferred.keys()
+    }
+
+    pub fn is_deferred(&self, path: &Utf8Path) -> bool {
+        self.deferred.contains_key(path)
     }
 
     pub fn project(&self) -> &DonderProject {

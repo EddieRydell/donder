@@ -126,6 +126,7 @@ impl DesktopState {
             Arc::new(candidate),
             BTreeMap::new(),
             "Read the effects' assets",
+            None,
         ) {
             self.snapshot_with_error(&error);
         }

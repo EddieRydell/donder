@@ -61,6 +61,10 @@ Project {project} {{
             text: include_str!("../../../../examples/starter/AGENTS.md").to_string(),
         },
         ProjectBoilerplateFile {
+            path: "SEQUENCING.md",
+            text: include_str!("../../../../docs/sequencing.md").to_string(),
+        },
+        ProjectBoilerplateFile {
             path: PROJECT_ROOT_FILE,
             text: canonical(&root)?,
         },

@@ -9,6 +9,22 @@ itself, the app that plays and edits the show, is not part of this folder, and
 you never change or debug it; if something seems wrong with Donder rather than
 with the show, tell the author.
 
+## Before sequencing
+
+Read the sequencing guide in [the Donder docs](../../docs/sequencing.md). Listen to the passage when possible. Check the
+actual layout, effect and operator definitions, existing mark collections and
+the graph feeding `root`. Give each layer a musical role. Consider a mask or
+blend, a shared automation with different binding windows, an audio curve for
+texture, or a custom effect before multiplying clips. Decide by watching and
+listening to short rendered passages with their transitions.
+
+Edit project files directly for whole phrases and custom scripts. For work on
+a person's current selection, use `donder sessions`, then explicitly choose
+`donder --attach <PID> context --graph --effects`. Refresh context when the
+sequence changes. Check pending saves before touching the same file on disk.
+Use `preview` for PNGs and short videos, and finish with `donder check`.
+The guide includes working examples of both workflows.
+
 ## The show
 
 - `project.data.donder` is the entry point. Its `Project` declaration names the

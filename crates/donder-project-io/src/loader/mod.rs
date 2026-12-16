@@ -1,6 +1,7 @@
 //! Project loading. Documents are read and indexed, imports followed, and
 //! declarations then resolved into typed state, where every object gets a
 //! fresh session identity.
+mod deferred;
 mod locate;
 mod sequences;
 pub(crate) use sequences::CachedSequence;
@@ -11,7 +12,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use camino::{Utf8Path, Utf8PathBuf};
-use donder_language::compiler::{TextSpan, compile_script};
+use donder_language::compiler::TextSpan;
 use donder_language::data::NO_SPAN;
 use donder_language::{ImportAlias, ImportDeclaration, SourceReference};
 use donder_model::LayoutId;
@@ -194,15 +195,22 @@ impl Loader {
         }
         .map_err(|error| self.validation_error(&error))?;
         self.cache.previous = Some(Box::new(project.clone()));
-        Ok(ProjectSession::loaded(
+        let deferred = self
+            .data
+            .iter()
+            .filter(|(_, data)| data.read.document.deferred())
+            .map(|(id, data)| (id.path().to_owned(), Arc::clone(&data.text)))
+            .collect();
+        Ok(ProjectSession {
             project,
-            SourceProject {
+            deferred,
+            source: SourceProject {
                 workspace: self.workspace.clone(),
                 entrypoint,
                 documents: std::mem::take(&mut self.documents),
                 referenced_assets: self.referenced_assets.take(),
             },
-        ))
+        })
     }
 
     /// The one sequence `document` declares, read beside `session`'s
@@ -213,30 +221,13 @@ impl Loader {
         document: &DocumentId,
         imports: &[donder_language::data::DataImport],
     ) -> Result<donder_model::Sequence, LoadError> {
-        *self.interner.borrow_mut() = Interner::of(session);
-        let layout = session.address_of(session.project().root().layout);
-        self.layout = Some(layout);
-        self.detached = Some(session.project.clone());
-        for item in &session.project.layout().object().fixtures {
-            self.fixtures
-                .entry(item.name.clone())
-                .or_insert((item.id, NO_SPAN));
-        }
-        for target in imports.iter().flat_map(|import| &import.paths) {
-            let path = DocumentId::new(target.value.clone().into());
-            let Some(source) = session.source.documents.get(&path) else {
-                continue;
-            };
-            self.visible_objects.insert(
-                path,
-                source
-                    .objects()
-                    .iter()
-                    .map(|object| (SourceReference::Local(object.name().clone()), object.id()))
-                    .collect(),
-            );
-        }
-        self.referenced_assets = RefCell::new(session.source.referenced_assets.clone());
+        self.attach(
+            session,
+            imports
+                .iter()
+                .flat_map(|import| &import.paths)
+                .map(|target| DocumentId::new(target.value.clone().into())),
+        );
         self.load_document(document)?;
         self.build_document_scopes()?;
         let Some(&ObjectId::Sequence(id)) = self.visible_objects[document].values().next() else {
@@ -352,11 +343,17 @@ impl Loader {
     }
 
     fn resolve_loaded_objects(&mut self, project: &mut ProjectData) -> Result<(), LoadError> {
-        // Every declared object gets typed state, including objects nothing
-        // uses, so saving can always print every declaration.
+        // Deferred declarations participate in imports and identity allocation,
+        // but never become empty typed sequences.
         let objects: Vec<_> = self
             .visible_objects
             .iter()
+            .filter(|(doc, _)| {
+                !self
+                    .data
+                    .get(*doc)
+                    .is_some_and(|data| data.read.document.deferred())
+            })
             .flat_map(|(document, visible)| {
                 visible
                     .iter()
@@ -504,19 +501,22 @@ impl Loader {
         let relative = document_id.path();
         let source = self.read_source(document_id, absolute)?;
         self.checked_scripts.insert(relative.to_path_buf());
-        let script = compile_script(&source).map_err(|diagnostics| {
-            diagnostics
-                .into_iter()
-                .map(|diagnostic| {
-                    dsl_diagnostic(
-                        relative,
-                        &source,
-                        diagnostic,
-                        IoDiagnosticCode::ScriptCompile,
-                    )
-                })
-                .collect::<Vec<_>>()
-        })?;
+        let script = self
+            .cache
+            .compile(relative, &source)
+            .map_err(|diagnostics| {
+                diagnostics
+                    .into_iter()
+                    .map(|diagnostic| {
+                        dsl_diagnostic(
+                            relative,
+                            &source,
+                            diagnostic,
+                            IoDiagnosticCode::ScriptCompile,
+                        )
+                    })
+                    .collect::<Vec<_>>()
+            })?;
         let mut visible = IndexMap::new();
         let mut objects = Vec::new();
         let declared = script.into_iter().map(|definition| {

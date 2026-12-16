@@ -1760,15 +1760,18 @@ version = "0.2.4"
 dependencies = [
  "camino",
  "clap",
+ "donder-editor",
  "donder-elaboration",
  "donder-import",
  "donder-language",
  "donder-language-server",
  "donder-model",
  "donder-output",
+ "donder-preview",
  "donder-project-io",
  "donder-runtime-types",
  "donder-workspace-hack",
+ "fs-err",
  "lsp-server",
  "mimalloc",
  "serde_json",
@@ -1788,7 +1791,6 @@ dependencies = [
 name = "donder-desktop"
 version = "0.2.4"
 dependencies = [
- "bytemuck",
  "camino",
  "donder-audio-analysis",
  "donder-device-protocol",
@@ -1800,13 +1802,12 @@ dependencies = [
  "donder-language-server",
  "donder-model",
  "donder-output",
+ "donder-preview",
  "donder-project-io",
  "donder-runtime",
  "donder-runtime-types",
  "donder-workspace-hack",
- "fdk-aac",
  "fs-err",
- "glam",
  "ignore",
  "kira",
  "lsp-types",
@@ -1814,13 +1815,11 @@ dependencies = [
  "midir",
  "mimalloc",
  "notify",
- "openh264",
  "reqwest",
  "rfd",
  "rosc",
  "serde",
  "serde_json",
- "shiguredo_mp4",
  "specta",
  "specta-typescript",
  "tauri",
@@ -1828,6 +1827,7 @@ dependencies = [
  "tauri-plugin-clipboard-manager",
  "tauri-specta",
  "tempfile",
+ "uuid",
  "wgpu",
  "winit",
 ]
@@ -1970,6 +1970,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "donder-preview"
+version = "0.2.4"
+dependencies = [
+ "bytemuck",
+ "camino",
+ "donder-audio-analysis",
+ "donder-editor",
+ "donder-elaboration",
+ "donder-language",
+ "donder-model",
+ "donder-project-io",
+ "donder-runtime-types",
+ "donder-workspace-hack",
+ "fdk-aac",
+ "futures-executor",
+ "glam",
+ "image",
+ "openh264",
+ "shiguredo_mp4",
+ "tempfile",
+ "wgpu",
+]
+
+[[package]]
 name = "donder-project-io"
 version = "0.2.4"
 dependencies = [
@@ -2042,6 +2066,9 @@ dependencies = [
  "erased-serde",
  "fastrand",
  "foldhash 0.2.0",
+ "futures-core",
+ "futures-io",
+ "futures-util",
  "getrandom 0.4.3",
  "glam",
  "half",
@@ -2055,7 +2082,10 @@ dependencies = [
  "num-traits",
  "objc2 0.6.4",
  "objc2-core-foundation",
+ "objc2-core-graphics",
  "objc2-foundation 0.3.2",
+ "objc2-metal 0.3.2",
+ "objc2-quartz-core 0.3.2",
  "once_cell",
  "percent-encoding",
  "phf_shared 0.13.1",
@@ -2069,6 +2099,7 @@ dependencies = [
  "serde",
  "serde_core",
  "serde_json",
+ "slab",
  "smallvec",
  "specta",
  "specta-macros",
@@ -2076,6 +2107,7 @@ dependencies = [
  "syn 2.0.119",
  "syn 3.0.6",
  "tauri-utils",
+ "thiserror 2.0.20",
  "time",
  "toml_datetime 1.1.1+spec-1.1.0",
  "toml_parser",

@@ -154,6 +154,51 @@ pub(crate) fn lex_with_comments(source: &str, mode: LexMode) -> (Vec<Token>, Vec
     }
 }
 
+/// The imports and outer declaration tokens of a single data declaration.
+/// Skip the fields without allocating tokens for them. Strings and paths
+/// can contain braces, so consume them with the normal data lexer.
+pub(crate) fn data_outline(source: &str) -> Option<Vec<Token>> {
+    let mut lexer = Lexer {
+        source,
+        cursor: 0,
+        mode: LexMode::Data,
+        comments: Vec::new(),
+    };
+    let mut tokens = Vec::new();
+    loop {
+        let token = lexer.next();
+        tokens.push(token);
+        match token.kind {
+            TokenKind::LeftBrace => break,
+            TokenKind::Eof | TokenKind::Error(_) => return None,
+            _ => {}
+        }
+    }
+    let mut depth = 1_usize;
+    while depth > 0 {
+        let byte = *source.as_bytes().get(lexer.cursor)?;
+        match byte {
+            b'"' | b'<' => {
+                if matches!(lexer.next().kind, TokenKind::Error(_)) {
+                    return None;
+                }
+                continue;
+            }
+            b'{' => depth += 1,
+            b'}' => depth -= 1,
+            _ => {}
+        }
+        lexer.cursor += 1;
+    }
+    tokens.push(lexer.token(TokenKind::RightBrace, lexer.cursor - 1));
+    let end = lexer.next();
+    if end.kind != TokenKind::Eof {
+        return None;
+    }
+    tokens.push(end);
+    Some(tokens)
+}
+
 struct Lexer<'a> {
     source: &'a str,
     cursor: usize,

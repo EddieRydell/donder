@@ -243,7 +243,7 @@ impl Server {
                 // A client starts each session afresh, as for another project.
                 self.workspace = Workspace::with_checker(match &self.source {
                     Some(source) => Checker::Host(Arc::clone(source)),
-                    None => Checker::Own(Default::default()),
+                    None => Checker::Own(Box::default()),
                 });
                 let initialize = decode::<InitializeParams>(params)?;
                 let root = initialize
@@ -478,6 +478,7 @@ impl Server {
         };
         let declaration = navigation::definition(&self.workspace, &target);
         let locations = navigation::occurrences(&self.workspace, &target)
+            .map_err(|error| (REQUEST_FAILED, error))?
             .into_iter()
             .filter(|found| {
                 references.context.include_declaration || Some(found) != declaration.as_ref()
@@ -495,6 +496,7 @@ impl Server {
             return Err((REQUEST_FAILED, "nothing to rename here".into()));
         };
         let span = navigation::occurrences(&self.workspace, &target)
+            .map_err(|error| (REQUEST_FAILED, error))?
             .into_iter()
             .find(|(found, span)| found == &uri && span.start <= offset && offset <= span.end)
             .map(|(_, span)| span);
@@ -517,7 +519,9 @@ impl Server {
         // cannot see is never mutated.
         #[allow(clippy::mutable_key_type)]
         let mut changes = HashMap::<Uri, Vec<TextEdit>>::new();
-        for (found, span) in navigation::occurrences(&self.workspace, &target) {
+        for (found, span) in navigation::occurrences(&self.workspace, &target)
+            .map_err(|error| (REQUEST_FAILED, error))?
+        {
             if let Some(location) = self.location(&found, span) {
                 changes
                     .entry(location.uri)

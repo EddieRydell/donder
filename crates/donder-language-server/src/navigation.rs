@@ -123,7 +123,7 @@ pub(crate) fn target_at(
         Kind::Data => {
             let document = workspace.document_id(uri);
             if let (Some(document), Some(check)) = (&document, workspace.current_check())
-                && let Some(link) = check.index.link_at(document, offset)
+                && let Some(link) = check.index_for(document).link_at(document, offset)
             {
                 return Some(Target::Link(link.target));
             }
@@ -169,7 +169,10 @@ pub(crate) fn definition(workspace: &Workspace, target: &Target) -> Option<(Stri
 }
 
 /// The declaration and every use of a target.
-pub(crate) fn occurrences(workspace: &Workspace, target: &Target) -> Vec<(String, TextSpan)> {
+pub(crate) fn occurrences(
+    workspace: &Workspace,
+    target: &Target,
+) -> Result<Vec<(String, TextSpan)>, String> {
     let mut found = Vec::new();
     match target {
         Target::Local { uri, span, .. } => {
@@ -188,7 +191,7 @@ pub(crate) fn occurrences(workspace: &Workspace, target: &Target) -> Vec<(String
                     );
                 }
             }
-            return found;
+            return Ok(found);
         }
         Target::Link(LinkTarget::Script {
             document,
@@ -211,8 +214,15 @@ pub(crate) fn occurrences(workspace: &Workspace, target: &Target) -> Vec<(String
         }
         Target::Link(_) => found.extend(definition(workspace, target)),
     }
-    if let (Target::Link(link), Some(check)) = (target, workspace.current_check()) {
-        for use_ in check.index.links_to(link) {
+    if let Target::Link(link) = target {
+        let check = workspace
+            .current_check()
+            .ok_or("Wait for the current project check before finding references.")?;
+        let index = match link {
+            LinkTarget::Import { document, .. } => check.index_for(document),
+            _ => check.complete_index()?,
+        };
+        for use_ in index.links_to(link) {
             if let Some(uri) = workspace.document_uri(&use_.document) {
                 found.push((uri, use_.span));
             }
@@ -220,7 +230,7 @@ pub(crate) fn occurrences(workspace: &Workspace, target: &Target) -> Vec<(String
     }
     found.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.start.cmp(&b.1.start)));
     found.dedup();
-    found
+    Ok(found)
 }
 
 /// Whether `name` may replace the target's name.

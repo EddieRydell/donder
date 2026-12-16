@@ -56,10 +56,17 @@ impl From<SourceOverrides> for Arc<SharedSources> {
 }
 
 pub fn project_source_texts(root: &Utf8Path) -> io::Result<SourceOverrides> {
-    analysis::project_file_inventory(root)
+    use rayon::prelude::*;
+    // Preserve inventory order, including which unreadable file is reported.
+    let paths = analysis::project_file_inventory(root)
         .into_iter()
         .filter(|path| path.extension() == Some("donder"))
+        .collect::<Vec<_>>();
+    paths
+        .into_par_iter()
         .map(|path| fs::read_to_string(root.join(&path)).map(|text| (path, text)))
+        .collect::<Vec<_>>()
+        .into_iter()
         .collect::<io::Result<_>>()
         .map(SourceOverrides)
 }
@@ -125,6 +132,25 @@ pub fn check_shared_project(
     overrides: &SharedSources,
     cache: &mut ProjectCheckCache,
 ) -> ProjectCheckReport {
+    check(root, overrides, cache, false)
+}
+
+/// Desktop check. Index large standalone shows by declaration until opened.
+/// Full project checks continue to validate every body.
+pub fn check_editor_project(
+    root: &Utf8Path,
+    overrides: &SharedSources,
+    cache: &mut ProjectCheckCache,
+) -> ProjectCheckReport {
+    check(root, overrides, cache, true)
+}
+
+fn check(
+    root: &Utf8Path,
+    overrides: &SharedSources,
+    cache: &mut ProjectCheckCache,
+    editor: bool,
+) -> ProjectCheckReport {
     let mut texts = SourceTexts::new(root, overrides);
     let mut diagnostics = Vec::new();
     let mut checked_scripts = IndexSet::new();
@@ -159,7 +185,7 @@ pub fn check_shared_project(
         .filter(|path| crate::source_document_format(path) == crate::SourceDocumentFormat::Script)
         .filter_map(|path| Some((path.clone(), Arc::clone(texts.shared(path).ok()?))))
         .collect();
-    cache.read_ahead(ahead, scripts);
+    cache.read_ahead(ahead, scripts, editor);
     let compiled = match workspace {
         Ok(workspace) => {
             let mut loader = Loader::new(workspace, texts, std::mem::take(cache));
@@ -201,6 +227,9 @@ pub fn check_shared_project(
     );
     if let Some(compiled) = &compiled {
         crate::inclusion::unreferenced_documents(compiled, &recovery, &mut diagnostics);
+    }
+    if editor {
+        index.deferred = cache.deferred_documents();
     }
     cache.finish(compiled.is_some());
     analysis::sort_diagnostics(&mut diagnostics);

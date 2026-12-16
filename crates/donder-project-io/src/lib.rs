@@ -58,7 +58,8 @@ pub use project_edit::{
     DocumentTextCache, save_project, source_document_text, source_document_texts,
 };
 pub use project_loading::{
-    SharedSources, SourceOverrides, check_project, check_shared_project, project_source_texts,
+    SharedSources, SourceOverrides, check_editor_project, check_project, check_shared_project,
+    project_source_texts,
 };
 pub use serialization::{SourceTextWrite, write_source_texts};
 pub use source::{

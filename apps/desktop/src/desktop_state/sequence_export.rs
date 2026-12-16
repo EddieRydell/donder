@@ -45,11 +45,19 @@ impl DesktopState {
         request: &GuiDocumentRequest,
     ) -> Result<(Arc<ProjectSession>, SequenceId), String> {
         let _authoring = lock_unpoisoned(&self.authoring);
+        self.export_session_locked(request)
+    }
+
+    fn export_session_locked(
+        &self,
+        request: &GuiDocumentRequest,
+    ) -> Result<(Arc<ProjectSession>, SequenceId), String> {
         if request.project_revision != self.snapshot().project_revision {
             return Err(
                 "The project changed. Reopen sequence export to use the current outputs.".into(),
             );
         }
+        self.load_for_path(camino::Utf8Path::new(&request.path))?;
         let session = self
             .project_session()
             .ok_or("Open a valid project to export.")?;
@@ -165,30 +173,45 @@ impl DesktopState {
         .map_err(|error| error.describe(|index| &labels[index]).to_string())
     }
 
-    /// Render the sequence as an MP4 of the Preview's front view with its song.
-    pub(crate) fn prepare_video_export(
+    pub(crate) fn prepare_attached_preview(
+        &self,
+        epoch: u32,
+        request: &GuiDocumentRequest,
+        appearance: PreviewAppearance,
+        export: donder_editor::dto::PreviewExport,
+        file: &mut std::fs::File,
+    ) -> Result<(), String> {
+        let (session, id) = {
+            let _authoring = lock_unpoisoned(&self.authoring);
+            let snapshot = self.snapshot();
+            if snapshot.project_epoch != epoch
+                || snapshot.active_file.as_deref() != Some(&request.path)
+                || snapshot.project_health != donder_editor::dto::ProjectHealth::Ready
+            {
+                return Err("The open sequence changed. Refresh context.".into());
+            }
+            self.export_session_locked(request)?
+        };
+        lock_unpoisoned(&self.preview_exporter).export(
+            &session,
+            id,
+            appearance,
+            export,
+            file,
+            |_| {},
+        )
+    }
+
+    pub(crate) fn prepare_preview_export(
         &self,
         request: &GuiDocumentRequest,
         appearance: PreviewAppearance,
-        frames_per_second: u32,
+        export: donder_editor::dto::PreviewExport,
         output: &mut (impl std::io::Write + std::io::Seek),
         progress: impl FnMut(ExportProgress),
     ) -> Result<(), String> {
         let (session, id) = self.sequence_export_session(request)?;
-        let Some(sequence) = session.project().get::<donder_model::Sequence>(id) else {
-            unreachable!("the export request resolved to this sequence");
-        };
-        let audio = session
-            .audio_asset(&sequence.audio)
-            .and_then(|asset| asset.available_path().map(ToOwned::to_owned));
-        crate::preview::export_video(
-            session.project(),
-            &id,
-            audio.as_deref(),
-            appearance,
-            frames_per_second,
-            output,
-            progress,
-        )
+        lock_unpoisoned(&self.preview_exporter)
+            .export(&session, id, appearance, export, output, progress)
     }
 }

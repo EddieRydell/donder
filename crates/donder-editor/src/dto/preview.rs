@@ -266,3 +266,20 @@ pub struct GeometryRenderBounds {
     pub(crate) max_x_meters: f32,
     pub(crate) max_y_meters: f32,
 }
+
+/// Seconds are on the absolute sequence clock. A video ends before the end tick.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, Type)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum PreviewExport {
+    Frame {
+        at_seconds: f64,
+    },
+    Video {
+        frames_per_second: u32,
+        range: Option<PlaybackRange>,
+    },
+}

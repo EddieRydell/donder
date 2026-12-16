@@ -2,13 +2,13 @@ use donder_model::DonderProject;
 use donder_model::PreparedFixtureDefinitions;
 
 #[derive(Clone, Debug)]
-pub(crate) struct PreviewGeometry {
-    pub(crate) instances: Vec<[f32; 4]>,
-    pub(crate) fixtures: Vec<(u32, usize)>,
+pub struct PreviewGeometry {
+    pub instances: Vec<[f32; 4]>,
+    pub fixtures: Vec<(u32, usize)>,
 }
 
 impl PreviewGeometry {
-    pub(crate) fn from_project(project: &DonderProject) -> Self {
+    pub fn from_project(project: &DonderProject) -> Self {
         let layout = project.layout();
         let definitions = PreparedFixtureDefinitions::prepare(
             project.reusable::<donder_model::FixtureDefinition>(),

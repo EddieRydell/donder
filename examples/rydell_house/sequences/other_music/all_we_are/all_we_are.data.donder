@@ -24641,7 +24641,7 @@ Sequence all_we_are {
             Gradient {
               space: Oklab,
               stops: [
-                (0.0, #ffffff), (0.037, #ffffff), (0.138, #dfa4ff), (0.41, #a500ff), (1.0, #a500ff),
+                (0.0, #ffffff), (0.037, #ffffff), (0.138, #dfa4ff), (0.41, #a500ff), (1.0, #ff8c00),
               ],
             },
           ],
@@ -24690,7 +24690,7 @@ Sequence all_we_are {
         params: {
           gradient: Gradient {
             space: Oklab,
-            stops: [(0.0, #ffffff), (0.34, #a500ff), (1.0, #a500ff)],
+            stops: [(0.0, #ffffff), (0.34, #a500ff), (0.612, #ff8c00)],
           },
           phase: 0.02,
           travel: 1.16,
@@ -25081,12 +25081,12 @@ Sequence all_we_are {
         params: {
           gradient: Gradient {
             space: Oklab,
-            stops: [(0.0, #ffffff), (0.32, #ff6300), (0.752, #a500ff)],
+            stops: [(0.0, #ffffff), (0.65, #ff6300), (1.0, #a500ff)],
           },
           fade_out: true,
           phase: 0.19,
           travel: 2.0,
-          rings: 4.0,
+          rings: 5.0,
           width: 1.5,
           grit: 0.34,
           center_x: 1.0,

@@ -6,9 +6,12 @@ use std::io::{Seek, SeekFrom, Write};
 use std::num::NonZeroU32;
 
 use camino::Utf8Path;
-use donder_editor::dto::{ExportProgress, PreviewAppearance};
-use donder_model::{DonderProject, SequenceId};
+use donder_editor::dto::{ExportProgress, PreviewAppearance, PreviewExport};
+use donder_model::SequenceId;
+use donder_project_io::ProjectSession;
+use donder_runtime_types::SampleTime;
 use fdk_aac::enc::{AudioObjectType, BitRate, ChannelMode, Encoder, EncoderParams, Transport};
+use image::ImageEncoder;
 use openh264::OpenH264API;
 use openh264::encoder::{
     EncoderConfig, FrameRate, FrameType, IntraFramePeriod, MatrixCoefficients, QpRange,
@@ -61,162 +64,238 @@ const UNPLACED_SAMPLE: Sample = Sample {
     data_size: 0,
 };
 
-/// Render `sequence` as an MP4 into `output`, with `song` when given,
-/// reporting `progress` about once per second of video.
-pub(crate) fn export_video(
-    project: &DonderProject,
-    sequence: &SequenceId,
-    song: Option<&Utf8Path>,
-    appearance: PreviewAppearance,
-    frames_per_second: u32,
-    output: &mut (impl Write + Seek),
-    mut progress: impl FnMut(ExportProgress),
-) -> Result<(), String> {
-    let video_timescale = NonZeroU32::new(frames_per_second)
-        .filter(|fps| fps.get() <= MAX_FRAMES_PER_SECOND)
-        .ok_or_else(|| {
-            format!("Video frame rate must be between 1 and {MAX_FRAMES_PER_SECOND}.")
-        })?;
-    let fps = video_timescale.get();
-    let style = PreviewStyle::from_appearance(appearance)?;
-    let geometry = PreviewGeometry::from_project(project);
-    let prepared = donder_elaboration::prepare(project, sequence, donder_elaboration::Retain::All)
-        .ok_or("The sequence cannot be prepared.")?;
-    let scene = PreviewScene::new(
-        0,
-        geometry
-            .instances
-            .into_iter()
-            .map(|center_radius| PreviewInstance { center_radius })
-            .collect(),
-    );
-    let rate = prepared.frame_rate();
-    let last_frame = prepared.frame_count().saturating_sub(1);
-    let duration_micros = u64::from(prepared.duration().as_ticks());
-    let mut playback = prepared.into_playback();
-    // Enough video frames to cover the whole sequence.
-    let Ok(total) = u32::try_from((duration_micros * u64::from(fps)).div_ceil(MICROS_PER_SECOND))
-    else {
-        unreachable!("a sequence's microseconds fit 32 bits, so its frames at 120 fps do")
-    };
-    let song = song
-        .map(|path| {
-            progress(ExportProgress::PreparingAudio);
-            encode_song(path)
-        })
-        .transpose()?;
+/// Keep the offscreen GPU device and clip programs warm between edits.
+/// Every export still gets a fresh playback clock and the latest layout.
+#[derive(Default)]
+pub struct PreviewExporter {
+    renderer: Option<PreviewFrameRenderer>,
+    preparation: donder_elaboration::PreparationCache,
+    revision: u64,
+}
 
-    let audio_frames = song.as_ref().map_or(0, |song| song.frames.len());
-    let mut muxer = Mp4FileMuxer::with_options(Mp4FileMuxerOptions {
-        // Room for the index at the front, so players can start before the file loads.
-        reserved_moov_box_size: estimate_maximum_moov_box_size(&[total as usize, audio_frames]),
-        ..Mp4FileMuxerOptions::default()
-    })
-    .map_err(mux_error)?;
-    let mut file = MuxedFile::new(output, muxer.initial_boxes_bytes())?;
-    let mut renderer = PreviewFrameRenderer::new(VIDEO_SIZE).map_err(|error| error.to_string())?;
-    // Fixed quality, no rate control: every frame of the show is kept.
-    let config = EncoderConfig::new()
-        .max_frame_rate(FrameRate::from_hz(fps as f32))
-        .rate_control_mode(RateControlMode::Off)
-        .qp(QpRange::new(VIDEO_QP, VIDEO_QP))
-        .intra_frame_period(IntraFramePeriod::from_num_frames(fps * KEYFRAME_SECONDS))
-        .skip_frames(false)
-        // `read_rgba8` converts with the limited-range BT.601 matrix; HD players
-        // assume BT.709 unless the stream says otherwise.
-        .vui(VuiConfig::bt709().matrix_coefficients(MatrixCoefficients::Smpte170M));
-    let mut encoder =
-        openh264::encoder::Encoder::with_api_config(OpenH264API::from_source(), config)
-            .map_err(|error| format!("Could not start the video encoder: {error}"))?;
-    let (width, height) = (VIDEO_SIZE.width as usize, VIDEO_SIZE.height as usize);
-    let mut rgba = vec![0u8; width * height * 4];
-    let mut yuv = YUVBuffer::new(width, height);
-    let mut colors = vec![style.unlit_color(); scene.instances.len()];
-    let mut audio_entry = song.as_ref().map(|song| song.entry.clone());
-    let mut next_audio = 0usize;
-    for index in 0..total {
-        if index % fps == 0 {
-            progress(ExportProgress::Rendering {
-                completed: index,
-                total,
-            });
-        }
-        // At most the sequence's own frame count, which fits 32 bits.
-        let frame =
-            (u64::from(index) * u64::from(rate) / u64::from(fps)).min(u64::from(last_frame)) as u32;
-        let time = playback.prepared().frame_time(frame);
-        for (target, color) in colors.iter_mut().zip(playback.evaluate(time).colors()) {
-            *target = PreviewColor::opaque(color.to_bytes());
-        }
-        renderer
-            .render(&scene, &colors, style, &mut rgba)
-            .map_err(|error| error.to_string())?;
-        yuv.read_rgba8(RgbaSliceU8::new(&rgba, (width, height)));
-        let bitstream = encoder
-            .encode(&yuv)
-            .map_err(|error| format!("Could not encode the video: {error}"))?;
-        // Only IDR frames are safe random-access points for players.
-        let keyframe = bitstream.frame_type() == FrameType::IDR;
-        let annexb = bitstream.to_vec();
-        if annexb.is_empty() {
-            return Err("The video encoder skipped a frame.".into());
-        }
-        // The first frame carries the parameter sets that describe the stream.
-        let sample_entry = (index == 0)
-            .then(|| {
-                build_avc1_box_from_annexb(
-                    &annexb,
-                    &H264SampleEntryConfig {
-                        length_size: LengthSize::FourBytes,
-                    },
-                )
-                .map(SampleEntry::Avc1)
-                .map_err(|error| format!("Could not describe the video stream: {error}"))
-            })
-            .transpose()?;
-        file.append(
-            &mut muxer,
-            &video_sample(&annexb)?,
-            Sample {
-                track_kind: TrackKind::Video,
-                sample_entry,
-                keyframe,
-                timescale: video_timescale,
-                duration: 1,
-                ..UNPLACED_SAMPLE
-            },
-        )?;
-        // Interleave each second of the song after its second of video.
-        if let Some(song) = song
-            .as_ref()
-            .filter(|_| (index + 1) % fps == 0 || index + 1 == total)
-        {
-            let end = u64::from(index + 1) * u64::from(song.sample_rate);
-            while let Some(data) = song.frames.get(next_audio)
-                && (next_audio * AAC_FRAME) as u64 * u64::from(fps) < end
-            {
-                file.append(
-                    &mut muxer,
-                    data,
-                    Sample {
-                        track_kind: TrackKind::Audio,
-                        sample_entry: audio_entry.take(),
-                        keyframe: true,
-                        timescale: song.timescale,
-                        duration: AAC_FRAME as u32,
-                        ..UNPLACED_SAMPLE
-                    },
-                )?;
-                next_audio += 1;
+impl PreviewExporter {
+    /// Render a PNG or H.264/AAC MP4. Both use the Preview clock, including
+    /// between authored frame boundaries. Only the container starts at zero.
+    pub fn export(
+        &mut self,
+        session: &ProjectSession,
+        sequence: SequenceId,
+        appearance: PreviewAppearance,
+        export: PreviewExport,
+        output: &mut (impl Write + Seek),
+        mut progress: impl FnMut(ExportProgress),
+    ) -> Result<(), String> {
+        progress(ExportProgress::Preparing);
+        let project = session.project();
+        let style = PreviewStyle::from_appearance(appearance)?;
+        let show = project
+            .get::<donder_model::Sequence>(sequence)
+            .ok_or("Missing sequence.")?;
+        for asset in project.sequence_derivations(show) {
+            match project.derived(&asset) {
+                None => return Err("Sequence assets are still loading.".into()),
+                Some(donder_model::Derived::Failed(message)) => return Err(message.to_string()),
+                Some(_) => {}
             }
         }
+        let prepared = donder_elaboration::prepare_cached(
+            project,
+            &sequence,
+            donder_elaboration::Retain::All,
+            &mut self.preparation,
+        )
+        .ok_or("The sequence cannot be prepared.")?;
+        let duration = u64::from(prepared.duration().as_ticks());
+        let tick = |time| {
+            donder_language::sample_time_from_seconds_f64(time)
+                .map(|time| u64::from(time.as_ticks()))
+                .map_err(|_| "Invalid preview time.")
+        };
+        let (start, end, frames_per_second) = match export {
+            PreviewExport::Frame { at_seconds } => (tick(at_seconds)?, duration, None),
+            PreviewExport::Video {
+                frames_per_second,
+                range,
+            } => {
+                let (start, end) = match range {
+                    Some(range) => (tick(range.start_seconds)?, tick(range.end_seconds)?),
+                    None => (0, duration),
+                };
+                (start, end, Some(frames_per_second))
+            }
+        };
+        if start >= end || end > duration {
+            return Err(format!(
+                "Choose a frame or increasing range within the {:.6} s sequence.",
+                duration as f64 / MICROS_PER_SECOND as f64
+            ));
+        }
+        let geometry = PreviewGeometry::from_project(project);
+        self.revision = self.revision.wrapping_add(1);
+        let scene = PreviewScene::new(
+            self.revision,
+            geometry
+                .instances
+                .into_iter()
+                .map(|center_radius| PreviewInstance { center_radius })
+                .collect(),
+        );
+        let mut playback = prepared.into_playback();
+        let renderer = match &mut self.renderer {
+            Some(renderer) => renderer,
+            slot @ None => slot
+                .insert(PreviewFrameRenderer::new(VIDEO_SIZE).map_err(|error| error.to_string())?),
+        };
+        let mut colors = vec![style.unlit_color(); scene.instances.len()];
+        let (width, height) = (VIDEO_SIZE.width as usize, VIDEO_SIZE.height as usize);
+        let mut rgba = vec![0u8; width * height * 4];
+        let mut render = |at, pixels: &mut [u8]| {
+            for (target, color) in colors
+                .iter_mut()
+                .zip(playback.evaluate(SampleTime::from_ticks(at)).colors())
+            {
+                *target = PreviewColor::opaque(color.to_bytes());
+            }
+            renderer
+                .render(&scene, &colors, style, pixels)
+                .map_err(|error| error.to_string())
+        };
+        let Some(frames_per_second) = frames_per_second else {
+            render(start as u32, &mut rgba)?;
+            progress(ExportProgress::Saving);
+            return image::codecs::png::PngEncoder::new(output)
+                .write_image(
+                    &rgba,
+                    VIDEO_SIZE.width,
+                    VIDEO_SIZE.height,
+                    image::ExtendedColorType::Rgba8,
+                )
+                .map_err(|error| error.to_string());
+        };
+        let fps = NonZeroU32::new(frames_per_second)
+            .filter(|fps| fps.get() <= MAX_FRAMES_PER_SECOND)
+            .ok_or_else(|| {
+                format!("Video frame rate must be between 1 and {MAX_FRAMES_PER_SECOND}.")
+            })?
+            .get();
+        let duration_micros = end - start;
+        let video_timescale =
+            NonZeroU32::new(MICROS_PER_SECOND as u32).ok_or("Invalid video timescale.")?;
+        let offset = |index| u64::from(index) * MICROS_PER_SECOND / u64::from(fps);
+        // Enough video frames to cover the whole sequence.
+        let Ok(total) =
+            u32::try_from((duration_micros * u64::from(fps)).div_ceil(MICROS_PER_SECOND))
+        else {
+            unreachable!("a sequence's microseconds fit 32 bits, so its frames at 120 fps do")
+        };
+        let song = session
+            .audio_asset(&show.audio)
+            .and_then(|asset| asset.available_path())
+            .map(|path| {
+                progress(ExportProgress::PreparingAudio);
+                encode_song(path, start, end)
+            })
+            .transpose()?;
+
+        let audio_frames = song.as_ref().map_or(0, |song| song.frames.len());
+        let mut muxer = Mp4FileMuxer::with_options(Mp4FileMuxerOptions {
+            // Room for the index at the front, so players can start before the file loads.
+            reserved_moov_box_size: estimate_maximum_moov_box_size(&[total as usize, audio_frames]),
+            ..Mp4FileMuxerOptions::default()
+        })
+        .map_err(mux_error)?;
+        let mut file = MuxedFile::new(output, muxer.initial_boxes_bytes())?;
+        // Fixed quality, no rate control: every frame of the show is kept.
+        let config = EncoderConfig::new()
+            .max_frame_rate(FrameRate::from_hz(fps as f32))
+            .rate_control_mode(RateControlMode::Off)
+            .qp(QpRange::new(VIDEO_QP, VIDEO_QP))
+            .intra_frame_period(IntraFramePeriod::from_num_frames(fps * KEYFRAME_SECONDS))
+            .skip_frames(false)
+            // `read_rgba8` converts with the limited-range BT.601 matrix; HD players
+            // assume BT.709 unless the stream says otherwise.
+            .vui(VuiConfig::bt709().matrix_coefficients(MatrixCoefficients::Smpte170M));
+        let mut encoder =
+            openh264::encoder::Encoder::with_api_config(OpenH264API::from_source(), config)
+                .map_err(|error| format!("Could not start the video encoder: {error}"))?;
+        let mut yuv = YUVBuffer::new(width, height);
+        let mut audio_entry = song.as_ref().map(|song| song.entry.clone());
+        let mut next_audio = 0usize;
+        for index in 0..total {
+            if index % fps == 0 {
+                progress(ExportProgress::Rendering {
+                    completed: index,
+                    total,
+                });
+            }
+            render((start + offset(index)) as u32, &mut rgba)?;
+            yuv.read_rgba8(RgbaSliceU8::new(&rgba, (width, height)));
+            let bitstream = encoder
+                .encode(&yuv)
+                .map_err(|error| format!("Could not encode the video: {error}"))?;
+            // Only IDR frames are safe random-access points for players.
+            let keyframe = bitstream.frame_type() == FrameType::IDR;
+            let annexb = bitstream.to_vec();
+            if annexb.is_empty() {
+                return Err("The video encoder skipped a frame.".into());
+            }
+            // The first frame carries the parameter sets that describe the stream.
+            let sample_entry = (index == 0)
+                .then(|| {
+                    build_avc1_box_from_annexb(
+                        &annexb,
+                        &H264SampleEntryConfig {
+                            length_size: LengthSize::FourBytes,
+                        },
+                    )
+                    .map(SampleEntry::Avc1)
+                    .map_err(|error| format!("Could not describe the video stream: {error}"))
+                })
+                .transpose()?;
+            file.append(
+                &mut muxer,
+                &video_sample(&annexb)?,
+                Sample {
+                    track_kind: TrackKind::Video,
+                    sample_entry,
+                    keyframe,
+                    timescale: video_timescale,
+                    duration: (offset(index + 1).min(duration_micros) - offset(index)) as u32,
+                    ..UNPLACED_SAMPLE
+                },
+            )?;
+            // Interleave each second of the song after its second of video.
+            if let Some(song) = song
+                .as_ref()
+                .filter(|_| (index + 1) % fps == 0 || index + 1 == total)
+            {
+                let end = u64::from(index + 1) * u64::from(song.sample_rate);
+                while let Some(data) = song.frames.get(next_audio)
+                    && (next_audio * AAC_FRAME) as u64 * u64::from(fps) < end
+                {
+                    file.append(
+                        &mut muxer,
+                        data,
+                        Sample {
+                            track_kind: TrackKind::Audio,
+                            sample_entry: audio_entry.take(),
+                            keyframe: true,
+                            timescale: song.timescale,
+                            duration: (song.samples - next_audio * AAC_FRAME).min(AAC_FRAME) as u32,
+                            ..UNPLACED_SAMPLE
+                        },
+                    )?;
+                    next_audio += 1;
+                }
+            }
+        }
+        progress(ExportProgress::Saving);
+        let finalized = muxer.finalize().map_err(mux_error)?;
+        for (offset, bytes) in finalized.offset_and_bytes_pairs() {
+            file.write_at(offset, bytes)?;
+        }
+        Ok(())
     }
-    progress(ExportProgress::Saving);
-    let finalized = muxer.finalize().map_err(mux_error)?;
-    for (offset, bytes) in finalized.offset_and_bytes_pairs() {
-        file.write_at(offset, bytes)?;
-    }
-    Ok(())
 }
 
 /// The muxer's output file, tracking where the next sample's data starts.
@@ -287,10 +366,11 @@ struct EncodedSong {
     timescale: NonZeroU32,
     entry: SampleEntry,
     frames: Vec<Vec<u8>>,
+    samples: usize,
 }
 
 /// Decode the song to stereo and encode it as AAC-LC.
-fn encode_song(path: &Utf8Path) -> Result<EncodedSong, String> {
+fn encode_song(path: &Utf8Path, start: u64, end: u64) -> Result<EncodedSong, String> {
     let audio_error =
         |message: String| format!("Could not read the sequence audio {path}: {message}");
     let audio = donder_audio_analysis::decode_audio(path.as_std_path())
@@ -313,8 +393,17 @@ fn encode_song(path: &Utf8Path) -> Result<EncodedSong, String> {
     let config =
         parse_audio_specific_config(config).map_err(|error| audio_error(error.to_string()))?;
     // Mono is duplicated to both channels; channels past the second are dropped.
-    let mut samples: Vec<i16> = Vec::with_capacity(audio.samples.len() / audio.channels * STEREO);
-    for frame in audio.samples.chunks_exact(audio.channels) {
+    let sample =
+        |ticks: u64| (ticks * u64::from(audio.sample_rate)).div_ceil(MICROS_PER_SECOND) as usize;
+    let first = sample(start);
+    let count = sample(end) - first;
+    let mut samples = Vec::new();
+    for frame in audio
+        .samples
+        .chunks_exact(audio.channels)
+        .skip(first)
+        .take(count)
+    {
         let left = frame[0];
         let right = frame.get(1).copied().unwrap_or(left);
         samples.extend([to_i16(left), to_i16(right)]);
@@ -350,6 +439,8 @@ fn encode_song(path: &Utf8Path) -> Result<EncodedSong, String> {
             produced += 1;
         }
     }
+    let samples = samples.len() / STEREO;
+    frames.truncate(samples.div_ceil(AAC_FRAME));
     let largest = frames.iter().map(Vec::len).max().unwrap_or(0);
     let mp4a = build_mp4a_box(
         &config,
@@ -367,6 +458,7 @@ fn encode_song(path: &Utf8Path) -> Result<EncodedSong, String> {
             .ok_or_else(|| audio_error("the audio has no sample rate".into()))?,
         entry: SampleEntry::Mp4a(mp4a),
         frames,
+        samples,
     })
 }
 

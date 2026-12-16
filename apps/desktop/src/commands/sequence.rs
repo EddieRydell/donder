@@ -59,10 +59,10 @@ pub(crate) async fn export_fseq_file(
 
 #[tauri::command]
 #[specta::specta]
-pub(crate) async fn export_video_file(
+pub(crate) async fn export_preview_file(
     request: GuiDocumentRequest,
     appearance: donder_editor::dto::PreviewAppearance,
-    frames_per_second: u32,
+    options: donder_editor::dto::PreviewExport,
     progress: tauri::ipc::Channel<donder_editor::dto::ExportProgress>,
     state: State<'_, DesktopState>,
 ) -> Result<Option<String>, String> {
@@ -70,38 +70,18 @@ pub(crate) async fn export_video_file(
     tauri::async_runtime::spawn_blocking(move || {
         // Rendering takes a while, so the destination is chosen before it starts.
         let name = state.sequence_export_name(&request)?;
-        let Some(path) = choose_export_path("Export video", "MP4 video", &name, "mp4")? else {
+        let (title, format, extension) = match options {
+            donder_editor::dto::PreviewExport::Frame { .. } => ("Save frame", "PNG image", "png"),
+            donder_editor::dto::PreviewExport::Video { .. } => ("Export video", "MP4 video", "mp4"),
+        };
+        let Some(path) = choose_export_path(title, format, &name, extension)? else {
             return Ok(None);
         };
-        // The video streams into a sibling file that replaces the destination
-        // only once it is complete, and is removed if the export fails.
-        let partial = camino::Utf8PathBuf::from(format!("{path}.part"));
-        let file = fs_err::File::create(&partial)
-            .map_err(|error| format!("Could not save the video: {error}"))?;
-        let mut writer = std::io::BufWriter::new(file);
-        let exported = state
-            .prepare_video_export(
-                &request,
-                appearance,
-                frames_per_second,
-                &mut writer,
-                |stage| {
-                    // A closed dialog must not stop the export.
-                    let _ = progress.send(stage);
-                },
-            )
-            .and_then(|()| {
-                std::io::Write::flush(&mut writer)
-                    .map_err(|error| format!("Could not save the video: {error}"))
+        donder_preview::save_preview(&path, |writer| {
+            state.prepare_preview_export(&request, appearance, options, writer, |stage| {
+                let _ = progress.send(stage);
             })
-            .and_then(|()| {
-                fs_err::rename(&partial, &path)
-                    .map_err(|error| format!("Could not save the video: {error}"))
-            });
-        if let Err(error) = exported {
-            let _ = fs_err::remove_file(&partial);
-            return Err(error);
-        }
+        })?;
         Ok(Some(path.to_string()))
     })
     .await
@@ -405,4 +385,26 @@ pub(crate) async fn set_device_network(
     tauri::async_runtime::spawn_blocking(move || state.set_device_network(&id, network))
         .await
         .map_err(|error| error.to_string())?
+}
+
+#[tauri::command(async)]
+#[specta::specta]
+pub(crate) fn apply_gui_batch(
+    epoch: u32,
+    request: GuiDocumentRequest,
+    edits: Vec<GuiEdit>,
+    state: State<'_, DesktopState>,
+) -> GuiEditUpdate {
+    state.edit_sequence_batch(epoch, request, edits)
+}
+
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn authoring_reply(
+    id: String,
+    result: Option<String>,
+    error: Option<String>,
+    state: State<'_, crate::authoring::Connection>,
+) {
+    state.reply(id, result, error);
 }

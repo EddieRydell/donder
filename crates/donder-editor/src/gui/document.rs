@@ -199,6 +199,14 @@ impl ResolvedGuiObject {
         self.kind
     }
 
+    /// Local sequence and console edits cannot change other shows.
+    pub fn needs_all_sequences(&self, site: Option<&crate::dto::GuiSite>) -> bool {
+        !matches!(
+            self.kind,
+            donder_model::ObjectKind::Sequence | donder_model::ObjectKind::Console
+        ) || site.is_some_and(|site| site.object.is_some())
+    }
+
     /// The resolved object as the id its editor works on. Requests resolve
     /// only to objects their view edits.
     pub(crate) fn id<I: TryFrom<donder_model::ObjectId>>(&self) -> I {
@@ -239,6 +247,9 @@ pub fn resolve_request(
     let path = Utf8Path::new(&request.path);
     let document_id = crate::source_documents::document_for_editor_path(session, path)
         .ok_or("No matching GUI document was found for this request.")?;
+    if session.is_deferred(document_id.path()) {
+        return Err("Open this sequence before editing it.".into());
+    }
     let document = &session.source().documents()[&document_id];
     let declared = document
         .objects()

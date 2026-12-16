@@ -45,7 +45,7 @@ export const commands = {
 	sequenceExportOptions: (request: GuiDocumentRequest) => typedError<SequenceExportOptions, string>(__TAURI_INVOKE("sequence_export_options", { request })),
 	exportShowFile: (request: GuiDocumentRequest, outputs: number[]) => typedError<string | null, string>(__TAURI_INVOKE("export_show_file", { request, outputs })),
 	exportFseqFile: (request: GuiDocumentRequest, outputs: number[], stepMillis: number, progress: Channel<ExportProgress>) => typedError<string | null, string>(__TAURI_INVOKE("export_fseq_file", { request, outputs, stepMillis, progress })),
-	exportVideoFile: (request: GuiDocumentRequest, appearance: PreviewAppearance, framesPerSecond: number, progress: Channel<ExportProgress>) => typedError<string | null, string>(__TAURI_INVOKE("export_video_file", { request, appearance, framesPerSecond, progress })),
+	exportPreviewFile: (request: GuiDocumentRequest, appearance: PreviewAppearance, options: PreviewExport, progress: Channel<ExportProgress>) => typedError<string | null, string>(__TAURI_INVOKE("export_preview_file", { request, appearance, options, progress })),
 	/**
 	 *  A view that lists Donder controllers opened (`true`) or closed (`false`);
 	 *  discovery runs while one is open.
@@ -58,6 +58,8 @@ export const commands = {
 } | null) => typedError<AppSnapshot, string>(__TAURI_INVOKE("set_device_network", { id, network })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
 	requestSequenceClipRasters: (request: SequenceClipRasterRequest) => __TAURI_INVOKE<SequenceClipRasterResponse>("request_sequence_clip_rasters", { request }),
 	takeSequenceClipRasterResults: (request: GuiDocumentRequest, sinceRevision: number) => __TAURI_INVOKE<SequenceClipRasterResultBatch>("take_sequence_clip_raster_results", { request, sinceRevision }),
+	applyGuiBatch: (epoch: number, request: GuiDocumentRequest, edits: GuiEdit[]) => __TAURI_INVOKE<GuiEditUpdate>("apply_gui_batch", { epoch, request, edits }).then((v) => (({...v,snapshot:({...v.snapshot,audioTransport:({...v.snapshot.audioTransport,range:v.snapshot.audioTransport.range==null?v.snapshot.audioTransport.range:v.snapshot.audioTransport.range})})}) as typeof v)),
+	authoringReply: (id: string, result: string | null, error: string | null) => __TAURI_INVOKE<void>("authoring_reply", { id, result, error }),
 	applyGuiEdit: (request: GuiDocumentRequest, edit: GuiEdit) => __TAURI_INVOKE<GuiEditUpdate>("apply_gui_edit", { request, edit }).then((v) => (({...v,snapshot:({...v.snapshot,audioTransport:({...v.snapshot.audioTransport,range:v.snapshot.audioTransport.range==null?v.snapshot.audioTransport.range:v.snapshot.audioTransport.range})})}) as typeof v)),
 	/**
 	 *  Apply the edit that waits for the person to confirm its changes to other
@@ -147,6 +149,7 @@ export const commands = {
 export const events = {
 	appSnapshotChanged: makeEvent<AppSnapshotChanged>("app-snapshot-changed", (v) => ({...v,snapshot:({...v.snapshot,audioTransport:({...v.snapshot.audioTransport,range:v.snapshot.audioTransport.range==null?v.snapshot.audioTransport.range:v.snapshot.audioTransport.range})})}), (v) => ({...v,snapshot:({...v.snapshot,audioTransport:({...v.snapshot.audioTransport,range:v.snapshot.audioTransport.range==null?v.snapshot.audioTransport.range:v.snapshot.audioTransport.range})})})),
 	audioTransportChanged: makeEvent<AudioTransportChanged>("audio-transport-changed", (v) => ({...v,transport:({...v.transport,range:v.transport.range==null?v.transport.range:v.transport.range})}), (v) => ({...v,transport:({...v.transport,range:v.transport.range==null?v.transport.range:v.transport.range})})),
+	authoringRequested: makeEvent<AuthoringRequested>("authoring-requested"),
 	closeRequested: makeEvent<CloseRequested>("close-requested"),
 	languageServerMessage: makeEvent<LanguageServerMessage>("language-server-message"),
 	liveOutputChanged: makeEvent<LiveOutputChanged>("live-output-changed"),
@@ -250,6 +253,14 @@ export type AudioTransportSnapshot = {
 };
 
 export type AudioTransportState = "unloaded" | "playing" | "paused" | "stopped" | "ended" | "error";
+
+export type AuthoringAction = { type: "context"; range: PlaybackRange | null; effects: boolean; graph: boolean } | { type: "select"; revision: string; ids: number[] } | { type: "move"; revision: string; seconds: number } | { type: "set"; revision: string; name: string; value: SequenceParamValue } | { type: "edit"; revision: string; edits: GuiEdit[] } | { type: "preview"; export: PreviewExport | null };
+
+/**  The main webview owns selection and focus. Sample them on demand. */
+export type AuthoringRequested = {
+	id: string,
+	action: AuthoringAction,
+};
 
 export type BufferExternalState = "current" | "changedOnDisk" | "deletedOnDisk";
 
@@ -1248,6 +1259,9 @@ export type PreviewAppearance = {
 	canvasFillRatio: number,
 	minimumRadiusPixels: number,
 };
+
+/**  Seconds are on the absolute sequence clock. A video ends before the end tick. */
+export type PreviewExport = { type: "frame"; atSeconds: number } | { type: "video"; framesPerSecond: number; range: PlaybackRange | null };
 
 /**  Space was pressed in the native Preview window. */
 export type PreviewSpacePressed = null;

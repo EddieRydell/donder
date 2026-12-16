@@ -22,18 +22,21 @@ macro_rules! declarations {
         /// One top-level declaration of a data document.
         #[derive(Clone, Debug, PartialEq)]
         pub(crate) enum Declaration {
+            DeferredSequence,
             $($ty(types::$ty),)+
         }
 
         impl Declaration {
             pub(crate) fn kind(&self) -> ObjectKind {
                 match self {
+                    Self::DeferredSequence => ObjectKind::Sequence,
                     $(Self::$ty(_) => ObjectKind::$ty,)+
                 }
             }
 
             fn encode(&self, name: &Identifier) -> DataDeclaration {
                 match self {
+                    Self::DeferredSequence => unreachable!("only typed declarations print"),
                     $(Self::$ty(value) => declaration(name, value),)+
                 }
             }
@@ -121,6 +124,23 @@ pub fn param_refers(ty: &donder_runtime_types::Type) -> Option<Refers> {
 pub(crate) struct ParsedDocument {
     pub(crate) imports: Vec<DataImport>,
     pub(crate) declarations: Vec<(Spanned<Identifier>, TextSpan, Declaration)>,
+}
+
+impl ParsedDocument {
+    pub(crate) fn deferred(&self) -> bool {
+        matches!(
+            self.declarations.as_slice(),
+            [(_, _, Declaration::DeferredSequence)]
+        )
+    }
+
+    pub(crate) fn sequence_header(text: &str) -> Option<Self> {
+        let (imports, ty, name) = donder_language::data::declaration_header(text)?;
+        (ty.value.as_str() == types::Sequence::TYPE).then(|| Self {
+            imports,
+            declarations: vec![(name, ty.span, Declaration::DeferredSequence)],
+        })
+    }
 }
 
 /// Parse and decode a data document. Every syntax and schema error is

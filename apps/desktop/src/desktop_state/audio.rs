@@ -13,6 +13,12 @@ impl DesktopState {
         {
             return self.snapshot();
         }
+        if self
+            .load_for_path(camino::Utf8Path::new(&request.path))
+            .is_err()
+        {
+            return self.snapshot();
+        }
         self.record_playhead();
         let audio = self.resolve_sequence_audio(&request);
         let sequence_id = self.resolve_sequence_id(&request);

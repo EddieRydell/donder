@@ -8,7 +8,7 @@ use super::scene::{
 const SHADER: &str = include_str!("preview.wgsl");
 
 /// The Preview window's renderer.
-pub(crate) struct PreviewRenderer {
+pub struct PreviewRenderer {
     drawing: PreviewDrawing,
     config: wgpu::SurfaceConfiguration,
 }
@@ -41,7 +41,7 @@ struct PreviewDrawing {
 }
 
 impl PreviewRenderer {
-    pub(super) async fn new(
+    pub async fn new(
         instance: &wgpu::Instance,
         surface: &wgpu::Surface<'_>,
         size: PreviewSize,
@@ -88,7 +88,7 @@ impl PreviewRenderer {
 
     /// Wait for the next surface image. A `Fifo` surface holds one frame in flight, so this
     /// returns once the previous frame reaches the display, one refresh before this one does.
-    pub(crate) fn acquire(
+    pub fn acquire(
         &mut self,
         surface: &wgpu::Surface<'_>,
         size: PreviewSize,
@@ -114,7 +114,7 @@ impl PreviewRenderer {
     }
 
     /// Draw the scene into an acquired surface image and present it.
-    pub(crate) fn present(
+    pub fn present(
         &mut self,
         output: wgpu::SurfaceTexture,
         scene: &PreviewScene,
@@ -140,7 +140,7 @@ impl PreviewFrameRenderer {
 
     pub(crate) fn new(size: PreviewSize) -> Result<Self, PreviewRendererError> {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-        let (_, device, queue) = tauri::async_runtime::block_on(request_device(&instance, None))?;
+        let (_, device, queue) = futures_executor::block_on(request_device(&instance, None))?;
         let max_dimension = device.limits().max_texture_dimension_2d;
         if size.width > max_dimension || size.height > max_dimension {
             return Err(PreviewRendererError::FrameSize { max_dimension });
@@ -514,7 +514,7 @@ struct PreviewUniforms {
 }
 
 #[derive(Debug)]
-pub(crate) enum PreviewRendererError {
+pub enum PreviewRendererError {
     Adapter(String),
     Device(String),
     NoSurfaceFormat,

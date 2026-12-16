@@ -214,6 +214,23 @@ impl DonderProject {
             }
             candidate.sequences.insert(id, sequence);
         }
+        self.admit_sequences(candidate)
+    }
+
+    /// Admit newly loaded shows with their reserved ids. Loading never runs
+    /// editing repairs or reassigns ids in already admitted shows.
+    pub fn with_sequences(
+        &self,
+        sequences: IndexMap<SequenceId, Sequence>,
+    ) -> Result<Self, crate::ProjectValidationError> {
+        let mut candidate = self.clone();
+        for (id, sequence) in sequences {
+            candidate.sequences.insert(id, sequence);
+        }
+        self.admit_sequences(candidate)
+    }
+
+    fn admit_sequences(&self, mut candidate: Self) -> Result<Self, crate::ProjectValidationError> {
         if let Some(error) = crate::validation::project_problems(&candidate, Some(self))
             .into_iter()
             .next()

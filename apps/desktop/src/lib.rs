@@ -13,6 +13,7 @@
 use tauri::Manager;
 
 mod audio;
+mod authoring;
 mod bindings;
 mod commands;
 mod desktop_foundation_tests;
@@ -66,6 +67,10 @@ fn run_desktop() -> Result<(), tauri::Error> {
             let preview = preview::PreviewWindowService::new(state.preview_wake());
             app.manage(state);
             app.manage(preview);
+            app.manage(authoring::Connection::default());
+            if let Err(error) = authoring::listen(&handle) {
+                eprintln!("Could not start local CLI attachment: {error}");
+            }
             let working = app.state::<desktop_state::DesktopState>().inner().clone();
             app.manage(language_server::LanguageServerHost::start(
                 handle.clone(),
@@ -106,6 +111,10 @@ fn run_desktop() -> Result<(), tauri::Error> {
         .invoke_handler(invoke_handler)
         .build(tauri::generate_context!())?
         .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit)
+                && let Ok(dir) = donder_editor::dto::DesktopEndpoint::directory() {
+                let _ = fs_err::remove_file(dir.join(std::process::id().to_string()));
+            }
             // Quitting from the macOS app menu or Dock requests an exit without a code; route it
             // through the same unsaved-changes flow as closing the window. `complete_close`
             // exits with an explicit code once that flow finishes.

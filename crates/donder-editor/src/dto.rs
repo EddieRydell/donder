@@ -4,6 +4,8 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 mod app;
+mod authoring;
+pub use authoring::{AuthoringAction, DesktopEndpoint};
 mod audio;
 mod diagnostics;
 mod live;
@@ -47,7 +49,7 @@ pub use preview::{
     FixtureGuiDocument, FixtureGuiEdit, GeometryRenderBounds, GuiCaptureController,
     GuiFixtureCapture, GuiFixtureElement, GuiFixtureHandle, GuiFixtureShape, GuiGridAxis,
     GuiGridCorner, GuiGroupMember, GuiLayoutFixture, GuiLayoutFixtureKind, LayoutGuiDocument,
-    LayoutGuiEdit, PreviewAppearance, SpatialRenderPixel, SpatialRenderPlan,
+    LayoutGuiEdit, PreviewAppearance, PreviewExport, SpatialRenderPixel, SpatialRenderPlan,
 };
 pub use problem::{GuiField, GuiMember, GuiProblem, GuiSite};
 pub use sequence::{

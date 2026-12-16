@@ -261,6 +261,25 @@ impl DesktopState {
         sources: Arc<SharedSources>,
         mut report: ProjectCheckReport,
     ) {
+        // A restored active tab (or a tab selected during a background
+        // check) must already have a body when the GUI sees Ready.
+        if let Some(session) = &mut report.session {
+            let paths = self.visible_deferred(session);
+            if !paths.is_empty() {
+                let mut cache = lock_unpoisoned(&self.check_cache);
+                for path in &paths {
+                    cache.request_document(path);
+                }
+                drop(cache);
+                match session.load_sequences(&paths) {
+                    Ok(warnings) => report.diagnostics.extend(warnings),
+                    Err(errors) => {
+                        report.diagnostics.extend(errors);
+                        report.session = None;
+                    }
+                }
+            }
+        }
         let check = donder_language_server::ProjectCheck::new(
             root,
             sources,
@@ -450,12 +469,41 @@ impl DesktopState {
         result.map(|_| snapshot)
     }
 
+    fn visible_deferred(&self, session: &ProjectSession) -> Vec<Utf8PathBuf> {
+        let workspace = lock_unpoisoned(&self.workspace);
+        let active = workspace.view.active_file.as_deref().map(Utf8Path::new);
+        let rendered = workspace
+            .render_target
+            .as_ref()
+            .map(|target| target.sequence.document());
+        [active, rendered]
+            .into_iter()
+            .flatten()
+            .filter(|path| session.is_deferred(path))
+            .map(Utf8Path::to_owned)
+            .collect()
+    }
+
     pub(super) fn accept_gui_sources(
         &self,
-        session: Arc<ProjectSession>,
+        mut session: Arc<ProjectSession>,
         texts: BTreeMap<String, String>,
         status: &str,
+        undo: Option<crate::state_tasks::GuiHistoryEntry>,
     ) -> Result<AppSnapshot, String> {
+        // Undo can restore a snapshot from before another show was opened.
+        let paths = self.visible_deferred(&session);
+        if !paths.is_empty() {
+            Arc::make_mut(&mut session)
+                .load_sequences(&paths)
+                .map_err(|errors| {
+                    errors
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>()
+                        .join("\n")
+                })?;
+        }
         let mut new_documents = BTreeMap::new();
         {
             let workspace = lock_unpoisoned(&self.workspace);
@@ -470,6 +518,11 @@ impl DesktopState {
         }
         {
             let mut workspace = lock_unpoisoned(&self.workspace);
+            // Publish the history state with this revision. All fallible
+            // preflight work has completed, and no observer can see half an edit.
+            if let Some(entry) = undo {
+                lock_unpoisoned(&self.gui_history).push_undo(entry);
+            }
             workspace.documents.extend(new_documents);
             for (path, text) in texts {
                 let path = Utf8PathBuf::from(path);

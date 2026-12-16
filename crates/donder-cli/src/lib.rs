@@ -3,6 +3,8 @@ use camino::Utf8PathBuf;
 use clap::{Parser, Subcommand};
 use core::time::Duration;
 
+mod live;
+mod preview;
 mod render;
 mod test;
 
@@ -15,6 +17,9 @@ mod test;
 pub struct Cli {
     #[arg(short, long, default_value = ".")]
     path: Utf8PathBuf,
+    /// Use the open editor identified by "sessions". Disk commands never attach.
+    #[arg(long, conflicts_with = "path")]
+    attach: Option<u32>,
     #[command(subcommand)]
     command: Command,
 }
@@ -26,6 +31,12 @@ impl Cli {
 
 #[derive(Debug, Subcommand)]
 enum Command {
+    /// List local editors and their process IDs.
+    Sessions,
+    #[command(flatten)]
+    Live(live::Live),
+    /// Render a Preview frame (.png) or a video with its song (.mp4).
+    Preview(preview::Preview),
     /// Validate the project's local imports, definitions, targets, and assets.
     Check,
     /// Render a sequence for every controller of the project with an FSEQ channel into an FSEQ v2 file for FPP.
@@ -100,12 +111,61 @@ enum Command {
 /// The project at `path` with the audio its effects read analyzed and their
 /// fonts rasterized, or why it does not load.
 fn load(path: &camino::Utf8Path) -> Result<donder_project_io::ProjectSession, String> {
-    let mut session =
+    let session =
         donder_project_io::check_project(path, &Default::default(), &mut Default::default())
             .into_session()
             .map_err(|diagnostics| diagnostics_text(&diagnostics))?;
+    let pending = session.project().pending_derivations();
+    derive(session, pending)
+}
+
+/// Use the same declaration index as the editor. Only requested bodies and
+/// their assets belong to a render job. `check` still admits the entire show.
+fn load_sequences<'a>(
+    path: &camino::Utf8Path,
+    names: impl Iterator<Item = &'a str>,
+) -> Result<
+    (
+        donder_project_io::ProjectSession,
+        Vec<donder_model::SequenceId>,
+    ),
+    String,
+> {
+    let mut session =
+        donder_project_io::check_editor_project(path, &Default::default(), &mut Default::default())
+            .into_session()
+            .map_err(|errors| diagnostics_text(&errors))?;
+    let ids = names
+        .map(|name| find_sequence(&session, name))
+        .collect::<Result<Vec<_>, _>>()?;
+    let documents = ids
+        .iter()
+        .map(|&id| session.address_of(id).document().to_owned())
+        .collect::<Vec<_>>();
+    session
+        .load_sequences(&documents)
+        .map_err(|errors| diagnostics_text(&errors))?;
+    let project = session.project();
+    let mut pending = Vec::new();
+    for &id in &ids {
+        let sequence = project
+            .get::<donder_model::Sequence>(id)
+            .ok_or("Sequence is missing.")?;
+        for item in project.sequence_derivations(sequence) {
+            if !pending.contains(&item) {
+                pending.push(item);
+            }
+        }
+    }
+    Ok((derive(session, pending)?, ids))
+}
+
+fn derive(
+    mut session: donder_project_io::ProjectSession,
+    pending: Vec<donder_model::Derivation>,
+) -> Result<donder_project_io::ProjectSession, String> {
     let mut files: Vec<(donder_model::AssetId, Vec<donder_model::Derivation>)> = Vec::new();
-    for derivation in session.project().pending_derivations() {
+    for derivation in pending {
         match files
             .iter_mut()
             .find(|(asset, _)| asset == derivation.asset())
@@ -152,7 +212,16 @@ fn diagnostics_text(diagnostics: &[donder_project_io::IoDiagnostic]) -> String {
 }
 
 pub fn run(cli: Cli) -> Result<(), String> {
+    if let Some(pid) = cli.attach {
+        return live::run(pid, cli.command);
+    }
     match cli.command {
+        Command::Sessions => live::sessions(),
+        Command::Live(_) => Err(
+            "Use --attach <PID> before this command. Run donder sessions to find the editor."
+                .into(),
+        ),
+        Command::Preview(options) => options.render(&cli.path),
         Command::Check => {
             let report = donder_project_io::check_project(
                 &cli.path,
@@ -180,8 +249,8 @@ pub fn run(cli: Cli) -> Result<(), String> {
             step,
             target,
         } => {
-            let session = load(&cli.path)?;
-            let id = find_sequence(&session, &sequence)?;
+            let (session, ids) = load_sequences(&cli.path, std::iter::once(sequence.as_str()))?;
+            let id = ids[0];
             let times = render::Times {
                 at,
                 range: from
@@ -250,19 +319,23 @@ fn find_sequence(
     name: &str,
 ) -> Result<donder_model::SequenceId, String> {
     let sequences = session
-        .project()
-        .reusable::<donder_model::Sequence>()
-        .keys()
-        .map(|&id| (id, session.address_of(id).object().to_string()))
+        .source()
+        .documents()
+        .values()
+        .flat_map(|document| document.objects())
+        .filter_map(|object| match object.id() {
+            donder_model::ObjectId::Sequence(id) => Some((id, object.name().as_str())),
+            _ => None,
+        })
         .collect::<Vec<_>>();
     sequences
         .iter()
-        .find(|(_, declared)| declared == name)
+        .find(|(_, declared)| *declared == name)
         .map(|(id, _)| *id)
         .ok_or_else(|| {
             let names = sequences
                 .iter()
-                .map(|(_, declared)| declared.as_str())
+                .map(|(_, declared)| *declared)
                 .collect::<Vec<_>>();
             format!(
                 "No sequence named `{name}`. Sequences: {}",
@@ -304,13 +377,12 @@ fn export_fseq(
             donder_output::FseqStep::from_millis(millis).ok_or("--step-ms must be at least 1.")
         })
         .transpose()?;
-    let session = load(path)?;
+    let (session, ids) = load_sequences(path, pairs.iter().map(|[name, _]| name.as_str()))?;
     let project = session.project();
     let mut jobs: Vec<FseqExport<'_>> = Vec::new();
     let mut targets = Vec::new();
-    for [name, output] in pairs {
+    for ([name, output], id) in pairs.iter().zip(ids) {
         let (name, output) = (name.as_str(), camino::Utf8Path::new(output));
-        let id = find_sequence(&session, name)?;
         let sequence = project
             .get::<donder_model::Sequence>(id)
             .ok_or("Sequence is missing.")?;

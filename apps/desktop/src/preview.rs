@@ -13,17 +13,12 @@ use donder_editor::dto::{
     AudioTransportSnapshot, AudioTransportState, PlaybackSpeed, PreviewAppearance,
 };
 
-mod geometry;
 mod host;
 mod playback;
 mod protocol;
-mod renderer;
-mod scene;
-mod video;
 
-pub(crate) use geometry::PreviewGeometry;
+pub(crate) use donder_preview::PreviewGeometry;
 use protocol::{PreviewCommand, PreviewEvent, PreviewStartup, read_event, write_command};
-pub(crate) use video::export_video;
 
 type PreviewWriter = Arc<Mutex<BufWriter<ChildStdin>>>;
 
@@ -527,7 +522,7 @@ fn validate_appearance(appearance: PreviewAppearance) -> Result<(), String> {
     {
         return Err("Preview window dimensions must be positive.".to_string());
     }
-    scene::PreviewStyle::from_appearance(appearance).map(|_| ())
+    donder_preview::PreviewStyle::from_appearance(appearance).map(|_| ())
 }
 
 fn send(writer: &PreviewWriter, command: &PreviewCommand) -> Result<(), String> {

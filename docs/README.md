@@ -10,6 +10,11 @@ this directory; the website's `src/features/docs/pages.json` lists them. Links
 between published pages stay on the site and other links open GitHub, so link
 pages with relative paths.
 
+**Writing a show**
+
+- [Sequencing with Donder](sequencing.md) covers musical phrasing, color,
+  compositing, automation, audio curves and the disk and attached CLI workflows.
+
 **How it fits together**
 - [Architecture](architecture.md): the pipeline from documents to LED frames,
   crate ownership, editing and playback.

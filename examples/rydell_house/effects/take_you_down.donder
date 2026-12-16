@@ -1,0 +1,87 @@
+-- Two voices move apart, cross, then settle into a single point of light.
+fn across() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn high() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+fn glow(d: float) -> float { 1 - smoothstep(0, 1, abs(d)) }
+
+effect Undertow "A moving veil with a second, finer crest. Fold the current around the center for a reflected wave." {
+  param deep: color = #1915b8;
+  param surf: color = #00cfff;
+  param path: enum { Coast, Rain, Fold, Ripple } = Coast;
+  param waves: float in 0.25..6 = 1;
+  param turns: float in -20..20 = 1;
+  param level: curve in 0..1;
+  sample {
+    let x = across();
+    let y = high();
+    let a = abs(2 * x - 1);
+    let t = turns * progress;
+    let cut = if path == Rain { y + 0.13 * sin(TAU * (1.7 * x + 0.3 * t)) }
+      else if path == Fold { a + 0.36 * (1 - y) * (1 - y) }
+      else if path == Ripple { length((a, 1.45 * (y - 0.36))) }
+      else { x + 0.14 * sin(TAU * (y * 0.83 - t * 0.36)) };
+    let d = abs(fract(cut * waves - t) - 0.5);
+    let body = glow(d * 2.1);
+    let lace = glow((d - 0.324) * 32);
+    let tint = mix(deep, surf, glow(d * 6.5));
+    (tint * (0.12 + 0.88 * body) + surf * (0.35 * lace)) * level[progress]
+  }
+}
+
+-- The cone narrows toward the top. Keep both lights inside its silhouette.
+fn centered(cone: bool) -> float {
+  let x = across() - 0.5;
+  if cone { x / (1 - 0.88 * high()) } else { x }
+}
+
+effect BinaryStars "Two lights trace a loop. As their orbits close they leave a single white center." {
+  param first: color = #ffa63a;
+  param second: color = #19daff;
+  param turns: float in -12..12 = 1;
+  param cone: bool = false;
+  param size: float in 0.06..0.6 = 0.2;
+  param radius: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let t = TAU * turns * progress;
+    let r = radius[progress];
+    let x = centered(cone);
+    let y = high() - (if cone { 0.43 } else { 0.5 });
+    let dx = 0.46 * r * sin(t);
+    let dy = 0.35 * r * cos(t);
+    let a = length((x - dx, y - dy)) / size;
+    let b = length((x + dx, y + dy)) / size;
+    let rim = length((x / 0.46, y / 0.35)) - r;
+    let trail = mix(first, second, 0.5 + 0.5 * sin(t)) * (0.26 * glow(rim * 17));
+    let pair = first * glow(a) + second * glow(b);
+    let core = #fff7e6 * (glow(a * 3) + glow(b * 3));
+    (pair + core + trail) * level[progress]
+  }
+}
+
+-- The tips rise on the bent vocal notes. The shoulders stay fixed while
+-- the feather shafts slide outwards. Wide mode opens across the facade.
+effect Flight "A pair of wings drawn in light. Lift sets the pitch of the wingtips." {
+  param ember: color = #ff2076;
+  param flame: color = #ffc453;
+  param cone: bool = false;
+  param wide: bool = false;
+  param turns: float in -20..20 = 3;
+  param lift: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x = 2 * abs(centered(cone));
+    let y = if cone { high() * 1.16 } else { high() };
+    let h = lift[progress];
+    let t = turns * progress;
+    let tip = 0.38 + 0.22 * h + (0.65 * h - 0.26) * x
+      + 0.12 * sin(4.8 * x - 1.1) + 0.046 * sin(TAU * (x - t));
+    let span = 0.05 + (if wide { 0.78 } else { 0.46 }) * (1 - x * x);
+    let depth = (tip - y) / span;
+    let vein = glow((fract(6 * x + 0.55 * depth - t) - 0.5) * 2.6);
+    let plume = smoothstep(-0.1, 0.08, depth) * (1 - smoothstep(0.25, 1, depth));
+    let edge = glow((tip - y) / (if wide { 0.17 } else { 0.072 }));
+    let quill = mix(ember, flame, vein * vein) * plume * (0.42 + 0.58 * vein);
+    let heart = glow(x * 12) * glow((y - 0.36) * 3.3);
+    (quill + mix(flame, #fff7e4, edge * edge * 0.72) * edge + flame * heart) * level[progress]
+  }
+}

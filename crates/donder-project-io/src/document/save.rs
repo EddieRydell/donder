@@ -46,6 +46,13 @@ pub(crate) fn data_document_text(
     document: &SourceDocument,
     cache: &mut DocumentTextCache,
 ) -> Result<String, ExportProjectError> {
+    if session.is_deferred(document_id.path()) {
+        return Err(ExportProjectError::InvalidReference {
+            path: document_id.path().to_owned(),
+            reference: document_id.path().to_string(),
+            message: "Load the sequence before printing its document.".into(),
+        });
+    }
     cache.begin(&session.project);
     let addresses = session.addresses();
     let encoder = Encoder {

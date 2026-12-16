@@ -196,8 +196,9 @@ impl ProjectSession {
         let mut objects = project_objects(&self.project).collect::<HashSet<_>>();
         self.source
             .documents
-            .values()
-            .flat_map(|document| document.objects())
+            .iter()
+            .filter(|(id, _)| !self.is_deferred(id.path()))
+            .flat_map(|(_, document)| document.objects())
             .all(|object| objects.remove(&object.id()))
             && objects.is_empty()
     }

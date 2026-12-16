@@ -4,7 +4,7 @@ import scripts from <effects/xlights.donder>;
 Sequence fireflies_2026 {
   description: "2026 version, with the left lawn: Imported from the xLights sequence Fireflies.xsqz.",
   duration: 228.346s,
-  frame_rate: 40,
+  frame_rate: 100,
   audio: <audio/fireflies.mp3>,
   marks: [
     MarkCollection {

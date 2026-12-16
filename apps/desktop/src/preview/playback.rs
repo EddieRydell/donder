@@ -4,7 +4,7 @@ use donder_language::sample_time_from_seconds_f64;
 use donder_runtime::{LoadError, PlaybackRate, PreparedShow, ShowPlayback};
 use donder_runtime_types::ConsoleEvent;
 
-use super::scene::PreviewColor;
+use donder_preview::PreviewColor;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PreviewPlaybackState {

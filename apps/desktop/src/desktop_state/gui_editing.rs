@@ -86,6 +86,8 @@ impl DesktopState {
                 "The project changed. Request the current GUI document.",
                 Vec::new(),
             )
+        } else if let Err(error) = self.load_for_path(camino::Utf8Path::new(&request.path)) {
+            donder_editor::blocked(error, self.snapshot().diagnostics)
         } else if let Some(project) = self.project_session() {
             donder_editor::project_gui_document(Some(&project), &request)
         } else {
@@ -174,6 +176,65 @@ impl DesktopState {
             Ok(update) => with_outcome(update, outcome),
             Err(problem) => self.gui_edit_error(problem),
         }
+    }
+
+    /// A whole attached edit has one candidate, one source write and one
+    /// history entry. Object renames, deletions and repairs require GUI review.
+    pub(crate) fn edit_sequence_batch(
+        &self,
+        epoch: u32,
+        request: GuiDocumentRequest,
+        edits: Vec<GuiEdit>,
+    ) -> GuiEditUpdate {
+        let _authoring = lock_unpoisoned(&self.authoring);
+        let result = (|| {
+            let snapshot = self
+                .reconcile_external_files_locked()
+                .map_err(GuiProblem::without_site)?;
+            if snapshot.project_epoch != epoch
+                || snapshot.project_health != donder_editor::dto::ProjectHealth::Ready
+                || snapshot.active_file.as_deref() != Some(&request.path)
+                || lock_unpoisoned(&self.pending_gui_edit).is_some()
+                || snapshot.pending_saves.iter().any(|save| {
+                    matches!(
+                        save.state,
+                        donder_editor::dto::DocumentSaveState::Conflict
+                            | donder_editor::dto::DocumentSaveState::Failed { .. }
+                    )
+                })
+            {
+                return Err(GuiProblem::without_site(
+                    "The active file changed, is checking, or has unresolved edits. Refresh context.",
+                ));
+            }
+            if edits.is_empty() || !edits.iter().all(GuiEdit::is_sequence_member_edit) {
+                return Err(GuiProblem::without_site(
+                    "Use sequence edits or fields of sequence members.",
+                ));
+            }
+            let (prepared, outcome) = self.prepare_gui_edit(&request, None, |candidate| {
+                let object = donder_editor::resolve_request(candidate, &request)
+                    .map_err(GuiMutationError::Invalid)?;
+                if !matches!(object.object, donder_model::ObjectId::Sequence(_)) {
+                    return Err(GuiMutationError::Invalid("Open a sequence first.".into()));
+                }
+                let mut result = donder_editor::GuiEditOutcome::default();
+                for edit in edits {
+                    let outcome = donder_editor::apply_edit(candidate, &request, edit)?;
+                    result.created.extend(outcome.created);
+                    result.selection = outcome.selection;
+                }
+                Ok(result)
+            })?;
+            if !prepared.changes.is_empty() {
+                return Err(GuiProblem::without_site(
+                    "This edit requires confirmation in the editor.",
+                ));
+            }
+            self.commit_gui_edit(prepared)
+                .map(|update| with_outcome(update, outcome))
+        })();
+        result.unwrap_or_else(|problem| self.gui_edit_error(problem))
     }
 
     /// Move the file of the object `edit` renames to match its new name, and
@@ -284,7 +345,7 @@ impl DesktopState {
         }
         lock_unpoisoned(&self.gui_history).clear();
         let edited = Arc::new(edited);
-        self.accept_gui_sources(Arc::clone(&edited), texts, &format!("Deleted {path}"))
+        self.accept_gui_sources(Arc::clone(&edited), texts, &format!("Deleted {path}"), None)
             .map_err(GuiProblem::without_site)?;
         let snapshot = self.after_workspace_changed(Some(&path), None);
         let change = donder_editor::project_gui_document_change(&before, &edited, &request);
@@ -447,6 +508,13 @@ impl DesktopState {
         let before = self
             .project_session()
             .ok_or_else(|| GuiProblem::without_site("No project is loaded."))?;
+        let object =
+            donder_editor::resolve_request(&before, request).map_err(GuiProblem::without_site)?;
+        let before = if object.needs_all_sequences(edit_site.as_ref()) {
+            self.complete_project().map_err(GuiProblem::without_site)?
+        } else {
+            before
+        };
         let mut edited = (*before).clone();
         let refused = |edited: &ProjectSession, error| {
             donder_editor::refusal(&before, edited, request, edit_site.clone(), error)
@@ -493,15 +561,15 @@ impl DesktopState {
             format!("GUI edit applied. {}.", changes.join(". "))
         };
         let edited = Arc::new(edited);
-        let snapshot = self
-            .accept_gui_sources(Arc::clone(&edited), generated_text, &status)
-            .map_err(GuiProblem::without_site)?;
-        let change = donder_editor::project_gui_document_change(&before, &edited, &request);
-        lock_unpoisoned(&self.gui_history).push_undo(GuiHistoryEntry {
-            before,
+        let undo = GuiHistoryEntry {
+            before: Arc::clone(&before),
             after: Arc::clone(&edited),
             affected_paths,
-        });
+        };
+        let snapshot = self
+            .accept_gui_sources(Arc::clone(&edited), generated_text, &status, Some(undo))
+            .map_err(GuiProblem::without_site)?;
+        let change = donder_editor::project_gui_document_change(&before, &edited, &request);
         Ok(gui_update(snapshot, change))
     }
 
@@ -586,7 +654,7 @@ impl DesktopState {
             history.push_redo(entry.clone());
             entry
         };
-        self.accept_gui_sources(entry.before, generated_text, "GUI edit undone")
+        self.accept_gui_sources(entry.before, generated_text, "GUI edit undone", None)
             .unwrap_or_else(|error| self.snapshot_with_error(&error))
     }
 
@@ -615,7 +683,7 @@ impl DesktopState {
             history.push_undo_from_redo(entry.clone());
             entry
         };
-        self.accept_gui_sources(entry.after, generated_text, "GUI edit redone")
+        self.accept_gui_sources(entry.after, generated_text, "GUI edit redone", None)
             .unwrap_or_else(|error| self.snapshot_with_error(&error))
     }
 }

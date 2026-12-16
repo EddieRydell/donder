@@ -96,6 +96,10 @@ cargo run -p donder-cli -- --path examples/starter export-fseq layer_test show.f
 `export-fseq` accepts several sequences, each followed by its output file. It loads the project once and exports
 them side by side; a sequence that fails does not stop the others.
 
+Use `donder preview layer_test --at 59s -o frame.png` from the starter project
+for a Preview still. See the [sequencing guide](docs/sequencing.md) for short
+videos, attached edits, automation, audio curves and layer graphs.
+
 ## Learn more
 
 The user guides are also published at

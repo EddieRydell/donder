@@ -7,6 +7,7 @@ use donder_language::compiler::TextSpan;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ProjectIndex {
+    pub(crate) deferred: Vec<DocumentId>,
     documents: indexmap::IndexMap<DocumentId, std::sync::Arc<DocumentLinks>>,
 }
 
@@ -71,6 +72,11 @@ impl Occurrence {
 }
 
 impl ProjectIndex {
+    /// Standalone declarations with no body links in this check.
+    pub fn deferred_documents(&self) -> &[DocumentId] {
+        &self.deferred
+    }
+
     pub(crate) fn record(&mut self, document: &DocumentId, span: TextSpan, target: LinkTarget) {
         if !self.documents.contains_key(document) {
             self.documents.insert(document.clone(), Default::default());

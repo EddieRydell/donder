@@ -3,18 +3,18 @@ use glam::Vec2;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
-pub(crate) struct PreviewInstance {
-    pub(crate) center_radius: [f32; 4],
+pub struct PreviewInstance {
+    pub center_radius: [f32; 4],
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Pod, Zeroable)]
-pub(crate) struct PreviewColor {
+pub struct PreviewColor {
     rgba: [u8; 4],
 }
 
 impl PreviewColor {
-    pub(super) const fn opaque(rgb: [u8; 3]) -> Self {
+    pub const fn opaque(rgb: [u8; 3]) -> Self {
         Self {
             rgba: [rgb[0], rgb[1], rgb[2], u8::MAX],
         }
@@ -22,14 +22,14 @@ impl PreviewColor {
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct PreviewScene {
-    pub(crate) revision: u64,
-    pub(crate) instances: Vec<PreviewInstance>,
+pub struct PreviewScene {
+    pub revision: u64,
+    pub instances: Vec<PreviewInstance>,
     bounds: PreviewBounds,
 }
 
 impl PreviewScene {
-    pub(crate) fn new(revision: u64, instances: Vec<PreviewInstance>) -> Self {
+    pub fn new(revision: u64, instances: Vec<PreviewInstance>) -> Self {
         let bounds = PreviewBounds::from_instances(&instances);
         Self {
             revision,
@@ -79,20 +79,20 @@ fn instance_position(instance: &PreviewInstance) -> Vec2 {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct PreviewSize {
-    pub(crate) width: u32,
-    pub(crate) height: u32,
+pub struct PreviewSize {
+    pub width: u32,
+    pub height: u32,
 }
 
 impl PreviewSize {
-    pub(crate) fn nonzero(width: u32, height: u32) -> Self {
+    pub fn nonzero(width: u32, height: u32) -> Self {
         Self {
             width: width.max(1),
             height: height.max(1),
         }
     }
 
-    pub(crate) fn clamp_to(self, max_dimension: u32) -> Self {
+    pub fn clamp_to(self, max_dimension: u32) -> Self {
         Self {
             width: self.width.min(max_dimension),
             height: self.height.min(max_dimension),
@@ -101,15 +101,15 @@ impl PreviewSize {
 }
 
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct PreviewStyle {
-    pub(crate) background_rgb: [u8; 3],
-    pub(crate) unlit_rgb: [u8; 3],
-    pub(crate) canvas_fill_ratio: f32,
-    pub(crate) minimum_radius_pixels: f32,
+pub struct PreviewStyle {
+    pub background_rgb: [u8; 3],
+    pub unlit_rgb: [u8; 3],
+    pub canvas_fill_ratio: f32,
+    pub minimum_radius_pixels: f32,
 }
 
 impl PreviewStyle {
-    pub(crate) fn from_appearance(
+    pub fn from_appearance(
         appearance: donder_editor::dto::PreviewAppearance,
     ) -> Result<Self, String> {
         Self {
@@ -135,13 +135,13 @@ impl PreviewStyle {
         Ok(self)
     }
 
-    pub(crate) fn unlit_color(self) -> PreviewColor {
+    pub fn unlit_color(self) -> PreviewColor {
         PreviewColor::opaque(self.unlit_rgb)
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum PreviewStyleError {
+pub enum PreviewStyleError {
     CanvasFillRatio,
     MinimumRadius,
 }
@@ -157,8 +157,8 @@ impl std::fmt::Display for PreviewStyleError {
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct PreviewCamera {
-    pub(crate) pan: Vec2,
-    pub(crate) zoom: f32,
+    pub pan: Vec2,
+    pub zoom: f32,
 }
 
 impl PreviewCamera {

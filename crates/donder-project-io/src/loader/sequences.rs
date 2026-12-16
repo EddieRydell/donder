@@ -67,6 +67,7 @@ impl Loader {
         }
         let Self {
             workspace,
+            detached,
             layout,
             fixtures,
             data,
@@ -86,6 +87,7 @@ impl Loader {
                     ProjectCheckCache::default(),
                 );
                 loader.layout = layout.clone();
+                loader.detached = detached.clone();
                 loader.fixtures = fixtures.clone();
                 loader.data = data.clone();
                 loader.interner = RefCell::new(interner.clone());

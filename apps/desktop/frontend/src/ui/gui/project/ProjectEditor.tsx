@@ -36,11 +36,11 @@ export function ProjectEditor({ document }: { document: ProjectGuiDocument }) {
         <span>{countOf(document.sequences.length, "sequence")} · {countOf(document.consoles.length, "console")}</span>
       </header>
 
-      <ProjectSection title="Consoles" create={namedMember("Add console", document.newConsoleName, addConsole)}
+      <ProjectSection title="Consoles" directory="consoles" create={namedMember("Add console", document.newConsoleName, addConsole)}
         rows={document.consoles.map((source, index) => ({
           name: source.objectKey, source, icon: Radio, action: <PerformButton index={index} />
         }))} />
-      <ProjectSection title="Controllers" create={setupMember("Add controller", (close) =>
+      <ProjectSection title="Controllers" directory="controllers" create={setupMember("Add controller", (close) =>
         <AddController newName={document.newControllerName} onApplied={close} />)}
         rows={document.controllers.map((controller) => ({
           name: controller.label, source: controller.sourceRef, icon: CircuitBoard,
@@ -50,15 +50,14 @@ export function ProjectEditor({ document }: { document: ProjectGuiDocument }) {
         { name: "Layout", source: document.layoutRef, icon: LayoutGrid, deletable: false },
         { name: "Outputs", icon: Cable, detail: countOf(document.outputs.routes.length, "output"), onOpen: () => { setOutputs(true); } }
       ]} />
-      <ProjectSection title="Input devices" create={setupMember("Add input device", (close) =>
+      <ProjectSection title="Input devices" directory="input_devices" create={setupMember("Add input device", (close) =>
         <AddInputDevice document={document} onApplied={close} />)}
         rows={document.inputDevices.map((device) => ({
           name: device.name, source: device.sourceRef, icon: Keyboard, detail: countOf(device.controls.length, "control")
         }))} />
-      <ProjectSection title="Sequences" create={namedMember("Add sequence", document.newSequenceName, addSequence)}
+      <ProjectSection title="Sequences" directory="sequences" create={namedMember("Add sequence", document.newSequenceName, addSequence)}
         rows={document.sequences.map((source) => ({
           name: source.objectKey, source, icon: ListVideo,
-          folder: source.path.split("/").slice(0, -1).join("/").replace(/^sequences(?:\/|$)/, ""),
           action: <IconButton icon={Play} label={`Play ${source.objectKey}`} onClick={() => void playSequence(source)} />
         }))} />
     </main>
@@ -68,7 +67,6 @@ export function ProjectEditor({ document }: { document: ProjectGuiDocument }) {
 type ProjectRow = {
   name: string;
   icon: LucideIcon;
-  folder?: string;
   detail?: string;
   action?: ReactNode;
 } & ({ source: GuiObjectRef; deletable?: boolean } | { onOpen: () => void });
@@ -88,7 +86,7 @@ function setupMember(label: string, form: (close: () => void) => ReactNode): Cre
 }
 
 /** Keep actions bound to the original project objects and console indices as the view changes. */
-function ProjectSection({ title, rows, create }: { title: string; rows: ProjectRow[]; create?: Creation }) {
+function ProjectSection({ title, directory, rows, create }: { title: string; directory?: string; rows: ProjectRow[]; create?: Creation }) {
   const pending = useAppStore((state) => state.guiEditPending);
   const [open, setOpen] = useProjectSection(title, true);
   const [adding, setAdding] = useState(false);
@@ -127,36 +125,52 @@ function ProjectSection({ title, rows, create }: { title: string; rows: ProjectR
         <TextField name={searchLabel} placeholder={searchLabel} live autoFocus value={query} onCommit={setQuery} onCancel={closeSearch} />}
       {rows.length === 0 && create !== undefined && <AddRow label={create.label} disabled={pending} onAdd={showAdd} />}
       {rows.length > 0 && matches.length === 0 && <span className="object-overview-detail" role="status">No matches</span>}
-      <ProjectRows rows={matches} flat={terms.length > 0} />
+      {directory === undefined || terms.length > 0 ? matches.map(renderRow) :
+        <FolderRows folder={groupRows(matches, directory)} path={directory} />}
     </Section>
     {adding && create?.dialog(() => { setAdding(false); })}
   </>;
 }
 
-/** Searching shows matches even in closed folders, without changing their saved state. */
-function ProjectRows({ rows, flat }: { rows: ProjectRow[]; flat: boolean }) {
-  const folders = new Map<string, ProjectRow[]>();
-  const top: ProjectRow[] = [];
+type Folder = { children: Map<string, Folder>; rows: ProjectRow[]; count: number };
+
+function emptyFolder(): Folder {
+  return { children: new Map(), rows: [], count: 0 };
+}
+
+function groupRows(rows: ProjectRow[], directory: string): Folder {
+  const root = emptyFolder();
   for (const row of rows) {
-    if (flat || row.folder === undefined || row.folder === "") {
-      top.push(row);
-      continue;
+    const parts = "source" in row ? row.source.path.split(/[\\/]/).slice(0, -1) : [];
+    if (parts[0] === directory) parts.shift();
+    let folder = root;
+    folder.count++;
+    for (const name of parts) {
+      let child = folder.children.get(name);
+      if (child === undefined) {
+        child = emptyFolder();
+        folder.children.set(name, child);
+      }
+      folder = child;
+      folder.count++;
     }
-    const members = folders.get(row.folder) ?? [];
-    members.push(row);
-    folders.set(row.folder, members);
+    folder.rows.push(row);
   }
+  return root;
+}
+
+function FolderRows({ folder, path }: { folder: Folder; path: string }) {
   return <>
-    {[...folders].sort(([a], [b]) => naturalCollator.compare(a, b)).map(([path, members]) =>
-      <SequenceFolder key={path} path={path} rows={members} />)}
-    {top.map(renderRow)}
+    {[...folder.children].sort(([a], [b]) => naturalCollator.compare(a, b)).map(([name, child]) =>
+      <ProjectFolder key={name} name={name} path={`${path}/${name}`} folder={child} />)}
+    {folder.rows.map(renderRow)}
   </>;
 }
 
-function SequenceFolder({ path, rows }: { path: string; rows: ProjectRow[] }) {
-  const [open, setOpen] = useProjectSection(`sequences/${path}`, false);
-  return <Section title={`${path} · ${rows.length}`} open={open} onOpenChange={setOpen}>
-    {rows.map(renderRow)}
+function ProjectFolder({ name, path, folder }: { name: string; path: string; folder: Folder }) {
+  const [open, setOpen] = useProjectSection(path, false);
+  return <Section title={`${name} ? ${folder.count}`} open={open} onOpenChange={setOpen}>
+    <FolderRows folder={folder} path={path} />
   </Section>;
 }
 

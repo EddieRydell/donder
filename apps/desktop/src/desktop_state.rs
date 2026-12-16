@@ -60,6 +60,7 @@ pub(crate) struct DesktopServices {
     audio: Arc<Mutex<crate::audio::AudioEngine>>,
     /// The open sequence as it plays, once prepared.
     sequence: Mutex<Option<crate::playing::Playing>>,
+    preview_exporter: Mutex<donder_preview::PreviewExporter>,
     /// The generation of the latest show to play, a sequence's or a performance's.
     playing_generation: std::sync::atomic::AtomicU32,
     live_output: Mutex<crate::output::LiveOutputService>,
@@ -172,6 +173,7 @@ impl DesktopState {
                     }),
                     audio,
                     sequence: Mutex::new(None),
+                    preview_exporter: Mutex::default(),
                     playing_generation: std::sync::atomic::AtomicU32::new(0),
                     live_output: Mutex::new(output),
                     perform: Mutex::new(perform::PerformService::default()),

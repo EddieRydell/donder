@@ -88,6 +88,8 @@ impl DesktopState {
             return self.snapshot();
         };
         let relative = Utf8PathBuf::from(path);
+        // A failed load still opens the source so it can be repaired.
+        let _ = self.load_for_path(&relative);
         let project = self.project_session();
         let source_document = project
             .as_ref()
@@ -146,9 +148,7 @@ impl DesktopState {
         if request.project_revision != self.snapshot().project_revision {
             return Err("The project changed; plan the path operation again.".to_string());
         }
-        let project = self
-            .project_session()
-            .ok_or_else(|| "No project is open.".to_string())?;
+        let project = self.complete_project()?;
         let plan = donder_project_io::plan_path_change(
             &project,
             Utf8Path::new(&request.source),
@@ -161,6 +161,7 @@ impl DesktopState {
         &self,
         request: WorkspacePathChangeRequest,
     ) -> Result<WorkspacePathChangePlan, String> {
+        let _authoring = self.settled_authoring();
         let snapshot = self.snapshot();
         let (_, plan) = self.path_change(&request)?;
         let open_files = snapshot
@@ -512,7 +513,7 @@ impl DesktopState {
     /// sentence each, for the person to confirm; why it cannot be deleted.
     pub(crate) fn plan_delete_path(&self, path: &str) -> Result<Vec<String>, String> {
         let _authoring = self.settled_authoring();
-        let project = self.project_session().ok_or("No project is loaded.")?;
+        let project = self.complete_project()?;
         let (before, edited) = self.deleted_documents(&project, path)?;
         Ok(match edited {
             Some(mut edited) => donder_editor::repair_changes(&before, &edited.take_repairs()),
@@ -534,8 +535,9 @@ impl DesktopState {
         {
             return self.snapshot_with_error("Save or discard edits before deleting this path");
         }
-        let Some(project) = self.project_session() else {
-            return self.snapshot();
+        let project = match self.complete_project() {
+            Ok(project) => project,
+            Err(message) => return self.snapshot_with_error(&message),
         };
         let Some(absolute_path) = absolute_project_path(&project, Utf8Path::new(path)) else {
             return self.snapshot_with_error("Path is outside the loaded project");
@@ -578,7 +580,8 @@ impl DesktopState {
             edited.take_repairs();
             // Undo cannot bring the deleted files back.
             lock_unpoisoned(&self.gui_history).clear();
-            if let Err(message) = self.accept_gui_sources(Arc::new(edited), texts, "Deleted") {
+            if let Err(message) = self.accept_gui_sources(Arc::new(edited), texts, "Deleted", None)
+            {
                 return self.snapshot_with_error(&message);
             }
         }
