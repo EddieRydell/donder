@@ -849,6 +849,11 @@ pub fn gradient_color_scaled<S: Stop>(
     position: f32,
     scale: f32,
 ) -> Color {
+    // Restrict the stop search and color conversion to the active lanes.
+    // A missing weight still propagates through the multiplication.
+    if scale <= 0.0 && !position.is_nan() {
+        return Color::BLACK;
+    }
     scale_color(
         sample_gradient_stops(space, stops, position),
         clamp_float(scale, 0.0, 1.0),

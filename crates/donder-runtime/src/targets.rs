@@ -149,6 +149,14 @@ impl<'a> TargetView<'a> {
         (0..self.segment_count()).map(|index| self.segment(index))
     }
 
+    /// Short, fragmented runs benefit from sharing one dispatch across
+    /// fixtures. A lone run has no other fixture to pack it with.
+    #[inline]
+    pub(crate) fn dense(&self) -> bool {
+        !self.runs.is_empty()
+            && (self.runs.len() == 1 || self.runs.len() <= self.len() / (crate::dsl::STRIP / 2))
+    }
+
     /// Pixel lookups that remember the last pixel's run, for callers that
     /// visit target indices in ascending order.
     pub(crate) fn cursor(&self) -> TargetCursor<'a> {
@@ -173,13 +181,18 @@ impl<'a> TargetView<'a> {
         pixel: &PreparedPixel,
         show: Show<'a>,
     ) -> ([f32; 3], Extent) {
+        let fixture = &show.s.fixtures[pixel.fixture_index];
+        let position = &fixture.positions.get(show.s.positions)[pixel.fixture_pixel_index as usize];
+        ([position.x, position.y, position.z], self.extent(index).0)
+    }
+
+    /// One extent may end within a contiguous run of physical cells.
+    #[inline]
+    pub(crate) fn extent(&self, index: usize) -> (Extent, usize) {
         let run = &self.spatial[self
             .spatial
             .partition_point(|run| run.end as usize <= index)];
-        let fixture = &show.s.fixtures[pixel.fixture_index];
-        let position = &fixture.positions.get(show.s.positions)[pixel.fixture_pixel_index as usize];
         (
-            [position.x, position.y, position.z],
             Extent {
                 min: run.min,
                 max: run.max,
@@ -187,6 +200,7 @@ impl<'a> TargetView<'a> {
                 strands: run.strands as i32,
                 strand_length: run.strand_length as i32,
             },
+            run.end as usize,
         )
     }
 

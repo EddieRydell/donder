@@ -104,6 +104,9 @@ pub(crate) fn build(
                 .map(|layer| (&layer.id, Vec::new()))
                 .collect(),
         };
+        // Defer binding a sequence until every use has contributed to the
+        // price of its shared code. Console voices have no known play time.
+        let mut pending = Vec::new();
         for clip in show.clips() {
             let authored = clip.clip();
             let authored_target = authored.target;
@@ -126,11 +129,20 @@ pub(crate) fn build(
                 duration_seconds: duration.map(sample_duration_seconds_f32),
             };
             match (timing, &mut live) {
-                (Some((start, duration)), live) => {
-                    let (words, snapshots) = match live {
-                        Some(live) => live.words(clip, &[], clips.builder),
-                        None => Default::default(),
-                    };
+                (Some((start, duration)), None) => {
+                    let pixels: usize = stage.targets[&authored_target]
+                        .iter()
+                        .map(|(_, cells)| cells.len())
+                        .sum();
+                    let strips = pixels.div_ceil(donder_runtime_types::bytecode::STRIP);
+                    let weight = f64::from(duration.as_ticks()) * strips as f64;
+                    let request = clips
+                        .programs
+                        .request(clip.invocation(), constants, &[], weight);
+                    pending.push((request, authored.id, start, duration, target, &effect.layer));
+                }
+                (Some((start, duration)), Some(live)) => {
+                    let (words, snapshots) = live.words(clip, &[], clips.builder);
                     let program = clips.lower(clip.invocation(), constants, &words);
                     let handle =
                         clips
@@ -146,6 +158,14 @@ pub(crate) fn build(
                 (None, Some(live)) => live.voices(&mut clips, clip, constants, target, dropped),
                 (None, None) => unreachable!("validation keeps a sequence's clips timed"),
             }
+        }
+        clips.programs.select();
+        for (request, id, start, duration, target, layer) in pending {
+            let program = clips.programs.resolve(request);
+            let handle = clips
+                .builder
+                .clip(Some(id.0), program, start, duration, target);
+            clips.layer(layer, handle);
         }
         let Clips {
             builder,
@@ -221,7 +241,8 @@ impl<'id> Clips<'_, 'id> {
         constants: ProgramConstants,
         live: &[LiveWords],
     ) -> BoundProgram {
-        self.programs.clip(invocation, constants, live)
+        let request = self.programs.request(invocation, constants, live, 0.0);
+        self.programs.resolve(request).clone()
     }
 
     /// Play `clip` in `layer`.

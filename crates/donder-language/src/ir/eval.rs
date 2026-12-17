@@ -62,6 +62,8 @@ pub(super) fn unary(op: Unary, value: &Value) -> Option<Value> {
             Value::Font(font) => Some(Value::Float(font.height)),
             _ => None,
         },
+        Sin | Tan if as_float(value) == Some(0.0) => Some(Value::Float(0.0)),
+        Cos if as_float(value) == Some(0.0) => Some(Value::Float(1.0)),
         Sin | Cos | Tan | Exp | Log => None,
     }
 }

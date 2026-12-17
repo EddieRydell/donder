@@ -22,6 +22,15 @@ pub struct PreparedShow {
 }
 
 impl PreparedShow {
+    /// Storage for one distinct program, excluding the shared resources and
+    /// bindings. The sequence compiler uses this to budget extra variants.
+    #[cfg(feature = "host")]
+    pub fn program_bytes(program: &donder_runtime_types::Program) -> usize {
+        core::mem::size_of::<format::Program>()
+            + core::mem::size_of_val(&*program.bytecode.code)
+            + program.bytecode.resources.len() * core::mem::size_of::<u32>()
+    }
+
     /// A show this build wrote.
     #[cfg(feature = "host")]
     pub(crate) fn trusted(words: Shared<[u32]>) -> Self {

@@ -12,6 +12,7 @@ project  → select a show, outputs and retained geometry    selection.rs, stage
          → plan layers, specialize and fuse operators     composition.rs
          → instantiate retained clips, reuse programs     instance.rs, programs.rs
          → evaluate fixed expressions into slots          lower/mod.rs
+         → share templates and price alternatives         lower/templates.rs, programs.rs
          → rewrite, schedule and select kernels           lower/plan.rs
          → allocate slots and encode selected programs    lower/emit.rs
          → connect signals and route outputs              stage.rs, routing.rs
@@ -39,11 +40,15 @@ API exposes both a disassembly and decoded instructions.
 
 ```rust
 fn inspect(instance: &donder_compiler::Instance) {
-    let lowered = instance.lower();
-    let code = &lowered.program.bytecode;
-    println!("{}", donder_runtime_types::bytecode::listing(code));
-    println!("{} words, {} instructions", code.code.len(), code.instructions().count());
-    println!("{} row bytes per lane", code.rows.row_bytes());
+    for (name, lowered) in [
+        ("shared", instance.lower()),
+        ("candidate", instance.lower_specialized()),
+    ] {
+        let code = &lowered.program.bytecode;
+        println!("{name}\n{}", donder_runtime_types::bytecode::listing(code));
+        println!("{} words, {} instructions", code.code.len(), code.instructions().count());
+        println!("{} row bytes per lane", code.rows.row_bytes());
+    }
 }
 ```
 
@@ -269,9 +274,49 @@ with time.
 `lower::prepare` evaluates every node fixed for the instance. The fixed nodes
 that a playback-time node reads, the *frontier*, become parameter slots holding
 their values, after the automated parameters. Division by a fixed value
-multiplies by a prepared reciprocal slot. Nothing else fixed survives, so
-playback never recomputes per-instance constants and differently configured
-instances still share one program.
+multiplies by a prepared reciprocal slot. Two clips can share the same
+instructions even if every value in those slots differs. The image builder
+also interns identical sequences of encoded words and resource handles.
+Floating point words compare by bits. Live values and voice state have
+separate storage.
+
+### Which values become instructions?
+
+`Instance::lower()` returns the reusable program. A fused operator or console
+clip also uses that path. To see the eligible alternative with fixed numeric
+zeros and ones substituted, call `instance.lower_specialized()` in the
+inspection example. It compares two lowerings when there are identities
+and returns the generic one if the alternative fails the selection criteria.
+Examples include eliminating integer division by one and dropping the zero
+projection of a finite coordinate.
+
+Timed sequences can pay for multiple variants of one effect. During a compile,
+the compiler indexes templates by a fingerprint of the prepared graph and
+verifies the typed graph, parameters, loops, inputs and root on a hit. It
+lowers the generic program once per template. Each observed pattern of
+fixed numeric zeros and ones can offer one additional program. It never
+enumerates combinations of arbitrary parameter values. An offer must use
+fewer code words, reduce estimated work, retain the resource and enum
+tables and fit within the original scalar and row banks, branch depth and
+scan count. Either program accepts the same binding layout.
+
+The compiler sums estimated savings over uses of equal bytecode. The weight
+is duration in ticks times the number of full or partial strips in the authored
+target. The price per strip includes one query and one target setup, counts
+both branch arms once and ignores loop trip counts. This overweights setup
+on long targets. Offers are considered by decreasing savings per byte, with
+ties in first-use order. This greedy policy can miss a better combination.
+
+`Compiler::with_specialization_budget(bytes)` limits the combined sizes of
+the selected extra clip programs, including descriptors, instruction words
+and references to constant resources. The default is 4 KiB. Zero selects
+only generic templates. Even if a variant displaces the entire generic
+program, the compiler charges its full size. The base image, resources,
+bindings, workspace and host compiler memory have separate costs.
+On edits the compiler reuses unchanged clips' alternatives and recalculates
+demand. It discards temporary graphs and prunes unused clip entries.
+
+### Spatial rewrites
 
 Two rewrites of the prepared graph follow (`lower/affine.rs`, `lower/cull.rs`):
 - **Affine forms.** A region of per-pixel float sums, differences, negations
@@ -519,6 +564,21 @@ allocation pass. Capacity diagnostics and fusion probes stop after allocation.
 Only selected programs are encoded as instruction words.
 
 ## Interpreter
+
+Long contiguous runs can fill the strip straight from fixture geometry.
+Each dispatch respects the target bounds the program reads. Fragmented
+targets can still gather several runs, and the existing duplicate fixture
+cache keeps precedence. When a clip reads only one varying coordinate
+(X or Y), the builder records that fact from the allocated instructions.
+Playback halves a strip while the two halves of that coordinate match
+bit for bit. It computes one period and composes the result at every
+destination. Multi-axis and index-dependent programs keep all lanes.
+No new playback buffers or per-frame heap allocations are needed.
+
+A gradient sample multiplied by a unit clamp or a conditional weight proven
+within the unit interval can use the scaled sampler. Zero-weight lanes skip
+the stop search and color conversion. Missing weights or positions retain
+the sampling path.
 
 `donder-runtime/src/dsl/vm/strip.rs` runs a program over one strip. Each bank
 stores its scalars and then its rows in one array, and every operand is a

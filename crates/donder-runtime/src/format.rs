@@ -221,6 +221,8 @@ pub(crate) const PROGRAM_READS_TARGET: u32 = 1 << 1;
 pub(crate) const PROGRAM_USES_PIXEL_CONTEXT: u32 = 1 << 2;
 pub(crate) const PROGRAM_HAS_STENCIL: u32 = 1 << 3;
 pub(crate) const PROGRAM_USES_STRUCTURE: u32 = 1 << 4;
+pub(crate) const PROGRAM_ONLY_X: u32 = 1 << 5;
+pub(crate) const PROGRAM_ONLY_Y: u32 = 1 << 6;
 
 /// Slot counts per storage bank: floats, ints, bools, resources.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Pod, Zeroable)]

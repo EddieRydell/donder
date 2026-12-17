@@ -53,6 +53,25 @@ impl Work {
         }
     }
 
+    fn instruction(op: &Instruction) -> Self {
+        use donder_runtime_types::bytecode::{FloatBinary, FloatUnary};
+        match op {
+            Instruction::FloatUnary {
+                op: FloatUnary::Sin | FloatUnary::Cos,
+                ..
+            } => Work::TRIG,
+            Instruction::FloatUnary {
+                op: FloatUnary::Sqrt,
+                ..
+            } => Work::SQRT,
+            Instruction::FloatBinary {
+                op: FloatBinary::Power,
+                ..
+            } => Work::POWER,
+            _ => Work::BASIC,
+        }
+    }
+
     fn time(self, lanes: usize, runs: usize) -> usize {
         self.dispatch + self.lane * lanes + self.run * runs.saturating_sub(1)
     }
@@ -88,7 +107,7 @@ pub(super) fn batch(g: &Graph, terms: &[Node], span: usize) -> bool {
 /// A model run contains four lanes. Charge each swapped float as a read
 /// and a write in each direction. Exact fragmentation is known at playback.
 pub(super) fn pack(code: &[Instruction], bank: Bank, value: Slot) -> Option<Instruction> {
-    use donder_runtime_types::bytecode::{Access, FloatBinary, FloatUnary, SlotKind};
+    use donder_runtime_types::bytecode::{Access, SlotKind};
     if code.len() < 16 || !matches!(bank, Bank::Float | Bank::Color) || value.is_scalar() {
         return None;
     }
@@ -97,24 +116,15 @@ pub(super) fn pack(code: &[Instruction], bank: Bank, value: Slot) -> Option<Inst
     let mut writes = std::collections::HashSet::new();
     let mut work = Work::default();
     for op in code {
-        work += match op {
-            Instruction::FloatUnary {
-                op: FloatUnary::Sin | FloatUnary::Cos,
-                ..
-            } => Work::TRIG,
-            Instruction::FloatUnary {
-                op: FloatUnary::Sqrt,
-                ..
-            } => Work::SQRT,
-            Instruction::FloatBinary {
-                op: FloatBinary::Power,
-                ..
-            } => Work::POWER,
+        if !matches!(
+            op,
             Instruction::FloatUnary { .. }
-            | Instruction::FloatBinary { .. }
-            | Instruction::Mix { .. } => Work::BASIC,
-            _ => return None,
-        };
+                | Instruction::FloatBinary { .. }
+                | Instruction::Mix { .. }
+        ) {
+            return None;
+        }
+        work += Work::instruction(op);
         let mut valid = true;
         op.clone().visit_slots(&mut |ty, slot, access| {
             if slot.is_scalar() {
@@ -150,4 +160,16 @@ pub(super) fn pack(code: &[Instruction], bank: Bank, value: Slot) -> Option<Inst
         value,
         len: u16::try_from(code.len()).ok()?,
     })
+}
+
+/// Static price of a query, one target and one full strip. A proxy for
+/// relative savings, counting both arms once and ignoring loop trip counts.
+pub(super) fn strip_cost(code: &donder_runtime_types::bytecode::BytecodeProgram) -> usize {
+    use donder_runtime_types::bytecode::instructions;
+    let price = |words, lanes| {
+        instructions(words)
+            .map(|op| Work::instruction(&op).time(lanes, 1))
+            .sum::<usize>()
+    };
+    price(&code.code[..usize::from(code.target_end)], 1) + price(code.body(), STRIP)
 }

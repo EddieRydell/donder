@@ -471,7 +471,7 @@ impl Op {
     }
 }
 
-#[derive(Clone, Debug, Hash)]
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
 pub struct Loop {
     pub reducer: Reducer,
     pub start: Node,
@@ -576,8 +576,21 @@ impl Graph {
     pub fn inputs(&self) -> u32 {
         self.inputs
     }
-    /// A digest of the graph reachable from `root`, stable across runs.
-    pub(crate) fn fingerprint(&self, root: Node) -> u64 {
+    /// Exact typed graph equality for sharing a lowering after a digest match.
+    pub fn same_structure(&self, other: &Self) -> bool {
+        self.inputs == other.inputs
+            && self.params == other.params
+            && self.loops == other.loops
+            && self.nodes.len() == other.nodes.len()
+            && self
+                .nodes
+                .iter()
+                .zip(&other.nodes)
+                .all(|(a, b)| a.op == b.op && a.ty == b.ty)
+    }
+
+    /// Digest of the graph and chosen result. Always compare on a hit.
+    pub fn fingerprint(&self, root: Node) -> u64 {
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         for data in &self.nodes {
             data.op.hash(&mut hasher);

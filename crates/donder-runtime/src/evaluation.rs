@@ -16,7 +16,7 @@ use crate::dsl::{
 };
 use crate::format::{self, NONE};
 use crate::resources::{LiveView, ParamsView};
-use crate::targets::{PreparedPixel, TargetCursor, TargetView};
+use crate::targets::{PreparedPixel, Segment, TargetCursor, TargetView};
 use crate::view::{ProgramView, Show};
 use crate::workspace::{CachedClipColor, ConsoleState, Timing, Workspace};
 use core::cell::Cell;
@@ -139,6 +139,7 @@ struct StripLayout<'a> {
     show: Show<'a>,
     target: TargetView<'a>,
     spatial: bool,
+    projection: u32,
     /// Whether the program reads pixels' depth or structure.
     structure: bool,
     /// Strips must not mix pixel counts or bounds.
@@ -154,6 +155,7 @@ impl<'a> StripLayout<'a> {
             show,
             target,
             spatial: program.flag(format::PROGRAM_USES_SPATIAL),
+            projection: program.record.flags & (format::PROGRAM_ONLY_X | format::PROGRAM_ONLY_Y),
             structure: program.flag(format::PROGRAM_USES_STRUCTURE),
             split: program.flag(format::PROGRAM_READS_TARGET),
         }
@@ -179,6 +181,55 @@ fn run_context(
     }
 }
 
+/// A physical run gives both addresses and logical indices by addition.
+/// Keep each dispatch inside its extent so target-frequency values stay valid.
+#[iram]
+fn fill_run(
+    strip: &Pixels<'_>,
+    layout: StripLayout<'_>,
+    segment: &Segment,
+    offset: usize,
+) -> StripShape {
+    let at = segment.start + offset;
+    let mut len = (segment.len - offset).min(STRIP);
+    let mut extent = Extent::default();
+    if layout.spatial {
+        let (bounds, end) = layout.target.extent(at);
+        extent = bounds;
+        if layout.split {
+            len = len.min(end - at);
+        }
+        let fixture = &layout.show.s.fixtures[segment.fixture];
+        let positions = fixture.positions.get(layout.show.s.positions);
+        let first = segment.first_cell as usize + offset;
+        for (j, p) in positions[first..first + len].iter().enumerate() {
+            strip.x[j].set(p.x);
+            strip.y[j].set(p.y);
+            if let Some(rows) = &strip.structure {
+                rows.z[j].set(p.z);
+            }
+        }
+    }
+    if layout.structure
+        && let Some(rows) = &strip.structure
+    {
+        for j in 0..len {
+            let place = layout.target.structure(at + j);
+            rows.member[j].set(place.member as i32);
+            rows.strand[j].set(place.strand as i32);
+            rows.along[j].set(place.along as i32);
+        }
+    }
+    for (j, index) in strip.index[..len].iter().enumerate() {
+        index.set((segment.first_index + offset + j) as i32);
+    }
+    StripShape {
+        len,
+        extent,
+        pixel_count: segment.count,
+    }
+}
+
 /// Fill a strip from `pixel(pixels)`. A strip ends after [`STRIP`] pixels or,
 /// for a program that reads them, where the pixel count or target bounds
 /// change, or the addresses stop being consecutive. One copy serves every
@@ -197,6 +248,7 @@ fn fill_strip(
         spatial,
         structure,
         split,
+        ..
     } = layout;
     let (start, end) = (pixels.start, pixels.end);
     let mut shape = StripShape {
@@ -541,6 +593,10 @@ fn evaluate_layer(
             }
         }
         let mut strip = sampler.strip(workspace);
+        if !cacheable && target.dense() {
+            run_dense::<true>(layout, &mut strip, rendered, signals);
+            continue;
+        }
         // Strips gather pixels across fixtures: each pending pixel's target
         // index and plan-target address.
         let mut count = 0;
@@ -579,6 +635,65 @@ fn evaluate_layer(
         );
     }
     active
+}
+
+/// Matrix rows often repeat exactly. Probe by halving, then verify every
+/// coordinate bit before omitting work. The rest of the strip is untouched.
+#[iram]
+fn period(axis: &[core::cell::Cell<f32>]) -> usize {
+    let mut len = axis.len();
+    while len.is_multiple_of(2) {
+        let half = len / 2;
+        if !(0..half).all(|i| axis[i].get().to_bits() == axis[half + i].get().to_bits()) {
+            break;
+        }
+        len = half;
+    }
+    len
+}
+
+/// Contiguous clip spans compose into the destination in place. Operators
+/// write the full plan in target order, so their output needs no scratch copy.
+#[iram]
+#[inline(never)]
+fn run_dense<const COMPOSE: bool>(
+    layout: StripLayout<'_>,
+    strip: &mut Strip<'_, '_>,
+    rendered: &mut [Color],
+    signals: &mut FrameSignals<'_>,
+) {
+    let mut colors = [black(); STRIP];
+    for segment in layout.target.segments() {
+        let first = if COMPOSE {
+            base(layout.show, segment.fixture, segment.first_cell)
+        } else {
+            segment.start
+        };
+        let mut offset = 0;
+        while offset < segment.len {
+            let shape = fill_run(strip.pixels(), layout, &segment, offset);
+            let start = first + offset;
+            signals.first = start;
+            signals.count = shape.len;
+            let out = &mut rendered[start..start + shape.len];
+            if COMPOSE {
+                let n = match layout.projection {
+                    format::PROGRAM_ONLY_X => period(&strip.pixels().x[..shape.len]),
+                    format::PROGRAM_ONLY_Y => period(&strip.pixels().y[..shape.len]),
+                    _ => shape.len,
+                };
+                strip.run(shape.pixel_count, shape.extent, signals, &mut colors[..n]);
+                for block in out.chunks_mut(n) {
+                    for (dst, &color) in block.iter_mut().zip(&colors) {
+                        compose_max(dst, color);
+                    }
+                }
+            } else {
+                strip.run(shape.pixel_count, shape.extent, signals, out);
+            }
+            offset += shape.len;
+        }
+    }
 }
 
 /// Run gathered pixels, each a target index and its address in `rendered`,
@@ -651,6 +766,10 @@ fn evaluate_operator(
     let pixels = plan.cursor();
     let pixel = PixelSet::Target(&pixels);
     let layout = StripLayout::new(show, program, plan);
+    if plan.dense() {
+        run_dense::<false>(layout, &mut strip, rendered, signals);
+        return;
+    }
     let end = rendered.len();
     let mut start = 0;
     while start < end {

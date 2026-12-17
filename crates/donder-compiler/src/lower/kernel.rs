@@ -53,12 +53,29 @@ impl Plan {
                 Op::Binary(Binary::Multiply, sample, clamp)
                     if let Op::Binary(Binary::GradientSample, gradient, position) =
                         *graph.op(sample)
-                        && let Some(scale) = unit_clamp(graph, clamp)
                         && self.single(graph, sample, node)
-                        && self.single(graph, clamp, node) =>
+                        && *graph.ty(clamp) == Type::Float =>
                 {
+                    // The scaled sampler saturates its weight. Absorb an
+                    // explicit clamp, or fuse a unit mask so zero lanes skip
+                    // sampling. Other weights can extend live ranges for
+                    // little benefit.
+                    let scale = if let Some(scale) = unit_clamp(graph, clamp)
+                        && self.single(graph, clamp, node)
+                    {
+                        self[clamp].kernel = Kernel::Covered;
+                        scale
+                    } else {
+                        let range = graph.interval(clamp);
+                        if !matches!(graph.op(clamp), Op::Select(..))
+                            || range.min < 0.0
+                            || range.max > 1.0
+                        {
+                            continue;
+                        }
+                        clamp
+                    };
                     self[sample].kernel = Kernel::Covered;
-                    self[clamp].kernel = Kernel::Covered;
                     Kernel::Gradient {
                         gradient,
                         position,

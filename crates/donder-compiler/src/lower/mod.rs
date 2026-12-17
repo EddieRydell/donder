@@ -10,6 +10,8 @@ mod kernel;
 mod plan;
 mod search;
 mod slots;
+mod templates;
+pub(crate) use templates::{Alternative, Templates};
 
 use super::instance::Instance;
 use donder_language::ir::interval::{Bounds, interval};
@@ -49,56 +51,60 @@ impl From<TooManyLoops> for LowerError {
 }
 
 impl Instance {
-    /// The program and its parameter values.
+    /// The reusable program and its parameter values. Numeric identities
+    /// remain ordinary slots, so callers can share the same template.
     pub fn lower(&self) -> Lowered {
-        let (code, values) = self
-            .allocate()
-            .unwrap_or_else(|error| unreachable!("checked definitions fit their banks: {error:?}"));
+        let Prepared {
+            graph,
+            root,
+            values,
+        } = self.prepared();
         Lowered {
-            program: Program {
-                bytecode: code.encode(),
-                inputs: self.inputs(),
-            },
+            program: templates::generic(graph, root),
             values,
         }
     }
 
-    pub(crate) fn check_limits(&self) -> Result<(), LowerError> {
-        self.allocate().map(drop)
+    fn prepared(&self) -> Prepared {
+        prepare(self).unwrap_or_else(|_| unreachable!("checked loop count"))
     }
 
-    fn allocate(&self) -> Result<(emit::Allocated, Vec<Value>), LowerError> {
+    pub(crate) fn check_limits(&self) -> Result<(), LowerError> {
         let prepared = prepare(self)?;
-        let (graph, root) = affine::normalize(prepared.graph, prepared.root)?;
-        // A search uses the source predicate. The conventional loop
-        // instead inserts strip bounds and can fit a smaller workspace.
-        let searches: HashMap<_, _> = graph
-            .nodes()
-            .filter_map(|n| search::find(&graph, n).map(|s| (n, s)))
-            .collect();
-        let tiled = if searches.is_empty() {
-            None
-        } else {
-            let plan = plan::Plan::derive(&graph, root, searches);
-            emit::emit(&graph, root, &plan).ok()
-        };
-        let bytecode = if let Some(code) = tiled {
-            code
-        } else {
-            let (graph, root) = cull::cull(graph, root)?;
-            let mut plan = plan::Plan::derive(&graph, root, HashMap::new());
-            match emit::emit(&graph, root, &plan) {
-                Err(error) if !plan.products.is_empty() || error == LowerError::Code => {
-                    // Pairing extends live ranges. Pack headers also take words.
-                    plan.products.clear();
-                    plan.pack = false;
-                    emit::emit(&graph, root, &plan)?
-                }
-                result => result?,
-            }
-        };
-        Ok((bytecode, prepared.values))
+        allocate(prepared.graph, prepared.root).map(drop)
     }
+}
+
+fn allocate(graph: Graph, root: Node) -> Result<emit::Allocated, LowerError> {
+    let (graph, root) = affine::normalize(graph, root)?;
+    // A search uses the source predicate. The conventional loop
+    // instead inserts strip bounds and can fit a smaller workspace.
+    let searches: HashMap<_, _> = graph
+        .nodes()
+        .filter_map(|n| search::find(&graph, n).map(|s| (n, s)))
+        .collect();
+    let tiled = if searches.is_empty() {
+        None
+    } else {
+        let plan = plan::Plan::derive(&graph, root, searches);
+        emit::emit(&graph, root, &plan).ok()
+    };
+    let bytecode = if let Some(code) = tiled {
+        code
+    } else {
+        let (graph, root) = cull::cull(graph, root)?;
+        let mut plan = plan::Plan::derive(&graph, root, HashMap::new());
+        match emit::emit(&graph, root, &plan) {
+            Err(error) if !plan.products.is_empty() || error == LowerError::Code => {
+                // Pairing extends live ranges. Pack headers also take words.
+                plan.products.clear();
+                plan.pack = false;
+                emit::emit(&graph, root, &plan)?
+            }
+            result => result?,
+        }
+    };
+    Ok(bytecode)
 }
 
 /// An instance whose preparation-time values are computed.

@@ -221,6 +221,19 @@ fn compute(graph: &Graph, op: &Op, known: &mut impl Known) -> Interval {
             let (start, end) = (known.of(data.start), known.of(data.end));
             Interval::new(start.min, end.max - 1.0, false)
         }
+        // Authored coordinates and their extrema are finite. In particular
+        // a projection with a zero coefficient does not depend on that axis.
+        Op::Context(
+            Context::PixelX
+            | Context::PixelY
+            | Context::PixelZ
+            | Context::TargetMinX
+            | Context::TargetMaxX
+            | Context::TargetMinY
+            | Context::TargetMaxY
+            | Context::TargetMinZ
+            | Context::TargetMaxZ,
+        ) => Interval::new(-f64::from(f32::MAX), f64::from(f32::MAX), false),
         Op::Context(Context::PixelIndex) => Interval::new(0.0, f64::INFINITY, false),
         Op::ParamIntegral(_)
         | Op::Context(_)

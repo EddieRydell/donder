@@ -248,7 +248,7 @@ fn simplify_binary(graph: &mut Graph, op: Binary, a: Node, b: Node, ty: &Type) -
         Subtract if float(&right) == Some(0.0) => Some(a),
         Multiply | Divide if float(&right) == Some(1.0) => Some(a),
         // Division by a constant multiplies by its reciprocal.
-        Divide if right.is_some() => {
+        Divide if float(&right).is_some() => {
             let divisor = float(&right)?;
             let inverse = 1.0 / divisor;
             (divisor.is_finite() && divisor != 0.0 && inverse.is_normal()).then(|| {
@@ -269,7 +269,7 @@ fn simplify_binary(graph: &mut Graph, op: Binary, a: Node, b: Node, ty: &Type) -
             Some(graph.binary(Multiply, a, inverse))
         }
         Add | Subtract if int(&right) == Some(0) => Some(a),
-        Multiply if int(&right) == Some(1) => Some(a),
+        Multiply | Divide if int(&right) == Some(1) && *ty == Type::Int => Some(a),
         Min | Max if a == b => Some(a),
         // A clamp around an index already bounded by a literal loop is
         // redundant. Keep either bound whose proof depends on float rounding.

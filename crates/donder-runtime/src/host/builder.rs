@@ -2,7 +2,7 @@
 //! `build`; graph references and storage addresses are issued only by its
 //! owner, which writes the show's sections.
 use crate::format::{self, NONE, Range, SectionsWriter};
-use alloc::{vec, vec::Vec};
+use alloc::{collections::BTreeMap, vec, vec::Vec};
 use core::marker::PhantomData;
 use donder_runtime_types::bytecode::{Banks, BytecodeProgram, ParamStorage, ParameterKind};
 use donder_runtime_types::{
@@ -137,6 +137,9 @@ struct Node {
 /// Resources written so far, so that equal values share one record.
 #[derive(Default)]
 struct Interner {
+    // Only immutable, encoded bits participate. The program interprets the
+    // words and handles, and mutable console state lives in the live store.
+    bindings: BTreeMap<(Vec<u32>, Vec<u32>), u32>,
     curves: Vec<(Shared<Curve>, u32)>,
     gradients: Vec<(Shared<Gradient>, u32)>,
     tracks: Vec<(Shared<[u32]>, Range)>,
@@ -193,6 +196,30 @@ fn shared<T: Copy + PartialEq>(section: &mut Vec<T>, known: &mut Vec<Range>, ite
     let range = push(section, items.iter().copied());
     known.push(range);
     range
+}
+
+/// Equal values on the sole input axis imply equal colors within a
+/// target extent. Operators can also depend on implicit signal addresses.
+fn projection(program: &Program) -> u32 {
+    use donder_runtime_types::bytecode::{Input, SlotKind};
+    if program.inputs != 0 {
+        return 0;
+    }
+    let mut axis = 0;
+    for mut instruction in program.bytecode.instructions() {
+        instruction.visit_slots(&mut |_, slot, _| {
+            axis |= match slot.kind() {
+                SlotKind::Input(Input::PixelX) => format::PROGRAM_ONLY_X,
+                SlotKind::Input(Input::PixelY) => format::PROGRAM_ONLY_Y,
+                SlotKind::Input(_) => u32::MAX,
+                _ => 0,
+            };
+        });
+    }
+    match axis {
+        format::PROGRAM_ONLY_X | format::PROGRAM_ONLY_Y => axis,
+        _ => 0,
+    }
 }
 
 fn counts(banks: Banks) -> format::BankCounts {
@@ -518,7 +545,7 @@ impl ShowBuilder<'_> {
         ]
         .iter()
         .filter(|(set, _)| *set)
-        .fold(0, |flags, (_, flag)| flags | flag);
+        .fold(projection(shared), |flags, (_, flag)| flags | flag);
         self.w.programs.push(format::Program {
             code,
             query_end: u32::from(program.query_end),
@@ -562,12 +589,12 @@ impl ShowBuilder<'_> {
                 }
             }
         }
-        let words = push(&mut self.w.words, words);
-        let resources = push(&mut self.w.resources, resources);
-        self.w
-            .param_sets
-            .push(format::ParamSet { words, resources });
-        (self.w.param_sets.len() - 1) as u32
+        let next = self.interner.bindings.len() as u32;
+        *self
+            .interner
+            .bindings
+            .entry((words, resources))
+            .or_insert(next)
     }
 }
 
@@ -979,6 +1006,16 @@ impl<'id> ShowBuilder<'id> {
             }
         }
         let w = &mut self.w;
+        // Assign indices in encounter order, then drain each distinct binding
+        // into the image once. Clip and operator references are already final.
+        w.param_sets
+            .resize(self.interner.bindings.len(), format::ParamSet::default());
+        for ((words, resources), index) in self.interner.bindings {
+            w.param_sets[index as usize] = format::ParamSet {
+                words: push(&mut w.words, words),
+                resources: push(&mut w.resources, resources),
+            };
+        }
         for (index, geometry) in self.geometry.iter().enumerate() {
             let fixture = self.storage[index];
             if geometry.retains_fixture() && fixture_spatial[fixture] {
