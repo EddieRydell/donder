@@ -1,0 +1,22 @@
+-- An adjustable stencil. Zero depth passes the uncut picture through.
+operator Stencil {
+  input picture;
+  input stencil;
+  param depth: float in 0..1 = 1;
+  param level: float in 0..1 = 1;
+  sample { picture * (level * (1 - depth + depth * intensity(stencil))) }
+}
+
+-- A bright note can either tint its background like projected light or
+-- punch its own hole in the picture. Both ends preserve a dark stage.
+operator Solo {
+  input backdrop;
+  input note;
+  param relief: float in 0..1 = 0.5;
+  sample {
+    let screen = invert(invert(backdrop) * invert(note));
+    let cut = max(note, backdrop * (1 - intensity(note)));
+    mix(screen, cut, relief)
+  }
+}
+

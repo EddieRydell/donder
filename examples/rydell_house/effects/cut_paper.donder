@@ -1,0 +1,166 @@
+-- Four studies in negative space. The stencil is a separate light source
+-- so the score can reveal the same picture in several different ways.
+fn u() -> float { (pixel.x - target.min_x) / (target.max_x - target.min_x) }
+fn v() -> float { (pixel.y - target.min_y) / (target.max_y - target.min_y) }
+fn line(d: float) -> float { 1 - smoothstep(0, 1, abs(d)) }
+fn band(p: float) -> float { abs(fract(p) - 0.5) }
+
+effect CutPaper "Traveling matte. Open widens the clear areas. Sound moves the edge without moving the whole scene." {
+  param cut: enum { Teeth, Blinds, Stripes, Fan, Tides, Halo, Fold, Prism } = Teeth;
+  param travel: float in -32..32 = 1;
+  param open: float in 0..1 = 0.5;
+  param pressure: curve in 0..1;
+  sample {
+    let x = 2 * u() - 1;
+    let y = 2 * v() - 1;
+    let a = abs(x);
+    let k = pressure[progress];
+    let t = progress * travel;
+    let d = if cut == Teeth { 1.7 * a - 0.62 * abs(y) }
+      else if cut == Blinds { 3.3 * x + floor(3 * y) * 0.19 }
+      else if cut == Stripes { 1.7 * y + x * 0.85 }
+      else if cut == Fan { atan2(y, x) * 6 / TAU + 0.44 * length((x, y)) }
+      else if cut == Tides { y + 0.32 * sin(TAU * (x - t * 0.39)) }
+      else if cut == Halo { length((x, 0.86 * y)) * 1.58 }
+      else if cut == Fold { a - 0.39 * y * y }
+      else { abs(y) * 1.29 + 1.62 * a };
+    let width = 0.055 + open * 0.34 + 0.15 * k;
+    #ffffff * (1 - smoothstep(width - 0.067, width + 0.06, band(d - t - 0.12 * k)))
+  }
+}
+
+-- FE!N. The two halves of the lettering press run in opposite directions.
+effect Press "Double row of sliding saw teeth, opening to a black throat on the low end." {
+  param paint: gradient;
+  param mode: enum { Bite, Bars, Vice, Broken } = Bite;
+  param cycles: float in -32..32 = 4;
+  param force: curve in 0..1;
+  sample {
+    let x = 2 * u() - 1;
+    let y = 2 * v() - 1;
+    let a = abs(x);
+    let t = progress * cycles;
+    let k = force[progress];
+    let side = if y > 0 { 1.0 } else { -1.0 };
+    let pitch = if mode == Broken { floor(y * 6) * 0.22 } else { 0.25 * y };
+    let p = if mode == Bars { x * 2.8 - t + pitch }
+      else if mode == Vice { abs(y) * 1.8 + a - t }
+      else if mode == Broken { a * 4 - t + pitch }
+      else { 3.5 * x + side * t };
+    let seam = band(p);
+    let edge = abs(y) - 0.74 + 1.1 * seam + 0.32 * k;
+    let d = if mode == Bite { edge } else { 0.15 + 0.17 * k - seam };
+    let strip = smoothstep(-0.03, 0.035, d);
+    let glow = line(d * 10);
+    let rails = line((d + 0.155) * 24);
+    let ink = paint[clamp(0.15 + 0.68 * a + 0.17 * sin(TAU * (t * 0.25 - y)), 0, 1)];
+    ink * (strip * (0.49 + 0.49 * k) + rails * 0.62) + #fff4dc * glow * (0.22 + k * 0.67)
+  }
+}
+
+-- SICKO MODE. Move the center of the record between the two soloists.
+effect Turntable "Concentric vinyl, alternating diagonal tiles, or a collapsing perspective grid." {
+  param paint: gradient;
+  param mode: enum { Vinyl, Tiles, Grid, Equalizer } = Vinyl;
+  param cycles: float in -32..32 = 4;
+  param center: float in 0..1 = 0.5;
+  param groove: curve in 0..1;
+  sample {
+    let x = 2 * (u() - center);
+    let y = 2 * v() - 1;
+    let k = groove[progress];
+    let t = progress * cycles;
+    let r = length((x, y));
+    let s = atan2(y, x) / TAU;
+    let i = (x + y) * 2 + t;
+    let j = (x - y) * 2 - t * 0.5;
+    let tile = fract(0.5 * (floor(i) + floor(j)));
+    let lane = floor(x * 7);
+    let h = 0.43 + k * 0.58 + 0.29 * sin(lane * 1.8 + TAU * t);
+    let z = max(abs(x), abs(y));
+    let beat = if mode == Vinyl { 0.88 * line(band(4.6 * r - t) * 3.5) + line(band(s * 3 + t * 0.5 - r) * 7) }
+      else if mode == Tiles { (0.09 + 1.72 * tile) * (1 - smoothstep(0.32, 0.5, max(band(i), band(j)))) }
+      else if mode == Grid { max(line(band(3.3 * z - t - 0.24 * k) * 4.3), line(band(s * 12) * 6) * z) }
+      else { 1 - smoothstep(h - 0.07, h + 0.015, abs(y)) };
+    let dye = if mode == Tiles { 0.5 + 0.48 * sin(2 * floor(i) + 3 * floor(j) + progress * TAU) }
+      else if mode == Equalizer { 0.5 + 0.5 * sin(lane + t) }
+      else { 0.5 + 0.49 * sin(6.3 * r - t * 1.57 + 2 * x) };
+    let gleam = if mode == Equalizer { line((abs(y) - h) * 15) } else { line(band(s - 0.31 * t) * 16) * beat };
+    paint[dye] * (beat * (0.57 + 0.43 * k)) + #fffad4 * gleam * 0.76
+  }
+}
+
+-- Take You Down. A single wavering string opens out into the crest of a wave.
+effect SlipTide "A pair of bent light trails. Widen their separation on sustained notes." {
+  param paint: gradient;
+  param mode: enum { String, Plunge, Aurora, Cross } = String;
+  param cycles: float in -32..32 = 1;
+  param span: float in 0..1 = 0.5;
+  param breath: curve in 0..1;
+  sample {
+    let x = 2 * u() - 1;
+    let y = 2 * v() - 1;
+    let k = breath[progress];
+    let t = cycles * progress;
+    let a = abs(x);
+    let bend = sin(TAU * (0.54 * x - t));
+    let p = if mode == Plunge { 2 * band(y * 0.77 + 0.64 * a * a + t) - 0.26 }
+      else if mode == Aurora { a - 0.57 + 0.26 * sin(y * 4 + t * TAU) }
+      else if mode == Cross { abs(y) - a * (1.38 - span) + 0.16 * bend }
+      else { y - (0.23 + 0.27 * span) * bend };
+    let d = abs(p + 0.12 - 0.26 * k);
+    let wake = 0.085 + span * 0.52;
+    let body = line(d / wake);
+    let silk = line((d - wake * (0.89 - 0.16 * bend)) * 17);
+    let halo = line((d - wake * 1.41) * 21);
+    let tint = paint[clamp(0.49 + 0.31 * bend + 0.2 * x, 0, 1)];
+    tint * (body + silk * 0.84 + halo * 0.27) * (0.47 + 0.53 * k) + #fffbe0 * line(d * 16) * 0.65
+  }
+}
+
+effect Breaker "One syllable. Light races up from the ground, crests, then fragments into individual sparks." {
+  param ink: color;
+  param crest: color;
+  param reverse: bool = false;
+  param axis: enum { Sky, Surge, Fountain, Starburst } = Sky;
+  sample {
+    let x = abs(2 * u() - 1);
+    let y = v();
+    let p = if axis == Sky { y }
+      else if axis == Surge { x }
+      else if axis == Fountain { y * 0.54 + x * x * 0.46 }
+      else { length((x, y * 2 - 1)) * 0.73 };
+    let r = if reverse { 1 - p } else { p };
+    let dust = rand(pixel.index, 542);
+    let d = progress - 0.57 * (1 - sqrt(max(0, 1 - r))) - 0.14 * dust * progress;
+    let front = line((d - 0.05) * 6.4);
+    let body = smoothstep(-0.08, 0.01, d) * (1 - smoothstep(0.15, 0.53, d + dust * progress * 0.4));
+    max(ink * body, crest * front) * (1 - smoothstep(0.8, 1, progress))
+  }
+}
+
+-- All We Are. A rotating stained glass window cut from triangular panes.
+effect RoseWindow "Colored panes with a counter-rotating outer ring. The piano opens the center." {
+  param paint: gradient;
+  param petals: int in 2..12 = 6;
+  param turns: float in -12..12 = 1;
+  param iris: float in 0..1 = 0.3;
+  param chime: curve in 0..1;
+  sample {
+    let x = 2 * u() - 1;
+    let y = 2 * v() - 1;
+    let r = length((x, y));
+    let k = chime[progress];
+    let phase = turns * progress;
+    let a = atan2(y, x) * petals / TAU;
+    let edge = band(a + phase + 0.44 * r);
+    let cut = band(1.7 * r - edge - 0.51 * iris - 0.22 * k);
+    let pane = line(cut * 3.1);
+    let lead = line((edge - 0.42) * 23);
+    let crown = line(band(2 * a - phase) * 5) * line((r - 0.85) * 5);
+    let glow = line((r - 0.58 * iris) * 13);
+    let hue = 0.5 + 0.48 * sin(TAU * (r + 0.57 * edge - 0.28 * phase));
+    paint[hue] * (0.1 + pane * (0.49 + 0.48 * k) + crown * 0.61) + #fffbec * (glow * 0.69 + lead * pane * 0.45)
+  }
+}
+
