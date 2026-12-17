@@ -5,7 +5,7 @@ mod strip;
 mod workspace;
 
 pub(crate) use strip::{
-    Bound, Extent, NeighborWeights, Pixels, STRIP, ScanQuery, Strip, StripSignals,
+    Bound, Contributions, Extent, Pixels, STRIP, ScanQuery, Strip, StripSignals,
 };
 pub(crate) use workspace::{OUTSIDE, StripSlots, StripWorkspace};
 

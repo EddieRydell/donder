@@ -58,7 +58,7 @@ impl Pattern {
         if !crate::work::Storage::of(b).fits(crate::work::Storage::of(a))
             || b.resources != a.resources
             || b.enums != a.enums
-            || b.code.len() >= a.code.len()
+            || b.code == a.code
         {
             return None;
         }
@@ -93,7 +93,13 @@ impl Instance {
             generic(graph, root)
         } else {
             let base = generic(graph.clone(), root);
-            pattern.specialize(&graph, root, &base).unwrap_or(base)
+            pattern
+                .specialize(&graph, root, &base)
+                .filter(|p| {
+                    super::extract::estimate((&p.bytecode).into())
+                        < super::extract::estimate((&base.bytecode).into())
+                })
+                .unwrap_or(base)
         };
         super::Lowered { program, values }
     }

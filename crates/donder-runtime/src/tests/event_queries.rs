@@ -158,7 +158,7 @@ fn mark_queries_have_explicit_clocks_inclusive_boundaries_and_missing_values() {
         "is_nan(mark_at(beats, 3))",
         "is_nan(mark_at(beats, mark_last_index(beats, 0.0 / 0.0)))",
         "mark_last_index(beats, 0.0 / 0.0) == -1",
-        "mark_at(beats, mark_last_index(beats, 1.0 / 0.0)) == 0.5",
+        "is_nan(mark_at(beats, mark_last_index(beats, 1.0 / 0.0)))",
         "is_nan(mark_at(beats, mark_last_index(beats, -1.0 / 0.0)))",
         "value_or(mark_at(beats, -1), 0.125) == 0.125",
     ] {
@@ -224,8 +224,8 @@ fn scalar_missingness_survives_arithmetic_sampling_and_builtins_until_explicit_d
     for (value, expected) in [
         (f32::NAN, "0.25"),
         (0.0, "0.0"),
-        (f32::INFINITY, "1.0 / 0.0"),
-        (f32::NEG_INFINITY, "-1.0 / 0.0"),
+        (f32::INFINITY, "0.25"),
+        (f32::NEG_INFINITY, "0.25"),
     ] {
         assert_query(&[x(value)], &format!("value_or(x, 0.25) == {expected}"));
     }
@@ -234,6 +234,11 @@ fn scalar_missingness_survives_arithmetic_sampling_and_builtins_until_explicit_d
         "value_or(0.0, x) == 0.0",
         "is_nan(value_or(x, x))",
         "value_or(0.0 / 0.0, 0.75) == 0.75",
+        "!is_present(missing)",
+        "is_present(value_or(x, 0.0))",
+        "!is_present(1.0 / (1.0 / 0.0))",
+        "!is_present(exp(1000.0))",
+        "value_or(rgb(missing, 0.5, x), rgb(-1.0, 1.0, 2.0)) == rgb(-1.0, 0.5, 2.0)",
         "(if is_nan(x) { 0.5 } else { x }) == 0.5",
     ] {
         assert_query(&[nan()], predicate);
@@ -268,7 +273,9 @@ fn scalar_missingness_survives_arithmetic_sampling_and_builtins_until_explicit_d
                 ),
                 x(position),
             ],
-            if position < 0.0 {
+            if !position.is_finite() {
+                "is_nan(shape[x])"
+            } else if position < 0.0 {
                 "shape[x] == 0.25"
             } else {
                 "shape[x] == 0.75"

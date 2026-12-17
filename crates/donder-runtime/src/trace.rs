@@ -25,7 +25,6 @@ pub enum Event<'a> {
     Iteration,
     Combine(usize),
     Neighborhood(usize),
-    Swap,
     Probe,
     Gradient,
     Geometry(usize),

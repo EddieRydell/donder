@@ -2,15 +2,19 @@
 //! are computed now and become parameter slots; scheduling places every other
 //! node in a stage and region; the backend emits strip bytecode.
 mod affine;
-mod cost;
 mod cull;
 mod emit;
+mod extract;
 mod fields;
 mod kernel;
 mod plan;
+mod pointwise;
+mod rules;
+mod saturate;
 mod search;
 mod slots;
 mod templates;
+pub(crate) use extract::savings;
 pub(crate) use templates::{Templates, Variant};
 
 use super::instance::Instance;
@@ -75,36 +79,74 @@ impl Instance {
     }
 }
 
-fn allocate(graph: Graph, root: Node) -> Result<emit::Allocated, LowerError> {
-    let (graph, root) = affine::normalize(graph, root)?;
-    // A search uses the source predicate. The conventional loop
-    // instead inserts strip bounds and can fit a smaller workspace.
+/// A generic translation of the original Core with all parameters left
+/// in declaration order. The same target rules and allocator serve both paths.
+pub(crate) fn baseline(body: donder_language::script::Body<'_>) -> Result<Program, LowerError> {
+    struct Generic;
+    impl Substitute for Generic {
+        fn param_integral(&mut self, target: &mut Graph, index: u32) -> Node {
+            super::instance::constant_integral(target, index)
+        }
+    }
+    let inputs = body.graph.inputs();
+    let mut graph = Graph::baseline(body.graph.params().to_vec(), inputs);
+    let root = Rebuild::new(body.graph).node(&mut graph, body.root, &mut Generic)?;
+    let plan = plan::Plan::derive(&graph, root, HashMap::new(), plan::Policy::Baseline);
+    let bytecode = emit::emit(&graph, root, &plan)?.encode();
+    Ok(Program {
+        inputs: inputs as usize,
+        bytecode,
+    })
+}
+
+/// Extraction ranks the arithmetic DAGs first. Allocation decides
+/// feasibility, including choices that extend live ranges or add words.
+fn allocate(mut graph: Graph, root: Node) -> Result<emit::Allocated, LowerError> {
+    if let Some((candidate, result)) = saturate::optimize(&mut graph, root)?
+        && let Ok(code) = schedule(&candidate, result)
+    {
+        return Ok(code);
+    }
+    schedule(&graph, root)
+}
+
+fn schedule(graph: &Graph, root: Node) -> Result<emit::Allocated, LowerError> {
     let searches: HashMap<_, _> = graph
         .nodes()
-        .filter_map(|n| search::find(&graph, n).map(|s| (n, s)))
+        .filter_map(|n| search::find(graph, n).map(|s| (n, s)))
         .collect();
-    let tiled = if searches.is_empty() {
-        None
-    } else {
-        let plan = plan::Plan::derive(&graph, root, searches);
-        emit::emit(&graph, root, &plan).ok()
-    };
-    let bytecode = if let Some(code) = tiled {
-        code
-    } else {
-        let (graph, root) = cull::cull(graph, root)?;
-        let mut plan = plan::Plan::derive(&graph, root, HashMap::new());
-        match emit::emit(&graph, root, &plan) {
-            Err(error) if !plan.products.is_empty() || error == LowerError::Code => {
-                // Pairing extends live ranges. Pack headers also take words.
-                plan.products.clear();
-                plan.pack = false;
-                emit::emit(&graph, root, &plan)?
-            }
-            result => result?,
+    if !searches.is_empty() {
+        let plan = plan::Plan::derive(graph, root, searches, plan::Policy::Stored);
+        if let Ok(code) = emit::emit(graph, root, &plan) {
+            return Ok(code);
         }
+    }
+    if let Some((filtered, result)) = cull::cull(graph, root)?
+        && let Ok(code) = direct(&filtered, result)
+    {
+        return Ok(code);
+    }
+    direct(graph, root)
+}
+
+fn direct(graph: &Graph, root: Node) -> Result<emit::Allocated, LowerError> {
+    let mut plan = plan::Plan::derive(graph, root, HashMap::new(), plan::Policy::Stored);
+    let compile = |plan: &mut plan::Plan| match emit::emit(graph, root, plan) {
+        Err(_) if !plan.products.is_empty() => {
+            plan.products.clear();
+            emit::emit(graph, root, plan)
+        }
+        result => result,
     };
-    Ok(bytecode)
+    let stored = compile(&mut plan);
+    if !plan.fields.iter().any(|field| {
+        !matches!(field.binding, fields::Binding::Value)
+            && !matches!(graph.op(graph.loop_(field.index).body), Op::Tap { .. })
+    }) {
+        return stored;
+    }
+    let mut inline = plan::Plan::derive(graph, root, HashMap::new(), plan::Policy::Inline);
+    emit::choose(stored, compile(&mut inline))
 }
 
 /// An instance whose preparation-time values are computed.
@@ -127,12 +169,7 @@ fn prepare(instance: &Instance) -> Result<Prepared, TooManyLoops> {
         .filter(|(_, param)| param.domain == Domain::TIME)
         .map(|(index, _)| index as u32)
         .collect();
-    let known: Vec<Option<Value>> = instance
-        .values
-        .iter()
-        .enumerate()
-        .map(|(index, value)| (!automated.contains(&(index as u32))).then(|| value.clone()))
-        .collect();
+    let known = instance.known_values();
     let reachable = reachable(graph, instance.root);
     let mut evaluator = Evaluator::new(graph, &known);
     let mut fixed: HashMap<Node, Value> = HashMap::new();
@@ -166,7 +203,9 @@ fn prepare(instance: &Instance) -> Result<Prepared, TooManyLoops> {
             _ => None,
         };
         for operand in structural_operands(graph, node) {
-            if Some(operand) == divisor && reciprocal(fixed.get(&operand)).is_some() {
+            if Some(operand) == divisor
+                && donder_language::ir::reciprocal(fixed.get(&operand)).is_some()
+            {
                 if !reciprocals.contains(&operand) {
                     reciprocals.push(operand);
                 }
@@ -193,7 +232,7 @@ fn prepare(instance: &Instance) -> Result<Prepared, TooManyLoops> {
         slots.push(Param {
             ty: graph.ty(node).clone(),
             domain: Domain::PARAM,
-            range: None,
+            range: shape(&fixed[&node], graph.interval(node)),
         });
         values.push(fixed[&node].clone());
     }
@@ -203,10 +242,11 @@ fn prepare(instance: &Instance) -> Result<Prepared, TooManyLoops> {
         slots.push(Param {
             ty: Type::Float,
             domain: Domain::PARAM,
-            range: None,
+            range: Some(FINITE),
         });
         values.push(Value::Float(
-            reciprocal(fixed.get(&node)).unwrap_or_else(|| unreachable!("checked reciprocal")),
+            donder_language::ir::reciprocal(fixed.get(&node))
+                .unwrap_or_else(|| unreachable!("checked reciprocal")),
         ));
     }
     // Fixed slots hold known values; automated ones change during playback.
@@ -250,6 +290,46 @@ fn prepare(instance: &Instance) -> Result<Prepared, TooManyLoops> {
     })
 }
 
+const FINITE: (f64, f64) = (-(f32::MAX as f64), f32::MAX as f64);
+
+/// Retain coarse facts across the fixed frontier. Two templates of the
+/// same shape share code regardless of the particular coefficients.
+fn shape(v: &Value, bounds: donder_language::ir::interval::Interval) -> Option<(f64, f64)> {
+    match v {
+        Value::Color(c)
+            if [c.red, c.green, c.blue]
+                .iter()
+                .all(|x| (0.0..=1.0).contains(x)) =>
+        {
+            Some((0.0, 1.0))
+        }
+        Value::Float(x) if (0.0..=1.0).contains(x) => Some((0.0, 1.0)),
+        // A bounded coefficient remains bounded when prepared. Retain the
+        // proof supplied by its expression, without specializing to x.
+        Value::Float(x)
+            if x.is_finite()
+                && bounds.min < bounds.max
+                && (bounds.min..=bounds.max).contains(&f64::from(*x)) =>
+        {
+            Some((bounds.min, bounds.max))
+        }
+        Value::Float(x) if x.is_finite() => Some(FINITE),
+        Value::Gradient(g)
+            if g.stops.iter().all(|s| (0.0..=1.0).contains(&s.position))
+                && g.stops.windows(2).all(|p| p[0].position < p[1].position) =>
+        {
+            Some((0.0, 1.0))
+        }
+        Value::Curve(c)
+            if c.points.iter().all(|p| (0.0..=1.0).contains(&p.value))
+                && c.points.windows(2).all(|p| p[0].position < p[1].position) =>
+        {
+            Some((0.0, 1.0))
+        }
+        _ => None,
+    }
+}
+
 struct Frontier {
     fixed: HashMap<Node, Value>,
     slots: HashMap<Node, u32>,
@@ -258,16 +338,6 @@ struct Frontier {
     /// What the instance knows about each slot, for reduction bounds.
     ranges: Vec<Option<(f64, f64)>>,
     lengths: Vec<Option<usize>>,
-}
-
-/// The reciprocal of a fixed float divisor, when multiplying by it is exact
-/// enough: a finite nonzero divisor with a normal reciprocal.
-fn reciprocal(value: Option<&Value>) -> Option<f32> {
-    let Some(Value::Float(divisor)) = value else {
-        return None;
-    };
-    let inverse = 1.0 / divisor;
-    (divisor.is_finite() && *divisor != 0.0 && inverse.is_normal()).then_some(inverse)
 }
 
 impl Substitute for Frontier {
@@ -297,7 +367,7 @@ impl Substitute for Frontier {
         }
     }
 
-    fn index_span(&self, target: &Graph, start: Node, end: Node) -> Option<usize> {
+    fn index_plan(&self, target: &Graph, start: Node, end: Node) -> donder_language::ir::IndexPlan {
         let bounds = Bounds {
             ranges: &self.ranges,
             lengths: &self.lengths,
@@ -306,6 +376,14 @@ impl Substitute for Frontier {
             interval(target, start, &bounds).min,
             interval(target, end, &bounds).max,
         );
-        (first.is_finite() && last.is_finite()).then(|| (last - first).max(0.0).ceil() as usize)
+        let span = last - first;
+        donder_language::ir::IndexPlan {
+            singleton: span <= 1.0,
+            shared: span <= donder_runtime_types::bytecode::STRIP as f64
+                && target
+                    .domain(start)
+                    .union(target.domain(end))
+                    .contains(donder_language::ir::Domain::PIXEL),
+        }
     }
 }

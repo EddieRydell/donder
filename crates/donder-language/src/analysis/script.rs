@@ -121,28 +121,24 @@ fn type_words() -> impl Iterator<Item = &'static str> {
         .chain([ENUM_WORD, ARRAY_WORD])
 }
 
-pub fn analyze_script(
-    source: &str,
-    validate: fn(crate::script::Body<'_>, &str) -> Option<String>,
-) -> ScriptAnalysis {
+pub fn analyze_script(source: &str) -> (ScriptAnalysis, Vec<crate::script::CheckedDefinition>) {
     let (module, parse_diagnostics) = crate::script::syntax::parse_partial(source);
     let (checked, names) = crate::script::check::check_recording(module, source, true);
-    // The same errors as compiling: syntax first, then checking, then lowering.
-    let diagnostics = if !parse_diagnostics.is_empty() {
-        parse_diagnostics
-    } else {
-        match checked {
-            Ok(definitions) => crate::script::body_diagnostics(&definitions, validate),
-            Err(diagnostics) => diagnostics,
-        }
+    let (definitions, diagnostics) = match checked {
+        _ if !parse_diagnostics.is_empty() => (Vec::new(), parse_diagnostics),
+        Ok(ds) => (crate::script::checked(ds), Vec::new()),
+        Err(errors) => (Vec::new(), errors),
     };
     let tokens = semantic_tokens(source, &names.symbols, &names.references);
-    ScriptAnalysis {
-        diagnostics,
-        symbols: names.symbols,
-        references: names.references,
-        tokens,
-    }
+    (
+        ScriptAnalysis {
+            diagnostics,
+            symbols: names.symbols,
+            references: names.references,
+            tokens,
+        },
+        definitions,
+    )
 }
 
 fn symbol_class(kind: SymbolKind) -> TokenClass {

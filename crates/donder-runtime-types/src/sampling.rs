@@ -1,6 +1,5 @@
-//! The arithmetic programs run. Floats follow IEEE 754: NaN and infinities
-//! propagate through the hardware, so only `value_or` and the min and max,
-//! whose compares would drop a NaN, test for them.
+//! One word per optional real. Arithmetic inputs are finite or NaN. At
+//! boundaries that can overflow, map both infinities to missing as well.
 use alloc::vec::Vec;
 
 use crate::values::{Color, Curve, CurvePoint, Gradient, GradientSpace, GradientStop};
@@ -8,11 +7,21 @@ use crate::values::{Color, Curve, CurvePoint, Gradient, GradientSpace, GradientS
 #[cfg(test)]
 mod tests;
 
-/// The left float unless it is NaN, otherwise the right. NaN is the missing
-/// value.
+/// Project a machine result into the language domain. The only private
+/// infinities are untouched float extremum seeds, projected on loop exit.
+#[inline(always)]
+pub fn real(x: f32) -> f32 {
+    if x.is_finite() { x } else { f32::NAN }
+}
+
+#[inline(always)]
+pub fn real_color(c: Color) -> Color {
+    rgb(real(c.red), real(c.green), real(c.blue))
+}
+
 #[inline(always)]
 pub fn value_or(left: f32, right: f32) -> f32 {
-    if left.is_nan() { right } else { left }
+    if left.is_finite() { left } else { real(right) }
 }
 
 /// The smaller of two floats, or NaN when either is: a failed compare picks
@@ -658,16 +667,24 @@ pub fn color_saturation(color: Color) -> f32 {
 }
 
 /// `color` with its hue replaced by `hue`, or shifted by it when `shift`,
-/// keeping its saturation and intensity: the same chroma over the same
-/// dimmest channel.
+/// keeping its saturation and intensity.
 pub fn recolor(color: Color, hue: f32, shift: bool) -> Color {
     let (max, min) = (brightest(color), dimmest(color));
+    // Saturation is defined as zero at zero intensity, even if a
+    // different channel is negative. Match the unfused HSV expression.
+    if max == 0.0 {
+        return Color::BLACK;
+    }
     let hue = if shift { color_hue(color) + hue } else { hue };
     hue_color(hue, max - min, min)
 }
 
 /// The color of `hue` with `chroma` above the dimmest channel `base`.
 fn hue_color(hue: f32, chroma: f32, base: f32) -> Color {
+    // Achromatic colors have no hue, including when hue is missing.
+    if chroma == 0.0 {
+        return rgb(base, base, base);
+    }
     let sector = (hue - libm::floorf(hue)) * 6.0;
     let whole = sector as i32;
     let rise = sector - whole as f32;
@@ -694,6 +711,9 @@ pub fn hsv(h: f32, s: f32, v: f32) -> Color {
 /// allocation-free and 32-bit.
 #[inline(always)]
 pub fn deterministic_random_seed(seed: f32) -> f32 {
+    if seed.is_nan() {
+        return seed;
+    }
     let mut value = seed.to_bits();
     value ^= value >> 16;
     value = value.wrapping_mul(0x85eb_ca6b);
@@ -711,13 +731,14 @@ pub fn float_unary(op: crate::bytecode::FloatUnary, value: f32) -> f32 {
         FloatUnary::Negate => -value,
         FloatUnary::Smoothstep => smoothstep(value),
         FloatUnary::Rand => deterministic_random_seed(value),
-        FloatUnary::Sin => micromath::F32Ext::sin(value),
-        FloatUnary::Cos => micromath::F32Ext::cos(value),
-        FloatUnary::Tan => tan(value),
-        FloatUnary::Exp => exp(value),
-        FloatUnary::Log => log(value),
+        FloatUnary::Sin => real(micromath::F32Ext::sin(value)),
+        FloatUnary::Cos => real(micromath::F32Ext::cos(value)),
+        FloatUnary::Tan => real(tan(value)),
+        FloatUnary::Exp => real(exp(value)),
+        FloatUnary::Log => real(log(value)),
         FloatUnary::Abs => f32::abs(value),
         FloatUnary::Floor => libm::floorf(value),
+        FloatUnary::Fract => value - libm::floorf(value),
         FloatUnary::Ceil => libm::ceilf(value),
         FloatUnary::Round => row::round(value),
         FloatUnary::Sqrt => libm::sqrtf(value),
@@ -786,7 +807,7 @@ pub mod row {
         x -= 0.25 + whole;
         x *= 16.0 * (x.abs() - 0.5);
         x += 0.225 * x * (x.abs() - 1.0);
-        x
+        super::real(x)
     }
 
     /// micromath's `sin`: its cosine a quarter turn back.
@@ -798,7 +819,7 @@ pub mod row {
 
 pub fn float_binary(op: crate::bytecode::FloatBinary, left: f32, right: f32) -> f32 {
     use crate::bytecode::FloatBinary;
-    match op {
+    real(match op {
         FloatBinary::Add => left + right,
         FloatBinary::Subtract => left - right,
         FloatBinary::Multiply => left * right,
@@ -807,9 +828,11 @@ pub fn float_binary(op: crate::bytecode::FloatBinary, left: f32, right: f32) -> 
         FloatBinary::ValueOr => value_or(left, right),
         FloatBinary::Min => min_float(left, right),
         FloatBinary::Max => max_float(left, right),
+        FloatBinary::Atan2 if left == 0.0 && right == 0.0 => f32::NAN,
         FloatBinary::Atan2 => libm::atan2f(left, right),
+        FloatBinary::Power if left.is_nan() || right.is_nan() => f32::NAN,
         FloatBinary::Power => power(left, right),
-    }
+    })
 }
 
 // Large math routines stay out of line, so firmware keeps them in flash

@@ -262,7 +262,7 @@ fn fixed_divisors_become_prepared_reciprocals_that_share_programs() {
 }
 
 #[test]
-fn playback_divisors_multiply_by_their_reciprocal_and_per_pixel_divisors_divide() {
+fn divisors_with_no_lower_magnitude_bound_divide_directly() {
     for source in [
         "effect Divide { param divisor: float in -10.0..10.0 = 3.0; sample {
             rgb(value_or(pixel.fraction / divisor, 0.7), 0.0, 0.0)
@@ -284,14 +284,17 @@ fn playback_divisors_multiply_by_their_reciprocal_and_per_pixel_divisors_divide(
                 } else {
                     divisor
                 };
-                // A divisor fixed for the query multiplies by its reciprocal.
-                let quotient = if source.contains("current") {
-                    fraction / current
-                } else {
-                    fraction * (1.0 / current)
-                };
-                let expected =
-                    crate::sampling::rgb(if quotient.is_nan() { 0.7 } else { quotient }, 0.0, 0.0);
+                // A nonzero divisor can have an unrepresentable reciprocal.
+                let quotient = fraction / current;
+                let expected = crate::sampling::rgb(
+                    if !current.is_finite() || !quotient.is_finite() {
+                        0.7
+                    } else {
+                        quotient
+                    },
+                    0.0,
+                    0.0,
+                );
                 assert_eq!(
                     runtime.evaluate(&ctx, &SPATIAL, &mut StripWorkspace::default()),
                     expected,

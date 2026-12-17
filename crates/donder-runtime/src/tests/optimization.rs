@@ -165,7 +165,7 @@ fn reductions_of_index_free_bodies_fold() {
     let effect = compile(
         "effect Folded { param n: int in 0..8 = 3; sample {
             let channels = rgb(max for i in 0..n { progress }, first for i in 0..n { 0.375 } else { 0.0 }, min for i in 0..n { pixel.fraction });
-            channels + sum for i in 0..n { #000000 }
+            value_or(channels, #ffffff) + sum for i in 0..n { #000000 }
         } }",
     );
     for n in [0, 3] {
@@ -183,7 +183,7 @@ fn reductions_of_index_free_bodies_fold() {
             );
             let context = context(3, 1, 0);
             let expected = if n == 0 {
-                crate::sampling::rgb(f32::NEG_INFINITY, 0.0, f32::INFINITY)
+                crate::sampling::rgb(1.0, 0.0, 1.0)
             } else {
                 crate::sampling::rgb(context.progress(), 0.375, context.fraction)
             };
@@ -325,10 +325,13 @@ fn smoothstep_keeps_varying_edge_semantics() {
         let edge = context.fraction;
         let t = ((0.25 - edge) / (0.5 - edge)).clamp(0.0, 1.0);
         let expected = crate::sampling::rgb(t * t * (3.0 - 2.0 * t), 0.25, 0.5);
-        assert_eq!(
-            effect.evaluate(&context, &SPATIAL, &mut workspace),
-            expected
-        );
+        let actual = effect.evaluate(&context, &SPATIAL, &mut workspace);
+        if edge == 0.5 {
+            assert!(actual.red.is_nan());
+            assert_eq!((actual.green, actual.blue), (0.25, 0.5));
+        } else {
+            assert_eq!(actual, expected);
+        }
     }
 }
 
@@ -406,7 +409,7 @@ fn hoisted_reduction_work_keeps_empty_and_filtered_results() {
 }
 
 #[test]
-fn reciprocals_of_infinite_divisors_divide_exactly() {
+fn nonfinite_divisors_are_missing() {
     let effect = compile(
         "effect Missing { param divisor: float in 0.0..10.0 = 1.0;
         sample {
@@ -415,7 +418,7 @@ fn reciprocals_of_infinite_divisors_divide_exactly() {
         }
     }",
     );
-    for (value, expected) in [(2.0, 255), (f32::INFINITY, 0)] {
+    for (value, expected) in [(2.0, 255), (f32::INFINITY, 64)] {
         let invocation = runtime_effect(&effect, &[], &[("divisor", Value::Float(value))]);
         assert_eq!(
             invocation

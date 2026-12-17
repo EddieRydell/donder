@@ -3,6 +3,7 @@
 //! values stay parameter slots so that differently configured instances still
 //! share one program. Fusion and constant signals rewrite instances in the
 //! global signal graph before they are lowered.
+mod stencil;
 use super::shape::{Shapes, coefficient_type};
 use donder_language::ir::{
     Binary, Context, CurveQuery, Domain, Graph, Node, Op, Param, Rebuild, Substitute, Ternary,
@@ -306,21 +307,66 @@ impl Instance {
     pub fn black_input_color(&self) -> Option<Color> {
         (0..self.inputs())
             .fold(self.clone(), |instance, _| instance.with_black_input(0))
-            .constant_color()
+            .fixed_color()
     }
 
-    /// The color this instance always produces, if it is constant.
+    /// A constant result for finite input signals. A black multiplier
+    /// annihilates finite colors, even when their channels exceed one.
     pub fn constant_color(&self) -> Option<Color> {
-        match self.graph.constant_value(self.root) {
-            Some(Value::Color(color)) => Some(*color),
+        use donder_language::ir::interval::{Interval, assuming};
+        self.fixed_color().or_else(|| {
+            if self.inputs() == 0 {
+                return None;
+            }
+            let finite = Interval::new(f32::MIN.into(), f32::MAX.into(), false);
+            let reads = self
+                .graph
+                .nodes()
+                .filter(|&n| matches!(self.graph.op(n), Op::Read { .. }));
+            let range = assuming(&self.graph, self.root, reads.map(|n| (n, finite)));
+            (range.single() == Some(0.0)).then_some(Color::BLACK)
+        })
+    }
+
+    /// Playback cannot assume upstream signals are finite.
+    pub(crate) fn fixed_color(&self) -> Option<Color> {
+        if let Some(Value::Color(color)) = self.graph.constant_value(self.root) {
+            return Some(*color);
+        }
+        if !self.graph.domain(self.root).is_instance_fixed() {
+            return None;
+        }
+        // After substituting black ports, a fixed expression may still
+        // reference binding slots. Evaluate it with the actual values.
+        match donder_language::ir::evaluate(&self.graph, self.root, &self.known_values())? {
+            Value::Color(color) => Some(color),
             _ => None,
         }
+    }
+
+    pub(crate) fn known_values(&self) -> Vec<Option<Value>> {
+        self.graph
+            .params()
+            .iter()
+            .zip(&self.values)
+            .map(|(p, v)| p.domain.is_instance_fixed().then(|| v.clone()))
+            .collect()
     }
 
     /// Replace every read of `input` with black, for a signal that is black
     /// everywhere. The input is removed and later inputs shift down.
     pub fn with_black_input(&self, input: usize) -> Self {
-        let mut graph = Graph::new(self.graph.params().to_vec(), self.graph.inputs() - 1);
+        // Tighten the bounds of fixed integers before refolding. This can
+        // prove a normalizing sum positive even at a fixture boundary.
+        let mut params = self.graph.params().to_vec();
+        for (param, value) in params.iter_mut().zip(&self.values) {
+            if param.domain.is_instance_fixed()
+                && let Value::Int(n) = value
+            {
+                param.range = Some((f64::from(*n), f64::from(*n)));
+            }
+        }
+        let mut graph = Graph::new(params, self.graph.inputs() - 1);
         let mut substitute = BlackInput {
             input: input as u32,
         };
@@ -752,7 +798,23 @@ impl Bind {
     }
 }
 
+pub(crate) fn constant_integral(target: &mut Graph, index: u32) -> Node {
+    let value = target.add(Op::Param(index));
+    let time = target.add(Op::Context(Context::Time));
+    target.binary(Binary::Multiply, value, time)
+}
+
 impl Substitute for Bind {
+    fn contribution(
+        &mut self,
+        target: &mut Graph,
+        id: donder_language::ir::LoopId,
+        reducer: donder_language::ir::Reducer,
+        body: Node,
+        filter: Option<Node>,
+    ) -> Option<Node> {
+        stencil::tap(target, id, reducer, body, filter)
+    }
     fn param(&mut self, target: &mut Graph, index: u32) -> Node {
         match self.driven(index) {
             Some(driven) if matches!(driven.mapping, AutomationMapping::Curve { .. }) => {
@@ -771,9 +833,7 @@ impl Substitute for Bind {
         if let Some(driven) = self.driven(index) {
             return driven.integral(target);
         }
-        let value = target.add(Op::Param(index));
-        let time = target.add(Op::Context(Context::Time));
-        target.binary(Binary::Multiply, value, time)
+        constant_integral(target, index)
     }
 
     fn curve_query(&mut self, target: &mut Graph, curve: Node, query: CurveQuery) -> Option<Node> {

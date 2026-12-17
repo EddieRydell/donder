@@ -36,7 +36,7 @@ pub use donder_runtime::PreparedShow;
 pub use instance::{Instance, Instantiate, LiveWords, ProgramConstants};
 pub use lower::Lowered;
 pub use programs::Compiler;
-pub use script::{analyze_script, compile_script};
+pub use script::{analyze_script, compile_baseline, compile_script};
 
 /// Which hardware outputs a show keeps. Explicit lists preserve first-occurrence
 /// order and treat repeated entries as a set. An empty list selects no outputs.

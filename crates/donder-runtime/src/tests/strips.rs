@@ -1027,13 +1027,13 @@ impl StripSignals for Run {
     fn scan(
         &mut self,
         query: &crate::dsl::ScanQuery,
-        weights: &mut dyn crate::dsl::NeighborWeights,
+        contributions: &mut dyn crate::dsl::Contributions,
         output: &mut [Color; STRIP],
     ) {
         let colors: Vec<Color> = (0..self.count)
             .map(|index| signal(query.input, index))
             .collect();
-        let scanned = super::evaluation::scan_fixture(query, weights, &colors);
+        let scanned = super::evaluation::scan_fixture(query, contributions, &colors);
         for (offset, color) in output.iter_mut().enumerate() {
             if let Some(&scanned) = scanned.get(self.first + offset) {
                 *color = scanned;

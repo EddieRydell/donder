@@ -1,7 +1,7 @@
 //! Index abstraction for the typed graph. Free variables determine the
 //! available shapes. Consumers constrain placement by propagating demand
 //! backwards. Each live term has a single record indexed by its graph ID.
-use super::{cost::Terms, fields::Field, structural_operands};
+use super::{extract::Terms, fields::Field, structural_operands};
 use donder_language::ir::{Domain, Graph, Loop, LoopId, LoopSet, Node, Op, distinct};
 use donder_runtime_types::{Type, Value};
 
@@ -45,6 +45,7 @@ pub(super) struct Region {
 
 #[derive(Default)]
 pub(super) struct Term {
+    pub(super) fold: Option<Fold>,
     pub(super) stage: Stage,
     pub(super) args: Vec<Node>,
     pub(super) users: Vec<Node>,
@@ -55,11 +56,37 @@ pub(super) struct Term {
     pub(super) kernel: super::kernel::Kernel,
 }
 
+/// The realization of a source binder. Selection is complete before
+/// virtual instructions are produced. Each case has one target rule.
+#[derive(Clone, Copy)]
+pub(super) enum Fold {
+    Table(usize),
+    Stencil,
+    Interval {
+        pixel: Node,
+        count: Node,
+    },
+    Search,
+    Ordered {
+        combine: donder_runtime_types::bytecode::Reducer,
+        default: Option<Node>,
+    },
+}
+
 type Searches = std::collections::HashMap<Node, super::search::Search>;
 
+/// Baseline uses only the required representations. Inline and Stored
+/// allow optional rewrites and differ in inferred field materialization.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Policy {
+    Baseline,
+    Inline,
+    Stored,
+}
+
 pub(super) struct Plan {
+    pub(super) policy: Policy,
     pub(super) searches: Searches,
-    pub(super) pack: bool,
     pub(super) products: std::collections::HashMap<Node, super::kernel::Product>,
     pub(super) nodes: Vec<Node>,
     pub(super) terms: Vec<Term>,
@@ -120,11 +147,11 @@ pub(super) fn is_leaf(graph: &Graph, node: Node) -> bool {
 }
 
 impl Plan {
-    pub(super) fn derive(graph: &Graph, root: Node, searches: Searches) -> Self {
+    pub(super) fn derive(graph: &Graph, root: Node, searches: Searches, policy: Policy) -> Self {
         use super::kernel::{Kernel, winner};
         let mut plan = Self {
+            policy,
             searches,
-            pack: true,
             products: Default::default(),
             terms: (0..graph.nodes().len()).map(|_| Term::default()).collect(),
             regions: vec![Region::default()],
@@ -139,7 +166,8 @@ impl Plan {
                 continue;
             }
             nodes.push(node);
-            let args = if let Some((best, default)) = winner(graph, node)
+            let args = if policy != Policy::Baseline
+                && let Some((best, default)) = winner(graph, node)
                 && matches!(plan[best].kernel, Kernel::Direct)
             {
                 plan[node].kernel = Kernel::Winner { best, default };
@@ -157,12 +185,53 @@ impl Plan {
         for &node in &nodes {
             plan[node].stage = plan.stage_for(graph, node);
         }
-        plan.fields(graph, &nodes);
+        plan.fields(graph, &nodes, policy == Policy::Stored);
+        for &node in &nodes {
+            if let Op::Reduce(id) = *graph.op(node) {
+                plan[node].fold = Some(plan.realize(graph, node, graph.loop_(id)));
+            }
+        }
         plan.place(graph, root, &nodes);
-        plan.select(graph, &nodes);
-        plan.products(graph);
+        if policy != Policy::Baseline {
+            plan.select(graph, &nodes);
+            plan.products(graph);
+        }
         plan.nodes = nodes;
         plan
+    }
+
+    fn realize(&self, g: &Graph, node: Node, data: &Loop) -> Fold {
+        use donder_language::ir::Reducer as Source;
+        use donder_runtime_types::bytecode::Reducer;
+        let combine = match data.reducer {
+            Source::Table | Source::RunningSum => {
+                let index = self
+                    .fields
+                    .iter()
+                    .position(|f| f.owner == node)
+                    .unwrap_or_else(|| unreachable!("each authored table has a producer"));
+                return Fold::Table(index);
+            }
+            Source::Max => Reducer::Max,
+            Source::Min => Reducer::Min,
+            Source::Sum => Reducer::Sum,
+            Source::Any => Reducer::Any,
+            Source::All => Reducer::All,
+            Source::First => Reducer::First,
+            Source::Last => Reducer::Last,
+        };
+        if matches!(g.op(data.body), Op::Tap { .. }) {
+            Fold::Stencil
+        } else if self.searches.contains_key(&node) {
+            Fold::Search
+        } else if let Some((pixel, count)) = self.interval(node) {
+            Fold::Interval { pixel, count }
+        } else {
+            Fold::Ordered {
+                combine,
+                default: data.default,
+            }
+        }
     }
 
     pub(super) fn uses(&self, node: Node) -> usize {
@@ -246,7 +315,20 @@ impl Plan {
                 }
             }
         }
-        self.price_choices(graph, nodes);
+        let mut placement: Vec<_> = (0..self.regions.len()).collect();
+        if self.policy != Policy::Baseline {
+            self.price_choices(graph, nodes, &mut placement);
+        }
+        for &node in nodes {
+            if let Some(r) = self[node].region {
+                if self[node].stage == Stage::Body || self[node].lookup {
+                    self[node].region = Some(placement[r]);
+                    self.regions[placement[r]].nodes.push(node);
+                } else {
+                    self[node].region = None;
+                }
+            }
+        }
     }
 
     fn demand(&mut self, node: Node, mut at: RegionId) {
@@ -308,11 +390,15 @@ impl Plan {
                 self.demand(v, at);
             }
             self.demand(data.body, body);
-        } else if let Some((pixel, count)) = self.interval(node) {
+        } else if let Some(Fold::Interval { pixel, count }) = self[node].fold {
             self.demand(pixel, at);
             self.demand(count, at);
         } else if let Some(filter) = data.filter {
-            let guards = guard(graph, data);
+            let guards = if self.policy == Policy::Baseline {
+                None
+            } else {
+                guard(graph, data)
+            };
             let mut current = body;
             let mut nested = Vec::new();
             if let Some(g) = &guards {
@@ -336,7 +422,7 @@ impl Plan {
 
     /// Charge each term once to its exclusive region. Collapse eager arms
     /// into their parents before writing the final topological order.
-    fn price_choices(&mut self, graph: &Graph, nodes: &[Node]) {
+    fn price_choices(&mut self, graph: &Graph, nodes: &[Node], place: &mut [usize]) {
         let mut work = vec![Terms::default(); self.regions.len()];
         for &node in nodes {
             if let Some(r) = self[node].region {
@@ -347,7 +433,6 @@ impl Plan {
             let nested = work[r];
             work[self.regions[r].parent] += nested;
         }
-        let mut place: Vec<_> = (0..work.len()).collect();
         for &node in nodes {
             let selector = match *graph.op(node) {
                 Op::Select(c, ..) | Op::Switch { index: c, .. } => c,
@@ -371,16 +456,6 @@ impl Plan {
         // Every parent precedes its children.
         for r in 1..place.len() {
             place[r] = place[place[r]];
-        }
-        for &node in nodes {
-            if let Some(r) = self[node].region {
-                if self[node].stage == Stage::Body || self[node].lookup {
-                    self[node].region = Some(place[r]);
-                    self.regions[place[r]].nodes.push(node);
-                } else {
-                    self[node].region = None;
-                }
-            }
         }
     }
 }

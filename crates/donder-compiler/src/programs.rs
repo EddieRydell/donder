@@ -1,7 +1,7 @@
 //! Incremental compilation of the programs in one show.
 use crate::Instantiate;
 use crate::lower::{Templates, Variant};
-use crate::work::{Bounds, Schedule, Work};
+use crate::work::Schedule;
 use crate::{Instance, LiveWords, ProgramConstants};
 use donder_language::script::Invocation;
 use donder_runtime::{ShowBuilder, TargetHandle};
@@ -253,7 +253,7 @@ impl Price {
         let price = |p: &Program| {
             Schedule::from(&p.bytecode).infer(&other.facts, builder.clip_strips(target, p))
         };
-        let saved = savings(price(base), price(&other.program));
+        let saved = crate::lower::savings(price(base), price(&other.program));
         let offer = (saved > 0).then(|| {
             offers
                 .iter()
@@ -276,36 +276,4 @@ impl Price {
             offer,
         }
     }
-}
-
-/// Selection policy only. Count visits to instruction, kernel and control
-/// loops. Slot traffic and math/resource subclasses overlap those events.
-/// Unknown control is compared at both endpoints, without probabilities.
-fn savings(base: Bounds, other: Bounds) -> u64 {
-    fn visits(w: Work) -> u64 {
-        [
-            w.dispatches,
-            w.scalar_ops,
-            w.lane_ops,
-            w.filter_lanes,
-            w.runs,
-            w.iterations,
-            w.combines,
-            w.swaps,
-            w.search_probes,
-            w.geometry,
-            w.output,
-        ]
-        .into_iter()
-        .fold(0, u64::saturating_add)
-    }
-    if base.dominates(other) {
-        return 0;
-    }
-    if other.dominates(base) {
-        return visits(base.lower).saturating_sub(visits(other.upper));
-    }
-    let lo = visits(base.lower).checked_sub(visits(other.lower));
-    let hi = visits(base.upper).checked_sub(visits(other.upper));
-    lo.zip(hi).map_or(0, |(a, b)| a.saturating_add(b) / 2)
 }

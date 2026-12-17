@@ -50,6 +50,13 @@ fn sample(
         .find(|operator| operator.name().as_str() == name)
         .unwrap();
     let invocation = playback::lower(&bind(operator, overrides));
+    observe(&invocation, source)
+}
+
+fn observe(
+    invocation: &donder_runtime_types::BoundProgram,
+    source: impl Fn(usize) -> Color,
+) -> Color {
     invocation
         .evaluate_signals(
             &PixelContext {
@@ -92,5 +99,78 @@ fn standard_color_operators_match_expected_channels() {
             expected.to_bytes(),
             "{name}"
         );
+    }
+}
+
+#[test]
+fn field_observations_agree_with_core_before_and_after_optimization() {
+    use donder_language::ir::{Context, Observation};
+    use donder_runtime_types::BoundProgram;
+    struct Input(Color);
+    impl Observation for Input {
+        fn context(&self, name: Context) -> Option<Value> {
+            match name {
+                Context::Time => Some(Value::Float(0.0)),
+                Context::PixelIndex => Some(Value::Int(0)),
+                Context::TargetCount => Some(Value::Int(1)),
+                _ => None,
+            }
+        }
+        fn signal(&self, input: u32, index: usize) -> Option<Color> {
+            assert_eq!((input, index), (0, 0));
+            Some(self.0)
+        }
+    }
+    let input = Input(Color {
+        red: f32::NAN,
+        green: 1.0,
+        blue: 0.5,
+    });
+    for (expression, expected) in [
+        (
+            "{ let a = table for i in 2147483647..-2 { i }; rgb(len(a), a[0], 0.0) }",
+            Color::BLACK,
+        ),
+        (
+            "{ let a = table sum for i in 5..7 { i }; let b = if time > 0.0 { [1] } else { a }; rgb(len(b), b[-1], b[9]) }",
+            Color {
+                red: 3.0,
+                green: 0.0,
+                blue: 11.0,
+            },
+        ),
+        (
+            "scan forward source decay 0.5 as light { if time > 5.0 { light } else { #000000 } }",
+            Color::BLACK,
+        ),
+        (
+            "scan backward source decay 0.5 as light { light * time }",
+            rgb(255, 0, 0),
+        ),
+        (
+            "sum for i in -1..=1 around source as light { guard time > 5.0; light }",
+            Color::BLACK,
+        ),
+        (
+            "sum for i in -1..=1 around source as light { light * time }",
+            rgb(255, 0, 0),
+        ),
+        (
+            "sum for i in -1..=1 around source as light { if i == 0 { #000000 } else { light } }",
+            Color::BLACK,
+        ),
+    ] {
+        let script = format!(
+            "operator Test {{ input source; sample {{ let x = {expression}; value_or(x, #ff0000) }} }}"
+        );
+        let defs = compile_script(&script).unwrap();
+        let d = &defs[0];
+        let reference = d.bind(vec![]).unwrap();
+        assert_eq!(reference.sample(&input), Some(expected), "{expression}");
+        let baseline = BoundProgram::new(donder_compiler::compile_baseline(d).unwrap(), vec![]);
+        let optimized = playback::lower(&bind(d, &[]));
+        for program in [baseline, optimized] {
+            assert_eq!(observe(&program, |_| input.0), expected, "{expression}");
+        }
     }
 }

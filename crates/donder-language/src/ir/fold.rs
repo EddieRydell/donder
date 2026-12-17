@@ -10,6 +10,16 @@ use donder_runtime_types::Color;
 use donder_runtime_types::bytecode::{Edges, SignalPixel};
 use donder_runtime_types::{Type, Value};
 
+/// The reciprocal of a fixed float divisor, when multiplying by it is exact
+/// enough: a finite nonzero divisor with a normal reciprocal.
+pub fn reciprocal(value: Option<&Value>) -> Option<f32> {
+    let Some(Value::Float(divisor)) = value else {
+        return None;
+    };
+    let inverse = 1.0 / divisor;
+    (divisor.is_finite() && *divisor != 0.0 && inverse.is_normal()).then_some(inverse)
+}
+
 /// Commutative operations put a constant operand last and otherwise order
 /// their operands, so equal expressions intern to one node.
 pub(super) fn canonical(graph: &Graph, op: Op) -> Op {
@@ -54,7 +64,47 @@ pub(super) fn canonical(graph: &Graph, op: Op) -> Op {
 }
 
 pub(super) fn simplify(graph: &mut Graph, op: &Op, ty: &Type) -> Option<Node> {
-    structural(graph, op, ty).or_else(|| decided(graph, op, ty))
+    legalize(graph, op)
+        .or_else(|| structural(graph, op, ty))
+        .or_else(|| decided(graph, op, ty))
+}
+
+/// Eliminate observations of local arrays. No arithmetic identities or
+/// range assumptions are needed to make these terms executable.
+pub(super) fn legalize(graph: &mut Graph, operation: &Op) -> Option<Node> {
+    let (field, index) = match *operation {
+        Op::Unary(Unary::Len, field) => (field, None),
+        Op::Binary(Binary::Index, field, index) => (field, Some(index)),
+        _ => return None,
+    };
+    let observe = |g: &mut Graph, arm| match index {
+        None => g.unary(Unary::Len, arm),
+        Some(i) => g.binary(Binary::Index, arm, i),
+    };
+    Some(match graph.op(field).clone() {
+        Op::Items(items) => match index {
+            None => graph.int(items.len() as i32),
+            Some(index) => graph.add(Op::Pick { index, items }),
+        },
+        Op::Reduce(id) if graph.loop_(id).reducer.tabulates() => match index {
+            None => table_len(graph, id),
+            Some(i) => {
+                let ty = graph.ty(graph.loop_(id).body).clone();
+                table_index(graph, id, field, i, &ty)
+            }
+        },
+        Op::Select(condition, yes, no)
+            if has_local_array(graph, yes) || has_local_array(graph, no) =>
+        {
+            let (yes, no) = (observe(graph, yes), observe(graph, no));
+            graph.select(condition, yes, no)
+        }
+        Op::Switch { index, arms } if arms.iter().any(|&arm| has_local_array(graph, arm)) => {
+            let arms = arms.iter().map(|&arm| observe(graph, arm)).collect();
+            graph.switch(index, arms)
+        }
+        _ => return None,
+    })
 }
 
 fn structural(graph: &mut Graph, op: &Op, ty: &Type) -> Option<Node> {
@@ -68,17 +118,17 @@ fn structural(graph: &mut Graph, op: &Op, ty: &Type) -> Option<Node> {
         },
         Op::Unary(unary, a) => simplify_unary(graph, unary, a, ty),
         Op::Binary(binary, a, b) => simplify_binary(graph, binary, a, b, ty),
-        // Zero value is black for every hue and saturation, even NaN.
-        Op::Ternary(Ternary::Hsv, _, _, c)
-            if graph.constant_value(c).and_then(as_float) == Some(0.0) =>
+        // Zero chroma ignores hue. A missing saturation
+        // still gives missing chroma at zero value.
+        Op::Ternary(Ternary::Hsv, _, saturation, value)
+            if graph.constant_value(value).and_then(as_float) == Some(0.0)
+                && graph.interval(saturation).is_finite() =>
         {
             Some(graph.color(Color::BLACK))
         }
         // A value mixed with itself is itself for every finite weight.
         Op::Ternary(Ternary::Mix, a, b, weight)
-            if a == b
-                && (*graph.ty(a) == Type::Color || graph.interval(a).is_finite())
-                && graph.interval(weight).is_finite() =>
+            if a == b && graph.interval(a).is_finite() && graph.interval(weight).is_finite() =>
         {
             Some(a)
         }
@@ -145,7 +195,7 @@ fn compared(graph: &Graph, node: Node) -> Interval {
 /// they agree. NaN compares false, so neither side may be NaN.
 fn compare(op: Binary, left: Interval, right: Interval) -> Option<bool> {
     use Binary::*;
-    if !(left.is_number() && right.is_number()) {
+    if !(left.is_finite() && right.is_finite()) {
         return None;
     }
     let less = |a: Interval, b: Interval| {
@@ -184,29 +234,14 @@ fn compare(op: Binary, left: Interval, right: Interval) -> Option<bool> {
 }
 
 fn simplify_unary(graph: &mut Graph, op: Unary, a: Node, ty: &Type) -> Option<Node> {
-    // The length of a literal, or of a choice between arrays, is fixed per arm.
-    if op == Unary::Len {
-        match graph.op(a).clone() {
-            Op::Items(items) => return Some(graph.int(items.len() as i32)),
-            Op::Reduce(id) if graph.loop_(id).reducer.tabulates() => {
-                return Some(table_len(graph, id));
-            }
-            Op::Select(condition, yes, no) if is_items(graph, yes) || is_items(graph, no) => {
-                let (yes, no) = (graph.unary(op, yes), graph.unary(op, no));
-                return Some(graph.select(condition, yes, no));
-            }
-            Op::Switch { index, arms } if arms.iter().any(|&arm| is_items(graph, arm)) => {
-                let arms = arms.iter().map(|&arm| graph.unary(op, arm)).collect();
-                return Some(graph.switch(index, arms));
-            }
-            _ => {}
-        }
-    }
     if let Some(value) = graph.constant_value(a) {
         let value = eval::unary(op, value)?;
         return Some(graph.typed_constant(value, ty.clone()));
     }
     match (op, graph.op(a)) {
+        (Unary::Red, Op::Ternary(Ternary::Rgb, r, _, _)) => Some(*r),
+        (Unary::Green, Op::Ternary(Ternary::Rgb, _, g, _)) => Some(*g),
+        (Unary::Blue, Op::Ternary(Ternary::Rgb, _, _, b)) => Some(*b),
         (Unary::Not, Op::Unary(Unary::Not, inner)) => Some(*inner),
         (Unary::Negate, Op::Unary(Unary::Negate, inner)) => Some(*inner),
         _ => None,
@@ -225,36 +260,14 @@ fn simplify_binary(graph: &mut Graph, op: Binary, a: Node, b: Node, ty: &Type) -
     let int = |value: &Option<Value>| value.as_ref().and_then(as_int);
     let color = |value: &Option<Value>| value.as_ref().and_then(as_color);
     let black = Some(Color::BLACK);
-    // Indexing a literal picks one of its items.
-    if op == Index {
-        match graph.op(a).clone() {
-            Op::Items(items) => return Some(graph.add(Op::Pick { index: b, items })),
-            Op::Reduce(id) if graph.loop_(id).reducer.tabulates() => {
-                return Some(table_index(graph, id, a, b, ty));
-            }
-            Op::Select(condition, yes, no) if is_items(graph, yes) || is_items(graph, no) => {
-                let (yes, no) = (graph.binary(op, yes, b), graph.binary(op, no, b));
-                return Some(graph.select(condition, yes, no));
-            }
-            Op::Switch { index, arms } if arms.iter().any(|&arm| is_items(graph, arm)) => {
-                let arms = arms.iter().map(|&arm| graph.binary(op, arm, b)).collect();
-                return Some(graph.switch(index, arms));
-            }
-            _ => {}
-        }
-    }
     match op {
         Add if float(&right) == Some(0.0) => Some(a),
         Subtract if float(&right) == Some(0.0) => Some(a),
         Multiply | Divide if float(&right) == Some(1.0) => Some(a),
         // Division by a constant multiplies by its reciprocal.
         Divide if float(&right).is_some() => {
-            let divisor = float(&right)?;
-            let inverse = 1.0 / divisor;
-            (divisor.is_finite() && divisor != 0.0 && inverse.is_normal()).then(|| {
-                let inverse = graph.float(inverse);
-                graph.binary(Multiply, a, inverse)
-            })
+            let inverse = graph.float(reciprocal(right.as_ref())?);
+            Some(graph.binary(Multiply, a, inverse))
         }
         // Division by a playback-time float that varies less than the
         // dividend multiplies by its reciprocal, computed where the divisor
@@ -262,6 +275,10 @@ fn simplify_binary(graph: &mut Graph, op: Binary, a: Node, b: Node, ty: &Type) -
         Divide
             if *graph.ty(b) == Type::Float
                 && graph.domain(b).stage() > 0
+                // A tiny nonzero divisor can have a missing reciprocal
+                // even when the original quotient is finite.
+                && (graph.interval(b).min >= f64::from(f32::MIN_POSITIVE)
+                    || graph.interval(b).max <= -f64::from(f32::MIN_POSITIVE))
                 && varies_less(graph, b, a) =>
         {
             let one = graph.float(1.0);
@@ -293,15 +310,34 @@ fn simplify_binary(graph: &mut Graph, op: Binary, a: Node, b: Node, ty: &Type) -
             }
             None
         }
-        Equal | NotEqual if a == b && !matches!(graph.ty(a), Type::Float) => {
-            Some(graph.bool(op == Equal))
+        // Product equality is conjunction of scalar equalities, even if
+        // two operands share a node. A missing component is not reflexive.
+        Equal | NotEqual if *graph.ty(a) == Type::Color => {
+            let [r, g, b] = [Unary::Red, Unary::Green, Unary::Blue].map(|component| {
+                let x = graph.unary(component, a);
+                let y = graph.unary(component, b);
+                graph.binary(Equal, x, y)
+            });
+            let rg = graph.and(r, g);
+            let equal = graph.and(rg, b);
+            Some(if op == Equal {
+                equal
+            } else {
+                graph.unary(Unary::Not, equal)
+            })
         }
-        Add | Max if color(&right) == black => Some(a),
-        // A color scaled or multiplied by black, or black scaled.
-        Multiply if color(&left) == black => Some(a),
-        Multiply if color(&right) == black => Some(b),
-        Multiply if float(&right) == Some(0.0) && *graph.ty(a) == Type::Color => {
-            Some(graph.color(Color::BLACK))
+        Equal | NotEqual if a == b && *graph.ty(a) != Type::Float => Some(graph.bool(op == Equal)),
+        Add if color(&right) == black => Some(a),
+        Multiply if color(&left) == black && graph.interval(b).is_finite() => Some(a),
+        Multiply if float(&right) == Some(0.0) && graph.interval(a).is_finite() => {
+            Some(if *graph.ty(a) == Type::Color {
+                graph.color(Color::BLACK)
+            } else {
+                b
+            })
+        }
+        Power if float(&right) == Some(0.0) && graph.interval(a).is_finite() => {
+            Some(graph.float(1.0))
         }
         Power if float(&right) == Some(1.0) => Some(a),
         // A value or missing, else that value, is the value.
@@ -315,7 +351,7 @@ fn simplify_binary(graph: &mut Graph, op: Binary, a: Node, b: Node, ty: &Type) -
 /// bound, compares the radicand with the bound's square, sparing the root:
 /// `sqrt(q) <= r` is `q <= r * r`. A bound that may be negative squares to
 /// what the root compares with the same way: no root is below a negative
-/// bound, so it squares to missing for `<` and `<=` and to minus infinity for
+/// bound, so it squares to missing for `<` and `<=` and to −1 for
 /// `>` and `>=`. That choice is worth it only when the bound varies less than
 /// the radicand.
 fn squared_compare(graph: &mut Graph, op: Binary, a: Node, b: Node) -> Option<Node> {
@@ -337,6 +373,9 @@ fn squared_compare(graph: &mut Graph, op: Binary, a: Node, b: Node) -> Option<No
         return None;
     }
     let square = graph.binary(Multiply, bound, bound);
+    if !graph.interval(square).is_finite() {
+        return None;
+    }
     if graph.interval(bound).min >= 0.0 {
         return Some(graph.binary(op, radicand, square));
     }
@@ -349,7 +388,7 @@ fn squared_compare(graph: &mut Graph, op: Binary, a: Node, b: Node) -> Option<No
         Less | LessEqual => missing,
         _ => {
             let negative = graph.binary(Less, bound, zero);
-            let lowest = graph.float(f32::NEG_INFINITY);
+            let lowest = graph.float(-1.0);
             graph.select(negative, lowest, missing)
         }
     };
@@ -425,14 +464,13 @@ fn simplify_select(graph: &mut Graph, condition: Node, yes: Node, no: Node) -> O
     None
 }
 
-/// A reduction that needs no loop: an empty range, an invariant body, or a
-/// body that only contributes the identity.
 /// Entries in table `id`: one per index, and one more for running sums.
 fn table_len(graph: &mut Graph, id: LoopId) -> Node {
     let data = graph.loop_(id).clone();
-    let count = graph.binary(Binary::Subtract, data.end, data.start);
-    let zero = graph.int(0);
-    let count = graph.binary(Binary::Max, count, zero);
+    // An inverted range can span more than i32::MAX in reverse.
+    // Clamp first so the subtraction cannot wrap to a positive length.
+    let end = graph.binary(Binary::Max, data.end, data.start);
+    let count = graph.binary(Binary::Subtract, end, data.start);
     match data.reducer {
         Reducer::RunningSum => {
             let one = graph.int(1);
@@ -457,6 +495,8 @@ fn table_index(graph: &mut Graph, id: LoopId, table: Node, index: Node, ty: &Typ
     graph.select(nonempty, entry, default)
 }
 
+/// A reduction that needs no loop: an empty range, an invariant body, or a
+/// body that only contributes the identity.
 pub(super) fn reduction(graph: &mut Graph, id: LoopId) -> Option<Node> {
     let data = graph.loop_(id).clone();
     // A table is its entries; only playback computes them.
@@ -510,17 +550,26 @@ pub(super) fn reduction(graph: &mut Graph, id: LoopId) -> Option<Node> {
         }
         _ => {
             let identity = identity(graph);
-            graph.select(contributes, data.body, identity)
+            // A color maximum starts at black even for one contribution.
+            let value = match data.reducer.combine() {
+                Some(Binary::Min | Binary::Max) if ty == Type::Float => data.body,
+                Some(op) => graph.binary(op, identity, data.body),
+                None => data.body,
+            };
+            graph.select(contributes, value, identity)
         }
     })
 }
 
-/// An array literal, or a choice involving one.
-fn is_items(graph: &Graph, node: Node) -> bool {
+/// Literals and computed tables have no resource handle. Push length
+/// and indexing through choices involving either, so only the resulting
+/// values need a common representation.
+fn has_local_array(graph: &Graph, node: Node) -> bool {
     match *graph.op(node) {
         Op::Items(_) => true,
-        Op::Select(_, yes, no) => is_items(graph, yes) || is_items(graph, no),
-        Op::Switch { ref arms, .. } => arms.iter().any(|&arm| is_items(graph, arm)),
+        Op::Reduce(id) => graph.loop_(id).reducer.tabulates(),
+        Op::Select(_, yes, no) => has_local_array(graph, yes) || has_local_array(graph, no),
+        Op::Switch { ref arms, .. } => arms.iter().any(|&arm| has_local_array(graph, arm)),
         _ => false,
     }
 }

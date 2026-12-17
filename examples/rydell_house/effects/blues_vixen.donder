@@ -2262,7 +2262,7 @@ effect Meteors {
     let span = extent + tail_e;
     let lanes = max(1, ceil(abs(uy) * w + abs(ux) * h));
     let slots = per_count * (if count_per_lane { lanes } else { 1 });
-    let per_lane = clamp(ceil(slots / lanes), 1, 128);
+    let per_lane = value_or(clamp(ceil(slots / lanes), 1, 128), 0);
     let shown = slots / (lanes * per_lane);
     let half = 0.5 * max(abs(ux), abs(uy)) + 0.5 * min(abs(ux), abs(uy));
     let keys = table for j in 0..per_lane { rand(random_seed, j) };
@@ -2272,7 +2272,7 @@ effect Meteors {
 
     -- Free meteors: each slot's head, the way back along its tail, its tail's
     -- length, whether it shows and its trip's key, once a frame.
-    let free_slots = clamp(per_count * (if count_per_lane { w } else { 1 }), 1, 128);
+    let free_slots = value_or(clamp(per_count * (if count_per_lane { w } else { 1 }), 1, 128), 0);
     let heads = table for k in 0..free_slots {
       let key = rand(random_seed, k, 7);
       let trip_span = w + h + tail;
@@ -2600,7 +2600,7 @@ effect SnowStorm {
     };
     let x = if reverse { w - x } else { x };
     -- Each flake shows over about half its cycles, so twice as many cycle.
-    let flakes = clamp(2 * (floor(w * h * (1 + count * 0.99) / 2000) + 1), 1, 128);
+    let flakes = value_or(clamp(2 * (floor(w * h * (1 + count * 0.99) / 2000) + 1), 1, 128), 0);
     let tail = round(w * h * (1 + tail_length * 0.19) / 2000 + 2);
     let steps = integral(speed);
     -- Each flake's head, where it appeared, how far it drifts a step, how far
@@ -3068,7 +3068,7 @@ effect Picture {
       else if motion == Peekaboo270 { (b, 1 - a) }
       else { (a, b) };
     let frames = image_frames(picture);
-    let shown = round(fract(progress * gif_speed) * (frames - 1));
+    let shown = value_or(round(fract(progress * gif_speed) * (frames - 1)), 0);
     let c = image_color(picture, shown, u * iw, v * ih);
     let c = match colors {
       Image => c,

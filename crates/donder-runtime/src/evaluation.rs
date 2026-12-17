@@ -11,7 +11,7 @@
 #![cfg_attr(feature = "iram", allow(unsafe_code))]
 use crate::dsl::bytecode::{Edges, SignalPixel};
 use crate::dsl::{
-    Bound, Extent, NeighborWeights, OUTSIDE, Pixels, RunContext, STRIP, ScanQuery, Strip,
+    Bound, Contributions, Extent, OUTSIDE, Pixels, RunContext, STRIP, ScanQuery, Strip,
     StripSignals, StripWorkspace,
 };
 use crate::format::{self, NONE};
@@ -446,7 +446,7 @@ impl StripSignals for FrameSignals<'_> {
     fn scan(
         &mut self,
         query: &ScanQuery,
-        weights: &mut dyn NeighborWeights,
+        contributions: &mut dyn Contributions,
         output: &mut [Color; STRIP],
     ) {
         let pixels = self.frames.pixels;
@@ -454,7 +454,7 @@ impl StripSignals for FrameSignals<'_> {
         if !self.scanned[query.cache].get() {
             let input = self.frames.frame(query.input);
             let scan = &mut self.scans[start..start + pixels];
-            crate::scan::scan_frame(self.plan, query, weights, input, scan);
+            crate::scan::scan_frame(self.plan, query, contributions, input, scan);
             self.scanned[query.cache].set(true);
         }
         let first = start + self.first;

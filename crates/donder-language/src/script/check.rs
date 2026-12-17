@@ -12,14 +12,11 @@ use super::declarations::{OperatorInputDecl, ParamDecl, ParamRange, program_para
 use super::syntax::ast::*;
 use super::syntax::lexer::{Keyword, TextSpan};
 use crate::analysis::{ScriptReference, ScriptTarget, Symbol, SymbolKind};
-use crate::ir::{
-    Binary, Context, Domain, Graph, LoopId, LoopSet, Node, Op, Param, Reducer, Unary, reads,
-    scan_weight,
-};
-use crate::ir::{Constant, Ternary};
+use crate::ir::Ternary;
+use crate::ir::{Binary, Domain, Graph, LoopId, LoopSet, Node, Op, Param, Reducer, Unary};
 use crate::names::{NameError, NameKind, name_from_text, pascal_from_snake};
 use donder_runtime_types::Color;
-use donder_runtime_types::bytecode::{Edges, MAX_ITERATIONS, STRIP, SignalPixel};
+use donder_runtime_types::bytecode::{Edges, MAX_ITERATIONS, SignalPixel};
 use donder_runtime_types::{Identifier, Type, Value};
 use std::rc::Rc;
 
@@ -39,7 +36,7 @@ pub(crate) struct Definition {
     /// The current pixel's color.
     pub(crate) root: Node,
     /// Iteration counts whose bound depends on the lengths of parameters.
-    pub(crate) length_bounds: Vec<Node>,
+    pub(crate) length_bounds: Vec<(Node, Node)>,
     /// The analyses of the sequence's audio it reads, whose samples are the
     /// parameter slots after the declared ones and their fields, in order.
     pub(crate) audio: Vec<AudioSpec>,
@@ -86,10 +83,6 @@ impl Declared<'_> {
             parent: self.parent,
         }
     }
-}
-
-pub(crate) fn check(module: Module, source: &str) -> Result<Vec<Definition>, Vec<Diagnostic>> {
-    check_recording(module, source, false).0
 }
 
 /// Check `module`, the parse of `source`. When `recording`, also record its
@@ -369,12 +362,13 @@ fn check_functions(
         let (Ok(result), true) = (result, types.len() == function.args.len()) else {
             continue;
         };
-        let graph = Graph::new(types.iter().flat_map(Shape::params).collect(), 0);
+        let graph = Graph::core(types.iter().flat_map(Shape::params).collect(), 0);
         let mut checker = Checker {
             graph,
             params: Vec::new(),
             inputs: Vec::new(),
             scopes: Vec::new(),
+            present: Vec::new(),
             length_bounds: Vec::new(),
             diagnostics: Vec::new(),
             functions: functions.clone(),
@@ -467,7 +461,10 @@ pub(crate) struct Checker {
     /// Names in scope, innermost last, with their symbols. A name whose
     /// value failed to check has none, so its uses report nothing more.
     scopes: Vec<(Identifier, Option<Val>, Option<usize>)>,
-    length_bounds: Vec<Node>,
+    // Numeric facts established by enclosing conditions. They apply
+    // only to the branch in which the condition holds.
+    present: Vec<Node>,
+    length_bounds: Vec<(Node, Node)>,
     diagnostics: Vec<Diagnostic>,
     functions: Rc<[Function]>,
     function_symbols: Rc<[Option<usize>]>,
@@ -767,7 +764,7 @@ impl Checker {
         if failed && !recording {
             return Err(diagnostics);
         }
-        let graph = Graph::new(
+        let graph = Graph::core(
             program_params(params.iter().map(|param: &Member<ParamDecl>| &param.value))
                 .map(|param| Param {
                     ty: param.ty.clone(),
@@ -782,6 +779,7 @@ impl Checker {
             params,
             inputs,
             scopes: Vec::new(),
+            present: Vec::new(),
             length_bounds: Vec::new(),
             diagnostics,
             functions,
@@ -942,11 +940,54 @@ impl Checker {
         self.graph.ty(node)
     }
 
+    fn assume_presence(&mut self, condition: Node, holds: bool) {
+        match *self.graph.op(condition) {
+            Op::Unary(Unary::Not, inner) => self.assume_presence(inner, !holds),
+            Op::Binary(op, a, b) if *self.ty(a) == Type::Float => {
+                let proves = match op {
+                    Binary::Equal
+                    | Binary::Less
+                    | Binary::LessEqual
+                    | Binary::Greater
+                    | Binary::GreaterEqual => holds,
+                    Binary::NotEqual => !holds,
+                    _ => false,
+                };
+                if proves {
+                    self.present.extend([a, b]);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn require_present(&mut self, node: Node, span: TextSpan) -> Checked<()> {
+        let graph = &self.graph;
+        if graph.interval(node).is_finite()
+            || (!self.present.is_empty()
+                && crate::ir::interval::assuming(
+                    graph,
+                    node,
+                    self.present
+                        .iter()
+                        .map(|&n| (n, graph.interval(n).present())),
+                )
+                .is_finite())
+        {
+            return Some(());
+        }
+        self.error(span, "this number may be missing where an integer is required. Guard with `is_present` or choose a default with `value_or`");
+        None
+    }
+
     fn require(&mut self, node: Node, expected: &Type, span: TextSpan) -> Checked<Node> {
         match (expected, self.ty(node)) {
             (expected, actual) if expected == actual => Some(node),
             (Type::Float, Type::Int) => Some(self.graph.unary(Unary::IntToFloat, node)),
-            (Type::Int, Type::Float) => Some(self.floored(node)),
+            (Type::Int, Type::Float) => {
+                self.require_present(node, span)?;
+                Some(self.floored(node))
+            }
             (Type::Enum(options), Type::Enum(values))
                 if values.iter().all(|value| options.contains(value)) =>
             {
@@ -987,6 +1028,7 @@ impl Checker {
     /// A checked block. In `Tail` mode, guards without `else` may skip it.
     fn tail_block(&mut self, block: &Block, mode: Mode) -> Checked<Outcome> {
         let depth = self.scopes.len();
+        let facts = self.present.len();
         let mut guards = Vec::new();
         let mut failed = false;
         for statement in &block.statements {
@@ -1042,6 +1084,7 @@ impl Checker {
                     };
                     match (condition, otherwise) {
                         (Some(condition), Some(otherwise)) => {
+                            self.assume_presence(condition, true);
                             guards.push((condition, otherwise, *span))
                         }
                         _ => failed = true,
@@ -1055,6 +1098,7 @@ impl Checker {
             self.tail(&block.result, mode)
         };
         self.scopes.truncate(depth);
+        self.present.truncate(facts);
         let mut result = result?;
         for (condition, otherwise, span) in guards.into_iter().rev() {
             let otherwise = match otherwise {
@@ -1084,7 +1128,11 @@ impl Checker {
             (value, None) | (None, value) => value,
         };
         Some(Outcome {
-            valid: self.graph.select(condition, yes.valid, no.valid),
+            valid: if yes.valid == no.valid {
+                yes.valid
+            } else {
+                self.graph.select(condition, yes.valid, no.valid)
+            },
             value,
         })
     }
@@ -1095,8 +1143,17 @@ impl Checker {
             ExprKind::Block(block) => self.tail_block(block, mode),
             ExprKind::If(condition, yes, no) => {
                 let condition = self.boolean(condition);
+                let facts = self.present.len();
+                if let Some(c) = condition {
+                    self.assume_presence(c, true);
+                }
                 let yes = self.tail_block(yes, mode);
+                self.present.truncate(facts);
+                if let Some(c) = condition {
+                    self.assume_presence(c, false);
+                }
                 let no = self.tail(no, mode);
+                self.present.truncate(facts);
                 let (condition, yes, no) = (condition?, yes?, no?);
                 self.choose(condition, yes, no, expr.span)
             }
@@ -2030,16 +2087,15 @@ impl Checker {
         } else {
             end
         };
-        let count = self.graph.binary(Binary::Subtract, end, start);
-        self.bound(count, span, "reduction")?;
-        if reducer.tabulates() {
-            self.table_bounds(reducer_name, count, around.is_some(), span)?;
+        self.bound(start, end, span)?;
+        if reducer.tabulates() && around.is_some() {
+            self.error(
+                span,
+                format!("a `{reducer_name}` cannot read `around` an input"),
+            );
+            return None;
         }
-        if let Some(around) = around {
-            self.neighborhood(start, end, around.edges, span)?;
-        }
-        // Neighborhoods span at most a strip, so every pixel shares the offset.
-        let Ok((id, index_node)) = self.graph.begin_loop(start, end, around.is_some()) else {
+        let Ok((id, index_node)) = self.graph.begin_loop(start, end, false) else {
             self.error(
                 span,
                 format!("a definition has at most {} reductions", LoopSet::LIMIT),
@@ -2083,16 +2139,11 @@ impl Checker {
         };
         let ty = self.ty(value).clone();
         let mut valid = outcome.valid;
-        let stencil = neighbor.filter(|&sample| {
-            reads(&self.graph, value, sample) || reads(&self.graph, valid, sample)
-        });
-        // A neighborhood that ignores its neighbors runs for the offsets that
-        // have one.
+        // Skipping an edge restricts the domain even when the body ignores the sample.
         if let Some(around) = around
-            && stencil.is_none()
             && around.edges == Edges::Skip
         {
-            let present = self.present(index_node);
+            let present = self.graph.present(index_node);
             valid = self.graph.and(present, valid);
         }
         // An item other than the compared one comes from the first index
@@ -2178,17 +2229,6 @@ impl Checker {
                 (reducer, value, filter, Some(default))
             }
         };
-        if stencil.is_some() {
-            return match self.graph.tap(id, reducer, body, filter) {
-                Ok(tap) => Some(Val::One(
-                    self.graph.finish_loop(id, reducer, tap, None, None),
-                )),
-                Err(error) => {
-                    self.error(result_span, error.message());
-                    None
-                }
-            };
-        }
         let reduced = self.graph.finish_loop(id, reducer, body, filter, default);
         self.reduce_items(reduction, span, projection, &whole, reduced)
     }
@@ -2224,36 +2264,6 @@ impl Checker {
         }
         self.recording = recording;
         Some(whole.rebuilt(&mut items.into_iter()))
-    }
-
-    /// Check that a table fits one row: at most a strip of entries, read
-    /// without `around`.
-    fn table_bounds(
-        &mut self,
-        name: &str,
-        count: Node,
-        around: bool,
-        span: TextSpan,
-    ) -> Checked<()> {
-        if around {
-            self.error(span, format!("a `{name}` cannot read `around` an input"));
-            return None;
-        }
-        // Running sums take one entry more than their range.
-        let limit = if name == Reducer::RunningSum.name() {
-            STRIP - 1
-        } else {
-            STRIP
-        };
-        let most = self.graph.interval(count).max;
-        if !self.standalone && (most.is_nan() || most > limit as f64) {
-            let message = format!(
-                "cannot prove this `{name}` spans at most {limit} indices; bound its range with literals or parameter ranges"
-            );
-            self.error(span, message);
-            return None;
-        }
-        Some(())
     }
 
     /// A table of `value` at each index of loop `id`, computed once per
@@ -2300,38 +2310,6 @@ impl Checker {
         Some(table)
     }
 
-    /// Check that a neighborhood's offsets fit one stencil: at most a strip
-    /// of them, reaching at most half a strip past a fixture's ends.
-    fn neighborhood(
-        &mut self,
-        start: Node,
-        end: Node,
-        edges: Edges,
-        span: TextSpan,
-    ) -> Checked<()> {
-        if self.standalone {
-            return Some(());
-        }
-        let (first, past) = (self.graph.interval(start).min, self.graph.interval(end).max);
-        let reach = (STRIP / 2) as f64;
-        if !(first.is_finite() && past.is_finite() && past - first <= STRIP as f64) {
-            let message = format!(
-                "cannot prove this `around` range spans at most {STRIP} offsets; bound it with literals or parameter ranges"
-            );
-            self.error(span, message);
-            return None;
-        }
-        if edges != Edges::Skip && (first < -reach || past - 1.0 > reach) {
-            let message = format!(
-                "an extended or mirrored `around` reaches at most {} pixels each way",
-                STRIP / 2
-            );
-            self.error(span, message);
-            return None;
-        }
-        Some(())
-    }
-
     /// A scan: the trail so far times `decay`, which is fixed for the frame,
     /// plus the light the body adds: the input's sample scaled by numbers that
     /// read only it and values fixed for the frame.
@@ -2364,12 +2342,9 @@ impl Checker {
             );
             return None;
         }
-        let sample = self.graph.add(Op::Read {
-            input: index,
-            pixel: SignalPixel::Current,
-        });
-        let weight = match light {
-            None => None,
+        let sample = self.graph.add(Op::Neighbor);
+        let contribution = match light {
+            None => sample,
             Some((name, body)) => {
                 let depth = self.scopes.len();
                 self.diagnostics
@@ -2378,23 +2353,18 @@ impl Checker {
                 let value = self.tail_block(body, Mode::Value);
                 self.scopes.truncate(depth);
                 let value = self.one(value?.value?, body.result.span)?;
-                let value = self.require(value, &Type::Color, body.result.span)?;
-                let Some(weight) = scan_weight(&mut self.graph, value, sample) else {
-                    let message = format!(
-                        "a scan adds `{}` scaled by numbers that depend on it, parameters and time alone",
-                        name.name.as_str()
-                    );
-                    self.error(body.result.span, message);
-                    return None;
-                };
-                weight
+                self.require(value, &Type::Color, body.result.span)?
             }
         };
+        if !scan_term(&self.graph, contribution) {
+            self.error(input.span,"a scan adds its sample scaled by numbers that depend on it, parameters and time alone");
+            return None;
+        }
         Some(self.graph.add(Op::Scan {
             direction: *direction,
             input: index,
             decay,
-            weight,
+            contribution,
         }))
     }
 
@@ -2415,40 +2385,32 @@ impl Checker {
         }))
     }
 
-    /// Whether the pixel `offset` pixels along the fixture exists.
-    fn present(&mut self, offset: Node) -> Node {
-        let index = self.graph.add(Op::Context(Context::PixelIndex));
-        let at = self.graph.binary(Binary::Add, index, offset);
-        let zero = self.graph.int(0);
-        let count = self.graph.add(Op::Context(Context::TargetCount));
-        let low = self.graph.binary(Binary::GreaterEqual, at, zero);
-        let high = self.graph.binary(Binary::Less, at, count);
-        self.graph.and(low, high)
-    }
-
     /// A reduction bound, which counts whole iterations; a float rounds down.
     fn bound_value(&mut self, expr: &Expr) -> Checked<Node> {
         self.int(expr)
     }
 
-    /// Prove that `count` stays within the iteration limit, or defer the proof
+    /// Prove that `start..end` stays within the iteration limit, or defer the proof
     /// to binding when it depends on parameter lengths.
-    fn bound(&mut self, count: Node, span: TextSpan, what: &str) -> Checked<()> {
+    fn bound(&mut self, start: Node, end: Node, span: TextSpan) -> Checked<()> {
         if self.standalone {
             return Some(());
         }
-        let range = self.graph.interval(count);
-        if range.max <= MAX_ITERATIONS as f64 && !range.max.is_nan() {
+        let range = self
+            .graph
+            .interval(start)
+            .iterations_to(self.graph.interval(end));
+        if range.max <= MAX_ITERATIONS as f64 {
             return Some(());
         }
-        if depends_on_length(&self.graph, count) {
-            self.length_bounds.push(count);
+        if depends_on_length(&self.graph, start) || depends_on_length(&self.graph, end) {
+            self.length_bounds.push((start, end));
             return Some(());
         }
         self.error(
             span,
             format!(
-                "cannot prove this {what} runs at most {MAX_ITERATIONS} times; bound it with literals, parameter ranges or `len()`"
+                "cannot prove this reduction runs at most {MAX_ITERATIONS} times; bound it with literals, parameter ranges or `len()`"
             ),
         );
         None
@@ -2597,9 +2559,15 @@ impl Checker {
                 (count(Fit::Floored), count(Fit::Widened))
             })
             .unwrap_or_else(|| unreachable!("a signature fits"));
+        let fits = fits(signature, &self.graph);
+        for ((&node, &span), fit) in nodes.iter().zip(spans).zip(&fits) {
+            if *fit == Fit::Floored {
+                self.require_present(node, span)?;
+            }
+        }
         let nodes = nodes
             .iter()
-            .zip(fits(signature, &self.graph))
+            .zip(fits)
             .map(|(&node, fit)| match fit {
                 Fit::Exact => node,
                 Fit::Widened => self.graph.unary(Unary::IntToFloat, node),
@@ -2640,23 +2608,19 @@ impl Checker {
                 node = inner;
             }
             let setting = match self.graph.op(node) {
-                Op::Constant(Constant {
-                    value: Value::Float(number),
-                    ..
-                }) => Setting::Number(*number),
-                Op::Constant(Constant {
-                    value: Value::Int(number),
-                    ..
-                }) => Setting::Number(*number as f32),
                 Op::Param(index) => Setting::Param(*index as usize),
                 _ if self.standalone => Setting::Number(0.0),
-                _ => {
-                    self.error(
-                        spans[position],
-                        "an audio analysis is fixed per clip, so this setting is a number or a parameter",
-                    );
-                    return None;
-                }
+                _ => match crate::ir::evaluate(&self.graph, node, &[]) {
+                    Some(Value::Float(n)) => Setting::Number(n),
+                    Some(Value::Int(n)) => Setting::Number(n as f32),
+                    _ => {
+                        self.error(
+                            spans[position],
+                            "an audio analysis is fixed per clip, so this setting is a number or a parameter",
+                        );
+                        return None;
+                    }
+                },
             };
             settings.push(setting);
         }
@@ -3130,5 +3094,39 @@ fn operator_text(op: BinaryOp) -> &'static str {
         BinaryOp::NotEqual => "!=",
         BinaryOp::And => "&&",
         BinaryOp::Or => "||",
+    }
+}
+
+/// The scan binder ranges over one signal sample. A light expression
+/// preserves black (possibly missing in a channel), even on an absent port.
+/// This is a typing rule, independent of how a target realizes the prefix.
+fn scan_term(g: &Graph, node: Node) -> bool {
+    fn local(g: &Graph, n: Node) -> bool {
+        let domain = g.domain(n);
+        if !g.loops_of(n).is_empty() || domain.intersects(Domain::PIXEL.union(Domain::TARGET)) {
+            return false;
+        }
+        if !domain.intersects(Domain::SIGNAL) {
+            return true;
+        }
+        match g.op(n) {
+            Op::Neighbor => true,
+            op @ (Op::Unary(..)
+            | Op::Binary(..)
+            | Op::Ternary(..)
+            | Op::Quaternary(..)
+            | Op::Select(..)
+            | Op::Switch { .. }) => op.operands().into_iter().all(|x| local(g, x)),
+            _ => false,
+        }
+    }
+    match *g.op(node) {
+        Op::Neighbor => true,
+        Op::Binary(Binary::Multiply, c, w) if *g.ty(w) == Type::Float => {
+            scan_term(g, c) && local(g, w)
+        }
+        Op::Select(test, yes, no) => local(g, test) && scan_term(g, yes) && scan_term(g, no),
+        Op::Switch { index, ref arms } => local(g, index) && arms.iter().all(|&n| scan_term(g, n)),
+        _ => g.constant_value(node) == Some(&Value::Color(Color::BLACK)),
     }
 }

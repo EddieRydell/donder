@@ -95,7 +95,6 @@ impl Report {
             Event::Iteration => q.observed.iterations += 1,
             Event::Combine(n) => q.observed.combines += n as u64,
             Event::Neighborhood(n) => q.observed.signal_reads += n as u64,
-            Event::Swap => q.observed.swaps += 1,
             Event::Probe => q.observed.search_probes += 1,
             Event::Gradient => q.observed.gradient_samples += 1,
             Event::Geometry(n) => {

@@ -383,7 +383,7 @@ pub const BUILTINS: &[Builtin] = &[
         repeats: false,
         signatures: &[sig(X, Type::Float, U(Unary::Exp))],
         summary: "e raised to `x`.",
-        details: "Large inputs give infinity. NaN gives NaN.",
+        details: "Overflow and missing inputs give missing.",
         example: "let decay = exp(-age * 4.0);",
     },
     Builtin {
@@ -392,7 +392,7 @@ pub const BUILTINS: &[Builtin] = &[
         repeats: false,
         signatures: &[sig(X, Type::Float, U(Unary::Log))],
         summary: "Natural logarithm.",
-        details: "Zero gives negative infinity; negative numbers and NaN give NaN.",
+        details: "Nonpositive or missing inputs give missing.",
         example: "let octave = log(frequency / 440.0) / log(2.0);",
     },
     Builtin {
@@ -408,7 +408,7 @@ pub const BUILTINS: &[Builtin] = &[
             ),
         ],
         summary: "`base` raised to `exponent`.",
-        details: "A literal int exponent of 0 to 4 multiplies `base` by itself that many times, exactly; `x ** 3` is `x * x * x`. Any other exponent uses the general power function: `pow(2, -1)` is 0.5. A negative base with a fractional exponent is NaN.",
+        details: "Integer exponents convert to float. A small constant exponent can become a shared product. A negative base with a fractional exponent gives NaN.",
         example: "let falloff = pow(1.0 - progress, 3);",
     },
     Builtin {
@@ -512,7 +512,7 @@ pub const BUILTINS: &[Builtin] = &[
             E(smoothstep),
         )],
         summary: "0 below `low`, 1 above `high`, and a smooth cubic between.",
-        details: "`low == high` divides by zero and gives NaN.",
+        details: "Equal endpoints give missing for every input.",
         example: "let edge = smoothstep(0.4, 0.6, pixel.fraction);",
     },
     Builtin {
@@ -570,7 +570,7 @@ pub const BUILTINS: &[Builtin] = &[
         repeats: false,
         signatures: &[sig(X, Type::Float, E(fract))],
         summary: "The fractional part `x - floor(x)`, in `[0, 1)`.",
-        details: "Negative numbers wrap: `fract(-0.25)` is 0.75. Infinity and NaN give NaN.",
+        details: "Negative numbers wrap: `fract(-0.25)` is 0.75. Missing gives missing.",
         example: "let phase = fract(time * 0.5 + pixel.fraction);",
     },
     Builtin {
@@ -596,24 +596,40 @@ pub const BUILTINS: &[Builtin] = &[
         example: "let lit = float(pixel.index % 2 == 0);",
     },
     Builtin {
+        name: "is_present",
+        group: G::MissingValues,
+        repeats: false,
+        signatures: &[sig(X, Type::Bool, E(is_present))],
+        summary: "Whether this optional number has a finite value.",
+        details: "For colors, test the desired channel, for example is_present(red(c)).",
+        example: "guard is_present(last_beat);",
+    },
+    Builtin {
         name: "is_nan",
         group: G::MissingValues,
         repeats: false,
         signatures: &[sig(X, Type::Bool, E(is_nan))],
         summary: "Whether `x` is NaN, the missing value.",
-        details: "Comparisons with NaN are always false, so test missing values with this.",
+        details: "Ordered comparisons and equality with NaN are false. Inequality is true.",
         example: "guard !is_nan(last_beat);",
     },
     Builtin {
         name: "value_or",
         group: G::MissingValues,
         repeats: true,
-        signatures: &[sig(
-            &[("x", FLOAT), ("replacement", FLOAT)],
-            Type::Float,
-            B(Binary::ValueOr),
-        )],
-        summary: "`x`, or `replacement` when `x` is NaN. More arguments take the first that is not NaN.",
+        signatures: &[
+            sig(
+                &[("x", FLOAT), ("replacement", FLOAT)],
+                Type::Float,
+                B(Binary::ValueOr),
+            ),
+            sig(
+                &[("x", COLOR), ("replacement", COLOR)],
+                Type::Color,
+                B(Binary::ValueOr),
+            ),
+        ],
+        summary: "First present value, independently for each channel of a color.",
         details: "Every argument is always computed; use an `if` when a replacement is expensive.",
         example: "let age = value_or(time - mark_at(beats, mark_last_index(beats, time)), 1000.0);",
     },
@@ -626,7 +642,7 @@ pub const BUILTINS: &[Builtin] = &[
             Type::Color,
             T(Ternary::Rgb),
         )],
-        summary: "A color from channels in 0..1.",
+        summary: "A color from three float channels.",
         details: "Channels may lie outside 0..1 until the color is written, which clamps them; a NaN channel is written as zero.",
         example: "let warm = rgb(1.0, 0.6, 0.2);",
     },
@@ -640,7 +656,7 @@ pub const BUILTINS: &[Builtin] = &[
             T(Ternary::Hsv),
         )],
         summary: "A color from hue in turns, saturation and value in 0..1.",
-        details: "Hue wraps in both directions, so 1.25 is 0.25.",
+        details: "Hue wraps in both directions, so 1.25 is 0.25. Zero chroma gives gray even when hue is missing.",
         example: "let rainbow = hsv(pixel.fraction + time * 0.1, 1.0, 1.0);",
     },
     Builtin {
@@ -657,7 +673,7 @@ pub const BUILTINS: &[Builtin] = &[
         group: G::Color,
         repeats: false,
         signatures: &[sig(&[("color", COLOR)], Type::Float, U(Unary::Saturation))],
-        summary: "A color's HSV saturation in 0..1.",
+        summary: "HSV saturation, normally in 0..1 for nonnegative channels.",
         details: "Grays have saturation zero.",
         example: "let pastel = saturation(source) < 0.5;",
     },
@@ -667,7 +683,7 @@ pub const BUILTINS: &[Builtin] = &[
         repeats: false,
         signatures: &[sig(&[("color", COLOR)], Type::Float, U(Unary::Intensity))],
         summary: "A color's HSV value: its brightest channel as a fraction of full brightness.",
-        details: "Black is zero and any fully bright channel is one.",
+        details: "The maximum raw channel can be negative or greater than one.",
         example: "let masked = source * intensity(mask);",
     },
     Builtin {
@@ -675,7 +691,7 @@ pub const BUILTINS: &[Builtin] = &[
         group: G::Color,
         repeats: false,
         signatures: &[sig(&[("color", COLOR)], Type::Float, U(Unary::Red))],
-        summary: "A color's red channel in 0..1, the scale `rgb` takes.",
+        summary: "A color's raw red channel.",
         details: "`rgb(red(c), green(c), blue(c))` is `c` again.",
         example: "let warmth = red(source) - blue(source);",
     },
@@ -684,7 +700,7 @@ pub const BUILTINS: &[Builtin] = &[
         group: G::Color,
         repeats: false,
         signatures: &[sig(&[("color", COLOR)], Type::Float, U(Unary::Green))],
-        summary: "A color's green channel in 0..1.",
+        summary: "A color's raw green channel.",
         details: "",
         example: "let swapped = rgb(green(source), red(source), blue(source));",
     },
@@ -693,7 +709,7 @@ pub const BUILTINS: &[Builtin] = &[
         group: G::Color,
         repeats: false,
         signatures: &[sig(&[("color", COLOR)], Type::Float, U(Unary::Blue))],
-        summary: "A color's blue channel in 0..1.",
+        summary: "A color's raw blue channel.",
         details: "",
         example: "let gray = (red(source) + green(source) + blue(source)) / 3.0;",
     },
@@ -1049,22 +1065,8 @@ fn pixel_fraction(checker: &mut Checker) -> Node {
 
 // Builtins that desugar to several operations.
 
-/// The most multiplications a literal exponent expands to.
-const MULTIPLIED_POWER: i32 = 4;
-
-/// `base` multiplied by itself for a literal exponent of 0 to
-/// [`MULTIPLIED_POWER`], which is exact and cheaper than the general power
-/// every other exponent uses.
 fn power(checker: &mut Checker, args: &[Node]) -> Node {
     let (base, exponent) = (args[0], args[1]);
-    if let Some(&donder_runtime_types::Value::Int(count)) = checker.graph.constant_value(exponent)
-        && (0..=MULTIPLIED_POWER).contains(&count)
-    {
-        let one = checker.graph.float(1.0);
-        return (0..count).fold(one, |product, _| {
-            checker.graph.binary(Binary::Multiply, product, base)
-        });
-    }
     let exponent = checker.graph.unary(Unary::IntToFloat, exponent);
     checker.graph.binary(Binary::Power, base, exponent)
 }
@@ -1144,16 +1146,20 @@ fn step(checker: &mut Checker, args: &[Node]) -> Node {
     graph.select(above, one, low)
 }
 
-/// The first crossing anywhere: at or after minus infinity.
+/// The first crossing anywhere: at or after the least finite position.
 fn first_crossing(checker: &mut Checker, args: &[Node]) -> Node {
     let graph = &mut checker.graph;
-    let after = graph.float(f32::NEG_INFINITY);
+    let after = graph.float(f32::MIN);
     graph.ternary(Ternary::CurveFirstCrossing, args[0], args[1], after)
 }
 
 fn fract(checker: &mut Checker, args: &[Node]) -> Node {
     let floor = checker.graph.unary(Unary::Floor, args[0]);
     checker.graph.binary(Binary::Subtract, args[0], floor)
+}
+
+fn is_present(checker: &mut Checker, args: &[Node]) -> Node {
+    checker.graph.binary(Binary::Equal, args[0], args[0])
 }
 
 fn is_nan(checker: &mut Checker, args: &[Node]) -> Node {
@@ -1523,6 +1529,12 @@ pub const CONTEXT: &[ContextValue] = &[
         read: Read::Context(Context::TargetStrandLength),
     },
     ContextValue {
+        name: "missing",
+        ty: Type::Float,
+        summary: "An absent number. Undefined arithmetic and overflow also yield missing.",
+        read: Read::Constant(f32::NAN),
+    },
+    ContextValue {
         name: "PI",
         ty: Type::Float,
         summary: "π, half a turn in radians.",
@@ -1690,4 +1702,68 @@ pub fn builtin_reference() -> String {
         }
     }
     text
+}
+
+#[test]
+fn every_signature_elaborates_and_has_a_source_observation() {
+    use donder_runtime_types::Value;
+    struct Query;
+    impl crate::ir::Observation for Query {
+        fn context(&self, name: crate::ir::Context) -> Option<Value> {
+            match name {
+                crate::ir::Context::Time => Some(Value::Float(0.25)),
+                _ => None,
+            }
+        }
+    }
+    for builtin in BUILTINS {
+        for signature in builtin.signatures {
+            let args = signature
+                .args
+                .iter()
+                .map(|(_, arg)| match arg {
+                    ArgType::Point => "(0.25,0.75)",
+                    ArgType::Array => "[1,2]",
+                    ArgType::Text | ArgType::Is(Type::Text) => r#""abc""#,
+                    ArgType::Is(Type::Color) => "#804020",
+                    ArgType::Is(Type::Int) => "1",
+                    ArgType::Is(Type::Float) => "amount",
+                    ArgType::Is(Type::Bool) => "true",
+                    ArgType::Is(Type::Marks) => "events",
+                    ArgType::Is(Type::Image) => "picture",
+                    ArgType::Is(Type::Font) => "face",
+                    ArgType::Is(Type::Curve) => "path",
+                    _ => panic!("supply an input for {arg:?}"),
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
+            let result = match &signature.result {
+                ArgType::Point => "rgb(x.0,x.1,0.0)",
+                ArgType::Is(Type::Color) => "x",
+                ArgType::Is(Type::Bool) => "if x { #ffffff } else { #000000 }",
+                ArgType::Is(Type::Text) => "rgb(text_length(x),0.0,0.0)",
+                ArgType::Is(Type::Float | Type::Int) => "rgb(x,0.0,0.0)",
+                other => panic!("supply an observation for {other:?}"),
+            };
+            let source = format!(
+                "effect Probe {{ param amount: float in 0.0..1.0; param events: marks; param face: font; param picture: image; param path: curve in 0.0..1.0; sample {{ let x = {}({args}); {result} }} }}",
+                builtin.name
+            );
+            let defs =
+                super::check_script(&source).unwrap_or_else(|err| panic!("{source}: {err:?}"));
+            let admitted = donder_compiler::compile_script(&source)
+                .unwrap_or_else(|err| panic!("{source}: {err:?}"));
+            donder_compiler::compile_baseline(&admitted[0])
+                .unwrap_or_else(|err| panic!("{source}: {err:?}"));
+            let d = &defs[0];
+            let values = d
+                .body()
+                .graph
+                .params()
+                .iter()
+                .map(|p| p.ty.default_value())
+                .collect();
+            assert!(d.bind(values).unwrap().sample(&Query).is_some(), "{source}");
+        }
+    }
 }

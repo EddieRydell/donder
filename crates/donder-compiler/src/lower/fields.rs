@@ -1,6 +1,5 @@
 //! Storage rules for fields. A script table and an index-only subexpression
 //! of a fold have the same producer. Their consumers supply the coordinate.
-use super::cost::Terms;
 use super::plan::{Plan, Stage, is_leaf};
 use donder_language::ir::{Binary, Context, Graph, LoopId, LoopSet, Node, Op, Reducer};
 use donder_runtime_types::bytecode::STRIP;
@@ -43,7 +42,7 @@ impl Plan {
 
     /// Bucket terms once by their sole free index. Taking a field out of
     /// the pixel loop requires independence from pixels and outer binders.
-    pub(super) fn fields(&mut self, g: &Graph, nodes: &[Node]) {
+    pub(super) fn fields(&mut self, g: &Graph, nodes: &[Node], materialize: bool) {
         let mut by_index: [Vec<Node>; LoopSet::LIMIT] = std::array::from_fn(|_| Vec::new());
         for &n in nodes {
             if let Some(id) = g.loops_of(n).only()
@@ -63,7 +62,11 @@ impl Plan {
                 for &n in &terms {
                     self[n].stage = Stage::Field;
                 }
-                let end = self.demand_end(g, owner, data.start, data.end);
+                let end = if self.policy == super::plan::Policy::Baseline {
+                    None
+                } else {
+                    self.demand_end(g, owner, data.start, data.end)
+                };
                 self.fields.push(Field {
                     owner,
                     index: id,
@@ -74,9 +77,12 @@ impl Plan {
                     prefix: data.reducer == Reducer::RunningSum,
                     binding: Binding::Value,
                 });
-            } else {
+            } else if materialize || matches!(g.op(data.body), Op::Tap { .. }) {
                 self.infer(g, owner, id, terms);
             }
+        }
+        if self.policy == super::plan::Policy::Baseline {
+            return;
         }
         for field in &mut self.fields {
             let data = g.loop_(field.index);
@@ -88,7 +94,7 @@ impl Plan {
             let span = field.end.unwrap_or(*end).saturating_sub(*start).max(0) as usize;
             field.batch = !field.prefix
                 && span <= STRIP
-                && super::cost::batch(g, &field.terms, span)
+                && super::extract::batch(g, &field.terms, span)
                 && field.terms.iter().all(|&n| {
                     matches!(g.ty(n), Type::Int | Type::Float | Type::Bool | Type::Color)
                         && matches!(
@@ -147,7 +153,6 @@ impl Plan {
             return;
         }
         let mut members = Vec::new();
-        let mut cost = Terms::default();
         for n in terms {
             if self[n].stage != Stage::Body
                 || g.domain(n).per_pixel()
@@ -168,7 +173,6 @@ impl Plan {
                 }
                 self[n].stage = Stage::Field;
                 members.push(n);
-                cost += Terms::of(g, n);
             }
         }
         let interval = present(g, data.filter, data.index).filter(|_| {
@@ -186,7 +190,7 @@ impl Plan {
                 None => self[n].users.iter().any(|&u| self[u].stage != Stage::Field),
             })
             .collect();
-        if interval.is_none() && !cost.store(outputs.len(), stencil) {
+        if outputs.is_empty() {
             for n in members {
                 self[n].stage = Stage::Body;
             }

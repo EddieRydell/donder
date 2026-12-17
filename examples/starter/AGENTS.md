@@ -140,7 +140,7 @@ effect Glow "A soft pulse from the center." {
 ```
 
 Ints and floats convert on their own, so whole numbers need no `.0`: an int
-widens where a float is taken and a float rounds down where an int is. Tuples
+widens where a float is taken and a present float rounds down where an int is. Tuples
 carry points and pairs, and math on them works item by item:
 `let (x, y) = rotate((pixel.x, pixel.y) * 2 - 1, radians(angle));`. An enum
 several parameters share is declared once, `enum Direction { Outward, Inward }`,
@@ -161,11 +161,13 @@ frame; nothing reads another time of a signal, so light that lingers over time
 is drawn by the clips themselves, with a pulse shape or curve that fades out.
 
 Do not write defensively. Every operation is defined for every value of its
-types, so no input can fail at playback: float division by zero gives infinity
-or NaN, integer `//` and `%` by zero give zero, NaN flows through arithmetic and
-a NaN color channel is written as zero, array indexes clamp, curves hold their
-end values (an empty curve reads NaN), empty gradients are black, and samples
-outside a fixture are black. Write the plain expression; guards
+types, so no input can fail at playback. Float division by zero, overflow and
+empty float extrema give `missing`. It flows through arithmetic. For an
+integer argument or loop bound, use `is_present(x)` in a guard or choose a
+fallback with `value_or(x, 0)` when needed. Integer `//` and `%` by zero give
+zero. Each missing color channel is written as zero. Array indexes clamp,
+curves hold their end values (an empty curve reads `missing`), empty gradients
+are black, and samples outside a fixture are black. Write the plain expression; guards
 such as `max(x, 0.000001)` divisors, near-zero checks or `if d > 0.0` branches
 only add work to every pixel. Branch only when a case should look different, and
 say why.

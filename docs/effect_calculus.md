@@ -26,6 +26,386 @@ Use the [numeric rules](effect_language.md#numeric-rules). Ordinary real identit
 
 For a reduction use its specified initial state and combine operation. Any and all start at false and true. Sum starts at zero. Color max starts at black. First carries a found bit and the chosen value, keeps the first hit and returns its default on a miss. Last replaces the choice on each hit. Projecting a product of independent folds commutes with each step. Selecting the payload of a minimum instead requires the same winning index, including ties. Eager evaluation is legal only for total operations over valid observations.
 
+### Optional numbers and optional contributions
+
+Let R be the finite binary32 values, including signed zero. Each arithmetic
+primitive computes in its specified precision. Write Q for projection of a
+machine result into the language. There is no source infinity.
+
+```text
+N          = Missing | Present(R)
+Float      = N
+Color      = N × N × N
+Term A     = Skip | Keep(A)
+Q(x)       = Present(x) when finite(x), otherwise Missing
+lift(f, Present(x₁), …, Present(xₙ)) = Q(f(x₁, …, xₙ))
+lift(f, …, Missing, …)              = Missing
+is_present(Present(x)) = true       is_present(Missing) = false
+value_or(Present(x), y) = Present(x)
+value_or(Missing, y)    = y
+guard(false, e) = Skip                guard(true, e) = Keep(e)
+step(s, Skip)   = s                   step(s, Keep(e)) = combine(s,e)
+```
+
+Use lift for ordinary scalar arithmetic. An undefined result is missing,
+including division or remainder by zero, log of a nonpositive value and
+atan2 at the origin. Power propagates a missing operand even for exponent
+zero or base one. Overflows become missing **before** any subsequent
+observation. Thus `1 / (1 / 0)` is missing. Lift arithmetic and fallback
+pointwise over color, broadcasting a scalar where the signature allows.
+Projection commutes with these operations. A single missing component
+does not invalidate its siblings. Equality of colors is conjunction of the
+three component comparisons. Comparisons are total observations as below.
+
+The distinction between `Skip` and `Keep(Missing)` is observable. For
+example a skipped term leaves a sum unchanged, while a missing term makes
+it missing. A false guard at the sample boundary yields black. Missing
+light multiplied by zero remains missing.
+
+A numeric refinement consists of an interval enclosing present results
+and a bit indicating possible absence. An unproved bound includes all of
+R. Join takes the interval hull and ORs absence. A lifted operation ORs
+input absence and possible domain failure or overflow. Fallback ANDs
+absence. A successful ordered comparison or equality proves both operands
+present, as does a failed inequality. A branch may assume those facts
+only until it rejoins. The compiler can conservatively widen any result.
+A proof of presence justifies `x * 0 → 0` under the rounding policy above.
+Presence alone cannot justify reassociation across possible overflow.
+
+In the VM a present number occupies one float slot and a missing number
+occupies the same slot with a NaN encoding. Three independent slots suffice
+for color. No tag array, heap allocation or channel clamping is required.
+A private representation may delay Q only through operations proved unable
+to turn an invalid input back into a present value.
+
+### Judgments and phase boundaries
+
+The scope here is one script module, including all declarations, helpers,
+parameters, signals, resource queries and audio requests. Project document
+resolution, routing and physical color conversion supply or consume
+observations outside the module.
+
+```text
+Γ ⊢ s ⇝ e : A        elaboration, with bindings and diagnostics
+ρ ⊢ e ⇓ v            observation in a valid environment
+F ⊢ e ≃ e′           optional equation under proved facts F
+Δ ⊢ e ↦ p            directed realization in a target environment
+σ ⊢ p ↦ code, slot   instruction selection into virtual slots
+```
+
+For each demanded coordinate j, Δ relates source observations to available
+scalars, rows and resource handles. The realization obligation is that
+reading p at j agrees with observing e there. The instruction obligation is
+that executing code on a valid σ writes this value to slot on every active
+lane while preserving other live values. Allocation may rename slots
+injectively over intersecting live ranges, preserving contiguous RGB groups.
+Word encoding preserves the selected instruction and operand order.
+
+A module elaborates in declaration environments for types and function
+signatures, then in a lexical environment per body. Check each function
+independently and instantiate its body at its calls. Reject duplicate or
+unbound names, cycles, ambiguous or ill-typed operations, invalid fields and
+nonexhaustive choices. An effect has no input ports. Each operator port
+introduces a free signal variable. Parameter ranges, defaults and types
+constrain admissible bindings. The audio settings of an invocation must
+remain fixed throughout it. Binding maps declared curve ranges once, then
+appends the analysis tracks. The reference and both compilation paths must
+use this same binding.
+
+Core is the image of elaboration. The graph interns identical syntax,
+including the identities of bound indices. Construction checks
+[`Op::is_core`](../crates/donder-language/src/ir/mod.rs). Its constructors
+are constants, parameters, parameter integrals, context observations,
+unary through quaternary primitives, `Select`, `Switch`, `Items`, `Read`,
+`Reduce` binding `LoopIndex`, and `Scan` binding `Neighbor`.
+Products are trees of node references. No target callback participates.
+An indexed read of local storage (`Entry`), a literal selection (`Pick`),
+`Tap`, strip extents and live console loads belong to later representations.
+
+### When a rule may replace a term
+
+There are two useful judgments. For exact replacement, quantify over
+every environment satisfying F and every demanded coordinate. The terms
+must have the same type, free bindings in scope and the same observation.
+Compare presence per channel before comparing present values. In a fold
+compare `Skip` and `Keep` tags first. Do not use the language's `==` as
+this metalanguage comparison. Two missing observations agree even though
+neither passes a numeric equality test. For an exact rule, preserve any
+observable representation details too, for example the bits hashed by
+`rand`.
+
+For an algebraic replacement the present arithmetic expressions must
+agree in the real interpretation of the primitives covered by the law.
+Carry the side conditions for partiality, including overflow and missing
+inputs, separately. Evaluating the chosen expression in binary32 can
+change rounding. That change can reach an enclosing comparison, index
+or hash. This judgment alone implies no bound on the final channel error.
+A numerical tolerance on rendered samples would not even be transitive,
+so it cannot define an e-class. Memory safety and addressing proofs use
+the actual chosen representation.
+
+For example, under the algebraic policy,
+
+```text
+F ⊢ present(x)                 F ⊢ c : Bool
+────────────────────           ─────────────────────────────────
+F ⊢ x × 0 ≃ 0                  F ⊢ choose(c,x,x) ≃ x
+```
+
+The second rule needs no presence premise. Choosing the same observation
+preserves absence. Conversely, if x is missing, `value_or(x × 0, 1)`
+gives one while `value_or(0, 1)` gives zero. The first rule cannot be
+unconditional. For a field apply the premise at every demanded index.
+For a fold show that related states stay related after each kept or
+skipped step, including the seed and final projection.
+
+Directed rules use a different argument. Their left and right sides can
+belong to different languages, so they relate observations through Δ or
+σ instead of adding the two sides to one e-class. Structural induction
+composes the rules if each constructor consumes related operands and
+produces a related result. For example, allocating a row must supply the
+same element at each active index for its full live range. Pricing a row
+can choose between implementations only after this obligation holds.
+
+### Elaboration and scope
+
+The syntax and overloads are in [the language reference](effect_language.md)
+and the [generated signatures](effect_builtins.md). Their interpretation is
+the following translation. The result is a closed color term except for the
+declared parameters, signal ports and observations. Node identity is local
+to one graph. A free loop index from another graph is never interchangeable.
+
+| Source | Core |
+| --- | --- |
+| Literal, constant, identifier | Typed value or nearest lexical binding. Hex colors decode to three float channels. Enum options belong to their declared domain. |
+| Function, call, tuple pattern, field | Check argument and result shapes. Substitute arguments capture-free and project product leaves in declaration order. The call graph is acyclic. |
+| Parameter with option fields | Bind the tag, then field slots in parameter and option order. Only the chosen arm observes its fields. Inactive fields have defaults. |
+| Boolean conjunction and disjunction | `choose(a,b,false)` and `choose(a,true,b)` respectively. Negation complements a boolean. |
+| Conditional, match | Observe one arm of a common shape. An exhaustive match indexes its arms by the declared option order. Project choices componentwise. |
+| Statement guard | Translate a block to a pair of validity and result. A failed guard selects its alternative, or makes the current contribution absent where skipping is allowed. A guard in a sample with no alternative selects black. |
+| Array literal, text | Finite zero-based field. Text operations use character codes. A source index clamps to the field, with the element type's default for an empty field. `Entry` requires a proven in-range coordinate. |
+| Time, duration, rate, geometry | Project q, t or p. Progress is time divided by duration. Frame is the integer part of time times rate plus 0.5. Pixel fraction is index divided by max(count − 1, 1). Operators use fixture-local index and count. |
+| Parameter integral | Observe the integral over elapsed clip time, equal to the constant parameter times elapsed time for a fixed binding. Automation supplies its accumulated integral. |
+| Audio builtin | Bind an analysis track by its clip-fixed settings and read channel and time from that resource. Equal analysis requests share the observation. |
+| Builtin or operator | Resolve a typed overload, insert conversions and expand derived operations using the [builtin table](../crates/donder-language/src/script/builtins.rs). For instance, normalize divides a point by the square root of the sum of squared components. Both spellings of power become the same binary primitive. |
+
+For a declaration with a well-typed body, these are the remaining type
+constructors and implicit arguments used by the translation.
+
+| Form | Rule |
+| --- | --- |
+| Parameter | A slot holds its declared type. Array, text, marks, curve, gradient, font, image and track values are immutable. Enum domains carry option order and payload shapes. |
+| Resource call | Observe the resource at the supplied arguments. Curve and gradient subscripts are samples, while text and array subscripts are clamped integer observations. Audio analysis is a track parameter with settings fixed by the invocation. |
+| Unary and binary expressions | Negate a number, complement a boolean, or resolve the numeric, color or comparison operation at a common operand type. Ordinary division widens integers. Integer floor division retains integers. Color multiplication places the color first when the other operand is scalar. |
+| Product operations | Resolve componentwise with matching shapes or broadcast the scalar argument where allowed. Dot sums pairwise products. Length is the square root of the self dot product. Distance is length after subtraction. Normalize divides by length. Rotate applies the two-dimensional sine and cosine matrix. |
+| Function result and sample | Unify the result with its annotation at each call. A sample must produce a color on every kept path. |
+| Iteration | Bind a fresh integer index. Both endpoints are evaluated in the outer scope. Inclusive syntax adds one to the upper endpoint with the ordinary integer rule. The admitted range must respect the language iteration bound, proved at checking or at binding for length-dependent bounds. |
+| Table | Entries are total and independent of pixels, signals, enclosing indices and ordinary reductions. A running sum also requires an additive element type. |
+| Reduction | The kept body must admit the chosen combine operation. First and last require a same-shaped default except where black is implicit. Product extrema use the first leaf as key. |
+| Scan | The named input is a signal port. Decay is fixed over the query. Its body binds a color sample and returns a color. |
+
+More precisely, write B for block elaboration and E for expression
+elaboration. The following equations also specify the guard scope.
+
+```text
+B(let pattern = e; tail, Γ) = B(tail, Γ extended by bind(pattern,E(e,Γ)))
+B(guard c; tail, Γ)         = choose(E(c,Γ), B(tail,Γ), Skip)
+B(guard c else a; tail, Γ)  = choose(E(c,Γ), B(tail,Γ), B(a,Γ))
+B(returned expression e, Γ) = Keep(E(e,Γ))   for a value expression
+sample(Keep(c)) = c                         sample(Skip) = black
+bind(_, x) = ∅                              bind(name, x) = {name ↦ x}
+bind((pᵢ), (xᵢ)) = disjoint union of bind(pᵢ, xᵢ)
+```
+
+A tail block, conditional or match transmits the enclosing permission to
+skip. Only a kept branch supplies a payload. A value position requires
+a result on all paths. Pattern arity must agree recursively. Tuple item
+selection is zero based. Enum matching expands a wildcard into the
+uncovered cases, binding fields in their own arm only. An array access
+uses a zero-based element coordinate even for a table built over a nonzero
+range. Reads of an input by index use a fixture coordinate instead.
+
+Each row of [the signature inventory](../crates/donder-language/src/script/builtins.rs)
+carries a required elaboration rule. Resolve the applicable arity and
+minimize (floored arguments, widened arguments) lexicographically. Apply the
+chosen conversions, then construct its primitive, expand its body, lift over
+the product shape, bind a named parameter integral or issue the audio
+request. Repeating arguments reduce left to right. For context names the
+row supplies a constant, a projection or a derived expression. These rows
+and the exhaustive matches for expressions, statements and primitives
+are executable parts of this definition. The generated signatures document
+the allowed argument types and resource-specific units.
+
+Implicit conversion to an integer argument, annotated binding or loop
+bound requires a presence proof. It inserts floor then saturating conversion.
+Explicit `int` truncates and chooses zero on missing. Clamped indexing
+chooses index zero on missing. Integer to float rounds to binary32. Arithmetic on integers
+wraps modulo 2³² with signed interpretation. Integer floor division and
+remainder by zero produce zero. Remainders follow the divisor's sign.
+
+### Primitive interpretation
+
+The executable definitions of the scalar operations are
+[eval.rs](../crates/donder-language/src/ir/eval.rs) and
+[sampling.rs](../crates/donder-runtime-types/src/sampling.rs).
+These functions specify rounding and resource interpolation wherever the
+mathematical description alone leaves an implementation choice.
+
+| Family | Meaning |
+| --- | --- |
+| Arithmetic | Negation, absolute value, addition, subtraction, multiplication, division, remainder, minimum, maximum and power act at the resolved type. Float operations use lift and Q. |
+| Scalar math | Floor, ceiling, nearest with half away from zero, square root, sine, cosine, tangent, exp, natural log and atan2(y,x) use the shared scalar math. Angles are radians. Invalid arguments give missing. |
+| Tests and missing data | Integer comparisons use signed order. Scalar equality compares values, color equality all channels. Any comparison of a NaN component is false except inequality. `is_nan(x)` is `x != x` and `is_present(x)` is `x == x`. `value_or` selects the first nonmissing argument, or the last when all are missing. |
+| Interpolation | Min and max propagate NaN. Clamp is min(max(x,lo),hi), including reversed limits. Mix is a + (b − a)t with no clamp. Smoothstep normalizes by (hi − lo), clamps the quotient to [0,1], then applies t²(3 − 2t). |
+| Random | Hash a nonmissing seed's float bits with the 32-bit avalanche in sampling and divide its top 24 bits by 2²⁴. An additional key k hashes 1024 times the previous result plus k. A missing seed stays missing. |
+| Color | RGB constructs a triple. Red, green and blue project it. Arithmetic works componentwise with scalar broadcast where typed. Inversion subtracts channels from one. Intensity is their maximum. HSV construction and hue and saturation use the shared sector and chroma functions, with hue in turns. Saturation is zero at zero intensity. Chroma is value times saturation. Zero chroma gives gray at that value without observing hue. A missing saturation still gives missing chroma. The channel range is unrestricted. |
+| Curves | Hold endpoints and interpolate linearly between distinct points. Integral is signed area from zero. Crossing selects the first arrival or the last arrival at or before the supplied position. An empty curve or absent crossing yields missing. |
+| Gradients | Hold endpoints, interpolate in the authored color space and decode to float RGB. An empty gradient is black. A one-stop gradient is constant. |
+| Marks | Length counts marks. Time and duration outside the collection are missing. Label character outside either dimension is zero. Previous index is the last mark at or before the query, or −1. |
+| Font and text | Font height and advance are in font pixels. Sample glyph coverage at the pen-relative coordinate. Missing glyphs have zero advance and coverage. Text layout expands into field, prefix and coverage operations. |
+| Image | Width, height, frame rate and frame count are resource metadata. Frame number wraps by frame count. Sample filtered color at the coordinate measured from the lower left, with black exterior. An empty image gives black. |
+| Tracks and partition | A track interpolates neighboring time samples, with zero outside the available channel or time range. Partition counts the leading entries ≤ the key in the specified ascending prefix. |
+
+### Binders, addresses and boundaries
+
+Evaluate both endpoints in the enclosing environment. An inclusive end
+adds one in the integer type. Empty ranges take no steps. Iterate upward
+unless a backward scan or reverse implementation of last is specified.
+A table has one entry per index. Rebasing from lo makes index lo entry
+zero. A running sum stores zero followed by one additional state per term.
+Table bodies cannot skip entries. The length judgment uses mathematical
+integers on the two observed endpoints, after any inclusive-end conversion.
+
+```text
+lo ∈ [a,b]     hi ∈ [c,d]
+─────────────────────────────────────────────────────────
+|[lo,hi)| ∈ [max(0,c−b), max(0,d−a)]
+```
+
+Checking, binding, field analysis and target admission use
+[`Interval::iterations_to`](../crates/donder-language/src/ir/interval.rs)
+for this rule. A prefix adds one to each length bound. Once the VM has
+proved the field fits, emit `max(hi,lo) − lo` for the entry count. Both
+operands fit an integer and the difference is between zero and the proved
+limit. Subtracting first could wrap on a reversed range, even an empty one.
+
+| Fold | Seed | Kept step |
+| --- | --- | --- |
+| Sum | 0 or black | Add the contribution. |
+| Maximum | Least signed integer, empty float state, or black | Take the maximum, channel by channel for color. |
+| Minimum | Greatest signed integer or empty float state | Take the minimum. |
+| Any, all | False, true respectively | Disjoin or conjoin. An absent contribution leaves the seed or current state intact. |
+| First, last | Absent | Retain the first or most recent present result. On a miss use the explicit default, or implicit black where permitted. |
+
+For a float extremum the state is Empty or Seen(N). The first kept
+term x gives Seen(x), even if x is missing. Subsequent kept terms apply
+the strict extremum to the stored number and x. Finish(Empty) is missing
+and Finish(Seen(x)) is x. A nonempty fold with a missing term stays missing.
+
+The directed target rule encodes Empty by +∞ for minimum and −∞ for
+maximum. Seen(x) uses the ordinary encoding of x. A skipped lane retains
+its state. For finite x, the appropriate extremum of the seed and x is x.
+For missing x the strict extremum propagates missing. These cases establish
+the state invariant by induction. Apply Q on exit to erase untouched seeds.
+The source interpreter uses the state directly.
+
+A product sum or table acts componentwise. For product extrema, compute
+the first component's extremum, then take the payload at the first kept
+index equal to that extremum. If equality never succeeds, for example
+with a missing key, each payload has its type default. A skipped term
+never wins. A tied first hit therefore survives reassociation of storage
+only if its original order is retained.
+
+A port read without a subscript uses the current local coordinate.
+An absolute out-of-bounds read returns black. For a neighborhood add
+the offset to the local index. Skip omits an invalid contribution,
+extend clamps to the ends, and mirror reflects with period 2(count − 1),
+mapping a singleton to zero. A scan on a fixture starts with black and
+applies `state = state * decay + contribution(sample)` in the chosen
+direction. The observed result includes the current pixel. A strip
+boundary never starts a new scan. Scans do not clamp or sanitize NaN.
+
+Composition is a separate boundary. A single signal passes through.
+A layer or a multi-input maximum starts black and uses the runtime's
+channel maximum which ignores a missing source against a number.
+An operator can observe negative or missing channels from another
+operator. Route conversion is the later physical output boundary.
+
+### Executable interpretation and target admission
+
+Use `donder_language::script::check_script(source)`, bind a declaration
+with `bind(program_values)` including any analysis tracks, then call
+`sample(&observation)`. Implement `ir::Observation` for the current context,
+fixture-local signal samples and any automated integrals. Bind the current
+parameter values. The result is the raw sample before layer composition.
+`None` denotes unavailable observations or exceeding the interpreter's
+iteration bound. A present color containing NaN is a different result.
+
+For example, the following observation needs only the current time.
+The result is a raw channel above full brightness.
+
+```rust
+use donder_language::{ir::{Context, Observation}, script::check_script};
+use donder_runtime_types::{Color, Value};
+
+struct Now(f32);
+impl Observation for Now {
+    fn context(&self, name: Context) -> Option<Value> {
+        (name == Context::Time).then_some(Value::Float(self.0))
+    }
+}
+
+fn example() -> Option<Color> {
+    let source = "effect Light { sample { rgb(time, 0.0, 0.0) } }";
+    let library = check_script(source).ok()?;
+    let light = library.first()?.bind(vec![]).ok()?;
+    light.sample(&Now(1.5))
+}
+```
+
+The interpreter shares parsing, typing, elaboration, primitive math and
+resource access. It interns identical syntax but bypasses canonicalization,
+folding, factoring, e-graphs, placement, allocation and instruction dispatch.
+It evaluates each requested scan prefix from its boundary and uses ordinary
+shifted reads for neighborhoods. This can check compilation independently
+of scheduling. A shared elaboration or primitive bug still requires an
+independent example or mathematical argument.
+
+The editor and compiler apply the same VM admission judgment to the
+completed graph. A source table needs at most one strip of entries including
+the extra seed for a prefix. The allocated program must meet bank, nesting,
+code and scan limits. A failed admission reports a diagnostic. Its source
+term still has a meaning.
+
+### Mandatory realization
+
+`donder_compiler::compile_baseline(&definition)` realizes that exact Core
+without parameter specialization, optional algebraic simplification,
+saturation, stencil recognition, spatial exclusion, inferred tables, loop
+fusion or cost comparisons. Bind the resulting program to the values from
+`definition.invoke(values, Box::default())?.params().values()`. This entry
+point uses constant parameter bindings. Automation, clip composition and
+live inputs are separate instance substitutions in the show compiler.
+Both paths consume the same virtual instruction rules.
+
+| Source family | Directed rule | Invariant |
+| --- | --- | --- |
+| Constant, parameter, context | Materialize once or alias the corresponding input | Preserve type and coordinate. A fixed integral is parameter times elapsed time. |
+| Primitive of arity 1–4 | Select the typed pointwise instruction or projection | Broadcast scalar operands, preserve component order and missingness. |
+| `len` and index on literal or selected field | Count or pick entries and distribute the observation through choices | Preserve the selected arm and clamp only against its length. |
+| Table and prefix | Tabulate the body in logical order. Read with a clamped entry and a separate empty test | Entry j corresponds to source index lo+j. Prefix j is the sum before that index. |
+| Select and switch | Partition the active lanes or select pointwise on total operands | Only the chosen payload reaches the result. |
+| Ordered reduction | Initialize, bind the index, evaluate the filter, update only kept lanes and finish | After k steps the accumulator equals the fold over the first k terms. Last may traverse in reverse and stop at its first hit. |
+| Signal and neighborhood | Read at the original address. For skipped edges conjoin validity with the in-domain test | Out-of-range omitted terms never reach the combine operation. |
+| Directional scan | Evaluate a color body on the bound sample and apply the ordered recurrence | The state includes this pixel and resets at a fixture boundary only. |
+
+A scan term is a sample, black, a term times a scalar, or a choice of
+terms. Predicates and scalar factors observe only the sample and query
+values. By structural induction a black input produces zero or missing
+in each channel. That property justifies replacing a black port by one
+recurrence step. Choosing black is observably distinct from multiplying
+a missing channel by zero.
+
 ## 2. Eliminate a binder
 
 Write Aᵢ(e) for a plan computing [i ∈ I]e. Correctness means at(Aᵢ(e),j) = e[i ← j] for every demanded j. The rules below are a structural recursion on e. An operation lifted pointwise reads each argument at j, including any scalar broadcasts.
@@ -64,11 +444,83 @@ A target value has a bank, a width and either one slot or a row. A scalar denote
 | Prefix or directional recurrence | prefix Tabulate or Scan with its traversal direction and initial state |
 | Spatial exclusion | Extent and a uniform guard proved to imply an empty selection |
 
+A directed target rewrite is an interpretation-preserving map from a
+typed term to instructions. It need not be reversible or enter equality
+saturation. The [pointwise rules](../crates/donder-compiler/src/lower/pointwise.rs)
+take operand slots, an output slot and a way to name constants. For example,
+
+```text
+⟦componentᵢ(c)⟧             → alias(slot(c) + i)
+⟦rgb(x₀, x₁, x₂)⟧         → Move(dst + i, slot(xᵢ)) for each i
+⟦value_or(x,y) : Float⟧    → FloatBinary(ValueOr, scalar, dst, x, y)
+⟦value_or(c,d) : Color⟧    → FloatBinary(ValueOr, both RGB, dst, c, d)
+⟦guard(b, term)⟧ in fold   → restrict the active lanes to those satisfying b
+```
+
+A scalar operand of a color instruction is broadcast. The proof for
+componentwise arithmetic and fallback follows immediately by projecting
+each output slot. An alias must stay live for every use. A filter must
+leave excluded lanes' accumulators unchanged. These last two obligations
+belong to allocation and scheduling. The implementation uses Rust matches
+for directed rewrites. The [schedule](../crates/donder-compiler/src/lower/plan.rs) selects
+ordered, table, interval, search and stencil realizations. The
+[structured rules](../crates/donder-compiler/src/lower/emit/structured.rs)
+turn them into virtual instructions. The reference and this document do
+not constitute a machine-checked proof of those passes.
+
 Substitute fixed leaves, eliminate binders using these rules, choose the realization of each remaining construct and allocate virtual values by lifetime. Each lowering consumes a constructor or descends into a proper subterm. Algebraic alternatives need a separate finite search budget. Explicit resource limits are checked after allocation. A rejected representation is never executable. There is no search in playback.
+
+### Coverage and extension
+
+The checks are complementary. A new syntax variant must be handled by
+elaboration. A builtin signature has a required lowering field. A new IR
+constructor needs operand traversal, typing, evaluation, rebuilding and
+selection rules. A constructor outside Core needs an explicit phase
+classification. An optimization must leave the baseline available.
+
+* The [signature test](../crates/donder-language/src/script/builtins.rs)
+  synthesizes a call for every signature, observes its elaboration and
+  requires both generic VM admission and baseline translation.
+* The [library test](../crates/donder-compiler/src/tests.rs) checks the
+  Core boundary and baseline lowering for each example library. A separate
+  oversized table witnesses source acceptance with target rejection.
+* The [operator tests](../crates/donder-runtime/src/tests/standard_operators.rs)
+  compare an independent expected color with Core and both target paths,
+  including empty and selected fields, skipped contributions and
+  present colors with missing channels.
+
+These checks cover constructors and examples. They do not quantify over
+all input values, automation curves or choices of physical storage.
 
 ## 4. Worked derivations
 
-* **Pulse.** When its only dependencies are q and bound parameters, Aₚ(Pulse) = broadcast(Pulse). Produce one query result and an empty pixel body.
+Consider [Starter Pulse](../examples/starter/effects/standard.donder).
+Write G for its gradient and C for its curve. Let the duration be eight
+seconds, `bands = 1`, and C interpolate linearly from one to zero with
+held endpoints. The sample guard calls `in_band`, whose first disjunct is
+`bands == 1`. Suppress the unused alternative by the choice rule.
+
+```text
+p = time / 8
+choose(true, G[p] × clamp(C[p]), black)
+    → G[p] × clamp(C[p])
+    → G[p] × (1 − clamp(p,0,1))
+    → Gradient(G, position=p, scale=1 − clamp(p,0,1))
+```
+
+The second step uses the curve's endpoints and linear interpolation on
+[0,1]. In this environment p is finite, 1/8 is exact, and the curve
+already returns a value in [0,1]. The last step uses a componentwise
+multiply, preserving missing channels. The remaining free observations
+are query values, so abstraction over pixels gives a broadcast. The VM
+loads zero, one, G, time and the reciprocal duration, then multiplies,
+clamps, subtracts and samples the scaled gradient. No target or pixel
+instruction is needed. The empty pixel body is optimal for instruction
+count in that block. This says nothing about minimal query cost. For
+more than one band the guard can still depend on the pixel.
+
+Other examples follow from the same rules.
+
 * **Dim and Max.** Aₚ(input(p) × amount) lifts a signal read and a broadcast scalar to a packed multiply. Pointwise max of two inputs lifts two reads to one packed max. Neither requires three copies of the amount.
 * **MarkWipe.** With overlap disabled, K = [0,min(live,1)). An empty range returns black. Otherwise back = 0 under the guard. Substitution exposes the mark, angle and target projection bounds as independent of p.
 * **Ball.** A field defined over [0,100) and read only at i in [0,10) needs ten entries. Changing the logical length would invalidate other observations such as len. Keep the logical length and restrict production.
@@ -104,11 +556,11 @@ negative. Retest both inclusive inequalities on every candidate. A NaN
 cannot pass either comparison. Pixels omitted by the Y extent cannot pass
 the Y test. Thus each step retires exactly the new hits, proving the invariant.
 
-For a packed block, the selected lane IDs are strictly increasing. Swapping
-lane i with its selected ID in ascending order leaves earlier destinations
-alone. Pointwise operations commute with this permutation. Applying the
-same swaps in reverse restores the surviving inputs and scatters the
-result. An operation reading a neighbor or an implicit pixel coordinate
-would invalidate this argument.
+For adjacent pointwise operations on the same selected lanes, a temporary
+with one use can be replaced by its defining expression. For example,
+substitute floor(x) for y in x − y. The same two rounded operations run
+in the same order for each lane. For a read from a completed table, the
+same substitution lets an invariant index select one entry for the whole
+dispatch. The table and its index must remain live until the consumer.
 
 These derivations specify legal alternatives. The [compiler reference](effect_compiler.md) describes which ones are selected by the implementation.

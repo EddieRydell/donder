@@ -1,6 +1,6 @@
 //! First match between independent point and pixel domains. Keep the
 //! original predicate intact unless both closed intervals are recognized.
-use super::cost;
+use super::extract;
 use donder_language::ir::{Binary, Graph, LoopId, Node, Op, Reducer, Unary};
 use donder_runtime_types::{Type, Value, bytecode::STRIP};
 use std::collections::HashSet;
@@ -92,7 +92,7 @@ pub(super) fn find(g: &Graph, n: Node) -> Option<Search> {
     }
     let mut terms: Vec<_> = terms.into_iter().collect();
     terms.sort_unstable();
-    cost::batch(g, &terms, STRIP).then_some(Search {
+    extract::batch(g, &terms, STRIP).then_some(Search {
         points: [px, py],
         pixels: [x, y],
         radii: [dx, dy],

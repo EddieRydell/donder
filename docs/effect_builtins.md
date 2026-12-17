@@ -31,6 +31,7 @@ Every builtin function, context value and signal method of the [effect language]
 | `target.members` | int | How many members, fixtures or slices, the clip's target has, per fixture as for the whole target. |
 | `target.strands` | int | How many strands the target has: per fixture, the fixture's. |
 | `target.strand_length` | int | How many pixels the target's longest strand has. |
+| `missing` | float | An absent number. Undefined arithmetic and overflow also yield missing. |
 | `PI` | float | π, half a turn in radians. |
 | `TAU` | float | 2π, a full turn in radians. |
 
@@ -132,7 +133,7 @@ exp(x: float) -> float
 ```
 
 e raised to `x`.
-Large inputs give infinity. NaN gives NaN.
+Overflow and missing inputs give missing.
 
 ```text
 let decay = exp(-age * 4.0);
@@ -145,7 +146,7 @@ log(x: float) -> float
 ```
 
 Natural logarithm.
-Zero gives negative infinity; negative numbers and NaN give NaN.
+Nonpositive or missing inputs give missing.
 
 ```text
 let octave = log(frequency / 440.0) / log(2.0);
@@ -159,7 +160,7 @@ pow(base: float, exponent: float) -> float
 ```
 
 `base` raised to `exponent`.
-A literal int exponent of 0 to 4 multiplies `base` by itself that many times, exactly; `x ** 3` is `x * x * x`. Any other exponent uses the general power function: `pow(2, -1)` is 0.5. A negative base with a fractional exponent is NaN.
+Integer exponents convert to float. A small constant exponent can become a shared product. A negative base with a fractional exponent gives NaN.
 
 ```text
 let falloff = pow(1.0 - progress, 3);
@@ -259,7 +260,7 @@ smoothstep(low: float, high: float, x: float) -> float
 ```
 
 0 below `low`, 1 above `high`, and a smooth cubic between.
-`low == high` divides by zero and gives NaN.
+Equal endpoints give missing for every input.
 
 ```text
 let edge = smoothstep(0.4, 0.6, pixel.fraction);
@@ -339,7 +340,7 @@ fract(x: float) -> float
 ```
 
 The fractional part `x - floor(x)`, in `[0, 1)`.
-Negative numbers wrap: `fract(-0.25)` is 0.75. Infinity and NaN give NaN.
+Negative numbers wrap: `fract(-0.25)` is 0.75. Missing gives missing.
 
 ```text
 let phase = fract(time * 0.5 + pixel.fraction);
@@ -375,6 +376,19 @@ let lit = float(pixel.index % 2 == 0);
 
 ## Missing values
 
+### `is_present`
+
+```text
+is_present(x: float) -> bool
+```
+
+Whether this optional number has a finite value.
+For colors, test the desired channel, for example is_present(red(c)).
+
+```text
+guard is_present(last_beat);
+```
+
 ### `is_nan`
 
 ```text
@@ -382,7 +396,7 @@ is_nan(x: float) -> bool
 ```
 
 Whether `x` is NaN, the missing value.
-Comparisons with NaN are always false, so test missing values with this.
+Ordered comparisons and equality with NaN are false. Inequality is true.
 
 ```text
 guard !is_nan(last_beat);
@@ -392,9 +406,10 @@ guard !is_nan(last_beat);
 
 ```text
 value_or(x: float, replacement: float, ...) -> float
+value_or(x: color, replacement: color, ...) -> color
 ```
 
-`x`, or `replacement` when `x` is NaN. More arguments take the first that is not NaN.
+First present value, independently for each channel of a color.
 Every argument is always computed; use an `if` when a replacement is expensive.
 
 ```text
@@ -409,7 +424,7 @@ let age = value_or(time - mark_at(beats, mark_last_index(beats, time)), 1000.0);
 rgb(red: float, green: float, blue: float) -> color
 ```
 
-A color from channels in 0..1.
+A color from three float channels.
 Channels may lie outside 0..1 until the color is written, which clamps them; a NaN channel is written as zero.
 
 ```text
@@ -423,7 +438,7 @@ hsv(hue: float, saturation: float, value: float) -> color
 ```
 
 A color from hue in turns, saturation and value in 0..1.
-Hue wraps in both directions, so 1.25 is 0.25.
+Hue wraps in both directions, so 1.25 is 0.25. Zero chroma gives gray even when hue is missing.
 
 ```text
 let rainbow = hsv(pixel.fraction + time * 0.1, 1.0, 1.0);
@@ -448,7 +463,7 @@ let shifted = hsv(hue(source) + 0.5, saturation(source), intensity(source));
 saturation(color: color) -> float
 ```
 
-A color's HSV saturation in 0..1.
+HSV saturation, normally in 0..1 for nonnegative channels.
 Grays have saturation zero.
 
 ```text
@@ -462,7 +477,7 @@ intensity(color: color) -> float
 ```
 
 A color's HSV value: its brightest channel as a fraction of full brightness.
-Black is zero and any fully bright channel is one.
+The maximum raw channel can be negative or greater than one.
 
 ```text
 let masked = source * intensity(mask);
@@ -474,7 +489,7 @@ let masked = source * intensity(mask);
 red(color: color) -> float
 ```
 
-A color's red channel in 0..1, the scale `rgb` takes.
+A color's raw red channel.
 `rgb(red(c), green(c), blue(c))` is `c` again.
 
 ```text
@@ -487,7 +502,7 @@ let warmth = red(source) - blue(source);
 green(color: color) -> float
 ```
 
-A color's green channel in 0..1.
+A color's raw green channel.
 
 ```text
 let swapped = rgb(green(source), red(source), blue(source));
@@ -499,7 +514,7 @@ let swapped = rgb(green(source), red(source), blue(source));
 blue(color: color) -> float
 ```
 
-A color's blue channel in 0..1.
+A color's raw blue channel.
 
 ```text
 let gray = (red(source) + green(source) + blue(source)) / 3.0;

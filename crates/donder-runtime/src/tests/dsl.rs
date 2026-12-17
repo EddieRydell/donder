@@ -318,8 +318,8 @@ fn guards_skip_to_black_or_produce_their_else_value() {
 fn reductions_start_from_their_identity_and_skip_guarded_iterations() {
     let params = "param n: int in 0..8 = 4;";
     for (n, predicate) in [
-        (0, "max for i in 0..n { i * 1.0 } == -1.0 / 0.0"),
-        (0, "min for i in 0..n { i * 1.0 } == 1.0 / 0.0"),
+        (0, "!is_present(max for i in 0..n { i * 1.0 })"),
+        (0, "!is_present(min for i in 0..n { i * 1.0 })"),
         (0, "max for i in 0..n { i } == -2147483647 - 1"),
         (0, "min for i in 0..n { i } == 2147483647"),
         (0, "sum for i in 0..n { i * 1.5 } == 0.0"),
@@ -693,9 +693,9 @@ fn integer_arithmetic_wraps_and_remainders_are_floored_and_total() {
         ("x % y == -0.5", 7.5, -2.0),
         ("is_nan(x % y)", 1.0, 0.0),
         ("int(x) == -2 && int(floor(x)) == -3", -2.5, 0.0),
-        ("int(x / y) == 2147483647", 100.0, 0.0),
-        ("int(x / y) == -2147483647 - 1", -100.0, 0.0),
-        ("int(x / y) == 0", 0.0, 0.0),
+        ("int(value_or(x / y, 1.0)) == 1", 100.0, 0.0),
+        ("int(value_or(x / y, -1.0)) == -1", -100.0, 0.0),
+        ("int(value_or(x / y, 0.0)) == 0", 0.0, 0.0),
     ] {
         assert_holds(
             params,

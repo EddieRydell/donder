@@ -7,35 +7,77 @@
 //! any uniform condition. Bounds are rounded as the pixels' values are, so
 //! they hold exactly; a missing bound never rules a strip out.
 use donder_language::ir::{
-    Binary, Context, Graph, Node, Op, Rebuild, Substitute, Ternary, TooManyLoops, Unary,
+    Binary, Context, Graph, Node, Op, Rebuild, Reducer, Substitute, Ternary, TooManyLoops, Unary,
 };
 use donder_runtime_types::{Type, Value};
 use std::f32::consts::PI;
 
 /// `graph` with each reduction's per-pixel filter culled by strip.
-pub(super) fn cull(graph: Graph, root: Node) -> Result<(Graph, Node), TooManyLoops> {
-    let filtered = super::reachable(&graph, root).into_iter().any(|node| {
-        matches!(*graph.op(node), Op::Reduce(id)
-            if graph.loop_(id).filter.is_some_and(|filter| graph.domain(filter).per_pixel()))
+pub(super) fn cull(graph: &Graph, root: Node) -> Result<Option<(Graph, Node)>, TooManyLoops> {
+    let filtered = graph.nodes().any(|node| {
+        let Op::Reduce(id) = *graph.op(node) else {
+            return false;
+        };
+        let data = graph.loop_(id);
+        data.filter.is_some_and(|n| graph.domain(n).per_pixel())
+            || super::extract::mask(graph, data.reducer, data.body).is_some()
     });
     if !filtered {
-        return Ok((graph, root));
+        return Ok(None);
     }
     let mut target = Graph::new(graph.params().to_vec(), graph.inputs());
-    let root = Rebuild::new(&graph).node(&mut target, root, &mut Cull)?;
-    Ok((target, root))
+    let root = Rebuild::new(graph).node(&mut target, root, &mut Cull)?;
+    Ok(Some((target, root)))
 }
 
 struct Cull;
 
 impl Substitute for Cull {
-    fn loop_filter(&mut self, target: &mut Graph, filter: Node) -> Option<Node> {
-        if !target.domain(filter).per_pixel() {
-            return None;
+    fn loop_filter(
+        &mut self,
+        target: &mut Graph,
+        reducer: Reducer,
+        body: Node,
+        filter: Option<Node>,
+    ) -> Option<Node> {
+        let mut filter = filter;
+        if let Some(mask) = super::extract::mask(target, reducer, body) {
+            use super::extract::{Check, LIMIT};
+            let mut valid = target.bool(true);
+            for check in mask.checks {
+                let holds = match check {
+                    Check::Magnitude(n) => {
+                        let k = target.float(LIMIT);
+                        let magnitude = target.unary(Unary::Abs, n);
+                        target.binary(Binary::LessEqual, magnitude, k)
+                    }
+                    Check::Positive(n) => {
+                        let k = target.float(LIMIT.recip());
+                        target.binary(Binary::GreaterEqual, n, k)
+                    }
+                };
+                valid = target.and(valid, holds);
+            }
+            // A failed check or a missing weight retains the contribution.
+            let zero = target.float(0.0);
+            let nonzero = target.binary(Binary::NotEqual, mask.weight, zero);
+            let yes = target.bool(true);
+            let active = target.select(valid, nonzero, yes);
+            filter = Some(if let Some(old) = filter {
+                let no = target.bool(false);
+                target.select(old, active, no)
+            } else {
+                active
+            });
         }
-        let may = may(target, filter)?;
-        let no = target.bool(false);
-        Some(target.select(may, filter, no))
+        let filter = filter?;
+        if target.domain(filter).per_pixel()
+            && let Some(may) = may(target, filter)
+        {
+            let no = target.bool(false);
+            return Some(target.select(may, filter, no));
+        }
+        Some(filter)
     }
 }
 

@@ -4,6 +4,6 @@ mod vm;
 #[cfg(feature = "host")]
 pub(crate) use vm::NoSignals;
 pub(crate) use vm::{
-    Bound, Extent, NeighborWeights, OUTSIDE, Pixels, RunContext, STRIP, ScanQuery, Strip,
+    Bound, Contributions, Extent, OUTSIDE, Pixels, RunContext, STRIP, ScanQuery, Strip,
     StripSignals, StripSlots, StripWorkspace,
 };

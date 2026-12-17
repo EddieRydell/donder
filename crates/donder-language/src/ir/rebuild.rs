@@ -3,7 +3,7 @@
 //! node, so a substituted constant simplifies everything that depends on it,
 //! and a decided condition copies only the arm it selects.
 use super::{Binary, Context, Graph, LoopId, Node, Op, Ternary, TooManyLoops};
-use donder_runtime_types::bytecode::SignalPixel;
+use donder_runtime_types::bytecode::{Edges, SignalPixel};
 use donder_runtime_types::{Color, Value};
 use std::collections::HashMap;
 
@@ -79,10 +79,26 @@ pub trait Substitute {
         None
     }
 
-    /// A replacement for a reduction's `filter`, built in the target while
-    /// its loop is open.
-    fn loop_filter(&mut self, _target: &mut Graph, _filter: Node) -> Option<Node> {
+    /// A representation for the whole contribution, consuming its mask.
+    fn contribution(
+        &mut self,
+        _target: &mut Graph,
+        _id: LoopId,
+        _reducer: super::Reducer,
+        _body: Node,
+        _filter: Option<Node>,
+    ) -> Option<Node> {
         None
+    }
+    /// The filter to use with the rebuilt contribution while its loop is open.
+    fn loop_filter(
+        &mut self,
+        _target: &mut Graph,
+        _reducer: super::Reducer,
+        _body: Node,
+        filter: Option<Node>,
+    ) -> Option<Node> {
+        filter
     }
     /// A node to multiply by instead of dividing by `divisor`.
     fn reciprocal(&mut self, _target: &mut Graph, _divisor: Node) -> Option<Node> {
@@ -93,9 +109,15 @@ pub trait Substitute {
         None
     }
     /// Upper bound on the size of the interval covering all lanes.
-    fn index_span(&self, _target: &Graph, _start: Node, _end: Node) -> Option<usize> {
-        None
+    fn index_plan(&self, _target: &Graph, _start: Node, _end: Node) -> IndexPlan {
+        IndexPlan::default()
     }
+}
+
+#[derive(Default)]
+pub struct IndexPlan {
+    pub singleton: bool,
+    pub shared: bool,
 }
 
 pub struct Rebuild<'a> {
@@ -203,7 +225,10 @@ impl<'a> Rebuild<'a> {
             }
             Op::Select(condition, yes, no) => {
                 let condition = self.node(target, condition, substitute)?;
-                match target.constant_value(condition) {
+                match target
+                    .constant_value(condition)
+                    .filter(|_| target.construction == super::Construction::Optimize)
+                {
                     Some(Value::Bool(true)) => self.node(target, yes, substitute)?,
                     Some(Value::Bool(false)) => self.node(target, no, substitute)?,
                     _ => {
@@ -229,7 +254,11 @@ impl<'a> Rebuild<'a> {
             }
             Op::Switch { index, arms } => {
                 let index = self.node(target, index, substitute)?;
-                match target.constant_value(index).cloned() {
+                match target
+                    .constant_value(index)
+                    .filter(|_| target.construction == super::Construction::Optimize)
+                    .cloned()
+                {
                     Some(option) => {
                         let arm = super::chosen(target, index, &arms, &option);
                         self.node(target, arm, substitute)?
@@ -280,17 +309,12 @@ impl<'a> Rebuild<'a> {
                     end = target.constant(Value::Int((*hi).min(limit)));
                     data.filter = None;
                 }
-                let span = substitute.index_span(target, start, end);
-                let shared = data.shared
-                    || span.is_some_and(|n| n <= donder_runtime_types::bytecode::STRIP)
-                        && target
-                            .domain(start)
-                            .union(target.domain(end))
-                            .contains(super::Domain::PIXEL);
+                let plan = substitute.index_plan(target, start, end);
+                let shared = data.shared || plan.shared;
                 let (id, index) = target.begin_loop(start, end, shared)?;
                 // A field over an empty or singleton domain has no varying index.
                 // Keep the original bounds: the empty case still returns the seed.
-                let singleton = span.is_some_and(|n| n <= 1)
+                let singleton = plan.singleton
                     && !data.reducer.tabulates()
                     && !matches!(self.from.op(data.body), Op::Tap { .. });
                 self.memo
@@ -301,16 +325,19 @@ impl<'a> Rebuild<'a> {
                 };
                 let filter = data
                     .filter
-                    .map(|filter| {
-                        let filter = self.node(target, filter, substitute)?;
-                        Ok(substitute.loop_filter(target, filter).unwrap_or(filter))
-                    })
+                    .map(|filter| self.node(target, filter, substitute))
                     .transpose()?;
+                let filter = substitute.loop_filter(target, data.reducer, body, filter);
                 let default = data
                     .default
                     .map(|default| self.node(target, default, substitute))
                     .transpose()?;
-                target.finish_loop(id, data.reducer, body, filter, default)
+                if let Some(term) = substitute.contribution(target, id, data.reducer, body, filter)
+                {
+                    target.finish_loop(id, data.reducer, term, None, default)
+                } else {
+                    target.finish_loop(id, data.reducer, body, filter, default)
+                }
             }
             Op::Items(items) => {
                 let items = items
@@ -333,21 +360,24 @@ impl<'a> Rebuild<'a> {
                 direction,
                 input,
                 decay,
-                weight,
+                contribution,
             } => {
                 let decay = self.node(target, decay, substitute)?;
-                let weight = weight
-                    .map(|weight| self.node(target, weight, substitute))
-                    .transpose()?;
-                match self.input(target, input, substitute)? {
-                    Some(input) => target.add(Op::Scan {
+                if let Some(input) = self.input(target, input, substitute)? {
+                    let contribution = self.node(target, contribution, substitute)?;
+                    target.add(Op::Scan {
                         direction,
                         input,
                         decay,
-                        weight,
-                    }),
-                    // A black input leaves the trail black.
-                    None => target.color(Color::BLACK),
+                        contribution,
+                    })
+                } else {
+                    // A light term maps black to zero or missing per channel.
+                    // Both states are stable after one recurrence step.
+                    let black = target.color(Color::BLACK);
+                    let previous = target.binary(Binary::Multiply, black, decay);
+                    let light = self.on_black(target, contribution, substitute)?;
+                    target.binary(Binary::Add, previous, light)
                 }
             }
             Op::Read { input, pixel } => {
@@ -367,7 +397,26 @@ impl<'a> Rebuild<'a> {
         Ok(built)
     }
 
-    /// Stencil `tap` of the reduction now `id`; black when its input is.
+    /// Evaluate a scan contribution or stencil weight on a black neighbor. The other
+    /// terms may still read a real neighbor, so scope the substitution.
+    fn on_black(
+        &self,
+        target: &mut Graph,
+        weight: Node,
+        substitute: &mut impl Substitute,
+    ) -> Result<Node, TooManyLoops> {
+        let mut step = Self::new(self.from);
+        let black = target.color(Color::BLACK);
+        for n in self
+            .from
+            .nodes()
+            .filter(|&n| matches!(self.from.op(n), Op::Neighbor))
+        {
+            step.memo.insert(n, black);
+        }
+        step.node(target, weight, substitute)
+    }
+
     fn tap(
         &mut self,
         target: &mut Graph,
@@ -386,23 +435,44 @@ impl<'a> Rebuild<'a> {
         else {
             unreachable!("taps are tap nodes")
         };
-        let mut part = |rebuild: &mut Self, target: &mut Graph, node: Option<Node>| {
-            node.map(|node| rebuild.node(target, node, substitute))
-                .transpose()
-        };
-        let weight = part(self, target, weight)?;
-        let scale = part(self, target, scale)?;
-        let pixel = part(self, target, pixel)?;
-        Ok(match self.input(target, input, substitute)? {
-            Some(input) => target.add(Op::Tap {
+        let scale = scale
+            .map(|n| self.node(target, n, substitute))
+            .transpose()?;
+        let pixel = pixel
+            .map(|n| self.node(target, n, substitute))
+            .transpose()?;
+        if let Some(input) = self.input(target, input, substitute)? {
+            let weight = weight
+                .map(|n| self.node(target, n, substitute))
+                .transpose()?;
+            return Ok(target.add(Op::Tap {
                 id,
                 input,
                 edges,
                 weight,
                 scale,
                 pixel,
-            }),
-            None => target.color(Color::BLACK),
+            }));
+        }
+        // A missing factor can turn a black contribution into NaN, but
+        // an absent neighbor contributes nothing even then.
+        let weight = weight
+            .map(|n| self.on_black(target, n, substitute))
+            .transpose()?;
+        let black = target.color(Color::BLACK);
+        let Some(factor) = [weight, scale, pixel]
+            .into_iter()
+            .flatten()
+            .reduce(|a, b| target.binary(Binary::Multiply, a, b))
+        else {
+            return Ok(black);
+        };
+        let term = target.binary(Binary::Multiply, black, factor);
+        Ok(if edges == Edges::Skip && term != black {
+            let present = target.present(target.loop_(id).index);
+            target.select(present, term, black)
+        } else {
+            term
         })
     }
 

@@ -10,61 +10,63 @@ use super::{Binary, Context, Graph, Node, Op, Ternary, Unary};
 use donder_runtime_types::{Type, Value};
 use std::collections::HashMap;
 
-/// An inclusive range of a numeric value, and whether it may be NaN.
+/// An inclusive range of a numeric value, and whether it may be missing.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Interval {
     pub min: f64,
     pub max: f64,
-    nan: bool,
+    missing: bool,
 }
 
 impl Interval {
     pub const ANY: Self = Self {
-        min: f64::NEG_INFINITY,
-        max: f64::INFINITY,
-        nan: true,
+        min: -(f32::MAX as f64),
+        max: f32::MAX as f64,
+        missing: true,
     };
 
     fn exact(value: f64) -> Self {
         Self {
             min: value,
             max: value,
-            nan: value.is_nan(),
+            missing: value.is_nan(),
         }
         .normalized()
     }
 
-    pub fn new(min: f64, max: f64, nan: bool) -> Self {
-        Self { min, max, nan }.normalized()
+    pub fn new(min: f64, max: f64, missing: bool) -> Self {
+        Self { min, max, missing }.normalized()
     }
 
-    /// A bound beyond the 32-bit float range is infinite: playback's
-    /// arithmetic overflows there.
+    /// Bounds describe present values only. Overflow adds the missing
+    /// alternative, even when a later operation narrows the numeric range.
     fn normalized(self) -> Self {
         if self.min.is_nan() || self.max.is_nan() {
             return Self::ANY;
         }
         let limit = f64::from(f32::MAX);
         Self {
-            min: if self.min < -limit {
-                f64::NEG_INFINITY
-            } else {
-                self.min
-            },
-            max: if self.max > limit {
-                f64::INFINITY
-            } else {
-                self.max
-            },
-            nan: self.nan,
+            min: self.min.clamp(-limit, limit),
+            max: self.max.clamp(-limit, limit),
+            missing: self.missing || self.min < -limit || self.max > limit,
         }
+    }
+
+    /// Cardinality of a half-open integer range. Endpoint arithmetic
+    /// wraps in the language, but counting the iterations never wraps.
+    pub fn iterations_to(self, end: Self) -> Self {
+        Self::new(
+            (end.min - self.max).max(0.0),
+            (end.max - self.min).max(0.0),
+            false,
+        )
     }
 
     fn union(self, other: Self) -> Self {
         Self::new(
             self.min.min(other.min),
             self.max.max(other.max),
-            self.nan || other.nan,
+            self.missing || other.missing,
         )
     }
 
@@ -72,19 +74,22 @@ impl Interval {
         self.min > 0.0 || self.max < 0.0
     }
 
-    /// Never NaN.
-    pub fn is_number(self) -> bool {
-        !self.nan
+    /// Restrict to a branch where this value is present.
+    pub fn present(self) -> Self {
+        Self {
+            missing: false,
+            ..self
+        }
     }
 
-    /// A finite number, never NaN.
+    /// A present real. Missing is the only other inhabitant.
     pub fn is_finite(self) -> bool {
-        !self.nan && self.min.is_finite() && self.max.is_finite()
+        !self.missing
     }
 
     /// The one finite value the range holds, if it holds one.
     pub fn single(self) -> Option<f64> {
-        (!self.nan && self.min == self.max && self.min.is_finite()).then_some(self.min)
+        (!self.missing && self.min == self.max && self.min.is_finite()).then_some(self.min)
     }
 
     /// Wider by more than 32-bit rounding over a few operations.
@@ -93,7 +98,7 @@ impl Interval {
         Self::new(
             self.min - margin(self.min),
             self.max + margin(self.max),
-            self.nan,
+            self.missing,
         )
     }
 
@@ -110,12 +115,12 @@ impl Interval {
         Self::new(
             values.iter().copied().fold(f64::INFINITY, f64::min),
             values.iter().copied().fold(f64::NEG_INFINITY, f64::max),
-            self.nan || other.nan,
+            self.missing || other.missing,
         )
     }
 
     fn monotonic(self, op: impl Fn(f64) -> f64) -> Self {
-        Self::new(op(self.min), op(self.max), self.nan)
+        Self::new(op(self.min), op(self.max), self.missing)
     }
 
     /// An int result: ints wrap, so a range past the int range may hold any int.
@@ -140,8 +145,23 @@ pub struct Bounds<'a> {
 pub fn interval(graph: &Graph, node: Node, bounds: &Bounds<'_>) -> Interval {
     Analysis {
         graph,
-        bounds,
+        bounds: Some(bounds),
         memo: HashMap::new(),
+    }
+    .of(node)
+}
+
+/// Reuse the transfer functions under local hypotheses. The result is
+/// valid only where the caller can establish every supplied fact.
+pub fn assuming(
+    graph: &Graph,
+    node: Node,
+    facts: impl IntoIterator<Item = (Node, Interval)>,
+) -> Interval {
+    Analysis {
+        graph,
+        bounds: None,
+        memo: facts.into_iter().collect(),
     }
     .of(node)
 }
@@ -181,7 +201,7 @@ impl Known for Recorded<'_> {
 
 struct Analysis<'a> {
     graph: &'a Graph,
-    bounds: &'a Bounds<'a>,
+    bounds: Option<&'a Bounds<'a>>,
     memo: HashMap<Node, Interval>,
 }
 
@@ -197,14 +217,17 @@ impl Known for Analysis<'_> {
     }
 
     fn param(&self, index: u32) -> Interval {
-        match self.bounds.ranges.get(index as usize) {
+        let Some(bounds) = self.bounds else {
+            return Recorded(self.graph).param(index);
+        };
+        match bounds.ranges.get(index as usize) {
             Some(Some((min, max))) => Interval::new(*min, *max, false),
             _ => Interval::ANY,
         }
     }
 
     fn param_length(&self, index: u32) -> Option<usize> {
-        self.bounds.lengths.get(index as usize).copied().flatten()
+        self.bounds?.lengths.get(index as usize).copied().flatten()
     }
 }
 
@@ -213,6 +236,9 @@ fn compute(graph: &Graph, op: &Op, known: &mut impl Known) -> Interval {
         Op::Constant(constant) => match constant.value {
             Value::Int(value) => Interval::exact(f64::from(value)),
             Value::Float(value) => Interval::exact(f64::from(value)),
+            Value::Color(c) => Interval::exact(c.red.into())
+                .union(Interval::exact(c.green.into()))
+                .union(Interval::exact(c.blue.into())),
             _ => Interval::ANY,
         },
         Op::Param(index) => known.param(*index),
@@ -234,7 +260,52 @@ fn compute(graph: &Graph, op: &Op, known: &mut impl Known) -> Interval {
             | Context::TargetMinZ
             | Context::TargetMaxZ,
         ) => Interval::new(-f64::from(f32::MAX), f64::from(f32::MAX), false),
-        Op::Context(Context::PixelIndex) => Interval::new(0.0, f64::INFINITY, false),
+        // Time observations originate in Durations, whose seconds fit u64.
+        Op::Context(Context::Time | Context::Origin) => {
+            Interval::new(-(u64::MAX as f64), u64::MAX as f64, false)
+        }
+        Op::Context(Context::Duration) => Interval::new(0.0, u64::MAX as f64, false),
+        Op::Context(
+            Context::PixelIndex
+            | Context::PixelMember
+            | Context::PixelStrand
+            | Context::PixelAlong
+            | Context::TargetCount
+            | Context::TargetMembers
+            | Context::TargetStrands
+            | Context::TargetStrandLength,
+        ) => Interval::new(0.0, f64::from(i32::MAX), false),
+        Op::Reduce(id)
+            if matches!(
+                graph.loop_(*id).reducer,
+                super::Reducer::Min | super::Reducer::Max
+            ) && *graph.ty(graph.loop_(*id).body) == Type::Float =>
+        {
+            let data = graph.loop_(*id);
+            let body = known.of(data.body);
+            let may_skip =
+                data.filter.is_some() || known.of(data.start).max >= known.of(data.end).min;
+            Interval::new(body.min, body.max, body.missing || may_skip)
+        }
+        Op::Reduce(id)
+            if graph.loop_(*id).reducer == super::Reducer::Sum
+                && *graph.ty(graph.loop_(*id).body) == Type::Int =>
+        {
+            let data = graph.loop_(*id);
+            let (lo, hi) = (known.of(data.start), known.of(data.end));
+            let term = known.of(data.body);
+            let capacity = (hi.max - lo.min).max(0.0);
+            if !capacity.is_finite() || !term.is_finite() {
+                return Interval::ANY;
+            }
+            let least = match data.filter {
+                None => (hi.min - lo.max).max(0.0),
+                Some(_) if lo.max <= 0.0 && hi.min > 0.0 && data.keeps_center => 1.0,
+                Some(_) => 0.0,
+            };
+            term.corners(Interval::new(least, capacity, false), |x, n| x * n)
+                .wrapped()
+        }
         Op::ParamIntegral(_)
         | Op::Context(_)
         | Op::Read { .. }
@@ -250,14 +321,19 @@ fn compute(graph: &Graph, op: &Op, known: &mut impl Known) -> Interval {
             .unwrap_or(Interval::ANY),
         Op::Unary(op, a) => unary(graph, *op, *a, known),
         Op::Binary(op, a, b) => binary(graph, *op, *a, *b, known),
+        Op::Ternary(Ternary::Rgb, r, g, b) => known.of(*r).union(known.of(*g)).union(known.of(*b)),
+        Op::Ternary(Ternary::Mix, a, b, t) => {
+            let (x, y, t) = (known.of(*a), known.of(*b), known.of(*t));
+            let delta = y.corners(x, |a, b| a - b);
+            x.corners(delta.corners(t, |a, b| a * b), |a, b| a + b)
+        }
         Op::Ternary(Ternary::Clamp, value, min, max) => {
             let (value, min, max) = (known.of(*value), known.of(*min), known.of(*max));
-            // An inverted or NaN bound gives NaN.
-            let nan = value.nan || min.nan || max.nan || min.max > max.min;
+            // Both endpoints follow min(max(x, lo), hi), even for inverted bounds.
             Interval::new(
-                value.min.max(min.min).min(max.max),
-                value.max.min(max.max).max(min.min),
-                nan,
+                value.min.max(min.min).min(max.min),
+                value.max.max(min.max).min(max.max),
+                value.missing || min.missing || max.missing,
             )
         }
         Op::Ternary(..) | Op::Quaternary(..) => Interval::ANY,
@@ -270,19 +346,68 @@ fn compute(graph: &Graph, op: &Op, known: &mut impl Known) -> Interval {
     }
 }
 
+/// Project through componentwise operations on demand. In particular
+/// green(rgb(missing, x, y) * t) depends only on x and t. Reuse the
+/// scalar transfer rules without tripling every node's stored range.
+struct Channel<'a> {
+    graph: &'a Graph,
+    projection: Unary,
+    whole: &'a mut dyn Known,
+    memo: HashMap<Node, Interval>,
+}
+
+impl Known for Channel<'_> {
+    fn of(&mut self, node: Node) -> Interval {
+        let graph = self.graph;
+        if *graph.ty(node) != Type::Color {
+            return self.whole.of(node);
+        }
+        if let Some(&bound) = self.memo.get(&node) {
+            return bound;
+        }
+        let i = match self.projection {
+            Unary::Red => 0,
+            Unary::Green => 1,
+            _ => 2,
+        };
+        let op = graph.op(node);
+        let bound = match *op {
+            Op::Constant(ref c) if let Value::Color(color) = c.value => {
+                Interval::exact([color.red, color.green, color.blue][i].into())
+            }
+            Op::Ternary(Ternary::Rgb, r, g, b) => self.whole.of([r, g, b][i]),
+            Op::Binary(..)
+            | Op::Ternary(Ternary::Mix, ..)
+            | Op::Select(..)
+            | Op::Switch { .. }
+            | Op::Pick { .. } => compute(graph, op, self),
+            _ => self.whole.of(node),
+        };
+        self.memo.insert(node, bound);
+        bound
+    }
+
+    fn param(&self, index: u32) -> Interval {
+        self.whole.param(index)
+    }
+    fn param_length(&self, index: u32) -> Option<usize> {
+        self.whole.param_length(index)
+    }
+}
+
 fn unary(graph: &Graph, op: Unary, a: Node, known: &mut impl Known) -> Interval {
     let value = known.of(a);
     let int = *graph.ty(a) == Type::Int;
     match op {
         Unary::Negate if int => Interval::new(-value.max, -value.min, false).wrapped(),
-        Unary::Negate => Interval::new(-value.max, -value.min, value.nan),
+        Unary::Negate => Interval::new(-value.max, -value.min, value.missing),
         Unary::Abs => {
             let low = if value.min <= 0.0 && value.max >= 0.0 {
                 0.0
             } else {
                 value.min.abs().min(value.max.abs())
             };
-            let abs = Interval::new(low, value.min.abs().max(value.max.abs()), value.nan);
+            let abs = Interval::new(low, value.min.abs().max(value.max.abs()), value.missing);
             if int { abs.wrapped() } else { abs }
         }
         Unary::Floor => value.monotonic(f64::floor),
@@ -291,29 +416,45 @@ fn unary(graph: &Graph, op: Unary, a: Node, known: &mut impl Known) -> Interval 
         Unary::Sqrt => Interval::new(
             value.min.max(0.0).sqrt(),
             value.max.max(0.0).sqrt(),
-            value.nan || value.min < 0.0,
+            value.missing || value.min < 0.0,
         ),
-        Unary::IntToFloat => value,
+        Unary::IntToFloat => {
+            let (min, max) = (f64::from(i32::MIN), f64::from(i32::MAX as f32));
+            Interval::new(
+                value.min.max(min) as f32 as f64,
+                value.max.min(max) as f32 as f64,
+                false,
+            )
+        }
         // Truncation saturates at the int range, and NaN becomes zero.
         Unary::FloatToInt => {
-            let min = value.min.trunc().max(f64::from(i32::MIN));
-            let max = value.max.trunc().min(f64::from(i32::MAX));
+            let min = value
+                .min
+                .trunc()
+                .clamp(f64::from(i32::MIN), f64::from(i32::MAX));
+            let max = value
+                .max
+                .trunc()
+                .clamp(f64::from(i32::MIN), f64::from(i32::MAX));
             let converted = Interval::new(min, max, false);
-            if value.nan {
+            if value.missing {
                 converted.union(Interval::exact(0.0))
             } else {
                 converted
             }
         }
-        Unary::Len => match length(graph, a, known) {
-            Some(length) => Interval::exact(length as f64),
-            None => Interval::new(0.0, f64::INFINITY, false),
-        },
-        Unary::Smoothstep | Unary::Rand | Unary::Saturation | Unary::Intensity => {
-            Interval::new(0.0, 1.0, value.nan || op == Unary::Smoothstep)
+        Unary::Len => field_length(graph, a, known),
+        Unary::Smoothstep | Unary::Rand => Interval::new(0.0, 1.0, value.missing),
+        Unary::Red | Unary::Green | Unary::Blue => Channel {
+            graph,
+            projection: op,
+            whole: known,
+            memo: HashMap::new(),
         }
-        Unary::Hue | Unary::Red | Unary::Green | Unary::Blue => Interval::new(0.0, 1.0, false),
-        Unary::Sin | Unary::Cos => Interval::new(-1.0, 1.0, true),
+        .of(a),
+        Unary::Intensity => value,
+        Unary::Exp => value.monotonic(f64::exp),
+        Unary::Sin | Unary::Cos => Interval::new(-1.0, 1.0, !value.is_finite()),
         _ => Interval::ANY,
     }
 }
@@ -321,11 +462,31 @@ fn unary(graph: &Graph, op: Unary, a: Node, known: &mut impl Known) -> Interval 
 fn binary(graph: &Graph, op: Binary, a: Node, b: Node, known: &mut impl Known) -> Interval {
     let (left, right) = (known.of(a), known.of(b));
     let ty = graph.ty(a);
-    if *ty == Type::Color {
-        return Interval::ANY;
-    }
     let int = *ty == Type::Int;
     match op {
+        // Array observations have the same range before and after
+        // legalization to a clamped Entry. Prefixes include the seed.
+        Binary::Index | Binary::Entry => match graph.op(a) {
+            Op::Items(items) => items
+                .iter()
+                .map(|&n| known.of(n))
+                .reduce(Interval::union)
+                .unwrap_or(Interval::ANY),
+            Op::Reduce(id) => {
+                let data = graph.loop_(*id);
+                let item = known.of(data.body);
+                match data.reducer {
+                    super::Reducer::Table => item.union(Interval::exact(0.0)),
+                    super::Reducer::RunningSum if *graph.ty(data.body) == Type::Int => {
+                        let count = (known.of(data.end).max - known.of(data.start).min).max(0.0);
+                        item.corners(Interval::new(0.0, count, false), |x, n| x * n)
+                            .wrapped()
+                    }
+                    _ => Interval::ANY,
+                }
+            }
+            _ => Interval::ANY,
+        },
         Binary::Add if int => left.corners(right, |a, b| a + b).wrapped(),
         Binary::Subtract if int => left.corners(right, |a, b| a - b).wrapped(),
         Binary::Multiply if int => left.corners(right, |a, b| a * b).wrapped(),
@@ -337,24 +498,36 @@ fn binary(graph: &Graph, op: Binary, a: Node, b: Node, known: &mut impl Known) -
             } else {
                 low.min(high)
             };
-            Interval::new(least, low.max(high), left.nan)
+            Interval::new(least, low.max(high), left.missing)
         }
         Binary::Add => left.corners(right, |a, b| a + b),
+        Binary::Subtract if matches!(*graph.op(b),Op::Unary(Unary::Floor,x) if x==a) => {
+            Interval::new(0.0, 1.0, !left.is_finite())
+        }
         Binary::Subtract => left.corners(right, |a, b| a - b),
         Binary::Multiply => left.corners(right, |a, b| a * b),
         Binary::Divide if !int && right.excludes_zero() => left.corners(right, |a, b| a / b),
         Binary::Min => Interval::new(
             left.min.min(right.min),
             left.max.min(right.max),
-            left.nan || right.nan,
+            left.missing || right.missing,
         ),
         Binary::Max => Interval::new(
             left.min.max(right.min),
             left.max.max(right.max),
-            left.nan || right.nan,
+            left.missing || right.missing,
         ),
-        Binary::ValueOr => {
-            Interval::new(left.min.min(right.min), left.max.max(right.max), right.nan)
+        // The range of a fixed curve bounds its linear interpolation.
+        // Position and degenerate segments can still produce missing.
+        Binary::CurveSample if left.is_finite() => Interval::new(left.min, left.max, true),
+        Binary::ValueOr => Interval::new(
+            left.min.min(right.min),
+            left.max.max(right.max),
+            left.missing && right.missing,
+        ),
+        Binary::Remainder if !int && right.excludes_zero() => {
+            let magnitude = right.min.abs().max(right.max.abs());
+            Interval::new(-magnitude, magnitude, left.missing || right.missing)
         }
         Binary::Remainder if int && right.excludes_zero() => {
             let magnitude = right.min.abs().max(right.max.abs()) - 1.0;
@@ -362,15 +535,46 @@ fn binary(graph: &Graph, op: Binary, a: Node, b: Node, known: &mut impl Known) -
         }
         Binary::MarkLastIndex => match length(graph, a, known) {
             Some(length) => Interval::new(-1.0, length as f64 - 1.0, false),
-            None => Interval::new(-1.0, f64::INFINITY, false),
+            None => Interval::new(-1.0, f64::from(i32::MAX), false),
         },
         _ => Interval::ANY,
+    }
+}
+
+/// Bounds must be provable before the target turns a table into rows.
+fn field_length(graph: &Graph, node: Node, known: &mut impl Known) -> Interval {
+    match *graph.op(node) {
+        Op::Reduce(id) if graph.loop_(id).reducer.tabulates() => {
+            let data = graph.loop_(id);
+            let lo = known.of(data.start);
+            let hi = known.of(data.end);
+            let seed = if data.reducer == super::Reducer::RunningSum {
+                1.0
+            } else {
+                0.0
+            };
+            let count = lo.iterations_to(hi);
+            Interval::new(count.min + seed, count.max + seed, false)
+        }
+        Op::Select(_, yes, no) => {
+            field_length(graph, yes, known).union(field_length(graph, no, known))
+        }
+        Op::Switch { ref arms, .. } => arms
+            .iter()
+            .map(|&a| field_length(graph, a, known))
+            .reduce(Interval::union)
+            .unwrap_or(Interval::ANY),
+        _ => match length(graph, node, known) {
+            Some(n) => Interval::exact(n as f64),
+            None => Interval::new(0.0, f64::from(i32::MAX), false),
+        },
     }
 }
 
 /// The length of an array or marks value, when known.
 fn length(graph: &Graph, node: Node, known: &impl Known) -> Option<usize> {
     match graph.op(node) {
+        Op::Items(items) => Some(items.len()),
         Op::Param(index) => known.param_length(*index),
         Op::Constant(constant) => match &constant.value {
             Value::Array(items) => Some(items.len()),

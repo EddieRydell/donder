@@ -43,34 +43,53 @@ impl Definition {
     }
 }
 
-/// Check the source and report any target limits at the declaration span.
-pub fn check_script(
-    source: &str,
-    validate: fn(Body<'_>, &str) -> Option<String>,
-) -> Result<Vec<CheckedDefinition>, Vec<Diagnostic>> {
+/// Elaborate once. Both consumers use the same immutable, unsimplified terms.
+pub fn check_script(source: &str) -> Result<Vec<CheckedDefinition>, Vec<Diagnostic>> {
     let module = super::syntax::parse(source)?;
-    let definitions = check::check(module, source)?;
-    let diagnostics = body_diagnostics(&definitions, validate);
-    if !diagnostics.is_empty() {
-        return Err(diagnostics);
-    }
-    Ok(definitions
-        .into_iter()
-        .map(|definition| CheckedDefinition(Arc::new(definition)))
-        .collect())
+    check::check_recording(module, source, false).0.map(checked)
 }
 
-pub(crate) fn body_diagnostics(
-    definitions: &[Definition],
-    validate: fn(Body<'_>, &str) -> Option<String>,
-) -> Vec<Diagnostic> {
+pub(crate) fn checked(definitions: Vec<Definition>) -> Vec<CheckedDefinition> {
     definitions
-        .iter()
-        .filter_map(|definition| {
-            let message = validate(definition.body(), definition.name.as_str())?;
-            Some(Diagnostic::new(definition.span, message))
-        })
+        .into_iter()
+        .map(|d| CheckedDefinition(Arc::new(d)))
         .collect()
+}
+
+impl CheckedDefinition {
+    pub fn body(&self) -> Body<'_> {
+        self.0.body()
+    }
+    pub fn span(&self) -> super::TextSpan {
+        self.0.span
+    }
+
+    /// Bind instantaneous values, with any audio tracks after the program values.
+    pub fn bind(&self, values: Vec<Value>) -> Result<Reference<'_>, BindingError> {
+        let invocation = invoke(&self.0, values, Box::default())?;
+        Ok(Reference {
+            body: self.0.body(),
+            params: invocation
+                .params
+                .values()
+                .iter()
+                .cloned()
+                .map(Some)
+                .collect(),
+        })
+    }
+}
+
+pub struct Reference<'a> {
+    body: Body<'a>,
+    params: Vec<Option<Value>>,
+}
+
+impl Reference<'_> {
+    /// None signals an unavailable observation or an exceeded iteration bound.
+    pub fn sample(&self, env: &dyn crate::ir::Observation) -> Option<donder_runtime_types::Color> {
+        crate::ir::Evaluator::new(self.body.graph, &self.params).observe(self.body.root, env)
+    }
 }
 
 impl CheckedDefinition {
@@ -222,8 +241,12 @@ fn check_values(
         ranges: &ranges,
         lengths: &lengths,
     };
-    for &count in &definition.length_bounds {
-        let range = interval(&definition.graph, count, &bounds);
+    for &(start, end) in &definition.length_bounds {
+        let range = interval(&definition.graph, start, &bounds).iterations_to(interval(
+            &definition.graph,
+            end,
+            &bounds,
+        ));
         if range.max.is_nan() || range.max > donder_runtime_types::bytecode::MAX_ITERATIONS as f64 {
             return Err(BindingError {
                 message: format!(

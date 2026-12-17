@@ -1,16 +1,22 @@
-//! Host semantics of IR operations. Scalar functions are shared with the
-//! runtime through `donder_runtime_types::sampling`, so folding and preparation compute the
-//! values playback would. Transcendental functions, context reads and signal
-//! samples are never evaluated here: their values must come from playback.
-//! Playback computes colors in floats and rounds them only when written, so a
-//! color folds only when its float value is an 8-bit color.
-use super::{Binary, Graph, Node, Op, Quaternary, Reducer, Ternary, Unary};
+//! Primitive semantics shared by partial evaluation and the source interpreter.
+//! Signal channels remain floats through every operation.
+use super::{Binary, Context, Graph, Node, Op, Quaternary, Reducer, Ternary, Unary};
 use donder_runtime_types::Color;
 use donder_runtime_types::bytecode::MAX_ITERATIONS;
-use donder_runtime_types::bytecode::{FloatBinary, FloatUnary};
+use donder_runtime_types::bytecode::{Direction, FloatBinary, FloatUnary, SignalPixel};
 use donder_runtime_types::sampling;
 use donder_runtime_types::{Type, Value};
 use std::collections::HashMap;
+
+/// Missing is a scalar value, distinct from the evaluator's inability
+/// to observe a node (None). Array entries cross this boundary on lookup.
+pub(super) fn numeric(value: Value) -> Value {
+    match value {
+        Value::Float(x) => Value::Float(sampling::real(x)),
+        Value::Color(c) => Value::Color(sampling::real_color(c)),
+        other => other,
+    }
+}
 
 pub(super) fn unary(op: Unary, value: &Value) -> Option<Value> {
     use Unary::*;
@@ -42,7 +48,7 @@ pub(super) fn unary(op: Unary, value: &Value) -> Option<Value> {
         Blue => Some(Value::Float(as_color(value)?.blue)),
         Saturation => Some(Value::Float(sampling::color_saturation(as_color(value)?))),
         Intensity => Some(Value::Float(sampling::color_intensity(as_color(value)?))),
-        Invert => folded(sampling::invert_color(as_color(value)?)),
+        Invert => Some(Value::Color(sampling::invert_color(as_color(value)?))),
         Len => match value {
             Value::Array(items) => Some(Value::Int(items.len() as i32)),
             Value::Marks(marks) => Some(Value::Int(marks.len() as i32)),
@@ -87,7 +93,9 @@ pub(super) fn binary(op: Binary, left: &Value, right: &Value, ty: &Type) -> Opti
             })
         }
         // Per channel, by a color or by one float for every channel.
-        Add | Subtract | Multiply | Divide | Min | Max if matches!(left, Value::Color(_)) => {
+        Add | Subtract | Multiply | Divide | Min | Max | ValueOr
+            if matches!(left, Value::Color(_)) =>
+        {
             let a = as_color(left)?;
             let b = match right {
                 Value::Color(b) => *b,
@@ -106,11 +114,12 @@ pub(super) fn binary(op: Binary, left: &Value, right: &Value, ty: &Type) -> Opti
                 Multiply => FloatBinary::Multiply,
                 Divide => FloatBinary::Divide,
                 Min => FloatBinary::Min,
+                ValueOr => FloatBinary::ValueOr,
                 _ => FloatBinary::Max,
             };
-            folded(sampling::per_channel(a, b, |a, b| {
+            Value::Color(sampling::per_channel(a, b, |a, b| {
                 sampling::float_binary(op, a, b)
-            }))?
+            }))
         }
         Add => floats().map(|(a, b)| Value::Float(a + b))?,
         Subtract => floats().map(|(a, b)| Value::Float(a - b))?,
@@ -142,7 +151,7 @@ pub(super) fn binary(op: Binary, left: &Value, right: &Value, ty: &Type) -> Opti
         NotEqual => Value::Bool(!scalar_equal(left, right)?),
         GradientSample => match left {
             Value::Gradient(gradient) => {
-                folded(sampling::sample_gradient(gradient, as_float(right)?))?
+                Value::Color(sampling::sample_gradient(gradient, as_float(right)?))
             }
             _ => return None,
         },
@@ -206,17 +215,17 @@ pub(super) fn ternary(op: Ternary, a: &Value, b: &Value, c: &Value) -> Option<Va
             as_float(b)?,
             as_float(c)?,
         )),
-        Ternary::Mix if matches!(a, Value::Color(_)) => folded(sampling::mix_colors(
+        Ternary::Mix if matches!(a, Value::Color(_)) => Value::Color(sampling::mix_colors(
             as_color(a)?,
             as_color(b)?,
             as_float(c)?,
-        ))?,
+        )),
         Ternary::Mix => {
             let (left, right, amount) = (as_float(a)?, as_float(b)?, as_float(c)?);
             Value::Float(left + (right - left) * amount)
         }
-        Ternary::Rgb => folded(sampling::rgb(as_float(a)?, as_float(b)?, as_float(c)?))?,
-        Ternary::Hsv => folded(sampling::hsv(as_float(a)?, as_float(b)?, as_float(c)?))?,
+        Ternary::Rgb => Value::Color(sampling::rgb(as_float(a)?, as_float(b)?, as_float(c)?)),
+        Ternary::Hsv => Value::Color(sampling::hsv(as_float(a)?, as_float(b)?, as_float(c)?)),
         Ternary::MarkText => match a {
             Value::Marks(marks) => Value::Int(sampling::mark_label_char(
                 &marks.view(),
@@ -272,8 +281,7 @@ pub(super) fn ternary(op: Ternary, a: &Value, b: &Value, c: &Value) -> Option<Va
 /// their default instead.
 pub fn reduce_identity(reducer: Reducer, ty: &Type) -> Option<Value> {
     Some(match (reducer, ty) {
-        (Reducer::Max, Type::Float) => Value::Float(f32::NEG_INFINITY),
-        (Reducer::Min, Type::Float) => Value::Float(f32::INFINITY),
+        (Reducer::Max | Reducer::Min, Type::Float) => Value::Float(f32::NAN),
         (Reducer::Sum, Type::Float) => Value::Float(0.0),
         (Reducer::Max, Type::Int) => Value::Int(i32::MIN),
         (Reducer::Min, Type::Int) => Value::Int(i32::MAX),
@@ -285,24 +293,19 @@ pub fn reduce_identity(reducer: Reducer, ty: &Type) -> Option<Value> {
     })
 }
 
-/// The accumulation step of `max`, `min` and `sum`.
-fn combine(reducer: Reducer, accumulator: &Value, value: &Value) -> Option<Value> {
-    let ty = super::value_type(value);
-    let op = match (reducer, ty) {
-        (Reducer::Max, Type::Float | Type::Int | Type::Color) => Binary::Max,
-        (Reducer::Min, Type::Float | Type::Int) => Binary::Min,
-        (Reducer::Sum, Type::Float | Type::Int | Type::Color) => Binary::Add,
-        (Reducer::Min, Type::Color) => {
-            let (a, b) = (as_color(accumulator)?, as_color(value)?);
-            return Some(Value::Color(Color {
-                red: a.red.min(b.red),
-                green: a.green.min(b.green),
-                blue: a.blue.min(b.blue),
-            }));
+impl Reducer {
+    pub fn combine(self) -> Option<Binary> {
+        match self {
+            Self::Max => Some(Binary::Max),
+            Self::Min => Some(Binary::Min),
+            Self::Sum => Some(Binary::Add),
+            _ => None,
         }
-        _ => return None,
-    };
-    binary(op, accumulator, value, &Type::Void)
+    }
+}
+
+fn combine(reducer: Reducer, accumulator: &Value, value: &Value) -> Option<Value> {
+    binary(reducer.combine()?, accumulator, value, &Type::Void)
 }
 
 /// Evaluate `node` with the given parameter values; `None` where a value can
@@ -312,12 +315,26 @@ pub fn evaluate(graph: &Graph, node: Node, params: &[Option<Value>]) -> Option<V
     Evaluator::new(graph, params).value(node)
 }
 
+/// External observations for one pixel of a source expression. A signal
+/// address is local to the observed fixture. Override integral for automation.
+pub trait Observation {
+    fn context(&self, name: Context) -> Option<Value>;
+    fn signal(&self, _input: u32, _index: usize) -> Option<Color> {
+        None
+    }
+    fn integral(&self, _index: u32, current: f32, time: f32) -> Option<f32> {
+        Some(current * time)
+    }
+}
+
 /// An evaluator that keeps results across queries of one graph.
 pub struct Evaluator<'a> {
     graph: &'a Graph,
     params: &'a [Option<Value>],
     memo: HashMap<Node, Option<Value>>,
     indices: Vec<Option<i32>>,
+    observation: Option<&'a dyn Observation>,
+    neighbor: Option<Color>,
 }
 
 impl<'a> Evaluator<'a> {
@@ -327,14 +344,71 @@ impl<'a> Evaluator<'a> {
             params,
             memo: HashMap::new(),
             indices: vec![None; graph.loop_count()],
+            observation: None,
+            neighbor: None,
         }
+    }
+
+    pub(crate) fn observe(mut self, root: Node, observation: &'a dyn Observation) -> Option<Color> {
+        self.observation = Some(observation);
+        as_color(&self.value(root)?)
+    }
+
+    fn position(&self) -> Option<(i32, i32)> {
+        let env = self.observation?;
+        let index = as_int(&env.context(Context::PixelIndex)?)?;
+        let count = as_int(&env.context(Context::TargetCount)?)?;
+        (0..count).contains(&index).then_some((index, count))
+    }
+
+    fn read(&mut self, input: u32, pixel: SignalPixel<Node>) -> Option<Color> {
+        let (index, count) = self.position()?;
+        let local = match pixel {
+            SignalPixel::Current => Some(index),
+            SignalPixel::Local(n) => Some(as_int(&self.value(n)?)?),
+            SignalPixel::Shifted(n, edges) => {
+                edges.local(index.wrapping_add(as_int(&self.value(n)?)?), count)
+            }
+        };
+        match local {
+            Some(i) if (0..count).contains(&i) => self.observation?.signal(input, i as usize),
+            _ => Some(Color::BLACK),
+        }
+    }
+
+    /// Direct prefix recurrence. The reference never builds a weight program
+    /// or depends on the order in which the caller requests pixels.
+    fn scan(
+        &mut self,
+        direction: Direction,
+        input: u32,
+        decay: Node,
+        light: Node,
+    ) -> Option<Color> {
+        let env = self.observation?;
+        let (index, count) = self.position()?;
+        let decay = as_float(&self.value(decay)?)?;
+        let forward = direction == Direction::Forward;
+        let steps = if forward { index + 1 } else { count - index };
+        let mut result = Color::BLACK;
+        for step in 0..steps {
+            let at = if forward { step } else { count - 1 - step };
+            let sample = env.signal(input, at as usize)?;
+            let mut nested = Self::new(self.graph, self.params);
+            nested.neighbor = Some(sample);
+            let contribution = nested.observe(light, env)?;
+            result = sampling::per_channel(result, contribution, |prev, add| {
+                sampling::real(prev * decay + add)
+            });
+        }
+        Some(result)
     }
 
     pub fn value(&mut self, node: Node) -> Option<Value> {
         if let Some(value) = self.memo.get(&node) {
             return value.clone();
         }
-        let value = self.compute(node);
+        let value = self.compute(node).map(numeric);
         self.memo.insert(node, value.clone());
         value
     }
@@ -344,13 +418,32 @@ impl<'a> Evaluator<'a> {
         match graph.op(node) {
             Op::Constant(constant) => Some(constant.value.clone()),
             Op::Param(index) => self.params.get(*index as usize)?.clone(),
-            Op::ParamIntegral(_)
-            | Op::Context(_)
-            | Op::Read { .. }
-            | Op::Items(_)
-            | Op::Neighbor
-            | Op::Tap { .. }
-            | Op::Scan { .. } => None,
+            Op::ParamIntegral(i) => {
+                let env = self.observation?;
+                let current = as_float(self.params.get(*i as usize)?.as_ref()?)?;
+                let time = as_float(&env.context(Context::Time)?)?;
+                env.integral(*i, current, time).map(Value::Float)
+            }
+            Op::Context(name) => self.observation?.context(*name),
+            Op::Read { input, pixel } => self.read(*input, *pixel).map(Value::Color),
+            Op::Items(items) => {
+                self.observation?;
+                let items = items
+                    .iter()
+                    .map(|&n| self.value(n))
+                    .collect::<Option<Vec<_>>>()?;
+                Some(Value::Array(items.into()))
+            }
+            Op::Neighbor => self.neighbor.map(Value::Color),
+            Op::Tap { .. } => None,
+            Op::Scan {
+                direction,
+                input,
+                decay,
+                contribution,
+            } => self
+                .scan(*direction, *input, *decay, *contribution)
+                .map(Value::Color),
             Op::Pick { index, items } => {
                 let index = as_int(&self.value(*index)?)?;
                 let item = items[sampling::clamp_array_index(index, items.len())];
@@ -359,10 +452,33 @@ impl<'a> Evaluator<'a> {
             Op::LoopIndex(id) => self.indices[id.index()].map(Value::Int),
             Op::Unary(op, a) => {
                 let a = self.value(*a)?;
+                if self.observation.is_some() {
+                    let math = match op {
+                        Unary::Sin => FloatUnary::Sin,
+                        Unary::Cos => FloatUnary::Cos,
+                        Unary::Tan => FloatUnary::Tan,
+                        Unary::Exp => FloatUnary::Exp,
+                        Unary::Log => FloatUnary::Log,
+                        _ => return unary(*op, &a),
+                    };
+                    return Some(Value::Float(sampling::float_unary(math, as_float(&a)?)));
+                }
                 unary(*op, &a)
             }
             Op::Binary(op, a, b) => {
                 let (a, b) = (self.value(*a)?, self.value(*b)?);
+                if self.observation.is_some() && matches!(op, Binary::Atan2 | Binary::Power) {
+                    let math = if *op == Binary::Power {
+                        FloatBinary::Power
+                    } else {
+                        FloatBinary::Atan2
+                    };
+                    return Some(Value::Float(sampling::float_binary(
+                        math,
+                        as_float(&a)?,
+                        as_float(&b)?,
+                    )));
+                }
                 binary(*op, &a, &b, graph.ty(node))
             }
             Op::Quaternary(Quaternary::ImageColor, image, frame, x, y) => {
@@ -433,7 +549,7 @@ impl<'a> Evaluator<'a> {
             let value = self.value(data.body)?;
             match data.reducer {
                 Reducer::RunningSum => {
-                    sum = Some(combine(Reducer::Sum, &sum?, &value)?);
+                    sum = Some(numeric(combine(Reducer::Sum, &sum?, &value)?));
                     entries.push(sum.clone()?);
                 }
                 _ => entries.push(value),
@@ -459,7 +575,11 @@ impl<'a> Evaluator<'a> {
             _ => (start..end).collect(),
         };
         let ty = self.graph.ty(data.body).clone();
-        let mut accumulator = reduce_identity(data.reducer, &ty);
+        let empty = reduce_identity(data.reducer, &ty);
+        let mut accumulator = match (data.reducer, &ty) {
+            (Reducer::Max | Reducer::Min, Type::Float) => None,
+            _ => empty.clone(),
+        };
         for index in indices {
             self.indices[id.index()] = Some(index);
             let graph = self.graph;
@@ -473,7 +593,10 @@ impl<'a> Evaluator<'a> {
                 Reducer::Max | Reducer::Min | Reducer::Sum => {
                     if keep {
                         let value = self.value(data.body)?;
-                        accumulator = Some(combine(data.reducer, &accumulator?, &value)?);
+                        accumulator = Some(match accumulator {
+                            None => value,
+                            Some(previous) => numeric(combine(data.reducer, &previous, &value)?),
+                        });
                     }
                 }
                 Reducer::Any => {
@@ -499,7 +622,7 @@ impl<'a> Evaluator<'a> {
         self.indices[id.index()] = None;
         match data.reducer {
             Reducer::First | Reducer::Last => self.value(data.default?),
-            _ => accumulator,
+            _ => accumulator.or(empty),
         }
     }
 }
@@ -535,11 +658,6 @@ pub(crate) fn as_bool(value: &Value) -> Option<bool> {
         Value::Bool(value) => Some(*value),
         _ => None,
     }
-}
-
-/// `color` as a constant: color math is exact in channels.
-fn folded(color: Color) -> Option<Value> {
-    Some(Value::Color(color))
 }
 
 pub(crate) fn as_color(value: &Value) -> Option<Color> {

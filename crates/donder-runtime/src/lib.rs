@@ -41,12 +41,6 @@ mod console;
 mod dsl;
 mod evaluation;
 
-/// Minimum fragmentation that enables Pack on this interpreter build.
-pub const PACK_RUNS: usize = if cfg!(feature = "iram") {
-    usize::MAX
-} else {
-    8
-};
 #[cfg(feature = "host")]
 mod host;
 mod size;

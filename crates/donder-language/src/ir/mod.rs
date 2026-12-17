@@ -3,17 +3,16 @@
 //! Nodes are hash-consed: building an operation that already exists returns
 //! the existing node, so equal subexpressions are shared by construction.
 //! Every node records its type, the domain it varies in and the reductions
-//! whose index it depends on, all computed when it is built. Construction also
-//! folds constants and simple identities.
+//! whose index it depends on. Elaboration interns Core exactly. Rebuilding
+//! applies either mandatory representation rules or optimizing rewrites.
 mod eval;
 mod fold;
 pub mod interval;
 mod rebuild;
-mod stencil;
 
-pub use eval::{Evaluator, evaluate, reduce_identity};
-pub use rebuild::{CurveQuery, Rebuild, Substitute};
-pub(crate) use stencil::{StencilError, reads, scan_weight};
+pub use eval::{Evaluator, Observation, evaluate, reduce_identity};
+pub use fold::reciprocal;
+pub use rebuild::{CurveQuery, IndexPlan, Rebuild, Substitute};
 
 use donder_runtime_types::Color;
 use donder_runtime_types::bytecode::{Direction, Edges, SignalPixel};
@@ -393,18 +392,15 @@ pub enum Op {
         index: Node,
         items: Box<[Node]>,
     },
-    /// A stencil's or scan's input sample at the pixel its weight is
-    /// computed for.
+    /// The sample bound by a scan contribution or stencil weight.
     Neighbor,
-    /// A trail along each fixture: `decay` (fixed for the query) times the
-    /// previous pixel's value, plus the input at the current pixel times
-    /// `weight`, which reads that sample as [`Op::Neighbor`] and otherwise
-    /// values fixed for the query.
+    /// A trail along each fixture: the
+    /// previous state times decay plus a color in the scope of Neighbor.
     Scan {
         direction: Direction,
         input: u32,
         decay: Node,
-        weight: Option<Node>,
+        contribution: Node,
     },
     /// The contribution of a neighborhood reduction: the input at the loop's
     /// offset along the pixel's fixture, scaled by the product of the
@@ -422,6 +418,33 @@ pub enum Op {
 }
 
 impl Op {
+    /// Which constructors are defined on source observations. Implementation
+    /// terms can only be introduced after the immutable Core is complete.
+    pub fn is_core(&self) -> bool {
+        match self {
+            Self::Tap { .. }
+            | Self::Pick { .. }
+            | Self::Unary(Unary::StripLow | Unary::StripHigh | Unary::Live, _)
+            | Self::Binary(Binary::Entry, ..) => false,
+            Self::Read { .. }
+            | Self::Neighbor
+            | Self::Scan { .. }
+            | Self::Items(_)
+            | Self::Constant(_)
+            | Self::Param(_)
+            | Self::ParamIntegral(_)
+            | Self::Context(_)
+            | Self::LoopIndex(_)
+            | Self::Reduce(_)
+            | Self::Unary(..)
+            | Self::Binary(..)
+            | Self::Ternary(..)
+            | Self::Quaternary(..)
+            | Self::Select(..)
+            | Self::Switch { .. } => true,
+        }
+    }
+
     /// The operator input that a sample, scan or stencil reads.
     pub fn input(&self) -> Option<u32> {
         match *self {
@@ -442,9 +465,11 @@ impl Op {
             | Self::LoopIndex(_)
             | Self::Reduce(_)
             | Self::Neighbor => Vec::new(),
-            Self::Scan { decay, weight, .. } => {
-                [Some(decay), weight].into_iter().flatten().collect()
-            }
+            Self::Scan {
+                decay,
+                contribution,
+                ..
+            } => vec![decay, contribution],
             Self::Unary(_, a) => vec![a],
             Self::Binary(_, a, b) => vec![a, b],
             Self::Ternary(_, a, b, c) | Self::Select(a, b, c) => vec![a, b, c],
@@ -488,6 +513,8 @@ pub struct Loop {
     /// ranges, each pixel taking part in its own, so work that depends only
     /// on the index runs once per iteration rather than once per pixel.
     shared: bool,
+    /// The neighborhood check alone cannot reject offset zero.
+    keeps_center: bool,
 }
 
 impl Loop {
@@ -519,6 +546,7 @@ pub struct Param {
 
 #[derive(Clone, Debug)]
 pub struct Graph {
+    construction: Construction,
     nodes: Vec<Data>,
     interned: HashMap<Op, Node>,
     loops: Vec<Loop>,
@@ -530,9 +558,33 @@ pub struct Graph {
 #[derive(Debug)]
 pub struct TooManyLoops;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Construction {
+    Core,
+    Legalize,
+    Optimize,
+}
+
 impl Graph {
+    /// Elaboration shares identical subterms without applying any equations.
+    pub(crate) fn core(params: Vec<Param>, inputs: u32) -> Self {
+        Self {
+            construction: Construction::Core,
+            ..Self::new(params, inputs)
+        }
+    }
+
+    /// Expand only source representations without a direct instruction.
+    pub fn baseline(params: Vec<Param>, inputs: u32) -> Self {
+        Self {
+            construction: Construction::Legalize,
+            ..Self::new(params, inputs)
+        }
+    }
+
     pub fn new(params: Vec<Param>, inputs: u32) -> Self {
         Self {
+            construction: Construction::Optimize,
             nodes: Vec::new(),
             interned: HashMap::new(),
             loops: Vec::new(),
@@ -621,7 +673,10 @@ impl Graph {
         self.typed_constant(value, ty)
     }
     pub fn typed_constant(&mut self, value: Value, ty: Type) -> Node {
-        self.add(Op::Constant(Constant { value, ty }))
+        self.add(Op::Constant(Constant {
+            value: eval::numeric(value),
+            ty,
+        }))
     }
     pub fn float(&mut self, value: f32) -> Node {
         self.constant(Value::Float(value))
@@ -660,8 +715,19 @@ impl Graph {
     pub fn switch(&mut self, index: Node, arms: Box<[Node]>) -> Node {
         self.add(Op::Switch { index, arms })
     }
+    /// Whether the pixel `offset` pixels along the fixture exists.
+    pub fn present(&mut self, offset: Node) -> Node {
+        let index = self.add(Op::Context(Context::PixelIndex));
+        let at = self.binary(Binary::Add, index, offset);
+        let zero = self.int(0);
+        let count = self.add(Op::Context(Context::TargetCount));
+        let low = self.binary(Binary::GreaterEqual, at, zero);
+        let high = self.binary(Binary::Less, at, count);
+        self.and(low, high)
+    }
+
     /// `a && b`: a choice, so `b` stays lazy where scheduling branches.
-    pub(crate) fn and(&mut self, a: Node, b: Node) -> Node {
+    pub fn and(&mut self, a: Node, b: Node) -> Node {
         let no = self.bool(false);
         self.select(a, b, no)
     }
@@ -673,6 +739,13 @@ impl Graph {
 
     /// The node for `op`, after folding; an equal operation is reused.
     pub fn add(&mut self, op: Op) -> Node {
+        match self.construction {
+            Construction::Core => return self.intern(op),
+            Construction::Legalize => {
+                return fold::legalize(self, &op).unwrap_or_else(|| self.intern(op));
+            }
+            Construction::Optimize => {}
+        }
         let op = fold::canonical(self, op);
         if let Some(&node) = self.interned.get(&op) {
             return node;
@@ -685,6 +758,10 @@ impl Graph {
     }
 
     fn intern(&mut self, op: Op) -> Node {
+        assert!(
+            self.construction != Construction::Core || op.is_core(),
+            "implementation term in Core"
+        );
         if let Some(&node) = self.interned.get(&op) {
             return node;
         }
@@ -787,6 +864,7 @@ impl Graph {
             body: start,
             filter: None,
             default: None,
+            keeps_center: false,
             shared,
         });
         let index = self.intern(Op::LoopIndex(id));
@@ -805,18 +883,6 @@ impl Graph {
         Ok((id, index))
     }
 
-    /// The tap replacing the contribution of `around` reduction `id`, or why
-    /// it is not a stencil.
-    pub(crate) fn tap(
-        &mut self,
-        id: LoopId,
-        reducer: Reducer,
-        body: Node,
-        filter: Option<Node>,
-    ) -> Result<Node, StencilError> {
-        stencil::tap(self, id, reducer, body, filter)
-    }
-
     pub(crate) fn finish_loop(
         &mut self,
         id: LoopId,
@@ -825,12 +891,21 @@ impl Graph {
         filter: Option<Node>,
         default: Option<Node>,
     ) -> Node {
+        // Graph interning lets the range analysis recognize the exact
+        // neighborhood predicate without a second description of its shape.
+        let keeps_center = self.construction == Construction::Optimize
+            && reducer == Reducer::Sum
+            && *self.ty(body) == Type::Int
+            && filter.is_some_and(|f| f == self.present(self.loop_(id).index));
         let data = &mut self.loops[id.index()];
+        data.keeps_center = keeps_center;
         data.reducer = reducer;
         data.body = body;
         data.filter = filter;
         data.default = default;
-        if let Some(node) = fold::reduction(self, id) {
+        if self.construction == Construction::Optimize
+            && let Some(node) = fold::reduction(self, id)
+        {
             return node;
         }
         self.intern(Op::Reduce(id))
@@ -917,9 +992,9 @@ fn binary_type(op: Binary, left: &Type) -> Type {
         | Binary::Divide
         | Binary::Remainder
         | Binary::Min
-        | Binary::Max => left.clone(),
-        Binary::ValueOr
-        | Binary::Atan2
+        | Binary::Max
+        | Binary::ValueOr => left.clone(),
+        Binary::Atan2
         | Binary::CurveSample
         | Binary::CurveIntegral
         | Binary::MarkAt

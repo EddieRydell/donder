@@ -4,7 +4,7 @@ mod audio;
 pub(crate) mod builtins;
 pub use crate::ir::Reducer;
 pub use builtins::{BUILTINS, Builtin, CONTEXT, ContextValue, builtin_reference};
-pub(crate) use definition::body_diagnostics;
+pub(crate) use definition::checked;
 pub(crate) mod check;
 mod declarations;
 mod definition;
@@ -13,7 +13,7 @@ pub(crate) mod syntax;
 
 pub use audio::{AudioSpec, Setting};
 pub use declarations::{OperatorInputDecl, ParamDecl, ParamRange, program_values};
-pub use definition::{Body, CheckedDefinition, Invocation, check_script};
+pub use definition::{Body, CheckedDefinition, Invocation, Reference, check_script};
 pub use diagnostic::Diagnostic;
 pub use syntax::ast::{DeclarationKind, DeclarationSpan};
 pub use syntax::lexer::TextSpan;

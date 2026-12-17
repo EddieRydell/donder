@@ -37,7 +37,7 @@ use crate::trace::{Event, record};
 use crate::view::{ProgramView, Show};
 use core::cell::Cell;
 use donder_runtime_iram::iram;
-use donder_runtime_types::sampling::CurveView;
+use donder_runtime_types::sampling::{CurveView, real, real_color};
 use donder_runtime_types::{Color, GradientSpace, InstructionWord, MarkWindow, TrackView};
 
 pub(crate) use crate::dsl::bytecode::STRIP;
@@ -73,7 +73,7 @@ pub(crate) trait StripSignals {
     fn scan(
         &mut self,
         query: &ScanQuery,
-        weights: &mut dyn NeighborWeights,
+        weights: &mut dyn Contributions,
         output: &mut [Color; STRIP],
     );
 
@@ -98,9 +98,9 @@ pub(crate) struct ScanQuery {
     pub(crate) decay: f32,
 }
 
-/// A scan's weight of each input color, from its weight block.
-pub(crate) trait NeighborWeights {
-    fn weights(&mut self, colors: &[Color], weights: &mut [f32]);
+/// The scan binder maps input colors to the colors added at each step.
+pub(crate) trait Contributions {
+    fn evaluate(&mut self, colors: &[Color], output: &mut [Color]);
 }
 
 /// A program without signal inputs.
@@ -119,7 +119,7 @@ impl StripSignals for super::NoSignals {
         locals.fill(super::OUTSIDE);
     }
 
-    fn scan(&mut self, _: &ScanQuery, _: &mut dyn NeighborWeights, output: &mut [Color; STRIP]) {
+    fn scan(&mut self, _: &ScanQuery, _: &mut dyn Contributions, output: &mut [Color; STRIP]) {
         output.fill(Color::BLACK);
     }
 }
@@ -423,13 +423,13 @@ fn color_at(color: ColorSrc<'_>, index: usize) -> Color {
 pub(super) fn pick_color(sel: Sel<'_>, dst: ColorDst<'_>, value: impl Fn(usize) -> Color) {
     match dst {
         [Dst::Many(red), Dst::Many(green), Dst::Many(blue)] => each(sel, |i| {
-            let color = value(i);
+            let color = real_color(value(i));
             red[i].set(color.red);
             green[i].set(color.green);
             blue[i].set(color.blue);
         }),
         [red, green, blue] => {
-            let color = value(0);
+            let color = real_color(value(0));
             for (dst, channel) in [(red, color.red), (green, color.green), (blue, color.blue)] {
                 if let Dst::One(dst) = dst {
                     dst.set(channel);
@@ -471,6 +471,13 @@ fn map2<A: Copy, B: Copy, D: Copy>(
             let b = b.at(0);
             each(sel, |i| dst[i].set(f(a.row[i].get(), b)));
         }
+        // Keep the embedded loop compact. On a host, direct row
+        // indexing exposes contiguous reads in either operand order.
+        #[cfg(not(feature = "iram"))]
+        Dst::Many(dst) if !b.is_scalar() => {
+            let a = a.at(0);
+            each(sel, |i| dst[i].set(f(a, b.row[i].get())));
+        }
         Dst::Many(dst) => each(sel, |i| dst[i].set(f(a.at(i), b.at(i)))),
     }
 }
@@ -487,6 +494,22 @@ fn map3<A: Copy, B: Copy, C: Copy, D: Copy>(
 ) {
     match dst {
         Dst::One(dst) => dst.set(f(a.at(0), b.at(0), c.at(0))),
+        #[cfg(not(feature = "iram"))]
+        Dst::Many(dst) if !a.is_scalar() && !b.is_scalar() && !c.is_scalar() => {
+            each(sel, |i| {
+                dst[i].set(f(a.row[i].get(), b.row[i].get(), c.row[i].get()))
+            });
+        }
+        #[cfg(not(feature = "iram"))]
+        Dst::Many(dst) if !a.is_scalar() && !b.is_scalar() && c.is_scalar() => {
+            let c = c.at(0);
+            each(sel, |i| dst[i].set(f(a.row[i].get(), b.row[i].get(), c)));
+        }
+        #[cfg(not(feature = "iram"))]
+        Dst::Many(dst) if !a.is_scalar() && b.is_scalar() && !c.is_scalar() => {
+            let b = b.at(0);
+            each(sel, |i| dst[i].set(f(a.row[i].get(), b, c.row[i].get())));
+        }
         Dst::Many(dst) if !a.is_scalar() && b.is_scalar() && c.is_scalar() => {
             let (b, c) = (b.at(0), c.at(0));
             each(sel, |i| dst[i].set(f(a.row[i].get(), b, c)));
@@ -565,11 +588,11 @@ fn int(op: IntBinary, a: i32, b: i32) -> i32 {
 #[inline(never)]
 #[iram]
 fn component(op: ColorComponent, color: Color) -> f32 {
-    match op {
+    real(match op {
         ColorComponent::Hue => color_hue(color),
         ColorComponent::Saturation => color_saturation(color),
         ColorComponent::Intensity => color_intensity(color),
-    }
+    })
 }
 
 #[inline(never)]
@@ -629,26 +652,26 @@ struct Term<'n, 'm> {
     runs: &'n [Segment],
 }
 
-/// A scan's weight block, run over strips of input colors.
-struct Weights<'s, 'm, 'w> {
+/// A scan's contribution block, run over strips of input colors.
+struct ScanBody<'s, 'm, 'w> {
     machine: &'s Machine<'m, 'w>,
     code: &'s [InstructionWord],
     sample: Slot,
-    weight: Slot,
+    contribution: Slot,
     levels: Levels<'w>,
 }
 
 #[iram]
-impl NeighborWeights for Weights<'_, '_, '_> {
-    fn weights(&mut self, colors: &[Color], weights: &mut [f32]) {
-        for (colors, weights) in colors.chunks(STRIP).zip(weights.chunks_mut(STRIP)) {
+impl Contributions for ScanBody<'_, '_, '_> {
+    fn evaluate(&mut self, colors: &[Color], output: &mut [Color]) {
+        for (colors, output) in colors.chunks(STRIP).zip(output.chunks_mut(STRIP)) {
             self.machine.fill_sample(self.sample, colors);
             let all = range(0, colors.len() as u8);
             self.machine
                 .block(self.code, Sel(&all), self.levels, &mut super::NoSignals);
-            let computed = self.machine.float(self.weight);
-            for (k, weight) in weights.iter_mut().enumerate() {
-                *weight = computed.at(k);
+            let computed = self.machine.color(self.contribution);
+            for (k, color) in output.iter_mut().enumerate() {
+                *color = color_at(computed, k);
             }
         }
     }
@@ -979,6 +1002,16 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                     let contribute = &code[at..at + usize::from(contribute_len)];
                     at += usize::from(contribute_len);
                     self.reduce(instruction, loop_code, contribute, sel, levels, signals);
+                    // A missing term propagates. Only empty lanes retain a private infinity.
+                    if let Instruction::Reduce {
+                        bank: Bank::Float,
+                        reducer: Reducer::Min | Reducer::Max,
+                        acc,
+                        ..
+                    } = *instruction
+                    {
+                        map1(sel, self.float_dst(acc), self.float(acc), real);
+                    }
                 }
                 Instruction::Stencil {
                     weight_len,
@@ -991,15 +1024,10 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                     at += usize::from(tap_len);
                     self.stencil(instruction, source, taps, sel, levels, signals);
                 }
-                Instruction::Scan { weight_len, .. } => {
-                    let source = &code[at..at + usize::from(weight_len)];
-                    at += usize::from(weight_len);
+                Instruction::Scan { body_len, .. } => {
+                    let source = &code[at..at + usize::from(body_len)];
+                    at += usize::from(body_len);
                     self.scan(instruction, source, sel, levels, signals);
-                }
-                Instruction::Pack { len, .. } => {
-                    let end = at + usize::from(len);
-                    self.pack(instruction, &code[at..end], sel, levels, signals);
-                    at = end;
                 }
                 Instruction::Search {
                     producer_len,
@@ -1377,10 +1405,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             &mut colors[..len],
             &mut locals[..len],
         );
-        // Black neighbors contribute nothing, so `acc` keeps its black.
-        if colors[..len].iter().all(|color| *color == Color::BLACK) {
-            return;
-        }
+        // A black neighbor still participates: its factor can be missing.
         for chunk in (0..len).step_by(STRIP) {
             let size = (len - chunk).min(STRIP);
             self.fill_sample(sample, &colors[chunk..chunk + size]);
@@ -1500,72 +1525,6 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                 );
             }
         });
-    }
-
-    /// Group short runs for vector kernels. The IRAM interpreter has
-    /// scalar math kernels and consumes the same block in run order.
-    #[iram]
-    fn pack(
-        &self,
-        instruction: &Instruction,
-        code: &[InstructionWord],
-        sel: Sel<'_>,
-        levels: Levels<'w>,
-        signals: &mut dyn StripSignals,
-    ) {
-        let Instruction::Pack {
-            rows,
-            bank,
-            value,
-            restore,
-            ..
-        } = *instruction
-        else {
-            unreachable!()
-        };
-        if sel.0.len() < crate::PACK_RUNS {
-            self.block(code, sel, levels, signals);
-            return;
-        }
-        let mut ids = [0u8; STRIP];
-        let mut count = 0;
-        each(sel, |i| {
-            ids[count] = i as u8;
-            count += 1;
-        });
-        let ids = &ids[..count];
-        let swap = |row: &Row<f32>, i: usize, j: u8| {
-            #[cfg(feature = "work-trace")]
-            record(Event::Swap);
-            let j = j as usize;
-            let tmp = row[i].get();
-            row[i].set(row[j].get());
-            row[j].set(tmp);
-        };
-        for slot in rows.into_iter().take_while(|s| !s.is_none()) {
-            let Dst::Many(row) = self.float_dst(slot) else {
-                unreachable!()
-            };
-            for (i, &j) in ids.iter().enumerate() {
-                swap(row, i, j);
-            }
-        }
-        self.block(code, Sel(&range(0, count as u8)), levels, signals);
-        // Invert the swaps on live inputs and scatter the sole result.
-        let channels = if bank == Bank::Color { 3 } else { 1 };
-        for slot in rows
-            .into_iter()
-            .enumerate()
-            .filter_map(|(i, slot)| (restore & (1 << i) != 0).then_some(slot))
-            .chain((0..channels).map(|k| value.channel(k)))
-        {
-            let Dst::Many(row) = self.float_dst(slot) else {
-                unreachable!()
-            };
-            for (i, &j) in ids.iter().enumerate().rev() {
-                swap(row, i, j);
-            }
-        }
     }
 
     #[iram]
@@ -1760,12 +1719,12 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
         if let Dst::Many(row) = self.float_dst(dst) {
             let shift = usize::from(prefix);
             let sum = if prefix { row[k].get() } else { 0.0 };
-            row[k + shift].set(sum + self.float(value).at(0));
+            row[k + shift].set(real(sum + self.float(value).at(0)));
         }
     }
 
     /// A scan: the provider computes it for the whole frame, once per query,
-    /// with the weight block weighting each input color.
+    /// with the contribution block mapping the input colors.
     #[iram]
     fn scan(
         &self,
@@ -1779,7 +1738,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             direction,
             dst,
             decay,
-            weight,
+            contribution,
             cache,
             ..
         } = *instruction
@@ -1798,15 +1757,15 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             direction,
             decay: self.float(decay).at(0),
         };
-        let mut weights = Weights {
+        let mut body = ScanBody {
             machine: self,
             code: &source[1..],
             sample,
-            weight,
+            contribution,
             levels,
         };
         let mut samples = self.ws.samples.borrow_mut();
-        signals.scan(&query, &mut weights, &mut samples);
+        signals.scan(&query, &mut body, &mut samples);
         let samples = &**samples;
         pick_color(sel, self.color_dst(dst), |i| samples[i]);
     }
@@ -1848,7 +1807,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                     match reducer {
                         Reducer::Max => map2(sel, dst, a, b, max_float),
                         Reducer::Min => map2(sel, dst, a, b, min_float),
-                        _ => map2(sel, dst, a, b, |a, b| a + b),
+                        _ => map2(sel, dst, a, b, |a, b| real(a + b)),
                     }
                 }
             }
@@ -1922,7 +1881,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                         let combined = match reducer {
                             Reducer::Max => max_float(a, b),
                             Reducer::Min => min_float(a, b),
-                            _ => a + b,
+                            _ => real(a + b),
                         };
                         choose(mask.at(i), combined, a)
                     });
@@ -2122,7 +2081,9 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             I::Param { bank, dst, index } => {
                 let word = || params.words[usize::from(index)];
                 match bank {
-                    Bank::Float => Self::set_scalar(self.float_dst(dst), f32::from_bits(word())),
+                    Bank::Float => {
+                        Self::set_scalar(self.float_dst(dst), real(f32::from_bits(word())))
+                    }
                     Bank::Int => Self::set_scalar(self.int_dst(dst), word() as i32),
                     Bank::Bool => Self::set_scalar(self.bool_dst(dst), word() != 0),
                     Bank::Color => {
@@ -2166,6 +2127,12 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                     #[cfg(not(feature = "iram"))]
                     U::Floor => map1(sel, dst, a, row::floor),
                     #[cfg(not(feature = "iram"))]
+                    U::Fract => map1(sel, dst, a, |v| v - row::floor(v)),
+                    #[cfg(not(feature = "iram"))]
+                    U::Rand => map1(sel, dst, a, |v| float_unary(U::Rand, v)),
+                    #[cfg(not(feature = "iram"))]
+                    U::Smoothstep => map1(sel, dst, a, |v| float_unary(U::Smoothstep, v)),
+                    #[cfg(not(feature = "iram"))]
                     U::Ceil => map1(sel, dst, a, row::ceil),
                     #[cfg(not(feature = "iram"))]
                     U::Round => map1(sel, dst, a, row::round),
@@ -2174,6 +2141,25 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                     #[cfg(not(feature = "iram"))]
                     U::Cos => map1(sel, dst, a, row::cos),
                     op => apply1(sel, dst, a, |v| unary(op, v)),
+                }
+            }
+            I::FloatTable {
+                op,
+                dst,
+                a,
+                table,
+                index,
+                start,
+            } => {
+                let offset = self.int(index).at(0).wrapping_sub(self.int(start).at(0));
+                let b = self.float(table).at(offset as usize);
+                let (dst, a) = (self.float_dst(dst), self.float(a));
+                match op {
+                    FloatBinary::Add => map1(sel, dst, a, |x| real(x + b)),
+                    FloatBinary::Subtract => map1(sel, dst, a, |x| real(x - b)),
+                    FloatBinary::Multiply => map1(sel, dst, a, |x| real(x * b)),
+                    FloatBinary::Divide => map1(sel, dst, a, |x| real(x / b)),
+                    _ => apply1(sel, dst, a, |x| binary(op, x, b)),
                 }
             }
             I::FloatBinary {
@@ -2191,10 +2177,10 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                         self.float(colors.operand(b, 1, channel)),
                     );
                     match op {
-                        B::Add => map2(sel, dst, a, b, |a, b| a + b),
-                        B::Subtract => map2(sel, dst, a, b, |a, b| a - b),
-                        B::Multiply => map2(sel, dst, a, b, |a, b| a * b),
-                        B::Divide => map2(sel, dst, a, b, |a, b| a / b),
+                        B::Add => map2(sel, dst, a, b, |a, b| real(a + b)),
+                        B::Subtract => map2(sel, dst, a, b, |a, b| real(a - b)),
+                        B::Multiply => map2(sel, dst, a, b, |a, b| real(a * b)),
+                        B::Divide => map2(sel, dst, a, b, |a, b| real(a / b)),
                         B::Min => map2(sel, dst, a, b, min_float),
                         B::Max => map2(sel, dst, a, b, max_float),
                         B::ValueOr => map2(sel, dst, a, b, value_or),
@@ -2229,7 +2215,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                         self.float(colors.operand(a, 0, channel)),
                         self.float(colors.operand(b, 1, channel)),
                         self.float(colors.operand(amount, 2, channel)),
-                        |a, b, t| a + (b - a) * t,
+                        |a, b, t| real(a + (b - a) * t),
                     );
                 }
             }
@@ -2307,12 +2293,12 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                 match (op, curve.mask) {
                     (CurveOp::Sample, 0) => {
                         let view = self.curve(curve.at(0));
-                        map1(sel, dst, value, |value| view.sample(value));
+                        map1(sel, dst, value, |value| real(view.sample(value)));
                     }
                     (CurveOp::Crossing, 0) => {
                         let view = self.curve(curve.at(0));
                         map2(sel, dst, value, self.float(before), |value, after| {
-                            view.crossing(value, after)
+                            real(view.crossing(value, after))
                         });
                     }
                     (CurveOp::Crossing | CurveOp::LastCrossing, _) => apply3(
@@ -2321,10 +2307,10 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                         curve,
                         value,
                         self.float(before),
-                        |curve, value, before| self.curve_query(op, curve, value, before),
+                        |curve, value, before| real(self.curve_query(op, curve, value, before)),
                     ),
                     _ => apply2(sel, dst, curve, value, |curve, value| {
-                        self.curve_query(op, curve, value, 0.0)
+                        real(self.curve_query(op, curve, value, 0.0))
                     }),
                 }
             }
@@ -2535,7 +2521,6 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             | I::Reduce { .. }
             | I::Stencil { .. }
             | I::Scan { .. }
-            | I::Pack { .. }
             | I::Search { .. }
             | I::Tabulate { .. } => {
                 unreachable!("dispatched by block")
@@ -2587,7 +2572,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             Bank::Float => {
                 let default = self.float(default);
                 pick_each(sel, self.float_dst(dst), |i| {
-                    item(i).map_or(default.at(i), f32::from_bits)
+                    item(i).map_or(default.at(i), |word| real(f32::from_bits(word)))
                 });
             }
             Bank::Int => {
@@ -2637,7 +2622,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             unreachable!("the compiler keeps samples in rows")
         };
         each(sel, |i| {
-            let color = signals.read_pixel(input, i, address.map(|index| index.at(i)));
+            let color = real_color(signals.read_pixel(input, i, address.map(|index| index.at(i))));
             red[i].set(color.red);
             green[i].set(color.green);
             blue[i].set(color.blue);
@@ -2720,12 +2705,12 @@ fn extend(segments: &mut [Segment], count: &mut usize, at: i32, key: i32) {
 #[iram]
 fn combine_term(acc: [&Row<f32>; 3], i: usize, color: Color, factor: f32, max: bool) {
     for (acc, channel) in acc.iter().zip([color.red, color.green, color.blue]) {
-        let term = channel * factor;
+        let term = real(channel * factor);
         let current = acc[i].get();
         acc[i].set(if max {
             max_float(current, term)
         } else {
-            current + term
+            real(current + term)
         });
     }
 }

@@ -123,3 +123,44 @@ fn checksum_u32(hash: u64, value: u32) -> u64 {
 fn checksum_u8(hash: u64, value: u8) -> u64 {
     (hash ^ u64::from(value)).wrapping_mul(0x0000_0100_0000_01b3)
 }
+
+#[test]
+fn libraries_elaborate_only_core_and_lower_without_optional_rules() {
+    for project in ["starter", "stanford_room", "rydell_house"] {
+        for directory in ["effects", "operators"] {
+            let path = Utf8PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../examples")
+                .join(project)
+                .join(directory);
+            for entry in fs_err::read_dir(path).unwrap() {
+                let path = entry.unwrap().path();
+                if path.extension().is_none_or(|e| e != "donder") {
+                    continue;
+                }
+                let source = fs_err::read_to_string(&path).unwrap();
+                let defs = donder_language::script::check_script(&source)
+                    .unwrap_or_else(|e| panic!("{path:?}: {e:?}"));
+                for d in defs {
+                    let g = d.body().graph;
+                    assert!(g.nodes().all(|n| g.op(n).is_core()));
+                    crate::compile_baseline(&d)
+                        .unwrap_or_else(|e| panic!("{path:?} {:?}: {e:?}", d.name()));
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn target_limits_do_not_define_the_source_language() {
+    let source =
+        "effect Large { sample { let a = table for i in 0..200 { i }; rgb(a[0],0.0,0.0) } }";
+    let defs = donder_language::script::check_script(source).unwrap();
+    let diagnostic = crate::compile_baseline(&defs[0]).unwrap_err();
+    assert!(diagnostic.message.contains("table"));
+    assert_eq!(
+        crate::compile_script(source).unwrap_err(),
+        vec![diagnostic.clone()]
+    );
+    assert_eq!(crate::analyze_script(source).diagnostics, vec![diagnostic]);
+}

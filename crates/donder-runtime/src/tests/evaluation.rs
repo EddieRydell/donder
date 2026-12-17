@@ -6,7 +6,7 @@ use super::std;
 use crate::arena::{Carve, Size};
 use crate::dsl::bytecode::SignalPixel;
 use crate::dsl::{Bound, NoSignals, RunContext, STRIP, Strip, StripSignals, StripSlots};
-use crate::dsl::{NeighborWeights, ScanQuery};
+use crate::dsl::{Contributions, ScanQuery};
 use crate::resources::ParamsView;
 use crate::{PreparedShow, ShowBuilder, SignalHandle, TargetHandle};
 use donder_compiler::Instance;
@@ -81,13 +81,13 @@ impl StripSignals for Adapter<'_> {
     fn scan(
         &mut self,
         query: &ScanQuery,
-        weights: &mut dyn NeighborWeights,
+        contributions: &mut dyn Contributions,
         output: &mut [Color; STRIP],
     ) {
         let colors: Vec<Color> = (0..self.count)
             .map(|index| self.sample(query.input, SignalPixel::Local(index)))
             .collect();
-        output[0] = scan_fixture(query, weights, &colors)[self.index as usize];
+        output[0] = scan_fixture(query, contributions, &colors)[self.index as usize];
     }
 
     /// Positions past the fixture's ends sample black, so they may keep
@@ -109,16 +109,11 @@ impl StripSignals for Adapter<'_> {
 /// A scan of one fixture's `colors`, pixel by pixel as the language defines it.
 pub(super) fn scan_fixture(
     query: &ScanQuery,
-    weights: &mut dyn NeighborWeights,
+    contributions: &mut dyn Contributions,
     colors: &[Color],
 ) -> Vec<Color> {
-    let mut factors = vec![0.0; colors.len()];
-    weights.weights(colors, &mut factors);
-    let decay = if query.decay.is_nan() {
-        0.0
-    } else {
-        query.decay
-    };
+    let mut terms = vec![Color::BLACK; colors.len()];
+    contributions.evaluate(colors, &mut terms);
     let mut order: Vec<usize> = (0..colors.len()).collect();
     if query.direction == crate::dsl::bytecode::Direction::Backward {
         order.reverse();
@@ -126,14 +121,9 @@ pub(super) fn scan_fixture(
     let mut running = [0.0f32; 3];
     let mut scanned = vec![Color::BLACK; colors.len()];
     for index in order {
-        let weight = if factors[index].is_nan() {
-            0.0
-        } else {
-            factors[index]
-        };
-        let Color { red, green, blue } = colors[index];
+        let Color { red, green, blue } = terms[index];
         for (value, channel) in running.iter_mut().zip([red, green, blue]) {
-            *value = *value * decay + channel * weight;
+            *value = crate::sampling::real(*value * query.decay + channel);
         }
         let [red, green, blue] = running;
         scanned[index] = Color { red, green, blue };

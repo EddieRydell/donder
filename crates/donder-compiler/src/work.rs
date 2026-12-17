@@ -78,7 +78,6 @@ counters!(
     row_reads,
     row_writes,
     input_reads,
-    swaps,
     search_probes,
     transcendentals,
     resource_queries,
@@ -145,7 +144,6 @@ impl Work {
                 | I::Scan { .. }
                 | I::Search { .. }
                 | I::Tabulate { .. }
-                | I::Pack { .. }
                 | I::Guard { .. }
                 | I::Case { .. }
         ) {
@@ -191,6 +189,11 @@ impl Work {
             // A scalar table access selects one entry from the row.
             w.row_reads = u64::from(bank.width());
         }
+        if matches!(op, I::FloatTable { .. }) {
+            // Slot visitation charged a whole table row. The index
+            // broadcasts one entry across the entire selection.
+            w.row_reads = w.row_reads.saturating_sub(lanes) + 1;
+        }
         let executions = if row {
             w.lane_ops = lanes * channels;
             w.runs = runs * channels;
@@ -211,6 +214,10 @@ impl Work {
                 ..
             }
             | I::FloatBinary {
+                op: FloatBinary::Power | FloatBinary::Atan2,
+                ..
+            }
+            | I::FloatTable {
                 op: FloatBinary::Power | FloatBinary::Atan2,
                 ..
             } => w.transcendentals = executions * channels,

@@ -5,33 +5,61 @@
 //! of the query and target blocks read after their block persist across
 //! strips and are never shared.
 use donder_runtime_types::bytecode::{Bank, Banks, Instruction, Slot, SlotKind};
-use std::collections::HashMap;
 
-/// A virtual slot: its storage bank, whether it is a row, and its index.
-type Key = (Bank, bool, u16);
-
-/// Slots held until a position: its last use, first slot and width.
-type Held = (usize, u16, u16);
-
+/// Slot numbers are dense within each bank. Keep liveness and the
+/// final assignment in one entry, indexed by the original slot number.
 #[derive(Clone, Copy)]
 struct Interval {
     start: usize,
     end: usize,
+    width: u16,
+    channel: u16,
+    assigned: u16,
 }
 
-fn key(bank: Bank, slot: Slot) -> Option<Key> {
-    match slot.kind() {
-        SlotKind::Scalar(index) => Some((bank.storage(), false, index)),
-        SlotKind::Row(index) => Some((bank.storage(), true, index)),
-        SlotKind::Input(_) => None,
+impl Interval {
+    const UNUSED: Self = Self {
+        start: usize::MAX,
+        end: 0,
+        width: 1,
+        channel: 0,
+        assigned: 0,
+    };
+}
+
+struct File {
+    floats: Vec<Interval>,
+    ints: Vec<Interval>,
+    bools: Vec<Interval>,
+    resources: Vec<Interval>,
+}
+
+impl File {
+    fn new(count: Banks) -> Self {
+        let slots = |n: u16| vec![Interval::UNUSED; usize::from(n)];
+        Self {
+            floats: slots(count.floats),
+            ints: slots(count.ints),
+            bools: slots(count.bools),
+            resources: slots(count.resources),
+        }
+    }
+
+    fn bank(&mut self, bank: Bank) -> &mut [Interval] {
+        match bank {
+            Bank::Float | Bank::Color => &mut self.floats,
+            Bank::Int => &mut self.ints,
+            Bank::Bool => &mut self.bools,
+            Bank::Resource => &mut self.resources,
+        }
     }
 }
 
-fn place(row: bool, index: u16) -> Slot {
-    if row {
-        Slot::row(index)
-    } else {
-        Slot::scalar(index)
+fn key(slot: Slot) -> Option<(usize, usize)> {
+    match slot.kind() {
+        SlotKind::Scalar(index) => Some((0, usize::from(index))),
+        SlotKind::Row(index) => Some((1, usize::from(index))),
+        SlotKind::Input(_) => None,
     }
 }
 
@@ -42,55 +70,42 @@ pub(super) fn allocate(
     code: &mut [Instruction],
     result: &mut Slot,
     blocks: [usize; 2],
+    counts: [Banks; 2],
 ) -> (Banks, Banks) {
-    let mut at = 0;
-    let positions: Vec<usize> = code
-        .iter()
-        .map(|instruction| {
-            let start = at;
-            at += instruction.width();
-            start
-        })
-        .collect();
-    let end = at;
-
-    // Colors: each color's first virtual float slot, whose next two belong
-    // to it.
-    let mut owner: HashMap<Key, Key> = HashMap::new();
+    let mut files = counts.map(File::new);
+    // Discover contiguous colors before touching individual channels.
     let mut colors = |bank: Bank, slot: Slot| {
         if bank == Bank::Color
-            && let Some((storage, row, index)) = key(bank, slot)
+            && let Some((file, base)) = key(slot)
         {
             for channel in 0..3 {
-                owner.insert((storage, row, index + channel), (storage, row, index));
+                let entry = &mut files[file].floats[base + channel];
+                entry.channel = channel as u16;
+                entry.width = 3;
             }
         }
     };
-    for instruction in code.iter() {
-        let mut copy = instruction.clone();
-        copy.visit_slots(&mut |bank, slot, _| colors(bank, *slot));
+    for instruction in code.iter_mut() {
+        instruction.visit_slots(&mut |bank, slot, _| colors(bank, *slot));
     }
     colors(Bank::Color, *result);
-    let unit = |key: Key| owner.get(&key).copied().unwrap_or(key);
-    let width = |key: Key| if owner.contains_key(&key) { 3 } else { 1 };
-
-    let mut intervals: HashMap<Key, Interval> = HashMap::new();
     let mut touch = |bank, slot: Slot, at: usize| {
-        if let Some(key) = key(bank, slot) {
-            let interval = intervals
-                .entry(unit(key))
-                .or_insert(Interval { start: at, end: at });
+        if let Some((file, index)) = key(slot) {
+            let entries = files[file].bank(bank);
+            let base = index - usize::from(entries[index].channel);
+            let interval = &mut entries[base];
             interval.start = interval.start.min(at);
             interval.end = interval.end.max(at);
         }
     };
     // Reductions, as their position and last nested position.
     let mut loops = Vec::new();
-    let mut packs = Vec::new();
-    for (position, (instruction, &at)) in code.iter().zip(&positions).enumerate() {
-        let mut copy = instruction.clone();
+    let mut end = 0;
+    for instruction in code.iter_mut() {
+        let at = end;
+        end += instruction.width();
         // The word before the nested code.
-        let header = at + instruction.width() - 1;
+        let header = end - 1;
         match *instruction {
             Instruction::Reduce {
                 bank,
@@ -148,34 +163,18 @@ pub(super) fn allocate(
             Instruction::Scan {
                 dst,
                 decay,
-                weight,
-                weight_len,
+                contribution,
+                body_len,
                 ..
             } => {
-                // The weight block runs once per strip of the frame; the scan
-                // reads the decay and the weight after each and writes its
+                // The contribution block runs once per strip of the frame; the scan
+                // reads the decay and the contribution after each and writes its
                 // destination last.
-                let last = header + usize::from(weight_len);
+                let last = header + usize::from(body_len);
                 loops.push((at, last));
                 touch(Bank::Float, decay, last);
-                touch(Bank::Float, weight, last);
+                touch(Bank::Color, contribution, last);
                 touch(Bank::Color, dst, last);
-            }
-            Instruction::Pack {
-                rows,
-                bank,
-                value,
-                len,
-                ..
-            } => {
-                let last = header + usize::from(len);
-                packs.push((position, last));
-                for row in rows {
-                    if !row.is_none() {
-                        touch(Bank::Float, row, at);
-                    }
-                }
-                touch(bank, value, last);
             }
             Instruction::Search {
                 bank,
@@ -237,98 +236,89 @@ pub(super) fn allocate(
                 touch(Bank::Int, index, at);
                 touch(Bank::Int, index, header + usize::from(len));
             }
-            _ => copy.visit_slots(&mut |bank, slot, _| touch(bank, *slot, at)),
+            _ => instruction.visit_slots(&mut |bank, slot, _| touch(bank, *slot, at)),
         }
     }
     touch(Bank::Color, *result, end);
-    for interval in intervals.values_mut() {
-        for &(start, last) in &loops {
-            if interval.start <= start && interval.end > start {
-                interval.end = interval.end.max(last);
-            }
-        }
-        // A query value read after its block, or a target value read in the
-        // body, persists: its block does not run again before every read.
-        if let Some(&block_end) = blocks.iter().find(|&&block_end| interval.start < block_end)
-            && interval.end >= block_end
-        {
-            interval.end = end;
-        }
-    }
-
-    // Live-through inputs include loop invariants, even if the packed
-    // block is their last textual use. A dead input may be overwritten.
-    for (position, last) in packs {
-        let Instruction::Pack { rows, restore, .. } = &mut code[position] else {
-            unreachable!()
-        };
-        for (i, &slot) in rows.iter().enumerate() {
-            if !slot.is_none()
-                && let Some(k) = key(Bank::Float, slot)
-                && intervals[&unit(k)].end >= last
-            {
-                *restore |= 1 << i;
-            }
-        }
-    }
-
-    // Linear scan per storage bank and kind, lowest free run first. A slot
-    // whose last use is an instruction is still busy while that instruction
-    // writes.
-    let mut order: Vec<(Key, Interval)> = intervals.into_iter().collect();
-    order.sort_by_key(|&(key, interval)| (interval.start, interval.end, key.1, key.2));
-    let mut assigned: HashMap<Key, u16> = HashMap::new();
-    let mut active: HashMap<(Bank, bool), Vec<Held>> = HashMap::new();
-    let mut used: HashMap<(Bank, bool), Vec<bool>> = HashMap::new();
-    for (key @ (bank, row, _), interval) in order {
-        let group = (bank, row);
-        let busy = active.entry(group).or_default();
-        let taken = used.entry(group).or_default();
-        busy.retain(|&(until, slot, width)| {
-            let expired = until < interval.start;
-            if expired {
-                for slot in slot..slot + width {
-                    taken[usize::from(slot)] = false;
+    let mut sizes = [Banks::default(); 2];
+    // Reuse scratch across all banks and both kinds of storage.
+    let mut order = Vec::new();
+    let mut busy = Vec::<(usize, u16, u16)>::new();
+    let mut taken = Vec::new();
+    for (file, size) in files.iter_mut().zip(&mut sizes) {
+        for bank in [Bank::Float, Bank::Int, Bank::Bool, Bank::Resource] {
+            let entries = file.bank(bank);
+            order.clear();
+            busy.clear();
+            taken.clear();
+            for (index, interval) in entries.iter_mut().enumerate() {
+                if interval.start == usize::MAX {
+                    continue;
                 }
-            }
-            !expired
-        });
-        let width = width(key);
-        let first = (0..)
-            .find(|&slot: &u16| {
-                (slot..slot + width)
-                    .all(|slot| !taken.get(usize::from(slot)).copied().unwrap_or(false))
-            })
-            .unwrap_or_else(|| unreachable!("slots are unbounded"));
-        let needed = usize::from(first + width);
-        if taken.len() < needed {
-            taken.resize(needed, false);
-        }
-        for slot in first..first + width {
-            taken[usize::from(slot)] = true;
-        }
-        busy.push((interval.end, first, width));
-        assigned.insert(key, first);
-    }
+                for &(start, last) in &loops {
+                    if interval.start <= start && interval.end > start {
+                        interval.end = interval.end.max(last);
+                    }
+                }
+                // A query value read after its block, or a target value read in the
+                // body, persists: its block does not run again before every read.
+                if let Some(&block_end) =
+                    blocks.iter().find(|&&block_end| interval.start < block_end)
+                    && interval.end >= block_end
+                {
+                    interval.end = end;
+                }
 
-    let rename = |bank, slot: &mut Slot| {
-        if let Some(key @ (_, row, index)) = key(bank, *slot) {
-            let base = unit(key);
-            *slot = place(row, assigned[&base] + (index - base.2));
+                order.push((interval.start, interval.end, index));
+            }
+            // Lowest free run first. Inputs stay busy through the write.
+            order.sort_unstable();
+            for &(start, last, index) in &order {
+                busy.retain(|&(until, slot, width)| {
+                    let expired = until < start;
+                    if expired {
+                        for slot in slot..slot + width {
+                            taken[usize::from(slot)] = false;
+                        }
+                    }
+                    !expired
+                });
+                let width = entries[index].width;
+                let first = (0..)
+                    .find(|&slot: &u16| {
+                        (slot..slot + width)
+                            .all(|slot| !taken.get(usize::from(slot)).copied().unwrap_or(false))
+                    })
+                    .unwrap_or_else(|| unreachable!("slots are unbounded"));
+                let needed = usize::from(first + width);
+                if taken.len() < needed {
+                    taken.resize(needed, false);
+                }
+                for slot in first..first + width {
+                    taken[usize::from(slot)] = true;
+                }
+                busy.push((last, first, width));
+                entries[index].assigned = first;
+            }
+            *size.get_mut(bank) = taken.len() as u16;
+        }
+    }
+    let mut rename = |bank, slot: &mut Slot| {
+        if let Some((file, index)) = key(*slot) {
+            let entries = files[file].bank(bank);
+            let channel = entries[index].channel;
+            let assigned = entries[index - usize::from(channel)].assigned + channel;
+            *slot = if file == 0 {
+                Slot::scalar(assigned)
+            } else {
+                Slot::row(assigned)
+            };
         }
     };
     for instruction in code.iter_mut() {
         instruction.visit_slots(&mut |bank, slot, _| rename(bank, slot));
     }
     rename(Bank::Color, result);
-    let mut scalars = Banks::default();
-    let mut rows = Banks::default();
-    for ((bank, row), taken) in used {
-        *if row {
-            rows.get_mut(bank)
-        } else {
-            scalars.get_mut(bank)
-        } = taken.len() as u16;
-    }
+    let [scalars, rows] = sizes;
     (scalars, rows)
 }

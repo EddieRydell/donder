@@ -315,6 +315,8 @@ pub enum FloatUnary {
     Log,
     Abs,
     Floor,
+    /// x - floor(x), including for negative inputs.
+    Fract,
     Ceil,
     Round,
     Sqrt,
@@ -586,6 +588,16 @@ pub enum Instruction {
         a: Slot,
         b: Slot,
     },
+    /// Float arithmetic with a scalar table entry on the right. Both
+    /// index and origin are scalar. Read the entry once per dispatch.
+    FloatTable {
+        op: FloatBinary,
+        dst: Slot,
+        a: Slot,
+        table: Slot,
+        index: Slot,
+        start: Slot,
+    },
     Clamp {
         dst: Slot,
         value: Slot,
@@ -752,16 +764,6 @@ pub enum Instruction {
         input: u16,
         pixel: SignalPixel<Slot>,
     },
-    /// A pointwise block with float row inputs and one float or color
-    /// result. The VM may permute the selected lanes into a dense prefix.
-    Pack {
-        rows: [Slot; 6],
-        /// Bit i is set if input i is still live after the block.
-        restore: u8,
-        bank: Bank,
-        value: Slot,
-        len: u16,
-    },
     /// First matching point in index order. The producer maps a tile of
     /// indices to xs,ys. For each point matching any remaining pixel's
     /// closed box, the scalar payload maps index to the winning value.
@@ -857,8 +859,8 @@ pub enum Instruction {
     /// each pixel, the sum or max over shared offsets `o` in its `start..end`
     /// of the input `o` pixels along its fixture, read past its ends as
     /// `edges` say, scaled by the product of the float `weight` there,
-    /// `scale` and the pixel's `pixel`. Skipped neighbors, and neighbors of
-    /// zero weight, contribute nothing.
+    /// `scale` and the pixel's `pixel`. Skipped positions contribute nothing.
+    /// Present neighbors multiply strictly, including zero weights.
     ///
     /// The next `weight_len` words are the weight block: a `Read` at the
     /// current pixel names the input, then code computing `weight` from that
@@ -880,20 +882,20 @@ pub enum Instruction {
     },
     /// Color: a trail along each fixture in `direction`. From black at the
     /// fixture's first pixel in that order, each pixel's value is the
-    /// previous pixel's times the float `decay`, plus the input there times
-    /// `weight`. The scan computes every pixel of the frame once per query
+    /// previous pixel's times the float `decay`, plus the color
+    /// `contribution`. The scan computes every pixel of the frame once per query
     /// into frame cache `cache`.
     ///
-    /// The next `weight_len` words are its weight block, as a stencil's: a
+    /// The next `body_len` words are its contribution block: a
     /// `Read` at the current pixel names the input, then code computing
-    /// `weight` from that sample alone.
+    /// `contribution` from that sample alone.
     Scan {
         direction: Direction,
         dst: Slot,
         decay: Slot,
-        weight: Slot,
+        contribution: Slot,
         cache: u8,
-        weight_len: u16,
+        body_len: u16,
     },
 }
 
@@ -1011,6 +1013,56 @@ struct Operands {
     reads: Vec<(Bank, Slot)>,
 }
 
+// Single-word operations with a destination followed by source slots.
+// Each row fixes the opcode, low/high nibbles, result bank and ordered
+// source banks. The codecs and register allocator consume the same rows.
+// Control flow, immediates and operations whose arity varies stay explicit.
+macro_rules! layouts {
+    ($apply:ident, $($args:tt)*) => {
+        $apply! { $($args)* ;
+            2 Context(read) => read.bank(), word:Int;
+            3 FloatUnary(op) => Float, a:Float;
+            4 FloatBinary(op, colors) => colors.bank(None), a:colors.bank(Some(0)), b:colors.bank(Some(1));
+            5 Clamp() => Float, value:Float, min:Float, max:Float;
+            6 Mix(colors) => colors.bank(None), a:colors.bank(Some(0)), b:colors.bank(Some(1)), amount:colors.bank(Some(2));
+            7 IntUnary(op) => Int, a:Int;
+            8 IntBinary(op) => Int, a:Int, b:Int;
+            9 IntToFloat() => Float, a:Int;
+            10 FloatToInt() => Int, a:Float;
+            11 Compare(op, bank) => Bool, a:*bank, b:*bank;
+            12 ColorComponent(op) => Float, color:Color;
+            13 Hsv() => Color, hue:Float, saturation:Float, value:Float;
+            14 Recolor(shift) => Color, color:Color, hue:Float;
+            15 Curve(op) => Float, curve:Resource, value:Float, before:Float;
+            16 Gradient() => Color, gradient:Resource, position:Float, scale:Float;
+            18 Length(marks) => Int, resource:Resource;
+            19 Index(bank) => *bank, array:Resource, index:Int, default:*bank;
+            20 Select(bank) => *bank, condition:Bool, yes:*bank, no:*bank;
+            21 Move(bank) => *bank, src:*bank;
+            22 Extent(bank,high) => *bank, src:*bank;
+            30 Lookup(bank) => *bank, table:*bank, index:Int, start:Int;
+            31 Track() => Float, track:Resource, channel:Int, time:Float;
+            32 MarkText() => Int, marks:Resource, index:Int, char:Int;
+            33 Partition() => Int, table:Float, len:Int, value:Float;
+            39 FloatTable(op) => Float, a:Float, table:Float, index:Int, start:Int;
+        }
+    };
+}
+pub(crate) use layouts;
+
+macro_rules! visit_layouts {
+    ($this:ident, $v:ident, {$($other:tt)*}; $( $tag:literal $variant:ident ($($lo:ident $(,$hi:ident)?)?) => $out:expr, $($src:ident:$bank:expr),+; )+) => {
+        match $this {
+            $(Instruction::$variant {dst,$($lo,$($hi,)?)? $($src),+} => {
+                $(let _ = &$lo; $(let _ = &$hi;)? )?
+                $($v($bank,$src,Access::Read);)+
+                $v($out,dst,Access::Write);
+            })+
+            $($other)*
+        }
+    }
+}
+
 impl Instruction {
     /// Visit every slot field with its bank and access, skipping absent
     /// optional operands.
@@ -1023,119 +1075,8 @@ impl Instruction {
                 visit(bank, slot, access);
             }
         };
-        match self {
+        layouts!(visit_layouts, self, v, {
             I::Const { bank, dst, .. } | I::Param { bank, dst, .. } => v(*bank, dst, Write),
-            I::Context { dst, read, word } => {
-                v(Int, word, Read);
-                v(read.bank(), dst, Write);
-            }
-            I::FloatUnary { dst, a, .. } => {
-                v(Float, a, Read);
-                v(Float, dst, Write);
-            }
-            I::FloatBinary {
-                colors, dst, a, b, ..
-            } => {
-                v(colors.bank(Some(0)), a, Read);
-                v(colors.bank(Some(1)), b, Read);
-                v(colors.bank(None), dst, Write);
-            }
-            I::Mix {
-                colors,
-                dst,
-                a,
-                b,
-                amount,
-            } => {
-                v(colors.bank(Some(0)), a, Read);
-                v(colors.bank(Some(1)), b, Read);
-                v(colors.bank(Some(2)), amount, Read);
-                v(colors.bank(None), dst, Write);
-            }
-            I::Clamp {
-                dst,
-                value: a,
-                min: b,
-                max: c,
-            } => {
-                v(Float, a, Read);
-                v(Float, b, Read);
-                v(Float, c, Read);
-                v(Float, dst, Write);
-            }
-            I::IntUnary { dst, a, .. } => {
-                v(Int, a, Read);
-                v(Int, dst, Write);
-            }
-            I::IntBinary { dst, a, b, .. } => {
-                v(Int, a, Read);
-                v(Int, b, Read);
-                v(Int, dst, Write);
-            }
-            I::IntToFloat { dst, a } => {
-                v(Int, a, Read);
-                v(Float, dst, Write);
-            }
-            I::FloatToInt { dst, a } => {
-                v(Float, a, Read);
-                v(Int, dst, Write);
-            }
-            I::Extent { bank, dst, src, .. } => {
-                v(*bank, src, Read);
-                v(*bank, dst, Write);
-            }
-            I::Compare {
-                bank, dst, a, b, ..
-            } => {
-                v(*bank, a, Read);
-                v(*bank, b, Read);
-                v(Bool, dst, Write);
-            }
-            I::ColorComponent { dst, color, .. } => {
-                v(Color, color, Read);
-                v(Float, dst, Write);
-            }
-            I::Recolor {
-                dst, color, hue, ..
-            } => {
-                v(Color, color, Read);
-                v(Float, hue, Read);
-                v(Color, dst, Write);
-            }
-            I::Hsv {
-                dst,
-                hue,
-                saturation,
-                value,
-            } => {
-                v(Float, hue, Read);
-                v(Float, saturation, Read);
-                v(Float, value, Read);
-                v(Color, dst, Write);
-            }
-            I::Curve {
-                dst,
-                curve,
-                value,
-                before,
-                ..
-            } => {
-                v(Resource, curve, Read);
-                v(Float, value, Read);
-                v(Float, before, Read);
-                v(Float, dst, Write);
-            }
-            I::Gradient {
-                dst,
-                gradient,
-                position,
-                scale,
-            } => {
-                v(Resource, gradient, Read);
-                v(Float, position, Read);
-                v(Float, scale, Read);
-                v(Color, dst, Write);
-            }
             I::Mark {
                 op,
                 dst,
@@ -1153,39 +1094,6 @@ impl Instruction {
                         v(Int, dst, Write);
                     }
                 }
-            }
-            I::Track {
-                dst,
-                track,
-                channel,
-                time,
-            } => {
-                v(Resource, track, Read);
-                v(Int, channel, Read);
-                v(Float, time, Read);
-                v(Float, dst, Write);
-            }
-            I::MarkText {
-                dst,
-                marks,
-                index,
-                char,
-            } => {
-                v(Resource, marks, Read);
-                v(Int, index, Read);
-                v(Int, char, Read);
-                v(Int, dst, Write);
-            }
-            I::Partition {
-                dst,
-                table,
-                len,
-                value,
-            } => {
-                v(Float, table, Read);
-                v(Int, len, Read);
-                v(Float, value, Read);
-                v(Int, dst, Write);
             }
             I::Glyph {
                 op,
@@ -1225,53 +1133,11 @@ impl Instruction {
                     ImageOp::Width | ImageOp::Height | ImageOp::Rate => v(Float, dst, Write),
                 }
             }
-            I::Length { dst, resource, .. } => {
-                v(Resource, resource, Read);
-                v(Int, dst, Write);
-            }
-            I::Index {
-                bank,
-                dst,
-                array,
-                index,
-                default,
-            } => {
-                v(Resource, array, Read);
-                v(Int, index, Read);
-                v(*bank, default, Read);
-                v(*bank, dst, Write);
-            }
-            I::Select {
-                bank,
-                dst,
-                condition,
-                yes,
-                no,
-            } => {
-                v(Bool, condition, Read);
-                v(*bank, yes, Read);
-                v(*bank, no, Read);
-                v(*bank, dst, Write);
-            }
-            I::Move { bank, dst, src } => {
-                v(*bank, src, Read);
-                v(*bank, dst, Write);
-            }
             I::Read { dst, pixel, .. } => {
                 if let Some(index) = pixel.index_mut() {
                     v(Int, index, Read);
                 }
                 v(Color, dst, Write);
-            }
-            I::Pack {
-                rows, bank, value, ..
-            } => {
-                for row in rows {
-                    if !row.is_none() {
-                        v(Float, row, Read);
-                    }
-                }
-                v(*bank, value, Read);
             }
             I::Search {
                 bank,
@@ -1316,18 +1182,6 @@ impl Instruction {
                 v(*bank, value, Read);
                 v(*bank, dst, Write);
             }
-            I::Lookup {
-                bank,
-                dst,
-                table,
-                index,
-                start,
-            } => {
-                v(*bank, table, Read);
-                v(Int, index, Read);
-                v(Int, start, Read);
-                v(*bank, dst, Write);
-            }
             I::Guard { condition, .. } | I::Branch { condition, .. } => v(Bool, condition, Read),
             I::Switch { index, .. } => v(Int, index, Read),
             I::Case { .. } => {}
@@ -1349,10 +1203,10 @@ impl Instruction {
                 v(*bank, acc, Update);
             }
             I::Scan {
-                dst, decay, weight, ..
+                dst, decay, contribution, ..
             } => {
                 v(Float, decay, Read);
-                v(Float, weight, Read);
+                v(Color, contribution, Read);
                 v(Color, dst, Write);
             }
             I::Stencil {
@@ -1373,7 +1227,7 @@ impl Instruction {
                 v(Float, pixel, Read);
                 v(Color, acc, Update);
             }
-        }
+        })
     }
 
     /// The destination and operands, with their banks; a reduction's index is
@@ -1405,7 +1259,7 @@ impl Instruction {
     pub fn width(&self) -> usize {
         match self {
             Self::Search { .. } => 3,
-            Self::Reduce { .. } | Self::Stencil { .. } | Self::Pack { .. } => 2,
+            Self::Reduce { .. } | Self::Stencil { .. } => 2,
             _ => 1,
         }
     }
@@ -1416,9 +1270,7 @@ impl Instruction {
             Self::Branch {
                 then_len, else_len, ..
             } => u32::from(then_len) + u32::from(else_len),
-            Self::Guard { len, .. } | Self::Pack { len, .. } | Self::Switch { len, .. } => {
-                u32::from(len)
-            }
+            Self::Guard { len, .. } | Self::Switch { len, .. } => u32::from(len),
             Self::Reduce {
                 loop_len,
                 contribute_len,
@@ -1429,7 +1281,7 @@ impl Instruction {
                 tap_len,
                 ..
             } => u32::from(weight_len) + u32::from(tap_len),
-            Self::Scan { weight_len, .. } => u32::from(weight_len),
+            Self::Scan { body_len, .. } => u32::from(body_len),
             Self::Search {
                 producer_len,
                 payload_len,

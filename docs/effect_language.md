@@ -231,9 +231,11 @@ effect Ripple {
 - An int widens to a float wherever a float is expected: in arithmetic with a
   float, in arguments, annotated lets and `if` branches. `==` and `!=` compare an
   int with a float as floats.
-- A float rounds down to an int wherever an int is expected: an int argument,
-  an annotated `let`, a reduction bound or an index. An int parameter's range
-  and default may be written `1.0`.
+- A present float rounds down in an int argument, annotated `let` or
+  reduction bound. For a possibly missing number, guard with
+  `is_present(x)` or choose a fallback such as `value_or(x, 0)`.
+  Clamped array and text indices round down and use index zero for missing.
+  An int parameter's range and default may be written `1.0`.
 - `/` is always real division: `7 / 2` is 3.5.
 - `//` is floored division: `7 // 2` is 3 and `-7 // 2` is -4. Two ints give an
   int (division by zero gives zero); otherwise it is `floor(a / b)`.
@@ -279,8 +281,8 @@ Repeated work is a reduction over an integer range: `a..b` excludes `b` and
 
 | Reduction | Result |
 | --- | --- |
-| `max for i in a..b { x }` | Largest `x` (componentwise for colors), from black or negative infinity |
-| `min for i in a..b { x }` | Smallest number, from positive infinity |
+| `max for i in a..b { x }` | Largest `x`. Color starts at black. An empty float maximum is missing. |
+| `min for i in a..b { x }` | Smallest number. An empty float minimum is missing. |
 | `sum for i in a..b { x }` | Sum, from zero |
 | `any for i in a..b { c }` | Whether some iteration holds |
 | `all for i in a..b { c }` | Whether every iteration holds |
@@ -456,17 +458,10 @@ let glow = sum for offset in -radius..=radius around input as neighbor {
 };
 ```
 
-- A `sum` or `max` of the neighbor, optionally scaled by numbers and guarded,
-  runs as one fast neighborhood pass. Each factor of the scale, and each
-  guard, may depend on the neighbor (with parameters and time), on the offset,
-  or on neither, but not on two of them: `neighbor * exp(offset *
-  intensity(neighbor))` is an error. Change the neighbor's color after the
-  reduction, not inside it.
-- The factors are found after flattening every product and quotient of the
-  scale, and every guard, including `if c { .. } else { black }` around the
-  scaled neighbor, so grouping and order never matter: `neighbor * a * b`,
-  `a * (neighbor * b)` and `neighbor * (a * b)` are the same pass. The same
-  rule decides a [scan's](#scans) weight.
+- The body observes the shifted sample and offset. Ordinary reduction
+  and guard rules apply. A simple sum or maximum can use a fast stencil
+  when its scale depends on the neighbor, the offset, or neither. More
+  general expressions retain their authored order and masks.
 - Past a fixture's ends a neighbor is missing and contributes nothing.
   `around extended input` reads the end pixel there instead, and `around
   mirrored input` the pixels reflected about it (the end pixel is not
@@ -474,8 +469,7 @@ let glow = sum for offset in -radius..=radius around input as neighbor {
 - A body that does not use the neighbor runs only for the offsets that have
   one, so `sum for offset in -r..=r around input { weight(offset) }` totals the
   weights a pixel near a fixture end actually receives.
-- The range spans at most 128 offsets, and an extended or mirrored one reaches
-  at most 64 pixels each way, as literals and parameter ranges must prove.
+- The fast stencil handles up to 128 offsets and reaches up to 64 pixels each way for extended or mirrored reads. Ordinary folds use the normal iteration bound.
 
 ### Scans
 
@@ -495,12 +489,11 @@ let tail = scan forward input decay d as light {
 - `decay` and `as` are keywords only here. The decay may depend on parameters
   and time, not on the pixel.
 - Without `as`, each pixel adds the input there. `as light { .. }` names the
-  input at the pixel and computes the light it adds: `light` scaled by
-  numbers, and guarded, that depend on `light`, parameters and time alone,
-  grouped and ordered in any way. Anything else is an error.
-- The running value is kept in floats and rounded to a color only when
-  written, so faint light keeps fading instead of stopping at the last step,
-  and the result saturates at full brightness.
+  input at the pixel. A contribution is the sample, black, a scaled
+  contribution or a choice between contributions. Scales and conditions
+  can depend on the sample, parameters and time alone.
+- Each running channel is independently optional. It can exceed one or
+  go negative. Missing channels propagate through the recurrence.
 - A scan's whole frame is computed once per frame, so its cost does not depend
   on how far the light travels. `max` or `+` of a forward and a backward scan
   spreads light both ways. A definition runs at most 256 scans.
@@ -513,9 +506,8 @@ of array and marks parameters, and enclosing indices, through arithmetic, `min`,
 `max`, `clamp`, `abs`, `floor`, `ceil` and `int`. A range
 with no such bound, or a bound above 10,000, is rejected. A bound that depends
 on a length is checked when an instance supplies its values. A float bound
-rounds down. `pow(x, n)` and `x ** n` with a literal `n` of 0 to 4 multiply
-`x` by itself that many times, exactly; other exponents use the general power
-function.
+rounds down. Both `pow(x, n)` and `x ** n` denote power. A small constant
+integer exponent can lower to a product with shared intermediate squares.
 
 ## Context and builtins
 
@@ -533,7 +525,7 @@ fixture transforms.
 **Colors** are three 32-bit floats, red, green and blue, where 0 is off and 1
   is full brightness, in programs and frames alike. Nothing clamps
   them between operations: light can add past 1 or go negative, and NaN
-  follows IEEE 754 arithmetic. Color `+` and `-` add and subtract channels,
+  carries a missing channel. Color `+` and `-` add and subtract channels,
   `*` of two colors multiplies them, and `*` and `/` by a number scale.
   `min` and `max` of colors take each channel's smallest or largest. Authored hex colors are 8-bit per
   channel (`#ff8000` is 1, 0.502, 0). Only output to controllers converts:
@@ -559,11 +551,20 @@ fragment is prepared, even if they are patched elsewhere; see
 
 ## Numeric rules
 
-- NaN means "missing": empty curves, an unavailable mark, a query before the
-  first event. It propagates through float arithmetic, `min`, `max`, `clamp` and
-  `rand`, and every NaN comparison is false. `clamp` applies `min` first, so
+- Each float is a finite value or `missing`. Each color has three independently
+  optional channels. Empty curves, unavailable marks, empty float extrema,
+  undefined arithmetic and overflow yield missing. Infinity cannot be observed.
+  Check presence with `is_present(x)`. The VM encodes missing as NaN.
+  Missing propagates through float arithmetic, `min`, `max`, `clamp` and
+  `rand`. Ordered comparisons and equality with NaN are false. Inequality
+  is true, including `NaN != NaN`. `clamp` applies the lower bound first, so
   `min > max` returns `max`.
+- HSV uses hue only when chroma (value times saturation) is nonzero.
+  Zero chroma gives gray even if hue is missing. Saturation is zero at
+  zero intensity, including when another channel is negative.
 - A NaN color channel is written as zero; the other channels keep their values.
+- `value_or(rgb(missing, 0.5, 2), #ff0000)` gives `rgb(1, 0.5, 2)`.
+  Only the missing red channel takes the fallback.
 - `value_or` computes every argument; write `if is_nan(x) { y } else { x }`
   when the replacement is expensive, so it is computed only when needed.
 - Integer `//` and `%` by zero return zero, and `i32::MIN // -1` wraps; float

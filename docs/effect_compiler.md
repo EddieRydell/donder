@@ -13,7 +13,10 @@ project  → select a show, outputs and retained geometry    selection.rs, stage
          → instantiate retained clips, reuse programs     instance.rs, programs.rs
          → evaluate fixed expressions into slots          lower/mod.rs
          → share templates and price alternatives         lower/templates.rs, programs.rs
-         → rewrite, schedule and select kernels           lower/plan.rs
+         → explore equivalent expressions                  lower/saturate.rs
+         → choose a shared expression                     lower/extract.rs
+         → schedule and select kernels                    lower/plan.rs
+         → rewrite pointwise operations to instructions   lower/pointwise.rs
          → allocate slots and encode selected programs    lower/emit.rs
          → connect signals and route outputs              stage.rs, routing.rs
 ```
@@ -28,9 +31,50 @@ dependencies stay visible until bytecode emission. Domains, reductions, signal
 reads, uses and purity are structural facts of the graph, not results of an
 analysis over instructions.
 
-See the [effect calculus](effect_calculus.md) for the typing rules, binder elimination and target algebra.
+The [effect calculus](effect_calculus.md) defines the observation to preserve.
+The source interpreter and compiler share a parser, type checker, lexical
+substitution and one immutable Core body. Call `compile_baseline(&definition)`
+to translate this body with constant parameter bindings and only required
+representation rules. The optimized compiler rebuilds it into fresh graphs.
+
+| Decision | Owner | Evidence |
+| --- | --- | --- |
+| What does the source compute? | `script::check_script` and `ir/eval.rs` | Direct evaluation of unsimplified terms in a supplied environment |
+| Can this VM express it? | Compiler admission in `script.rs` | Bounds, allowed access patterns and available storage |
+| What can be replaced immediately? | `ir/fold.rs`, `ir/interval.rs` and `ir/rebuild.rs` | Types, domains, ranges and known bindings |
+| What should compete? | `lower/rules.rs`, `lower/affine.rs` and `lower/saturate.rs` | Equivalent typed expressions with finite search budgets |
+| What should run? | `lower/extract.rs` and `programs.rs` | Shared expression costs, allocated VM work and show budgets |
+| What does the chosen program encode? | `lower/emit.rs` and runtime types | Operand layouts, slot lifetimes and instruction words |
+
+The editor and show compiler use the same target admission rules. A reference
+expression can be meaningful even if this VM rejects its storage or access
+pattern. A target limit cannot justify a source equality. Likewise, the cost
+model can rank legal choices but cannot establish that they are equivalent.
 
 ## Inspect a program
+
+To compare the same script before and after optional rewrites, inspect
+the unsimplified graph and generic baseline first. No fixture or parameter
+values are required to print either one.
+
+```rust
+fn inspect(source: &str) -> Result<(), Vec<donder_language::script::Diagnostic>> {
+    for definition in donder_language::script::check_script(source)? {
+        let body = definition.body();
+        println!("{} root {:?}", definition.name().as_str(), body.root);
+        for n in donder_language::ir::reachable(body.graph, body.root) {
+            println!("{n:?} {:?} {:?}", body.graph.ty(n), body.graph.op(n));
+            if let donder_language::ir::Op::Reduce(id) = *body.graph.op(n) {
+                println!("  {:?}", body.graph.loop_(id));
+            }
+        }
+        let baseline = donder_compiler::compile_baseline(&definition)
+            .map_err(|diagnostic| vec![diagnostic])?;
+        println!("{}", donder_runtime_types::bytecode::listing(&baseline.bytecode));
+    }
+    Ok(())
+}
+```
 
 A source declaration can yield many programs. To reproduce a listing, keep
 the parameter bindings, automation, clip duration and target assumptions
@@ -65,7 +109,8 @@ next, so one source can report several errors. `param`, `input` and `sample`
 are reserved only where a declaration member starts.
 
 `check` resolves names and types and builds the definition IR directly; every
-diagnostic points at the AST span that produced it. Integers widen to floats in
+language diagnostic points at the AST span that produced it. VM admission
+reports limits on the enclosing declaration. Integers widen to floats in
 arithmetic, arguments, annotated lets and `if` branches. A guard or `if` arm in
 a skippable position carries an *outcome*: whether it holds a value, and the
 value. A skipped branch has no value at all, so a reduction filter reads the
@@ -118,23 +163,24 @@ when an instance supplies its values.
 
 ## IR
 
-One arena per graph (`ir/mod.rs`). Building an operation that already exists
-returns the existing node; commutative operations order their operands first,
-so equal expressions share a node by construction.
+One arena per graph (`ir/mod.rs`). All constructors intern identical terms.
+Core retains operand order. Baseline construction only eliminates local
+array representations. Optimizing construction also orders commutative
+operands and applies algebraic rules.
 
 | Operation | Meaning |
 | --- | --- |
 | `Constant`, `Param`, `Context` | Leaves; constants carry their type |
-| `Unary`, `Binary`, `Ternary` | Scalar, color, resource and mark operations; one per meaning, whose operand types choose the semantics (int arithmetic wraps, an int `Divide` is the floored quotient, a color `Multiply` by a float scales it) |
+| `Unary`, `Binary`, `Ternary`, `Quaternary` | Scalar, color, resource and mark operations; one per meaning, whose operand types choose the semantics (int arithmetic wraps, an int `Divide` is the floored quotient, a color `Multiply` by a float scales it) |
 | `Select` | Pure choice. `&&` and `\|\|` are selects too |
 | `Switch` | Pure choice by an enum value, one arm per option: a `match`, whose `_` arm repeats for the options it covers |
 | `Reduce` with `LoopIndex` | A reduction; its bounds, body, filter and default live in its loop |
 | `Read` | An input signal of this frame, at the current pixel, a shift of it, or a pixel of its fixture |
 | `Items`, `Pick` | An array literal, and its item at a clamped index |
 | `ParamIntegral` | A float parameter integrated over the definition's time. Only definitions hold it: whether it is `parameter * time` or its automation's integral depends on the invocation, so instantiation replaces it |
-| `Tap` | A stencil: an `around` reduction's contribution as checking forms it, its reduction's body |
-| `Scan` | A trail along each fixture: decay, input and weight |
-| `Neighbor` | The input pixel a tap's or scan's weight reads, at the pixel the weight is computed for |
+| `Tap` | Optional representation of a shifted read and its scalar factor during instantiation |
+| `Scan` | A trail along each fixture: decay, input and color contribution |
+| `Neighbor` | The sample bound by a scan or a stencil weight block |
 
 Context values without a context of their own are built from others by the
 checker: `progress` is `time / duration`, `frame` the nearest frame of
@@ -158,23 +204,40 @@ reduction has its parts' domains minus its own loop. The stages a domain runs
 in order before playback, once a query, once a target run, once a strip and
 per pixel.
 
-Construction folds (`ir/fold.rs`):
-- constants, by the host evaluator (`ir/eval.rs`), which uses the runtime's math
-  from `crate::sampling`. Transcendental functions, context and signal
-  reads are never evaluated on the host;
-- identities that cannot hide a missing value: `x + 0`, `x * 1`, black under
-  color max, add or scale, and choices with equal or constant arms;
-- black from a color multiplied by black, scaled by zero, or an `hsv` with zero
-  value; colors have no missing value to hide;
+The [optional number rules](effect_calculus.md#optional-numbers-and-optional-contributions)
+track bounds and possible absence together. Component queries reuse the
+same transfer functions with the relevant RGB projection. A guard or
+branch can refine these facts locally. Branch facts never become global
+facts about shared nodes. The affine pass preserves the grouping of
+operands to atan2, power, square root and log, and of divisors and
+remainder moduli. Regrouping can otherwise turn a near-zero input into
+an undefined operation. It also requires finite bounds on both affine
+forms. This is a conservative restriction on that pass, not a claim of
+bitwise agreement for every floating-point transformation.
+
+Optimizing construction applies [the folding rules](../crates/donder-language/src/ir/fold.rs).
+- constants via the primitive functions in `donder_runtime_types::sampling`.
+  Partial evaluation defers context, signal reads and general transcendentals.
+  The source interpreter supplies these from observations and playback math.
+- identities such as `x + 0`, `x * 1`, adding black and equal choice arms.
+  Zero annihilates a product only with a finite other operand. Black is
+  the seed of color maximum. It can change negative channels even in a
+  singleton fold. Missing channels participate in comparisons.
+- HSV at zero value and finite saturation has zero chroma and produces
+  black for any hue. The fused `Recolor` kernel also handles zero
+  intensity explicitly. For example, RGB (−1, 0, 0) has saturation
+  zero by definition. Reconstructing chroma as maximum minus minimum
+  in this case would incorrectly give one.
 - division by a constant into multiplication by its reciprocal when that
   reciprocal is normal, and division of a float by one that varies at playback
   but in an earlier stage than the dividend, no more within reductions, into
-  multiplication by its reciprocal computed in the divisor's stage;
+  multiplication by its reciprocal computed in the divisor's stage when
+  the divisor's magnitude is bounded below by the least normal float.
 - a square root of a radicand that is never negative compared with a bound
   into the radicand compared with the bound's square, sparing the root. A
   bound that may be negative squares to what the root compares the same way
-  with (missing for `<` and `<=`, minus infinity for `>` and `>=`), which only
-  a bound of an earlier stage than the radicand is worth;
+  with (missing for `<` and `<=`, −1 for `>` and `>=`). The square must be
+  provably finite. Moving the sign test is useful for earlier-stage bounds.
 - `value_or(x, y)` whose every choice is `y` or missing into `y`;
 - a choice on `a && b` or `a || b` becomes nested choices on `a` and then `b`, so
   the second test is evaluated only when it decides;
@@ -190,7 +253,13 @@ Construction folds (`ir/fold.rs`):
 
 `ir/rebuild.rs` copies a graph into another with leaves replaced; building in
 the target refolds every node. Instantiation, black inputs, fusion and slot
-preparation are all rebuilds.
+preparation are all rebuilds. When substituting black, use exact bounds
+for fixed integer slots. An integer sum is bounded by the product of
+its term interval and its possible contribution counts, widened to the
+full integer range on possible wrap. If a loop spans zero and its only
+filter is the interned neighborhood validity check, the current pixel
+witnesses at least one contribution. This proves the positive denominator
+of a normalized blur even at a fixture boundary.
 
 ## Instances
 
@@ -252,8 +321,11 @@ with time.
 
 1. **Black signals.** A disabled or empty layer is black. Reading a black input
    folds to black (`Instance::with_black_input`), and an operator that becomes
-   constant black is dropped from its consumers and the root. Each operator
-   kept also records the one color it produces while every input is black,
+   constant black is dropped from its consumers and the root. This requires
+   an unconditional result (`fixed_color`). The public `constant_color`
+   query may also infer black under finite input observations. Playback
+   cannot use that assumption for an arbitrary upstream signal.
+   Each operator kept also records the one color it produces while every input is black,
    when folding all of them proves there is one
    (`Instance::black_input_color`); playback fills its frame with that color on
    frames where its inputs are black instead of running it.
@@ -295,8 +367,8 @@ the compiler indexes templates by a fingerprint of the prepared graph and
 verifies the typed graph, parameters, loops, inputs and root on a hit. It
 lowers the generic program once per template. Each observed pattern of
 fixed numeric zeros and ones can offer one additional program. It never
-enumerates combinations of arbitrary parameter values. An offer must use
-fewer code words, reduce estimated work, retain the resource and enum
+enumerates combinations of arbitrary parameter values. An offer must change
+the code, reduce estimated work, retain the resource and enum
 tables and fit within the original scalar and row banks, branch depth and
 scan count. Either program accepts the same binding layout.
 
@@ -317,7 +389,7 @@ the compiler uses the guaranteed difference in visits. For overlapping
 intervals, its policy compares total visits at both endpoints. Both must
 be non-increasing. It takes the integer average of the two reductions.
 Visits count dispatches, scalar and lane operations, runs, filters,
-iterations, combines, swaps, search probes, geometry and output. This
+iterations, combines, search probes, geometry and output. This
 heuristic gives one vote to each visit. The other counters describe
 overlapping aspects of those events. No timing calibration enters the
 comparison. For each offered program size the compiler retains the best
@@ -334,24 +406,143 @@ bindings, workspace and host compiler memory have separate costs.
 On edits the compiler reuses unchanged clips' alternatives and recalculates
 demand. It discards temporary graphs and prunes unused clip entries.
 
-### Spatial rewrites
+### Bounded equality saturation
 
-Two rewrites of the prepared graph follow (`lower/affine.rs`, `lower/cull.rs`):
-- **Affine forms.** A region of per-pixel float sums, differences, negations
-  and products with one per-pixel factor, each used once within it, is a sum
-  of pixel-varying values (atoms), each times a coefficient, plus an offset;
-  the coefficients and the offset are computed in their own stages. The region
-  is computed in that form when it takes fewer per-pixel operations, so
-  `(pixel.x * dx - low) / span` costs a multiply-add per atom.
-- **Culling.** A reduction's per-pixel filter becomes `may && filter`, where
-  `may`, one value per strip and iteration, says some pixel of the strip may
-  pass. It bounds the filter's comparisons over the strip: each pixel input's
-  strip extents, carried through the filter's arithmetic (sums, products,
-  squares, absolute values, monotone functions, remainders by a uniform
-  divisor, choices) with the iteration's own values, and `sin`, `cos` and
-  `atan2` by their ranges. The bounds use the pixels' own operations, so they
-  round as the pixels do, and a comparison that rules every pixel out is
-  negated, so a missing bound never rules a strip out. Output is unchanged.
+Each lowering starts with the typed graph after binding. Fixed values retain
+a few facts that hold for the entire template. A finite coefficient can
+annihilate a zero, a strictly ordered gradient inside the unit interval
+already extends its endpoint colors, and a strictly ordered curve with unit
+values interpolates inside that range under the real arithmetic policy.
+Exact coefficients remain binding slots. Template equality includes the
+facts. The identity variant can additionally substitute fixed numeric
+zeros and ones. Range proofs and folding apply to both forms.
+
+The compiler explores equivalent expressions in three steps.
+
+1. `lower/rules.rs` and `lower/affine.rs` build witnesses with the ordinary
+   typed IR constructors. They fold constants and intern equal subexpressions.
+   Each maximal single-use affine region offers one collected form. A repeated
+   atom can combine coefficients and an earlier stage can compute a common
+   offset. A pixel choice can factor out a common pointwise primitive or
+   operand. Nested clamps and extrema with repeated bounds are idempotent.
+   Literal integer powers compete with a shared chain of products. A strict comparison can
+   disappear when the other arm evaluates to the same value on that tail of
+   a clamp. A zero range alone does not justify removing a potentially
+   missing term. For `x - z` the compiler can discard an always-zero `z` if
+   it proves that `z` is defined whenever `x` is defined.
+2. `lower/saturate.rs` interns the matched operators in a compiler-only
+   `egg` e-graph. Unopened children use their source node identity. Unions
+   and rebuilding propagate equivalences to imported parents. A subsequent
+   match can use any of up to four witnesses per operand, including products
+   exposed by other rules. Loop binders, resource identities and reads keep
+   their original identities. The driver revisits new nodes and parents of
+   merged classes. It admits at most 64 pairs in three rounds per lowering.
+   Source order breaks ties. No time limit, random sampling, general
+   distribution or enumeration of operand permutations enters the search.
+3. `lower/extract.rs` starts with the source DAG and makes at most two sweeps
+   through the nontrivial classes. Changing a representative reprices the
+   reachable DAG, counting a shared producer once, including its uses outside
+   the match. Cyclic choices are infeasible. The local order minimizes math
+   calls, estimated VM visits and then row traffic on a full strip.
+   It charges a mix for three arithmetic operations per channel and credits
+   a multiply that a scaled gradient can cover. Final coverage also requires
+   a single use in the same region. Only a strict
+   improvement replaces the incumbent. Rebuilding the chosen IR re-applies
+   folding and CSE before scheduling. Allocation checks the actual bank,
+   code and nesting limits. The source remains a candidate when the chosen
+   form cannot fit. Neither bounded exploration nor coordinate descent
+   guarantees a global minimum.
+
+For example, let `h = exp(-d² / (6r²))`. The same numerator and denominator
+base occur with factors 1 and 0.12. Their exponential values are `h^6` and
+`h^50` under real arithmetic. The rule accepts positive integer scale ratios
+from 2 through 64 rounded to the literal precision. Repeated squaring with
+shared products gives the powers 2, 3, 6, 12, 24, 25 and 50. Seven products
+are optimal for both outputs from `h` using multiplication alone. Six doublings
+reach 64, and even one step smaller than doubling caps the result at 48.
+This argument concerns that subexpression. It makes no claim about the
+optimal VM program. Floating-point reassociation can change rounding,
+especially at discontinuities, hashes and underflow boundaries.
+
+### Choosing a schedule
+
+An index-only field can stay inside a fold or become a table shared by
+strips. The compiler builds both schedules when there is an inferred
+field, retaining mandatory source tables and stencil operands. It considers
+scalar and eligible batched fills independently. Each candidate goes
+through placement and register allocation. A candidate that fails the
+target limits cannot displace a feasible one.
+
+Before binding, allocated competitors use `Schedule::infer` over four full
+strips of one target with unknown parameters. Compare the upper endpoint,
+then the lower, then total code and slot bytes. Each endpoint orders
+transcendental calls, VM visits and row traffic. Visits sum dispatches,
+scalar and lane work, runs, filtering, iterations, combines, probes,
+geometry and output. This describes a reference workload. The show
+selector uses actual retained geometry and the visit savings at both
+endpoints under the image budget. It can fund equal-length or longer
+variants if the workspace fits and the saved work justifies them.
+
+### Where the VM constrains extraction
+
+An equality proposes a different expression. A kernel implements an expression
+with specific slots, control and memory traffic. Emission writes the selected
+instructions. Keeping these steps separate matters for three kinds of choice.
+
+- A gradient with a scale operand clamps the weight and can skip the sample
+  on a dark lane. Reassociating the weight into a separate RGB product can
+  lose both behaviors. Keep the matching condition shared between extraction
+  and `lower/kernel.rs`. A work estimate for the source DAG cannot tell
+  how often a lane will be dark.
+- A table can replace repeated arithmetic and still issue a scalar `Lookup`
+  for each field and iteration. Compare those dispatches with the saved
+  arithmetic. Row storage, empty defaults, index clamping and the consumer's
+  mask must all survive any change to how the VM reads the table.
+- At allocation the cheapest expression may extend a live range. A shorter
+  specialized program can be ineligible because a single bank grew. The
+  sequence budget selects across legal offers. It cannot recover an
+  alternative discarded by local extraction. For instance, the solid Starter
+  Chase probe offers 20 words instead of 24 but needs five float rows in
+  place of four float rows and an integer row. The row bytes happen to be
+  equal. The shared strip workspace takes the maximum for each bank across
+  programs, so replacing the check with a byte sum would be unsound. A
+  broader selection policy could first compute those maxima over the base
+  programs in each workspace. Any offer fitting the existing maxima for
+  all its uses would be safe without charging a new workspace dimension
+  to the knapsack.
+
+For example, a linear Starter Chase calculates a normalized distance `u`.
+Its negative tail is dark, while at zero the light is at full intensity.
+The far tail can use `1 - clamp(u, 0, 1)` without an extra test.
+The negative tail still needs the test. The final scale and gradient share
+one instruction. Linear Pulse is uniform and already has the minimum of
+zero body instructions. These are more useful local targets than a minimum
+instruction count independent of demand or placement.
+
+### Skipping contributions
+
+For expensive color sums with a weight containing a saturating ramp, the
+extractor can use the reducer's existing filter to skip zero contributions.
+It tests the computed weight against zero and preserves the original guard.
+A missing weight passes that test. The other factor must have a proven
+finite channel range, since zero times a missing channel is
+missing. There are two ways to obtain the proof. Use the recorded bounds,
+or run the same interval rules with hypotheses on loop inputs. Try
+at most 16 distinct checks. For a wide float try an absolute bound of
+2¹⁶. For a bounded nonnegative float whose interval contains zero, try
+a lower bound of 2⁻¹⁶ to exclude zero divisors. These are search choices.
+The language accepts values outside both ranges. Discard each check that
+the proof can do without, then emit the remaining comparisons on the
+loop-invariant inputs. If any comparison fails, including on NaN, keep
+the original contribution even at zero weight. No inference runs during
+playback.
+
+`lower/cull.rs` also constructs a conservative strip predicate for eligible
+per-pixel filters. It carries strip extents through arithmetic, monotone
+functions, remainders by uniform divisors and choices, and bounds sine,
+cosine and atan2 by their ranges. It uses the pixel operations for rounding
+and negates the comparison that rules every pixel out, so a missing bound
+never excludes a strip.
 
 ## Scheduling
 
@@ -382,12 +573,14 @@ target operation. The graph stays immutable throughout planning.
 4. **Choose instructions.** `lower::kernel` consumes single-use producers
    in the same stage and region, for example a repeated-channel RGB in a color
    mix. The packed mix can broadcast one float directly. The other packed
-   operand still supplies the width. Emission writes the selected operands
-   and the structured blocks. Allocation works on those instructions.
+   operand still supplies the width. A cover claims every producer at once,
+   so a rejected hue shift leaves its saturation and intensity available
+   to a simpler recolor. Emission also checks adjacent instruction pairs
+   before assigning physical slots. See [instruction selection](#instruction-selection).
 
 ### Cost and storage
 
-The compiler has two levels of analysis. Before emission, `lower::cost`
+The compiler has two levels of analysis. Before emission, `lower::extract`
 folds the typed DAG into small summaries of the terms owned by each
 region. Scalar terms, row dispatches and channel passes are distinct.
 Ordered operations and expensive kernels restrict speculation. These
@@ -431,8 +624,8 @@ with additional fragmentation. A uniform choice joins the alternatives
 by componentwise minimum and maximum. Reduction bounds partition the
 iteration axis at lane entry and exit points, so the body is priced once
 per distinct interval. Unknown limits, early decisions, guards, stencil
-black input, search hits and unsupported expressions widen the interval.
-Nested reductions avoid multiplying the number of partitions. Scan weights
+bounds, search hits and unsupported expressions widen the interval.
+Nested reductions avoid multiplying the number of partitions. Scan contribution blocks
 are charged per cache over frame-sized chunks, with optional fills on
 conditional paths. This is a bounded analysis of VM events. It provides
 no guarantee that either endpoint is reachable or that a lower score
@@ -456,7 +649,7 @@ cargo run --release -p donder-compiler --features work-trace --example explain_w
 
 The optional host callback observes actual query boundaries, words, strip
 inputs, dispatches, selections, filters, loop iterations, combines,
-permutations, spatial probes, gradient samples and compositions. The example
+spatial probes, gradient samples and compositions. The example
 checks each query separately and exits unsuccessfully on a mismatch.
 It conditions inference on observed inputs and uses the same definition
 of logical operands for decoded opcodes. A comparison therefore checks the
@@ -470,8 +663,7 @@ Local policy uses the following comparisons.
 - A uniform condition branches for positive work. A pixel selector has a
   budget of two basic dense passes for avoiding a split and merge. Signal
   reads, folds and scans keep the choice lazy.
-- Compare index-only work across four assumed strips with one computation
-  plus a lookup per output per strip. A stencil can read its scale directly.
+- Compare allocated inline and stored schedules over four full strips. A stencil can read its scale directly.
   For a field fitting one strip, compare repeated scalar dispatch with one
   dense pass including two basic setup passes. Compatible inferred outputs
   under one binder share one ordered union of their producer terms.
@@ -480,12 +672,8 @@ Local policy uses the following comparisons.
   workspace can therefore accompany a smaller program. Individual programs
   must still fit 192 row bytes per lane, addressable slots, selection depth
   and code limits. This comparison does not predict a whole show's peak.
-- For a long filtered contribution, compare 64 lanes in 16 runs against a
-  dense prefix plus permutations of the live inputs and result. Only
-  pointwise float arithmetic and mixes with at most six float row inputs
-  and one float or color result qualify. `Pack` encodes the live inputs
-  and the allocator marks the ones still live at exit. At playback fewer
-  than eight runs execute directly. The IRAM build uses runs throughout.
+- A filtered contribution runs over its selected ranges. It uses the same
+  lane indices as the enclosing strip, including on the embedded VM.
 
 ### Ordered domains
 
@@ -579,25 +767,13 @@ ordinary reduction lowering with strip culling.
   depends only on the index (a kernel weight) runs once per iteration.
 - `input[pixel.index + offset]` is a shifted read, and an `around`
   neighbor is one with the reduction's edges.
-- An `around` reduction that reads its neighbor is a stencil. Checking proves
-  its offsets span at most a strip (reaching at most half a strip each way when
-  extended or mirrored) and forms its `Tap`, which every later rebuild copies
-  with its reduction. The contribution is flattened first (the scales and
-  guards around the neighbor, then each scale's products and quotients), so
-  grouping and order never decide acceptance, and split: the neighbor, scaled by
-  factors and filtered by guards that each depend on one of the neighbor and
-  query values (a neighbor weight), the offset and strip values (an offset
-  scale), or neither (a pixel factor); anything else is an error. Playback
-  reads the strip's neighborhood of the input once, computes the neighbor weight
-  once per neighbor rather than once per offset that reads it, runs the offset
-  code once per offset, and accumulates every offset in one instruction. With
-  skipped edges a neighbor counts where it is in the pixel's own fixture: the
-  neighborhood and the strip are runs of consecutive fixture pixels, and each
-  offset combines whole runs without testing pixels. A failed neighbor guard is
-  a zero weight and contributes nothing. Factor products are reassociated,
-  which may change rounding. A strip whose whole neighborhood is black skips
-  the offsets. An `around` that ignores its neighbor is an ordinary reduction
-  over the offsets that have one.
+- An `around` reduction starts as an ordinary fold over shifted reads.
+  The stencil rule recognizes a sum or maximum of the sample with at
+  most one scalar factor. Its offset span must fit a strip, and extended
+  or mirrored reads must reach at most half a strip either way.
+  The factor can be computed on the sample, on the offset or independently
+  of both. Only the edge predicate can be absorbed. Other guards, nested
+  multiplications and mixed dependencies retain the ordered fold.
 - A reduction with literal bounds spanning at most a strip can materialize
   index-only computations before the strips. A stencil also qualifies with
   dynamic checked bounds. A `Lookup` stays in the consumer's demand region.
@@ -611,7 +787,10 @@ ordinary reduction lowering with strip culling.
   lanes, writing the resulting row directly. An authored table can stop at
   the greatest provably read offset, with all earlier entries retained.
   The original bounds still determine length, clamping and empty defaults.
-  A color table uses three float rows.
+  A color table uses three float rows. Literals and computed tables have
+  no resource handle. When a choice includes either kind, the compiler
+  distributes indexing and length through the choice. Each arm reads
+  its own representation before the resulting values are merged.
 - A sum of such work over the offsets of an `around` that ignores its
   neighbor, `[max(start, -pixel), min(end, count - pixel))`, is a difference
   of two entries of a table of prefix sums: a renormalized kernel's weight
@@ -619,9 +798,9 @@ ordinary reduction lowering with strip culling.
   sums round differently from summing in order.
 - A filtered reduction with no code behind its filter combines under the
   filter instead of narrowing its selection every iteration.
-- A scan is one instruction with a weight block, as a stencil's, computing the
-  light's weight. Checking forms the `Scan` from its `decay` and the flattened
-  scales and guards of its `as light` body. It runs forward or backward along each fixture. Playback
+- A scan is one instruction with a block that computes a color from
+  the sample and query values. The program writes contributions into the
+  output frame one strip at a time and consumes them in place. Playback
   computes the scan over the whole input frame the first time the program reads
   it in a frame, into a scan frame of its own (at most 256 per program, as the
   instruction names its frame in a byte; more is a compile error); each
@@ -632,7 +811,10 @@ ordinary reduction lowering with strip culling.
   before it lives through the whole loop. A value of the query or target block
   read after its block lives to the end and is never shared, since its block
   does not run again before every read; one read only within its block frees
-  its slot there. A color's three slots are allocated together.
+  its slot there. A color's three slots are allocated together. Dense
+  virtual slot numbers index the intervals directly. Each bank and kind
+  runs its own linear scan ordered by first use, last use and slot number.
+  The scans reuse the same temporary storage during compilation.
 
 Programs are trusted: only the compiler writes them, and neither playback nor
 the host checks them again. A definition's most general instance, with every
@@ -640,6 +822,50 @@ parameter left to playback, must fit the slot, row and nesting limits; that is
 checked at compilation. The language server and project loader use the same
 allocation pass. Capacity diagnostics and fusion probes stop after allocation.
 Only selected programs are encoded as instruction words.
+
+## Instruction selection
+
+The typed graph exposes nested patterns such as scaled gradient sampling
+and color reconstruction. An adjacent pair can also become apparent only
+after scheduling, when the compiler has chosen a table and a scalar index.
+Both decisions live in `lower/kernel.rs`. The compiler can replace two
+instructions by one when the producer has just that consumer in the same
+stage and region. Check the actual virtual operands too. A branch arm can
+write into its parent's destination, and coincident slots alone do not
+prove that its last instruction produced the operand. Programs with paired
+reductions skip this second step because their aliases add implicit uses.
+
+| Producer and use | Replacement | Constraint |
+| --- | --- | --- |
+| `y = floor(x)`, then `x - y` | `FloatUnary.Fract(x)` | Same source, same subtraction order. In particular, negative fractions use floor. |
+| `y = Lookup(table, index, start)`, then `op(x, y)` | `FloatTable(op, x, table, index, start)` | Float entry, scalar index and origin, scalar lookup result and no packed colors. The left operand may vary by lane. |
+
+The second form reads one table element per dispatch. The work model
+counts this read separately from the left operand's reads. Both forms
+remove the intermediate write, its read and one dispatch. Neither changes
+the operation's rounding or replaces a shader's hash with `rand`.
+
+When a pair matches, allocate both the combined and original instruction
+streams for that schedule. Prefer fusion on equal or smaller total storage
+(code, scalar slots and one strip of rows). A longer live range or a hole
+in a bank of contiguous colors can make the shorter stream more expensive.
+The compiler also considers the original stream if fusion exceeds row or
+slot limits. Every selected instruction is part of the prepared image.
+Playback performs no matching or allocation.
+
+`bytecode::layouts` describes each regular instruction by opcode, flag
+fields, result bank and ordered source banks. Both word codecs and
+`Instruction::visit_slots` expand that declaration. Immediate fields,
+variable arity and structured instructions have explicit layouts. Slot
+visitation reads operands before writing the result so allocation can
+reuse dying inputs.
+
+Format 96 makes the scan body return a color in three contiguous slots.
+An older scalar weight occupies only one slot. Re-export prepared shows
+and use the corresponding controller firmware together. A length known at compile time
+folds, and preparation can evaluate a fixed length. `Length` still handles
+runtime resources including live marks. `Search` requires a first-match
+spatial predicate, so ordinary arithmetic shows can leave it unused.
 
 ## Interpreter
 
@@ -663,12 +889,14 @@ stores its scalars and then its rows in one array, and every operand is a
 row-sized window of it with a mask: a scalar's window starts at the scalar and
 masks every pixel to it, a row's masks nothing. Reading a pixel is one
 branch-free load whatever the operand's kind, so one loop serves every
-operation; the cheapest operations also have loops of their own for rows, and
-for a row with a scalar. The selected pixels are ascending ranges: a whole strip
-is one range, so dense code runs one plain loop, and a branch partitions the
+operation. Host loops directly index rows for both orders of a scalar and
+a row, for three rows and for mixtures of rows and scalars with a leading
+row. The embedded build keeps compact loops. Selected pixels occupy
+ascending ranges. A whole strip is one range, so dense code runs one
+plain loop. A branch partitions the
 ranges by its condition and a switch by its index's cases. Costly per-pixel
 work (color-space conversion, curve, gradient and mark queries) is called, not
 inlined, so the interpreter fits the ESP32's instruction RAM. A host has no
-such limit: there `floor`, `ceil`, `round`, `sin` and `cos` also have row
-loops, over forms of them that inline and give the same bits
-(`sampling::row`), which the compiler vectorizes.
+such limit. Its `floor`, fractional part, `ceil`, `round`, `sin` and `cos`
+loops use inline equivalents from `sampling::row` to allow vectorization.
+`rand` and `smoothstep` also have dedicated host loops.

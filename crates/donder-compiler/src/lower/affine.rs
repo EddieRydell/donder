@@ -5,49 +5,90 @@
 //! is computed in that form when it takes fewer per-pixel operations, so
 //! `(pixel.x * dx - low) / span` costs a multiply-add per atom. Real-number
 //! algebra may change rounding.
-use super::{reachable, structural_operands};
-use donder_language::ir::{Binary, Graph, Node, Op, Rebuild, Substitute, TooManyLoops, Unary};
+use super::structural_operands;
+use donder_language::ir::{Binary, Graph, Node, Op, Unary};
 use donder_runtime_types::Type;
-use std::collections::HashMap;
 
-/// `graph` with each region whose affine form is cheaper computed in it.
-pub(super) fn normalize(mut graph: Graph, root: Node) -> Result<(Graph, Node), TooManyLoops> {
-    let nodes = reachable(&graph, root);
-    let mut users: HashMap<Node, Vec<Node>> = HashMap::new();
-    for &node in &nodes {
-        for operand in structural_operands(&graph, node) {
-            users.entry(operand).or_default().push(node);
+/// A single affine use can absorb its operand. A domain boundary keeps
+/// the source grouping, even when another use also consumes the value.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Use {
+    Unused,
+    Inline,
+    Shared,
+    Preserve,
+}
+
+fn domain_input(parent: &Op, operand: Node) -> bool {
+    match *parent {
+        Op::Binary(Binary::Divide | Binary::Remainder, _, denominator) => operand == denominator,
+        Op::Binary(Binary::Atan2 | Binary::Power, ..) | Op::Unary(Unary::Sqrt | Unary::Log, _) => {
+            true
+        }
+        _ => false,
+    }
+}
+
+pub(super) fn regions(graph: &Graph, root: Node) -> (Vec<Node>, Vec<Use>) {
+    let mut users = vec![Use::Unused; graph.nodes().len()];
+    users[root.index()] = Use::Shared;
+    let mut nodes = Vec::new();
+    for node in graph.nodes().rev() {
+        if users[node.index()] == Use::Unused {
+            continue;
+        }
+        nodes.push(node);
+        let link = is_link(graph, node);
+        let preserve = link && users[node.index()] == Use::Preserve;
+        for operand in structural_operands(graph, node) {
+            let uses = &mut users[operand.index()];
+            *uses = if preserve || *uses == Use::Preserve || domain_input(graph.op(node), operand) {
+                Use::Preserve
+            } else if link && *uses == Use::Unused {
+                Use::Inline
+            } else {
+                Use::Shared
+            };
         }
     }
-    let regions = Regions {
-        root,
-        users: &users,
-    };
-    let mut redirects = HashMap::new();
-    for &node in &nodes {
-        if !is_link(&graph, node) || regions.absorbed(&graph, node) {
+    nodes.reverse();
+    (nodes, users)
+}
+
+/// Offer a single distributed form per maximal linear region. Never
+/// enumerate permutations of its summands.
+pub(super) fn alternatives(
+    graph: &mut Graph,
+    nodes: &[Node],
+    users: Vec<Use>,
+    choices: &mut Vec<(Node, Node)>,
+) {
+    let regions = Regions { users: &users };
+    for &node in nodes {
+        if choices.len() >= super::saturate::LIMIT {
+            break;
+        }
+        if users[node.index()] != Use::Shared || !is_link(graph, node) {
             continue;
         }
         let mut form = Form::default();
-        regions.collect(&graph, node, &mut Vec::new(), false, &mut form);
-        if super::cost::affine(form.links, form.cost()) {
-            let built = form.build(&mut graph);
-            redirects.insert(node, built);
+        regions.collect(graph, node, &mut Vec::new(), false, &mut form);
+        // Only distribute when coefficients can combine, an offset
+        // can be collected or a negation can be absorbed.
+        if form.links > 1
+            && (form.offset.len() > 1
+                || form.atoms.iter().any(|(_, terms)| {
+                    terms.len() > 1 || terms[0].factors.len() > 1 || terms[0].negative
+                }))
+        {
+            let built = form.build(graph);
+            if built != node
+                && graph.interval(node).is_finite()
+                && graph.interval(built).is_finite()
+            {
+                choices.push((node, built));
+            }
         }
-    }
-    if redirects.is_empty() {
-        return Ok((graph, root));
-    }
-    let mut target = Graph::new(graph.params().to_vec(), graph.inputs());
-    let root = Rebuild::new(&graph).node(&mut target, root, &mut Redirects(redirects))?;
-    Ok((target, root))
-}
-
-struct Redirects(HashMap<Node, Node>);
-
-impl Substitute for Redirects {
-    fn redirect(&mut self, node: Node) -> Option<Node> {
-        self.0.get(&node).copied()
     }
 }
 
@@ -69,15 +110,13 @@ fn is_link(graph: &Graph, node: Node) -> bool {
 }
 
 struct Regions<'a> {
-    root: Node,
-    users: &'a HashMap<Node, Vec<Node>>,
+    users: &'a [Use],
 }
 
 impl Regions<'_> {
     /// Whether `node` is part of its one user's region.
-    fn absorbed(&self, graph: &Graph, node: Node) -> bool {
-        node != self.root
-            && matches!(self.users.get(&node).map(Vec::as_slice), Some(&[user]) if is_link(graph, user))
+    fn absorbed(&self, node: Node) -> bool {
+        self.users[node.index()] == Use::Inline
     }
 
     /// The terms of `node` times `factors`, negated when `negative`.
@@ -89,7 +128,7 @@ impl Regions<'_> {
         negative: bool,
         form: &mut Form,
     ) {
-        let inner = form.links == 0 || self.absorbed(graph, node);
+        let inner = form.links == 0 || self.absorbed(node);
         if inner && is_link(graph, node) {
             form.links += 1;
             match *graph.op(node) {
@@ -155,23 +194,6 @@ impl Form {
             [term] if term.factors.is_empty() => Some(term.negative),
             _ => None,
         }
-    }
-
-    /// Per-pixel operations of the form: a product per scaled atom, a sum
-    /// or difference joining each further atom and the offset, and a
-    /// negation when the form starts with a subtracted atom.
-    fn cost(&self) -> usize {
-        let products = self
-            .atoms
-            .iter()
-            .filter(|(_, terms)| Self::unit(terms).is_none())
-            .count();
-        let joins = self.atoms.len() - 1 + usize::from(!self.offset.is_empty());
-        let negation = self
-            .atoms
-            .first()
-            .is_some_and(|(_, terms)| Self::unit(terms) == Some(true));
-        products + joins + usize::from(negation)
     }
 
     fn build(&self, graph: &mut Graph) -> Node {

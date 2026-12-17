@@ -113,7 +113,7 @@ impl<'a> SignalPlan<'a> {
                         if let Some(port) = instance.direct_input() {
                             canonical[index] = inputs[port];
                             None
-                        } else if instance.constant_color() == Some(Color::BLACK) {
+                        } else if instance.fixed_color() == Some(Color::BLACK) {
                             Some(Signal::Black)
                         } else {
                             Some(Signal::Operator {
@@ -217,11 +217,13 @@ fn fan_in(
     pending: &mut Vec<Option<Signal<'_>>>,
     order: &mut Vec<usize>,
 ) -> usize {
+    let mixing = sources.len() > 1;
     let mut lit = sources
         .into_iter()
         .filter(|&source| !matches!(pending[source], Some(Signal::Black)))
         .collect::<Vec<_>>();
-    if lit.len() == 1 {
+    // Keep the black seed of a mix even when one live input remains.
+    if !mixing && lit.len() == 1 {
         return lit.remove(0);
     }
     pending.push(Some(if lit.is_empty() {

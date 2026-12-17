@@ -2,7 +2,7 @@
 //! same execution region. The instruction writer receives the chosen operands.
 use super::plan::{Plan, is_leaf};
 use donder_language::ir::{Binary, Graph, Node, Op, Ternary, Unary};
-use donder_runtime_types::bytecode::Colors;
+use donder_runtime_types::bytecode::{Bank, Colors, FloatBinary, FloatUnary, Instruction};
 use donder_runtime_types::{Type, Value};
 
 #[derive(Default, Clone, Copy)]
@@ -37,111 +37,134 @@ pub(super) enum Kernel {
 }
 
 impl Plan {
-    fn single(&self, graph: &Graph, n: Node, user: Node) -> bool {
-        self.uses(n) == 1
-            && !is_leaf(graph, n)
-            && self[n].stage == self[user].stage
-            && self[n].region == self[user].region
+    /// Commit an entire cover or leave every producer available. Visit
+    /// consumers first so nested patterns can try their largest form first.
+    fn cover(&mut self, g: &Graph, root: Node, kernel: Kernel, inputs: &[Node]) -> bool {
+        if !inputs.iter().all(|&n| {
+            self.uses(n) == 1
+                && !is_leaf(g, n)
+                && self[n].stage == self[root].stage
+                && self[n].region == self[root].region
+                && matches!(self[n].kernel, Kernel::Direct)
+        }) {
+            return false;
+        }
+        for &n in inputs {
+            self[n].kernel = Kernel::Covered;
+        }
+        self[root].kernel = kernel;
+        true
     }
 
-    pub(super) fn select(&mut self, graph: &Graph, nodes: &[Node]) {
-        for &node in nodes.iter().rev() {
-            if matches!(self[node].kernel, Kernel::Covered) {
+    pub(super) fn select(&mut self, g: &Graph, nodes: &[Node]) {
+        for &n in nodes.iter().rev() {
+            if !matches!(self[n].kernel, Kernel::Direct) {
                 continue;
             }
-            let rule = match *graph.op(node) {
-                Op::Binary(Binary::Multiply, sample, clamp)
-                    if let Op::Binary(Binary::GradientSample, gradient, position) =
-                        *graph.op(sample)
-                        && self.single(graph, sample, node)
-                        && *graph.ty(clamp) == Type::Float =>
-                {
-                    // The scaled sampler saturates its weight. Absorb an
-                    // explicit clamp, or fuse a unit mask so zero lanes skip
-                    // sampling. Other weights can extend live ranges for
-                    // little benefit.
-                    let scale = if let Some(scale) = unit_clamp(graph, clamp)
-                        && self.single(graph, clamp, node)
-                    {
-                        self[clamp].kernel = Kernel::Covered;
-                        scale
-                    } else {
-                        let range = graph.interval(clamp);
-                        if !matches!(graph.op(clamp), Op::Select(..))
-                            || range.min < 0.0
-                            || range.max > 1.0
-                        {
-                            continue;
-                        }
-                        clamp
+            match *g.op(n) {
+                Op::Binary(Binary::Multiply, sample, weight) => {
+                    if let Some(k @ Kernel::Gradient { scale, .. }) = gradient(g, n) {
+                        let inputs = [sample, weight];
+                        self.cover(g, n, k, &inputs[..if scale == weight { 1 } else { 2 }]);
+                    }
+                }
+                Op::Ternary(Ternary::Hsv, h, s, v) => {
+                    let Some(color) = recolored(g, s, v) else {
+                        continue;
                     };
-                    self[sample].kernel = Kernel::Covered;
-                    Kernel::Gradient {
-                        gradient,
-                        position,
-                        scale,
+                    let recolor = |hue, shift| Kernel::Recolor { color, hue, shift };
+                    if let Some((own, turns)) = hue_shift(g, h, color)
+                        && self.cover(g, n, recolor(turns, true), &[s, v, h, own])
+                    {
+                        continue;
                     }
+                    self.cover(g, n, recolor(h, false), &[s, v]);
                 }
-                Op::Ternary(Ternary::Hsv, hue, s, v)
-                    if let Some(color) = recolored(graph, s, v)
-                        && self.single(graph, s, node)
-                        && self.single(graph, v, node) =>
-                {
-                    self[s].kernel = Kernel::Covered;
-                    self[v].kernel = Kernel::Covered;
-                    let shift = hue_shift(graph, hue, color).filter(|&(own, _)| {
-                        self.single(graph, hue, node) && self.single(graph, own, hue)
-                    });
-                    if let Some((own, turns)) = shift {
-                        self[hue].kernel = Kernel::Covered;
-                        self[own].kernel = Kernel::Covered;
-                        Kernel::Recolor {
-                            color,
-                            hue: turns,
-                            shift: true,
-                        }
-                    } else {
-                        Kernel::Recolor {
-                            color,
-                            hue,
-                            shift: false,
-                        }
-                    }
-                }
-                Op::Ternary(Ternary::Mix, a, b, amount) if *graph.ty(a) == Type::Color => {
-                    // One packed operand fixes the width. A repeated channel
-                    // on the other side is a zero-storage broadcast.
-                    let mut colors = Colors::NONE.with(0).with(1);
-                    let (mut left, mut right) = (a, b);
-                    for (n, other) in [(b, 0), (a, 1)] {
-                        if let Op::Ternary(Ternary::Rgb, x, y, z) = *graph.op(n)
+                Op::Ternary(Ternary::Mix, a, b, amount) if *g.ty(a) == Type::Color => {
+                    // One packed operand fixes the width. A repeated
+                    // channel on the other side is a zero-storage broadcast.
+                    for (rgb, other) in [(b, 0), (a, 1)] {
+                        if let Op::Ternary(Ternary::Rgb, x, y, z) = *g.op(rgb)
                             && x == y
                             && y == z
-                            && self.single(graph, n, node)
                         {
-                            self[n].kernel = Kernel::Covered;
-                            colors = Colors::NONE.with(other);
-                            if n == a {
-                                left = x;
-                            } else {
-                                right = x;
+                            let k = Kernel::Mix {
+                                a: if rgb == a { x } else { a },
+                                b: if rgb == b { x } else { b },
+                                amount,
+                                colors: Colors::NONE.with(other),
+                            };
+                            if self.cover(g, n, k, &[rgb]) {
+                                break;
                             }
-                            break;
                         }
                     }
-                    Kernel::Mix {
-                        a: left,
-                        b: right,
-                        amount,
-                        colors,
-                    }
                 }
-                _ => continue,
-            };
-            self[node].kernel = rule;
+                _ => {}
+            }
+        }
+    }
+
+    /// Combine adjacent virtual instructions while slots still identify
+    /// producers. Adjacency in one block gives the execution stage,
+    /// even for a lookup whose table was built in an earlier stage.
+    /// Paired reductions can share more values than the use graph shows.
+    pub(super) fn pair(
+        &self,
+        producer: Node,
+        user: Node,
+        first: &Instruction,
+        next: &Instruction,
+    ) -> Option<Instruction> {
+        use Instruction as I;
+        let I::FloatBinary {
+            op,
+            dst,
+            a,
+            b,
+            colors: Colors::NONE,
+        } = *next
+        else {
+            return None;
+        };
+        if self[producer].users != [user]
+            || self[producer].region != self[user].region
+            || !self.products.is_empty()
+            || a == b
+        {
+            return None;
+        }
+        match *first {
+            I::FloatUnary {
+                op: FloatUnary::Floor,
+                dst: whole,
+                a: x,
+            } if op == FloatBinary::Subtract && a == x && b == whole => Some(I::FloatUnary {
+                op: FloatUnary::Fract,
+                dst,
+                a,
+            }),
+            I::Lookup {
+                bank: Bank::Float,
+                dst: entry,
+                table,
+                index,
+                start,
+            } if b == entry && index.is_scalar() && start.is_scalar() && entry.is_scalar() => {
+                Some(I::FloatTable {
+                    op,
+                    dst,
+                    a,
+                    table,
+                    index,
+                    start,
+                })
+            }
+            _ => None,
         }
     }
 }
+
 /// The color whose `saturation` and `intensity` these are.
 fn recolored(graph: &Graph, saturation: Node, value: Node) -> Option<Node> {
     match (graph.op(saturation), graph.op(value)) {
@@ -166,6 +189,31 @@ fn hue_shift(graph: &Graph, hue: Node, color: Node) -> Option<(Node, Node)> {
 }
 
 /// The value of `clamp(value, 0.0, 1.0)`.
+/// A gradient instruction can absorb an explicit clamp or a mask that is
+/// already in range. Extraction and instruction selection must agree on
+/// this cover. Selection additionally checks placement and exclusive use.
+pub(super) fn gradient(g: &Graph, node: Node) -> Option<Kernel> {
+    let Op::Binary(Binary::Multiply, sample, weight) = *g.op(node) else {
+        return None;
+    };
+    let Op::Binary(Binary::GradientSample, gradient, position) = *g.op(sample) else {
+        return None;
+    };
+    if *g.ty(weight) != Type::Float {
+        return None;
+    }
+    let scale = unit_clamp(g, weight).or_else(|| {
+        let range = g.interval(weight);
+        (matches!(g.op(weight), Op::Select(..)) && range.min >= 0.0 && range.max <= 1.0)
+            .then_some(weight)
+    })?;
+    Some(Kernel::Gradient {
+        gradient,
+        position,
+        scale,
+    })
+}
+
 fn unit_clamp(graph: &Graph, node: Node) -> Option<Node> {
     match *graph.op(node) {
         Op::Ternary(Ternary::Clamp, value, min, max)
@@ -179,8 +227,8 @@ fn unit_clamp(graph: &Graph, node: Node) -> Option<Node> {
 }
 
 /// First i where f(i) == min_j f(j) can project the first winning index
-/// from the extremum itself. A strict update retains the first tie, including
-/// an infinite first score. A missing score poisons the extremum, in which
+/// from the extremum itself. A strict update retains the first tie.
+/// A missing score poisons the extremum, in which
 /// case equality would never succeed. Apply the default at the projection.
 pub(super) fn winner(g: &Graph, node: Node) -> Option<(Node, Node)> {
     use donder_language::ir::Reducer;

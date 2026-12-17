@@ -285,27 +285,6 @@ impl<'a> State<'a> {
                             .repeat(u64::from(min != 0), 1)
                     }
                 }
-                I::Pack {
-                    rows,
-                    restore,
-                    bank,
-                    len,
-                    ..
-                } => {
-                    let body = take(&mut code, len);
-                    let packed = sel.runs() >= donder_runtime::PACK_RUNS as u64;
-                    if packed {
-                        let columns = rows.iter().filter(|s| !s.is_none()).count() as u64
-                            + u64::from(restore.count_ones() + u32::from(bank.width()));
-                        w.swaps = n * columns
-                    }
-                    let selection = if packed && !sel.subset {
-                        Selection::dense(n as usize)
-                    } else {
-                        sel
-                    };
-                    cost += self.block(body, selection)
-                }
                 I::Search {
                     start,
                     end,
@@ -374,9 +353,9 @@ impl<'a> State<'a> {
                     }
                 }
                 I::Scan {
-                    weight_len, cache, ..
+                    body_len, cache, ..
                 } => {
-                    let source = take(&mut code, weight_len);
+                    let source = take(&mut code, body_len);
                     if let Some((_, _, required)) =
                         self.scans.iter_mut().find(|(id, _, _)| *id == cache)
                     {

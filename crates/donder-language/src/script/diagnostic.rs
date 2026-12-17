@@ -9,7 +9,7 @@ pub struct Diagnostic {
 }
 
 impl Diagnostic {
-    pub(crate) fn new(span: TextSpan, message: impl Into<String>) -> Self {
+    pub fn new(span: TextSpan, message: impl Into<String>) -> Self {
         Self {
             span,
             message: message.into(),
