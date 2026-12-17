@@ -226,7 +226,7 @@ fn admit_timing(sequence: &Sequence) -> SequenceTiming {
 pub(super) fn resolve_values(
     project: &DonderProject,
     marks: MarkOrigin<'_>,
-    definition: &donder_language::compiler::CompiledDefinition,
+    definition: &donder_language::script::CheckedDefinition,
     overrides: &IndexMap<donder_runtime_types::Identifier, ParamValue>,
     timing: ClipTiming,
 ) -> Box<[Value]> {

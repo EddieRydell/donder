@@ -22,10 +22,10 @@
     "rust:test": "cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace",
     "storage:test": "node firmware/esp32/firmware.mjs storage-test",
     "check": "pnpm rust:fmt && pnpm rust:hakari && pnpm rust:test && pnpm lint && pnpm --dir apps/desktop/frontend knip && pnpm frontend:build && pnpm frontend:test && pnpm storage:test",
-    "bench:effect-vm": "pnpm bench:effect-vm:quick && cargo bench -p donder-runtime --bench prepared_playback_bench && cargo bench -p donder-elaboration --bench render_bench",
-    "bench:effect-vm:quick": "cargo bench -p donder-runtime --bench prepared_playback_bench -- --quick && cargo bench -p donder-elaboration --bench render_bench -- --quick",
-    "bench:effect-vm:save": "pnpm bench:effect-vm:quick && cargo bench -p donder-runtime --bench prepared_playback_bench -- --save-baseline effect-vm && cargo bench -p donder-elaboration --bench render_bench -- --save-baseline effect-vm",
-    "bench:effect-vm:compare": "pnpm bench:effect-vm:quick && cargo bench -p donder-runtime --bench prepared_playback_bench -- --baseline effect-vm && cargo bench -p donder-elaboration --bench render_bench -- --baseline effect-vm",
+    "bench:effect-vm": "pnpm bench:effect-vm:quick && cargo bench -p donder-runtime --bench prepared_playback_bench && cargo bench -p donder-compiler --bench render_bench",
+    "bench:effect-vm:quick": "cargo bench -p donder-runtime --bench prepared_playback_bench -- --quick && cargo bench -p donder-compiler --bench render_bench -- --quick",
+    "bench:effect-vm:save": "pnpm bench:effect-vm:quick && cargo bench -p donder-runtime --bench prepared_playback_bench -- --save-baseline effect-vm && cargo bench -p donder-compiler --bench render_bench -- --save-baseline effect-vm",
+    "bench:effect-vm:compare": "pnpm bench:effect-vm:quick && cargo bench -p donder-runtime --bench prepared_playback_bench -- --baseline effect-vm && cargo bench -p donder-compiler --bench render_bench -- --baseline effect-vm",
     "tauri": "pnpm --dir apps/desktop exec tauri"
   }
 }

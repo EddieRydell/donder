@@ -3,7 +3,8 @@
 //! second, decoded tree of every clip.
 use crate::document::{self, ParsedDocument};
 use camino::{Utf8Path, Utf8PathBuf};
-use donder_language::compiler::{CompiledDefinition, Diagnostic, compile_script};
+use donder_compiler::compile_script;
+use donder_language::script::{CheckedDefinition, Diagnostic};
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -22,7 +23,7 @@ pub struct ProjectCheckCache {
     requested: std::collections::HashSet<Utf8PathBuf>,
     documents: HashMap<Utf8PathBuf, CachedDocument>,
     scripts: crate::SharedSources,
-    compiled: HashMap<Utf8PathBuf, Vec<CompiledDefinition>>,
+    compiled: HashMap<Utf8PathBuf, Vec<CheckedDefinition>>,
     pub(crate) previous: Option<Box<donder_model::DonderProject>>,
     pub(crate) sequences: HashMap<Utf8PathBuf, crate::loader::CachedSequence>,
 }
@@ -46,7 +47,7 @@ impl ProjectCheckCache {
         &mut self,
         path: &Utf8Path,
         source: &Arc<String>,
-    ) -> Result<Vec<CompiledDefinition>, Vec<Diagnostic>> {
+    ) -> Result<Vec<CheckedDefinition>, Vec<Diagnostic>> {
         if self.scripts.get(path) != Some(source) {
             return compile_script(source);
         }

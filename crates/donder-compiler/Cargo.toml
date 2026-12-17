@@ -1,0 +1,36 @@
+[package]
+name = "donder-compiler"
+edition.workspace = true
+version.workspace = true
+description = "Donder show compiler and VM bytecode backend"
+authors = ["Donder"]
+license = "MIT"
+
+[features]
+assets = ["dep:fs-err", "dep:ab_glyph", "dep:image", "dep:donder-audio-analysis"]
+
+[dependencies]
+fs-err = { workspace = true, optional = true }
+ab_glyph = { workspace = true, optional = true }
+image = { workspace = true, optional = true }
+donder-audio-analysis = { workspace = true, optional = true }
+donder-language.workspace = true
+donder-model.workspace = true
+donder-runtime-types.workspace = true
+donder-runtime.workspace = true
+indexmap.workspace = true
+donder-workspace-hack.workspace = true
+
+[dev-dependencies]
+donder-test-support.workspace = true
+crc32fast.workspace = true
+camino.workspace = true
+criterion.workspace = true
+donder-project-io.workspace = true
+
+[[bench]]
+name = "render_bench"
+harness = false
+
+[lints]
+workspace = true

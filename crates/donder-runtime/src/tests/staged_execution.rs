@@ -6,6 +6,7 @@ use super::evaluation::{
     show,
 };
 use super::std;
+use donder_compiler::Instantiate;
 use std::prelude::rust_2024::*;
 
 use super::evaluation::{Single, StripWorkspace};

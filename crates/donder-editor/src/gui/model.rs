@@ -349,7 +349,7 @@ pub(crate) fn point3_meters(point: Point3) -> Point3Meters {
 }
 
 use camino::Utf8PathBuf;
-use donder_language::compiler::ParamDecl;
+use donder_language::script::ParamDecl;
 use donder_language::{
     Distance, DonderDuration, DonderTime, Point3, Rotation3 as DomainRotation3,
     Scale3 as DomainScale3,

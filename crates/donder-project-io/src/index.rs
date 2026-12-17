@@ -3,7 +3,7 @@
 //! renames. Script declarations are named, not located, and the server finds
 //! them in its script analysis.
 use crate::address::DocumentId;
-use donder_language::compiler::TextSpan;
+use donder_language::script::TextSpan;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ProjectIndex {

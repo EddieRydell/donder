@@ -9,7 +9,8 @@ use super::playback;
 use super::std;
 use crate::dsl::bytecode::{BytecodeProgram, ContextRead, Instruction, SignalPixel, instructions};
 use crate::dsl::{NoSignals, RunContext, STRIP, Strip, StripSignals};
-use donder_language::compiler::{CompiledDefinition, ParamDecl, compile_script};
+use donder_compiler::compile_script;
+use donder_language::script::{CheckedDefinition, ParamDecl};
 use donder_runtime_types::bytecode::listing;
 use donder_runtime_types::{BoundProgram, Type, Value};
 use donder_runtime_types::{Color, Curve, CurvePoint, Gradient, GradientStop, SampleDuration};
@@ -336,7 +337,7 @@ fn starter_sources(directory: &str, extension: &str) -> Vec<String> {
         .collect()
 }
 
-fn starter_effects() -> Vec<CompiledDefinition> {
+fn starter_effects() -> Vec<CheckedDefinition> {
     let effects: Vec<_> = starter_sources("effects", ".donder")
         .iter()
         .flat_map(|source| compile_script(source).unwrap())

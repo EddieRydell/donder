@@ -1,7 +1,7 @@
 //! The schema-free syntax tree of a data document. Spans locate every part for
 //! diagnostics; equality ignores them, so two trees are equal when they say
 //! the same thing.
-use crate::compiler::TextSpan;
+use crate::script::TextSpan;
 use core::time::Duration;
 use donder_runtime_types::Color;
 use donder_runtime_types::Identifier;

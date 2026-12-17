@@ -3,7 +3,7 @@ use crate::project::DonderProject;
 use crate::sequence::Sequence;
 use crate::{AudioAnalysis, AudioFeature, Derivation, Derived, FontRaster, Number};
 use donder_language::DonderTime;
-use donder_language::compiler::{AudioSpec, CompiledDefinition, ParamDecl, Setting};
+use donder_language::script::{AudioSpec, CheckedDefinition, ParamDecl, Setting};
 use donder_runtime_types::{Font, Image, MarkTrack, Marks, SampleDuration, SampleTime, Track};
 use donder_runtime_types::{Identifier, Type, Value};
 use indexmap::IndexMap;
@@ -31,7 +31,7 @@ pub(crate) enum MarkOrigin<'a> {
 pub(crate) fn prepare_program_values(
     project: &DonderProject,
     marks: MarkOrigin<'_>,
-    definition: &CompiledDefinition,
+    definition: &CheckedDefinition,
     overrides: &IndexMap<Identifier, ParamValue>,
     timing: ClipTiming,
 ) -> Vec<Value> {
@@ -59,7 +59,7 @@ pub(crate) fn prepare_program_values(
 pub(crate) fn derivations(
     project: &DonderProject,
     origin: MarkOrigin<'_>,
-    definition: &CompiledDefinition,
+    definition: &CheckedDefinition,
     overrides: &IndexMap<Identifier, ParamValue>,
 ) -> Vec<Derivation> {
     // Settings are numbers; marks windows do not matter.
@@ -110,7 +110,7 @@ impl<'a> Context<'a> {
     fn new(
         project: &'a DonderProject,
         origin: MarkOrigin<'a>,
-        definition: &CompiledDefinition,
+        definition: &CheckedDefinition,
         overrides: &IndexMap<Identifier, ParamValue>,
         timing: ClipTiming,
     ) -> Self {
@@ -153,7 +153,7 @@ impl<'a> Context<'a> {
 /// and parameters, and its sequence's mark labels.
 fn characters(
     origin: MarkOrigin<'_>,
-    definition: &CompiledDefinition,
+    definition: &CheckedDefinition,
     overrides: &IndexMap<Identifier, ParamValue>,
 ) -> Arc<[u32]> {
     let mut codes: Vec<u32> = (0x20..=0x7e).collect();
@@ -253,7 +253,7 @@ fn declared_program_values(
             _ => None,
         })
         .collect();
-    donder_language::compiler::program_values(declarations, declared, &chosen)
+    donder_language::script::program_values(declarations, declared, &chosen)
 }
 
 fn prepare_params(

@@ -11,10 +11,11 @@
 )]
 
 pub mod analysis;
-pub mod compiler;
 pub mod data;
 mod imports;
+pub mod ir;
 mod names;
+pub mod script;
 pub use imports::{ImportAlias, ImportDeclaration, SourceReference};
 pub use names::{NameError, NameKind, name_from_text, object_name, unique_name};
 mod quantities;

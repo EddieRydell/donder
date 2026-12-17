@@ -13,7 +13,7 @@ use crate::view::{LoadError, Show};
 use crate::workspace::Layout;
 
 /// A show in memory: a sequence's, or a console's, whose voices start and
-/// stop on commands rather than at authored times. Authoring, elaboration,
+/// stop on commands rather than at authored times. Authoring, compilation,
 /// networking and pin timing are external.
 #[derive(Clone)]
 pub struct PreparedShow {

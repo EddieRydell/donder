@@ -4,7 +4,7 @@ use crate::effect::{ClipId, CurveValue, ParamValue};
 use crate::project::DonderProject;
 use crate::sequence::AutomationTarget;
 use crate::validation::{AdmissionProblem, ValidationProblem};
-use donder_language::compiler::ParamDecl;
+use donder_language::script::ParamDecl;
 use donder_runtime_types::{
     AutomationSource, Identifier, PreparedAutomation, SampleDuration, SampleTime,
 };

@@ -1,3 +1,4 @@
+use donder_compiler::Instantiate;
 use donder_test_support::fixtures;
 use donder_test_support::fixtures::layered;
 use donder_test_support::playback::{self, compile};
@@ -5,10 +6,8 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::sync::Arc;
 
-use donder_language::compiler::{
-    CompiledDefinition, Instance, Invocation, ParamDecl, ProgramConstants, compile_script,
-    program_values,
-};
+use donder_compiler::{Instance, ProgramConstants, compile_script};
+use donder_language::script::{CheckedDefinition, Invocation, ParamDecl, program_values};
 use donder_runtime::{PreparedShow, ShowBuilder, SignalHandle, TargetHandle};
 use donder_runtime_types::{BoundProgram, Type, Value};
 use donder_runtime_types::{
@@ -152,7 +151,7 @@ fn single_effect(sample: &BoundProgram) -> PreparedShow {
 
 /// `effect` with named values, defaults for the rest, and `automation`.
 fn invoke(
-    effect: &CompiledDefinition,
+    effect: &CheckedDefinition,
     values: &[(&str, Value)],
     automation: Vec<PreparedAutomation>,
 ) -> Invocation {
@@ -710,7 +709,7 @@ fn authored_values(params: &[ParamDecl]) -> Vec<Value> {
 
 /// Every automatable parameter follows one ramp through the sequence.
 /// Parameters that set an audio analysis are fixed per clip, so not these.
-fn full_automation(definition: &CompiledDefinition) -> Box<[PreparedAutomation]> {
+fn full_automation(definition: &CheckedDefinition) -> Box<[PreparedAutomation]> {
     let ramp = curve(&[(0.0, 0.0), (1.0, 1.0)]);
     definition
         .params()

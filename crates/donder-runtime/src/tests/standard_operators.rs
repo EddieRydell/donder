@@ -12,8 +12,8 @@ use super::evaluation::RuntimeError;
 use super::evaluation::SignalSampler;
 use super::evaluation::StripWorkspace;
 use crate::dsl::RunContext;
-use donder_language::compiler::CompiledDefinition;
-use donder_language::compiler::compile_script;
+use donder_compiler::compile_script;
+use donder_language::script::CheckedDefinition;
 use donder_runtime_types::Color;
 use donder_runtime_types::SampleDuration;
 use donder_runtime_types::Value;
@@ -32,7 +32,7 @@ impl<F: Fn(usize) -> Color> SignalSampler for Inputs<F> {
     }
 }
 
-fn library() -> Vec<CompiledDefinition> {
+fn library() -> Vec<CheckedDefinition> {
     compile_script(include_str!(
         "../../../../examples/starter/operators/standard.donder"
     ))
@@ -40,7 +40,7 @@ fn library() -> Vec<CompiledDefinition> {
 }
 
 fn sample(
-    operators: &[CompiledDefinition],
+    operators: &[CheckedDefinition],
     name: &str,
     overrides: &[(&str, Value)],
     source: impl Fn(usize) -> Color,

@@ -3,10 +3,10 @@
 use donder_language::analysis::{
     Completion, CompletionKind, DataToken, DataTokenKind, SymbolKind, contains,
 };
-use donder_language::compiler::TextSpan;
 use donder_language::data::{DESCRIPTION_FIELD, LAYERS_SCOPE, NAME_FIELD, ROOT_NODE};
 use donder_language::data::{DataField, DataValue, Spanned, is_pascal_case};
 use donder_language::data::{Definition, Fields, Refers, Schema, Shape};
+use donder_language::script::TextSpan;
 use donder_project_io::{
     DECLARATION_TYPE_NAMES, LinkTarget, ScriptMember, document_schema, param_refers,
     reference_targets,

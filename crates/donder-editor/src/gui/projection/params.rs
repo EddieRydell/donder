@@ -186,7 +186,7 @@ fn graph_operator_definition_to_gui(
 
 /// The parameters a definition declares, as the inspector lists them.
 pub(in crate::gui) fn definition_params_to_gui(
-    params: &[donder_language::compiler::ParamDecl],
+    params: &[donder_language::script::ParamDecl],
 ) -> Vec<crate::dto::SequenceEffectDefinitionParam> {
     params
         .iter()
@@ -588,7 +588,7 @@ fn array_param_value(
     }
 }
 
-use donder_language::compiler::{DeclarationKind, ParamDecl, ParamRange};
+use donder_language::script::{DeclarationKind, ParamDecl, ParamRange};
 use donder_model::{
     AutomationTarget, CompositionGraphNode, CompositionGraphNodeId, CompositionGraphNodeKind,
 };

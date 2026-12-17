@@ -49,7 +49,7 @@ pub(crate) fn render(
     let name = |id: donder_model::ObjectId| session.address_of(id).object().to_string();
     let layout = project.layout().object();
     let selected = selected_fixtures(layout, &name(project.root().layout.into()), targets)?;
-    let prepared = donder_elaboration::prepare(project, id, donder_elaboration::Retain::All)
+    let prepared = donder_compiler::compile_sequence(project, id, donder_compiler::Retain::All)
         .ok_or("The sequence cannot be prepared.")?;
     let rate = prepared.frame_rate();
     let frame_count = prepared.frame_count();

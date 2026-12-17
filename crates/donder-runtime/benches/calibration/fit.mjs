@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = process.argv.slice(2).find(arg => arg !== '--write') ?? 'target/criterion';
-const path = 'crates/donder-language/src/compiler/lower/cost.rs';
+const path = 'crates/donder-compiler/src/lower/cost.rs';
 let model = readFileSync(path, 'utf8');
 for (const op of ['basic', 'trig', 'sqrt', 'power']) {
   function marginal(lanes, runs) {

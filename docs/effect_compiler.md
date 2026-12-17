@@ -1,18 +1,26 @@
 # Effect compiler
 
-How [effect language](effect_language.md) source becomes the programs that
-playback runs. Every stage below lives in `donder-language/src/compiler` except the
-global signal graph, which preparation builds in `donder-elaboration`.
+The [effect language](effect_language.md) and the show share one compiler.
+The front end builds checked definitions in `donder-language/src/script`
+and typed graphs in `donder-language/src/ir`. The model keeps validated
+invocations with their parameter values and automation. The remaining passes
+live in `donder-compiler/src`.
 
 ```text
-source ─► syntax (lexer, parser, AST)
-       ─► check: names and types, building definition IR          check.rs
-       ─► instance: bound values, decided control flow             instance.rs
-       ─► global signal graph: black inputs, fusion                donder-elaboration
-       ─► prepare: fixed values become parameter slots             lower/mod.rs
-       ─► rewrite, place and select kernels                        lower/plan.rs
-       ─► emit: strip bytecode                                    lower/emit.rs
+scripts  → check definitions and VM limits                script.rs
+project  → select a show, outputs and retained geometry    selection.rs, stage.rs
+         → plan layers, specialize and fuse operators     composition.rs
+         → instantiate retained clips, reuse programs     instance.rs, programs.rs
+         → evaluate fixed expressions into slots          lower/mod.rs
+         → rewrite, schedule and select kernels           lower/plan.rs
+         → allocate slots and encode selected programs    lower/emit.rs
+         → connect signals and route outputs              stage.rs, routing.rs
 ```
+
+`Compiler::compile` takes an accepted project, a `ShowId` and a `Retain`
+selection. A compiler keeps lowered clips across edits when the invocation,
+duration, pixel count and live bindings match. Unused entries expire at the
+end of compilation. The runtime consumes the resulting `PreparedShow`.
 
 The IR is the center: a typed, hash-consed, pure dataflow graph whose
 dependencies stay visible until bytecode emission. Domains, reductions, signal
@@ -25,12 +33,12 @@ See the [effect calculus](effect_calculus.md) for the typing rules, binder elimi
 
 A source declaration can yield many programs. To reproduce a listing, keep
 the parameter bindings, automation, clip duration and target assumptions
-with it. After `compile_script`, call `CompiledDefinition::invoke` and
-`Invocation::instance` with those inputs. Given that instance, the public
+with it. After `donder_compiler::compile_script`, call `CheckedDefinition::invoke`
+and use the `donder_compiler::Instantiate` trait to call `invocation.instance(...)`. Given that instance, the public
 API exposes both a disassembly and decoded instructions.
 
 ```rust
-fn inspect(instance: &donder_language::compiler::Instance) {
+fn inspect(instance: &donder_compiler::Instance) {
     let lowered = instance.lower();
     let code = &lowered.program.bytecode;
     println!("{}", donder_runtime_types::bytecode::listing(code));
@@ -181,7 +189,7 @@ preparation are all rebuilds.
 
 ## Instances
 
-`compile_script` checks a script's declarations into `CompiledDefinition`s, in
+`compile_script` checks a script's declarations into `CheckedDefinition`s, in
 declaration order; an effect is an operator with no signal inputs, and its
 `kind` says which it was declared as. An `Invocation` binds a definition to
 validated values and automation. An
@@ -206,7 +214,7 @@ the clip started. All of these are `TIME` nodes, so scheduling puts them in
 the query block.
 
 A fixed curve or gradient, a parameter's or an automation's, has a shape
-(`compiler/shape.rs`) that makes its queries arithmetic: a curve whose points
+(`shape.rs`) that makes its queries arithmetic: a curve whose points
 share one value is that value, a two-point curve is the clamped line
 `base + slope * clamp(x, start, end)` and reaches a value of its span once at
 `bias + value * scale`, a gradient whose stops share one color is that color,
@@ -231,9 +239,11 @@ when the invocation is made.
 
 ## Global signal graph
 
-Preparation (`donder-elaboration/src/sequence/composition.rs`) builds one graph
-per sequence or console selection from layers, operator instances and the root. Layers
-stay runtime nodes: the active clip set changes with time.
+`SignalPlan` (`composition.rs`) builds one graph
+per sequence or console selection from layers, operator instances and the root. The plan refers
+to layers by ID until emission, so it can specialize and fuse operators before
+compiling the clips. Layers remain runtime nodes because active clips change
+with time.
 
 1. **Black signals.** A disabled or empty layer is black. Reading a black input
    folds to black (`Instance::with_black_input`), and an operator that becomes
@@ -254,7 +264,7 @@ stay runtime nodes: the active clip set changes with time.
 4. Every remaining instance is lowered, equal programs are interned, and only
    then is each program bound to its values (`BoundProgram`).
 
-## Preparation
+## Fixed expressions and parameter slots
 
 `lower::prepare` evaluates every node fixed for the instance. The fixed nodes
 that a playback-time node reads, the *frontier*, become parameter slots holding
@@ -504,7 +514,9 @@ ordinary reduction lowering with strip culling.
 Programs are trusted: only the compiler writes them, and neither playback nor
 the host checks them again. A definition's most general instance, with every
 parameter left to playback, must fit the slot, row and nesting limits; that is
-checked at compilation.
+checked at compilation. The language server and project loader use the same
+allocation pass. Capacity diagnostics and fusion probes stop after allocation.
+Only selected programs are encoded as instruction words.
 
 ## Interpreter
 

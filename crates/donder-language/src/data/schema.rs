@@ -10,7 +10,7 @@
 //! of its type.
 use super::literal::canonical_float;
 use super::tree::{DataField, DataValue, Spanned};
-use crate::compiler::{Diagnostic, TextSpan};
+use crate::script::{Diagnostic, TextSpan};
 use core::time::Duration;
 use donder_runtime_types::Color;
 use donder_runtime_types::Identifier;

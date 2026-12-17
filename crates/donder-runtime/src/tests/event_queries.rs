@@ -39,7 +39,7 @@ fn sample(params: &[Param], body: &str) -> Color {
     let fixed = compile(&format!(
         "effect Query {{ {declarations} sample {{ {body} }} }}"
     ));
-    let evaluate = |invocation: &donder_language::compiler::Invocation| {
+    let evaluate = |invocation: &donder_language::script::Invocation| {
         playback::lower(invocation).evaluate(&context, &spatial, &mut StripWorkspace::default())
     };
     let values: Vec<Value> = params.iter().map(|(_, _, value)| value.clone()).collect();

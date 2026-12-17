@@ -127,10 +127,10 @@ impl DesktopState {
             ports.push((output.controller, output.output));
             labels.push(output.label.clone());
         }
-        let prepared = donder_elaboration::prepare(
+        let prepared = donder_compiler::compile_sequence(
             session.project(),
             &id,
-            donder_elaboration::Retain::Outputs(&ports),
+            donder_compiler::Retain::Outputs(&ports),
         )
         .ok_or("The sequence or selected output is unavailable.")?;
         Ok((session, id, prepared, labels))

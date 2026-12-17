@@ -1,4 +1,6 @@
-use donder_language::compiler::{Invocation, ParamDecl, ProgramConstants, compile_script};
+use donder_compiler::Instantiate;
+use donder_compiler::{ProgramConstants, compile_script};
+use donder_language::script::{Invocation, ParamDecl};
 use donder_runtime_types::PreparedAutomation;
 use donder_runtime_types::Shared;
 use donder_runtime_types::{BindingError, Type, Value};

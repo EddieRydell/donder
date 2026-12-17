@@ -3,8 +3,8 @@ use crate::console::PlayedValue;
 pub(crate) use crate::identity::{CurveId, GradientId, ScriptId};
 use crate::sequence::AssetId;
 use crate::sequence::Automation;
-use donder_language::compiler::{
-    CompiledDefinition, DeclarationKind, OperatorInputDecl, ParamDecl, ParamRange,
+use donder_language::script::{
+    CheckedDefinition, DeclarationKind, OperatorInputDecl, ParamDecl, ParamRange,
 };
 use donder_language::{DonderDuration, DonderTime};
 use donder_runtime_types::Identifier;
@@ -305,11 +305,11 @@ pub enum GradientValue {
 /// run operators.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ScriptDefinition {
-    compiled: CompiledDefinition,
+    compiled: CheckedDefinition,
 }
 
 impl ScriptDefinition {
-    pub fn new(compiled: CompiledDefinition) -> Self {
+    pub fn new(compiled: CheckedDefinition) -> Self {
         Self { compiled }
     }
     pub fn kind(&self) -> DeclarationKind {
@@ -328,7 +328,7 @@ impl ScriptDefinition {
             .iter()
             .map(|OperatorInputDecl { name }| name)
     }
-    pub(crate) fn compiled(&self) -> &CompiledDefinition {
+    pub(crate) fn compiled(&self) -> &CheckedDefinition {
         &self.compiled
     }
     pub fn description(&self) -> Option<&str> {

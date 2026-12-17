@@ -1760,8 +1760,8 @@ version = "0.2.4"
 dependencies = [
  "camino",
  "clap",
+ "donder-compiler",
  "donder-editor",
- "donder-elaboration",
  "donder-import",
  "donder-language",
  "donder-language-server",
@@ -1775,6 +1775,27 @@ dependencies = [
  "lsp-server",
  "mimalloc",
  "serde_json",
+]
+
+[[package]]
+name = "donder-compiler"
+version = "0.2.4"
+dependencies = [
+ "ab_glyph",
+ "camino",
+ "crc32fast",
+ "criterion",
+ "donder-audio-analysis",
+ "donder-language",
+ "donder-model",
+ "donder-project-io",
+ "donder-runtime",
+ "donder-runtime-types",
+ "donder-test-support",
+ "donder-workspace-hack",
+ "fs-err",
+ "image",
+ "indexmap 2.14.2",
 ]
 
 [[package]]
@@ -1793,9 +1814,9 @@ version = "0.2.4"
 dependencies = [
  "camino",
  "donder-audio-analysis",
+ "donder-compiler",
  "donder-device-protocol",
  "donder-editor",
- "donder-elaboration",
  "donder-fixture-capture",
  "donder-import",
  "donder-language",
@@ -1860,27 +1881,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "donder-elaboration"
-version = "0.2.4"
-dependencies = [
- "ab_glyph",
- "camino",
- "crc32fast",
- "criterion",
- "donder-audio-analysis",
- "donder-language",
- "donder-model",
- "donder-project-io",
- "donder-runtime",
- "donder-runtime-types",
- "donder-test-support",
- "donder-workspace-hack",
- "fs-err",
- "image",
- "indexmap 2.14.2",
-]
-
-[[package]]
 name = "donder-fixture-capture"
 version = "0.2.4"
 dependencies = [
@@ -1918,6 +1918,7 @@ name = "donder-language"
 version = "0.2.4"
 dependencies = [
  "camino",
+ "donder-compiler",
  "donder-runtime-types",
  "donder-workspace-hack",
  "indexmap 2.14.2",
@@ -1928,6 +1929,7 @@ name = "donder-language-server"
 version = "0.2.4"
 dependencies = [
  "camino",
+ "donder-compiler",
  "donder-language",
  "donder-project-io",
  "donder-runtime-types",
@@ -1976,8 +1978,8 @@ dependencies = [
  "bytemuck",
  "camino",
  "donder-audio-analysis",
+ "donder-compiler",
  "donder-editor",
- "donder-elaboration",
  "donder-language",
  "donder-model",
  "donder-project-io",
@@ -1998,8 +2000,8 @@ name = "donder-project-io"
 version = "0.2.4"
 dependencies = [
  "camino",
+ "donder-compiler",
  "donder-data-derive",
- "donder-elaboration",
  "donder-language",
  "donder-model",
  "donder-runtime-types",
@@ -2018,6 +2020,7 @@ version = "0.2.4"
 dependencies = [
  "bytemuck",
  "criterion",
+ "donder-compiler",
  "donder-language",
  "donder-runtime-iram",
  "donder-runtime-types",
@@ -2042,6 +2045,7 @@ dependencies = [
 name = "donder-test-support"
 version = "0.2.4"
 dependencies = [
+ "donder-compiler",
  "donder-language",
  "donder-runtime",
  "donder-runtime-types",
@@ -2061,6 +2065,7 @@ dependencies = [
  "cc",
  "clap",
  "clap_builder",
+ "crc32fast",
  "dispatch2",
  "either",
  "erased-serde",

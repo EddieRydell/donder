@@ -13,11 +13,11 @@ use super::{DesktopState, lock_unpoisoned};
 use crate::midi::{ChannelMessage, MidiInputs, MidiMessage};
 use crate::osc::{OscInputs, OscMessage};
 use crate::playing::{PlayClock, Playing, SessionClock};
+use donder_compiler::{Compiler, Retain};
 use donder_editor::dto::{
     AudioTransportState, PerformButton, PerformConsole, PerformMidi, PerformOsc, PerformSession,
     PerformSnapshot,
 };
-use donder_elaboration::{PreparationCache, Retain};
 use donder_model::{
     AxisInput, ButtonInput, ConsoleId, InputControlKind, InputDevice, InputDeviceId, InputDriver,
     KeyCode, MidiChannel, NoteRange, OscAddress,
@@ -31,7 +31,7 @@ pub(crate) struct PerformService {
     performance: Option<Performance>,
     revision: u32,
     /// Keeps clips lowered between performances.
-    preparation: PreparationCache,
+    compiler: Compiler,
 }
 
 /// A MIDI input of a device the performance plays from.
@@ -345,14 +345,15 @@ impl DesktopState {
         carry: bool,
     ) -> Result<(), String> {
         let project = session.project();
-        let armed =
-            donder_elaboration::arm(project, &console_id, Retain::All, &mut perform.preparation)
-                .ok_or_else(|| {
-                    format!(
-                        "Console {} cannot be prepared on the project's controllers.",
-                        described.name
-                    )
-                })?;
+        let armed = perform
+            .compiler
+            .arm(project, &console_id, Retain::All)
+            .ok_or_else(|| {
+                format!(
+                    "Console {} cannot be prepared on the project's controllers.",
+                    described.name
+                )
+            })?;
         let Some(console) = project.view::<donder_model::Console>(console_id) else {
             unreachable!("arming found the console");
         };
@@ -860,12 +861,12 @@ impl DesktopState {
     }
 
     /// Keeps clips lowered between preparations of the performance.
-    pub(super) fn take_preparation(&self) -> PreparationCache {
-        std::mem::take(&mut lock_unpoisoned(&self.perform).preparation)
+    pub(super) fn take_compiler(&self) -> Compiler {
+        std::mem::take(&mut lock_unpoisoned(&self.perform).compiler)
     }
 
-    pub(super) fn keep_preparation(&self, cache: PreparationCache) {
-        lock_unpoisoned(&self.perform).preparation = cache;
+    pub(super) fn keep_compiler(&self, cache: Compiler) {
+        lock_unpoisoned(&self.perform).compiler = cache;
     }
 
     /// The performance's inputs from the `from`th on, while `generation` is

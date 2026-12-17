@@ -6,11 +6,11 @@ pub(crate) mod save;
 pub(crate) mod text_cache;
 pub(crate) mod types;
 
-use donder_language::compiler::{Diagnostic, TextSpan};
 use donder_language::data::{Choice, Data, Decoder, Record, Refers, Schema, declaration};
 use donder_language::data::{
     DataDeclaration, DataDocument, DataField, DataImport, DataValue, Spanned,
 };
+use donder_language::script::{Diagnostic, TextSpan};
 use donder_model::ObjectKind;
 use donder_runtime_types::Identifier;
 

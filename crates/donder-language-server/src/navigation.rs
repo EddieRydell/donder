@@ -3,7 +3,7 @@
 use donder_language::NameKind;
 use donder_language::analysis::TokenClass;
 use donder_language::analysis::{ScriptAnalysis, SymbolKind};
-use donder_language::compiler::TextSpan;
+use donder_language::script::TextSpan;
 use donder_project_io::{LinkTarget, ScriptMember};
 
 use crate::document::Document;

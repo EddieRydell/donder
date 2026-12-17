@@ -13,7 +13,7 @@ use crate::effect::{Clip, Effect};
 use crate::sequence::AutomationTarget;
 use crate::site::Member;
 use crate::validation::{AdmissionProblem, ProjectValidationError, ValidationProblem, at};
-use donder_language::compiler::ParamDecl;
+use donder_language::script::ParamDecl;
 use donder_runtime_types::{
     AutomationMapping, AutomationSource, Identifier, Marks, PreparedAutomation, SampleTime,
     SequenceTiming, Value,

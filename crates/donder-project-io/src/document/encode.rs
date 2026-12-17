@@ -5,9 +5,9 @@ use crate::ExportProjectError;
 use crate::address::{DocumentId, SourceIdentity};
 use crate::source::ProjectSession;
 use donder_language::Point3;
-use donder_language::compiler::ParamDecl;
 use donder_language::data::{DataValue, Spanned};
 use donder_language::data::{Meters, Name, Params, Path, Reference};
+use donder_language::script::ParamDecl;
 use donder_model::ObjectId;
 use donder_model::ObjectKind;
 use donder_model::{

@@ -186,7 +186,7 @@ fn derive(
             }
             continue;
         };
-        let read = donder_elaboration::derive(path.as_std_path(), &derivations);
+        let read = donder_compiler::derive(path.as_std_path(), &derivations);
         for (derivation, derived) in derivations.into_iter().zip(read) {
             if let donder_model::Derived::Failed(reason) = &derived {
                 return Err(format!("Could not read {path}: {reason}"));
@@ -304,7 +304,7 @@ pub fn run(cli: Cli) -> Result<(), String> {
             Ok(())
         }
         Command::Builtins { output } => {
-            let text = donder_language::compiler::builtin_reference();
+            let text = donder_language::script::builtin_reference();
             donder_project_io::atomic_write(&output, text.as_bytes())
                 .map_err(|error| error.to_string())?;
             println!("Wrote {output}");
@@ -492,10 +492,10 @@ fn write_fseq(
     let sequence = project
         .get::<donder_model::Sequence>(export.id)
         .ok_or("Sequence is missing.")?;
-    let prepared = donder_elaboration::prepare(
+    let prepared = donder_compiler::compile_sequence(
         project,
         &export.id,
-        donder_elaboration::Retain::Controllers(placed),
+        donder_compiler::Retain::Controllers(placed),
     )
     .ok_or("The sequence cannot be prepared.")?;
     let fseq_channel = donder_output::setup_fseq_channel(project);

@@ -99,7 +99,7 @@ fn single_pixels(count: usize, invocation: &BoundProgram) -> PreparedShow {
 
 /// `invocation` lowered as [`workload::layered_show`] lowers it on `count`
 /// pixels: division by its fixed duration and pixel count is multiplication.
-fn staged(invocation: &donder_language::compiler::Invocation, count: usize) -> BoundProgram {
+fn staged(invocation: &donder_language::script::Invocation, count: usize) -> BoundProgram {
     workload::sample_fixture(
         invocation,
         count,

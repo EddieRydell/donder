@@ -21,6 +21,7 @@ bytemuck.workspace = true
 libm.workspace = true
 
 [dev-dependencies]
+donder-compiler.workspace = true
 donder-test-support.workspace = true
 donder-language.workspace = true
 criterion.workspace = true

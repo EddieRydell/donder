@@ -5,14 +5,14 @@ use super::{
     Completion, CompletionKind, SemanticToken, Signature, SignatureHelp, Symbol, SymbolKind,
     TokenClass, contains,
 };
-use crate::compiler::builtins::{
+use crate::script::builtins::{
     ARRAY_WORD, BUILTINS, Builtin, CONTEXT, ContextValue, ENUM_WORD, NAMED_TYPES, builtin,
     type_text,
 };
-use crate::compiler::syntax::lexer::{
+use crate::script::syntax::lexer::{
     ContextualKeyword, Keyword, LexMode, Token, TokenKind, lex_with_comments,
 };
-use crate::compiler::{Diagnostic, Reducer, TextSpan};
+use crate::script::{Diagnostic, Reducer, TextSpan};
 
 /// What a name refers to.
 #[derive(Clone, Copy, Debug)]
@@ -121,15 +121,18 @@ fn type_words() -> impl Iterator<Item = &'static str> {
         .chain([ENUM_WORD, ARRAY_WORD])
 }
 
-pub fn analyze_script(source: &str) -> ScriptAnalysis {
-    let (module, parse_diagnostics) = crate::compiler::syntax::parse_partial(source);
-    let (checked, names) = crate::compiler::check::check_recording(module, source, true);
+pub fn analyze_script(
+    source: &str,
+    validate: fn(crate::script::Body<'_>, &str) -> Option<String>,
+) -> ScriptAnalysis {
+    let (module, parse_diagnostics) = crate::script::syntax::parse_partial(source);
+    let (checked, names) = crate::script::check::check_recording(module, source, true);
     // The same errors as compiling: syntax first, then checking, then lowering.
     let diagnostics = if !parse_diagnostics.is_empty() {
         parse_diagnostics
     } else {
         match checked {
-            Ok(definitions) => crate::compiler::lowering_diagnostics(&definitions),
+            Ok(definitions) => crate::script::body_diagnostics(&definitions, validate),
             Err(diagnostics) => diagnostics,
         }
     };
@@ -331,7 +334,7 @@ pub fn script_completions(source: &str, offset: usize) -> Vec<Completion> {
     // A type after `:` in a parameter, a `let` or an argument: a type
     // word or an enum the script declares.
     if previous.is_some_and(|token| token.kind == TokenKind::Colon) {
-        let enums = crate::compiler::syntax::parse_partial(source).0.enums;
+        let enums = crate::script::syntax::parse_partial(source).0.enums;
         return type_words()
             .map(|ty| Completion::new(ty, CompletionKind::Type))
             .chain(

@@ -12,7 +12,7 @@ const SPATIAL: donder_runtime_types::SpatialContext = donder_runtime_types::Spat
 
 use super::evaluation::RuntimeError;
 use super::evaluation::StripWorkspace;
-use donder_language::compiler::compile_script;
+use donder_compiler::compile_script;
 use donder_runtime_types::Color;
 use donder_runtime_types::Value;
 use donder_runtime_types::bytecode::SignalPixel;

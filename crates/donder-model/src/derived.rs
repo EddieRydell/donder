@@ -49,7 +49,7 @@ pub struct AudioAnalysis {
     pub feature: AudioFeature,
 }
 
-/// What an analysis measures, as [`donder_language::compiler::AudioSpec`]
+/// What an analysis measures, as [`donder_language::script::AudioSpec`]
 /// describes it with each setting resolved.
 #[derive(Clone, Debug, Eq, PartialEq, Hash)]
 pub enum AudioFeature {

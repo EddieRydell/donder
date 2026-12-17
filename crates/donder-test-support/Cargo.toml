@@ -8,6 +8,7 @@ license = "MIT"
 publish = false
 
 [dependencies]
+donder-compiler.workspace = true
 donder-language.workspace = true
 donder-runtime-types.workspace = true
 donder-runtime.workspace = true

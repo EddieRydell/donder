@@ -12,5 +12,8 @@ donder-runtime-types = { workspace = true, features = ["atomic"] }
 indexmap.workspace = true
 donder-workspace-hack.workspace = true
 
+[dev-dependencies]
+donder-compiler.workspace = true
+
 [lints]
 workspace = true

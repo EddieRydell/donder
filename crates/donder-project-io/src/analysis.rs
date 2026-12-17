@@ -1,4 +1,4 @@
-use donder_language::compiler::partial_declaration_spans;
+use donder_language::script::partial_declaration_spans;
 use donder_model::ObjectKind;
 use donder_runtime_types::Identifier;
 use fs_err as fs;

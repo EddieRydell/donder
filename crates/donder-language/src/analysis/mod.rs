@@ -13,7 +13,7 @@ pub use script::{
 };
 
 use crate::NameKind;
-use crate::compiler::TextSpan;
+use crate::script::TextSpan;
 use donder_runtime_types::Type;
 
 /// What a token is, for highlighting.

@@ -336,7 +336,7 @@ fn empty_project_authors_shared_fixtures_routes_effect_and_reopens_without_text_
         [(3, 0, 2.0), (2, 1, 1.0), (1, 2, 0.0)]
     );
     let final_session = state.project_session().unwrap();
-    let prepared = donder_elaboration::prepare(
+    let prepared = donder_compiler::compile_sequence(
         final_session.project(),
         final_session
             .project()
@@ -344,7 +344,7 @@ fn empty_project_authors_shared_fixtures_routes_effect_and_reopens_without_text_
             .get_index(0)
             .unwrap()
             .0,
-        donder_elaboration::Retain::All,
+        donder_compiler::Retain::All,
     )
     .unwrap();
     let mut playback = prepared.into_playback();

@@ -69,7 +69,7 @@ const UNPLACED_SAMPLE: Sample = Sample {
 #[derive(Default)]
 pub struct PreviewExporter {
     renderer: Option<PreviewFrameRenderer>,
-    preparation: donder_elaboration::PreparationCache,
+    compiler: donder_compiler::Compiler,
     revision: u64,
 }
 
@@ -98,13 +98,14 @@ impl PreviewExporter {
                 Some(_) => {}
             }
         }
-        let prepared = donder_elaboration::prepare_cached(
-            project,
-            &sequence,
-            donder_elaboration::Retain::All,
-            &mut self.preparation,
-        )
-        .ok_or("The sequence cannot be prepared.")?;
+        let prepared = self
+            .compiler
+            .compile(
+                project,
+                donder_model::ShowId::Sequence(sequence),
+                donder_compiler::Retain::All,
+            )
+            .ok_or("The sequence cannot be prepared.")?;
         let duration = u64::from(prepared.duration().as_ticks());
         let tick = |time| {
             donder_language::sample_time_from_seconds_f64(time)

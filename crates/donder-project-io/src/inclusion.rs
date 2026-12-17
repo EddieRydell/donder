@@ -2,8 +2,8 @@
 //! import that brings it in.
 use crate::address::DocumentId;
 use camino::Utf8PathBuf;
-use donder_language::compiler::TextSpan;
 use donder_language::data::{DataImport, Spanned};
+use donder_language::script::TextSpan;
 use donder_model::ObjectKind;
 use donder_runtime_types::Identifier;
 use indexmap::IndexSet;

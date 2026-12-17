@@ -3,9 +3,9 @@
 //! next `,` or closing bracket, so the rest of the document keeps its tree.
 use super::literal;
 use super::tree::*;
-use crate::compiler::Diagnostic;
-use crate::compiler::TextSpan;
-use crate::compiler::syntax::lexer::{Keyword, LexMode, Token, TokenKind, lex_mode};
+use crate::script::Diagnostic;
+use crate::script::TextSpan;
+use crate::script::syntax::lexer::{Keyword, LexMode, Token, TokenKind, lex_mode};
 use donder_runtime_types::Color;
 use donder_runtime_types::Identifier;
 
@@ -22,7 +22,7 @@ pub fn parse(source: &str) -> (DataDocument, Vec<Diagnostic>) {
 pub fn declaration_header(
     source: &str,
 ) -> Option<(Vec<DataImport>, Spanned<Identifier>, Spanned<Identifier>)> {
-    let tokens = crate::compiler::syntax::lexer::data_outline(source)?;
+    let tokens = crate::script::syntax::lexer::data_outline(source)?;
     let (mut tree, diagnostics) = parse_tokens(source, tokens);
     if !diagnostics.is_empty() || tree.declarations.len() != 1 {
         return None;

@@ -421,22 +421,22 @@ impl DesktopState {
             .timing()
             .duration()
             .as_ticks();
-        let mut cache = self.take_preparation();
+        let mut compiler = self.take_compiler();
         let prepared = self.device_playback.prepare(
             self.snapshot().project_epoch,
             generation,
             &source,
             |ports| {
-                crate::playing::prepare_show(
-                    session.project(),
-                    id,
-                    donder_elaboration::Retain::Outputs(ports),
-                    &mut cache,
-                )
-                .ok_or_else(|| "The show or a connected device output is unavailable.".into())
+                compiler
+                    .compile(
+                        session.project(),
+                        id,
+                        donder_compiler::Retain::Outputs(ports),
+                    )
+                    .ok_or_else(|| "The show or a connected device output is unavailable.".into())
             },
         );
-        self.keep_preparation(cache);
+        self.keep_compiler(compiler);
         self.record_device_failures(prepared?);
         Ok(duration)
     }

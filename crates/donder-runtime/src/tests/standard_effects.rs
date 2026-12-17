@@ -10,7 +10,7 @@ const SPATIAL: donder_runtime_types::SpatialContext = donder_runtime_types::Spat
 
 use super::evaluation::StripWorkspace;
 use crate::dsl::RunContext;
-use donder_language::compiler::compile_script;
+use donder_compiler::compile_script;
 use donder_runtime_types::Value;
 use donder_runtime_types::{Color, Curve, CurvePoint, Gradient, GradientStop, SampleDuration};
 

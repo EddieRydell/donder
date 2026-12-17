@@ -46,7 +46,7 @@ impl DerivedResults {
                 .cloned()
                 .collect();
             if !missing.is_empty() {
-                let derived = donder_elaboration::derive(path.as_std_path(), &missing);
+                let derived = donder_compiler::derive(path.as_std_path(), &missing);
                 for (derivation, derived) in missing.iter().zip(derived) {
                     self.0.insert(key(derivation), derived);
                 }

@@ -1,7 +1,7 @@
 //! Shared fixture geometry for authoring previews and sequence preparation.
 //!
 //! Expands shapes and layout transforms without compiling effects or creating
-//! playback state. Both the editor and elaboration use this same geometry.
+//! playback state. Both the editor and compiler use this same geometry.
 
 use std::sync::Arc;
 

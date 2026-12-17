@@ -136,7 +136,7 @@ fn invalid_gradient_stops_are_rejected_on_load_and_after_edits() {
 
 #[test]
 fn edited_operator_parameters_validate_inline_resources() {
-    use donder_language::compiler::compile_script;
+    use donder_compiler::compile_script;
     use donder_model::{
         CompositionGraphNode, CompositionGraphNodeId, CompositionGraphNodeKind, GraphNodePosition,
     };

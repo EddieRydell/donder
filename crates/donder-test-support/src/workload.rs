@@ -2,7 +2,9 @@
 //! one fixture, prepared by the runtime builder.
 use crate::playback::{bind, invoke, row, whole};
 use core::num::NonZeroU32;
-use donder_language::compiler::{CompiledDefinition, Invocation, ProgramConstants};
+use donder_compiler::Instantiate;
+use donder_compiler::ProgramConstants;
+use donder_language::script::{CheckedDefinition, Invocation};
 use donder_runtime::PreparedShow;
 use donder_runtime_types::bytecode::{Bank, BytecodeProgram, Instruction, Slot};
 use donder_runtime_types::{
@@ -186,14 +188,14 @@ pub fn chase_pulse_show(count: usize, layers: usize) -> Workload {
 }
 
 /// Run the single operator again after `invert`, sharing its admitted definition.
-pub fn insert_invert(show: &mut Workload, invert: &CompiledDefinition) {
+pub fn insert_invert(show: &mut Workload, invert: &CheckedDefinition) {
     assert_eq!(show.operators.len(), 1);
     let operator = show.operators[0].clone();
     show.operators.extend([operator_program(invert), operator]);
 }
 
 /// An operator with its defaults, lowered for the eight-second fixture sequence.
-pub fn operator_program(operator: &CompiledDefinition) -> BoundProgram {
+pub fn operator_program(operator: &CheckedDefinition) -> BoundProgram {
     bind(&invoke(operator, &[]).instance(
         ProgramConstants {
             pixel_count: None,
@@ -204,7 +206,7 @@ pub fn operator_program(operator: &CompiledDefinition) -> BoundProgram {
 }
 
 /// Use `operator`; without `reuse`, its initialization runs for every strip.
-pub fn apply_operator(show: &mut Workload, operator: &CompiledDefinition, reuse: bool) {
+pub fn apply_operator(show: &mut Workload, operator: &CheckedDefinition, reuse: bool) {
     let program = operator_program(operator);
     show.operators = vec![if reuse {
         program

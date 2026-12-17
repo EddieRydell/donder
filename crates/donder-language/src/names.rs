@@ -3,9 +3,9 @@
 //! unique where it is declared.
 use donder_runtime_types::Identifier;
 
-use crate::compiler::builtins::{builtin, is_context_name};
-use crate::compiler::syntax::lexer::{LexMode, is_identifier};
 use crate::data::tree::{is_pascal_case, is_snake_case};
+use crate::script::builtins::{builtin, is_context_name};
+use crate::script::syntax::lexer::{LexMode, is_identifier};
 
 /// What a name names. Each kind has one rule, which the parsers, the checker,
 /// model validation and the language server's rename all apply.

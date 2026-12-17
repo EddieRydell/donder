@@ -5,7 +5,8 @@ use super::playback;
 use super::std;
 use crate::playback::ConsoleCommand;
 use crate::{PreparedShow, ShowPlayback};
-use donder_language::compiler::{LiveWords, ProgramConstants};
+use donder_compiler::Instantiate;
+use donder_compiler::{LiveWords, ProgramConstants};
 use donder_runtime_types::{
     AutomationMapping, AutomationSource, BoundProgram, Color, FixtureGeometry, Marks,
     OutputEncoding, PixelEncoding, PreparedAutomation, SampleDuration, SampleTime, Shared,

@@ -3,7 +3,7 @@ use crate::composition::{
 };
 use crate::effect::ParamValue;
 use crate::effect::{DefinitionProblem, ScriptDefinition, ScriptId};
-use donder_language::compiler::DeclarationKind;
+use donder_language::script::DeclarationKind;
 use donder_runtime_types::{Identifier, Type};
 use indexmap::IndexMap;
 use std::collections::{HashMap, HashSet};
@@ -215,10 +215,7 @@ fn validate_acyclic(graph: &CompositionGraph) -> Result<(), GraphValidationError
 
 /// Whether `value` is a value of `declaration`: of its type, and for an
 /// enum option with fields, every field of the option in order.
-pub fn param_matches(
-    value: &ParamValue,
-    declaration: &donder_language::compiler::ParamDecl,
-) -> bool {
+pub fn param_matches(value: &ParamValue, declaration: &donder_language::script::ParamDecl) -> bool {
     match value {
         ParamValue::Enum { option, fields } => {
             let declared = declaration.fields_of(option);

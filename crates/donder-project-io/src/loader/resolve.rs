@@ -6,9 +6,9 @@ use std::num::NonZeroU32;
 use std::sync::Arc;
 
 use crate::address::{DocumentId, SourceIdentity};
-use donder_language::compiler::{ParamDecl, TextSpan};
 use donder_language::data::{Data, Decoder, Meters, Name, Params, Reference};
 use donder_language::data::{DataValue, Spanned};
+use donder_language::script::{ParamDecl, TextSpan};
 use donder_language::{
     Distance, DistanceSpan, DonderDuration, DonderTime, Point3, Rotation3, Scale3,
 };

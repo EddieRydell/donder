@@ -6,18 +6,20 @@ use super::evaluation::{
 use super::evaluation::{RuntimeError, StripWorkspace};
 use super::playback;
 use super::std;
-use donder_language::compiler::{CompiledDefinition, Instance, ProgramConstants, compile_script};
+use donder_compiler::Instantiate;
+use donder_compiler::{Instance, ProgramConstants, compile_script};
+use donder_language::script::CheckedDefinition;
 use donder_runtime_types::bytecode::{Instruction, SignalPixel};
 use donder_runtime_types::{BoundProgram, Value};
 use donder_runtime_types::{Color, SampleDuration, SampleTime};
 use donder_runtime_types::{PreparedAutomation, SpatialContext};
 use std::prelude::rust_2024::*;
 
-fn instance(operator: &CompiledDefinition, values: &[(&str, Value)]) -> Instance {
+fn instance(operator: &CheckedDefinition, values: &[(&str, Value)]) -> Instance {
     bind(operator, values).instance(ProgramConstants::default(), &[])
 }
 
-fn operators(source: &str) -> Vec<CompiledDefinition> {
+fn operators(source: &str) -> Vec<CheckedDefinition> {
     compile_script(source).unwrap()
 }
 
@@ -433,7 +435,7 @@ fn automated_sources_and_consumers_fuse_with_their_automation() {
             mapping: AutomationMapping::Float { min: 0.2, max: 0.9 },
         }]) as Box<[PreparedAutomation]>
     };
-    let automated = |operator: &CompiledDefinition| {
+    let automated = |operator: &CheckedDefinition| {
         operator
             .invoke(vec![Value::Float(0.5)], automation())
             .unwrap()

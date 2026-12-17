@@ -12,8 +12,8 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use camino::{Utf8Path, Utf8PathBuf};
-use donder_language::compiler::TextSpan;
 use donder_language::data::NO_SPAN;
+use donder_language::script::TextSpan;
 use donder_language::{ImportAlias, ImportDeclaration, SourceReference};
 use donder_model::LayoutId;
 use donder_model::ObjectId;

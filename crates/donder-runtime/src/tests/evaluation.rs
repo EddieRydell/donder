@@ -9,9 +9,9 @@ use crate::dsl::{Bound, NoSignals, RunContext, STRIP, Strip, StripSignals, Strip
 use crate::dsl::{NeighborWeights, ScanQuery};
 use crate::resources::ParamsView;
 use crate::{PreparedShow, ShowBuilder, SignalHandle, TargetHandle};
-use donder_language::compiler::{
-    CompiledDefinition, Instance, ParamDecl, ParamRange, program_values,
-};
+use donder_compiler::Instance;
+use donder_compiler::Instantiate;
+use donder_language::script::{CheckedDefinition, ParamDecl, ParamRange, program_values};
 use donder_runtime_types::{BoundProgram, Type, Value};
 use donder_runtime_types::{Color, Curve, CurvePoint, Marks, SampleDuration, SampleTime};
 use donder_runtime_types::{
@@ -453,7 +453,7 @@ pub(super) fn operator(source: &str) -> BoundProgram {
 /// Preparation computes nothing that reads a runtime parameter; the VM does.
 /// Also returns the runtime values in slot order, for [`lower_runtime`].
 pub(super) fn runtime_instance(
-    definition: &CompiledDefinition,
+    definition: &CheckedDefinition,
     fixed: &[(&str, Value)],
     runtime: &[(&str, Value)],
 ) -> (Instance, Vec<Value>) {
@@ -517,7 +517,7 @@ pub(super) fn lower_runtime(instance: &Instance, slots: Vec<Value>) -> BoundProg
 
 /// `effect` evaluated by the VM wherever it reads a `runtime` parameter.
 pub(super) fn runtime_effect(
-    effect: &CompiledDefinition,
+    effect: &CheckedDefinition,
     fixed: &[(&str, Value)],
     runtime: &[(&str, Value)],
 ) -> BoundProgram {
@@ -527,7 +527,7 @@ pub(super) fn runtime_effect(
 
 /// `operator` evaluated by the VM wherever it reads a `runtime` parameter.
 pub(super) fn runtime_operator(
-    operator: &CompiledDefinition,
+    operator: &CheckedDefinition,
     fixed: &[(&str, Value)],
     runtime: &[(&str, Value)],
 ) -> BoundProgram {

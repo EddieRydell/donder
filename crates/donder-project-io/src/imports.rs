@@ -19,7 +19,7 @@ use indexmap::IndexMap;
 pub(crate) struct ParsedImport {
     pub(crate) declaration: ImportDeclaration,
     pub(crate) range: Option<TextRange>,
-    pub(crate) alias_span: donder_language::compiler::TextSpan,
+    pub(crate) alias_span: donder_language::script::TextSpan,
     pub(crate) source_ranges: Vec<Option<TextRange>>,
 }
 

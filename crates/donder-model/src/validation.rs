@@ -16,7 +16,7 @@ use crate::operator::{param_matches, validate_composition_graph};
 use crate::project::DonderProject;
 use crate::sequence::{AutomationTarget, Sequence, curve_is_normalized};
 use crate::site::Member;
-use donder_language::compiler::{DeclarationKind, ParamDecl};
+use donder_language::script::{DeclarationKind, ParamDecl};
 use donder_language::{
     DonderDuration, DonderTime, sample_duration_from_donder_duration, sample_time_from_donder_time,
 };
@@ -805,7 +805,7 @@ fn validate_params(
 /// Parameter overrides of a clip or operator node: each declared and typed by
 /// its declaration, and every parameter without a default supplied.
 fn validate_overrides(
-    declarations: &[donder_language::compiler::ParamDecl],
+    declarations: &[donder_language::script::ParamDecl],
     overrides: &IndexMap<Identifier, ParamValue>,
 ) -> Result<(), ParamProblem> {
     if let Some(name) = overrides

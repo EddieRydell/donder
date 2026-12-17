@@ -344,7 +344,7 @@ impl Server {
         Some((uri, document, offset))
     }
 
-    fn location(&self, uri: &str, span: donder_language::compiler::TextSpan) -> Option<Location> {
+    fn location(&self, uri: &str, span: donder_language::script::TextSpan) -> Option<Location> {
         let document = self.workspace.document(uri)?;
         Some(Location::new(self::uri(uri)?, document.range(span)))
     }
@@ -679,8 +679,8 @@ impl Server {
                         String,
                         Option<String>,
                         Kind,
-                        donder_language::compiler::TextSpan,
-                        donder_language::compiler::TextSpan,
+                        donder_language::script::TextSpan,
+                        donder_language::script::TextSpan,
                         Vec<DocumentSymbol>,
                     ) -> DocumentSymbol,
                 ) -> Vec<DocumentSymbol> {
@@ -719,8 +719,8 @@ impl Server {
                         String,
                         Option<String>,
                         Kind,
-                        donder_language::compiler::TextSpan,
-                        donder_language::compiler::TextSpan,
+                        donder_language::script::TextSpan,
+                        donder_language::script::TextSpan,
                         Vec<DocumentSymbol>,
                     ) -> DocumentSymbol,
                 ) -> Vec<DocumentSymbol> {

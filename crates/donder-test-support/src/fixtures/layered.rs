@@ -1,7 +1,8 @@
 //! Mixed playback workload: four independently evaluated layers, followed by
 //! hue adjustment, partial desaturation, and output dimming.
 use crate::playback::{build, definition, invoke, timing};
-use donder_language::compiler::{Instance, ProgramConstants};
+use donder_compiler::Instantiate;
+use donder_compiler::{Instance, ProgramConstants};
 use donder_runtime::PreparedShow;
 use donder_runtime_types::{SampleTime, Value};
 

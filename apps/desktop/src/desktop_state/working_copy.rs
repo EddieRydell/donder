@@ -1140,11 +1140,10 @@ mod tests {
             sequence_id,
             project,
         };
-        let result = crate::playing::prepare_show(
+        let result = donder_compiler::Compiler::default().compile(
             request.project.project(),
             donder_model::ShowId::Sequence(request.sequence_id),
-            donder_elaboration::Retain::All,
-            &mut Default::default(),
+            donder_compiler::Retain::All,
         );
         assert!(result.is_some());
         edit(&state, "invalid: [".into());

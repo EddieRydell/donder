@@ -1,7 +1,7 @@
 //! The starter effect fixtures of the playback benchmarks.
 pub mod layered;
 
-use donder_language::compiler::Invocation;
+use donder_language::script::Invocation;
 use donder_runtime_types::{Color, Curve, CurvePoint, Gradient, GradientStop};
 use donder_runtime_types::{Identifier, Value};
 use indexmap::IndexMap;

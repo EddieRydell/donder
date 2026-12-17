@@ -8,7 +8,7 @@ use super::evaluation::{RuntimeError, StripWorkspace};
 use super::playback;
 use super::std;
 use crate::dsl::RunContext;
-use donder_language::compiler::compile_script;
+use donder_compiler::compile_script;
 use donder_runtime_types::bytecode::SignalPixel;
 use donder_runtime_types::{Color, Value};
 use donder_runtime_types::{Marks, SampleDuration};
@@ -48,7 +48,7 @@ fn pixel(index: usize, count: usize) -> PixelContext {
     }
 }
 
-fn messages(diagnostics: &[donder_language::compiler::Diagnostic]) -> String {
+fn messages(diagnostics: &[donder_language::script::Diagnostic]) -> String {
     diagnostics
         .iter()
         .map(|diagnostic| diagnostic.message.as_str())

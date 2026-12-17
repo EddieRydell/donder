@@ -14,7 +14,7 @@ mod parameters;
 pub(super) use parameters::{MarkOrigin, derivations};
 mod patch;
 pub use console::LiveBinding;
-use donder_language::compiler::Invocation;
+use donder_language::script::Invocation;
 pub(super) use inputs::ProjectInputs;
 pub use patch::PlaybackRoute;
 

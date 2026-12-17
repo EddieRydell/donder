@@ -1,6 +1,6 @@
 # Effect language builtins
 
-<!-- Generated from crates/donder-language/src/compiler/builtins.rs by `pnpm generate:builtins`; do not edit. -->
+<!-- Generated from crates/donder-language/src/script/builtins.rs by `pnpm generate:builtins`; do not edit. -->
 
 Every builtin function, context value and signal method of the [effect language](effect_language.md). A call takes a signature its arguments fit exactly, and otherwise one they fit with int arguments widened to floats, so an int is accepted wherever a float is expected and signatures with int forms keep ints as ints when every argument is an int, and a float where an int is taken rounds down. A builtin marked `...` takes more arguments, folding them left. Given tuples, a builtin of numbers applies item by item.
 

@@ -1,8 +1,8 @@
 //! Compiling, invoking and lowering definitions, and small prepared shows
 //! over one fixture.
-use donder_language::compiler::{
-    CompiledDefinition, Instance, Invocation, ProgramConstants, compile_script, program_values,
-};
+use donder_compiler::Instantiate;
+use donder_compiler::{Instance, ProgramConstants, compile_script};
+use donder_language::script::{CheckedDefinition, Invocation, program_values};
 use donder_runtime::{PreparedShow, ShowBuilder, SignalHandle, TargetHandle};
 use donder_runtime_types::{
     BindingError, BoundProgram, Color, FixtureGeometry, Font, Glyph, OutputEncoding, PixelEncoding,
@@ -62,14 +62,14 @@ pub fn build(
 }
 
 /// The only declaration of `source`.
-pub fn compile(source: &str) -> CompiledDefinition {
+pub fn compile(source: &str) -> CheckedDefinition {
     let mut definitions = compile_script(source).unwrap();
     assert_eq!(definitions.len(), 1);
     definitions.remove(0)
 }
 
 /// The declaration of `source` named `name`.
-pub(crate) fn definition(source: &str, name: &str) -> CompiledDefinition {
+pub(crate) fn definition(source: &str, name: &str) -> CheckedDefinition {
     compile_script(source)
         .unwrap()
         .into_iter()
@@ -78,13 +78,13 @@ pub(crate) fn definition(source: &str, name: &str) -> CompiledDefinition {
 }
 
 /// `definition` with `values` by name and its declared defaults for the rest.
-pub fn invoke(definition: &CompiledDefinition, values: &[(&str, Value)]) -> Invocation {
+pub fn invoke(definition: &CheckedDefinition, values: &[(&str, Value)]) -> Invocation {
     try_invoke(definition, values).unwrap()
 }
 
 /// [`invoke`], or why the values are rejected.
 pub fn try_invoke(
-    definition: &CompiledDefinition,
+    definition: &CheckedDefinition,
     values: &[(&str, Value)],
 ) -> Result<Invocation, BindingError> {
     assert!(
@@ -127,7 +127,7 @@ pub fn lower(invocation: &Invocation) -> BoundProgram {
 
 /// `definition` with its declared defaults, lowered with nothing known about
 /// its placement.
-pub fn program(definition: &CompiledDefinition) -> BoundProgram {
+pub fn program(definition: &CheckedDefinition) -> BoundProgram {
     lower(&invoke(definition, &[]))
 }
 

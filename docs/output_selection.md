@@ -1,10 +1,8 @@
-# Preparing a sequence for selected outputs
+# Compiling a show for selected outputs
 
-Elaboration has one public preparation function, declared in its `lib.rs`:
-
-```rust,ignore
-prepare(&DonderProject, &SequenceId, Retain) -> Option<PreparedShow>
-```
+Use `donder_compiler::compile_sequence` for a single sequence. Keep a
+`Compiler` and call `compiler.compile(&project, show_id, retain)` for
+incremental compilation of sequences and consoles.
 
 The project supplies its active setup. `Retain::All` retains every output
 and logical preview fixture; `Controllers(&[ControllerId])` selects all outputs
@@ -15,9 +13,9 @@ Explicit lists preserve first-occurrence order and ignore
 duplicates. Select a controller's independent playback fragment with:
 
 ```rust,ignore
-use donder_elaboration::{Retain, prepare};
+use donder_compiler::{Retain, compile_sequence};
 
-if let Some(sequence) = prepare(
+if let Some(sequence) = compile_sequence(
     &project,
     &sequence_id,
     Retain::Controllers(&[controller_id]),
@@ -30,8 +28,8 @@ if let Some(sequence) = prepare(
 }
 ```
 
-`PreparedShow` is owned by runtime and re-exported by elaboration. Its fields
-are private; elaboration assembles it through `PreparedShow::build`, and callers
+`PreparedShow` is owned by runtime and re-exported by the compiler. Its fields
+are private. The compiler assembles it through `PreparedShow::build`, and callers
 inspect it through read-only accessors. Cloning preserves the accepted sequence;
 `clip_windows()` exposes only retained start/duration metadata.
 Neither operation exposes execution-plan or storage addresses.
@@ -40,7 +38,7 @@ fixtures, targets, effects and signal nodes; callers cannot supply mismatched gr
 indices. Project admission binds typed programs, parameter values, automation,
 timing and geometry before preparation.
 
-Elaboration resolves authored output selections and retained pixel domains before
+The compiler resolves authored output selections and retained pixel domains before
 calling the runtime-owned builder. The builder assigns dense storage from those
 domains; per-frame evaluation has no device-selection branches, alternate executor,
 or fragment type. `ShowPlayback` owns the prepared
@@ -59,14 +57,14 @@ resource failures are outside this guarantee.
 
 ## Boundaries and ownership
 
-Elaboration and runtime declare their public facades in `lib.rs`; implementation
+The compiler and runtime declare their public facades in `lib.rs`; implementation
 modules are not alternate entry points. The boundaries have different contracts:
 
 | Boundary | Input and output | Checks belong here |
 | --- | --- | --- |
 | Project IO | Text and source ownership to an accepted `DonderProject` | Syntax, references, authored values and compiled definitions |
 | Project editing | A typed edit batch applied to an accepted project | Affected relationships and playback inputs; rejection leaves the accepted project unchanged |
-| Elaboration | Accepted project plus selection to `Option<PreparedShow>` | Resolving the selection, not repeating text validation |
+| Compilation | Accepted project plus selection to `Option<PreparedShow>` | Resolving the selection, not repeating text validation |
 | Runtime construction | Accepted inputs and builder-issued handles to a private sequence | Handles preserve graph/storage ownership |
 | Playback | Owned sequence plus sample time to borrowed frame views | No ordinary failure; scratch storage cannot be paired with another sequence |
 | Show opening | Show bytes to an owned `PreparedShow` | The format version only; the show is trusted |
@@ -99,11 +97,11 @@ Show opening stays with the private record layouts, separate from project IO,
 network transport and device storage. Opening fails only for another format
 version or input shorter than the header; playback is infallible.
 
-In elaboration, `selection.rs` resolves identities and output ordering, while
-`sequence.rs` lowers accepted fixtures and effects. Its `composition`
-and `routing` modules connect signals and physical outputs. Its `retention` module
+In the compiler, `selection.rs` resolves identities and output ordering, while
+`stage.rs` coordinates fixture and clip compilation. The `composition`
+and `routing` modules connect signals and physical outputs. The `retention` module
 keeps pixels needed by selected routes and reachable spatial signal queries.
-Language-owned fixture geometry records original positions together with retained
+Runtime fixture geometry records original positions together with retained
 cells; selection cannot detach storage from its sampling domain. Runtime's builder
 owns numeric graph addresses and the evaluation storage plan, not output selection.
 These details are internal rather than independently callable preparation stages.

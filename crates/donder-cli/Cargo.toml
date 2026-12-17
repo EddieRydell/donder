@@ -13,7 +13,7 @@ camino.workspace = true
 fs-err.workspace = true
 clap.workspace = true
 mimalloc.workspace = true
-donder-elaboration.workspace = true
+donder-compiler = { workspace = true, features = ["assets"] }
 donder-language.workspace = true
 donder-model.workspace = true
 donder-output.workspace = true

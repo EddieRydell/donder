@@ -1,4 +1,4 @@
-use donder_language::compiler::compile_script;
+use donder_compiler::compile_script;
 use donder_runtime::PreparedShow;
 use donder_runtime_types::BoundProgram;
 use donder_runtime_types::Color;

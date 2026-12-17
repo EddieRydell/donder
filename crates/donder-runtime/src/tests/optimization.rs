@@ -5,11 +5,12 @@ use super::evaluation::{
 };
 use super::playback;
 use super::std;
+use donder_compiler::Instantiate;
 use std::prelude::rust_2024::*;
 
 use super::evaluation::SignalSampler;
 use super::evaluation::{RuntimeError, StripWorkspace};
-use donder_language::compiler::ProgramConstants;
+use donder_compiler::ProgramConstants;
 use donder_runtime_types::SpatialContext;
 use donder_runtime_types::bytecode::{FloatUnary, Instruction, SignalPixel, instructions};
 use donder_runtime_types::{Color, Value};

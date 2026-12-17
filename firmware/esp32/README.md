@@ -63,7 +63,7 @@ The editor sends each controller its show when Play is pressed (see
 against the host, export a fragment with checksums:
 
 ```powershell
-cargo run -p donder-elaboration --example export_show -- examples/starter firmware/esp32/target/loaded.dondershow
+cargo run -p donder-compiler --example export_show -- examples/starter firmware/esp32/target/loaded.dondershow
 ```
 
 `PUT /show` loads the exported show, and `POST /frame` with a frame's tick

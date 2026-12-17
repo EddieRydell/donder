@@ -1,7 +1,7 @@
 use super::render::{RenderedRaster, render_clip_raster};
 use crate::state_tasks::LatestScheduler;
+use donder_compiler::{Compiler, Retain};
 use donder_editor::dto::ClipRasterSettings;
-use donder_elaboration::{PreparationCache, Retain, prepare_cached};
 use donder_model::{Clip, SequenceId};
 use donder_project_io::ProjectSession;
 use donder_runtime::PreparedShow;
@@ -40,19 +40,11 @@ impl RasterWorker {
         let (result_sender, results) = mpsc::channel();
         let latest = Arc::new(AtomicU64::new(0));
         // Unchanged clips keep their lowering across project snapshots.
-        let mut preparation = PreparationCache::default();
+        let mut compiler = Compiler::default();
         let mut prepared: Option<(Arc<ProjectSession>, SequenceId, Option<PreparedShow>)> = None;
         let scheduler = LatestScheduler::new({
             let latest = Arc::clone(&latest);
-            move |job| {
-                render(
-                    job,
-                    &result_sender,
-                    &latest,
-                    &mut preparation,
-                    &mut prepared,
-                )
-            }
+            move |job| render(job, &result_sender, &latest, &mut compiler, &mut prepared)
         });
         Self {
             scheduler,
@@ -93,7 +85,7 @@ fn render(
     mut job: RasterJob,
     results: &mpsc::Sender<RasterOutcome>,
     latest: &AtomicU64,
-    preparation: &mut PreparationCache,
+    compiler: &mut Compiler,
     prepared: &mut Option<(Arc<ProjectSession>, SequenceId, Option<PreparedShow>)>,
 ) {
     let current = || latest.load(Ordering::Relaxed) == job.generation;
@@ -103,11 +95,10 @@ fn render(
     if !prepared.as_ref().is_some_and(|(project, sequence, _)| {
         Arc::ptr_eq(project, &job.project) && sequence == &job.sequence_id
     }) {
-        let sequence = prepare_cached(
+        let sequence = compiler.compile(
             job.project.project(),
-            &job.sequence_id,
+            donder_model::ShowId::Sequence(job.sequence_id),
             Retain::All,
-            preparation,
         );
         *prepared = Some((Arc::clone(&job.project), job.sequence_id, sequence));
     }

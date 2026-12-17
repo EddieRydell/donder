@@ -4,14 +4,14 @@ Donder turns a folder of source documents into frames of LED color. Each stage
 has one owner:
 
 ```text
-.donder documents â”€â”€â–º donder-project-io â”€â”€â–º DonderProject (typed, authoritative)
-                         load, check              â”‚  GUI edits, undo, save
-                                                  â–¼
-                                         donder-elaboration â”€â”€â–º PreparedShow
-                                         prepare(selection)          â”‚
-                                                                     â–¼
-                             donder-runtime: playback.evaluate(time) â”€â”€â–º colors and output bytes
-                             (preview process, live output, ESP32)
+.donder documents → donder-project-io → DonderProject ← GUI edits, undo, save
+                                              │
+                                 donder-compiler + output selection
+                                              ↓
+                                         PreparedShow
+                                              ↓
+                              donder-runtime → colors and output bytes
+                           (preview process, live output, ESP32)
 ```
 
 ## Crates
@@ -19,11 +19,11 @@ has one owner:
 | Crate | Owns |
 | --- | --- |
 | `donder-runtime-types` | What playback accepts and what it means, `no_std + alloc`: colors, curves, gradients, marks and sample time; the strip bytecode (`bytecode`); `Program` (bytecode and its signal input count; an effect's has none) and `BoundProgram` (a program bound to checked parameter values); prepared inputs such as sequence timing, fixture and target geometry and output encodings; and the sampling math (`sampling`) shared by constant folding and evaluation. An item belongs here only if the runtime consumes it and an upstream crate produces it. |
-| `donder-language` | The text language. `data`: the data-document syntax tree, parser, printer, literal rules and schema traits. `compiler`: the [effect language](effect_language.md) and its [compiler](effect_compiler.md) (dataflow IR, specialization, scheduling, bytecode emission). `analysis`: semantic tokens, symbols, hover and completion for editors. The root holds import syntax, naming rules and authored quantities (times, distances, transforms). It does not depend on the model or the runtime. |
+| `donder-language` | The `data` document grammar, printer and schema traits, `script` syntax and type checking, typed dataflow `ir`, editor `analysis`, imports, names and quantities. Its checked definitions and invocations can be shared by the editor and many show compilations. |
 | `donder-data-derive` | `#[derive(Data)]` for the data-document types: a type's Rust definition is its project-language schema, records for structs and choices for enums. Used by `donder-project-io`. |
 | `donder-model` | The typed domain model: fixtures, the layout, routes, controllers, input devices, sequences, consoles, script definitions (effects and operators), opaque object ids, geometry preparation, validation, and the validated edits that change it: `ProjectEdit::Put` and `ProjectEdit::Remove` batches over one `Object` enum. |
 | `donder-project-io` | Source documents and object addresses, imports, linking, diagnostics, the data-document schema (`document/types.rs`, derived by `donder-data-derive`), loading declarations into typed state, printing them back, saving and project copies. See [project language](project_language.md). |
-| `donder-elaboration` | Resolving a sequence or a console and an output selection into a `PreparedShow`: targets, fixture geometry, bound programs, automation, the global signal graph (black-signal folding, operator fusion), retention. Sequences and consoles share one preparation (`stage::build`) and differ only in how they place their clips. See [output selection](output_selection.md). |
+| `donder-compiler` | [Compiler](effect_compiler.md) for scripts and shows. Checks target limits, specializes invocations, plans the global signal graph, schedules and emits strip bytecode, and builds the runtime image for an [output selection](output_selection.md). The optional `assets` feature derives audio, fonts and images for the desktop and CLI. |
 | `donder-runtime` | `no_std + alloc` show playback, the same on the host and the firmware: a trusted show in memory (`PreparedShow`) and its evaluation into one buffer it owns (`ShowPlayback`) by the private strip interpreter. The show's record layouts (`format`) are private to it. The default `host` feature adds the show builder (`ShowBuilder`) and clip rasters. |
 | `donder-runtime-iram` | `#[iram]`: under the runtime's `iram` feature, links a function, or every function of an impl, into ESP32 instruction RAM (`.rwtext`). |
 | `donder-output` | E1.31 and Art-Net transports, and FSEQ v2 export for FPP. |
@@ -35,7 +35,7 @@ has one owner:
 | `donder-preview` | The window and offscreen wgpu renderer, PNG frames and synchronized MP4 export in `apps/desktop/src/preview`. |
 | `donder-cli` | Explicit desktop attachment, `preview`, `check`, `render` (fixture colors at chosen times), `export-fseq`, `import`, `test` (test patterns to live controllers), `lsp` (the language server over stdio) and `builtins` (the generated builtin reference). |
 | `donder-editor` | Typed GUI projection, edits, selection, clipboard and model conversion for the desktop, and in its `dto` module the serialized editor contract exported to TypeScript. Edit helpers mutate the candidate session they are given. |
-| `donder-test-support` | Dev-only playback workloads shared by runtime and elaboration tests and benchmarks. |
+| `donder-test-support` | Dev-only playback workloads shared by runtime and compiler tests and benchmarks. |
 | `donder-workspace-hack` | Generated by cargo-hakari: one dependency feature set for every Cargo command; see [development](development.md#builds). |
 | `apps/desktop` | The Tauri app: workflows, background scheduling and history in `desktop_state` and `state_tasks`, platform IO, the Preview process (`preview/`: playback clock, wgpu renderer and pipe protocol), and the React frontend. |
 | `firmware/esp32` | The controller firmware, a separate Cargo workspace. See [ESP32 loading](esp32_loading.md). |
@@ -114,7 +114,7 @@ The audio analyses, font rasters and decoded images effects read are derived
 from asset files, not documents: the project holds them beside its typed
 state (`DonderProject::with_derived`), outside its equality, and admission
 binds each analysis's samples to its hidden program parameter and each raster
-or image to its parameter. `donder_elaboration::derive` reads each file once. The desktop
+or image to its parameter. `donder_compiler::derive` reads each file once. The desktop
 derives what a snapshot lacks on the latest-request scheduler, keeps results
 by file and settings, and installs them as a new snapshot under a new
 revision, which adds no history and dirties no document; until then, and
@@ -255,16 +255,19 @@ protocol onto Monaco's providers. Edits to documents Monaco has not opened,
 such as a rename's, go to `apply_text_edits`, which opens them as unsaved
 working copies.
 
-## Preparation and playback
+## Show compilation and playback
 
-`donder_elaboration::prepare(&project, &sequence_id, retain)` returns
-`Option<PreparedShow>`, with `None` meaning the selection cannot be
-resolved; `donder_elaboration::arm` prepares a console the same way. `retain` (which hardware outputs the show keeps) is `Retain::All`, `Controllers` or `Outputs`. An output is one byte stream: an
+`donder_compiler::compile_sequence(&project, &sequence_id, retain)` compiles a
+sequence once. The editor keeps a `Compiler` across snapshots and calls
+`compiler.compile(&project, show_id, retain)` for either a sequence or a console.
+`compiler.arm` also returns the console control map. Each returns `None` if
+the selection cannot be resolved. `Retain::All`, `Controllers` and `Outputs`
+select hardware outputs. An output is one byte stream for an
 E1.31 or Art-Net controller's channels across all its universes, which the
 transport splits into universe packets, so a route or a pixel can straddle a
 universe boundary; or one Donder port.
-Preparation resolves everything symbolic (imports, names, layouts, groups,
-device selection) so that playback never does.
+Project loading resolves imports and names. Show compilation resolves layouts,
+groups and device selection before playback.
 
 A prepared show, a sequence's or a console's, is encoded as a header, a section table and sections of
 fixed-size records that refer to one another by index. A `PreparedShow` holds

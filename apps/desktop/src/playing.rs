@@ -5,7 +5,6 @@
 use std::time::{Duration, Instant};
 
 use donder_editor::dto::{AudioTransportSnapshot, AudioTransportState};
-use donder_elaboration::{PreparationCache, Retain};
 use donder_language::sample_time_from_seconds_f64;
 use donder_model::{Controller, ControllerId, DonderProject, ShowId};
 use donder_output::OutputFrame;
@@ -111,21 +110,6 @@ impl Playing {
             .iter()
             .map(|fixture| (fixture.id, fixture.pixel_count as usize))
             .collect()
-    }
-}
-
-/// `id` prepared on `project` for `retain`: a sequence, or an armed console.
-pub(crate) fn prepare_show(
-    project: &DonderProject,
-    id: ShowId,
-    retain: Retain<'_>,
-    cache: &mut PreparationCache,
-) -> Option<PreparedShow> {
-    match id {
-        ShowId::Sequence(id) => donder_elaboration::prepare_cached(project, &id, retain, cache),
-        ShowId::Console(id) => {
-            donder_elaboration::arm(project, &id, retain, cache).map(|armed| armed.prepared)
-        }
     }
 }
 

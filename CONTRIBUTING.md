@@ -30,7 +30,7 @@ Read [development](docs/development.md) for setup and
 - **No telemetry, accounts or cloud services.** The app works fully offline;
   network traffic is limited to show output.
 - **No native code generation for effects.** Effects stay VM bytecode, and
-  playback speed comes from the VM and sequence elaboration.
+  playback speed comes from the VM and show compilation.
 
 ## Dependencies
 

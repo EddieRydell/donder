@@ -49,17 +49,17 @@ Key contracts and their tests:
 | --- | --- |
 | Save and reload preserve meaning | `donder-project-io` `exact_round_trip`, `roundtrip`, `path_refactor` |
 | Strict parsing with exact locations | `donder-project-io` `schema_strictness`, `diagnostics` |
-| Controller fragments match full playback | `donder-elaboration` `output_selection` |
-| Show round trips and version rejection | `donder-elaboration` `sequence_archive`, `clip_sampling` |
+| Controller fragments match full playback | `donder-compiler` `output_selection` |
+| Show round trips and version rejection | `donder-compiler` `sequence_archive`, `clip_sampling` |
 | Any source compiles or reports diagnostics, without panics or stack overflow | `donder-language` `compiler_totality` |
 | Language semantics and diagnostics | `donder-runtime` `dsl`, `arrays`, `event_queries`, `hsv_intrinsics` |
 | Preparation folds, slots and stages the right work | `donder-runtime` `optimization` |
-| Playback does not allocate | `donder-runtime` `playback_allocations`, `donder-elaboration` `controller_allocations` |
+| Playback does not allocate | `donder-runtime` `playback_allocations`, `donder-compiler` `controller_allocations` |
 | A strip computes every pixel as that pixel alone | `donder-runtime` `strips` |
 | Staged and fused execution match plain sampling | `donder-runtime` `prepared_uniform`, `staged_execution`, `fusion`, `spatial_signal` |
-| Black inputs fold away during preparation | `donder-elaboration` `standard_operators` |
+| Black inputs fold away during preparation | `donder-compiler` `standard_operators` |
 | GUI edits, history and save | desktop `authoring_acceptance`, `working_copy`, `sequence_rows_acceptance` |
-| Starter frame checksums | `donder-elaboration` `starter_sequence_behavioral_checksums...`, `led_output` |
+| Starter frame checksums | `donder-compiler` `starter_sequence_behavioral_checksums...`, `led_output` |
 
 Checksum and active-effect-count changes are behavior changes. Update the expected
 values only for an intentional renderer or language change, and say why.
@@ -80,10 +80,10 @@ pnpm bench:effect-vm           # full set
   `ShowPlayback::evaluate`. That includes scheduling, VM execution,
   composition and output encoding.
   Focused run: `cargo bench -p donder-runtime --bench prepared_playback_bench -- prepared_effect_suite_4x512_pixels`.
-- **`render_bench`** (`donder-elaboration`): preparation of the starter project,
+- **`render_bench`** (`donder-compiler`): preparation of the starter project,
   then representative frames 8398, 8450, 8494, 8530, 9270, 9504 and 9650, plus
   layered, operator and mark workloads. Render-only cases drop output routes but
   keep fixtures. These benches assert frame checksums and active effect counts.
-  Focused run: `cargo bench -p donder-elaboration --bench render_bench -- controller_output_dense_60_frames`.
+  Focused run: `cargo bench -p donder-compiler --bench render_bench -- controller_output_dense_60_frames`.
 
 Timings are advisory. Device frame times decide; see [performance](performance.md).
