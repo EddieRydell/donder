@@ -107,7 +107,7 @@ fn bounds(graph: &mut Graph, node: Node) -> Option<(Node, Node)> {
             graph.unary(Unary::StripHigh, node),
         )),
         Op::Unary(
-            op @ (Unary::IntToFloat | Unary::Floor | Unary::Ceil | Unary::Trunc | Unary::Sqrt),
+            op @ (Unary::IntToFloat | Unary::Floor | Unary::Ceil | Unary::Round | Unary::Sqrt),
             a,
         ) => {
             let (low, high) = bounds(graph, a)?;

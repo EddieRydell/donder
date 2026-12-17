@@ -48,7 +48,7 @@ macro_rules! wire {
 }
 
 wire! {
-    FloatUnary { Negate, Sin, Cos, Tan, Exp, Log, Abs, Floor, Ceil, Trunc, Sqrt, Smoothstep, Rand }
+    FloatUnary { Negate, Sin, Cos, Tan, Exp, Log, Abs, Floor, Ceil, Round, Sqrt, Smoothstep, Rand }
     FloatBinary { Add, Subtract, Multiply, Divide, Remainder, Min, Max, ValueOr, Atan2, Power }
     IntUnary { Negate, Abs }
     IntBinary { Add, Subtract, Multiply, Remainder, FloorDivide, Min, Max }
@@ -99,6 +99,7 @@ mod op {
     pub(super) const REDUCE: u8 = 25;
     pub(super) const STENCIL: u8 = 26;
     pub(super) const SCAN: u8 = 27;
+    pub(super) const GUARD: u8 = 28;
     pub(super) const TABULATE: u8 = 29;
     pub(super) const LOOKUP: u8 = 30;
     pub(super) const TRACK: u8 = 31;
@@ -108,7 +109,9 @@ mod op {
     pub(super) const IMAGE: u8 = 35;
     pub(super) const SWITCH: u8 = 36;
     pub(super) const CASE: u8 = 37;
-    /// The second word of a reduction or a stencil.
+    pub(super) const PACK: u8 = 39;
+    pub(super) const SEARCH: u8 = 38;
+    /// Additional words of a reduction, search or stencil.
     pub(super) const CONTINUED: u8 = 28;
 }
 
@@ -140,15 +143,23 @@ fn pack(slot: Slot) -> u8 {
     }
 }
 
-#[inline(always)]
-fn unpack(byte: u8) -> Slot {
-    match byte {
-        NONE_BYTE => Slot::NONE,
-        INPUT_BYTE.. => Slot::input(crate::bytecode::Input::ALL[usize::from(byte - INPUT_BYTE)]),
-        ROW_BYTE.. => Slot::row(u16::from(byte & !ROW_BYTE)),
-        _ => Slot::scalar(u16::from(byte)),
+// A single byte indexes the entire wire alphabet. Keep the inverse of
+// pack in read-only data instead of inlining a case split per operand.
+static SLOTS: [Slot; 256] = {
+    let mut slots = [Slot::NONE; 256];
+    let mut i = 0;
+    while i < 255 {
+        let byte = i as u8;
+        slots[i] = match byte {
+            NONE_BYTE => Slot::NONE,
+            INPUT_BYTE.. => Slot::input(crate::bytecode::Input::ALL[(byte - INPUT_BYTE) as usize]),
+            ROW_BYTE.. => Slot::row((byte & !ROW_BYTE) as u16),
+            _ => Slot::scalar(byte as u16),
+        };
+        i += 1;
     }
-}
+    slots
+};
 
 /// Fills a word: the opcode, its enum byte, then fields by byte position.
 struct Writer([u8; 8]);
@@ -183,7 +194,7 @@ impl Writer {
 impl InstructionWord {
     #[inline(always)]
     fn slot(&self, at: usize) -> Slot {
-        unpack(self.0[at])
+        SLOTS[usize::from(self.0[at])]
     }
 
     #[inline(always)]
@@ -194,6 +205,12 @@ impl InstructionWord {
     #[inline(always)]
     fn wide(&self) -> u32 {
         u32::from_le_bytes([self.0[4], self.0[5], self.0[6], self.0[7]])
+    }
+
+    /// Whether a reduction iteration starts with a uniform guard.
+    #[inline(always)]
+    pub fn is_guard(&self) -> bool {
+        self.0[0] == op::GUARD
     }
 
     /// A case word's arm: its start within the arms and its length.
@@ -428,6 +445,62 @@ impl InstructionWord {
                         .done(),
                 );
             }
+            I::Pack {
+                rows,
+                restore,
+                bank,
+                value,
+                len,
+            } => {
+                code.push(w(op::PACK, bank.to_wire()).slots(&rows).done());
+                code.push(
+                    w(op::CONTINUED, restore)
+                        .slots(&[value])
+                        .half(6, len)
+                        .done(),
+                );
+            }
+            I::Search {
+                bank,
+                acc,
+                index,
+                start,
+                end,
+                indices,
+                xs,
+                ys,
+                value,
+                x,
+                y,
+                dx,
+                dy,
+                producer_len,
+                payload_len,
+            } => {
+                code.push(
+                    w(op::SEARCH, bank.to_wire())
+                        .slots(&[acc, index, start, end])
+                        .half(6, producer_len)
+                        .done(),
+                );
+                code.push(
+                    w(op::CONTINUED, 0)
+                        .slots(&[indices, xs, ys, value])
+                        .half(6, payload_len)
+                        .done(),
+                );
+                code.push(w(op::CONTINUED, 0).slots(&[x, y, dx, dy]).done());
+            }
+            I::Guard {
+                condition,
+                holds,
+                len,
+            } => code.push(
+                w(op::GUARD, u8::from(holds))
+                    .slots(&[condition])
+                    .half(4, len)
+                    .done(),
+            ),
             I::Branch {
                 condition,
                 then_len,
@@ -727,6 +800,35 @@ impl InstructionWord {
                     pixel,
                 }
             }
+            op::PACK => I::Pack {
+                restore: code[1].0[1],
+                rows: [s(2), s(3), s(4), s(5), s(6), s(7)],
+                bank: word.low(),
+                value: code[1].slot(2),
+                len: code[1].half(6),
+            },
+            op::SEARCH => I::Search {
+                bank: word.low(),
+                acc: s(2),
+                index: s(3),
+                start: s(4),
+                end: s(5),
+                producer_len: word.half(6),
+                indices: code[1].slot(2),
+                xs: code[1].slot(3),
+                ys: code[1].slot(4),
+                value: code[1].slot(5),
+                payload_len: code[1].half(6),
+                x: code[2].slot(2),
+                y: code[2].slot(3),
+                dx: code[2].slot(4),
+                dy: code[2].slot(5),
+            },
+            op::GUARD => I::Guard {
+                condition: s(2),
+                holds: word.0[1] != 0,
+                len: word.half(4),
+            },
             op::BRANCH => I::Branch {
                 condition: s(2),
                 then_len: word.half(4),

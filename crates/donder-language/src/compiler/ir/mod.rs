@@ -209,7 +209,7 @@ pub(crate) enum Unary {
     Abs,
     Floor,
     Ceil,
-    Trunc,
+    Round,
     Sqrt,
     IntToFloat,
     FloatToInt,
@@ -592,7 +592,9 @@ impl Graph {
         hasher.finish()
     }
     /// Every node, operands before their users.
-    pub(crate) fn nodes(&self) -> impl Iterator<Item = Node> + use<> {
+    pub(crate) fn nodes(
+        &self,
+    ) -> impl ExactSizeIterator<Item = Node> + DoubleEndedIterator + use<> {
         (0..self.nodes.len() as u32).map(Node)
     }
 
@@ -881,7 +883,7 @@ fn unary_type(op: Unary, operand: &Type) -> Type {
         | Unary::Log
         | Unary::Floor
         | Unary::Ceil
-        | Unary::Trunc
+        | Unary::Round
         | Unary::Sqrt
         | Unary::IntToFloat
         | Unary::Smoothstep

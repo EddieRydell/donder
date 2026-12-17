@@ -49,16 +49,13 @@ pub(crate) fn prepare<'id>(
     let mut incoming = vec![Vec::new(); graph.nodes.len()];
     let mut outgoing = vec![Vec::new(); graph.nodes.len()];
     let mut indegree = vec![0usize; graph.nodes.len()];
-    let mut consumers = vec![0usize; graph.nodes.len()];
+    let mut canonical: Vec<_> = (0..graph.nodes.len()).collect();
     for edge in &graph.edges {
         let from = indexes[&edge.from];
         let to = indexes[&edge.to];
         incoming[to].push((edge.input.as_ref(), from));
         outgoing[from].push(to);
         indegree[to] += 1;
-        if dependencies.contains(&graph.nodes[to].id) {
-            consumers[from] += 1;
-        }
     }
     let mut output = None;
     let mut ready = indegree
@@ -84,29 +81,49 @@ pub(crate) fn prepare<'id>(
                 }
                 CompositionGraphNodeKind::Operator(_) => {
                     let operator = operators[&node.id];
-                    let instance = operator.invocation().instance(
+                    let mut instance = operator.invocation().instance(
                         donder_language::compiler::ProgramConstants {
                             duration_seconds: Some(duration),
                             ..Default::default()
                         },
                         &live_words(&node.id),
                     );
-                    let inputs = operator
+                    let mut inputs = operator
                         .definition()
                         .inputs()
                         .map(|input| {
                             let sources = incoming[index]
                                 .iter()
                                 .filter(|(port, _)| *port == Some(input))
-                                .map(|(_, source)| *source)
+                                .map(|(_, source)| canonical[*source])
                                 .collect();
                             fan_in(sources, &mut pending, &mut order)
                         })
                         .collect::<Vec<_>>();
-                    Some(simplify(instance, inputs, &mut pending, &consumers))
+                    for port in (0..inputs.len()).rev() {
+                        if matches!(pending[inputs[port]], Some(Pending::Black)) {
+                            inputs.remove(port);
+                            instance = instance.with_black_input(port);
+                        }
+                    }
+                    let instance = instance.canonicalize_inputs(&mut inputs);
+                    if let Some(port) = instance.direct_input() {
+                        canonical[index] = inputs[port];
+                        None
+                    } else if instance.constant_color() == Some(Color::BLACK) {
+                        Some(Pending::Black)
+                    } else {
+                        Some(Pending::Operator {
+                            instance: Box::new(instance),
+                            inputs,
+                        })
+                    }
                 }
                 CompositionGraphNodeKind::Root => {
-                    let sources = incoming[index].iter().map(|(_, source)| *source).collect();
+                    let sources = incoming[index]
+                        .iter()
+                        .map(|(_, source)| canonical[*source])
+                        .collect();
                     output = Some(fan_in(sources, &mut pending, &mut order));
                     None
                 }
@@ -118,6 +135,31 @@ pub(crate) fn prepare<'id>(
             if indegree[next] == 0 {
                 ready.push(next);
             }
+        }
+    }
+    // Count uses after specialization. A disconnected consumer must
+    // neither keep its ancestors alive nor prevent single-use fusion.
+    let mut consumers = vec![0usize; pending.len()];
+    consumers[output?] = 1;
+    for &index in order.iter().rev() {
+        if consumers[index] == 0 {
+            continue;
+        }
+        if let Some(Pending::Mix(inputs) | Pending::Operator { inputs, .. }) = &pending[index] {
+            for &source in inputs {
+                consumers[source] += 1;
+            }
+        }
+    }
+    for &index in &order {
+        if consumers[index] == 0 {
+            pending[index] = None;
+            continue;
+        }
+        if matches!(pending[index], Some(Pending::Operator { .. }))
+            && let Some(Pending::Operator { instance, inputs }) = pending[index].take()
+        {
+            pending[index] = Some(fuse(*instance, inputs, &mut pending, &consumers));
         }
     }
     // Assemble only retained nodes/programs. Building an upstream node and then
@@ -168,22 +210,18 @@ fn fan_in(
     pending.len() - 1
 }
 
-/// Fold black inputs into an operator and fuse sources consumed only by it.
-fn simplify<'id>(
+/// Fuse sources consumed only by this operator.
+fn fuse<'id>(
     mut instance: Instance,
     mut inputs: Vec<usize>,
     pending: &mut [Option<Pending<'id>>],
     consumers: &[usize],
 ) -> Pending<'id> {
+    let mut fused_any = false;
     let mut input = 0;
     while input < inputs.len() {
         let source = inputs[input];
         match &pending[source] {
-            Some(Pending::Black) => {
-                instance = instance.with_black_input(input);
-                inputs.remove(input);
-                continue;
-            }
             Some(Pending::Operator {
                 instance: upstream,
                 inputs: upstream_inputs,
@@ -191,6 +229,7 @@ fn simplify<'id>(
                 if let Some(fused) = instance.fuse_input(input, upstream) {
                     let upstream_inputs = upstream_inputs.clone();
                     instance = fused;
+                    fused_any = true;
                     inputs.remove(input);
                     inputs.extend(upstream_inputs);
                     pending[source] = None;
@@ -201,12 +240,11 @@ fn simplify<'id>(
         }
         input += 1;
     }
-    if instance.constant_color() == Some(Color::BLACK) {
-        Pending::Black
-    } else {
-        Pending::Operator {
-            instance: Box::new(instance),
-            inputs,
-        }
+    if fused_any {
+        instance = instance.canonicalize_inputs(&mut inputs);
+    }
+    Pending::Operator {
+        instance: Box::new(instance),
+        inputs,
     }
 }

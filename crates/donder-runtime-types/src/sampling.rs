@@ -719,7 +719,7 @@ pub fn float_unary(op: crate::bytecode::FloatUnary, value: f32) -> f32 {
         FloatUnary::Abs => f32::abs(value),
         FloatUnary::Floor => libm::floorf(value),
         FloatUnary::Ceil => libm::ceilf(value),
-        FloatUnary::Trunc => libm::truncf(value),
+        FloatUnary::Round => row::round(value),
         FloatUnary::Sqrt => libm::sqrtf(value),
     }
 }
@@ -737,13 +737,25 @@ pub mod row {
 
     /// libm's `truncf`.
     #[inline(always)]
-    pub fn trunc(value: f32) -> f32 {
+    fn trunc(value: f32) -> f32 {
         if value.abs() < WHOLE {
             // The cast drops the fraction and fits an `i32`; the sign is kept
             // for a result of zero, as -0.4 truncates to -0.0.
             ((value as i32) as f32).copysign(value)
         } else {
             value
+        }
+    }
+
+    /// Nearest, with ties away from zero. Adding 0.5 first can already
+    /// round a value just below one half up to one.
+    #[inline(always)]
+    pub fn round(value: f32) -> f32 {
+        let whole = trunc(value);
+        if (value - whole).abs() >= 0.5 {
+            whole + 1.0_f32.copysign(value)
+        } else {
+            whole
         }
     }
 

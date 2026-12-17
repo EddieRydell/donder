@@ -271,6 +271,28 @@ fn simplify_binary(graph: &mut Graph, op: Binary, a: Node, b: Node, ty: &Type) -
         Add | Subtract if int(&right) == Some(0) => Some(a),
         Multiply if int(&right) == Some(1) => Some(a),
         Min | Max if a == b => Some(a),
+        // A clamp around an index already bounded by a literal loop is
+        // redundant. Keep either bound whose proof depends on float rounding.
+        Min | Max if *ty == Type::Int => {
+            for (x, bound) in [(a, b), (b, a)] {
+                if let Op::LoopIndex(id) = *graph.op(x)
+                    && let Some(Value::Int(limit)) = graph.constant_value(bound)
+                {
+                    let data = graph.loop_(id);
+                    let edge = if op == Min { data.end } else { data.start };
+                    if let Some(Value::Int(value)) = graph.constant_value(edge)
+                        && (if op == Min {
+                            *value <= limit.saturating_add(1)
+                        } else {
+                            value >= limit
+                        })
+                    {
+                        return Some(x);
+                    }
+                }
+            }
+            None
+        }
         Equal | NotEqual if a == b && !matches!(graph.ty(a), Type::Float) => {
             Some(graph.bool(op == Equal))
         }

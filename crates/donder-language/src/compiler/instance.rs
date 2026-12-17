@@ -344,10 +344,8 @@ impl Instance {
     }
 
     fn fuse(&self, input: u32, upstream: &Self) -> Option<Self> {
-        let sites: Vec<Node> = self
-            .graph
-            .nodes()
-            .filter(|&node| self.reaches(node))
+        let sites: Vec<Node> = super::lower::reachable(&self.graph, self.root)
+            .into_iter()
             .filter(|&node| self.graph.op(node).input() == Some(input))
             .collect();
         // One sample at the current pixel; a scan or a stencil reads its input
@@ -385,27 +383,70 @@ impl Instance {
         })
     }
 
-    /// Whether `node` is reachable from the root, through reductions.
-    fn reaches(&self, target: Node) -> bool {
-        let mut pending = vec![self.root];
-        let mut seen = std::collections::HashSet::new();
-        while let Some(node) = pending.pop() {
-            if node == target {
-                return true;
-            }
-            if !seen.insert(node) {
-                continue;
-            }
-            match self.graph.op(node) {
-                Op::Reduce(id) => {
-                    let data = self.graph.loop_(*id);
-                    pending.extend([data.start, data.end]);
-                    pending.extend(data.parts());
-                }
-                op => pending.extend(op.operands()),
+    /// An identity after binding parameters and known signals.
+    pub fn direct_input(&self) -> Option<usize> {
+        match self.graph.op(self.root) {
+            Op::Read {
+                input,
+                pixel: SignalPixel::Current,
+            } => Some(*input as usize),
+            _ => None,
+        }
+    }
+
+    /// Keep one port per distinct live signal. Rebuilding with the same
+    /// port for identical signals also interns equal addressed reads.
+    pub fn canonicalize_inputs<T: Eq>(self, inputs: &mut Vec<T>) -> Self {
+        assert_eq!(inputs.len(), self.inputs());
+        if inputs.is_empty() {
+            return self;
+        }
+        let mut used = vec![false; inputs.len()];
+        for node in super::lower::reachable(&self.graph, self.root) {
+            if let Some(port) = self.graph.op(node).input() {
+                used[port as usize] = true;
             }
         }
-        false
+        let mut sources = Vec::new();
+        let mut map = Vec::new();
+        for (value, live) in std::mem::take(inputs).into_iter().zip(used) {
+            let index = sources
+                .iter()
+                .position(|v| v == &value)
+                .unwrap_or(sources.len());
+            if live && index == sources.len() {
+                sources.push(value);
+            }
+            map.push(index as u32);
+        }
+        *inputs = sources;
+        if inputs.len() == self.inputs() {
+            return self;
+        }
+        let mut graph = Graph::new(self.graph.params().to_vec(), inputs.len() as u32);
+        let root = Rebuild::new(&self.graph)
+            .node(&mut graph, self.root, &mut Ports(map))
+            .unwrap_or_else(|_| unreachable!("port projection keeps the reductions"));
+        Self {
+            graph,
+            root,
+            values: self.values,
+        }
+    }
+}
+
+struct Ports(Vec<u32>);
+impl Substitute for Ports {
+    fn read(
+        &mut self,
+        target: &mut Graph,
+        input: u32,
+        pixel: SignalPixel<Node>,
+    ) -> Result<Node, TooManyLoops> {
+        Ok(target.add(Op::Read {
+            input: self.0[input as usize],
+            pixel,
+        }))
     }
 }
 
@@ -519,7 +560,7 @@ impl Driven {
         match &self.mapping {
             AutomationMapping::Int { .. } => {
                 let value = target.ternary(Ternary::Mix, min, max, amount);
-                let rounded = round(target, value);
+                let rounded = target.unary(Unary::Round, value);
                 target.unary(Unary::FloatToInt, rounded)
             }
             AutomationMapping::Bool => {
@@ -645,21 +686,6 @@ impl Driven {
             }
         }
     }
-}
-
-/// `value` rounded to the nearest whole number, halves away from zero.
-fn round(target: &mut Graph, value: Node) -> Node {
-    let whole = target.unary(Unary::Trunc, value);
-    let fraction = target.binary(Binary::Subtract, value, whole);
-    let fraction = target.unary(Unary::Abs, fraction);
-    let half = target.float(0.5);
-    let away = target.binary(Binary::GreaterEqual, fraction, half);
-    let zero = target.float(0.0);
-    let negative = target.binary(Binary::Less, value, zero);
-    let (down, up) = (target.float(-1.0), target.float(1.0));
-    let sign = target.select(negative, down, up);
-    let next = target.binary(Binary::Add, whole, sign);
-    target.select(away, next, whole)
 }
 
 impl Bind {

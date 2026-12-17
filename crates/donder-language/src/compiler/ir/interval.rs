@@ -274,7 +274,7 @@ fn unary(graph: &Graph, op: Unary, a: Node, known: &mut impl Known) -> Interval 
         }
         Unary::Floor => value.monotonic(f64::floor),
         Unary::Ceil => value.monotonic(f64::ceil),
-        Unary::Trunc => value.monotonic(f64::trunc),
+        Unary::Round => value.monotonic(f64::round),
         Unary::Sqrt => Interval::new(
             value.min.max(0.0).sqrt(),
             value.max.max(0.0).sqrt(),

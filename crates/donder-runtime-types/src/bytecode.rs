@@ -68,7 +68,7 @@ impl Input {
         Self::PixelAlong,
     ];
 
-    pub(crate) fn number(self) -> u16 {
+    pub(crate) const fn number(self) -> u16 {
         match self {
             Self::PixelIndex => 0,
             Self::PixelX => 1,
@@ -116,7 +116,7 @@ impl Slot {
     pub const fn row(index: u16) -> Self {
         Self(ROW | (index & INDEX))
     }
-    pub fn input(input: Input) -> Self {
+    pub const fn input(input: Input) -> Self {
         Self(INPUT | input.number())
     }
 
@@ -316,7 +316,7 @@ pub enum FloatUnary {
     Abs,
     Floor,
     Ceil,
-    Trunc,
+    Round,
     Sqrt,
     Smoothstep,
     Rand,
@@ -752,12 +752,43 @@ pub enum Instruction {
         input: u16,
         pixel: SignalPixel<Slot>,
     },
+    /// A pointwise block with float row inputs and one float or color
+    /// result. The VM may permute the selected lanes into a dense prefix.
+    Pack {
+        rows: [Slot; 6],
+        /// Bit i is set if input i is still live after the block.
+        restore: u8,
+        bank: Bank,
+        value: Slot,
+        len: u16,
+    },
+    /// First matching point in index order. The producer maps a tile of
+    /// indices to xs,ys. For each point matching any remaining pixel's
+    /// closed box, the scalar payload maps index to the winning value.
+    Search {
+        bank: Bank,
+        acc: Slot,
+        index: Slot,
+        start: Slot,
+        end: Slot,
+        indices: Slot,
+        xs: Slot,
+        ys: Slot,
+        value: Slot,
+        x: Slot,
+        y: Slot,
+        dx: Slot,
+        dy: Slot,
+        producer_len: u16,
+        payload_len: u16,
+    },
     /// A table, in a query or target block: for each index of `start..end`,
     /// which spans at most a strip, the next `len` words run as scalar code
     /// with `index` set, and `value`, of `bank`, lands in the row `dst` at the
     /// index less `start`. With `prefix`, entry `k` is instead the sum of the
     /// values before index `start + k`, through `end`, so the range spans less
-    /// than a strip.
+    /// than a strip. With a row index, the body runs once over the whole
+    /// range, writing directly to the table (value == dst, no prefix).
     Tabulate {
         bank: Bank,
         prefix: bool,
@@ -776,6 +807,14 @@ pub enum Instruction {
         table: Slot,
         index: Slot,
         start: Slot,
+    },
+    /// Prefix of a reduction iteration. Execute the next len words once
+    /// with the scalar index set, skipping this iteration unless the scalar
+    /// condition equals holds. Another guard can follow.
+    Guard {
+        condition: Slot,
+        holds: bool,
+        len: u16,
     },
     /// The next `then_len` words run where a bool condition holds, the
     /// `else_len` after them where it does not.
@@ -1224,6 +1263,44 @@ impl Instruction {
                 }
                 v(Color, dst, Write);
             }
+            I::Pack {
+                rows, bank, value, ..
+            } => {
+                for row in rows {
+                    if !row.is_none() {
+                        v(Float, row, Read);
+                    }
+                }
+                v(*bank, value, Read);
+            }
+            I::Search {
+                bank,
+                acc,
+                index,
+                start,
+                end,
+                indices,
+                xs,
+                ys,
+                value,
+                x,
+                y,
+                dx,
+                dy,
+                ..
+            } => {
+                for slot in [start, end] {
+                    v(Int, slot, Read);
+                }
+                for slot in [index, indices] {
+                    v(Int, slot, Write);
+                }
+                for slot in [xs, ys, x, y, dx, dy] {
+                    v(Float, slot, Read);
+                }
+                v(*bank, value, Read);
+                v(*bank, acc, Update);
+            }
             I::Tabulate {
                 bank,
                 dst,
@@ -1251,7 +1328,7 @@ impl Instruction {
                 v(Int, start, Read);
                 v(*bank, dst, Write);
             }
-            I::Branch { condition, .. } => v(Bool, condition, Read),
+            I::Guard { condition, .. } | I::Branch { condition, .. } => v(Bool, condition, Read),
             I::Switch { index, .. } => v(Int, index, Read),
             I::Case { .. } => {}
             I::Reduce {
@@ -1307,7 +1384,10 @@ impl Instruction {
             reads: Vec::new(),
         };
         let mut copy = self.clone();
-        let reduction = matches!(self, Self::Reduce { .. } | Self::Stencil { .. });
+        let reduction = matches!(
+            self,
+            Self::Reduce { .. } | Self::Stencil { .. } | Self::Search { .. }
+        );
         copy.visit_slots(&mut |bank, slot, access| match access {
             Access::Read => operands.reads.push((bank, *slot)),
             Access::Write if !reduction => operands.dst = Some((bank, *slot)),
@@ -1324,7 +1404,8 @@ impl Instruction {
     #[inline(always)]
     pub fn width(&self) -> usize {
         match self {
-            Self::Reduce { .. } | Self::Stencil { .. } => 2,
+            Self::Search { .. } => 3,
+            Self::Reduce { .. } | Self::Stencil { .. } | Self::Pack { .. } => 2,
             _ => 1,
         }
     }
@@ -1335,7 +1416,9 @@ impl Instruction {
             Self::Branch {
                 then_len, else_len, ..
             } => u32::from(then_len) + u32::from(else_len),
-            Self::Switch { len, .. } => u32::from(len),
+            Self::Guard { len, .. } | Self::Pack { len, .. } | Self::Switch { len, .. } => {
+                u32::from(len)
+            }
             Self::Reduce {
                 loop_len,
                 contribute_len,
@@ -1347,6 +1430,11 @@ impl Instruction {
                 ..
             } => u32::from(weight_len) + u32::from(tap_len),
             Self::Scan { weight_len, .. } => u32::from(weight_len),
+            Self::Search {
+                producer_len,
+                payload_len,
+                ..
+            } => u32::from(producer_len) + u32::from(payload_len),
             Self::Tabulate { len, .. } => u32::from(len),
             _ => 0,
         }

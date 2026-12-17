@@ -25,6 +25,7 @@ pages with relative paths.
   limits and the standard effect and operator libraries.
 - [Effect compiler](effect_compiler.md): source to dataflow IR, the global
   signal graph, scheduling and bytecode.
+- [Effect calculus](effect_calculus.md) covers index abstraction, observations and lowering rules.
 - [Output selection](output_selection.md): preparing a sequence for chosen
   controllers and ports.
 

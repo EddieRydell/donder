@@ -86,7 +86,8 @@ pub(super) fn allocate(
     };
     // Reductions, as their position and last nested position.
     let mut loops = Vec::new();
-    for (instruction, &at) in code.iter().zip(&positions) {
+    let mut packs = Vec::new();
+    for (position, (instruction, &at)) in code.iter().zip(&positions).enumerate() {
         let mut copy = instruction.clone();
         // The word before the nested code.
         let header = at + instruction.width() - 1;
@@ -160,6 +161,53 @@ pub(super) fn allocate(
                 touch(Bank::Float, weight, last);
                 touch(Bank::Color, dst, last);
             }
+            Instruction::Pack {
+                rows,
+                bank,
+                value,
+                len,
+                ..
+            } => {
+                let last = header + usize::from(len);
+                packs.push((position, last));
+                for row in rows {
+                    if !row.is_none() {
+                        touch(Bank::Float, row, at);
+                    }
+                }
+                touch(bank, value, last);
+            }
+            Instruction::Search {
+                bank,
+                acc,
+                index,
+                start,
+                end,
+                indices,
+                xs,
+                ys,
+                value,
+                x,
+                y,
+                dx,
+                dy,
+                producer_len,
+                payload_len,
+            } => {
+                let split = header + usize::from(producer_len);
+                let last = split + usize::from(payload_len);
+                loops.push((at, last));
+                for slot in [start, end] {
+                    touch(Bank::Int, slot, last);
+                }
+                touch(Bank::Int, indices, at);
+                touch(Bank::Int, index, split);
+                for slot in [x, y, dx, dy, xs, ys] {
+                    touch(Bank::Float, slot, last);
+                }
+                touch(bank, value, last);
+                touch(bank, acc, last);
+            }
             Instruction::Tabulate {
                 bank,
                 dst,
@@ -179,6 +227,9 @@ pub(super) fn allocate(
                 touch(Bank::Int, index, at);
                 touch(bank, value, last);
                 touch(bank, dst, last);
+            }
+            Instruction::Guard { condition, len, .. } => {
+                touch(Bank::Bool, condition, header + usize::from(len));
             }
             Instruction::Switch { index, len, .. } => {
                 // A row index picks each arm's pixels after the arms before
@@ -202,6 +253,22 @@ pub(super) fn allocate(
             && interval.end >= block_end
         {
             interval.end = end;
+        }
+    }
+
+    // Live-through inputs include loop invariants, even if the packed
+    // block is their last textual use. A dead input may be overwritten.
+    for (position, last) in packs {
+        let Instruction::Pack { rows, restore, .. } = &mut code[position] else {
+            unreachable!()
+        };
+        for (i, &slot) in rows.iter().enumerate() {
+            if !slot.is_none()
+                && let Some(k) = key(Bank::Float, slot)
+                && intervals[&unit(k)].end >= last
+            {
+                *restore |= 1 << i;
+            }
         }
     }
 

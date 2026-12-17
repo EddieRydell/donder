@@ -27,7 +27,7 @@ pub(super) fn unary(op: Unary, value: &Value) -> Option<Value> {
         },
         Floor => float(FloatUnary::Floor),
         Ceil => float(FloatUnary::Ceil),
-        Trunc => float(FloatUnary::Trunc),
+        Round => float(FloatUnary::Round),
         Sqrt => float(FloatUnary::Sqrt),
         IntToFloat => Some(Value::Float(as_int(value)? as f32)),
         // `as` truncates toward zero, saturates, and maps NaN to zero.

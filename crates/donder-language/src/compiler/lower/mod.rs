@@ -1,10 +1,14 @@
-﻿//! Lowering an instance to a portable program. Values fixed for the instance
+//! Lowering an instance to a portable program. Values fixed for the instance
 //! are computed now and become parameter slots; scheduling places every other
 //! node in a stage and region; the backend emits strip bytecode.
 mod affine;
+mod cost;
 mod cull;
 mod emit;
-mod schedule;
+mod fields;
+mod kernel;
+mod plan;
+mod search;
 mod slots;
 
 use super::instance::Instance;
@@ -13,7 +17,6 @@ use super::ir::{
     Binary, Domain, Evaluator, Graph, Node, Op, Param, Rebuild, Substitute, TooManyLoops,
 };
 use donder_runtime_types::Program;
-use donder_runtime_types::bytecode::STRIP;
 use donder_runtime_types::{Type, Value};
 use std::collections::{HashMap, HashSet};
 
@@ -54,9 +57,33 @@ impl Instance {
     pub(crate) fn try_lower(&self) -> Result<Lowered, LowerError> {
         let prepared = prepare(self)?;
         let (graph, root) = affine::normalize(prepared.graph, prepared.root)?;
-        let (graph, root) = cull::cull(graph, root)?;
-        let plan = schedule::schedule(&graph, root);
-        let bytecode = emit::emit(&graph, root, &plan)?;
+        // A search uses the source predicate. The conventional loop
+        // instead inserts strip bounds and can fit a smaller workspace.
+        let searches: HashMap<_, _> = graph
+            .nodes()
+            .filter_map(|n| search::find(&graph, n).map(|s| (n, s)))
+            .collect();
+        let tiled = if searches.is_empty() {
+            None
+        } else {
+            let plan = plan::Plan::derive(&graph, root, searches);
+            emit::emit(&graph, root, &plan).ok()
+        };
+        let bytecode = if let Some(code) = tiled {
+            code
+        } else {
+            let (graph, root) = cull::cull(graph, root)?;
+            let mut plan = plan::Plan::derive(&graph, root, HashMap::new());
+            match emit::emit(&graph, root, &plan) {
+                Err(error) if !plan.products.is_empty() || error == LowerError::Code => {
+                    // Pairing extends live ranges. Pack headers also take words.
+                    plan.products.clear();
+                    plan.pack = false;
+                    emit::emit(&graph, root, &plan)?
+                }
+                result => result?,
+            }
+        };
         Ok(Lowered {
             program: Program {
                 bytecode,
@@ -200,6 +227,7 @@ fn prepare(instance: &Instance) -> Result<Prepared, TooManyLoops> {
         remap,
         ranges,
         lengths,
+        fixed,
     };
     let root = Rebuild::new(graph).node(&mut target, instance.root, &mut substitute)?;
     Ok(Prepared {
@@ -210,6 +238,7 @@ fn prepare(instance: &Instance) -> Result<Prepared, TooManyLoops> {
 }
 
 struct Frontier {
+    fixed: HashMap<Node, Value>,
     slots: HashMap<Node, u32>,
     reciprocals: HashMap<Node, u32>,
     remap: HashMap<u32, u32>,
@@ -244,19 +273,18 @@ impl Substitute for Frontier {
         Some(target.add(Op::Param(slot)))
     }
 
-    /// Per-pixel bounds within at most a strip of indices share one index.
-    fn share_index(&mut self, target: &Graph, start: Node, end: Node) -> bool {
-        let per_pixel = target
-            .domain(start)
-            .union(target.domain(end))
-            .contains(Domain::PIXEL);
-        per_pixel && self.within_strip(target, start, end)
+    fn upper_limit(&self, graph: &Graph, bound: Node) -> Option<i32> {
+        match graph
+            .constant_value(bound)
+            .or_else(|| self.fixed.get(&bound))?
+        {
+            Value::Int(i) => Some(*i),
+            Value::Float(f) if f.is_finite() => Some(f.ceil() as i32),
+            _ => None,
+        }
     }
-}
 
-impl Frontier {
-    /// Whether every range `start..end` lies within a strip's width of indices.
-    fn within_strip(&self, target: &Graph, start: Node, end: Node) -> bool {
+    fn index_span(&self, target: &Graph, start: Node, end: Node) -> Option<usize> {
         let bounds = Bounds {
             ranges: &self.ranges,
             lengths: &self.lengths,
@@ -265,21 +293,24 @@ impl Frontier {
             interval(target, start, &bounds).min,
             interval(target, end, &bounds).max,
         );
-        first.is_finite() && last.is_finite() && last - first <= STRIP as f64
+        (first.is_finite() && last.is_finite()).then(|| (last - first).max(0.0).ceil() as usize)
     }
 }
 
 /// Nodes reachable from `root`, through reductions, in node order.
 pub(crate) fn reachable(graph: &Graph, root: Node) -> Vec<Node> {
-    let mut seen = HashSet::new();
-    let mut pending = vec![root];
-    while let Some(node) = pending.pop() {
-        if seen.insert(node) {
-            pending.extend(structural_operands(graph, node));
+    let mut live = vec![false; graph.nodes().len()];
+    live[root.index()] = true;
+    let mut nodes = Vec::new();
+    for node in graph.nodes().rev() {
+        if live[node.index()] {
+            nodes.push(node);
+            for arg in structural_operands(graph, node) {
+                live[arg.index()] = true;
+            }
         }
     }
-    let mut nodes: Vec<Node> = seen.into_iter().collect();
-    nodes.sort();
+    nodes.reverse();
     nodes
 }
 

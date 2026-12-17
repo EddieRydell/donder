@@ -1,3 +1,4 @@
+mod calibration;
 use criterion::{Criterion, criterion_group, criterion_main};
 use donder_runtime_types::SampleTime;
 use donder_test_support::fixtures;
@@ -90,6 +91,6 @@ fn criterion_config() -> Criterion {
 criterion_group! {
     name = benches;
     config = criterion_config();
-    targets = bench_prepared_playback
+    targets = bench_prepared_playback, calibration::measure
 }
 criterion_main!(benches);

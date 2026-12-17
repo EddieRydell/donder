@@ -559,7 +559,7 @@ pub const BUILTINS: &[Builtin] = &[
         name: "round",
         group: G::Rounding,
         repeats: false,
-        signatures: &[sig(X, Type::Float, E(round))],
+        signatures: &[sig(X, Type::Float, U(Unary::Round))],
         summary: "The nearest whole number, halves away from zero, as a float.",
         details: "`round(2.5)` is 3 and `round(-2.5)` is -3. NaN gives NaN.",
         example: "let step = round(time * 40.0);",
@@ -1149,19 +1149,6 @@ fn first_crossing(checker: &mut Checker, args: &[Node]) -> Node {
     let graph = &mut checker.graph;
     let after = graph.float(f32::NEG_INFINITY);
     graph.ternary(Ternary::CurveFirstCrossing, args[0], args[1], after)
-}
-
-/// Halves round away from zero; adding 0.5 would round 0.49999997 up.
-fn round(checker: &mut Checker, args: &[Node]) -> Node {
-    let value = args[0];
-    let whole = checker.graph.unary(Unary::Trunc, value);
-    let fraction = checker.graph.binary(Binary::Subtract, value, whole);
-    let fraction = checker.graph.unary(Unary::Abs, fraction);
-    let half = checker.graph.float(0.5);
-    let away = checker.graph.binary(Binary::GreaterEqual, fraction, half);
-    let sign = checker.float_sign(value);
-    let next = checker.graph.binary(Binary::Add, whole, sign);
-    checker.graph.select(away, next, whole)
 }
 
 fn fract(checker: &mut Checker, args: &[Node]) -> Node {

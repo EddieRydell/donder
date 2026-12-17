@@ -74,6 +74,11 @@ pub(crate) trait Substitute {
     fn gradient_sample(&mut self, _target: &mut Graph, _gradient: Node, _at: Node) -> Option<Node> {
         None
     }
+    /// Exclusive integral endpoint for i < bound, if fixed.
+    fn upper_limit(&self, _graph: &Graph, _bound: Node) -> Option<i32> {
+        None
+    }
+
     /// A replacement for a reduction's `filter`, built in the target while
     /// its loop is open.
     fn loop_filter(&mut self, _target: &mut Graph, _filter: Node) -> Option<Node> {
@@ -87,10 +92,9 @@ pub(crate) trait Substitute {
     fn decide(&mut self, _target: &Graph, _node: Node) -> Option<Value> {
         None
     }
-    /// Whether every pixel may share the index of a reduction over
-    /// `start..end`: the union of the pixels' ranges is short.
-    fn share_index(&mut self, _target: &Graph, _start: Node, _end: Node) -> bool {
-        false
+    /// Upper bound on the size of the interval covering all lanes.
+    fn index_span(&self, _target: &Graph, _start: Node, _end: Node) -> Option<usize> {
+        None
     }
 }
 
@@ -251,7 +255,7 @@ impl<'a> Rebuild<'a> {
                 }
             }
             Op::Reduce(id) => {
-                let data = self.from.loop_(id).clone();
+                let mut data = self.from.loop_(id).clone();
                 let mut bound = |rebuild: &mut Self, target: &mut Graph, node| {
                     let node = rebuild.node(target, node, substitute)?;
                     Ok(match decided(target, node, substitute) {
@@ -260,10 +264,37 @@ impl<'a> Rebuild<'a> {
                     })
                 };
                 let start = bound(self, target, data.start)?;
-                let end = bound(self, target, data.end)?;
-                let shared = data.shared || substitute.share_index(target, start, end);
+                let mut end = bound(self, target, data.end)?;
+                // Intersect a strict upper guard with the iteration domain.
+                // Preserve the original lower bound, empty seed and fold order.
+                if let Some(filter) = data.filter
+                    && let Op::Binary(Binary::Less, lhs, rhs) = *self.from.op(filter)
+                    && (lhs == data.index
+                        || matches!(*self.from.op(lhs),Op::Unary(super::Unary::IntToFloat,i) if i==data.index))
+                    && self.from.loops_of(rhs).is_empty()
+                    && let (Some(Value::Int(lo)), Some(Value::Int(hi))) =
+                        (target.constant_value(start), target.constant_value(end))
+                    && (lhs == data.index || (*lo >= -(1 << 24) && *hi <= 1 << 24))
+                    && let Some(limit) = substitute.upper_limit(self.from, rhs)
+                {
+                    end = target.constant(Value::Int((*hi).min(limit)));
+                    data.filter = None;
+                }
+                let span = substitute.index_span(target, start, end);
+                let shared = data.shared
+                    || span.is_some_and(|n| n <= donder_runtime_types::bytecode::STRIP)
+                        && target
+                            .domain(start)
+                            .union(target.domain(end))
+                            .contains(super::Domain::PIXEL);
                 let (id, index) = target.begin_loop(start, end, shared)?;
-                self.memo.insert(data.index, index);
+                // A field over an empty or singleton domain has no varying index.
+                // Keep the original bounds: the empty case still returns the seed.
+                let singleton = span.is_some_and(|n| n <= 1)
+                    && !data.reducer.tabulates()
+                    && !matches!(self.from.op(data.body), Op::Tap { .. });
+                self.memo
+                    .insert(data.index, if singleton { start } else { index });
                 let body = match *self.from.op(data.body) {
                     Op::Tap { .. } => self.tap(target, data.body, id, substitute)?,
                     _ => self.node(target, data.body, substitute)?,

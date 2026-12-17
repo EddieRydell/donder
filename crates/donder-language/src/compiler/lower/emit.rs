@@ -4,10 +4,12 @@
 //! `Reduce` with its parts inline. A value that varies
 //! by pixel or signal is a row; every other value is a scalar. A color is
 //! three float slots, and color arithmetic is float arithmetic on them.
-use super::schedule::{self, Plan, RegionId, Stage, is_leaf};
+use super::fields::{Binding, Field};
+use super::kernel::Kernel;
+use super::plan::{Axis, Plan, RegionId, Stage, is_leaf};
 use super::{LowerError, slots};
 use crate::compiler::ir::{
-    self, Binary, Constant, Context, Domain, Graph, Node, Op, Ternary, Unary, distinct,
+    self, Binary, Constant, Context, Graph, Node, Op, Ternary, Unary, distinct,
 };
 use donder_runtime_types::bytecode::{
     Bank, Banks, BytecodeProgram, ColorComponent, Colors, CompareOp, ContextRead, CurveOp,
@@ -15,34 +17,74 @@ use donder_runtime_types::bytecode::{
     MAX_ROW_BYTES, MarkOp, Reducer, SignalPixel, Slot, param_bank,
 };
 use donder_runtime_types::{Color, Identifier, InstructionWord, Type, Value};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 pub(super) fn emit(graph: &Graph, root: Node, plan: &Plan) -> Result<BytecodeProgram, LowerError> {
+    let scalar = compile(graph, root, plan, false)?;
+    if plan.fields.iter().any(|f| f.batch) {
+        // Grouped fields may also eliminate repeated instructions.
+        // Compare allocated peaks, including sharing with the pixel body.
+        match compile(graph, root, plan, true) {
+            Ok(rows) if footprint(&rows) <= footprint(&scalar) => {
+                return Ok(rows);
+            }
+            Ok(_) | Err(LowerError::Rows(_) | LowerError::Slots | LowerError::Code) => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(scalar)
+}
+
+fn footprint(p: &BytecodeProgram) -> usize {
+    p.rows.row_bytes() as usize * donder_runtime_types::bytecode::STRIP
+        + p.scalars.row_bytes() as usize
+        + std::mem::size_of_val(p.code.as_ref())
+}
+
+fn compile(
+    graph: &Graph,
+    root: Node,
+    plan: &Plan,
+    batch: bool,
+) -> Result<BytecodeProgram, LowerError> {
     let mut emitter = Emitter::new(graph, plan);
-    let nodes = super::reachable(graph, root);
-    emitter.absorb(&nodes);
+    emitter.batch = batch;
+    let nodes = &plan.nodes;
     // Every bound enum value, read or automated, has an option index.
     for param in graph.params() {
         emitter.enum_options(&param.ty);
     }
-    for &node in &nodes {
+    for &node in nodes {
         emitter.enum_options(graph.ty(node));
     }
     let mut query = Vec::new();
-    for &node in &plan.query {
-        if !emitter.absorbed.contains(&node) {
-            emitter.node(node, &mut query);
-        }
-    }
-    emitter.tables(Stage::Query, &mut query);
     let mut target = Vec::new();
-    for &node in &plan.target {
-        if !emitter.absorbed.contains(&node) {
-            emitter.node(node, &mut target);
+    let mut body = Vec::new();
+    for (stage, code) in [(Stage::Query, &mut query), (Stage::Target, &mut target)] {
+        for &node in nodes {
+            if plan[node].stage == stage && !is_leaf(graph, node) {
+                emitter.node(node, code);
+            }
+        }
+        // Inferred outputs of one binder are adjacent and share bounds.
+        for group in plan.fields.chunk_by(|a, b| a.index == b.index) {
+            if !group[0].at(stage) {
+                continue;
+            }
+            if plan.products.values().any(|p| {
+                p.second == group[0].owner && group.iter().all(|f| p.aliases.contains_key(&f.value))
+            }) {
+                continue;
+            }
+            if batch && group.len() > 1 && group.iter().all(|f| f.batch) {
+                emitter.field(&group[0], &group[1..], code);
+            } else {
+                for field in group {
+                    emitter.field(field, &[], code);
+                }
+            }
         }
     }
-    emitter.tables(Stage::Target, &mut target);
-    let mut body = Vec::new();
     emitter.region(0, &mut body);
     let result = emitter.operand(root);
     emitter.finish(query, target, body, result)
@@ -59,7 +101,8 @@ struct Emitter<'a> {
     values: HashMap<Node, Slot>,
     /// Requested destinations: a branch arm's value written in place.
     targets: HashMap<Node, Slot>,
-    absorbed: HashSet<Node>,
+    axis: Axis,
+    batch: bool,
     /// Constants and resource leaves, loaded once before the query stage.
     head: Vec<Instruction>,
     constants: HashMap<Constant, Slot>,
@@ -85,7 +128,8 @@ impl<'a> Emitter<'a> {
             plan,
             values: HashMap::new(),
             targets: HashMap::new(),
-            absorbed: HashSet::new(),
+            axis: Axis::Pixel,
+            batch: false,
             head: Vec::new(),
             constants: HashMap::new(),
             leaves: HashMap::new(),
@@ -97,53 +141,6 @@ impl<'a> Emitter<'a> {
             depth: 0,
             deepest: 0,
             error: None,
-        }
-    }
-
-    /// Mark nodes emitted as part of their only user: gradient samples
-    /// feeding a unit-clamped scale, and a color's saturation and intensity
-    /// (and hue, when shifted) feeding `hsv`.
-    fn absorb(&mut self, nodes: &[Node]) {
-        let (graph, plan) = (self.graph, self.plan);
-        let single = |node: Node, user: Node| {
-            plan.uses(node) == 1
-                && !is_leaf(graph, node)
-                && (plan.stage(node), plan.region_of.get(&node))
-                    == (plan.stage(user), plan.region_of.get(&user))
-        };
-        for &node in nodes.iter().rev() {
-            if self.absorbed.contains(&node) {
-                continue;
-            }
-            match *graph.op(node) {
-                Op::Binary(Binary::Multiply, color, scale)
-                    if matches!(graph.op(color), Op::Binary(Binary::GradientSample, ..))
-                        && unit_clamp(graph, scale).is_some()
-                        && single(color, node)
-                        && single(scale, node) =>
-                {
-                    self.absorbed.insert(color);
-                    self.absorbed.insert(scale);
-                }
-                Op::Ternary(Ternary::Hsv, hue, saturation, value) => {
-                    let Some(color) = recolored(graph, saturation, value) else {
-                        continue;
-                    };
-                    if !(single(saturation, node) && single(value, node)) {
-                        continue;
-                    }
-                    self.absorbed.insert(saturation);
-                    self.absorbed.insert(value);
-                    if let Some((own, _)) = hue_shift(graph, hue, color)
-                        && single(hue, node)
-                        && single(own, hue)
-                    {
-                        self.absorbed.insert(hue);
-                        self.absorbed.insert(own);
-                    }
-                }
-                _ => {}
-            }
         }
     }
 
@@ -191,9 +188,7 @@ impl<'a> Emitter<'a> {
     }
 
     fn is_row(&self, node: Node) -> bool {
-        self.graph
-            .domain(node)
-            .intersects(Domain::PIXEL.union(Domain::SIGNAL))
+        self.axis.varies(self.graph, node)
     }
 
     fn bank(&self, node: Node) -> Bank {
@@ -307,18 +302,15 @@ impl<'a> Emitter<'a> {
 
     /// Emit the nodes of a region in order.
     fn region(&mut self, region: RegionId, code: &mut Vec<Instruction>) {
-        let nodes = self.plan.regions[region].nodes.clone();
-        for node in nodes {
-            if !self.absorbed.contains(&node) {
-                self.node(node, code);
-            }
+        for &node in &self.plan.regions[region].nodes {
+            self.node(node, code);
         }
     }
 
     fn node(&mut self, node: Node, code: &mut Vec<Instruction>) {
         let graph = self.graph;
         // A filled table's output is read from it.
-        if self.plan.lookups.contains(&node) && self.tables.contains_key(&node) {
+        if self.plan[node].lookup && self.tables.contains_key(&node) {
             let id = graph
                 .loops_of(node)
                 .innermost()
@@ -336,6 +328,60 @@ impl<'a> Emitter<'a> {
             });
             self.values.insert(node, dst);
             return;
+        }
+        match self.plan[node].kernel {
+            Kernel::Direct | Kernel::Extremum { .. } => {}
+            Kernel::Winner { best, default } => {
+                let pick = self.values[&node];
+                let best = self.operand(best);
+                let valid = self.fresh(Bank::Bool, !best.is_scalar());
+                code.push(Instruction::Compare {
+                    op: CompareOp::Equal,
+                    bank: Bank::Float,
+                    dst: valid,
+                    a: best,
+                    b: best,
+                });
+                let dst = self.destination(node);
+                select(Bank::Int, dst, valid, pick, self.operand(default), code);
+                return;
+            }
+            Kernel::Covered => return,
+            kernel => {
+                let dst = self.destination(node);
+                code.push(match kernel {
+                    Kernel::Gradient {
+                        gradient,
+                        position,
+                        scale,
+                    } => Instruction::Gradient {
+                        dst,
+                        gradient: self.operand(gradient),
+                        position: self.operand(position),
+                        scale: self.operand(scale),
+                    },
+                    Kernel::Recolor { color, hue, shift } => Instruction::Recolor {
+                        dst,
+                        color: self.operand(color),
+                        hue: self.operand(hue),
+                        shift,
+                    },
+                    Kernel::Mix {
+                        a,
+                        b,
+                        amount,
+                        colors,
+                    } => Instruction::Mix {
+                        dst,
+                        a: self.operand(a),
+                        b: self.operand(b),
+                        amount: self.operand(amount),
+                        colors,
+                    },
+                    _ => unreachable!(),
+                });
+                return;
+            }
         }
         match graph.op(node).clone() {
             // Constants and resource parameters load on first use.
@@ -388,7 +434,7 @@ impl<'a> Emitter<'a> {
                 });
             }
             Op::Select(condition, yes, no) => {
-                if self.plan.branches.contains(&node) {
+                if !self.plan[node].children.is_empty() {
                     self.branch(node, code);
                     return;
                 }
@@ -399,7 +445,7 @@ impl<'a> Emitter<'a> {
                 select(bank, dst, condition, yes, no, code);
             }
             Op::Switch { index, arms } => {
-                if self.plan.branches.contains(&node) {
+                if !self.plan[node].children.is_empty() {
                     self.switch(node, index, &arms, code);
                 } else {
                     self.choice(node, index, &arms, code);
@@ -610,7 +656,7 @@ impl<'a> Emitter<'a> {
                 order.push(arm);
             }
         }
-        let children = self.plan.children[&node].clone();
+        let children = self.plan[node].children.clone();
         let slot = self.operand(index);
         let result = self.destination(node);
         for (&arm, &region) in shared.iter().zip(&children) {
@@ -682,7 +728,7 @@ impl<'a> Emitter<'a> {
             Unary::Abs if !int => float(FloatUnary::Abs),
             Unary::Floor => float(FloatUnary::Floor),
             Unary::Ceil => float(FloatUnary::Ceil),
-            Unary::Trunc => float(FloatUnary::Trunc),
+            Unary::Round => float(FloatUnary::Round),
             Unary::Sqrt => float(FloatUnary::Sqrt),
             Unary::Smoothstep => float(FloatUnary::Smoothstep),
             Unary::Rand => float(FloatUnary::Rand),
@@ -789,24 +835,6 @@ impl<'a> Emitter<'a> {
     fn binary(&mut self, node: Node, op: Binary, a: Node, b: Node, code: &mut Vec<Instruction>) {
         use Binary::*;
         let graph = self.graph;
-        if op == Multiply && self.absorbed.contains(&a) {
-            let Op::Binary(GradientSample, gradient, position) = *graph.op(a) else {
-                unreachable!("an absorbed scale operand is a gradient sample")
-            };
-            let scale = unit_clamp(graph, b).unwrap_or_else(|| unreachable!("absorbed unit clamp"));
-            let (gradient, position, scale) = (
-                self.operand(gradient),
-                self.operand(position),
-                self.operand(scale),
-            );
-            code.push(Instruction::Gradient {
-                dst: self.destination(node),
-                gradient,
-                position,
-                scale,
-            });
-            return;
-        }
         let left = Bank::for_type(graph.ty(a));
         let right = Bank::for_type(graph.ty(b));
         let (a, b) = (self.operand(a), self.operand(b));
@@ -1011,23 +1039,6 @@ impl<'a> Emitter<'a> {
         c: Node,
         code: &mut Vec<Instruction>,
     ) {
-        let graph = self.graph;
-        if op == Ternary::Hsv && self.absorbed.contains(&b) {
-            let color = recolored(graph, b, c).unwrap_or_else(|| unreachable!("absorbed recolor"));
-            let (hue, shift) = match hue_shift(graph, a, color) {
-                Some((_, turns)) if self.absorbed.contains(&a) => (turns, true),
-                _ => (a, false),
-            };
-            let (color, hue) = (self.operand(color), self.operand(hue));
-            code.push(Instruction::Recolor {
-                shift,
-                dst: self.destination(node),
-                color,
-                hue,
-            });
-            return;
-        }
-        let color = *graph.ty(a) == Type::Color;
         let (a, b, c) = (self.operand(a), self.operand(b), self.operand(c));
         let dst = self.destination(node);
         match op {
@@ -1038,11 +1049,7 @@ impl<'a> Emitter<'a> {
                 max: c,
             }),
             Ternary::Mix => code.push(Instruction::Mix {
-                colors: if color {
-                    Colors::NONE.with(0).with(1)
-                } else {
-                    Colors::NONE
-                },
+                colors: Colors::NONE,
                 dst,
                 a,
                 b,
@@ -1109,7 +1116,7 @@ impl<'a> Emitter<'a> {
     /// Compute `value` directly into `result` when its arm computes it alone.
     fn target(&mut self, value: Node, result: Slot, region: RegionId) {
         if self.plan.uses(value) == 1
-            && self.plan.region_of.get(&value) == Some(&region)
+            && self.plan[value].region == Some(region)
             && !is_leaf(self.graph, value)
             && !matches!(
                 self.graph.op(value),
@@ -1146,7 +1153,7 @@ impl<'a> Emitter<'a> {
         let Op::Select(condition, yes, no) = *self.graph.op(select) else {
             unreachable!("branches are selects")
         };
-        let children = self.plan.children[&select].clone();
+        let children = self.plan[select].children.clone();
         let (then_region, else_region) = (children[0], children[1]);
         let condition = self.operand(condition);
         let result = self.destination(select);
@@ -1171,13 +1178,70 @@ impl<'a> Emitter<'a> {
         code.append(&mut else_code);
     }
 
+    fn search(&mut self, node: Node, acc: Slot, code: &mut Vec<Instruction>) {
+        let Op::Reduce(id) = *self.graph.op(node) else {
+            unreachable!()
+        };
+        let data = self.graph.loop_(id);
+        let search = &self.plan.searches[&node];
+        let [x, y] = search.pixels.map(|v| self.operand(v));
+        let [dx, dy] = search.radii.map(|v| self.operand(v));
+        let indices = self.fresh(Bank::Int, true);
+        self.values.insert(data.index, indices);
+        let mut producer = Vec::new();
+        self.axis = Axis::Index(id);
+        for &n in &search.terms {
+            self.node(n, &mut producer);
+        }
+        let [xs, ys] = search.points.map(|v| self.operand(v));
+        for n in &search.terms {
+            self.values.remove(n);
+        }
+        self.axis = Axis::Pixel;
+        // The continuation runs only for a winning point. Recompute any
+        // shared expressions there so no other producer rows escape.
+        let index = self.fresh(Bank::Int, false);
+        self.values.insert(data.index, index);
+        let mut payload = Vec::new();
+        self.region(self.plan[node].children[0], &mut payload);
+        let value = self.operand(data.body);
+        code.push(Instruction::Search {
+            bank: self.bank(node),
+            acc,
+            index,
+            start: self.operand(data.start),
+            end: self.operand(data.end),
+            indices,
+            xs,
+            ys,
+            x,
+            y,
+            dx,
+            dy,
+            value,
+            producer_len: self.length(&producer),
+            payload_len: self.length(&payload),
+        });
+        code.extend(producer);
+        code.extend(payload);
+    }
+
     fn reduce(&mut self, node: Node, code: &mut Vec<Instruction>) {
         let Op::Reduce(id) = *self.graph.op(node) else {
             unreachable!("reductions are reduce nodes")
         };
         let data = self.graph.loop_(id).clone();
+        if self.values.contains_key(&node) {
+            return;
+        } // Second projection of a product.
         if data.reducer.tabulates() {
-            self.table(node, code);
+            let field = self
+                .plan
+                .fields
+                .iter()
+                .find(|f| f.owner == node)
+                .unwrap_or_else(|| unreachable!("authored tables have fields"));
+            self.field(field, &[], code);
             return;
         }
         if matches!(self.graph.op(data.body), Op::Tap { .. }) {
@@ -1188,7 +1252,7 @@ impl<'a> Emitter<'a> {
             self.interval_sum(node, pixel, count, code);
             return;
         }
-        let children = self.plan.children[&node].clone();
+        let children = self.plan[node].children.clone();
         let bank = self.bank(node);
         let acc = self.destination(node);
         let initial = match data.reducer {
@@ -1204,36 +1268,96 @@ impl<'a> Emitter<'a> {
             }
         };
         copy(bank, acc, initial, code);
+        if self.plan.searches.contains_key(&node) {
+            self.search(node, acc, code);
+            return;
+        }
         let (start, end) = (self.operand(data.start), self.operand(data.end));
         let index = self.fresh(Bank::Int, self.is_row(data.index));
         self.values.insert(data.index, index);
         let opened = u16::from(!acc.is_scalar());
         self.open(opened);
         let mut loop_code = Vec::new();
-        self.region(children[0], &mut loop_code);
-        let filter = match (data.filter, schedule::guard(self.graph, &data)) {
-            // A guarded iteration: the guard's strip runs the rest, any
-            // other passes no pixel.
-            (_, Some(guard)) => {
-                let filter = self.fresh(Bank::Bool, true);
-                let innermost = children[1 + guard.conditions.len()];
-                self.target(guard.rest, filter, innermost);
-                let no = self.constant(Constant {
-                    value: Value::Bool(false),
-                    ty: Type::Bool,
+        let filter = if let Some(guard) = self.plan[node].guard.as_ref() {
+            let mut region = children[0];
+            for (&(condition, holds), &next) in guard.conditions.iter().zip(&children[2..]) {
+                let mut prefix = Vec::new();
+                self.region(region, &mut prefix);
+                let condition = self.operand(condition);
+                debug_assert!(condition.is_scalar() && index.is_scalar());
+                loop_code.push(Instruction::Guard {
+                    condition,
+                    holds,
+                    len: self.length(&prefix),
                 });
-                let guarded = self.guarded(&guard, 0, &children, filter, no);
-                loop_code.extend(guarded);
-                filter
+                loop_code.append(&mut prefix);
+                region = next;
             }
-            (Some(filter), None) => self.operand(filter),
-            (None, _) => Slot::NONE,
+            self.region(region, &mut loop_code);
+            self.operand(guard.rest)
+        } else {
+            self.region(children[0], &mut loop_code);
+            data.filter.map_or(Slot::NONE, |n| self.operand(n))
         };
         let mut contribute = Vec::new();
         if data.filter.is_some() {
             self.region(children[1], &mut contribute);
         }
         let value = self.operand(data.body);
+        if self.plan.pack
+            && !filter.is_none()
+            && !filter.is_scalar()
+            && let Some(pack) = super::cost::pack(&contribute, bank, value)
+        {
+            contribute.insert(0, pack);
+        }
+        if let Some(product) = self.plan.products.get(&node) {
+            let second = product.second;
+            let Op::Reduce(other) = *self.graph.op(second) else {
+                unreachable!()
+            };
+            let right = self.graph.loop_(other);
+            let sum = self.destination(second);
+            copy(Bank::Float, sum, initial, code);
+            self.values.insert(right.index, index);
+            for &n in &self.plan.regions[self.plan[second].children[0]].nodes {
+                if let Some(a) = product.aliases.get(&n) {
+                    self.values.insert(n, self.values[a]);
+                } else {
+                    self.node(n, &mut loop_code);
+                }
+            }
+            let term = self.operand(right.body);
+            loop_code.push(Instruction::FloatBinary {
+                op: FloatBinary::Add,
+                colors: Colors::NONE,
+                dst: sum,
+                a: sum,
+                b: term,
+            });
+        }
+        if let Kernel::Extremum { projection } = self.plan[node].kernel {
+            // The VM combines the score after the loop body, so compare
+            // against the previous score here. The winner is live across
+            // iterations just like any other input defined before the loop.
+            let pick = self.fresh(Bank::Int, !acc.is_scalar());
+            self.values.insert(projection, pick);
+            copy(Bank::Int, pick, start, code);
+            let improves = self.fresh(Bank::Bool, !acc.is_scalar());
+            let op = if data.reducer == ir::Reducer::Min {
+                CompareOp::Less
+            } else {
+                CompareOp::Greater
+            };
+            loop_code.push(Instruction::Compare {
+                op,
+                bank,
+                dst: improves,
+                a: value,
+                b: acc,
+            });
+            select(Bank::Int, pick, improves, index, pick, &mut loop_code);
+        }
         self.depth -= opened;
         let (loop_len, contribute_len) = (self.length(&loop_code), self.length(&contribute));
         code.push(Instruction::Reduce {
@@ -1261,48 +1385,6 @@ impl<'a> Emitter<'a> {
         });
         code.append(&mut loop_code);
         code.append(&mut contribute);
-    }
-
-    /// Guard `k` of a guarded iteration and what it runs: the part behind it,
-    /// then the next guard or, behind the last, the rest of the filter into
-    /// `filter`. A guard that rules the strip out passes no pixel.
-    fn guarded(
-        &mut self,
-        guard: &schedule::Guard,
-        k: usize,
-        children: &[RegionId],
-        filter: Slot,
-        no: Slot,
-    ) -> Vec<Instruction> {
-        let (condition, holds) = guard.conditions[k];
-        let condition = self.operand(condition);
-        let mut behind = Vec::new();
-        self.region(children[2 + k], &mut behind);
-        if k + 1 == guard.conditions.len() {
-            self.assign(filter, guard.rest, &mut behind);
-        } else {
-            let next = self.guarded(guard, k + 1, children, filter, no);
-            behind.extend(next);
-        }
-        let ruled_out = vec![Instruction::Move {
-            bank: Bank::Bool,
-            dst: filter,
-            src: no,
-        }];
-        let (then_code, else_code) = if holds {
-            (behind, ruled_out)
-        } else {
-            (ruled_out, behind)
-        };
-        let (then_len, else_len) = (self.length(&then_code), self.length(&else_code));
-        let mut code = vec![Instruction::Branch {
-            condition,
-            then_len,
-            else_len,
-        }];
-        code.extend(then_code);
-        code.extend(else_code);
-        code
     }
 
     /// A sum over the offsets whose neighbor is in the target, as the
@@ -1381,7 +1463,7 @@ impl<'a> Emitter<'a> {
         else {
             unreachable!("a stencil's body is its tap")
         };
-        let children = self.plan.children[&node].clone();
+        let children = self.plan[node].children.clone();
         let acc = self.destination(node);
         let black = self.constant(Constant {
             value: Value::Color(Color::BLACK),
@@ -1447,11 +1529,11 @@ impl<'a> Emitter<'a> {
         };
         // The weight block runs over other pixels than the strip's, so its values
         // are this block's alone.
-        let cone = self.source_cone(weight);
+        let cone = self.plan.cone(weight, Stage::Neighbor);
         for &node in &cone {
             if matches!(self.graph.op(node), Op::Neighbor) {
                 self.values.insert(node, sample);
-            } else if !self.absorbed.contains(&node) {
+            } else {
                 self.node(node, &mut weights);
             }
         }
@@ -1495,36 +1577,59 @@ impl<'a> Emitter<'a> {
         code.append(&mut weights);
     }
 
-    /// An authored table: a `Tabulate` running its body's code once per
-    /// index, into a row its entries are looked up in.
-    fn table(&mut self, node: Node, code: &mut Vec<Instruction>) {
-        let Op::Reduce(id) = *self.graph.op(node) else {
-            unreachable!("tables are reduce nodes")
+    /// Abstract the producer over its index, either one element at a time
+    /// or as a single row whose last instruction writes the table directly.
+    fn field(&mut self, field: &Field, others: &[Field], code: &mut Vec<Instruction>) {
+        let data = self.graph.loop_(field.index);
+        let start = self.operand(data.start);
+        let end = match field.end {
+            Some(i) => self.constant(Constant {
+                value: Value::Int(i),
+                ty: Type::Int,
+            }),
+            None => self.operand(data.end),
         };
-        let data = self.graph.loop_(id).clone();
-        let (start, end) = (self.operand(data.start), self.operand(data.end));
-        let index = self.fresh(Bank::Int, false);
+        let batch = self.batch && field.batch;
+        if batch {
+            self.axis = Axis::Index(field.index);
+        }
+        let index = self.fresh(Bank::Int, batch);
         self.values.insert(data.index, index);
-        let cone = self.plan.table_cones[&node].clone();
         let mut body = Vec::new();
-        for &member in &cone {
-            if !self.absorbed.contains(&member) {
-                self.node(member, &mut body);
+        let mut union = Vec::new();
+        let terms = if others.is_empty() {
+            &field.terms
+        } else {
+            union.extend_from_slice(&field.terms);
+            for output in others {
+                union.extend_from_slice(&output.terms);
             }
+            union.sort_unstable();
+            union.dedup();
+            &union
+        };
+        for &n in terms {
+            self.node(n, &mut body);
         }
-        let value = self.operand(data.body);
-        for member in cone.iter().chain([&data.index]) {
-            self.values.remove(member);
+        // In a batched tabulation every output is already a table row.
+        for output in others {
+            let row = self.operand(output.value);
+            self.tables.insert(output.value, (row, start));
         }
-        let bank = self.bank(data.body);
-        let dst = self.fresh(bank, true);
+        let value = self.operand(field.value);
+        self.axis = Axis::Pixel;
+        for n in terms.iter().chain([&data.index]) {
+            self.values.remove(n);
+        }
+        let bank = self.bank(field.value);
+        let dst = if batch { value } else { self.fresh(bank, true) };
         let len = u8::try_from(words(&body)).unwrap_or_else(|_| {
             self.fail(LowerError::Code);
             0
         });
         code.push(Instruction::Tabulate {
             bank,
-            prefix: data.reducer == ir::Reducer::RunningSum,
+            prefix: field.prefix,
             dst,
             index,
             start,
@@ -1533,52 +1638,12 @@ impl<'a> Emitter<'a> {
             len,
         });
         code.append(&mut body);
-        self.values.insert(node, dst);
-    }
-
-    /// The tables `stage` fills, at the end of its block: for each output, a
-    /// `Tabulate` and the code computing it from the reduction's index.
-    fn tables(&mut self, stage: Stage, code: &mut Vec<Instruction>) {
-        for table in self.plan.tables.clone() {
-            if table.stage != stage {
-                continue;
+        match field.binding {
+            Binding::Value => {
+                self.values.insert(field.owner, dst);
             }
-            let Op::Reduce(id) = *self.graph.op(table.reduction) else {
-                unreachable!("tables are of reductions")
-            };
-            let data = self.graph.loop_(id).clone();
-            let (start, end) = (self.operand(data.start), self.operand(data.end));
-            for (output, cone) in &table.outputs {
-                let index = self.fresh(Bank::Int, false);
-                self.values.insert(data.index, index);
-                let mut body = Vec::new();
-                for &node in cone {
-                    if !self.absorbed.contains(&node) {
-                        self.node(node, &mut body);
-                    }
-                }
-                let value = self.operand(*output);
-                for node in cone.iter().chain([&data.index]) {
-                    self.values.remove(node);
-                }
-                let bank = self.bank(*output);
-                let dst = self.fresh(bank, true);
-                let len = u8::try_from(words(&body)).unwrap_or_else(|_| {
-                    self.fail(LowerError::Code);
-                    0
-                });
-                code.push(Instruction::Tabulate {
-                    bank,
-                    prefix: table.interval.is_some(),
-                    dst,
-                    index,
-                    start,
-                    end,
-                    value,
-                    len,
-                });
-                code.append(&mut body);
-                self.tables.insert(*output, (dst, start));
+            _ => {
+                self.tables.insert(field.value, (dst, start));
             }
         }
     }
@@ -1591,7 +1656,8 @@ impl<'a> Emitter<'a> {
         skip: Option<Node>,
         code: &mut Vec<Instruction>,
     ) {
-        for output in self.plan.table_outputs(reduction) {
+        for field in self.plan.fields.iter().filter(|f| f.owner == reduction) {
+            let output = field.value;
             if Some(output) == skip {
                 continue;
             }
@@ -1607,20 +1673,6 @@ impl<'a> Emitter<'a> {
             });
             self.values.insert(output, dst);
         }
-    }
-
-    /// The neighbor-stage nodes `weight` is computed from, operands first.
-    fn source_cone(&self, weight: Node) -> Vec<Node> {
-        let mut cone = HashSet::new();
-        let mut pending = vec![weight];
-        while let Some(node) = pending.pop() {
-            if self.plan.stage(node) == Stage::Neighbor && cone.insert(node) {
-                pending.extend(self.graph.op(node).operands());
-            }
-        }
-        let mut cone: Vec<Node> = cone.into_iter().collect();
-        cone.sort();
-        cone
     }
 
     fn finish(
@@ -1741,41 +1793,5 @@ fn context_read(context: Context) -> ContextRead {
         Context::TargetStrands => ContextRead::TargetStrands,
         Context::TargetStrandLength => ContextRead::TargetStrandLength,
         _ => unreachable!("pixel context is a strip input"),
-    }
-}
-
-/// The color whose `saturation` and `intensity` these are.
-fn recolored(graph: &Graph, saturation: Node, value: Node) -> Option<Node> {
-    match (graph.op(saturation), graph.op(value)) {
-        (Op::Unary(Unary::Saturation, a), Op::Unary(Unary::Intensity, b)) if a == b => Some(*a),
-        _ => None,
-    }
-}
-
-/// `hue(color) + turns`: the hue node and the turns.
-fn hue_shift(graph: &Graph, hue: Node, color: Node) -> Option<(Node, Node)> {
-    let Op::Binary(Binary::Add, a, b) = *graph.op(hue) else {
-        return None;
-    };
-    let own = |node: Node| matches!(graph.op(node), Op::Unary(Unary::Hue, c) if *c == color);
-    if own(a) {
-        Some((a, b))
-    } else if own(b) {
-        Some((b, a))
-    } else {
-        None
-    }
-}
-
-/// The value of `clamp(value, 0.0, 1.0)`.
-fn unit_clamp(graph: &Graph, node: Node) -> Option<Node> {
-    match *graph.op(node) {
-        Op::Ternary(Ternary::Clamp, value, min, max)
-            if graph.constant_value(min) == Some(&Value::Float(0.0))
-                && graph.constant_value(max) == Some(&Value::Float(1.0)) =>
-        {
-            Some(value)
-        }
-        _ => None,
     }
 }

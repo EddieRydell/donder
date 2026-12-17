@@ -10,7 +10,7 @@ source ─► syntax (lexer, parser, AST)
        ─► instance: bound values, decided control flow             instance.rs
        ─► global signal graph: black inputs, fusion                donder-elaboration
        ─► prepare: fixed values become parameter slots             lower/mod.rs
-       ─► schedule: stages and regions                             lower/schedule.rs
+       ─► rewrite, place and select kernels                        lower/plan.rs
        ─► emit: strip bytecode                                    lower/emit.rs
 ```
 
@@ -18,6 +18,31 @@ The IR is the center: a typed, hash-consed, pure dataflow graph whose
 dependencies stay visible until bytecode emission. Domains, reductions, signal
 reads, uses and purity are structural facts of the graph, not results of an
 analysis over instructions.
+
+See the [effect calculus](effect_calculus.md) for the typing rules, binder elimination and target algebra.
+
+## Inspect a program
+
+A source declaration can yield many programs. To reproduce a listing, keep
+the parameter bindings, automation, clip duration and target assumptions
+with it. After `compile_script`, call `CompiledDefinition::invoke` and
+`Invocation::instance` with those inputs. Given that instance, the public
+API exposes both a disassembly and decoded instructions.
+
+```rust
+fn inspect(instance: &donder_language::compiler::Instance) {
+    let lowered = instance.lower();
+    let code = &lowered.program.bytecode;
+    println!("{}", donder_runtime_types::bytecode::listing(code));
+    println!("{} words, {} instructions", code.code.len(), code.instructions().count());
+    println!("{} row bytes per lane", code.rows.row_bytes());
+}
+```
+
+Addresses count 8-byte words. The first two blocks run at query and target
+frequency. Count the body's nested instructions separately when estimating
+dispatch because a reduction can execute a short block thousands of times.
+For a whole show, inspect after layer fusion and black-input specialization.
 
 ## Syntax and checking
 
@@ -44,8 +69,8 @@ arguments as the call, it takes the one the arguments fit with the fewest
 floats rounded down to ints, then the fewest ints widened to floats. So `min`
 and `clamp` choose int operations when every argument is an int. A builtin
 marked as repeating takes more arguments than its longest signature by folding
-them left through it. Builtins without an instruction of their own (`round`,
-`fract`, `sign`, `step`, `is_nan`, `smoothstep`, `radians`, ...) name a small
+them left through it. Builtins without an instruction of their own
+(`fract`, `sign`, `step`, `is_nan`, `smoothstep`, `radians`, ...) name a small
 expansion function that builds them from other operations. A context value's
 row names the IR context it reads (or a constant such as `PI`), and gives the
 context's type.
@@ -217,11 +242,16 @@ stay runtime nodes: the active clip set changes with time.
    when folding all of them proves there is one
    (`Instance::black_input_color`); playback fills its frame with that color on
    frames where its inputs are black instead of running it.
-2. **Fusion.** An operator consumed once is substituted into its consumer
+2. **Signal demand.** After binding and black substitution, retain one port
+   per distinct live signal. A direct read of the current pixel names the
+   existing signal. Renumbering also covers addressed reads, stencils and
+   scans. Traverse the resulting graph backwards from the output to count
+   live consumers. Only live nodes are assembled.
+3. **Fusion.** An operator consumed once is substituted into its consumer
    (`Instance::fuse_input`) at its only read site, on the current pixel, and
    runs at the consumer's time. A scan's or stencil's input keeps the
    boundary, and so does a fused program beyond the row or nesting limits.
-3. Every remaining instance is lowered, equal programs are interned, and only
+4. Every remaining instance is lowered, equal programs are interned, and only
    then is each program bound to its values (`BoundProgram`).
 
 ## Preparation
@@ -252,29 +282,101 @@ Two rewrites of the prepared graph follow (`lower/affine.rs`, `lower/cull.rs`):
 
 ## Scheduling
 
-`lower::schedule` is global code motion over a region tree.
+`lower::plan` eliminates the pixel and loop indices of the typed graph.
+Each live term has one record of operands, users, stage, demand region and
+target operation. The graph stays immutable throughout planning.
 
-- **Stages.** A node's domain decides its outermost stage: once per query, once
-  per target run, or per strip. Pixel context, strip extents, signal reads and
-  reductions, and their users, run in the body; everything else that is fixed
-  for a query or a target shape runs before the strips.
-- **Regions.** In the body, branch arms and reduction iterations are regions; a
-  filtered reduction's contribution is a region inside its iteration. Each node
-  is placed where its uses meet, then hoisted out of every reduction whose index
-  it does not read. A table output read in the loop is placed the same way.
-- **Guarded iterations.** A filter that is uniform guards and a per-pixel rest,
-  `g1 && !g2 && ... && rest` (an authored `guard k < alive`, or culling's
-  `may`), puts each guard behind the ones before it and the rest, the
-  contribution and every value only they read behind all of them. An iteration
-  a guard rules out for the strip passes no pixel and skips that work.
-- **Choices.** A select or a switch on a uniform condition or index branches
-  whenever an arm has exclusive work, since only the taken arm runs. On a
-  per-pixel one, arms with at most two exclusive nodes in all, and no reduction
-  or signal read, become a branch-free choice; heavier arms branch and keep
-  their work inside them. A switch's arms are its distinct arm nodes, so
-  options sharing an arm share its region.
+1. **Rewrite from the result.** Visit consumers before their arguments.
+   Redirect demand through a chosen equivalence before visiting its operands.
+   A producer with no remaining user disappears. For example, a minimum or
+   maximum and a search for its first matching index can share a fold. The
+   matcher requires identical, constant, nonempty bounds, an unfiltered float
+   extremum, a first search returning its index and identical pointwise scores
+   modulo renaming that index. The accumulator starts at the extremum identity,
+   the winner at the lower bound. A strict improvement updates the winner before
+   the VM combines the score. This keeps the earliest tie even if all scores
+   equal the identity. A missing extremum selects the search default.
+2. **Choose a stage.** Traverse live terms in definition order. Each pure
+   operation inherits the latest stage of its inputs and its own dependencies.
+   Query and target terms precede the strip. Neighbor weights and indexed
+   producers get their own blocks. Pixel context, strip extents, signal reads
+   and ordinary reductions run in the strip body. A table binds its index.
+3. **Place work.** Send demand backward through the body. Arms, iterations,
+   guards and contributions introduce regions. The least common ancestor of
+   uses owns their shared work. Hoist a definition out of every enclosing
+   loop whose index it does not use. A conditional arm keeps its exclusive
+   terms until the cost comparison. Duplicate switch arms share a region.
+4. **Choose instructions.** `lower::kernel` consumes single-use producers
+   in the same stage and region, for example a repeated-channel RGB in a color
+   mix. The packed mix can broadcast one float directly. The other packed
+   operand still supplies the width. Emission writes the selected operands
+   and the structured blocks. Allocation works on those instructions.
 
-The plan (stages, regions, branches, uses) is independent of the bytecode.
+### Cost and storage
+
+`lower::cost` sums a dispatch cost, a charge per lane and a charge per
+additional contiguous run. A term belongs to one region. An exclusive
+subtree costs the sum over its regions. Representative arithmetic, sine,
+square root and power chains supply four classes. Related kernels use these
+as proxies. The coefficients are host measurements in tenths of a ns.
+
+To recalibrate from the workspace root on a quiet machine, run
+
+```sh
+cargo bench --locked -p donder-runtime --bench prepared_playback_bench -- vm_cost --noplot
+node crates/donder-runtime/benches/calibration/fit.mjs
+```
+
+The script fits the difference between four and 28 operations, checks two
+withheld mask shapes per class and prints signed prediction errors. Add
+`--write` to the Node command to update the constants after reviewing the fit.
+Recheck the emitted schedules on the corpus and on representative sequences.
+Host timings do not estimate device cycles. Calibration stays outside builds
+and playback.
+
+- A uniform condition branches for positive work. A pixel selector has a
+  budget of two basic dense passes for avoiding a split and merge. Signal
+  reads, folds and scans keep the choice lazy.
+- Compare index-only work across four assumed strips with one computation
+  plus a lookup per output per strip. A stencil can read its scale directly.
+  For a field fitting one strip, compare repeated scalar dispatch with one
+  dense pass including two basic setup passes. Compatible inferred outputs
+  under one binder share one ordered union of their producer terms.
+- Emit scalar and eligible batched fields and compare actual allocated bank
+  bytes plus code bytes. Keep batching when the total does not grow. A larger
+  workspace can therefore accompany a smaller program. Individual programs
+  must still fit 192 row bytes per lane, addressable slots, selection depth
+  and code limits. This comparison does not predict a whole show's peak.
+- For a long filtered contribution, compare 64 lanes in 16 runs against a
+  dense prefix plus permutations of the live inputs and result. Only
+  pointwise float arithmetic and mixes with at most six float row inputs
+  and one float or color result qualify. `Pack` encodes the live inputs
+  and the allocator marks the ones still live at exit. At playback fewer
+  than eight runs execute directly. The IRAM build uses runs throughout.
+
+### Ordered domains
+
+Preparation intersects `i < fixed_limit` with the upper bound of an integer
+loop. A float comparison uses the ceiling of a finite limit only in the
+exact integer range. The lower bound and empty result stay unchanged.
+
+Two independent unfiltered float sums with equal bounds in one region can
+share a traversal when the second body's inputs are already available.
+The planner renames the second index and compares straight-line expressions
+and inferred field lookups. The second accumulator updates inside the
+first loop. A pair must share at least two expressions beyond the index.
+An over-capacity plan can be emitted again with independent sums.
+
+`Search` implements a first match over a constant interval longer than a
+strip. Its predicate must be exactly two closed absolute-distance tests
+between an index-only point and pixel-only coordinates with uniform radii.
+The pointwise producer writes both coordinates for up to 128 indices.
+The VM visits them in order, rejects points outside the strip's Y extent,
+and probes active pixel IDs sorted on X for selections of at least 16.
+Smaller selections use linear probes. It evaluates the scalar payload once
+per point with new hits. A retired pixel keeps its first result. The default
+is already in the accumulator. An ineligible or oversized search uses
+ordinary reduction lowering with strip culling.
 
 ## Bytecode
 
@@ -284,8 +386,8 @@ The plan (stages, regions, branches, uses) is independent of the bytecode.
   small enum operands, then its slots, one byte each, and its constants and
   lengths in a layout its opcode fixes. A reduction and a stencil continue into
   a second word; lengths of nested code and block ends count words. A slot
-  byte names a scalar (0 to 126), a row (up to 124) or a pixel input, so a
-  program holds at most 127 scalars and 124 rows of each bank.
+  byte names a scalar (0 to 126), a row (0 to 119) or a pixel input, so a
+  program holds at most 127 scalars and 120 rows of each bank.
 - A color is three floats: a color operand names the first of three
   consecutive float slots, red, green and blue. Only instructions that produce
   or consume a whole color (`hsv`, recoloring, hue, saturation and intensity,
@@ -301,8 +403,8 @@ The plan (stages, regions, branches, uses) is independent of the bytecode.
 - A program runs over strips of up to 128 pixels. Its query block runs once per
   program and query, its target block again whenever the target's pixel count or
   bounds change, and its body once per strip.
-- A node that varies by pixel or signal is a row of the strip; every other node
-  is a scalar. Pixel context is read straight from the strip's inputs, and a
+- A node that varies along the current axis occupies a row. Independent
+  operands broadcast. The axis is normally the pixel, and can be a table index. Pixel context is read straight from the strip's inputs, and a
   strip extent is an `Extent`: the least or greatest of a row over the
   selected pixels, into a scalar.
   Constants, and resource and enum parameters, load once before the query block.
@@ -363,22 +465,20 @@ The plan (stages, regions, branches, uses) is independent of the bytecode.
   which may change rounding. A strip whose whole neighborhood is black skips
   the offsets. An `around` that ignores its neighbor is an ordinary reduction
   over the offsets that have one.
-- Work inside a reduction that depends only on its index and on query or
-  target values is the same for every strip, so it becomes a table: a
-  `Tabulate` in the query or target block runs it once per index into a row,
-  and the loop reads it with `Lookup`; a stencil whose offset scale is a table
-  reads it per offset and runs no offset code. A reduction qualifies when its
-  bounds are constants spanning at most a strip, or it is a stencil, and the
-  work is at least two instructions. Each `Lookup` runs where its value is
-  placed, so a guarded-out iteration reads only its guards' tables.
-- A guarded iteration is a branch on each guard in turn, the next guard's code
-  inside it; a guard that rules the strip out sets the filter false for every
-  pixel.
-- An authored `table for` or `table sum for` is a reduction that tabulates:
-  its node is a row computed in the query or target block, as its domain
-  says, by a `Tabulate` running the nodes that vary with its index, and
-  indexing it is a `Lookup` at the clamped index, or the default when the
-  table is empty. Color tables fill and read three rows.
+- A reduction with literal bounds spanning at most a strip can materialize
+  index-only computations before the strips. A stencil also qualifies with
+  dynamic checked bounds. A `Lookup` stays in the consumer's demand region.
+- A guarded iteration with a scalar index begins with a sequence of `Guard`
+  headers. Each delimits a prefix to evaluate and gives the condition and
+  sense required to proceed. Rejection skips the iteration before the VM
+  constructs a mask for participating pixels. The remaining filter and the
+  contribution retain their own demand regions.
+- Authored and inferred tables use the same `Tabulate`. A scalar index
+  runs its block per entry. A row index runs it once on the range of table
+  lanes, writing the resulting row directly. An authored table can stop at
+  the greatest provably read offset, with all earlier entries retained.
+  The original bounds still determine length, clamping and empty defaults.
+  A color table uses three float rows.
 - A sum of such work over the offsets of an `around` that ignores its
   neighbor, `[max(start, -pixel), min(end, count - pixel))`, is a difference
   of two entries of a table of prefix sums: a renormalized kernel's weight
@@ -419,6 +519,6 @@ is one range, so dense code runs one plain loop, and a branch partitions the
 ranges by its condition and a switch by its index's cases. Costly per-pixel
 work (color-space conversion, curve, gradient and mark queries) is called, not
 inlined, so the interpreter fits the ESP32's instruction RAM. A host has no
-such limit: there `floor`, `ceil`, `trunc`, `sin` and `cos` also have row
+such limit: there `floor`, `ceil`, `round`, `sin` and `cos` also have row
 loops, over forms of them that inline and give the same bits
 (`sampling::row`), which the compiler vectorizes.

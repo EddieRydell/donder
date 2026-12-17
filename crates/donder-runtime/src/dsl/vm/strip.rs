@@ -952,6 +952,28 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                     at += usize::from(weight_len);
                     self.scan(instruction, source, sel, levels, signals);
                 }
+                Instruction::Pack { len, .. } => {
+                    let end = at + usize::from(len);
+                    self.pack(instruction, &code[at..end], sel, levels, signals);
+                    at = end;
+                }
+                Instruction::Search {
+                    producer_len,
+                    payload_len,
+                    ..
+                } => {
+                    let mid = at + usize::from(producer_len);
+                    let end = mid + usize::from(payload_len);
+                    self.search(
+                        instruction,
+                        &code[at..mid],
+                        &code[mid..end],
+                        sel,
+                        levels,
+                        signals,
+                    );
+                    at = end;
+                }
                 Instruction::Tabulate { len, .. } => {
                     let body = &code[at..at + usize::from(len)];
                     at += usize::from(len);
@@ -1138,7 +1160,29 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                 k < count(i)
             }
         };
-        for k in 0..iterations {
+        // The scalar guard prefix depends on the shared index alone.
+        // Reject before walking even one pixel to construct the mask.
+        'iteration: for k in 0..iterations {
+            if let Dst::One(index) = index_dst {
+                index.set(if shared { shared_at(k) } else { index_at(0, k) });
+            }
+            let mut body = loop_code;
+            while body.first().is_some_and(InstructionWord::is_guard) {
+                let Instruction::Guard {
+                    condition,
+                    holds,
+                    len,
+                } = InstructionWord::decode(body)
+                else {
+                    unreachable!()
+                };
+                let (prefix, tail) = body[1..].split_at(usize::from(len));
+                self.block(prefix, sel, inner, signals);
+                if self.boolean(condition).at(0) != holds {
+                    continue 'iteration;
+                }
+                body = tail;
+            }
             let participating = if uniform_bounds && !early {
                 sel
             } else {
@@ -1150,12 +1194,10 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             if participating.0.is_empty() {
                 continue;
             }
-            match index_dst {
-                Dst::One(index) if shared => index.set(shared_at(k)),
-                Dst::One(index) => index.set(index_at(0, k)),
-                Dst::Many(index) => each(participating, |i| index[i].set(index_at(i, k))),
+            if let Dst::Many(index) = index_dst {
+                each(participating, |i| index[i].set(index_at(i, k)));
             }
-            self.block(loop_code, participating, inner, signals);
+            self.block(body, participating, inner, signals);
             // With nothing to run behind it, a filter masks the combination
             // instead of narrowing the selection every iteration.
             if !early && !filter_slot.is_none() && contribute.is_empty() {
@@ -1410,8 +1452,179 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
         });
     }
 
-    /// A table: its block runs once per index, and each index's value lands
-    /// in the table row.
+    /// Group short runs for vector kernels. The IRAM interpreter has
+    /// scalar math kernels and consumes the same block in run order.
+    #[iram]
+    fn pack(
+        &self,
+        instruction: &Instruction,
+        code: &[InstructionWord],
+        sel: Sel<'_>,
+        levels: Levels<'w>,
+        signals: &mut dyn StripSignals,
+    ) {
+        let Instruction::Pack {
+            rows,
+            bank,
+            value,
+            restore,
+            ..
+        } = *instruction
+        else {
+            unreachable!()
+        };
+        if cfg!(feature = "iram") || sel.0.len() < 8 {
+            self.block(code, sel, levels, signals);
+            return;
+        }
+        let mut ids = [0u8; STRIP];
+        let mut count = 0;
+        each(sel, |i| {
+            ids[count] = i as u8;
+            count += 1;
+        });
+        let ids = &ids[..count];
+        let swap = |row: &Row<f32>, i: usize, j: u8| {
+            let j = j as usize;
+            let tmp = row[i].get();
+            row[i].set(row[j].get());
+            row[j].set(tmp);
+        };
+        for slot in rows.into_iter().take_while(|s| !s.is_none()) {
+            let Dst::Many(row) = self.float_dst(slot) else {
+                unreachable!()
+            };
+            for (i, &j) in ids.iter().enumerate() {
+                swap(row, i, j);
+            }
+        }
+        self.block(code, Sel(&range(0, count as u8)), levels, signals);
+        // Invert the swaps on live inputs and scatter the sole result.
+        let channels = if bank == Bank::Color { 3 } else { 1 };
+        for slot in rows
+            .into_iter()
+            .enumerate()
+            .filter_map(|(i, slot)| (restore & (1 << i) != 0).then_some(slot))
+            .chain((0..channels).map(|k| value.channel(k)))
+        {
+            let Dst::Many(row) = self.float_dst(slot) else {
+                unreachable!()
+            };
+            for (i, &j) in ids.iter().enumerate().rev() {
+                swap(row, i, j);
+            }
+        }
+    }
+
+    #[iram]
+    fn iota(&self, index: Slot, start: i32, size: usize) {
+        let Dst::Many(row) = self.int_dst(index) else {
+            unreachable!()
+        };
+        for (i, cell) in row[..size].iter().enumerate() {
+            cell.set(start + i as i32);
+        }
+    }
+
+    /// Sorting changes only the order of independent pixels. Visit points
+    /// in source order and retire a pixel permanently after its first hit.
+    #[iram]
+    fn search(
+        &self,
+        instruction: &Instruction,
+        producer: &[InstructionWord],
+        payload: &[InstructionWord],
+        sel: Sel<'_>,
+        levels: Levels<'w>,
+        signals: &mut dyn StripSignals,
+    ) {
+        let Instruction::Search {
+            bank,
+            acc,
+            index,
+            start,
+            end,
+            indices,
+            xs,
+            ys,
+            value,
+            x,
+            y,
+            dx,
+            dy,
+            ..
+        } = *instruction
+        else {
+            unreachable!()
+        };
+        let (mut base, end) = (self.int(start).at(0), self.int(end).at(0));
+        let (dx, dy) = (self.float(dx).at(0), self.float(dy).at(0));
+        if !(dx >= 0.0 && dy >= 0.0) {
+            return;
+        }
+        let (x, y) = (self.float(x), self.float(y));
+        let (xs, ys) = (self.float(xs), self.float(ys));
+        let mut ids = [0u8; STRIP];
+        let mut count = 0;
+        let (mut low, mut high) = (f32::INFINITY, f32::NEG_INFINITY);
+        each(sel, |i| {
+            if !x.at(i).is_nan() && !y.at(i).is_nan() {
+                ids[count] = i as u8;
+                count += 1;
+                low = low.min(y.at(i));
+                high = high.max(y.at(i));
+            }
+        });
+        let ids = &mut ids[..count];
+        let sorted = count >= 16;
+        if sorted {
+            ids.sort_unstable_by(|a, b| x.at(*a as usize).total_cmp(&x.at(*b as usize)));
+        }
+        // Top bit marks a retired lane without disturbing the search key.
+        const {
+            assert!(STRIP <= 128);
+        }
+        while base < end && count > 0 {
+            let size = end.saturating_sub(base).min(STRIP as i32) as usize;
+            self.iota(indices, base, size);
+            self.block(producer, Sel(&range(0, size as u8)), levels, signals);
+            for j in 0..size {
+                let (px, py) = (xs.at(j), ys.at(j));
+                if py - high > dy || low - py > dy {
+                    continue;
+                }
+                // Keep the same rounded subtraction as abs(px - x) <= dx.
+                let left = if sorted {
+                    ids.partition_point(|&i| px - x.at((i & 127) as usize) > dx)
+                } else {
+                    0
+                };
+                let mut ready = false;
+                for id in &mut ids[left..] {
+                    let i = (*id & 127) as usize;
+                    let delta = px - x.at(i);
+                    if sorted && delta < -dx {
+                        break;
+                    }
+                    if *id < 128 && delta.abs() <= dx && (py - y.at(i)).abs() <= dy {
+                        if !ready {
+                            Self::set_scalar(self.int_dst(index), base + j as i32);
+                            self.block(payload, Sel(&range(0, 1)), levels, signals);
+                            ready = true;
+                        }
+                        self.assign(bank, acc, value, Sel(&range(*id, *id + 1)));
+                        *id |= 128;
+                        count -= 1;
+                        if count == 0 {
+                            return;
+                        }
+                    }
+                }
+            }
+            base += size as i32;
+        }
+    }
+
     #[iram]
     fn tabulate(
         &self,
@@ -1435,6 +1648,14 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             unreachable!("dispatched by block")
         };
         let (start, end) = (self.int(start).at(0), self.int(end).at(0));
+        if !index.is_scalar() {
+            let size = end.saturating_sub(start).clamp(0, STRIP as i32) as usize;
+            if size > 0 {
+                self.iota(index, start, size);
+                self.block(body, Sel(&range(0, size as u8)), levels, signals);
+            }
+            return;
+        }
         let index = self.int_dst(index);
         // Prefix sums start from nothing and land one entry later.
         let shift = usize::from(prefix);
@@ -1875,7 +2096,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                     #[cfg(not(feature = "iram"))]
                     U::Ceil => map1(sel, dst, a, row::ceil),
                     #[cfg(not(feature = "iram"))]
-                    U::Trunc => map1(sel, dst, a, row::trunc),
+                    U::Round => map1(sel, dst, a, row::round),
                     #[cfg(not(feature = "iram"))]
                     U::Sin => map1(sel, dst, a, row::sin),
                     #[cfg(not(feature = "iram"))]
@@ -2235,12 +2456,15 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                     }
                 }
             }
-            I::Branch { .. }
+            I::Guard { .. }
+            | I::Branch { .. }
             | I::Switch { .. }
             | I::Case { .. }
             | I::Reduce { .. }
             | I::Stencil { .. }
             | I::Scan { .. }
+            | I::Pack { .. }
+            | I::Search { .. }
             | I::Tabulate { .. } => {
                 unreachable!("dispatched by block")
             }
