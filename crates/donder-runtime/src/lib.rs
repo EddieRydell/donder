@@ -29,8 +29,9 @@ pub use crate::format::{Fixture, Output};
 
 #[cfg(feature = "host")]
 pub use host::{
-    ClipHandle, ClipRaster, ConsoleRouting, LengthSource, OutputHandle, RoutedAction, RoutedClip,
-    RoutedLength, RoutedOn, RoutedValue, ShowBuilder, ShowClip, SignalHandle, TargetHandle,
+    ClipHandle, ClipRaster, ClipStrip, ConsoleRouting, LengthSource, OutputHandle, RoutedAction,
+    RoutedClip, RoutedLength, RoutedOn, RoutedValue, ShowBuilder, ShowClip, SignalHandle,
+    TargetHandle,
 };
 
 use donder_runtime_types::sampling;
@@ -39,6 +40,13 @@ mod arena;
 mod console;
 mod dsl;
 mod evaluation;
+
+/// Minimum fragmentation that enables Pack on this interpreter build.
+pub const PACK_RUNS: usize = if cfg!(feature = "iram") {
+    usize::MAX
+} else {
+    8
+};
 #[cfg(feature = "host")]
 mod host;
 mod size;
@@ -56,7 +64,9 @@ mod targets;
 mod view;
 mod workspace;
 
-#[cfg(test)]
+#[cfg(any(test, feature = "work-trace"))]
 extern crate std;
 #[cfg(test)]
 mod tests;
+#[cfg(feature = "work-trace")]
+pub mod trace;

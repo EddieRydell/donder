@@ -1,6 +1,6 @@
 //! Storage rules for fields. A script table and an index-only subexpression
 //! of a fold have the same producer. Their consumers supply the coordinate.
-use super::cost::Work;
+use super::cost::Terms;
 use super::plan::{Plan, Stage, is_leaf};
 use donder_language::ir::{Binary, Context, Graph, LoopId, LoopSet, Node, Op, Reducer};
 use donder_runtime_types::bytecode::STRIP;
@@ -147,7 +147,7 @@ impl Plan {
             return;
         }
         let mut members = Vec::new();
-        let mut cost = Work::default();
+        let mut cost = Terms::default();
         for n in terms {
             if self[n].stage != Stage::Body
                 || g.domain(n).per_pixel()
@@ -168,7 +168,7 @@ impl Plan {
                 }
                 self[n].stage = Stage::Field;
                 members.push(n);
-                cost += Work::of(g.op(n));
+                cost += Terms::of(g, n);
             }
         }
         let interval = present(g, data.filter, data.index).filter(|_| {

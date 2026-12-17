@@ -7,6 +7,13 @@ use core::cell::Cell;
 
 use crate::view::Show;
 
+/// A single run can always use the contiguous traversal. For several
+/// runs use it when the average run covers at least half a strip.
+#[inline(always)]
+pub(crate) fn dense_runs(runs: usize, pixels: usize) -> bool {
+    runs != 0 && (runs == 1 || runs <= pixels / (crate::dsl::STRIP / 2))
+}
+
 /// A target pixel: its storage fixture and cell, and its index among the
 /// `pixel_count` pixels of its sampling scope.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -153,8 +160,7 @@ impl<'a> TargetView<'a> {
     /// fixtures. A lone run has no other fixture to pack it with.
     #[inline]
     pub(crate) fn dense(&self) -> bool {
-        !self.runs.is_empty()
-            && (self.runs.len() == 1 || self.runs.len() <= self.len() / (crate::dsl::STRIP / 2))
+        dense_runs(self.runs.len(), self.len())
     }
 
     /// Pixel lookups that remember the last pixel's run, for callers that

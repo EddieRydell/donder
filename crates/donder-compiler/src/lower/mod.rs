@@ -11,7 +11,7 @@ mod plan;
 mod search;
 mod slots;
 mod templates;
-pub(crate) use templates::{Alternative, Templates};
+pub(crate) use templates::{Templates, Variant};
 
 use super::instance::Instance;
 use donder_language::ir::interval::{Bounds, interval};

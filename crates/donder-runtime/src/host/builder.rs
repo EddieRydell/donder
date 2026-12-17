@@ -15,7 +15,7 @@ use crate::targets::PreparedPixel;
 
 macro_rules! handle {
     ($($name:ident),+ $(,)?) => {$(
-        #[derive(Clone, Copy)]
+        #[derive(Clone, Copy, Hash, PartialEq, Eq)]
         pub struct $name<'id> {
             index: usize,
             brand: PhantomData<fn(&'id ()) -> &'id ()>,
@@ -25,6 +25,8 @@ macro_rules! handle {
         }
     )+};
 }
+mod layout;
+pub use layout::ClipStrip;
 handle!(TargetHandle, ClipHandle, SignalHandle, OutputHandle);
 
 /// How a console routes its inputs, by index of its controls, its clips, and
@@ -220,6 +222,24 @@ fn projection(program: &Program) -> u32 {
         format::PROGRAM_ONLY_X | format::PROGRAM_ONLY_Y => axis,
         _ => 0,
     }
+}
+
+fn flags(shared: &Program) -> u32 {
+    let program = &shared.bytecode;
+    let stencil = program.has_stencil();
+    [
+        (program.uses_spatial_context(), format::PROGRAM_USES_SPATIAL),
+        (program.reads_target(), format::PROGRAM_READS_TARGET),
+        (
+            program.uses_pixel_context(),
+            format::PROGRAM_USES_PIXEL_CONTEXT,
+        ),
+        (stencil, format::PROGRAM_HAS_STENCIL),
+        (program.uses_structure(), format::PROGRAM_USES_STRUCTURE),
+    ]
+    .iter()
+    .filter(|(set, _)| *set)
+    .fold(projection(shared), |flags, (_, flag)| flags | flag)
 }
 
 fn counts(banks: Banks) -> format::BankCounts {
@@ -532,20 +552,7 @@ impl ShowBuilder<'_> {
             .map(|value| self.resource(value, &program.enums))
             .collect();
         let resources = push(&mut self.w.program_resources, resources);
-        let stencil = program.has_stencil();
-        let flags = [
-            (program.uses_spatial_context(), format::PROGRAM_USES_SPATIAL),
-            (program.reads_target(), format::PROGRAM_READS_TARGET),
-            (
-                program.uses_pixel_context(),
-                format::PROGRAM_USES_PIXEL_CONTEXT,
-            ),
-            (stencil, format::PROGRAM_HAS_STENCIL),
-            (program.uses_structure(), format::PROGRAM_USES_STRUCTURE),
-        ]
-        .iter()
-        .filter(|(set, _)| *set)
-        .fold(projection(shared), |flags, (_, flag)| flags | flag);
+        let flags = flags(shared);
         self.w.programs.push(format::Program {
             code,
             query_end: u32::from(program.query_end),
@@ -1246,29 +1253,7 @@ fn write_target(
     structure: bool,
 ) -> format::Target {
     let pixels = &target.pixels;
-    let mut runs = Vec::new();
-    let mut start = 0;
-    for index in 1..=pixels.len() {
-        if index < pixels.len() {
-            let (before, next) = (&pixels[index - 1], &pixels[index]);
-            if before.fixture_index == next.fixture_index
-                && before.fixture_pixel_index.checked_add(1) == Some(next.fixture_pixel_index)
-                && before.pixel_index.checked_add(1) == Some(next.pixel_index)
-                && before.pixel_count == next.pixel_count
-            {
-                continue;
-            }
-        }
-        let first = &pixels[start];
-        runs.push(format::PixelRun {
-            end: index as u32,
-            fixture: first.fixture_index as u32,
-            first_cell: first.fixture_pixel_index,
-            first_index: first.pixel_index as u32,
-            count: first.pixel_count as u32,
-        });
-        start = index;
-    }
+    let runs = target.runs();
     let (kind, range) = if runs.len() * size_of::<format::PixelRun>()
         >= pixels.len() * size_of::<format::Pixel>()
     {

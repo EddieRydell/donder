@@ -1,7 +1,7 @@
 //! Index abstraction for the typed graph. Free variables determine the
 //! available shapes. Consumers constrain placement by propagating demand
 //! backwards. Each live term has a single record indexed by its graph ID.
-use super::{cost::Work, fields::Field, structural_operands};
+use super::{cost::Terms, fields::Field, structural_operands};
 use donder_language::ir::{Domain, Graph, Loop, LoopId, LoopSet, Node, Op, distinct};
 use donder_runtime_types::{Type, Value};
 
@@ -337,10 +337,10 @@ impl Plan {
     /// Charge each term once to its exclusive region. Collapse eager arms
     /// into their parents before writing the final topological order.
     fn price_choices(&mut self, graph: &Graph, nodes: &[Node]) {
-        let mut work = vec![Work::default(); self.regions.len()];
+        let mut work = vec![Terms::default(); self.regions.len()];
         for &node in nodes {
             if let Some(r) = self[node].region {
-                work[r] += Work::of(graph.op(node));
+                work[r] += Terms::of(graph, node);
             }
         }
         for r in (1..self.regions.len()).rev() {
@@ -357,7 +357,7 @@ impl Plan {
             if arms.is_empty() {
                 continue;
             }
-            let mut cost = Work::default();
+            let mut cost = Terms::default();
             for &arm in arms {
                 cost += work[arm];
             }

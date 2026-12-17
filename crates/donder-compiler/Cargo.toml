@@ -7,6 +7,7 @@ authors = ["Donder"]
 license = "MIT"
 
 [features]
+work-trace = ["donder-runtime/work-trace"]
 assets = ["dep:fs-err", "dep:ab_glyph", "dep:image", "dep:donder-audio-analysis"]
 
 [dependencies]
@@ -28,6 +29,10 @@ crc32fast.workspace = true
 camino.workspace = true
 criterion.workspace = true
 donder-project-io.workspace = true
+
+[[example]]
+name = "explain_work"
+required-features = ["work-trace"]
 
 [[bench]]
 name = "render_bench"

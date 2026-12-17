@@ -25,6 +25,7 @@ mod script;
 mod selection;
 mod shape;
 mod stage;
+pub mod work;
 
 use donder_model::{ConsoleId, ControllerId, ControllerOutput, DonderProject, SequenceId, ShowId};
 

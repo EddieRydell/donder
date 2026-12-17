@@ -11,6 +11,8 @@ default = ["atomic", "host"]
 atomic = ["donder-runtime-types/atomic"]
 # Build show images and own them and their playback buffers.
 host = []
+# Optional audit hooks. No counters or callback branches in normal playback.
+work-trace = ["host"]
 # Link the interpreter and graph evaluation into ESP32 instruction RAM.
 iram = []
 

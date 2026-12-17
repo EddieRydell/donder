@@ -300,12 +300,30 @@ fewer code words, reduce estimated work, retain the resource and enum
 tables and fit within the original scalar and row banks, branch depth and
 scan count. Either program accepts the same binding layout.
 
-The compiler sums estimated savings over uses of equal bytecode. The weight
-is duration in ticks times the number of full or partial strips in the authored
-target. The price per strip includes one query and one target setup, counts
-both branch arms once and ignores loop trip counts. This overweights setup
-on long targets. Offers are considered by decreasing savings per byte, with
-ties in first-use order. This greedy policy can miss a better combination.
+The compiler sums work saved across uses of equal candidate programs.
+It prices each template, identity pattern and retained target once per
+compile. Integer zero and one and floating-point one are known to both
+alternatives. Floating zero can have either sign. Other bindings stay
+abstract so the first clip cannot determine a shared price. The host builder
+predicts dispatch groups after output retention, including uniform broadcast,
+duplicate sample reuse, dense versus gathered runs, shape changes and the
+halving test for repeated X or Y coordinates. Each use contributes its
+duration in ticks times the estimated savings per query. Duration measures
+exposure at a common playback rate. This approximation omits frame boundary
+rounding, graph activity and parameter distributions.
+
+When one variant's worst work fits componentwise inside the other's best,
+the compiler uses the guaranteed difference in visits. For overlapping
+intervals, its policy compares total visits at both endpoints. Both must
+be non-increasing. It takes the integer average of the two reductions.
+Visits count dispatches, scalar and lane operations, runs, filters,
+iterations, combines, swaps, search probes, geometry and output. This
+heuristic gives one vote to each visit. The other counters describe
+overlapping aspects of those events. No timing calibration enters the
+comparison. For each offered program size the compiler retains the best
+cumulative gain, dropping states dominated by cheaper combinations.
+This sparse 0/1 knapsack finds the highest score under the cap for the
+offered variants. Equal scores favor less storage, then earlier offers.
 
 `Compiler::with_specialization_budget(bytes)` limits the combined sizes of
 the selected extra clip programs, including descriptors, instruction words
@@ -369,25 +387,85 @@ target operation. The graph stays immutable throughout planning.
 
 ### Cost and storage
 
-`lower::cost` sums a dispatch cost, a charge per lane and a charge per
-additional contiguous run. A term belongs to one region. An exclusive
-subtree costs the sum over its regions. Representative arithmetic, sine,
-square root and power chains supply four classes. Related kernels use these
-as proxies. The coefficients are host measurements in tenths of a ns.
+The compiler has two levels of analysis. Before emission, `lower::cost`
+folds the typed DAG into small summaries of the terms owned by each
+region. Scalar terms, row dispatches and channel passes are distinct.
+Ordered operations and expensive kernels restrict speculation. These
+summaries compare local schedules while alternative bytecode is still
+unavailable. The policy uses explicit reference shapes for decisions shared
+across all targets.
 
-To recalibrate from the workspace root on a quiet machine, run
+After allocation, `donder_compiler::work` interprets the scheduled sections
+over abstract values. For example, this estimates a single 73-pixel strip
+with contiguous indices. To price a whole clip, pass the iterator or vector
+from `ShowBuilder::clip_strips(target, &lowered.program)` instead.
 
-```sh
-cargo bench --locked -p donder-runtime --bench prepared_playback_bench -- vm_cost --noplot
-node crates/donder-runtime/benches/calibration/fit.mjs
+```rust
+use donder_compiler::work::{Schedule, Storage, Strip};
+
+let code = &lowered.program.bytecode;
+let strip = Strip {
+    lanes: 73, first: Some(0), count: Some(73), new_target: true,
+    geometry: 73, composed: 73,
+};
+let bounds = Schedule::from(code).infer(&[], [strip]);
+println!("{bounds:?} {:?}", Storage::of(code));
 ```
 
-The script fits the difference between four and 28 operations, checks two
-withheld mask shapes per class and prints signed prediction errors. Add
-`--write` to the Node command to update the constants after reviewing the fit.
-Recheck the emitted schedules on the corpus and on representative sequences.
-Host timings do not estimate device cycles. Calibration stays outside builds
-and playback.
+`infer` accepts known parameter words as `Option<u32>` in VM word order.
+An empty slice leaves every parameter unknown. Supply a complete query,
+including all frame strips for an operator. The first strip runs query
+and target setup. Subsequent strips run target setup on a shape change.
+Consecutive equivalent bodies reuse the previous result. The work vector
+adds across regions and scales with repetitions. Each field saturates
+independently. A maximum upper count represents overflow or unknown work.
+Allocated storage takes the maximum of each bank, depth and scan count
+for sequential use. The show builder remains authoritative for aligned
+workspace and shared image bytes.
+
+The analysis propagates constants, target count, integer progressions,
+periodic remainders, casts and comparisons. A strip-sized bitset represents
+an arbitrary union of active intervals. Its population gives lane count
+and its rising edges give run count. Unknown predicates admit subsets
+with additional fragmentation. A uniform choice joins the alternatives
+by componentwise minimum and maximum. Reduction bounds partition the
+iteration axis at lane entry and exit points, so the body is priced once
+per distinct interval. Unknown limits, early decisions, guards, stencil
+black input, search hits and unsupported expressions widen the interval.
+Nested reductions avoid multiplying the number of partitions. Scan weights
+are charged per cache over frame-sized chunks, with optional fills on
+conditional paths. This is a bounded analysis of VM events. It provides
+no guarantee that either endpoint is reachable or that a lower score
+will run faster.
+
+`Work` counts logical slot operands by storage class for pointwise
+instructions, with three slots for a color. Runs and lane operations
+count channel passes for channel-wise kernels. A resource query counts
+the request, and a gradient sample counts entry to the stop sampler
+after the zero-scale shortcut. Search probes count candidate IDs visited
+after partitioning. Signal reads count requested samples, including
+stencil neighborhoods and scan fills. The model omits CPU cache behavior,
+sorting comparisons, resource-internal searches, register spills, layer
+scheduling, graph mixing and controller encoding.
+
+To compare estimates against an existing prepared image, run
+
+```sh
+cargo run --release -p donder-compiler --features work-trace --example explain_work -- SHOW.dondershow 32
+```
+
+The optional host callback observes actual query boundaries, words, strip
+inputs, dispatches, selections, filters, loop iterations, combines,
+permutations, spatial probes, gradient samples and compositions. The example
+checks each query separately and exits unsuccessfully on a mismatch.
+It conditions inference on observed inputs and uses the same definition
+of logical operands for decoded opcodes. A comparison therefore checks the
+control and frequency analysis. Layout prediction needs a separate comparison
+with `clip_strips`. The example allocates diagnostic buffers. The callback
+and its hooks are absent from normal builds. The Criterion `vm_cost`
+benchmarks and `benches/calibration/fit.mjs` remain standalone diagnostics.
+
+Local policy uses the following comparisons.
 
 - A uniform condition branches for positive work. A pixel selector has a
   budget of two basic dense passes for avoiding a split and merge. Signal

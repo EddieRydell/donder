@@ -1,11 +1,9 @@
 // From the workspace root after the vm_cost Criterion group.
 // Time differences cancel the common frame and branch overhead.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const root = process.argv.slice(2).find(arg => arg !== '--write') ?? 'target/criterion';
-const path = 'crates/donder-compiler/src/lower/cost.rs';
-let model = readFileSync(path, 'utf8');
+const root = process.argv[2] ?? 'target/criterion';
 for (const op of ['basic', 'trig', 'sqrt', 'power']) {
   function marginal(lanes, runs) {
     function median(length) {
@@ -28,12 +26,5 @@ for (const op of ['basic', 'trig', 'sqrt', 'power']) {
     const actual = marginal(n, r);
     return Math.round(100 * (predicted / actual - 1));
   });
-  const weights = [dispatch, lane, run].map(x => Math.round(x * 10));
-  const prefix = 'const ' + op.toUpperCase() + ': Self = Self::new(';
-  const at = model.indexOf(prefix);
-  if (at < 0) throw Error('Missing coefficient for ' + op);
-  model = model.slice(0, at + prefix.length) + weights.join(', ') + model.slice(model.indexOf(');', at));
   console.log(op, 'ns per dispatch, lane, extra run', [dispatch, lane, run].map(x => x.toFixed(2)), 'held-out error (%)', error);
 }
-
-if (process.argv.includes('--write')) writeFileSync(path, model);

@@ -1,7 +1,7 @@
 //! A prepared graph describes a family of programs. Bindings can differ
 //! without redoing instruction selection or register allocation. An identity
 //! is worth baking only if refolding makes the emitted program cheaper.
-use super::{Instance, LowerError, Prepared, allocate, cost};
+use super::{Instance, LowerError, Prepared, allocate};
 use donder_language::ir::{Domain, Graph, Node, Op, Rebuild, Substitute};
 use donder_runtime_types::{Program, Shared, Type, Value};
 use std::collections::HashMap;
@@ -47,12 +47,7 @@ impl Pattern {
         Self(slots)
     }
 
-    fn specialize(
-        &mut self,
-        graph: &Graph,
-        root: Node,
-        base: &Program,
-    ) -> Option<(Program, usize)> {
+    fn specialize(&mut self, graph: &Graph, root: Node, base: &Program) -> Option<Program> {
         if self.0.is_empty() {
             return None;
         }
@@ -60,18 +55,14 @@ impl Pattern {
         let result = Rebuild::new(graph).node(&mut target, root, self).ok()?;
         let program = emit(target, result).ok()?;
         let (a, b) = (&base.bytecode, &program.bytecode);
-        if a.scalars.max(b.scalars) != a.scalars
-            || a.rows.max(b.rows) != a.rows
-            || b.depth > a.depth
-            || b.scans > a.scans
+        if !crate::work::Storage::of(b).fits(crate::work::Storage::of(a))
             || b.resources != a.resources
             || b.enums != a.enums
             || b.code.len() >= a.code.len()
         {
             return None;
         }
-        let saved = cost::strip_cost(a).saturating_sub(cost::strip_cost(b));
-        (saved > 0).then_some((program, saved))
+        Some(program)
     }
 }
 impl Substitute for Pattern {
@@ -102,25 +93,49 @@ impl Instance {
             generic(graph, root)
         } else {
             let base = generic(graph.clone(), root);
-            pattern
-                .specialize(&graph, root, &base)
-                .map_or(base, |(p, _)| p)
+            pattern.specialize(&graph, root, &base).unwrap_or(base)
         };
         super::Lowered { program, values }
     }
 }
 
-#[derive(Clone)]
-pub(crate) struct Alternative {
-    pub program: Shared<Program>,
-    pub saved: usize,
+/// Only identity slots are invariant across all uses of this alternative.
+/// Keep ordinary bindings abstract, even when the first use has a literal.
+pub(crate) struct Variant {
+    pub(crate) program: Shared<Program>,
+    pub(crate) facts: Box<[Option<u32>]>,
+}
+
+impl Pattern {
+    fn variant(&self, p: Program) -> Shared<Variant> {
+        let mut facts = Vec::new();
+        for &(slot, id) in &self.0 {
+            let i = slot as usize;
+            let word = donder_runtime_types::bytecode::param_bank(&p.bytecode.params, i) as usize;
+            let one = id == Identity::One;
+            // The zero pattern includes both signs for floats.
+            let bits = if p.bytecode.params[i] == Type::Int {
+                Some(u32::from(one))
+            } else if one {
+                Some(1f32.to_bits())
+            } else {
+                None
+            };
+            facts.resize(word + 1, None);
+            facts[word] = bits;
+        }
+        Shared::new(Variant {
+            program: Shared::new(p),
+            facts: facts.into_boxed_slice(),
+        })
+    }
 }
 
 struct Template {
     graph: Graph,
     root: Node,
     base: Shared<Program>,
-    choices: Vec<(Pattern, Option<Alternative>)>,
+    choices: Vec<(Pattern, Option<Shared<Variant>>)>,
 }
 
 #[derive(Default)]
@@ -131,7 +146,7 @@ impl Templates {
         &mut self,
         instance: &Instance,
         specialize: bool,
-    ) -> (Shared<Program>, Option<Alternative>, Vec<Value>) {
+    ) -> (Shared<Program>, Option<Shared<Variant>>, Vec<Value>) {
         let Prepared {
             graph,
             root,
@@ -163,10 +178,7 @@ impl Templates {
         } else {
             let choice = pattern
                 .specialize(&t.graph, root, &t.base)
-                .map(|(p, saved)| Alternative {
-                    program: Shared::new(p),
-                    saved,
-                });
+                .map(|p| pattern.variant(p));
             t.choices.push((pattern, choice.clone()));
             choice
         };

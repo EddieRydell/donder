@@ -192,6 +192,7 @@ fn fill_run(
 ) -> StripShape {
     let at = segment.start + offset;
     let mut len = (segment.len - offset).min(STRIP);
+
     let mut extent = Extent::default();
     if layout.spatial {
         let (bounds, end) = layout.target.extent(at);
@@ -346,6 +347,8 @@ impl<'a> ClipEvaluator<'a> {
                 signals,
                 &mut colors[..shape.len],
             );
+            #[cfg(feature = "work-trace")]
+            crate::trace::record(crate::trace::Event::Geometry(shape.len));
             for (offset, color) in colors[..shape.len].iter().enumerate() {
                 write(start + offset, *color);
             }
@@ -576,6 +579,8 @@ fn evaluate_layer(
                 for segment in target.segments() {
                     let base = base(show, segment.fixture, segment.first_cell);
                     for destination in &mut rendered[base..base + segment.len] {
+                        #[cfg(feature = "work-trace")]
+                        crate::trace::record(crate::trace::Event::Compose);
                         compose_max(destination, color);
                     }
                 }
@@ -606,6 +611,8 @@ fn evaluate_layer(
                 if cacheable {
                     let sample = &clip_colors[segment.first_index + offset];
                     if sample.pixel_count as usize == segment.count {
+                        #[cfg(feature = "work-trace")]
+                        crate::trace::record(crate::trace::Event::Compose);
                         compose_max(&mut rendered[base + offset], sample.color);
                         continue;
                     }
@@ -683,13 +690,19 @@ fn run_dense<const COMPOSE: bool>(
                     _ => shape.len,
                 };
                 strip.run(shape.pixel_count, shape.extent, signals, &mut colors[..n]);
+                #[cfg(feature = "work-trace")]
+                crate::trace::record(crate::trace::Event::Geometry(shape.len));
                 for block in out.chunks_mut(n) {
                     for (dst, &color) in block.iter_mut().zip(&colors) {
+                        #[cfg(feature = "work-trace")]
+                        crate::trace::record(crate::trace::Event::Compose);
                         compose_max(dst, color);
                     }
                 }
             } else {
                 strip.run(shape.pixel_count, shape.extent, signals, out);
+                #[cfg(feature = "work-trace")]
+                crate::trace::record(crate::trace::Event::Geometry(shape.len));
             }
             offset += shape.len;
         }
@@ -724,7 +737,11 @@ fn run_gathered(
             signals,
             &mut colors[..count],
         );
+        #[cfg(feature = "work-trace")]
+        crate::trace::record(crate::trace::Event::Geometry(shape.len));
         for (k, color) in colors[..count].iter().enumerate() {
+            #[cfg(feature = "work-trace")]
+            crate::trace::record(crate::trace::Event::Compose);
             compose_max(&mut rendered[cells[start + k][1] as usize], *color);
             if let Some(samples) = samples.as_deref_mut() {
                 let pixel = cached.pixel(cells[start + k][0] as usize);
@@ -782,6 +799,8 @@ fn evaluate_operator(
             signals,
             &mut rendered[start..start + shape.len],
         );
+        #[cfg(feature = "work-trace")]
+        crate::trace::record(crate::trace::Event::Geometry(shape.len));
         start += shape.len;
     }
 }

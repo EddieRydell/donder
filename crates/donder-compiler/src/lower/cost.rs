@@ -1,111 +1,142 @@
-//! Marginal work in tenths of a host ns. Calibration lives in
-//! donder-runtime/benches/calibration. Classes are proxies for similar
-//! kernels. Keep policy (which schedule to try) separate from exact limits
-//! (allocated bytes, slots and code checked by emission).
+//! Local scheduling before register allocation. Price the shared DAG
+//! terms once in their exclusive region. A region can subsequently run
+//! once, once per strip or once per iteration. These are structural
+//! tie-breaks for schedules whose work vectors are incomparable.
+use crate::work::Work;
 use donder_language::ir::{Binary, Graph, Node, Op, Ternary, Unary};
-use donder_runtime_types::bytecode::{Bank, Instruction, STRIP, Slot};
+use donder_runtime_types::{
+    Type,
+    bytecode::{Bank, Instruction, STRIP, Slot},
+};
 
 #[derive(Clone, Copy, Default)]
-pub(super) struct Work {
-    dispatch: usize,
-    lane: usize,
-    run: usize,
+pub(super) struct Terms {
+    scalar: u32,
+    row: u32,
+    channels: u32,
     ordered: bool,
+    expensive: bool,
 }
 
-impl std::ops::AddAssign for Work {
+impl std::ops::AddAssign for Terms {
     fn add_assign(&mut self, rhs: Self) {
-        self.dispatch += rhs.dispatch;
-        self.lane += rhs.lane;
-        self.run += rhs.run;
+        self.scalar += rhs.scalar;
+        self.row += rhs.row;
+        self.channels += rhs.channels;
         self.ordered |= rhs.ordered;
+        self.expensive |= rhs.expensive
     }
 }
 
-impl Work {
-    const BASIC: Self = Self::new(438, 1, 15);
-    const TRIG: Self = Self::new(99, 14, 34);
-    const SQRT: Self = Self::new(195, 10, 6);
-    const POWER: Self = Self::new(699, 278, 0);
-    const fn new(dispatch: usize, lane: usize, run: usize) -> Self {
+impl Terms {
+    pub(super) fn of(g: &Graph, n: Node) -> Self {
+        let op = g.op(n);
+        let row = g.domain(n).per_pixel();
+        let channels = if g.ty(n) == &Type::Color
+            && matches!(
+                op,
+                Op::Binary(
+                    Binary::Add
+                        | Binary::Subtract
+                        | Binary::Multiply
+                        | Binary::Divide
+                        | Binary::Entry,
+                    ..
+                ) | Op::Select(..)
+                    | Op::Ternary(Ternary::Mix, ..)
+            ) {
+            3
+        } else {
+            1
+        };
         Self {
-            dispatch,
-            lane,
-            run,
-            ordered: false,
+            scalar: u32::from(!row),
+            row: u32::from(row),
+            channels: if row { channels } else { 0 },
+            ordered: matches!(
+                op,
+                Op::Reduce(_) | Op::Read { .. } | Op::Scan { .. } | Op::Tap { .. }
+            ),
+            expensive: matches!(
+                op,
+                Op::Unary(Unary::Exp | Unary::Log | Unary::Tan, ..)
+                    | Op::Binary(
+                        Binary::Atan2
+                            | Binary::Power
+                            | Binary::GradientSample
+                            | Binary::CurveIntegral,
+                        ..
+                    )
+                    | Op::Ternary(
+                        Ternary::Hsv
+                            | Ternary::CurveFirstCrossing
+                            | Ternary::CurveLastCrossing
+                            | Ternary::TrackAt,
+                        ..
+                    )
+                    | Op::Quaternary(..)
+            ),
         }
     }
-    pub(super) fn of(op: &Op) -> Self {
-        match op {
-            Op::Unary(Unary::Sin | Unary::Cos, ..) => Self::TRIG,
-            Op::Unary(Unary::Sqrt, ..) => Self::SQRT,
-            Op::Unary(Unary::Exp | Unary::Log | Unary::Tan, ..)
-            | Op::Binary(Binary::Power | Binary::Atan2, ..)
-            | Op::Ternary(
-                Ternary::Hsv | Ternary::CurveFirstCrossing | Ternary::CurveLastCrossing,
-                ..,
-            ) => Self::POWER,
-            Op::Reduce(_) | Op::Read { .. } | Op::Scan { .. } => Self {
-                ordered: true,
-                ..Self::BASIC
-            },
-            _ => Self::BASIC,
+    fn work(self, lanes: u64) -> Work {
+        Work {
+            dispatches: u64::from(self.scalar + self.row),
+            scalar_ops: self.scalar.into(),
+            lane_ops: u64::from(self.channels) * lanes,
+            runs: self.channels.into(),
+            ..Work::default()
         }
     }
-
-    fn instruction(op: &Instruction) -> Self {
-        use donder_runtime_types::bytecode::{FloatBinary, FloatUnary};
-        match op {
-            Instruction::FloatUnary {
-                op: FloatUnary::Sin | FloatUnary::Cos,
-                ..
-            } => Work::TRIG,
-            Instruction::FloatUnary {
-                op: FloatUnary::Sqrt,
-                ..
-            } => Work::SQRT,
-            Instruction::FloatBinary {
-                op: FloatBinary::Power,
-                ..
-            } => Work::POWER,
-            _ => Work::BASIC,
-        }
-    }
-
-    fn time(self, lanes: usize, runs: usize) -> usize {
-        self.dispatch + self.lane * lanes + self.run * runs.saturating_sub(1)
-    }
-
     pub(super) fn eager(self, per_pixel: bool) -> bool {
-        // Budget two cheap passes for splitting and merging a selection.
+        // A varying branch walks the selection twice. Admit at most
+        // that much speculative pointwise work. Never speculate effects.
+        let full = self.work(STRIP as u64);
         !self.ordered
-            && self.time(STRIP, 1)
-                <= if per_pixel {
-                    2 * Self::BASIC.time(STRIP, 1)
-                } else {
-                    0
-                }
+            && !self.expensive
+            && if per_pixel {
+                full.lane_ops + full.scalar_ops * STRIP as u64 <= 2 * STRIP as u64
+            } else {
+                full.dispatches == 0
+            }
     }
-
     pub(super) fn store(self, outputs: usize, stencil: bool) -> bool {
-        // A field pays once plus a scalar lookup per strip and output.
-        let scalar = self.time(1, 1);
-        outputs > 0 && (stencil || 4 * scalar > scalar + 4 * outputs * Self::BASIC.time(1, 1))
+        // Compare dispatches per index on a four-strip reference target.
+        // A stencil consumes table rows directly, without lookup opcodes.
+        let compute = self.work(1);
+        let mut table = compute;
+        if !stencil {
+            table.dispatches += 4 * outputs as u64
+        }
+        outputs > 0 && (stencil || table.dispatches < compute.repeated(4).dispatches)
     }
 }
 
-/// Compare one batch including iota setup against repeated dispatch.
+pub(super) fn affine(before: usize, after: usize) -> bool {
+    let row = |n| {
+        Terms {
+            row: n as u32,
+            channels: n as u32,
+            ..Terms::default()
+        }
+        .work(STRIP as u64)
+    };
+    let (a, b) = (row(before), row(after));
+    a.contains(b) && a != b
+}
+
+/// A batch replaces span scalar dispatches per term with one dispatch
+/// plus setup of the index sequence and its result.
 pub(super) fn batch(g: &Graph, terms: &[Node], span: usize) -> bool {
-    let mut work = Work::default();
+    let mut body = Terms::default();
     for &n in terms {
-        work += Work::of(g.op(n));
+        body += Terms::of(g, n)
     }
-    !work.ordered && span * work.time(1, 1) > work.time(span, 1) + 2 * Work::BASIC.time(span, 1)
+    let scalar = body.work(1);
+    !body.ordered && scalar.repeated(span as u64).dispatches > scalar.dispatches + 2
 }
 
-/// Compare sixteen runs against one dense run plus two permutations.
-/// A model run contains four lanes. Charge each swapped float as a read
-/// and a write in each direction. Exact fragmentation is known at playback.
+/// Compare saved run visits to input and output permutations on a
+/// half-full strip with sixteen runs. Playback knows the real run count.
 pub(super) fn pack(code: &[Instruction], bank: Bank, value: Slot) -> Option<Instruction> {
     use donder_runtime_types::bytecode::{Access, SlotKind};
     if code.len() < 16 || !matches!(bank, Bank::Float | Bank::Color) || value.is_scalar() {
@@ -124,7 +155,7 @@ pub(super) fn pack(code: &[Instruction], bank: Bank, value: Slot) -> Option<Inst
         ) {
             return None;
         }
-        work += Work::instruction(op);
+        work += Work::dispatch(op, 64, 16);
         let mut valid = true;
         op.clone().visit_slots(&mut |ty, slot, access| {
             if slot.is_scalar() {
@@ -149,8 +180,8 @@ pub(super) fn pack(code: &[Instruction], bank: Bank, value: Slot) -> Option<Inst
         }
     }
     let channels = if bank == Bank::Color { 3 } else { 1 };
-    let permutation = (2 * count + channels) * 2 * Work::BASIC.time(64, 1);
-    if !writes.contains(&(bank, value)) || work.time(64, 16) <= work.time(64, 1) + permutation {
+    let permutation = ((2 * count + channels) * 64) as u64;
+    if !writes.contains(&(bank, value)) || work.runs - work.runs / 16 <= permutation {
         return None;
     }
     Some(Instruction::Pack {
@@ -160,16 +191,4 @@ pub(super) fn pack(code: &[Instruction], bank: Bank, value: Slot) -> Option<Inst
         value,
         len: u16::try_from(code.len()).ok()?,
     })
-}
-
-/// Static price of a query, one target and one full strip. A proxy for
-/// relative savings, counting both arms once and ignoring loop trip counts.
-pub(super) fn strip_cost(code: &donder_runtime_types::bytecode::BytecodeProgram) -> usize {
-    use donder_runtime_types::bytecode::instructions;
-    let price = |words, lanes| {
-        instructions(words)
-            .map(|op| Work::instruction(&op).time(lanes, 1))
-            .sum::<usize>()
-    };
-    price(&code.code[..usize::from(code.target_end)], 1) + price(code.body(), STRIP)
 }

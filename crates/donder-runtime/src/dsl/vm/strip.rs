@@ -32,6 +32,8 @@ use crate::sampling::{
     gradient_color_scaled, hsv, int_binary, mark_at, mark_duration, max_float, min_float,
     previous_mark_index, sample_gradient_stops, track_at, value_or,
 };
+#[cfg(feature = "work-trace")]
+use crate::trace::{Event, record};
 use crate::view::{ProgramView, Show};
 use core::cell::Cell;
 use donder_runtime_iram::iram;
@@ -330,10 +332,23 @@ fn each(sel: Sel<'_>, mut visit: impl FnMut(usize)) {
     }
 }
 
+#[cfg(feature = "work-trace")]
+fn active(sel: Sel<'_>) -> usize {
+    sel.0
+        .iter()
+        .map(|r| {
+            let (a, b) = r.get().get();
+            usize::from(b - a)
+        })
+        .sum()
+}
+
 /// The runs of the selected pixels where `keep` holds, written into `buffer`;
 /// returns how many.
 #[iram]
 fn filter(sel: Sel<'_>, buffer: &[Cell<Range>], keep: impl Fn(usize) -> bool) -> usize {
+    #[cfg(feature = "work-trace")]
+    record(Event::Filter(active(sel)));
     let mut count = 0;
     let mut push = |start: usize, end: usize| {
         if let Some(slot) = buffer.get(count) {
@@ -706,6 +721,29 @@ impl<'a, 'w> Strip<'a, 'w> {
         let record = self.bound.program.record;
         let (query, rest) = code.split_at(record.query_end as usize);
         let (target, body) = rest.split_at((record.target_end - record.query_end) as usize);
+        #[cfg(feature = "work-trace")]
+        {
+            if initialize.is_none() {
+                crate::trace::record(Event::Query {
+                    query,
+                    target,
+                    body,
+                    params: self.bound.params.words,
+                })
+            }
+            let indices = &self.pixels().index[..len];
+            let first = indices[0].get();
+            let consecutive = indices
+                .iter()
+                .enumerate()
+                .all(|(i, x)| x.get() == first.wrapping_add(i as i32));
+            crate::trace::record(Event::Strip {
+                count: pixel_count,
+                first: consecutive.then_some(first),
+                lanes: len,
+                new_target: initialize != Some(false),
+            });
+        }
         let levels = machine.ws.levels;
         let one = range(0, 1);
         match initialize {
@@ -907,6 +945,12 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
         let mut at = 0;
         while at < code.len() {
             let instruction = &decoded(&code[at..]);
+            #[cfg(feature = "work-trace")]
+            record(Event::Dispatch {
+                op: instruction,
+                lanes: active(sel),
+                runs: sel.0.len(),
+            });
             at += instruction.width();
             match *instruction {
                 Instruction::Branch {
@@ -1105,6 +1149,8 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             let count = count(0);
             let index = self.int_dst(index);
             for k in 0..count {
+                #[cfg(feature = "work-trace")]
+                record(Event::Iteration);
                 Self::set_scalar(index, index_at(0, k));
                 self.block(loop_code, sel, levels, signals);
                 if !filter_slot.is_none() && !self.boolean(filter_slot).at(0) {
@@ -1163,6 +1209,8 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
         // The scalar guard prefix depends on the shared index alone.
         // Reject before walking even one pixel to construct the mask.
         'iteration: for k in 0..iterations {
+            #[cfg(feature = "work-trace")]
+            record(Event::Iteration);
             if let Dst::One(index) = index_dst {
                 index.set(if shared { shared_at(k) } else { index_at(0, k) });
             }
@@ -1314,6 +1362,8 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             unreachable!()
         };
         let mut neighborhood = neighborhood.borrow_mut();
+        #[cfg(feature = "work-trace")]
+        record(Event::Neighborhood(len));
         let Neighborhood {
             colors,
             locals,
@@ -1473,7 +1523,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
         else {
             unreachable!()
         };
-        if cfg!(feature = "iram") || sel.0.len() < 8 {
+        if sel.0.len() < crate::PACK_RUNS {
             self.block(code, sel, levels, signals);
             return;
         }
@@ -1485,6 +1535,8 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
         });
         let ids = &ids[..count];
         let swap = |row: &Row<f32>, i: usize, j: u8| {
+            #[cfg(feature = "work-trace")]
+            record(Event::Swap);
             let j = j as usize;
             let tmp = row[i].get();
             row[i].set(row[j].get());
@@ -1601,6 +1653,8 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                 };
                 let mut ready = false;
                 for id in &mut ids[left..] {
+                    #[cfg(feature = "work-trace")]
+                    record(Event::Probe);
                     let i = (*id & 127) as usize;
                     let delta = px - x.at(i);
                     if sorted && delta < -dx {
@@ -1780,6 +1834,12 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
     /// `acc = acc ⊕ value` for `max`, `min` and `sum`.
     #[iram]
     fn combine(&self, reducer: Reducer, bank: Bank, acc: Slot, value: Slot, sel: Sel<'_>) {
+        #[cfg(feature = "work-trace")]
+        record(Event::Combine(if acc.is_scalar() {
+            1
+        } else {
+            active(sel)
+        }));
         match bank {
             Bank::Float | Bank::Color => {
                 for channel in 0..bank.width() {
@@ -1830,6 +1890,8 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
         sel: Sel<'_>,
     ) {
         let mask = self.boolean(mask);
+        #[cfg(feature = "work-trace")]
+        record(Event::Combine(active(sel)));
         match bank {
             Bank::Int => {
                 let (dst, a, b) = (self.int_dst(acc), self.int(acc), self.int(value));
@@ -1932,9 +1994,15 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
     ) {
         match scale {
             Some(scale) => pick_color(sel, dst, |i| {
+                #[cfg(feature = "work-trace")]
+                if !(scale.at(i) <= 0.0 && !position.at(i).is_nan()) {
+                    record(Event::Gradient)
+                }
                 gradient_color_scaled(space, stops, position.at(i), scale.at(i))
             }),
             None => pick_color(sel, dst, |i| {
+                #[cfg(feature = "work-trace")]
+                record(Event::Gradient);
                 sample_gradient_stops(space, stops, position.at(i))
             }),
         }
@@ -1944,6 +2012,10 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
     #[iram]
     fn gradient_at(&self, gradient: Handle, position: f32, scale: Option<f32>) -> Color {
         let (space, stops) = self.gradient(gradient);
+        #[cfg(feature = "work-trace")]
+        if !(scale.is_some_and(|s| s <= 0.0) && !position.is_nan()) {
+            record(Event::Gradient)
+        }
         match scale {
             Some(scale) => gradient_color_scaled(space, stops, position, scale),
             None => sample_gradient_stops(space, stops, position),

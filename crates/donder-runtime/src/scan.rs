@@ -18,6 +18,8 @@ pub(crate) fn scan_frame(
     let decay = query.decay;
     let forward = query.direction == Direction::Forward;
     let len = pixels.len();
+    #[cfg(feature = "work-trace")]
+    crate::trace::record(crate::trace::Event::Neighborhood(len));
     let chunks = len.div_ceil(STRIP);
     let mut running = [0.0f32; 3];
     let mut factors = [0.0f32; STRIP];

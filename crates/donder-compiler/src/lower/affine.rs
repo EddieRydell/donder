@@ -30,7 +30,7 @@ pub(super) fn normalize(mut graph: Graph, root: Node) -> Result<(Graph, Node), T
         }
         let mut form = Form::default();
         regions.collect(&graph, node, &mut Vec::new(), false, &mut form);
-        if form.cost() < form.links {
+        if super::cost::affine(form.links, form.cost()) {
             let built = form.build(&mut graph);
             redirects.insert(node, built);
         }

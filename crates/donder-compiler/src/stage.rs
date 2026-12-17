@@ -130,15 +130,10 @@ pub(crate) fn build(
             };
             match (timing, &mut live) {
                 (Some((start, duration)), None) => {
-                    let pixels: usize = stage.targets[&authored_target]
-                        .iter()
-                        .map(|(_, cells)| cells.len())
-                        .sum();
-                    let strips = pixels.div_ceil(donder_runtime_types::bytecode::STRIP);
-                    let weight = f64::from(duration.as_ticks()) * strips as f64;
+                    let usage = Some((&*clips.builder, target, duration.as_ticks()));
                     let request = clips
                         .programs
-                        .request(clip.invocation(), constants, &[], weight);
+                        .request(clip.invocation(), constants, &[], usage);
                     pending.push((request, authored.id, start, duration, target, &effect.layer));
                 }
                 (Some((start, duration)), Some(live)) => {
@@ -196,7 +191,7 @@ pub(crate) fn build(
 pub(crate) struct Clips<'s, 'id> {
     pub(crate) builder: &'s mut ShowBuilder<'id>,
     stage: &'s Stage,
-    programs: Programs<'s>,
+    programs: Programs<'s, 'id>,
     /// Clips on one target share its prepared geometry.
     targets: HashMap<(FixtureId, bool), TargetHandle<'id>>,
     layers: IndexMap<&'s LayerId, Vec<ClipHandle<'id>>>,
@@ -241,7 +236,7 @@ impl<'id> Clips<'_, 'id> {
         constants: ProgramConstants,
         live: &[LiveWords],
     ) -> BoundProgram {
-        let request = self.programs.request(invocation, constants, live, 0.0);
+        let request = self.programs.request(invocation, constants, live, None);
         self.programs.resolve(request).clone()
     }
 
