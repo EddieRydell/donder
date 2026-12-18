@@ -3,7 +3,8 @@
 use super::Strip;
 use donder_runtime_types::{
     bytecode::{
-        Access, Bank, CompareOp, ContextRead, Input, Instruction, IntBinary, STRIP, Slot, SlotKind,
+        Bank, Colors, CompareOp, ContextRead, FloatBinary, FloatUnary, Input, IntBinary, STRIP,
+        Slot, SlotKind,
     },
     sampling,
 };
@@ -137,15 +138,141 @@ pub(super) struct Facts {
     pub(super) input: Strip,
 }
 
-fn key(bank: Bank, slot: Slot) -> usize {
+pub(super) fn key(bank: Bank, slot: Slot) -> usize {
     let n = match slot.kind() {
-        SlotKind::Row(i) => 2 * i + 1,
-        SlotKind::Scalar(i) => 2 * i,
+        SlotKind::Row(i) => 2 * usize::from(i) + 1,
+        SlotKind::Scalar(i) => 2 * usize::from(i),
         SlotKind::Input(_) => unreachable!(),
     };
-    n as usize * 2 + usize::from(bank == Bank::Bool)
+    n * 2 + usize::from(bank == Bank::Bool)
 }
 
+/// Transfer rules for the subset of values that can change predicted demand.
+#[derive(Clone, Copy)]
+pub(super) enum Update {
+    Clear(Bank, Slot),
+    Const {
+        bank: Bank,
+        dst: Slot,
+        bits: u32,
+    },
+    Param {
+        bank: Bank,
+        dst: Slot,
+        index: u16,
+    },
+    FloatUnary {
+        op: FloatUnary,
+        dst: Slot,
+        a: Slot,
+    },
+    FloatBinary {
+        op: FloatBinary,
+        colors: Colors,
+        dst: Slot,
+        a: Slot,
+        b: Slot,
+    },
+    IntBinary {
+        op: IntBinary,
+        dst: Slot,
+        a: Slot,
+        b: Slot,
+    },
+    IntToFloat {
+        dst: Slot,
+        a: Slot,
+    },
+    FloatToInt {
+        dst: Slot,
+        a: Slot,
+    },
+    Compare {
+        op: CompareOp,
+        bank: Bank,
+        dst: Slot,
+        a: Slot,
+        b: Slot,
+    },
+    Select {
+        bank: Bank,
+        dst: Slot,
+        condition: Slot,
+        yes: Slot,
+        no: Slot,
+    },
+    Move {
+        bank: Bank,
+        dst: Slot,
+        src: Slot,
+    },
+    Context {
+        dst: Slot,
+        read: ContextRead,
+    },
+    Gradient {
+        dst: Slot,
+        position: Slot,
+        scale: Slot,
+    },
+}
+impl Update {
+    pub(super) fn inputs(self, mut need: impl FnMut(Bank, Slot)) {
+        use Bank::*;
+        use Update as U;
+        match self {
+            U::Move { bank, src, .. } => need(bank, src),
+            U::IntToFloat { a, .. } => need(Int, a),
+            U::FloatToInt { a, .. } | U::FloatUnary { a, .. } => need(Float, a),
+            U::IntBinary { a, b, .. } => {
+                need(Int, a);
+                need(Int, b)
+            }
+            U::FloatBinary { a, b, .. } => {
+                need(Float, a);
+                need(Float, b)
+            }
+            U::Compare { bank, a, b, .. } => {
+                need(bank, a);
+                need(bank, b)
+            }
+            U::Select {
+                bank,
+                condition,
+                yes,
+                no,
+                ..
+            } => {
+                need(Bool, condition);
+                need(bank, yes);
+                need(bank, no)
+            }
+            U::Gradient {
+                position, scale, ..
+            } => {
+                need(Float, position);
+                need(Float, scale)
+            }
+            U::Clear(..) | U::Const { .. } | U::Param { .. } | U::Context { .. } => {}
+        }
+    }
+    pub(super) fn destination(self) -> (Bank, Slot) {
+        use Update as U;
+        match self {
+            U::Clear(b, d) => (b, d),
+            U::Const { bank, dst, .. }
+            | U::Param { bank, dst, .. }
+            | U::Move { bank, dst, .. }
+            | U::Select { bank, dst, .. } => (bank, dst),
+            U::Context { read, dst } => (read.bank(), dst),
+            U::Gradient { dst, .. } => (Bank::Color, dst),
+            U::IntBinary { dst, .. } | U::FloatToInt { dst, .. } => (Bank::Int, dst),
+            U::Compare { dst, .. } => (Bank::Bool, dst),
+            U::FloatBinary { colors, dst, .. } => (colors.bank(None), dst),
+            U::FloatUnary { dst, .. } | U::IntToFloat { dst, .. } => (Bank::Float, dst),
+        }
+    }
+}
 impl Facts {
     pub(super) fn get(&self, b: Bank, s: Slot) -> Fact {
         if s.is_none() {
@@ -172,19 +299,51 @@ impl Facts {
         }
         self.slots[k] = f
     }
-    pub(super) fn clear(&mut self, op: &Instruction) {
-        op.clone().visit_slots(&mut |b, s, a| {
-            if a != Access::Read {
-                for i in 0..b.width() {
-                    self.set(b, s.channel(i), Fact::Unknown)
+    fn invalidate(&mut self, b: Bank, s: Slot) {
+        for i in 0..b.width() {
+            self.set(b, s.channel(i), Fact::Unknown)
+        }
+    }
+    pub(super) fn clear(&mut self, term: &super::algebra::Term) {
+        use super::algebra::Term as T;
+        use Bank::*;
+        match *term {
+            T::Run(ref r) => {
+                for u in &r.updates {
+                    let (b, s) = u.destination();
+                    self.invalidate(b, s)
                 }
             }
-        })
+            T::Reduce {
+                index, bank, acc, ..
+            }
+            | T::Search {
+                index, bank, acc, ..
+            } => {
+                if let T::Search { indices, .. } = *term {
+                    self.invalidate(Int, indices)
+                }
+                self.invalidate(Int, index);
+                self.invalidate(bank, acc)
+            }
+            T::Tabulate {
+                index, bank, dst, ..
+            } => {
+                self.invalidate(Int, index);
+                self.invalidate(bank, dst)
+            }
+            T::Scan { dst, .. } => self.invalidate(Color, dst),
+            T::Stencil { index, acc, .. } => {
+                self.invalidate(Int, index);
+                self.invalidate(Color, acc)
+            }
+            T::Guard { .. } | T::Switch { .. } | T::Case { .. } | T::Branch { .. } => {}
+        }
     }
-    pub(super) fn step(&mut self, op: &Instruction, params: &[Option<u32>]) {
+    pub(super) fn step(&mut self, op: &Update, params: &[Option<u32>]) {
         use Bank::*;
         use Fact::*;
-        use Instruction as I;
+        use Update as I;
         let word = |b, s| match self.get(b, s) {
             Word(v) => Some(v),
             _ => None,
@@ -311,7 +470,10 @@ impl Facts {
                 };
                 (bank, dst, f)
             }
-            _ => return self.clear(op),
+            _ => {
+                let (b, s) = op.destination();
+                return self.invalidate(b, s);
+            }
         };
         self.set(b, d, f)
     }

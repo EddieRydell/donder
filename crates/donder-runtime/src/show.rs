@@ -117,6 +117,11 @@ impl PreparedShow {
         self.show().frame_time(frame)
     }
 
+    /// Exact length of the serialized image.
+    pub fn image_bytes(&self) -> usize {
+        self.bytes().len()
+    }
+
     /// Bytes of the playback buffer.
     pub fn workspace_bytes(&self) -> usize {
         self.layout.words() * 4

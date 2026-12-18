@@ -8,8 +8,9 @@ mod builder;
 mod clip;
 
 pub use builder::{
-    ClipHandle, ClipStrip, ConsoleRouting, LengthSource, OutputHandle, RoutedAction, RoutedClip,
-    RoutedLength, RoutedOn, RoutedValue, ShowBuilder, SignalHandle, TargetHandle,
+    BindingHandle, ClipHandle, ClipStrip, ConsoleRouting, LengthSource, OutputHandle,
+    ProgramDemand, RoutedAction, RoutedClip, RoutedLength, RoutedOn, RoutedValue, ShowBuilder,
+    ShowMemory, ShowShape, SignalHandle, TargetHandle,
 };
 pub use clip::{ClipRaster, ShowClip};
 

@@ -4,6 +4,9 @@ use donder_runtime_types::bytecode::{
     Access, Bank, BytecodeProgram, FloatBinary, FloatUnary, Instruction, SlotKind,
 };
 
+#[path = "../../rules/ir/algebra.rs"]
+mod algebra;
+pub(crate) use algebra::{Algebra, Measure};
 mod domain;
 mod infer;
 pub(crate) use infer::{LoopCost, Sections};

@@ -102,26 +102,19 @@ impl Layout {
     pub(crate) fn of(show: Show<'_>) -> Self {
         let s = &show.s;
         let meta = show.meta();
-        let mut slots = StripSlots::default();
-        let mut scans = 0;
-        for program in 0..s.programs.len() {
-            let program = show.program(program as u32);
-            slots.include(program);
-            scans = scans.max(program.scans());
-        }
         let console = show.is_console();
         Self {
             pixels: show.pixel_count(),
             output_bytes: s.outputs.iter().map(|output| output.width as usize).sum(),
             buffers: meta.buffers as usize,
-            scans,
+            scans: 0,
             inputs: s
                 .nodes
                 .iter()
                 .map(|node| node.inputs.len as usize)
                 .max()
                 .unwrap_or(0),
-            slots,
+            slots: StripSlots::default(),
             sample_count: s
                 .clips
                 .iter()
@@ -134,6 +127,15 @@ impl Layout {
             live_words: meta.live_words as usize,
             collections: meta.collections as usize,
         }
+        .including(s.programs)
+    }
+
+    pub(crate) fn including(mut self, programs: &[crate::format::Program]) -> Self {
+        for program in programs {
+            self.slots.include_record(program);
+            self.scans = self.scans.max(program.scans as usize);
+        }
+        self
     }
 
     /// Frames playback holds at once: one per buffer and per scan.

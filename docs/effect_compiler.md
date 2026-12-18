@@ -105,18 +105,22 @@ expands the reachable nodes on demand. Stars mark the selected closure. An origi
 `Apply` points to a definition and bindings. Its selected witness points
 to `Execute`, residual arguments and any remaining signal inputs. The
 trailing listings disassemble live programs. IDs are local to this
-compilation. The listing omits discarded scratch probes and local search
+compilation. The listing omits discarded resource derivations and local search
 histories.
 
-In the Starter `layer_test` default-budget listing, node 14 is the
-first retained clip. Its children 12 and 13 are the Spin application and
-the time interval in ticks. Line `12 = 12 -> 304` selects
-`Apply [303, 201]`. Node 303 is the executable and 201 supplies its
-slots. Look up `program 303` to see the selected bytecode. The first
-section of the listing gives each eligible specialization, its exact
-fixed assignments (float payloads as bits), the applications it improves
-and their primary savings per query multiplied by duration in ticks.
-The budget line counts each selected extra implementation once.
+In Starter's `layer_test`, follow the first retained Clip to its
+application and interval. The application class contains its original
+call, the generic Execute and equivalent implementations. Follow the
+selected Apply to its Execute child and find that ID in the program
+list. The Slots child supplies target and residual arguments. Compare
+the selected and generic tuples to see which operands have disappeared.
+
+The first section lists proposed fixed assignments by template and
+matching tuple count. Floats are displayed as bits. The `show costs`
+line gives the number of complete trials and reference image size.
+Each `frontier` row is one nondominated (work, image, workspace)
+triple. The star marks the selected row. The budget line counts net
+image growth over the reference, with zero for a shrinking image.
 Execution flags permit particular covers when their local premises hold.
 Inspect the emitted instructions to see which covers were actually used.
 
@@ -399,37 +403,59 @@ hit requires the same typed structure, parameters, loops, inputs and root.
 Only the selected program is encoded. The reference translation remains
 available through `compile_baseline`.
 
-Timed clips may share a partial application. For each fixed finite float
-or integer operand, group the applications with the same value at the
-same position. Merge assignments supported by exactly the same group.
-For example, three calls with one common frequency and different phases
-can share code that substitutes the frequency alone. Retain the joint
-zero and one pattern of each application and consider up to eight more
-patterns per template in descending order of total duration, breaking
-ties by assignment order. Dynamic formals remain symbolic. Each candidate
-must retain the resource and enum tables and fit the original workspace.
+Closed clips and operators may share a partial application. For
+example, three calls with one common frequency and different phases
+can share a definition fixing only the frequency. In the listing,
+group selected Apply nodes by their Execute child and compare their
+Slots children after the domain and optional black response.
 
-For a concrete example, inspect Stanford Room’s `hero` at the default
-budget. In the measured listing, two Wipe applications use the same
-target and differ at residual slot 0. One 484-byte implementation fixes
-slots 1, 3, 5, 6 and 7 and leaves slot 0 open. The listing attributes a
-saving of 928 primary units per query to each use. To check sharing in a
-different show, group the selected `Apply` rows by their `Execute`
-child. Compare the `Slots` children after the initial domain edge to
-distinguish different values from different placements.
+The [application rule](../crates/rules/ir/partial.rs) matches generic
+applications in egg. It offers all retained implementations of each
+template and scheduled partial application. The [substitution](../crates/rules/ir/specialize.rs)
+folds the new constants and compacts unused operands. A fixed operand
+that eliminates a branch can also remove the branch's other inputs.
+Each family admits up to eight joint zero/one patterns and eight further
+patterns sharing fixed values or filling spare capacity with entire
+tuples. Discovery uses support, duration and assignment order. It is
+independent of the final budget and target policy.
 
-The [cost semantics](cost_semantics.md#extraction-and-loss) defines how
-the compiler shares an image budget between overlapping alternatives.
+### Choosing a whole show
 
-`Compiler::with_specialization_budget(bytes)` limits the combined sizes of
-the selected extra clip programs, including descriptors, instruction words
-and references to constant resources. The default is 4 KiB. Zero selects
-only generic templates. Even if a variant displaces the entire generic
-program, the compiler charges its full size. The base image, resources,
-bindings, workspace and host compiler memory have separate costs.
+The [whole-show judgment](cost_semantics.md#whole-show-judgment) charges
+the programs, bindings, resources and geometry actually retained by
+each complete selection. Record bytes and scratch extents come from
+the selected IR. The [layout rules](../crates/rules/ir/layout.rs) reuse
+the topology across trials with identical wiring and geometry demands.
+Only a winning definition needs an instruction stream.
+
+`Compiler::frontier()` exposes the most recent nondominated triples.
+Work is an analytical, duration-weighted score. Image and playback
+workspace are measured in bytes. The default policy minimizes work
+subject to an allowance of 4 KiB of net image growth for a sequence
+and zero for a console. `Compiler::with_specialization_budget(bytes)`
+sets that allowance. A replacement gets credit for code and arguments
+that disappear. Even zero permits smaller specialized programs.
+
+For a different policy, supply a monotone loss. This example prioritizes
+the smallest playback buffer, then the smallest image.
+
+~~~rust
+let mut compiler = Compiler::with_policy(|p| {
+    ((p.workspace as u128) << 64) + p.image as u128
+});
+let show = compiler.compile(project, show_id, retain)?;
+for point in compiler.frontier() {
+    println!("{point:?}");
+}
+~~~
+
+A custom policy replaces the net growth allowance. This interface
+recompiles to materialize another selection. The frontier includes only
+the [bounded search](cost_semantics.md#whole-show-extraction) results.
+
 On edits the compiler reuses unchanged clips' alternatives and recalculates
 demand. It discards temporary e-graphs and prunes unused clip entries. Cached
-choices retain their bodies, layout, cost and any encoding already used.
+choices retain their bodies, symbolic costs, live intervals and any encoding already used.
 
 ### Bounded equality saturation
 
@@ -478,12 +504,13 @@ The compiler explores equivalent expressions in four steps.
    rejects the candidate. Up to a class-size product of 256, try every
    reachable assignment. Larger products branch at the first context
    for each demanded class. Rebuilding reapplies folding and sharing.
-   Compare the complete implementations on reference work and footprint.
+   Reference work and footprint pick the standalone implementation.
+   A show retains each feasible implementation reached by the search.
 4. [Whole-show extraction](../crates/rules/ir/show.rs) joins equivalent
    applications in the module e-graph. Its sort analysis checks scope and
    outer signatures. Signal alternatives compete including their input
    costs. Eligible clip alternatives compete using retained target geometry,
-   duration and the shared code budget. The compiler caches alternatives
+   duration and the complete memory layout. The compiler caches alternatives
    across edits and reselects for each show. This hierarchical search can
    miss combinations that only win together. It never deletes alternatives
    inside egg or promises a global minimum.
@@ -509,11 +536,15 @@ product grouping, vector fills and operand fusion. The [derived tables](../crate
 index the original terms by use, region, cover and placement. They have no
 independent syntax or rewrite pipeline.
 
-The [cost semantics](cost_semantics.md) interprets a resolved execution
-using its typed kernel operands, block structure and actual scratch
-placement. Only a selected program needs binary encoding. The
-[interpreter](../crates/donder-compiler/src/work/infer.rs) handles both
-unencoded actions during extraction and decoded diagnostic input.
+The [cost semantics](cost_semantics.md) folds a resolved execution over
+logical names. The [implementation rules](../crates/rules/ir/interpret.rs)
+have two interpretations. During extraction the [algebra](../crates/rules/ir/algebra.rs)
+combines counts for each straight region, keeping abstract facts needed
+by control and data-dependent work. It also derives lengths and lifetimes.
+The [work evaluator](../crates/donder-compiler/src/work/infer.rs) applies
+those summaries to a strip stream. An adapter supports queries on decoded
+programs. Only emission interprets the selected rules as instructions,
+assigns physical addresses and writes the image.
 The [target policy](../crates/rules/ir/cost.rs) orders completed work
 vectors. The listing reports the reference vector, loss, arena extent,
 depth, scans and installed program bytes. Clip comparisons use the
@@ -535,7 +566,7 @@ instructions. Keeping these steps separate matters for three kinds of choice.
   arithmetic. Row storage, empty defaults, index clamping and the consumer's
   mask must all survive any change to how the VM reads the table.
 - A schedule that extends a live range can fail placement. A variant
-  must fit the generic program's arena, selection depth and scan count.
+  must fit the VM limits on arena, selection depth and scan count.
   Word and flag regions use each program's own offsets. Sequential programs
   share the maximum total extent, so replacing an integer row by a float
   row is free when the peak is unchanged.
@@ -604,16 +635,17 @@ target operation. The graph stays immutable throughout planning.
    mix. The packed mix can broadcast one float directly. The other packed
    operand still supplies the width. A cover claims every producer at once,
    so a rejected hue shift leaves its saturation and intensity available
-   to a simpler recolor. Emission also checks adjacent instruction pairs
-   before assigning physical slots. See [instruction selection](#instruction-selection).
+   to a simpler recolor. These covers participate in the IR cost judgment.
+   See [instruction selection](#instruction-selection).
 
 ### Cost and storage
 
 Execution choices determine which terms can share work. The same
 event rules produce a ranking estimate under explicit assumptions and
-intervals for validation. For example, this estimates a single 73-pixel strip
-with contiguous indices. To price a whole clip, pass the iterator or vector
-from `ShowBuilder::clip_strips` instead.
+intervals for validation. The following diagnostic computes bounds from
+the selected bytecode for a single 73-pixel strip with contiguous indices.
+For a complete clip, pass the iterator or vector from `ShowBuilder::clip_strips`.
+Ranking uses the IR summary with its range and filter proofs.
 
 ```rust
 use donder_compiler::work::{Schedule, Storage, Strip};
@@ -685,7 +717,7 @@ Local policy uses the following comparisons.
 - A uniform condition branches for positive work. A pixel selector has a
   budget of two basic dense passes for avoiding a split and merge. Signal
   reads, folds and scans keep the choice lazy.
-- Compare allocated inline and stored schedules over four full strips. A stencil can read its scale directly.
+- Compare feasible inline and stored schedules over four full strips. A stencil can read its scale directly.
   For a field fitting one strip, compare repeated scalar dispatch with one
   dense pass including two basic setup passes. Compatible inferred outputs
   under one binder share one ordered union of their producer terms.
@@ -706,7 +738,7 @@ share a traversal when the second body's inputs are already available.
 The planner renames the second index and compares straight-line expressions
 and inferred field lookups. The second accumulator updates inside the
 first loop. A pair must share at least two expressions beyond the index.
-An over-capacity plan can be emitted again with independent sums.
+If a grouped plan exceeds capacity, independent sums can still compete.
 
 `Search` implements a first match over a constant interval longer than a
 strip. Its predicate must be exactly two closed absolute-distance tests
@@ -826,22 +858,19 @@ ordinary reduction lowering with strip culling.
   instruction names its frame in a byte; more is a compile error); each
   strip copies its pixels from there.
 - A read takes the whole frame its input already wrote this frame.
-- Every value starts in its own slot; liveness over the structured code then
-  shares addresses by lifetime and shape. A value read inside a reduction but defined
-  before it lives through the whole loop. A value of the query or target block
-  read after its block lives to the end and is never shared, since its block
-  does not run again before every read; one read only within its block frees
-  its slot there. A color's three slots are allocated together. Dense
-  virtual slot numbers index the intervals directly. Each scalar or row region of words or flags
-  runs its own linear scan ordered by first use, last use and slot number.
-  The scans reuse the same temporary storage during compilation.
+- Each definition gets a logical name unless it aliases another value
+  or writes a join result directly. The [lifetime rules](../crates/rules/ir/lifetimes.rs)
+  extend an outer value used inside a reduction through the loop. Query
+  and target values used across their section boundary stay live through
+  the program. An RGB triple remains contiguous. Each scalar or row file
+  of words or flags has its own peak. For unit widths, count overlapping
+  lifetimes. For mixed widths, account for holes using the expiry time at
+  each position. Only the winner needs an address for each name.
 
-Programs are trusted: only the compiler writes them, and neither playback nor
-the host checks them again. A definition's most general instance, with every
-parameter left to playback, must fit the slot, row and nesting limits; that is
-checked at compilation. The language server and project loader use the same
-allocation pass. Capacity diagnostics and fusion probes stop after allocation.
-Only selected programs are encoded as instruction words.
+The language server and project loader accept well-typed open definitions.
+Admission checks the actual use, or the open domain when standalone
+bytecode is requested. Probes stop after inferring resource requirements.
+Playback trusts the admitted programs written by the compiler.
 
 ## Instruction selection
 
@@ -861,7 +890,7 @@ counts this read separately from the left operand's reads. Both forms
 remove the intermediate write, its read and one dispatch. Neither changes
 the operation's rounding or replaces a shader's hash with `rand`.
 
-Both alternatives must pass allocation to compete on cost. Playback
+Both alternatives must satisfy the storage bounds to compete on cost. Playback
 executes the selected representation without matching or allocation.
 
 `bytecode::layouts` describes each regular instruction by opcode, flag

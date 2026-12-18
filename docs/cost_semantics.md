@@ -22,22 +22,46 @@ current region. H maps available bindings to abstract values, and holds the
 set of demanded frame caches. W is a vector of nonnegative counts, in the
 units below. All additions and multiplications of counts saturate at
 2^64−1. A bound is an inclusive pair of vectors with componentwise order.
-A physical plan also synthesizes (image bytes, arena words, selection depth,
-scan count) from its layout. Thus the complete judgment is
+Each implementation rule has two interpretations. Its operands are
+typed logical names in the selected IR. The cost interpretation returns
+a work function W over the observation domain, size in words, a map U
+of first and last uses, repeated regions R and constant resource demands.
+It never constructs VM instructions. For sequential composition, shift
+the right operand's positions by the left size, union the use maps by
+interval hull, concatenate repeated regions and compose the work functions.
+Lengths measure the target representation even when no code is built.
 
 ```text
-    P resolves to a finite scoped DAG    P realizes (Q,T,B) with layout L
-    L fits the target                    D,empty |- (Q,T,B) => H,W
-    -------------------------------------------------------------------
-                   D |- P => (W, storage(L))
+    P is a finite scoped DAG        e is a legal execution choice
+    P,e ⇓ (W, words, U, R, resources, depth, scans)
+    extent(U,R) = S                 admissible(S, words, depth, scans)
+    ----------------------------------------------------------------
+      D ⊢ P,e ⇓ (W(D), S, image(words, resources), depth, scans)
 ```
 
-An inadmissible derivation has infinite loss. Construction of a candidate
-never executes a shader or encodes an instruction word. Use the typed
-operand and block signatures of the target rules as the common vocabulary
-for both interpretation and serialization. This matters for operations
-such as RGB construction which have several actions, and projections
-which have none. There is no surcharge per source AST or e-graph node.
+A failing premise makes the choice infeasible. The [shared traversal](../crates/rules/ir/interpret.rs)
+interprets the execution annotations on the typed graph. Each row of the
+[algebra](../crates/rules/ir/algebra.rs) defines the resource action of a
+primitive and names its concrete instruction. The cost interpretation
+has no opcode stream, assigned slots or parameter values to execute.
+Work in one straight
+region is affine in active lanes and contiguous runs. Sum its constant,
+per-lane and per-run coefficients once. Keep the abstract facts needed
+for control and data-dependent work. Seed demand with branch, switch, guard
+and filter predicates, loop bounds, gradient position and scale. In reverse
+binding order retain a transfer if it writes a demanded name, then demand
+its inputs. Treat aliases of any demanded channel as uses of the color.
+All straight operations still contribute to the counts and lifetimes.
+A control rule composes the nested
+work functions under the selections and repetition bounds below.
+Repricing a shared body on different geometry applies the same summary.
+
+Only a selected root uses the emission interpretation. The same rule
+applications now construct instructions and assign addresses to names.
+The emitted word counts and storage must equal the resource judgment.
+Standalone baseline emission has a single predetermined implementation.
+The decoded schedule judgment is also available for independent queries
+about already compiled code.
 
 ```text
     x in H                              D,H |- a => H1,U    D,H1 |- b => H2,V
@@ -275,16 +299,20 @@ Extend intervals spanning a loop entry through its end, and Q or T
 definitions used across their block boundary to program end. In order of
 (start,end,virtual index), free intervals ending strictly before this start
 and take the lowest free contiguous run. The maximum extent is the size
-of that file. For s scalar slots and t rows put
+of that file. With unit widths this equals peak overlap. With mixed widths
+it can be larger. Three live words at offsets 0, 1 and 2, followed by the
+death of word 1 and a new RGB triple, require six words despite a peak of
+five live words. For mixed widths keep the expiry at each position during
+the sweep to account for holes. Only emission records the name-to-address
+map or rewrites operands. For s scalar slots and t rows put
 `E(s,t) = s + (128t if t>0 else 127 if s>0 else 0)`.
 The last scalar has a full broadcast window. Arena words equal
 `ceil((4 E(word files) + E(flag files))/4)`. Each scalar file fits 192,
 each row file 56, and 4·row words + row flags ≤ 192. Record the maximum
 simultaneously open selections (limit 16) and the number of distinct scan
-caches. Sequential applications take componentwise maxima of scratch
-requirements and the union of installed program identities. A scan
-also needs a color frame per cache at playback. Full show bytes include
-geometry, signals, routing and shared data outside this program judgment.
+caches. Sequential applications share the largest **total** arena. Taking
+the maximum of each bank separately could charge a combination that no
+single program needs.
 
 ## Extraction and loss
 
@@ -294,8 +322,7 @@ the retained strips, including their geometry. For ranking, use the upper
 event vector with the following explicit assumptions. Use the proven
 extent for an unknown reduction, table or search range. Halve the
 remaining repetition count, rounding up, after each unknown uniform
-guard. For an
-unknown explicit filter, follow its acceptance path. At a select with one
+guard. For an unknown explicit filter, follow its acceptance path. At a select with one
 false arm count one test and continue in the other arm. Count one for a
 remaining nonconstant predicate. Halve the contribution count for each
 such test. Stop after 32 tests, when even the largest trip count has
@@ -323,10 +350,10 @@ chains room to replace a power. Break ties by total logical traffic
 This is a target policy, with no conversion to elapsed time. Changing
 weights or using a nonlinear memory penalty changes only the ordering.
 
-The editor asks only whether a legal derivation exists. It checks the
-stored, product-enabled implementation first. A witness discharges this
-judgment without comparing costs. If needed, the same search as for
-optimization can establish feasibility.
+An open definition requires only source checking. A signal fusion probe
+asks whether a legal implementation exists. Try the stored, product-enabled
+implementation first. A witness discharges this judgment without comparing
+costs. If needed, the same search as for optimization can establish feasibility.
 
 Resolve an e-class at first demand. The same class in the same lexical
 scope keeps that representative for all subsequent uses. Reject cyclic
@@ -336,9 +363,9 @@ alternatives. Preserve the first on an exact tie. Enumerate all demanded
 assignments for small graphs. When the product of class sizes exceeds
 256, branch at a demanded class in its first context. Retain the witness
 that last improved the incumbent, or the first when none did. Reuse that
-witness on later paths. This limits search, not the cost judgment.
-In particular there is no claim of a global optimum for a bounded
-search, an incomplete set of equations or an unknown input.
+witness on later paths. The cost judgment applies unchanged to
+each complete candidate. Bounded search, missing equations and unknown
+inputs all limit optimality.
 
 For clarity, write A(v,H) for the acyclic completions under partial
 assignment H. When the next demanded class is x, the search equation is
@@ -348,7 +375,7 @@ A(v,H) = ∅                                    if a resolved path cycles
        = {resolve(v,H)}                        if every demand is bound
        = union { A(v,H[x:=w]) | w in x }       otherwise
 
-choose(v) = arg min (loss(W(p)), footprint(p))
+standalone(v) = arg min (loss(W(p)), footprint(p))
                   p in feasible realizations of A(v,{}) and the source
 ```
 
@@ -360,36 +387,199 @@ costs 6, each of two outputs costs 1 when using it, and each output has
 a private alternative costing 5. Both local comparisons prefer 5 to 7.
 At the root, two uses share the producer, so 6+1+1 beats 5+5.
 
-A signal candidate carries the set of reachable application identities.
-Union child sets and add the application itself, charging each identity
-once. Black, layers and mixes add no program action of their own. Clip
-work is handled independently. Compare equivalent executable signals by
-reference loss, preferring the later witness on a tie. For a specialized
-clip require unchanged resources, enum ordering and no larger scratch.
-For each distinct additional implementation j let bⱼ be its installed
-program size. Let gᵢⱼ be the positive part of the difference between
-generic and specialized primary loss on the retained geometry of call i,
-multiplied by its duration in ticks. An inapplicable variant has gain zero.
-For a selected set J of implementations the objective is
+## Closed applications
 
-```text
-maximize   Σᵢ max({0} ∪ {gᵢⱼ | j ∈ J})
-subject to Σⱼ∈J bⱼ ≤ budget
-```
+Inside a show, keep every feasible realization reached by the scoped
+search. The standalone winner supplies a reference implementation. Other
+realizations remain available through the application class, including
+ones with greater scratch, different constant tables or greater work.
 
-The default budget is 4096 bytes. On ties minimize installed bytes.
-Calls sharing code still execute on their own demands. Two implementations
-saving 8 and 5 on a call save 8 together. If the second also saves 7 on
-another call the pair saves 15. Partition offers connected by common
-calls. Enumerate up to eight shared alternatives per component in stable
-order. For each assignment, subtract its best gain per call from each
-remaining identity offer, flooring at zero. Those offers have disjoint
-uses, so sparse knapsack composes their marginal gains exactly. Combine
-the component frontiers, discarding dominated (bytes,gain) pairs.
-Search limits restrict candidate generation and enumeration. The optimum
-is relative to the retained witnesses. This objective models program
-work over clip lifetimes. It excludes the host editor, the output router
-and the probability of a layer being inactive.
+Write A(f,d,x,b,z) for an application of f with target d, ordered residual
+values x, optional response b to black inputs, and signal arguments z.
+A fixed assignment S contains only immutable finite float or integer
+operands equal to the corresponding x entries. Compare floats by bits
+after type conversion. For each scheduled S apply the following rule.
+
+~~~text
+g = fold(f[S])    K = ordered formals still read by g
+h = compact(g,K)  e in feasible realizations(h)
+------------------------------------------------------------
+A(f,d,x,b,z)  =  A(execute(h,e),d,project(x,K),b,z)
+~~~
+
+Folding may eliminate a parameter absent from S. Count integral reads
+when determining K. Renumber the remaining formals and their uses in
+declaration order. A live or automated source cannot justify a fixed
+assignment. Substitution, folding and projection preserve evaluation in
+the original environment. Only the two closed applications are equal.
+Unifying the open definitions would let one caller change another.
+
+An egg pattern matches Apply by arity. The applier checks S against the
+original fixed tuple, supplies the new Slots and Execute children and
+unites the applications. It also exposes the other executions of the
+original template. Match the generic seeds in one round. A joint subset
+covers any permutation of the corresponding single substitutions.
+
+For each template, group argument tuples by the entire nonempty set of
+zero and one assignments. Separately, index each (formal,value) by its
+support of tuples. Combine assignments with identical support covering
+at least two events. Remove duplicates of the first group. Use spare
+capacity in the second group for full fixed tuples, including singletons.
+Retain up to eight from each group. Prioritize summed duration, then
+number of fixed operands, then ascending assignment key. Count each
+operator seed as one use of weight one. This limits exploration before
+substitution. Neither target policy nor a local profitability test
+justifies an equality.
+
+## Whole-show judgment
+
+Let D include retained fixtures, selected outputs, routing and live
+sources. Let H choose one realization per demanded application class.
+Only the output closure and independently retained clip sites are roots.
+Write P for the resulting closed show. The judgment is
+
+~~~text
+D,H |- P => (W, I, A)
+W = sum over clip classes c of max(1, ticks(c)) * primary(W_c)
+  + duration(P) * sum over reachable operator classes o of primary(W_o)
+I = image bytes
+A = playback workspace bytes
+~~~
+
+Sum the durations of all sites of c, including separate placements in
+time. Targets are part of the application. Price each implementation on
+the retained clip strips above. For operators use dense strips covering
+all retained cells with the first strip opening the target. Count each
+shared signal once. Layers, mixes, routing and controller IO add no
+separate program action to this objective. W is a 128-bit duration-weighted
+score using the primary component of the strip loss. It estimates demand.
+Actual black shortcuts, event overlap, user input and branch outcomes
+can change the work observed during playback. I and A are exact for
+this VM layout. Neither includes host compilation, allocator metadata,
+stack, firmware or external assets absent from the image.
+
+### Image
+
+Let pad(x) = 4 ceil(x/4). Thread a context of interned definitions,
+bindings, resources and the ordered section counts through P. Each
+new record increments its section count. Reuse of an interned record
+only returns its index. Charge the 12-byte header and each 8-byte
+section entry, including empty sections.
+
+~~~text
+I = 12 + 8 * 53 + sum over sections j of pad(count[j] * width[j])
+~~~
+
+| Bytes per entry | Sections |
+| ---: | --- |
+| 1 | audio_samples, glyph_coverage, image_pixels |
+| 4 | layer_order, layer_ends, node_inputs, program_resources, words, resources, curve_areas, curve_slopes, mark_ticks, values, voices, console_indices |
+| 8 | clip_index, code, curve_points, arrays, live_automations |
+| 12 | positions, pixel_structure, layers, colors, gradients, snapshots |
+| 16 | pixels, param_sets, crossings, outputs, console_ons, console_clips |
+| 20 | fixtures, pixel_runs, clips, gradient_stops, fonts, palettes, played_values |
+| 24 | audio_tracks, images |
+| 28 | glyphs |
+| 32 | targets, nodes |
+| 36 | curves, routes, console_actions, console_always |
+| 40 | meta, spatial_runs |
+| 48 | marks |
+| 52 | programs |
+| 512 | lookups |
+
+1. Include one meta record, retained fixture records, the full target
+   and targets used by clips. A pixel run has contiguous physical and
+   logical indices, one fixture and one logical count. Use maximal runs
+   only when strictly smaller than indexed pixels. Intern equal lists
+   within each encoding. Union spatial and structural demands per target.
+   Spatial demand retains the corresponding fixture positions and one
+   spatial run per maximal equal bounds and structure-count tuple.
+   Structure demand retains one structural entry per target pixel.
+2. Include every retained clip in root order, its optional event index,
+   snapshots and voice. Include each layer, its clip order and one
+   prefix maximum end per member. Visit signal producers before consumers.
+   For a mix, accumulate distinct input nodes in producer order, inserting
+   binary mixes as inputs become available. A single input aliases that
+   producer. Include only reachable nodes and their input edges.
+3. Visit clip bindings in site order, then operator bindings in signal
+   postorder. Intern equal typed body, root and execution identities.
+   Each first use contributes one program record, the inferred code
+   length and one index per constant resource. Intern the pair of
+   encoded word and resource-index vectors independently of program
+   identity. Each distinct pair contributes one parameter set and
+   its two vectors, including the empty pair. Floats use their bits,
+   enums their program-local ordinal, colors their shared index.
+   A known black-input response uses the same color pool.
+4. Intern equal resources within their kind. Include the referenced
+   payloads, including curve tables, gradient stops, marks, sample
+   data, glyphs, coverage and image bytes. Equal mark tracks and
+   audio sample arrays share backing storage. Intern arrays by their
+   recursively encoded words. Include the selected route spans, shared
+   lookup tables and palettes, output records and concrete console
+   actions, triggers, live automations, played values and indices.
+
+The topology, event and geometry sections are disjoint from code,
+bindings and resources. Reuse their padded subtotal for identical ordered
+signal wiring and per-target geometry demand. Add the program subtotal
+with a single header overall. This factorization changes no offsets or
+counts. The same section layout supplies offsets to the encoder.
+
+### Playback workspace
+
+Use R = 128. Let N be retained pixels, O total output width in bytes,
+F peak live signal frames (at least one), J largest node fan-in, and Q
+largest clip target sample cache. For a target with more physical entries
+than its maximum logical count, use that maximum for its sample cache.
+Otherwise use zero. Allocate each producer frame before freeing inputs
+whose last reader just ran. Count shared inputs once.
+
+Across the installed definitions take maximum scan count M, selection
+depth D and padded scratch arena bytes X independently, with zero for
+empty sets. U and T are indicators for any structure use and any stencil.
+C and L are clip and layer-order counts for consoles, zero for sequences.
+V counts live words and K live mark collections.
+
+~~~text
+strip = 12R + 16R U + X + 5R D + 12R + 64R T
+A = 12N(F + M) + pad(F) + pad(M) + 8J + pad(O) + strip
+  + 8R + 16Q + 8C + 8L + 4V + (8 + 4 * 1024)K + 8
+~~~
+
+The strip includes context rows, optional structure, the arena, two
+range rows and flags per selection level, sample colors and optional
+stencil neighborhoods. After the strip come gather pairs, cached colors,
+mutable console timing and order, live values and mark storage, and two
+frame words. Regions begin on four-byte boundaries. Emission checks
+both predicted byte counts against the selected show.
+
+## Whole-show extraction
+
+Enumerate up to 96 reachable signal closures. Try all clip assignments
+when their product fits the trial limit. Otherwise schedule a generic
+assignment and three anchors favoring work, amortized program size and
+arena size. Sweep from the generic and compact assignments, successively
+changing the group of users with largest marginal work reduction per
+program byte. Recalculate benefits after overlaps. Sample both paths
+and fill spare trials with individual group substitutions. The proxy
+only schedules trials. A program can displace another, change shared
+resources or eliminate the last use of an argument vector.
+
+For n distinct clip classes allow
+`clamp(floor(16384 / max(1,n)), 16, 96)` complete trials. Begin with
+the reference, then vary each axis against its fastest counterpart and
+visit mixed pairs diagonally. If the product fits, every pair is priced.
+Discard a triple when an existing triple is no greater in any coordinate.
+Otherwise insert it and remove any triples it dominates. This preserves
+one witness per nondominated triple by induction on visited trials.
+It is the exact Pareto frontier **of the measured set**. Search limits
+and the duration model preclude a global optimality claim.
+
+The reference uses the generic clips and lowest-work visited generic
+signal closure. The default chooses minimum W under I ≤ Iref + budget,
+then minimum I and A. Allow 4 KiB of net growth for sequences and zero
+for consoles. A zero budget still admits size-neutral or shrinking
+specializations. A custom monotone loss may instead rank all points,
+including workspace. Changing policy leaves exploration unchanged.
 
 ## Derivations
 
@@ -411,10 +601,11 @@ and the probability of a layer being inactive.
    cache for 133 reads. A source consisting of just an embedded read and
    one RGB scale adds two scale dispatches, 399 lane ops and six runs.
    A second consumer of the cached frame adds no fill.
-4. Two clips sharing an 84-byte specialization with savings 3 and 7
-   for durations 10 and 20 have benefit 170. Under an 84-byte budget
-   they beat a disjoint 76-byte offer worth 160. Under 160 bytes both
-   fit. The input clip count does not multiply the program image.
+4. Suppose two clips share a new 84-byte definition that replaces
+   the last use of a 76-byte definition and removes two distinct
+   4-byte parameter words. With other sections unchanged the net
+   growth is 84 − 76 − 8 = 0. Savings of 3 and 7 primary units for
+   durations 10 and 20 lower W by 170. Even a zero budget admits it.
 5. In Starter's linear Chase, the two candidates for a scalar amplitude
    b and a row t include `mix(0,b,t)` and `b*t`. Assume zero is needed
    elsewhere and t spans 128 contiguous lanes. Both issue one dispatch,

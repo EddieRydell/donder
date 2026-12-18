@@ -38,7 +38,7 @@ pub(crate) struct Header {
 }
 
 /// Bytes of a header with its section table.
-const fn header_bytes() -> usize {
+pub(crate) const fn header_bytes() -> usize {
     size_of::<Header>() + SECTION_COUNT * size_of::<SectionEntry>()
 }
 
@@ -562,24 +562,41 @@ macro_rules! sections {
 
         #[cfg(feature = "host")]
         impl SectionsWriter {
-            /// The show: its header, section table and payload, each section
-            /// aligned to [`ALIGN`] bytes. The buffer is 4-byte aligned.
-            pub(crate) fn finish(&self, version: u32) -> alloc::boxed::Box<[u32]> {
-                let mut table = alloc::vec::Vec::new();
-                let mut payload = alloc::vec::Vec::<u8>::new();
-                $(
-                    while payload.len() % ALIGN != 0 {
-                        payload.push(0);
-                    }
-                    table.push(SectionEntry {
-                        offset: payload.len() as u32,
-                        count: self.$name.len() as u32,
-                    });
-                    payload.extend_from_slice(bytemuck::cast_slice(&self.$name));
-                )+
-                while payload.len() % ALIGN != 0 {
-                    payload.push(0);
+            pub(crate) fn sections(&self) -> Sections<'_> {
+                Sections { $($name: &self.$name,)+ }
+            }
+
+            /// The same aligned offsets govern inference and serialization.
+            /// During inference only the length of the code section is known.
+            fn layout(&self, code_words: usize) -> ([SectionEntry; SECTION_COUNT], usize) {
+                let mut bytes = 0;
+                let mut section = |count: usize, width: usize| {
+                    let offset = bytes;
+                    bytes += (count * width).next_multiple_of(ALIGN);
+                    SectionEntry { offset: offset as u32, count: count as u32 }
+                };
+                macro_rules! len {
+                    (code) => { code_words };
+                    ($field:ident) => { self.$field.len() };
                 }
+                let table = [$(section(len!($name), size_of::<$ty>())),+];
+                (table, bytes)
+            }
+
+            pub(crate) fn image_bytes(&self, code_words: usize) -> usize {
+                header_bytes() + self.layout(code_words).1
+            }
+
+            pub(crate) fn finish(&self, version: u32) -> alloc::boxed::Box<[u32]> {
+                let (table, bytes) = self.layout(self.code.len());
+                let mut payload = alloc::vec![0u8; bytes];
+                let mut entries = table.iter();
+                $(
+                    let Some(entry) = entries.next() else { unreachable!() };
+                    let offset = entry.offset as usize;
+                    let data: &[u8] = bytemuck::cast_slice(&self.$name);
+                    payload[offset..offset + data.len()].copy_from_slice(data);
+                )+
                 frame(version, &table, &payload)
             }
         }

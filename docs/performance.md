@@ -43,10 +43,75 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 - Keep captures, profiles and Criterion output under `target/`; commit only a
   short dated summary here.
 
+## Whole-show extraction, 2026-12-18
+
+The [Pareto extractor](cost_semantics.md#whole-show-extraction) trades host
+compilation time and memory for more choices of playback implementation.
+These results compare the preceding IR compiler with the new compiler on
+Windows x64, release, pinned Criterion, ten samples and a 4 KiB allowance.
+Playback compares both images in the same runtime. Compile timings use
+the previous run as baseline. Other builds and validation overlapped
+parts of the new run. Small playback differences are weak evidence of
+a speedup. No device measurements were taken.
+
+| All outputs | Image bytes | Workspace bytes | Playback ms per 64 frames | Dispatches | Frontier points |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Starter layer_test | 51,812 → 51,620 | 144,256 → 144,256 | 4.63 → 4.51 | 1,498 → 1,347 | 2 |
+| Stanford Room hero | 27,868 → 29,568 | 27,972 → 27,972 | 1.56 → 1.54 | 5,441 → 5,154 | 9 |
+| Rydell House ding_dong_2026 | 804,920 → 800,976 | 826,856 → 826,848 | 118.11 → 116.92 | 237,091 → 236,028 | 5 |
+
+| Compilation | Cold ms | Warm ms | Peak extra cold heap MB |
+| --- | ---: | ---: | ---: |
+| Starter, 38 clips | 14.08 → 24.95 | 5.98 → 12.40 | 2.56 → 5.01 |
+| Hero, 43 clips | 40.03 → 74.92 | 4.98 → 21.00 | 1.82 → 4.92 |
+| Ding Dong, 9,240 clips | 994 → 1,495 | 513 → 989 | 39.84 → 76.67 |
+
+At allowances of 0, 4 and 64 KiB cold, warm and listed compilation
+produced identical bytes within each case. All nine selected layouts
+and all 16 individually reselected frontier points matched both memory
+predictions and an independent calculation from the image sections.
+Each point reproduced default playback at 64 evenly spaced frames to
+within 0.00000036 per channel. Against prior images at 4 KiB, the first
+two shows matched exactly. On Ding Dong, 452 of 5,684,544 sampled
+channels changed by at most 0.00000036. No traced query exceeded its
+bounds. The frontier covers the evaluated selections only.
+
+The synthetic show uses 1,000 consecutive one-second calls to a sum of
+ten weighted sines on a 128-pixel fixture. Replay samples each call at
+357.1 ms. Repeated calls use 0.25 throughout. Shared calls have five
+fixed-by-group and five varying weights. Unique calls vary every weight.
+The last case uses 1,000 different ten-bit patterns.
+
+| Weights | Image bytes | Workspace bytes | Cold ms | Warm ms | Playback ms per 1,000 calls |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Repeated | 37,304 → 37,116 | 8,804 → 11,328 | 10.54 → 10.49 | 6.91 → 5.99 | 12.37 → 11.22 |
+| Shared | 97,824 → 79,544 | 8,788 → 8,788 | 176.92 → 232.66 | 22.06 → 69.61 | 12.26 → 12.20 |
+| Unique | 97,244 → 96,424 | 8,804 → 11,328 | 173.77 → 242.84 | 19.27 → 66.86 | 12.33 → 12.33 |
+| Zero or one | 101,312 → 73,180 | 8,804 → 8,800 | 197.16 → 234.64 | 40.27 → 78.08 | 12.26 → 12.31 |
+
+All 4,000 queries had exact work bounds. Maximum channel delta against
+prior images was 0.00000227. Repeated calls needed zero parameter words
+and 57,000 dispatches, down from 75,000.
+
+For the 486 standalone definitions in 45 libraries, source checking took
+231.88 → 230.96 ms and compiling instances at 512 pixels took
+611.61 → 629.99 ms. There were zero heap calls across 31,104 frame
+evaluations. At 26,244 points versus source evaluation the baseline
+stayed within 0.0001. Optimized ShaderContinua retained its previous
+0.000160 difference. Independently compiled Chase and MarkChase agreed
+at all tested onsets and cutoffs with at most 0.00001056 intensity
+error on lit pixels.
+
 ## Recent results
 
 | Date | Workload and conditions | Result |
 | --- | --- | --- |
+| 2026-12-17 | [IR cost inference](cost_semantics.md) versus the preceding whole-show compiler on Windows x64, release, pinned Criterion, ten samples. 45 libraries with 398 effects and 88 operators. | After workspace checks, instrumented saturation 59.58 → 58.93 ms and extraction 434.94 → 360.99 ms (−17.0%). One application of each at 512 pixels, including emission, 661.44 → 611.61 ms (−7.5%). Source checking 230.98 → 231.88 ms. A separate run with the checks active gave −15.9% extraction and −5.8% application time. Compiler source and rule files including tests grew from 18,722 to 19,264 Rust lines. |
+| 2026-12-17 | Same change. Baseline and optimized open definitions, plus 1,944 bound programs at 73, 128, 257 and 512 pixels. | IR estimates with the same range evidence matched estimates from physical bytecode on four full strips and a 73-lane tail. Predicted sizes and arena extents matched. All bound raw samples and metadata matched the starting compiler. No heap calls in 31,104 playback frames. Among 39,744 traced queries including controls, 21,760 exact intervals and none outside bounds. Against source evaluation at 26,244 points, only the existing optimized ShaderContinua difference of 0.000160 at 128 exceeded 0.0001. |
+| 2026-12-17 | Same change. Starter layer_test, Stanford Room hero and Rydell House ding_dong_2026, in that order. All outputs at 0, 4 and 64 KiB. 64 frame indices per image. | All nine images byte-identical to the starting compiler. No differences in 19,092,672 sampled channels or traced work. All 13,155 show queries within inferred bounds. At 4 KiB playback workspace unchanged at 144,256 / 27,972 / 826,856 B. Incremental peak live compiler heap, excluding project load, cold 2.53 → 2.56 / 1.71 → 1.82 / 39.44 → 39.84 MB, warm 2.23 → 2.23 / 0.44 → 0.44 / 32.75 → 32.77 MB. |
+| 2026-12-17 | Same shows and order, 4 KiB. Criterion estimates in ms, loaded projects, fresh compiler / unchanged recompile / playback of 64 frames. Some timings overlapped workspace checks. | Starter 13.68 → 14.08 / 5.91 → 5.98 / 4.58 → 4.57. Stanford 41.87 → 40.03 / 5.78 → 4.98 / 1.56 → 1.57. Ding Dong 1,001 → 994 / 531 → 513 / 118.27 → 118.01. Playback uses identical images and runtime code. Small timing differences are noise. No device measurements. |
+| 2026-12-17 | [Bounded specialization](cost_semantics.md#extraction-and-loss). One script summing ten sine terms with float weights. One thousand consecutive one-second clips, one 128-pixel target, 4 KiB. Whole-show IR construction through emission, pinned Criterion ten samples, cold / warm ms. | All weights 0.25 took 10.62 → 10.54 / 6.72 → 6.91. Five shared and five varying took 179.30 → 176.92 / 23.21 → 22.06. All varying took 173.47 → 173.77 / 19.17 → 19.27. A thousand distinct ten-bit zero/one vectors took 565.92 → 197.16 / 237.96 → 40.27. All sampled colors matched generic playback at 357.1 ms into each clip. |
+| 2026-12-17 | Same synthetic inputs. Each distinct bit vector used the low ten bits of the zero-based clip index. | Eligible identity-case variants fell from 1,008 to 16. Installed extras 4,024 → 4,068 B. Traced primary work over 1,000 queries 27,788,870 → 27,795,070 (+0.022%). Dispatches 74,851 → 74,175. The other three workloads had unchanged primary work and image sizes. The cap trades some possible savings for bounded candidate derivation. |
 | 2026-12-17 | [Open definitions and whole-show applications](effect_compiler.md) versus the preceding cost-semantics compiler. Windows x64 release, pinned Criterion, 10 samples. 45 libraries with 398 effects and 88 operators. | Source admission 490.13 → 232.33 ms after deferring generic VM checks. One use of each at 512 pixels 657.24 → 656.67 ms. Sum of separate estimates 1,147 → 889 ms (−22.5%). Instrumented body saturation 58.90 → 58.50 ms and extraction including dry layouts 443.05 → 436.12 ms. Compiler, rules and language Rust sources including tests grew from 25,510 to 26,287 lines. |
 | 2026-12-17 | Same change. Default or synthetic arguments at 73, 128, 257 and 512 pixels, 16 times per case. | All 1,944 standalone cases matched previous raw channel bytes. Zero heap calls in 31,104 frame evaluations. Of 39,744 queries including controls, 21,760 had exact bounds and none fell outside. Baseline versus source evaluation at 26,244 points exceeded 0.0001 in zero cases. Optimized execution retained the previous ShaderContinua difference of 0.000160 at 128. |
 | 2026-12-17 | Same change. Starter layer_test, Stanford Room hero and Rydell House ding_dong_2026, in that order. All outputs, 64 uniformly spaced frame indices per show at 0, 4 and 64 KiB. | Cold and warm images matched at each budget. Listings preserved default images. Of 19,092,672 channel samples, only 11 changed, all on Ding Dong at 64 KiB, by at most 5.97 × 10⁻⁸. At 4 KiB selected extra code was 2,432 / 3,792 / 4,028 B. One 540 B Wipe program served 137 Ding Dong applications with 24 distinct residual value packs. Observed primary work was unchanged / down 2 / down 86,641 (−0.32% on Ding Dong). |

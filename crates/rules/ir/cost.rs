@@ -247,8 +247,8 @@ impl Work {
 }
 
 impl Loss {
-    pub(crate) fn saving(self, other: Self) -> u64 {
-        self.0.saturating_sub(other.0)
+    pub(crate) fn primary(self) -> u64 {
+        self.0
     }
 }
 
@@ -294,5 +294,108 @@ impl crate::work::LoopCost {
             extent: (limit as u16).min(MAX_ITERATIONS as u16),
             tests,
         }
+    }
+}
+
+/// The synthesized attributes of one scheduled IR root. No VM code or
+/// assigned locations are retained by alternatives.
+pub(crate) struct Cost {
+    pub(super) demand: super::interpret::ResultOf<crate::work::Measure>,
+    pub(super) lifetimes: super::lifetimes::Lifetimes,
+    pub(super) scratch: [donder_runtime_types::bytecode::Scratch; 2],
+    words: u16,
+}
+impl Cost {
+    pub(super) fn infer(
+        g: &Graph,
+        root: Node,
+        facts: &super::facts::Facts,
+    ) -> Result<Self, super::LowerError> {
+        use super::LowerError;
+        use crate::work::Algebra;
+        use donder_runtime_types::bytecode::{MAX_DEPTH, MAX_ROW_BYTES};
+        let mut demand = super::interpret::fold::<crate::work::Measure>(g, root, facts)?;
+        demand.head.append(&mut demand.query);
+        std::mem::swap(&mut demand.head, &mut demand.query);
+        let words =
+            u16::try_from(demand.query.words() + demand.target.words() + demand.body.words())
+                .map_err(|_| LowerError::Code)?;
+        let lifetimes = super::lifetimes::Lifetimes::of(
+            [&mut demand.query, &mut demand.target, &mut demand.body],
+            demand.counts,
+            demand.result,
+        );
+        let scratch = lifetimes.extent()?;
+        crate::work::Measure::project([&mut demand.query, &mut demand.target, &mut demand.body]);
+        if scratch[1].row_bytes() > MAX_ROW_BYTES {
+            return Err(LowerError::Rows(scratch[1].row_bytes()));
+        }
+        if demand.depth > MAX_DEPTH {
+            return Err(LowerError::Depth(demand.depth));
+        }
+        Ok(Self {
+            demand,
+            lifetimes,
+            scratch,
+            words,
+        })
+    }
+    pub(crate) fn estimate(
+        &self,
+        strips: impl IntoIterator<Item = crate::work::Strip>,
+    ) -> crate::work::Work {
+        let d = &self.demand;
+        crate::work::Sections::new(&d.query, &d.target, &d.body, &d.repetitions).estimate(strips)
+    }
+    pub(crate) fn storage(&self) -> crate::work::Storage {
+        crate::work::Storage {
+            arena_words: self.scratch[0].arena_words(self.scratch[1]),
+            depth: self.demand.depth,
+            scans: self.demand.scans,
+        }
+    }
+    pub(super) fn footprint(&self) -> usize {
+        self.storage().arena_words * 4
+            + usize::from(self.words) * size_of::<donder_runtime_types::InstructionWord>()
+    }
+    pub(super) fn bytes(&self) -> usize {
+        crate::PreparedShow::program_bytes(usize::from(self.words), self.demand.resources.len())
+    }
+    pub(crate) fn program(&self, inputs: usize) -> donder_runtime::ProgramDemand<'_> {
+        let d = &self.demand;
+        donder_runtime::ProgramDemand {
+            words: self.words.into(),
+            scratch: self.scratch,
+            scans: d.scans,
+            depth: d.depth,
+            inputs,
+            resources: &d.resources,
+            enums: &d.enums,
+            spatial: d.query.spatial || d.target.spatial || d.body.spatial,
+            structure: d.query.structure || d.target.structure || d.body.structure,
+            stencil: d.body.stencil,
+        }
+    }
+    /// Compare the virtual-name derivation with the independently decoded,
+    /// physically aliased program. Supply identical range proofs to both.
+    #[cfg(test)]
+    pub(super) fn check(&self, program: &donder_runtime_types::bytecode::BytecodeProgram) {
+        use crate::work::{Schedule, Sections, Storage};
+        assert_eq!(self.storage(), Storage::of(program));
+        assert_eq!(
+            self.bytes(),
+            crate::PreparedShow::program_bytes(program.code.len(), program.resources.len())
+        );
+        let [q, t, b] = Schedule::from(program).measures();
+        let decoded = Sections::new(&q, &t, &b, &self.demand.repetitions);
+        let tail = Strip {
+            lanes: 73,
+            first: Some(0),
+            count: Some(73),
+            new_target: true,
+            ..Strip::default()
+        };
+        assert_eq!(self.estimate(REFERENCE), decoded.estimate(REFERENCE));
+        assert_eq!(self.estimate([tail]), decoded.estimate([tail]));
     }
 }

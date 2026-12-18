@@ -258,7 +258,7 @@ pub enum ContextRead {
 }
 
 impl ContextRead {
-    fn bank(self) -> Bank {
+    pub fn bank(self) -> Bank {
         match self {
             Self::PixelCount
             | Self::TargetMembers
@@ -275,7 +275,7 @@ impl ContextRead {
         )
     }
 
-    fn reads_geometry(self) -> bool {
+    pub fn reads_geometry(self) -> bool {
         matches!(
             self,
             Self::TargetMinX
@@ -390,7 +390,7 @@ impl Colors {
     }
 
     /// The bank of operand `index`, or of the destination for `None`.
-    fn bank(self, index: Option<u8>) -> Bank {
+    pub fn bank(self, index: Option<u8>) -> Bank {
         let color = match index {
             Some(index) => self.is_color(index),
             None => self.0 != 0,

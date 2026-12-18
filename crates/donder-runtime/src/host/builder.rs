@@ -4,7 +4,7 @@
 use crate::format::{self, NONE, Range, SectionsWriter};
 use alloc::{collections::BTreeMap, vec, vec::Vec};
 use core::marker::PhantomData;
-use donder_runtime_types::bytecode::{BytecodeProgram, ParamStorage, ParameterKind};
+use donder_runtime_types::bytecode::{ParamStorage, ParameterKind};
 use donder_runtime_types::{
     BoundProgram, Curve, FixtureGeometry, Gradient, Identifier, InputHappening, Marks,
     OutputEncoding, PixelEncoding, PlayedSource, Program, SampleDuration, SampleTime,
@@ -109,12 +109,14 @@ pub struct RoutedValue {
     pub automations: Vec<u16>,
 }
 
+#[derive(Clone)]
 struct Target {
     pixels: Vec<PreparedPixel>,
     spatial: Vec<SpatialContext>,
     structure: Vec<donder_runtime_types::PixelStructure>,
 }
 
+#[derive(Clone)]
 struct Output {
     controller_index: u32,
     port: u32,
@@ -153,6 +155,48 @@ struct Interner {
     arrays: Vec<(Range, u32)>,
 }
 
+/// Exact bytes of a closed show image and its reusable playback arena.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ShowMemory {
+    pub image: usize,
+    pub workspace: usize,
+}
+
+/// Layout independent of code and parameter identities. Reusable when
+/// the graph topology and the geometry demanded at each target agree.
+pub struct ShowShape {
+    image: usize,
+    layout: crate::workspace::Layout,
+}
+
+enum Pass {
+    Image,
+    Shape,
+    Programs(usize),
+}
+
+/// Resource attributes of a scoped IR implementation, before encoding.
+pub struct ProgramDemand<'a> {
+    pub words: usize,
+    pub scratch: [donder_runtime_types::bytecode::Scratch; 2],
+    pub scans: u16,
+    pub depth: u16,
+    pub spatial: bool,
+    pub structure: bool,
+    pub stencil: bool,
+    pub inputs: usize,
+    pub resources: &'a [Value],
+    pub enums: &'a [Identifier],
+}
+
+#[derive(Clone, Copy)]
+pub struct BindingHandle<'id> {
+    program: u32,
+    params: u32,
+    inputs: usize,
+    brand: PhantomData<fn(&'id ()) -> &'id ()>,
+}
+
 pub struct ShowBuilder<'id> {
     timing: SequenceTiming,
     w: SectionsWriter,
@@ -163,6 +207,8 @@ pub struct ShowBuilder<'id> {
     pixel_count: usize,
     targets: Vec<Target>,
     programs: Vec<(Shared<Program>, u32)>,
+    definitions: BTreeMap<usize, u32>,
+    pass: Pass,
     clip_index: Vec<format::ClipIndex>,
     layers: Vec<Layer>,
     nodes: Vec<Node>,
@@ -538,6 +584,10 @@ impl ShowBuilder<'_> {
         {
             return *index;
         }
+        self.install(shared)
+    }
+
+    fn install(&mut self, shared: &Shared<Program>) -> u32 {
         let program = &shared.bytecode;
         let code = push(&mut self.w.code, program.code.iter().copied());
         let resources: Vec<u32> = program
@@ -566,14 +616,14 @@ impl ShowBuilder<'_> {
     }
 
     /// Write an invocation's checked values for `program`.
-    fn param_set(
+    fn param_set<'a>(
         &mut self,
-        program: &BytecodeProgram,
-        params: &donder_runtime_types::BoundParams,
+        enums: &[Identifier],
+        params: impl Iterator<Item = (&'a Type, &'a Value)>,
     ) -> u32 {
         let mut words = Vec::new();
         let mut resources = Vec::new();
-        for (ty, value) in program.params.iter().zip(params.values()) {
+        for (ty, value) in params {
             match ParameterKind::for_type(ty).storage() {
                 None => {}
                 Some(ParamStorage::Word) => words.push(match (ty, value) {
@@ -582,11 +632,11 @@ impl ShowBuilder<'_> {
                     (_, Value::Int(value)) => *value as u32,
                     (_, Value::Bool(value)) => u32::from(*value),
                     (_, Value::Color(color)) => self.color(*color),
-                    (_, Value::Enum(name)) => enum_index(&program.enums, name),
+                    (_, Value::Enum(name)) => enum_index(enums, name),
                     _ => unreachable!("word parameters hold scalar values"),
                 }),
                 Some(ParamStorage::Resource) => {
-                    resources.push(self.resource(value, &program.enums));
+                    resources.push(self.resource(value, enums));
                 }
             }
         }
@@ -611,6 +661,8 @@ impl<'id> ShowBuilder<'id> {
             pixel_count: 0,
             targets: Vec::new(),
             programs: Vec::new(),
+            definitions: BTreeMap::new(),
+            pass: Pass::Image,
             clip_index: Vec::new(),
             layers: Vec::new(),
             nodes: Vec::new(),
@@ -684,6 +736,146 @@ impl<'id> ShowBuilder<'id> {
         TargetHandle::new(self.targets.len() - 1)
     }
 
+    /// Interpret a closed selection over the existing external layout. The
+    /// resource pass reserves code lengths and never calls a code producer.
+    pub fn shape(&self, walk: impl FnOnce(&mut Self) -> Option<SignalHandle<'id>>) -> ShowShape {
+        assert!(self.nodes.is_empty() && self.w.clips.is_empty() && self.programs.is_empty());
+        let mut trial = Self {
+            w: self.w.clone(),
+            fixtures: self.fixtures.clone(),
+            geometry: self.geometry.clone(),
+            storage: self.storage.clone(),
+            pixel_count: self.pixel_count,
+            targets: self.targets.clone(),
+            outputs: self.outputs.clone(),
+            collections: self.collections,
+            controls: self.controls,
+            live_words: self.live_words,
+            pass: Pass::Shape,
+            ..Self::new(self.timing.clone())
+        };
+        let root = walk(&mut trial);
+        let mut sections = trial.layout(root);
+        // Only the spatial and structural demands of the temporary
+        // descriptors affect the skeleton. Charge programs separately.
+        sections.programs.clear();
+        let show = crate::view::Show {
+            s: sections.sections(),
+        };
+        ShowShape {
+            image: sections.image_bytes(0),
+            layout: crate::workspace::Layout::of(show),
+        }
+    }
+
+    /// Program sections are disjoint from the graph and routing sections.
+    /// Each section has its own alignment, so their padded lengths add.
+    pub fn measure(&self, shape: &ShowShape, bindings: impl FnOnce(&mut Self)) -> ShowMemory {
+        let mut trial = Self::new(self.timing.clone());
+        trial.pass = Pass::Programs(0);
+        bindings(&mut trial);
+        trial.write_bindings();
+        let Pass::Programs(words) = trial.pass else {
+            unreachable!()
+        };
+        ShowMemory {
+            image: shape.image + trial.w.image_bytes(words) - format::header_bytes(),
+            workspace: shape.layout.including(&trial.w.programs).words() * 4,
+        }
+    }
+
+    /// Intern by canonical implementation identity in both interpretations.
+    /// The closure runs once per used definition, only during emission.
+    pub fn bind_ir<'a>(
+        &mut self,
+        key: usize,
+        demand: ProgramDemand<'_>,
+        params: impl Iterator<Item = (&'a Type, &'a Value)>,
+        emit: impl FnOnce() -> Shared<Program>,
+    ) -> BindingHandle<'id> {
+        let program = if let Some(&index) = self.definitions.get(&key) {
+            index
+        } else {
+            let index = if !matches!(self.pass, Pass::Image) {
+                let resources = if let Pass::Programs(count) = &mut self.pass {
+                    *count += demand.words;
+                    let resources = demand
+                        .resources
+                        .iter()
+                        .map(|v| self.resource(v, demand.enums))
+                        .collect::<Vec<_>>();
+                    push(&mut self.w.program_resources, resources)
+                } else {
+                    Range::EMPTY
+                };
+                let mut flags = 0;
+                if demand.spatial {
+                    flags |= format::PROGRAM_USES_SPATIAL;
+                }
+                if demand.structure {
+                    flags |= format::PROGRAM_USES_STRUCTURE;
+                }
+                if demand.stencil {
+                    flags |= format::PROGRAM_HAS_STENCIL;
+                }
+                self.w.programs.push(format::Program {
+                    scalars: demand.scratch[0],
+                    rows: demand.scratch[1],
+                    depth: demand.depth.into(),
+                    scans: demand.scans.into(),
+                    resources,
+                    flags,
+                    inputs: demand.inputs as u32,
+                    ..Default::default()
+                });
+                (self.w.programs.len() - 1) as u32
+            } else {
+                let program = emit();
+                let b = &program.bytecode;
+                assert_eq!(program.inputs, demand.inputs);
+                assert_eq!(b.code.len(), demand.words);
+                assert_eq!(b.uses_spatial_context(), demand.spatial);
+                assert_eq!(b.uses_structure(), demand.structure);
+                assert_eq!(b.has_stencil(), demand.stencil);
+                self.install(&program)
+            };
+            self.definitions.insert(key, index);
+            index
+        };
+        let params = if matches!(self.pass, Pass::Shape) {
+            0
+        } else {
+            self.param_set(demand.enums, params)
+        };
+        BindingHandle {
+            program,
+            params,
+            inputs: demand.inputs,
+            brand: PhantomData,
+        }
+    }
+
+    /// A constant response is interned in the same pool as parameter colors.
+    pub fn demand_black_response(&mut self, color: donder_runtime_types::Color) {
+        self.color(color);
+    }
+
+    fn bind(&mut self, program: &BoundProgram) -> BindingHandle<'id> {
+        BindingHandle {
+            program: self.program(program.program()),
+            params: self.param_set(
+                &program.program().bytecode.enums,
+                program
+                    .params()
+                    .types()
+                    .iter()
+                    .zip(program.params().values()),
+            ),
+            inputs: program.program().inputs,
+            brand: PhantomData,
+        }
+    }
+
     /// A clip: `program` on `target` for `duration` from `start`, within
     /// the show. A sequence's clips carry their authored `id`; a console's
     /// clips have none.
@@ -695,6 +887,18 @@ impl<'id> ShowBuilder<'id> {
         duration: SampleDuration,
         target: TargetHandle<'id>,
     ) -> ClipHandle<'id> {
+        let binding = self.bind(program);
+        self.bound_clip(id, binding, start, duration, target)
+    }
+
+    pub fn bound_clip(
+        &mut self,
+        id: Option<u32>,
+        binding: BindingHandle<'id>,
+        start: SampleTime,
+        duration: SampleDuration,
+        target: TargetHandle<'id>,
+    ) -> ClipHandle<'id> {
         assert!(
             start
                 .as_ticks()
@@ -702,9 +906,11 @@ impl<'id> ShowBuilder<'id> {
                 .is_some_and(|end| end <= self.timing.duration().as_ticks()),
             "a clip plays within its show"
         );
-        let bytecode = &program.program().bytecode;
-        let index = self.program(program.program());
-        let params = self.param_set(bytecode, program.params());
+        let BindingHandle {
+            program: index,
+            params,
+            ..
+        } = binding;
         self.w.clips.push(format::Clip {
             start: start.as_ticks(),
             duration: duration.as_ticks(),
@@ -807,15 +1013,31 @@ impl<'id> ShowBuilder<'id> {
         &mut self,
         program: &BoundProgram,
         black_inputs: Option<donder_runtime_types::Color>,
+        input: impl FnMut(usize) -> SignalHandle<'id>,
+    ) -> SignalHandle<'id> {
+        let binding = self.bind(program);
+        self.bound_operator(binding, black_inputs, input)
+    }
+
+    pub fn bound_operator(
+        &mut self,
+        binding: BindingHandle<'id>,
+        black_inputs: Option<donder_runtime_types::Color>,
         mut input: impl FnMut(usize) -> SignalHandle<'id>,
     ) -> SignalHandle<'id> {
-        let bytecode = &program.program().bytecode;
-        let index = self.program(program.program());
-        let params = self.param_set(bytecode, program.params());
-        let inputs = (0..program.program().inputs)
+        let BindingHandle {
+            program: index,
+            params,
+            ..
+        } = binding;
+        let inputs = (0..binding.inputs)
             .map(|index| input(index).index as u32)
             .collect();
-        let black_inputs = black_inputs.map_or(NONE, |color| self.color(color));
+        let black_inputs = if matches!(self.pass, Pass::Shape) {
+            NONE
+        } else {
+            black_inputs.map_or(NONE, |color| self.color(color))
+        };
         self.nodes.push(Node {
             kind: format::NODE_OPERATOR,
             layer: 0,
@@ -978,7 +1200,26 @@ impl<'id> ShowBuilder<'id> {
 
     /// The show: every record written, then the plan, layers, nodes and
     /// targets that the registered handles describe.
-    pub(crate) fn finish(mut self, root: Option<SignalHandle<'id>>) -> alloc::boxed::Box<[u32]> {
+    pub(crate) fn finish(self, root: Option<SignalHandle<'id>>) -> alloc::boxed::Box<[u32]> {
+        assert!(matches!(self.pass, Pass::Image));
+        self.layout(root).finish(crate::view::FORMAT_VERSION)
+    }
+
+    fn write_bindings(&mut self) {
+        let w = &mut self.w;
+        // Assign indices in encounter order, then drain each distinct binding
+        // into the image once. Clip and operator references are already final.
+        w.param_sets
+            .resize(self.interner.bindings.len(), format::ParamSet::default());
+        for ((words, resources), index) in core::mem::take(&mut self.interner.bindings) {
+            w.param_sets[index as usize] = format::ParamSet {
+                words: push(&mut w.words, words),
+                resources: push(&mut w.resources, resources),
+            };
+        }
+    }
+    fn layout(mut self, root: Option<SignalHandle<'id>>) -> SectionsWriter {
+        self.write_bindings();
         let full = self.target(&TargetGeometry::new(
             self.geometry.iter().enumerate(),
             TargetScope::PerFixture,
@@ -1007,16 +1248,6 @@ impl<'id> ShowBuilder<'id> {
             }
         }
         let w = &mut self.w;
-        // Assign indices in encounter order, then drain each distinct binding
-        // into the image once. Clip and operator references are already final.
-        w.param_sets
-            .resize(self.interner.bindings.len(), format::ParamSet::default());
-        for ((words, resources), index) in self.interner.bindings {
-            w.param_sets[index as usize] = format::ParamSet {
-                words: push(&mut w.words, words),
-                resources: push(&mut w.resources, resources),
-            };
-        }
         for (index, geometry) in self.geometry.iter().enumerate() {
             let fixture = self.storage[index];
             if geometry.retains_fixture() && fixture_spatial[fixture] {
@@ -1157,7 +1388,7 @@ impl<'id> ShowBuilder<'id> {
             controls: self.controls,
             live_words: self.live_words,
         });
-        w.finish(crate::view::FORMAT_VERSION)
+        self.w
     }
 }
 

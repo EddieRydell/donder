@@ -125,7 +125,7 @@ fn checksum_u8(hash: u64, value: u8) -> u64 {
 }
 
 #[test]
-fn libraries_elaborate_only_core_and_lower_without_optional_rules() {
+fn library_costs_match_baseline_and_optimized_bytecode() {
     for project in ["starter", "stanford_room", "rydell_house"] {
         for directory in ["effects", "operators"] {
             let path = Utf8PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -143,6 +143,8 @@ fn libraries_elaborate_only_core_and_lower_without_optional_rules() {
                 for d in defs {
                     let g = d.body().graph;
                     assert!(g.nodes().all(|n| g.op(n).is_core()));
+                    crate::compile_definition(&d)
+                        .unwrap_or_else(|e| panic!("{path:?} {:?}: {e:?}", d.name()));
                     crate::compile_baseline(&d)
                         .unwrap_or_else(|e| panic!("{path:?} {:?}: {e:?}", d.name()));
                 }
@@ -284,6 +286,9 @@ fn show_lists_applications_and_reuses_no_event_identity() {
             })
             .unwrap(),
     );
+    let mut smallest = crate::Compiler::with_policy(|p| p.image as u128);
+    let show = smallest.compile(project, id, Retain::All).unwrap();
+    assert_eq!(show.image_bytes(), smallest.frontier()[0].image);
     for limit in [0, 4096, 65536] {
         let mut compiler = crate::Compiler::with_specialization_budget(limit);
         let cold = compiler.compile(project, id, Retain::All).unwrap();
@@ -291,6 +296,23 @@ fn show_lists_applications_and_reuses_no_event_identity() {
             .compile_with_listing(project, id, Retain::All)
             .unwrap();
         assert_eq!(cold.encode(), warm.encode());
+        let points = compiler.frontier();
+        assert_eq!(
+            points,
+            smallest.frontier(),
+            "policy must not prune exploration"
+        );
+        assert!(
+            points
+                .iter()
+                .any(|p| p.image == warm.image_bytes() && p.workspace == warm.workspace_bytes())
+        );
+        for (i, a) in points.iter().enumerate() {
+            assert!(!points.iter().enumerate().any(|(j, b)| i != j
+                && b.work <= a.work
+                && b.image <= a.image
+                && b.workspace <= a.workspace));
+        }
         for term in [
             "definition ",
             "Apply",

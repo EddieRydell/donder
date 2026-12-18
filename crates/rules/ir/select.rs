@@ -1,15 +1,16 @@
 //! Resolve shared scoped implementations. A cost belongs to the whole
-//! derivation. Only the winning layout is serialized.
+//! derivation. Only the winning program is serialized.
 use super::{LowerError, cull, emit, facts::Facts, saturate};
 use crate::work::Work;
 use donder_language::ir::{Execution, Graph, Node, Op, Rebuild, Substitute, structural_operands};
+use donder_runtime_types::Shared;
 
 pub(crate) struct Choice {
-    pub(crate) graph: Graph,
+    pub(crate) graph: Shared<Graph>,
     pub(crate) root: Node,
     pub(crate) execution: Execution,
     pub(crate) work: Work,
-    pub(crate) layout: emit::Allocated,
+    pub(crate) cost: super::extract::Cost,
     encoded: std::sync::OnceLock<donder_runtime_types::Shared<donder_runtime_types::Program>>,
 }
 
@@ -24,20 +25,34 @@ pub(super) const STORED: Execution = Execution {
 
 struct Extract {
     best: Option<Choice>,
+    alternatives: Option<Vec<Choice>>,
     error: LowerError,
 }
 
 impl Extract {
     fn body(&mut self, graph: Graph, root: Node) {
-        let mut best = None;
+        let graph = Shared::new(graph);
         let mut price = self.best.as_ref().map(Choice::rank);
-        let mut offer = |facts: &Facts| match emit::compile(&graph, root, facts) {
-            Ok(layout) => {
-                let work = layout.sections().estimate(super::extract::REFERENCE);
-                let rank = (work.loss(), layout.footprint());
-                if price.is_none_or(|p| rank < p) {
+        let mut offer = |facts: &Facts| match super::extract::Cost::infer(&graph, root, facts) {
+            Ok(cost) => {
+                let work = cost.estimate(super::extract::REFERENCE);
+                let rank = (work.loss(), cost.footprint());
+                let choice = Choice {
+                    graph: graph.clone(),
+                    root,
+                    execution: facts.execution,
+                    work,
+                    cost,
+                    encoded: Default::default(),
+                };
+                let other = if price.is_none_or(|p| rank < p) {
                     price = Some(rank);
-                    best = Some((layout, work, facts.execution));
+                    self.best.replace(choice)
+                } else {
+                    Some(choice)
+                };
+                if let (Some(all), Some(other)) = (&mut self.alternatives, other) {
+                    all.push(other)
                 }
             }
             Err(e) => self.error = e,
@@ -98,16 +113,6 @@ impl Extract {
                 },
             ));
         }
-        if let Some((layout, work, execution)) = best {
-            self.best = Some(Choice {
-                graph,
-                root,
-                layout,
-                work,
-                execution,
-                encoded: Default::default(),
-            });
-        }
     }
 
     fn consider(&mut self, graph: Graph, root: Node) {
@@ -120,13 +125,30 @@ impl Extract {
     }
 }
 
-pub(super) fn allocate(mut graph: Graph, root: Node) -> Result<Choice, LowerError> {
+/// A standalone request has no other consumers. Inside a show keep
+/// the other realizations as well, including the slower, smaller ones.
+pub(super) fn allocate(graph: Graph, root: Node) -> Result<Choice, LowerError> {
+    Ok(explore(graph, root, false)?.0)
+}
+pub(super) fn implementations(graph: Graph, root: Node) -> Result<Vec<Shared<Choice>>, LowerError> {
+    let (reference, others) = explore(graph, root, true)?;
+    Ok(std::iter::once(reference)
+        .chain(others)
+        .map(Shared::new)
+        .collect())
+}
+fn explore(
+    mut graph: Graph,
+    root: Node,
+    retain: bool,
+) -> Result<(Choice, Vec<Choice>), LowerError> {
     crate::script::tables(donder_language::script::Body {
         graph: &graph,
         root,
     })?;
     let mut extraction = Extract {
         best: None,
+        alternatives: retain.then(Vec::new),
         error: LowerError::Slots,
     };
     let classes = saturate::equations(&mut graph, root);
@@ -137,7 +159,10 @@ pub(super) fn allocate(mut graph: Graph, root: Node) -> Result<Choice, LowerErro
         let mut search = Search::new(&graph, &classes);
         search.explore(&graph, root, &mut extraction);
     }
-    extraction.best.ok_or(extraction.error)
+    Ok((
+        extraction.best.ok_or(extraction.error)?,
+        extraction.alternatives.unwrap_or_default(),
+    ))
 }
 
 /// Resolve a class on demand, keeping the binding for all other uses.
@@ -240,13 +265,15 @@ impl Substitute for Search<'_> {
 
 impl Choice {
     fn rank(&self) -> (super::extract::Loss, usize) {
-        (self.price(), self.layout.footprint())
+        (self.price(), self.cost.footprint())
     }
     pub(crate) fn bytes(&self) -> usize {
-        self.layout.bytes()
+        self.cost.bytes()
     }
     pub(crate) fn same(&self, other: &Self) -> bool {
-        self.graph.inputs() == other.graph.inputs() && self.layout.same(&other.layout)
+        self.root == other.root
+            && self.execution == other.execution
+            && self.graph.same_structure(&other.graph)
     }
     pub(crate) fn price(&self) -> super::extract::Loss {
         self.work.loss()
@@ -264,7 +291,7 @@ impl Choice {
         let mut multiple = false;
         for n in reachable(g, self.root) {
             if let Op::Context(c) = *g.op(n) {
-                if let Some(input) = emit::pixel_input(c) {
+                if let Some(input) = super::interpret::pixel_input(c) {
                     multiple |= projection.is_some_and(|p| p != input);
                     projection = Some(input);
                     spatial |= matches!(input, Input::PixelX | Input::PixelY | Input::PixelZ);
@@ -285,8 +312,7 @@ impl Choice {
             }
         }
         let domain = g.domain(self.root);
-        self.layout
-            .sections()
+        self.cost
             .estimate(builder.clip_strips(
                 target,
                 domain.per_pixel(),
@@ -303,7 +329,7 @@ impl Choice {
     pub(super) fn encode(&self) -> donder_runtime_types::Program {
         donder_runtime_types::Program {
             inputs: self.graph.inputs() as usize,
-            bytecode: self.layout.encode(),
+            bytecode: emit::encode(&self.graph, self.root, self.execution, &self.cost),
         }
     }
 }

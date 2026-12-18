@@ -29,9 +29,9 @@ pub use crate::format::{Fixture, Output};
 
 #[cfg(feature = "host")]
 pub use host::{
-    ClipHandle, ClipRaster, ClipStrip, ConsoleRouting, LengthSource, OutputHandle, RoutedAction,
-    RoutedClip, RoutedLength, RoutedOn, RoutedValue, ShowBuilder, ShowClip, SignalHandle,
-    TargetHandle,
+    BindingHandle, ClipHandle, ClipRaster, ClipStrip, ConsoleRouting, LengthSource, OutputHandle,
+    ProgramDemand, RoutedAction, RoutedClip, RoutedLength, RoutedOn, RoutedValue, ShowBuilder,
+    ShowClip, ShowMemory, ShowShape, SignalHandle, TargetHandle,
 };
 
 use donder_runtime_types::sampling;

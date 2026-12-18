@@ -1,15 +1,19 @@
-//! Emit the selected closed expressions. Only selected Execute nodes
+//! Place the selected closed expressions. Only selected Execute nodes
 //! reach the binary encoder. IDs for clips and voices are issued in order.
 use crate::ir::Module;
 use donder_language::ir::Head;
 use donder_runtime::{ShowBuilder, SignalHandle};
-use donder_runtime_types::{BoundProgram, Color};
+use donder_runtime_types::Color;
 use egg::Id;
 use std::collections::HashMap;
 
 impl<'id> Module<'id> {
-    fn bind(&self, id: Id) -> (BoundProgram, Option<Color>) {
-        let app = self.node(self.chosen(id));
+    pub(crate) fn bind(
+        &self,
+        id: Id,
+        builder: &mut ShowBuilder<'id>,
+    ) -> (donder_runtime::BindingHandle<'id>, Option<Color>) {
+        let app = self.node(id);
         let Head::Slots(has_black) = self.node(app.children[1]).head else {
             unreachable!("unbound function")
         };
@@ -18,16 +22,27 @@ impl<'id> Module<'id> {
             donder_runtime_types::Value::Color(c) => *c,
             _ => unreachable!("black response"),
         });
-        let values = slots[usize::from(has_black)..]
+        let f = app.children[0];
+        let function = &self.graph.analysis.functions[&f];
+        let args = &slots[usize::from(has_black)..];
+        assert_eq!(args.len(), function.graph.params().len());
+        let params = function
+            .graph
+            .params()
             .iter()
-            .map(|&id| self.value(id).clone())
-            .collect();
-        let function = &self.functions[&app.children[0]];
-        (BoundProgram::new(function.program().clone(), values), black)
+            .zip(args)
+            .map(|(p, &id)| (&p.ty, self.value(id)));
+        let demand = function.cost.program(function.graph.inputs() as usize);
+        (
+            builder.bind_ir(usize::from(f), demand, params, || {
+                function.program().clone()
+            }),
+            black,
+        )
     }
 
-    pub(crate) fn emit(
-        self,
+    pub(crate) fn place(
+        &self,
         root: Id,
         builder: &mut ShowBuilder<'id>,
     ) -> (Option<SignalHandle<'id>>, Vec<Option<u16>>) {
@@ -41,8 +56,9 @@ impl<'id> Module<'id> {
                 continue;
             };
             let (start, duration) = self.timing(id);
-            let (program, _) = self.bind(e.children[0]);
-            let handle = builder.clip(event, &program, start, duration, self.target(e.children[0]));
+            let (program, _) = self.bind(self.chosen(e.children[0]), builder);
+            let handle =
+                builder.bound_clip(event, program, start, duration, self.target(e.children[0]));
             for &s in &e.children[2..] {
                 let Head::Snapshot(automation, word) = self.node(s).head else {
                     unreachable!("snapshot")
@@ -66,8 +82,9 @@ impl<'id> Module<'id> {
             let e = self.node(id);
             let signal = match e.head {
                 Head::Apply => {
-                    let (program, black) = self.bind(id);
-                    builder.operator(&program, black, |i| signals[&self.chosen(e.signals()[i])])
+                    let (program, black) = self.bind(id, builder);
+                    builder
+                        .bound_operator(program, black, |i| signals[&self.chosen(e.signals()[i])])
                 }
                 Head::Mix => builder.mix(e.signals().iter().map(|x| signals[&self.chosen(*x)])),
                 Head::Layer(..) | Head::Black => continue,

@@ -34,8 +34,11 @@ several ordered writes without introducing mutation into an e-class.
 | [Equations](ir/equations.rs) · [affine regions](ir/affine.rs) | Optional pointwise equations and whole-region witnesses |
 | [Masks](ir/masks.rs) · [search](ir/search.rs) · [stencils](ir/stencil.rs) | Domain restrictions, indexing and neighborhood forms |
 | [Schedule](ir/schedule.rs) · [fields](ir/fields.rs) · [covers](ir/covers.rs) | Placement, sharing, batching and compound operations |
+| [Implementation rules](ir/interpret.rs) · [pointwise](ir/pointwise.rs) · [structured](ir/structured.rs) | Fold the same scheduled terms over either resource attributes or instructions |
+| [Algebra](ir/algebra.rs) · [lifetimes](ir/lifetimes.rs) | Straight-region rates, control, abstract values, word lengths, uses and scratch extent |
 | [Event rules](../donder-compiler/src/work/infer.rs) · [loss](ir/cost.rs) · [selection](ir/select.rs) | Shared cost, execution annotations and layout feasibility |
-| [Signal rules](ir/signals.rs) · [show extraction](ir/show.rs) | Closed application equivalences, reachability, producer fusion and specialization budget |
+| [Signal rules](ir/signals.rs) · [partial application](ir/partial.rs) | Producer fusion, bounded assignment discovery and the egg application rule |
+| [Show extraction](ir/show.rs) · [layout](ir/layout.rs) | Complete witnesses, resource sharing and Pareto selection over work, image and workspace |
 
 For example, this entry already occurs in the equation set.
 
@@ -64,10 +67,7 @@ clamp_twice(g, _n; x,l,h) [Ternary::Clamp; [Ternary::Clamp; x l h] l h] =>
 
 | Rule source | Responsibility |
 | --- | --- |
-| [Emission](vm/mod.rs) | The exhaustive `node` split, stages, inputs, outputs, literal pools, picks and choices |
-| [Pointwise](vm/pointwise.rs) | Projection, arithmetic, color and sampling rules by arity |
-| [Structured](vm/structured.rs) · [seeds](vm/seed.rs) | Branches, folds, tables, search, stencils and scans |
-| [Placement](vm/scratch.rs) | Live intervals and physical scratch offsets |
+| [Emission](vm/mod.rs) · [seeds](vm/seed.rs) | Replay the winning rules, assign live names to addresses and encode the sections |
 | [Show](vm/show.rs) | Bind selected code, clips, snapshots, voices, layers and signals in dependency order |
 
 The [instruction type](../donder-runtime-types/src/bytecode.rs) is also

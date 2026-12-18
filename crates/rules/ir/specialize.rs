@@ -1,6 +1,6 @@
 //! Partial application specializes a subset of the fixed frontier. All
-//! witnesses keep the same argument, resource, and scratch contract.
-use super::{Choice, LowerError, Residual, allocate, frontier};
+//! residual calls pass exactly the surviving formals in declaration order.
+use super::{Choice, LowerError, Residual, frontier, select::implementations};
 use donder_language::ir::{Domain, Graph, Node, Rebuild, Substitute};
 use donder_runtime_types::{Shared, Value};
 use std::collections::HashMap;
@@ -57,15 +57,54 @@ impl Pattern {
                 .collect(),
         )
     }
-    fn specialize(&mut self, graph: &Graph, root: Node, base: &Choice) -> Option<Choice> {
+    fn specialize(&mut self, graph: &Graph, root: Node) -> Option<Variant> {
         if self.0.is_empty() {
             return None;
         }
         let mut target = Graph::new(graph.params().to_vec(), graph.inputs());
         let result = Rebuild::new(graph).node(&mut target, root, self).ok()?;
-        let choice = allocate(target, result).ok()?;
-        choice.layout.compatible(&base.layout).then_some(choice)
+        // Substitution can make other arguments dead, e.g. an untaken
+        // branch. Compact after folding, including integral-only uses.
+        let mut live = vec![false; target.params().len()];
+        for node in donder_language::ir::reachable(&target, result) {
+            if let donder_language::ir::Op::Param(i) | donder_language::ir::Op::ParamIntegral(i) =
+                *target.op(node)
+            {
+                live[i as usize] = true;
+            }
+        }
+        let keep = (0..live.len()).filter(|&i| live[i]).collect::<Vec<_>>();
+        let params = keep.iter().map(|&i| target.params()[i].clone()).collect();
+        let mut compact = Graph::new(params, graph.inputs());
+        let root = Rebuild::new(&target)
+            .node(&mut compact, result, &mut Compact(&keep))
+            .ok()?;
+        Some(Variant {
+            choices: implementations(compact, root).ok()?,
+            keep,
+        })
     }
+}
+struct Compact<'a>(&'a [usize]);
+impl Compact<'_> {
+    fn index(&self, i: u32) -> u32 {
+        self.0
+            .binary_search(&(i as usize))
+            .unwrap_or_else(|_| unreachable!("missing live parameter")) as u32
+    }
+}
+impl Substitute for Compact<'_> {
+    fn param(&mut self, target: &mut Graph, i: u32) -> Node {
+        target.add(donder_language::ir::Op::Param(self.index(i)))
+    }
+    fn param_integral(&mut self, target: &mut Graph, i: u32) -> Node {
+        target.add(donder_language::ir::Op::ParamIntegral(self.index(i)))
+    }
+}
+
+pub(crate) struct Variant {
+    pub(crate) choices: Vec<Shared<Choice>>,
+    pub(crate) keep: Vec<usize>,
 }
 impl Substitute for Pattern {
     fn param(&mut self, target: &mut Graph, index: u32) -> Node {
@@ -83,22 +122,19 @@ pub(crate) struct Template {
     pub(crate) graph: Graph,
     root: Node,
     pub(crate) base: Shared<Choice>,
-    variants: HashMap<Pattern, (Option<Shared<Choice>>, bool)>,
+    pub(crate) others: Vec<Shared<Choice>>,
+    variants: HashMap<Pattern, (Option<Variant>, bool)>,
     used: bool,
 }
 
 impl Template {
-    pub(crate) fn variant(&mut self, key: &Pattern) -> Option<Shared<Choice>> {
-        let (choice, used) = self.variants.entry(key.clone()).or_insert_with_key(|p| {
-            (
-                p.clone()
-                    .specialize(&self.graph, self.root, &self.base)
-                    .map(Shared::new),
-                true,
-            )
-        });
+    pub(crate) fn variant(&mut self, key: &Pattern) -> Option<&Variant> {
+        let (choice, used) = self
+            .variants
+            .entry(key.clone())
+            .or_insert_with_key(|p| (p.clone().specialize(&self.graph, self.root), true));
         *used = true;
-        choice.clone()
+        choice.as_ref()
     }
 }
 
@@ -122,11 +158,13 @@ impl Templates {
         {
             index
         } else {
-            let base = Shared::new(allocate(graph.clone(), root)?);
+            let mut others = implementations(graph.clone(), root)?;
+            let base = others.remove(0);
             entries.push(Template {
                 graph,
                 root,
                 base,
+                others,
                 variants: HashMap::new(),
                 used: true,
             });

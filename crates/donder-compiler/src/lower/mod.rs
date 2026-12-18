@@ -13,9 +13,11 @@ mod extract;
 mod facts;
 #[path = "../../../rules/ir/fields.rs"]
 mod fields;
+#[path = "../../../rules/ir/interpret.rs"]
+mod interpret;
 #[path = "../../../rules/ir/covers.rs"]
 mod kernel;
-#[path = "../../../rules/vm/pointwise.rs"]
+#[path = "../../../rules/ir/pointwise.rs"]
 mod pointwise;
 #[path = "../../../rules/ir/equations.rs"]
 mod rules;
@@ -24,14 +26,16 @@ mod saturate;
 mod select;
 pub(crate) use select::Choice;
 use select::allocate;
+#[path = "../../../rules/ir/lifetimes.rs"]
+mod lifetimes;
 #[path = "../../../rules/ir/search.rs"]
 mod search;
 #[path = "../../../rules/vm/seed.rs"]
 mod seed;
-#[path = "../../../rules/vm/scratch.rs"]
-mod slots;
 #[path = "../../../rules/ir/specialize.rs"]
 mod templates;
+#[cfg(test)]
+pub(crate) use templates::Scalar;
 pub(crate) use templates::{Key, Pattern, Templates};
 
 use super::application::Residual;
@@ -96,7 +100,7 @@ impl Residual {
         // Admission is existential. The ordinary stored implementation
         // is a witness whenever it fits. Only a failed proof needs search.
         let facts = facts::Facts::derive(&prepared.graph, prepared.root, select::STORED);
-        if emit::compile(&prepared.graph, prepared.root, &facts).is_ok() {
+        if extract::Cost::infer(&prepared.graph, prepared.root, &facts).is_ok() {
             return Ok(());
         }
         allocate(prepared.graph, prepared.root).map(drop)
@@ -137,7 +141,8 @@ pub(crate) fn open(
             ..Default::default()
         },
     );
-    let bytecode = emit::compile(&graph, root, &facts)?.encode();
+    let cost = extract::Cost::infer(&graph, root, &facts)?;
+    let bytecode = emit::encode(&graph, root, facts.execution, &cost);
     Ok(Program {
         inputs: inputs as usize,
         bytecode,

@@ -24,9 +24,13 @@ mod extraction;
 #[path = "../../rules/vm/show.rs"]
 mod image;
 mod ir;
+#[path = "../../rules/ir/layout.rs"]
+mod layout;
 mod lower;
 #[path = "../../rules/surface/application.rs"]
 mod operands;
+#[path = "../../rules/ir/partial.rs"]
+mod partial;
 mod programs;
 mod retention;
 mod routing;
@@ -47,7 +51,7 @@ pub use console::ArmedConsole;
 pub use derive::derive;
 pub use donder_runtime::PreparedShow;
 pub use lower::{LowerError, Lowered};
-pub use programs::Compiler;
+pub use programs::{Compiler, ShowCost};
 pub use script::{CompileError, compile_application, compile_baseline, compile_definition};
 
 /// Which hardware outputs a show keeps. Explicit lists preserve first-occurrence
@@ -102,6 +106,7 @@ impl Compiler {
         retain: Retain<'_>,
         listing: Option<&mut String>,
     ) -> Result<PreparedShow, CompileError> {
+        self.frontier.clear();
         let selected = selection::resolve(project, id, retain).ok_or(CompileError::Selection)?;
         let plan =
             matches!(id, ShowId::Console(_)).then(|| console::RoutingPlan::new(selected.show));
@@ -115,6 +120,7 @@ impl Compiler {
         console: &ConsoleId,
         retain: Retain<'_>,
     ) -> Result<ArmedConsole, CompileError> {
+        self.frontier.clear();
         let selected = selection::resolve(project, ShowId::Console(*console), retain)
             .ok_or(CompileError::Selection)?;
         let plan = console::RoutingPlan::new(selected.show);

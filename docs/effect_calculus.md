@@ -513,7 +513,9 @@ The following terms extend that same IR. Positions in a pack follow Γ.
 a ::= Literal(v) | Dynamic(v) | Driven(a, mapping, source)
 source ::= OwnCurve(curve) | Window(start,length,curve) | Live(word,snapshot?)
 d ::= Domain(target?,pixelCount?,duration?)
-s ::= Apply(f,Arguments(d,a*),s*) | Black | Layer(enabled,c*) | Mix(s*)
+f ::= Function(Γ,e) | Execute(Function(Γ,e),execution)
+x ::= Arguments(d,a*) | Slots(d,blackResponse?,Literal(v)*)
+s ::= Apply(f,x,s*) | Black | Layer(enabled,c*) | Mix(s*)
 c ::= Clip(identity,s,start,length,voice,snapshot*)
 P ::= Function(Γ,e) | s | Show(output,retained layers and events)
 ```
@@ -541,6 +543,14 @@ abstracts any chosen fixed subexpressions as new formals. Applying it to
 their values must yield the original application. Only equivalent complete
 applications may be united. Specializing an open definition in place would
 also change its other calls.
+
+Execute annotates a residual function with a legal realization. Slots
+supplies its residual environment in formal order. A black response,
+when present, certifies the uniform output for black signal inputs. It
+occupies no formal parameter position. The target and signal arguments
+survive partial application. The [closed application rule](cost_semantics.md#closed-applications)
+specifies capture-free substitution, projection of dead arguments and
+the boundary between semantic equality and search priority.
 
 At show time T, a timed event contributes on [start,start+length) over
 its target with o=start and t=T−o. A voice uses its trigger and captured
@@ -626,7 +636,7 @@ A target value has a representation type, a width and a scalar or row address. A
 
 A directed target rewrite is an interpretation-preserving map from a
 typed term to instructions. It need not be reversible or enter equality
-saturation. The [pointwise rules](../crates/rules/vm/pointwise.rs)
+saturation. The [pointwise rules](../crates/rules/ir/pointwise.rs)
 take operand slots, an output slot and a way to name constants. For example,
 
 ```text
@@ -644,11 +654,18 @@ leave excluded lanes' accumulators unchanged. These last two obligations
 belong to allocation and scheduling. The implementation uses Rust matches
 for directed rewrites. The [execution facts](../crates/rules/ir/schedule.rs) identify
 ordered, table, interval, search and stencil realizations. The
-[structured rules](../crates/rules/vm/structured.rs)
-turn them into virtual instructions. The reference and this document do
-not constitute a machine-checked proof of those passes.
+[structured rules](../crates/rules/ir/structured.rs)
+use the same [algebra](../crates/rules/ir/algebra.rs) as the pointwise
+rules. One interpretation computes work and storage from logical names.
+The other emits instructions for the selected realization. The reference
+and this document do not constitute a machine-checked proof of those passes.
 
-Substitute fixed leaves, eliminate binders using these rules, choose the realization of each remaining construct and allocate virtual values by lifetime. Each lowering consumes a constructor or descends into a proper subterm. Algebraic alternatives need a separate finite search budget. Explicit resource limits are checked after allocation. A rejected representation is never executable. There is no search in playback.
+Substitute fixed leaves, eliminate binders using these rules and choose
+a realization of each remaining construct. Each directed lowering consumes
+a constructor or descends into a proper subterm. Algebraic alternatives
+have a separate finite search budget. Check resource limits on the inferred
+extent and lengths before committing to a realization. Only emission assigns
+physical addresses. Playback performs no search.
 
 For work, memory, composition and extraction see the
 [cost judgment](cost_semantics.md). Its context records which scheduled

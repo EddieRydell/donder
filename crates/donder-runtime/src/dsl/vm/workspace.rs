@@ -62,11 +62,15 @@ pub(crate) struct StripSlots {
 
 impl StripSlots {
     pub(crate) fn include(&mut self, program: ProgramView<'_>) {
-        let (scalars, rows, depth) = program.slots();
+        self.include_record(program.record)
+    }
+
+    pub(crate) fn include_record(&mut self, program: &format::Program) {
+        let (scalars, rows, depth) = (program.scalars, program.rows, program.depth as u16);
         self.words = self.words.max(scalars.arena_words(rows));
         self.depth = self.depth.max(depth);
-        self.stencils |= program.flag(format::PROGRAM_HAS_STENCIL);
-        self.structure |= program.flag(format::PROGRAM_USES_STRUCTURE);
+        self.stencils |= program.flags & format::PROGRAM_HAS_STENCIL != 0;
+        self.structure |= program.flags & format::PROGRAM_USES_STRUCTURE != 0;
     }
 
     /// Adds the regions [`Self::carve`] takes.

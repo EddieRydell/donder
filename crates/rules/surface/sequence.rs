@@ -66,6 +66,7 @@ pub(crate) fn build(
                     .iter()
                     .all(|(index, _)| stage.cells[*index].is_empty()))
     };
+    let mut prediction = donder_runtime::ShowMemory::default();
     let result = PreparedShow::try_build(show.timing().clone(), |builder| {
         for (index, (id, geometry)) in selected.geometry.iter().enumerate() {
             let geometry = if compact {
@@ -165,24 +166,45 @@ pub(crate) fn build(
                 .chain(sites)
                 .collect::<Vec<_>>(),
         );
-        let root = module.extract(
-            root,
-            compiler,
-            builder,
-            live.is_none(),
-            listing.as_deref_mut(),
-        )?;
+        // Console voice IDs follow the same site order as the show root.
+        let timed = live.is_none();
+        let reserved = live.map(|live| {
+            let mut next = 0;
+            let voices = module
+                .node(root)
+                .children
+                .iter()
+                .filter_map(|id| {
+                    let Head::Clip(_, _, voice) = module.node(*id).head else {
+                        return None;
+                    };
+                    Some(voice.then(|| {
+                        let i = next;
+                        next += 1;
+                        i
+                    }))
+                })
+                .collect::<Vec<_>>();
+            live.route(builder, &voices);
+            voices
+        });
+        crate::routing::prepare(builder, selected, &stage);
+        let root = module.extract(root, compiler, builder, timed, listing.as_deref_mut())?;
+        prediction = module.prediction;
         if let Some(text) = listing {
             module.listing(root, text)
         }
-        let (output, voices) = module.emit(root, builder);
-        if let Some(live) = live {
-            live.route(builder, &voices);
+        let (signal, issued) = module.place(root, builder);
+        if let Some(reserved) = reserved {
+            assert_eq!(reserved, issued);
         }
-        crate::routing::prepare(builder, selected, &stage);
-        Ok(output)
+        Ok(signal)
     });
     compiler.finish();
+    if let Ok(show) = &result {
+        assert_eq!(prediction.image, show.image_bytes());
+        assert_eq!(prediction.workspace, show.workspace_bytes());
+    }
     result
 }
 

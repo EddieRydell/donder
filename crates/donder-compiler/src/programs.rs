@@ -11,9 +11,20 @@ use std::{
     hash::{BuildHasher, Hash, Hasher},
 };
 
+/// A nondominated complete show. Work uses the strip target's primary
+/// loss weighted by active ticks. Image and workspace are separate bytes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ShowCost {
+    pub work: u128,
+    pub image: usize,
+    pub workspace: usize,
+}
+
 #[derive(Default)]
 pub struct Compiler {
     pub(crate) specialization_bytes: Option<usize>,
+    pub(crate) frontier: Vec<ShowCost>,
+    pub(crate) policy: Option<fn(&ShowCost) -> u128>,
     pub(crate) templates: Templates,
     clips: HashMap<u64, Vec<CachedClip>>,
     hasher: std::hash::RandomState,
@@ -51,7 +62,20 @@ impl Call {
     }
 }
 impl Compiler {
-    /// Additional distinct program bytes available to timed clip specializations.
+    /// Nondominated complete implementations from the last compilation.
+    pub fn frontier(&self) -> &[ShowCost] {
+        &self.frontier
+    }
+
+    /// Choose a minimum of a target-specific monotone loss on the frontier.
+    pub fn with_policy(loss: fn(&ShowCost) -> u128) -> Self {
+        Self {
+            policy: Some(loss),
+            ..Self::default()
+        }
+    }
+
+    /// Additional total image bytes over the reference implementation.
     pub fn with_specialization_budget(bytes: usize) -> Self {
         Self {
             specialization_bytes: Some(bytes),

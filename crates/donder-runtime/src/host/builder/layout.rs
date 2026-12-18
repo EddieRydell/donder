@@ -48,6 +48,15 @@ impl Target {
 }
 
 impl<'id> ShowBuilder<'id> {
+    /// Duration used to weight the work of signal producers.
+    pub fn duration_ticks(&self) -> u32 {
+        self.timing.duration().as_ticks()
+    }
+
+    pub fn pixels(&self) -> usize {
+        self.pixel_count
+    }
+
     /// Analytical traversal for a timed clip, in playback order. No
     /// parameter, color, or bytecode evaluation is needed.
     pub fn clip_strips(

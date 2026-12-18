@@ -156,10 +156,6 @@ impl ProgramView<'_> {
         self.record.flags & flag != 0
     }
 
-    pub(crate) fn scans(&self) -> usize {
-        self.record.scans as usize
-    }
-
     pub(crate) fn slots(&self) -> (Scratch, Scratch, u16) {
         (
             self.record.scalars,

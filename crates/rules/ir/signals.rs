@@ -147,13 +147,15 @@ impl Module<'_> {
     ) -> Result<Id, crate::LowerError> {
         let (key, values) = templates.intern(body)?;
         let f = self.execute(templates.get(key).base.clone());
-        let args = self.arguments(domain, &values, body.black_input_color());
-        Ok(self.add(
+        let args = self.arguments(f, domain, &values, body.black_input_color());
+        let app = self.add(
             Head::Apply,
             [f, args]
                 .into_iter()
                 .chain(inputs.iter().copied())
                 .collect::<Vec<_>>(),
-        ))
+        );
+        self.seeds.push((app, key));
+        Ok(app)
     }
 }

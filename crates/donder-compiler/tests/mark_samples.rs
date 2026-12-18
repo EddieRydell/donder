@@ -179,10 +179,27 @@ fn colors(playback: &mut ShowPlayback, milliseconds: u32) -> Vec<Color> {
         .to_vec()
 }
 
-fn assert_same_colors(actual: &[Color], expected: &[Color], context: &str) {
+fn assert_same_colors(effect: MarkEffect, actual: &[Color], expected: &[Color], context: &str) {
     assert_eq!(actual.len(), expected.len(), "{context}: pixel count");
     for (index, (actual, expected)) in actual.iter().zip(expected).enumerate() {
-        assert_eq!(actual, expected, "{context}: pixel {index}");
+        // Chase and MarkChase can specialize their normalized positions
+        // differently. Preserve every onset and cutoff exactly. Within a
+        // lit pulse allow one 16-bit intensity step of arithmetic rounding.
+        if matches!(effect, MarkEffect::Chase) {
+            for (a, b) in [
+                (actual.red, expected.red),
+                (actual.green, expected.green),
+                (actual.blue, expected.blue),
+            ] {
+                assert_eq!(a == 0.0, b == 0.0, "{context}: pixel {index}: {a} vs {b}");
+                assert!(
+                    (a - b).abs() <= 1.0 / 65535.0,
+                    "{context}: pixel {index}: {a} vs {b}"
+                );
+            }
+        } else {
+            assert_eq!(actual, expected, "{context}: pixel {index}");
+        }
     }
 }
 
@@ -300,6 +317,7 @@ fn check_single_mark_lifetime(effect: MarkEffect) {
                 }
             }
             assert_same_colors(
+                effect,
                 &actual,
                 &expected,
                 &format!("{effect:?} {scope:?} at {time}ms"),
@@ -327,6 +345,7 @@ fn compare_retrigger(effect: MarkEffect) {
     for time in [1375, 1500, 1625, 1750, 2000, 2375, 2500, 1500] {
         let actual = colors(&mut sampled, time);
         assert_same_colors(
+            effect,
             &actual,
             &colors(&mut latest_only, time),
             &format!("{effect:?} latest mark at {time}ms"),
@@ -383,6 +402,7 @@ fn chase_retriggers_each_pixel_only_when_the_next_chase_arrives() {
                     .collect();
                 preserved_old_pulse |= expected != new;
                 assert_same_colors(
+                    MarkEffect::Chase,
                     &colors(&mut sampled, time),
                     &expected,
                     &format!("{scope:?} latest arrival at {time}ms"),
