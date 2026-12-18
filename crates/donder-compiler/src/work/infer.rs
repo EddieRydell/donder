@@ -4,7 +4,8 @@ use super::{
 };
 use donder_runtime_types::InstructionWord as Word;
 use donder_runtime_types::bytecode::{
-    Bank, BytecodeProgram, Edges, Instruction as I, Reducer, STRIP, Slot, instructions,
+    Bank, BytecodeProgram, Edges, Instruction as I, MAX_ITERATIONS, Reducer, STRIP, Slot,
+    instructions,
 };
 
 pub use donder_runtime::ClipStrip as Strip;
@@ -32,9 +33,69 @@ impl Schedule<'_> {
     /// For an operator, provide all strips of the frame so scans can
     /// account for the cache shared across those strips.
     pub fn infer(&self, params: &[Option<u32>], strips: impl IntoIterator<Item = Strip>) -> Bounds {
+        let decode = |block| instructions(block).collect::<Vec<_>>();
+        Sections {
+            query: &decode(self.query),
+            target: &decode(self.target),
+            body: &decode(self.body),
+            repetitions: &[],
+        }
+        .evaluate(params, strips, false)
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(crate) struct LoopCost {
+    pub extent: u16,
+    pub tests: u16,
+}
+
+/// The operand and control signatures of a resolved Execute node. Length
+/// operands count target words, including nested multi-word headers.
+pub(crate) struct Sections<'a> {
+    query: &'a [I],
+    target: &'a [I],
+    body: &'a [I],
+    repetitions: &'a [LoopCost],
+}
+
+impl<'a> Sections<'a> {
+    pub(crate) fn new(
+        mut code: &'a [I],
+        query_end: u16,
+        target_end: u16,
+        repetitions: &'a [LoopCost],
+    ) -> Self {
+        Self {
+            query: take(&mut code, query_end),
+            target: take(&mut code, target_end - query_end),
+            body: code,
+            repetitions,
+        }
+    }
+
+    pub(crate) fn estimate(&self, strips: impl IntoIterator<Item = Strip>) -> Work {
+        self.evaluate(&[], strips, true).upper
+    }
+
+    fn evaluate(
+        &self,
+        params: &[Option<u32>],
+        strips: impl IntoIterator<Item = Strip>,
+        estimate: bool,
+    ) -> Bounds {
+        let headers = self
+            .query
+            .iter()
+            .chain(self.target)
+            .chain(self.body)
+            .filter(|op| matches!(op, I::Reduce { .. } | I::Search { .. } | I::Tabulate { .. }));
+        debug_assert!(!estimate || headers.clone().count() == self.repetitions.len());
         let mut state = State {
+            limits: headers.zip(self.repetitions.iter().copied()).collect(),
             facts: Facts::default(),
             params,
+            estimate,
             depth: 0,
             scans: Vec::new(),
         };
@@ -42,7 +103,7 @@ impl Schedule<'_> {
         let mut last = None;
         // Consecutive full strips usually have the same body. Distinguish
         // their origins only if an index can affect the execution domain.
-        let indexed = instructions(self.body).any(|mut op| {
+        let indexed = self.body.iter().cloned().any(|mut op| {
             let mut reads = false;
             op.visit_slots(&mut |_, s, _| {
                 reads |= *s == Slot::input(donder_runtime_types::bytecode::Input::PixelIndex)
@@ -131,13 +192,33 @@ struct State<'a> {
     facts: Facts,
     params: &'a [Option<u32>],
     depth: usize,
-    scans: Vec<(u8, &'a [Word], bool)>,
+    estimate: bool,
+    limits: Vec<(&'a I, LoopCost)>,
+    scans: Vec<(u8, &'a [I], bool)>,
 }
 
-fn take<'a>(code: &mut &'a [Word], n: impl Into<usize>) -> &'a [Word] {
-    let (a, b) = code.split_at(n.into());
+fn take<'a>(code: &mut &'a [I], n: impl Into<usize>) -> &'a [I] {
+    let mut remaining = n.into();
+    let mut count = 0;
+    while remaining > 0 {
+        remaining -= code[count].width();
+        count += 1;
+    }
+    let (a, b) = code.split_at(count);
     *code = b;
     a
+}
+
+fn arm(mut arms: &[I], start: u16, len: u16) -> &[I] {
+    take(&mut arms, start);
+    take(&mut arms, len)
+}
+
+fn destination(entry: &I) -> (u16, u16) {
+    let I::Case { start, len } = *entry else {
+        unreachable!("switch table")
+    };
+    (start, len)
 }
 
 fn event(f: impl FnOnce(&mut Work)) -> Bounds {
@@ -147,6 +228,21 @@ fn event(f: impl FnOnce(&mut Work)) -> Bounds {
 }
 
 impl<'a> State<'a> {
+    fn repetition(&self, header: &I) -> LoopCost {
+        // The declaration and binding judgments cap the entire union.
+        // Diagnostic input has no individual source interval repetitions.
+        self.limits
+            .iter()
+            .find(|(op, _)| std::ptr::eq(*op, header))
+            .map_or(
+                LoopCost {
+                    extent: MAX_ITERATIONS as u16,
+                    tests: 1,
+                },
+                |&(_, cost)| cost,
+            )
+    }
+
     fn range(&self, start: Slot, end: Slot) -> Option<(i32, i32)> {
         let int = |s| self.facts.get(Bank::Int, s).at(0).map(|x| x as i32);
         Some((int(start)?, int(end)?))
@@ -154,13 +250,13 @@ impl<'a> State<'a> {
 
     // Writes inside a conditional or repeated region cannot escape as
     // unconditional facts. Allocated temporaries may alias a later result.
-    fn forget(&mut self, code: &[Word]) {
-        for op in instructions(code) {
-            self.facts.clear(&op)
+    fn forget(&mut self, code: &[I]) {
+        for op in code {
+            self.facts.clear(op)
         }
     }
 
-    fn block(&mut self, mut code: &'a [Word], sel: Selection) -> Bounds {
+    fn block(&mut self, mut code: &'a [I], sel: Selection) -> Bounds {
         let mut cost = Bounds::default();
         if sel.mask == 0 {
             return cost;
@@ -168,11 +264,11 @@ impl<'a> State<'a> {
         let n = sel.len();
         self.depth += 1;
         while !code.is_empty() {
-            let op = Word::decode(code);
-            code = &code[op.width()..];
-            let mut w = Work::dispatch(&op, n, sel.runs());
+            let op = &code[0];
+            code = &code[1..];
+            let mut w = Work::dispatch(op, n, sel.runs());
             let nested = code;
-            match op {
+            match *op {
                 I::Branch {
                     condition,
                     then_len,
@@ -209,17 +305,17 @@ impl<'a> State<'a> {
                     let case = |i| {
                         table
                             .get((value.at(i)? as i32).wrapping_sub(base.into()) as usize)
-                            .map(Word::case)
+                            .map(destination)
                     };
                     if index.is_scalar()
                         && let Some((start, len)) = case(0)
                     {
-                        cost += self.block(&arms[start as usize..][..len as usize], sel)
+                        cost += self.block(arm(arms, start, len), sel)
                     } else {
                         let mut either: Option<Bounds> = None;
                         let mut next = 0;
                         for word in table {
-                            let (start, len) = word.case();
+                            let (start, len) = destination(word);
                             if len == 0 {
                                 either = Some(either.unwrap_or_default().either(Bounds::default()));
                                 continue;
@@ -228,7 +324,7 @@ impl<'a> State<'a> {
                                 continue;
                             }
                             next = start + len;
-                            let arm = &arms[start as usize..][..len as usize];
+                            let arm = arm(arms, start, len);
                             if index.is_scalar() {
                                 let child = self.block(arm, sel);
                                 either = Some(either.map_or(child, |x| x.either(child)))
@@ -255,7 +351,7 @@ impl<'a> State<'a> {
                 } => {
                     let body = take(&mut code, loop_len);
                     let tail = take(&mut code, contribute_len);
-                    cost += self.reduce(&op, body, tail, sel)
+                    cost += self.reduce(op, body, tail, sel)
                 }
                 I::Tabulate {
                     index,
@@ -270,7 +366,10 @@ impl<'a> State<'a> {
                     let range = self.range(start, end);
                     let size =
                         range.map(|(s, e)| e.saturating_sub(s).clamp(0, cap as i32) as usize);
-                    let (min, max) = (size.unwrap_or(0), size.unwrap_or(cap));
+                    let (min, max) = (
+                        size.unwrap_or(0),
+                        size.unwrap_or_else(|| cap.min(usize::from(self.repetition(op).extent))),
+                    );
                     if index.is_scalar() {
                         self.facts.set(Bank::Int, index, Fact::Unknown);
                         cost += self.block(body, sel).repeat(min as u64, max as u64)
@@ -294,14 +393,21 @@ impl<'a> State<'a> {
                 } => {
                     let producer = take(&mut code, producer_len);
                     let payload = take(&mut code, payload_len);
-                    let size = self
-                        .range(start, end)
-                        .map_or(u64::from(u32::MAX), |(s, e)| {
-                            (i64::from(e) - i64::from(s)).max(0) as u64
-                        });
+                    let size = self.range(start, end).map_or_else(
+                        || u64::from(self.repetition(op).extent),
+                        |(s, e)| (i64::from(e) - i64::from(s)).max(0) as u64,
+                    );
                     // Each point visits at most the original active IDs.
-                    cost += event(|w| w.search_probes = size * n).repeat(0, 1);
-                    self.facts.clear(&op);
+                    cost += event(|w| {
+                        w.search_probes = size
+                            * if self.estimate {
+                                n.div_ceil(STRIP as u64)
+                            } else {
+                                n
+                            }
+                    })
+                    .repeat(0, 1);
+                    self.facts.clear(op);
                     cost += self
                         .block(producer, Selection::dense(STRIP))
                         .repeat(0, size.div_ceil(STRIP as u64));
@@ -342,7 +448,7 @@ impl<'a> State<'a> {
                         let len = span + extra;
                         cost += event(|x| x.signal_reads = len as u64)
                             .repeat(u64::from(range.is_some()), 1);
-                        self.facts.clear(&op);
+                        self.facts.clear(op);
                         self.forget(weights);
                         for at in (0..len).step_by(STRIP) {
                             cost += self
@@ -367,7 +473,7 @@ impl<'a> State<'a> {
                 _ => {
                     if let I::Gradient {
                         scale, position, ..
-                    } = op
+                    } = *op
                     {
                         let samples = event(|x| x.gradient_samples = w.resource_queries);
                         let f = |slot| match self.facts.get(Bank::Float, slot) {
@@ -383,12 +489,12 @@ impl<'a> State<'a> {
                             cost += samples.repeat(0, 1)
                         }
                     }
-                    self.facts.step(&op, self.params);
+                    self.facts.step(op, self.params);
                     cost += Bounds::exact(w);
                     continue;
                 }
             }
-            self.facts.clear(&op);
+            self.facts.clear(op);
             self.forget(&nested[..nested.len() - code.len()]);
             cost += Bounds::exact(w)
         }
@@ -403,7 +509,7 @@ impl<'a> State<'a> {
 impl<'a> State<'a> {
     /// Partition the iteration axis only where the participating set
     /// changes. Even a billion identical iterations require one body visit.
-    fn reduce(&mut self, op: &I, mut body: &'a [Word], tail: &'a [Word], sel: Selection) -> Bounds {
+    fn reduce(&mut self, op: &I, mut body: &'a [I], tail: &'a [I], sel: Selection) -> Bounds {
         let I::Reduce {
             start,
             end,
@@ -457,7 +563,7 @@ impl<'a> State<'a> {
             edges.dedup();
         }
         if !known {
-            edges = vec![0, i32::MAX]
+            edges = vec![0, i32::from(self.repetition(op).extent)]
         }
         if edges.len() < 2 {
             return Bounds::default();
@@ -480,15 +586,13 @@ impl<'a> State<'a> {
         self.forget(body);
         self.forget(tail);
         let mut guarded = false;
-        while body.first().is_some_and(Word::is_guard) {
-            let I::Guard {
-                len,
-                condition,
-                holds,
-            } = Word::decode(body)
-            else {
-                unreachable!()
-            };
+        let mut rate = trips;
+        while let Some(&I::Guard {
+            len,
+            condition,
+            holds,
+        }) = body.first()
+        {
             body = &body[1..];
             let guard = take(&mut body, len);
             cost += self.block(guard, sel).repeat(
@@ -497,24 +601,30 @@ impl<'a> State<'a> {
                 } else {
                     0
                 },
-                trips,
+                rate,
             );
             match self.facts.get(Bank::Bool, condition).at(0) {
                 Some(v) if (v != 0) != holds => return cost,
                 Some(_) => {}
-                None => guarded = true,
+                None => {
+                    guarded = true;
+                    if self.estimate {
+                        rate = rate.div_ceil(2);
+                    }
+                }
             }
         }
         let optional = early || guarded || !known;
         if !scalar && (!uniform || first) {
-            cost += event(|w| w.filter_lanes = sel.len())
-                .repeat(if optional { 0 } else { trips }, trips)
+            cost +=
+                event(|w| w.filter_lanes = sel.len()).repeat(if optional { 0 } else { trips }, rate)
         }
         // Limit splitting for nested loops so inference cannot expand
         // exponentially with reduction depth.
         let coarse = edges.len() > 2
-            && instructions(body)
-                .chain(instructions(tail))
+            && body
+                .iter()
+                .chain(tail)
                 .any(|i| matches!(i, I::Reduce { .. }));
         if coarse {
             edges.truncate(1);
@@ -545,17 +655,24 @@ impl<'a> State<'a> {
             };
             let mut iteration = self.block(body, active);
             let masked = !scalar && !first && !filter.is_none() && tail.is_empty();
+            let test = self.facts.get(Bank::Bool, filter).mask(active.mask);
             let taking = if filter.is_none() || masked {
                 active
             } else {
                 if !scalar {
                     iteration += event(|w| w.filter_lanes = active.len())
                 }
-                active.narrow(self.facts.get(Bank::Bool, filter).mask(active.mask))
+                active.narrow(test)
             };
-            iteration += self.block(tail, taking);
+            let times = times.min(rate);
+            let accepted = if self.estimate && !filter.is_none() && !masked && test.is_none() {
+                times.div_ceil(1 << self.repetition(op).tests.min(32))
+            } else {
+                times
+            };
+            let mut contribution = self.block(tail, taking);
             if first && !scalar {
-                iteration +=
+                contribution +=
                     event(|w| w.filter_lanes = taking.len()).repeat(u64::from(!taking.subset), 1)
             } else if !(scalar && early) {
                 let count = if scalar {
@@ -563,12 +680,14 @@ impl<'a> State<'a> {
                 } else {
                     taking.len()
                 };
-                iteration += event(|w| w.combines = count).repeat(u64::from(!taking.subset), 1)
+                contribution += event(|w| w.combines = count).repeat(u64::from(!taking.subset), 1)
             }
             if active.subset {
+                contribution.lower = Work::default();
                 iteration.lower = Work::default()
             }
-            cost += iteration.repeat(if optional { 0 } else { times }, times)
+            cost += iteration.repeat(if optional { 0 } else { times }, times);
+            cost += contribution.repeat(if optional { 0 } else { accepted }, accepted)
         }
         cost
     }

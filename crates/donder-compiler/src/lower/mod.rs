@@ -92,6 +92,12 @@ impl Instance {
 
     pub(crate) fn check_limits(&self) -> Result<(), LowerError> {
         let prepared = prepare(self)?;
+        // Admission is existential. The ordinary stored implementation
+        // is a witness whenever it fits. Only a failed proof needs search.
+        let facts = facts::Facts::derive(&prepared.graph, prepared.root, select::STORED);
+        if emit::compile(&prepared.graph, prepared.root, &facts).is_ok() {
+            return Ok(());
+        }
         allocate(prepared.graph, prepared.root).map(drop)
     }
 }

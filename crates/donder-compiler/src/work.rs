@@ -6,6 +6,7 @@ use donder_runtime_types::bytecode::{
 
 mod domain;
 mod infer;
+pub(crate) use infer::{LoopCost, Sections};
 pub use infer::{Schedule, Strip};
 
 /// Sequential programs share one scratch arena. Program image bytes are charged separately, once per identity.

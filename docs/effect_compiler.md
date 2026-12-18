@@ -414,8 +414,7 @@ duration in ticks times the estimated savings per query. Duration measures
 exposure at a common playback rate. This approximation omits frame boundary
 rounding, graph activity and parameter distributions.
 
-The offer's score is the decrease in estimated visits, provided the
-estimated transcendental count does not rise. No timing calibration
+The offer's score is the decrease in primary [loss](cost_semantics.md#extraction-and-loss). No timing calibration
 enters the comparison. For each offered program size the compiler retains the best
 cumulative gain, dropping states dominated by cheaper combinations.
 This sparse 0/1 knapsack finds the highest score under the cap for the
@@ -433,6 +432,11 @@ choices retain their bodies, layout, cost and any encoding already used.
 
 ### Bounded equality saturation
 
+Editor admission stops when a feasible implementation proves that a
+declaration fits. It tries a stored realization with product grouping
+before searching. Optimization of a bound instance still compares
+competing implementations.
+
 Each lowering starts with the typed graph after binding. Fixed values retain
 a few facts that hold for the entire template. A finite coefficient can
 annihilate a zero, a strictly ordered gradient inside the unit interval
@@ -442,7 +446,7 @@ Exact coefficients remain binding slots. Template equality includes the
 facts. The identity variant can additionally substitute fixed numeric
 zeros and ones. Range proofs and folding apply to both forms.
 
-The compiler explores equivalent expressions in three steps.
+The compiler explores equivalent expressions in four steps.
 
 1. `ir/equations.rs` and `ir/affine.rs` build witnesses with the ordinary
    typed IR constructors. They fold constants and intern equal subexpressions.
@@ -468,14 +472,13 @@ The compiler explores equivalent expressions in three steps.
    64 successful explicit unions, including regional seeds. The e-node
    limit is the initial arena length plus 512, checked by the runner at
    iteration boundaries. There is no elapsed-time cutoff.
-3. [Selection](../crates/rules/ir/select.rs) starts with the unmodified
-   witness and visits the nontrivial classes in reverse arena order for
-   at most two sweeps. A redirect must change a reachable edge and keep
-   the graph acyclic. Rebuilding reapplies folding and sharing. Each trial
-   competes with its execution alternatives on the same four-strip
-   price and placed footprint. Only strict improvements displace the
-   incumbent. A cheaper arithmetic tree can lose by defeating a cover,
-   duplicating a shared producer or exceeding the scratch limit.
+3. [Selection](../crates/rules/ir/select.rs) retains the original
+   implementation and resolves each demanded e-class in lexical scope.
+   The first use chooses a witness, subsequent uses share it. A back edge
+   rejects the candidate. Up to a class-size product of 256, try every
+   reachable assignment. Larger products branch at the first context
+   for each demanded class. Rebuilding reapplies folding and sharing.
+   Compare the complete implementations on reference work and footprint.
 4. [Whole-show extraction](../crates/rules/ir/show.rs) joins equivalent
    applications in the module e-graph. Its sort analysis checks scope and
    outer signatures. Signal alternatives compete including their input
@@ -504,36 +507,17 @@ field, retaining mandatory source tables and stencil operands. It considers
 scalar and eligible batched fills independently. `Execute` records baseline mode, field storage, spatial search,
 product grouping, vector fills and operand fusion. The [derived tables](../crates/rules/ir/schedule.rs)
 index the original terms by use, region, cover and placement. They have no
-independent syntax or rewrite pipeline. Only potentially winning candidates
-need a dry run of instruction selection and scratch placement. It produces
-the actual VM instructions with resolved offsets. The winning layout
-is reused for word encoding. A candidate that fails the
-target limits cannot displace a feasible one.
+independent syntax or rewrite pipeline.
 
-The [IR cost model](../crates/rules/ir/cost.rs) assigns a price vector
-of math calls, visits and traffic to each frequency. Its estimate is
-
-```text
-C = [nonempty] Q + targets T + strips S + lanes L + geometry
-```
-
-The schedule selects covered producers, lookup sites and field groups.
-Regional rates propagate from each consumer to its nested blocks. Loop
-rates use the interval's largest span capped at the admitted iteration
-limit. Independent batched fields share producer dispatches. Unknown
-branches charge both sides. Within a filtered reduction, each distinct
-uniform guard discounts its remaining suffix by half. For the contribution
-the same midpoint estimate follows the accepting path through short-circuit
-tests. These rates have no role in deciding equivalence or storage limits.
-Early exit, masks, spatial hits, aliases,
-cache sharing and the expansion of compound terms can change the actual
-counts. This is a ranking heuristic. `work::Schedule` remains a separate
-verifier for concrete bytecode and supplies no compiler decisions.
-
-For local decisions compare four full strips on one target. Order by math,
-visits, traffic, then the actual total scratch and code size. The show
-selector applies the coefficients to the retained geometry of each
-candidate under its image budget.
+The [cost semantics](cost_semantics.md) interprets a resolved execution
+using its typed kernel operands, block structure and actual scratch
+placement. Only a selected program needs binary encoding. The
+[interpreter](../crates/donder-compiler/src/work/infer.rs) handles both
+unencoded actions during extraction and decoded diagnostic input.
+The [target policy](../crates/rules/ir/cost.rs) orders completed work
+vectors. The listing reports the reference vector, loss, arena extent,
+depth, scans and installed program bytes. Clip comparisons use the
+actual retained strips instead of the four-strip reference query.
 
 ### Where the VM constrains extraction
 
@@ -625,18 +609,11 @@ target operation. The graph stays immutable throughout planning.
 
 ### Cost and storage
 
-The compiler has two levels of analysis. Before emission, `lower::extract`
-folds the typed DAG into small summaries of the terms owned by each
-region. Scalar terms, row dispatches and channel passes are distinct.
-Ordered operations and expensive kernels restrict speculation. These
-summaries compare local schedules while alternative bytecode is still
-unavailable. The policy uses explicit reference shapes for decisions shared
-across all targets.
-
-After allocation, `donder_compiler::work` interprets the scheduled sections
-over abstract values. For example, this estimates a single 73-pixel strip
+Execution choices determine which terms can share work. The same
+event rules produce a ranking estimate under explicit assumptions and
+intervals for validation. For example, this estimates a single 73-pixel strip
 with contiguous indices. To price a whole clip, pass the iterator or vector
-from `ShowBuilder::clip_strips(target, &lowered.program)` instead.
+from `ShowBuilder::clip_strips` instead.
 
 ```rust
 use donder_compiler::work::{Schedule, Storage, Strip};
@@ -712,7 +689,7 @@ Local policy uses the following comparisons.
   For a field fitting one strip, compare repeated scalar dispatch with one
   dense pass including two basic setup passes. Compatible inferred outputs
   under one binder share one ordered union of their producer terms.
-- Compare scalar and eligible batched fields using the IR rates above.
+- Compare scalar and eligible batched fields using the complete work vector.
   Scratch and code bytes break ties. Individual programs must still fit
   192 row bytes per lane, addressable offsets, selection depth and code limits.
 - A filtered contribution runs over its selected ranges. It uses the same

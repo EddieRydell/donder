@@ -1,29 +1,19 @@
-//! Structural extraction before scratch placement. Price the shared DAG
-//! terms once in their exclusive region. A region can subsequently run
-//! once, once per strip or once per iteration. These are structural
-//! tie-breaks for schedules whose work vectors are incomparable.
+//! Candidate formation thresholds. These decide which implementations
+//! exist. Ranking uses only the event semantics in crate::work.
 use crate::work::{Strip, Work};
 use donder_language::ir::{Binary, Graph, Node, Op, Ternary, Unary};
-use donder_runtime_types::{Type, Value, bytecode::STRIP};
+use donder_runtime_types::{Type, bytecode::STRIP};
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct Terms {
-    scalar: u32,
-    row: u32,
-    channels: u32,
-    scalar_math: u32,
-    row_math: u32,
+    width: u32,
     ordered: bool,
     expensive: bool,
 }
 
 impl std::ops::AddAssign for Terms {
     fn add_assign(&mut self, rhs: Self) {
-        self.scalar += rhs.scalar;
-        self.row += rhs.row;
-        self.channels += rhs.channels;
-        self.row_math += rhs.row_math;
-        self.scalar_math += rhs.scalar_math;
+        self.width += rhs.width;
         self.ordered |= rhs.ordered;
         self.expensive |= rhs.expensive
     }
@@ -54,21 +44,12 @@ fn channels(g: &Graph, n: Node) -> u32 {
 impl Terms {
     pub(super) fn of(g: &Graph, n: Node) -> Self {
         let op = g.op(n);
-        let row = g.domain(n).per_pixel();
-        let math = matches!(
-            op,
-            Op::Unary(
-                Unary::Exp | Unary::Log | Unary::Sin | Unary::Cos | Unary::Tan | Unary::Sqrt,
-                ..
-            ) | Op::Binary(Binary::Power | Binary::Atan2, ..)
-        );
-        let channels = channels(g, n);
         Self {
-            scalar: u32::from(!row),
-            row: u32::from(row),
-            channels: if row { channels } else { 0 },
-            scalar_math: u32::from(math && !row),
-            row_math: u32::from(math && row),
+            width: if g.domain(n).per_pixel() {
+                channels(g, n)
+            } else {
+                1
+            },
             ordered: matches!(
                 op,
                 Op::Reduce(_) | Op::Read { .. } | Op::Scan { .. } | Op::Tap { .. }
@@ -94,39 +75,13 @@ impl Terms {
             ),
         }
     }
-    fn work(self, lanes: u64) -> Work {
-        Work {
-            dispatches: u64::from(self.scalar + self.row),
-            scalar_ops: self.scalar.into(),
-            lane_ops: u64::from(self.channels) * lanes,
-            runs: self.channels.into(),
-            transcendentals: u64::from(self.scalar_math) + u64::from(self.row_math) * lanes,
-            ..Work::default()
-        }
-    }
     pub(super) fn eager(self, per_pixel: bool) -> bool {
-        // A varying branch walks the selection twice. Admit at most
-        // that much speculative pointwise work. Never speculate effects.
-        let full = self.work(STRIP as u64);
-        !self.ordered
-            && !self.expensive
-            && if per_pixel {
-                full.lane_ops + full.scalar_ops * STRIP as u64 <= 2 * STRIP as u64
-            } else {
-                full.dispatches == 0
-            }
+        !self.ordered && !self.expensive && self.width <= if per_pixel { 2 } else { 0 }
     }
 }
 
-/// A batch replaces span scalar dispatches per term with one dispatch
-/// plus setup of the index sequence and its result.
 pub(super) fn batch(g: &Graph, terms: &[Node], span: usize) -> bool {
-    let mut body = Terms::default();
-    for &n in terms {
-        body += Terms::of(g, n)
-    }
-    let scalar = body.work(1);
-    !body.ordered && scalar.repeated(span as u64).dispatches > scalar.dispatches + 2
+    terms.len() * span > terms.len() + 2 && !terms.iter().any(|&n| Terms::of(g, n).ordered)
 }
 
 pub(super) struct Mask {
@@ -254,269 +209,91 @@ pub(super) fn mask(g: &Graph, reducer: donder_language::ir::Reducer, body: Node)
     None
 }
 
-fn visits(w: Work) -> u64 {
-    [
-        w.dispatches,
-        w.scalar_ops,
-        w.lane_ops,
-        w.filter_lanes,
-        w.runs,
-        w.iterations,
-        w.combines,
-        w.search_probes,
-        w.geometry,
-        w.output,
-    ]
-    .into_iter()
-    .fold(0, u64::saturating_add)
-}
-
-/// Comparable VM work, never wall time. Keep math calls separate so a
-/// product chain can replace a transcendental. Memory is a feasibility
-/// condition followed by a tie-break on equally costly schedules.
+/// Target policy. Keep all traffic and arithmetic separate until a complete
+/// derivation is available. See docs/cost_semantics.md for units and ties.
 #[derive(Default, Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct Price(u64, u64, u64);
+pub(crate) struct Loss(u64, u64);
 
-fn price(w: Work) -> Price {
-    Price(
-        w.transcendentals,
-        visits(w),
-        w.row_reads.saturating_add(w.row_writes),
-    )
+impl Work {
+    pub(crate) fn loss(self) -> Loss {
+        let sum = |events: &[u64]| events.iter().copied().fold(0, u64::saturating_add);
+        Loss(
+            sum(&[
+                self.dispatches,
+                self.scalar_ops,
+                self.lane_ops,
+                self.runs,
+                self.filter_lanes,
+                self.iterations,
+                self.combines,
+                self.search_probes,
+                self.transcendentals.saturating_mul(16),
+                self.resource_queries,
+                self.gradient_samples,
+                self.signal_reads,
+                self.geometry,
+                self.output,
+                self.composed,
+            ]),
+            sum(&[
+                self.scalar_reads,
+                self.scalar_writes,
+                self.row_reads,
+                self.row_writes,
+                self.input_reads,
+            ]),
+        )
+    }
 }
 
-impl Price {
-    fn charge(&mut self, p: Self, count: u64) {
-        self.0 = self.0.saturating_add(p.0.saturating_mul(count));
-        self.1 = self.1.saturating_add(p.1.saturating_mul(count));
-        self.2 = self.2.saturating_add(p.2.saturating_mul(count));
-    }
-    pub(crate) fn plus(mut self, other: Self) -> Self {
-        self.charge(other, 1);
-        self
-    }
+impl Loss {
     pub(crate) fn saving(self, other: Self) -> u64 {
-        if other.0 > self.0 {
-            return 0;
-        }
-        self.1.saturating_sub(other.1)
+        self.0.saturating_sub(other.0)
     }
 }
 
-/// Linear coefficients of a scheduled IR graph. All rates are structural
-/// estimates. Only work::Schedule computes bounds for installed bytecode.
-#[derive(Default, Clone, Copy)]
-pub(crate) struct Cost {
-    query: Price,
-    target: Price,
-    strip: Price,
-    lane: Price,
-}
+pub(super) const REFERENCE: [Strip; 4] = [Strip {
+    lanes: STRIP,
+    first: None,
+    count: None,
+    new_target: false,
+    geometry: 0,
+    composed: 0,
+}; 4];
 
-impl Cost {
-    pub(crate) fn at(self, strips: impl IntoIterator<Item = Strip>) -> Price {
-        let mut result = Price::default();
-        for (i, s) in strips.into_iter().enumerate() {
-            if i == 0 {
-                result = self.query;
+impl crate::work::LoopCost {
+    /// A placement keeps the range proof and the depth of the accepting
+    /// path. A joined boolean by itself would lose short-circuit structure.
+    pub(super) fn of(
+        graph: &Graph,
+        data: &donder_language::ir::Loop,
+        end: Option<i32>,
+        mut filter: Option<Node>,
+    ) -> Self {
+        use donder_runtime_types::{Value, bytecode::MAX_ITERATIONS};
+        let start = graph.interval(data.start);
+        let limit = end.map_or_else(
+            || start.iterations_to(graph.interval(data.end)).max,
+            |e| f64::from(e) - start.min,
+        );
+        let mut tests = 0;
+        while let Some(node) = filter {
+            if graph.constant_value(node).is_some() || tests >= 32 {
+                break;
             }
-            if i == 0 || s.new_target {
-                result.charge(self.target, 1);
-            }
-            result.charge(self.strip, 1);
-            result.charge(self.lane, s.lanes as u64);
-            result.1 = result.1.saturating_add(s.geometry as u64);
-        }
-        result
-    }
-
-    pub(super) fn typical(self) -> Price {
-        self.at([Strip {
-            lanes: STRIP,
-            ..Default::default()
-        }; 4])
-    }
-}
-
-use super::{
-    facts::{Facts, Fold, Stage},
-    kernel::Kernel,
-};
-use donder_runtime_types::bytecode::MAX_ITERATIONS;
-
-fn count(g: &Graph, id: donder_language::ir::LoopId, end: Option<i32>) -> u64 {
-    let data = g.loop_(id);
-    let a = g.interval(data.start);
-    let span = end.map_or_else(
-        || a.iterations_to(g.interval(data.end)).max,
-        |b| f64::from(b) - a.min,
-    );
-    (span as u64).min(MAX_ITERATIONS as u64)
-}
-
-/// A short-circuit conjunction can reject a lane at each step. Only
-/// follow the arm that can still accept. These estimates never authorize
-/// erasing a test, reducing scratch, or changing evaluation order.
-fn accepted(g: &Graph, mut filter: Node, mut rate: u64) -> u64 {
-    while rate > 1 {
-        if let Some(Value::Bool(holds)) = g.constant_value(filter) {
-            return if *holds { rate } else { 0 };
-        }
-        rate = rate.div_ceil(2);
-        let Op::Select(_, yes, no) = *g.op(filter) else {
-            break;
-        };
-        filter = match (g.constant_value(yes), g.constant_value(no)) {
-            (Some(Value::Bool(false)), _) => no,
-            (_, Some(Value::Bool(false))) => yes,
-            _ => break,
-        };
-    }
-    rate
-}
-
-impl Facts {
-    /// Interpret the scheduled DAG without creating virtual instructions.
-    /// A region is charged once, including all non-eager arms in the
-    /// pessimistic case. A field producer and its lookups have separate rates.
-    pub(super) fn cost(&self, g: &Graph) -> Cost {
-        let batch = self.execution.vector;
-        let fuse = self.execution.fuse;
-        let mut cost = Cost::default();
-        let mut visits = vec![1u64; self.regions.len()];
-        for &n in self.nodes.iter().rev() {
-            let term = &self[n];
-            let rate = term.region.map_or(1, |r| visits[r]);
-            let mut child_rate = rate;
-            if let Op::Reduce(id) = *g.op(n)
-                && matches!(
-                    term.fold,
-                    Some(Fold::Ordered { .. } | Fold::Stencil | Fold::Search)
-                )
-            {
-                let span = count(g, id, None);
-                child_rate = rate.saturating_mul(span);
-                if matches!(term.fold, Some(Fold::Search)) {
-                    // One ordered point producer per tile. Queries probe
-                    // buckets rather than executing the source predicate.
-                    cost.strip.charge(Price(0, 1, 1), child_rate);
-                    child_rate = rate.saturating_mul(span.div_ceil(STRIP as u64));
-                }
-                cost.strip.charge(Price(0, 1, 0), child_rate);
-                cost.lane.charge(Price(0, 1, 1), child_rate);
-            }
-            for &r in &term.children {
-                visits[r] = child_rate;
-            }
-            if let Op::Reduce(id) = *g.op(n)
-                && let [_, contribution, suffixes @ ..] = &term.children[..]
-                && let Some(mut filter) = g.loop_(id).filter
-            {
-                // A failed guard skips every later guard and the contribution.
-                // Use the midpoint of each unknown conditional interval.
-                if let Some(guard) = &term.guard {
-                    for (i, &region) in suffixes.iter().enumerate() {
-                        if !guard.conditions[..i].contains(&guard.conditions[i]) {
-                            child_rate = child_rate.div_ceil(2);
-                        }
-                        visits[region] = child_rate;
-                    }
-                    filter = guard.rest;
-                }
-                if matches!(term.fold, Some(Fold::Ordered { .. })) {
-                    child_rate = accepted(g, filter, child_rate);
-                }
-                visits[*contribution] = child_rate;
-            }
-            if self.products.values().any(|p| p.aliases.contains_key(&n)) {
-                continue;
-            }
-            if matches!(g.op(n), Op::Context(c) if super::emit::pixel_input(*c).is_some())
-                || matches!(term.kernel, Kernel::Covered)
-                || (fuse && term.consumed)
-                || matches!(
-                    g.op(n),
-                    Op::LoopIndex(_) | Op::Unary(Unary::Red | Unary::Green | Unary::Blue, _)
-                )
-            {
-                continue;
-            }
-            // A covered clamp supplies the raw value. Its two bounds
-            // disappear if no other use needs them as constants.
-            if matches!(g.op(n), Op::Constant(_))
-                && !term.users.is_empty()
-                && term.users.iter().all(|&user| {
-                    matches!(self[user].kernel, Kernel::Covered)
-                        && matches!(*g.op(user),Op::Ternary(Ternary::Clamp,x,_,_) if x!=n)
-                })
-            {
-                continue;
-            }
-            let mut t = if term.lookup {
-                Terms {
-                    scalar: 1,
-                    ..Terms::default()
-                }
-            } else {
-                Terms::of(g, n)
+            tests += 1;
+            let Op::Select(_, yes, no) = *graph.op(node) else {
+                break;
             };
-            let mut fixed = t.work(0);
-            if matches!(term.kernel, Kernel::Gradient { .. }) {
-                // A scaled sample is one color kernel.
-                t.channels = t.row;
-                fixed.runs = t.row.into();
-            } else if !term.lookup
-                && (matches!(g.op(n), Op::Ternary(Ternary::Rgb, ..))
-                    || (*g.ty(n) == Type::Color && matches!(g.op(n), Op::Constant(_))))
-            {
-                // RGB construction writes three individual components.
-                fixed = fixed.repeated(3);
-                t.channels *= 3;
-                t.row *= 3;
-            } else if t.scalar != 0 {
-                fixed.scalar_ops = channels(g, n).into();
-            }
-            let fixed = price(fixed);
-            match term.stage {
-                Stage::Query => cost.query.charge(fixed, 1),
-                Stage::Target => cost.target.charge(fixed, 1),
-                Stage::Field if !term.lookup => (),
-                Stage::Body if term.region.is_none() => (),
-                _ => {
-                    cost.strip.charge(fixed, rate);
-                    cost.lane.charge(
-                        Price(t.row_math.into(), t.channels.into(), t.row.into()),
-                        rate,
-                    );
-                }
-            }
+            filter = match (graph.constant_value(yes), graph.constant_value(no)) {
+                (Some(Value::Bool(false)), _) => Some(no),
+                (_, Some(Value::Bool(false))) => Some(yes),
+                _ => None,
+            };
         }
-        for group in self.fields.chunk_by(|a, b| a.index == b.index) {
-            let shared = batch && group.len() > 1 && group.iter().all(|f| f.batch);
-            for (i, field) in group.iter().enumerate() {
-                let at = if field.at(Stage::Target)
-                    || (!field.at(Stage::Query) && self[field.owner].stage == Stage::Target)
-                {
-                    &mut cost.target
-                } else {
-                    &mut cost.query
-                };
-                let span = count(g, field.index, field.end);
-                let vector = batch && field.batch;
-                if !shared || i == 0 {
-                    at.charge(Price(0, 1, 0), 1);
-                }
-                for &n in &field.terms {
-                    if shared && group[..i].iter().any(|f| f.terms.contains(&n)) {
-                        continue;
-                    }
-                    let t = Terms::of(g, n);
-                    let dispatch = if vector { u64::from(span > 0) } else { span };
-                    at.charge(Price(0, 1, 0), dispatch);
-                    at.charge(Price(u64::from(t.scalar_math + t.row_math), 1, 0), span);
-                }
-            }
+        Self {
+            extent: (limit as u16).min(MAX_ITERATIONS as u16),
+            tests,
         }
-        cost
     }
 }

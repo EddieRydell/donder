@@ -18,8 +18,10 @@ use std::collections::HashMap;
 
 /// Slot allocation and limit checks finish before a candidate becomes
 /// executable. Diagnostics, fusion probes and losing plans stop here.
-pub(super) struct Allocated {
+pub(crate) struct Allocated {
     code: Vec<Instruction>,
+    // Proven repetitions in outer-to-inner control order, never serialized.
+    repetitions: Vec<crate::work::LoopCost>,
     words: u16,
     params: Vec<Type>,
     query_end: u16,
@@ -34,10 +36,19 @@ pub(super) struct Allocated {
 }
 
 impl Allocated {
+    pub(super) fn sections(&self) -> crate::work::Sections<'_> {
+        crate::work::Sections::new(
+            &self.code,
+            self.query_end,
+            self.target_end,
+            &self.repetitions,
+        )
+    }
+
     pub(super) fn bytes(&self) -> usize {
         crate::PreparedShow::program_bytes(self.words.into(), self.resources.len())
     }
-    pub(super) fn storage(&self) -> crate::work::Storage {
+    pub(crate) fn storage(&self) -> crate::work::Storage {
         crate::work::Storage {
             arena_words: self.scalars.arena_words(self.rows),
             depth: self.depth,
@@ -160,6 +171,7 @@ struct Emitter<'a> {
     tables: HashMap<Node, (Slot, Slot)>,
     /// Frame caches so far, one per scan.
     scan_count: u16,
+    repetitions: Vec<crate::work::LoopCost>,
     /// Selections open at the current point, and the most at any point.
     depth: u16,
     deepest: u16,
@@ -182,6 +194,7 @@ impl<'a> Emitter<'a> {
             enums: Vec::new(),
             tables: HashMap::new(),
             scan_count: 0,
+            repetitions: Vec::new(),
             depth: 0,
             deepest: 0,
             error: None,
@@ -809,6 +822,7 @@ impl<'a> Emitter<'a> {
             return Err(LowerError::Depth(self.deepest));
         }
         Ok(Allocated {
+            repetitions: self.repetitions,
             params,
             code,
             words,

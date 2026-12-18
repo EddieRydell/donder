@@ -198,6 +198,13 @@ impl Emitter<'_> {
                 self.constant(Constant { value, ty })
             }
         };
+        let filter = self.facts[node]
+            .guard
+            .as_ref()
+            .map(|g| g.rest)
+            .or(data.filter);
+        self.repetitions
+            .push(crate::work::LoopCost::of(self.graph, &data, None, filter));
         copy(bank, acc, initial, code);
         let Some(combine) = combine else {
             return self.search(node, acc, code);
@@ -493,6 +500,8 @@ impl Emitter<'_> {
     /// or as a single row whose last instruction writes the table directly.
     pub(super) fn field(&mut self, field: &Field, others: &[Field], code: &mut Vec<Instruction>) {
         let data = self.graph.loop_(field.index);
+        self.repetitions
+            .push(crate::work::LoopCost::of(self.graph, data, field.end, None));
         let start = self.operand(data.start);
         let end = match field.end {
             Some(i) => self.constant(Constant {

@@ -3,7 +3,7 @@
 Start in [equations.rs](ir/equations.rs) to add an optimization. The
 [calculus](../../docs/effect_calculus.md) defines what each side must mean.
 The [compiler reference](../../docs/effect_compiler.md) covers inspection,
-costs and budgets.
+costs and budgets. The [cost semantics](../../docs/cost_semantics.md) defines the resource judgment.
 
 These files compile directly as modules of the language and compiler crates.
 The language owns surface checking, normalization, intervals and substitution.
@@ -34,7 +34,7 @@ several ordered writes without introducing mutation into an e-class.
 | [Equations](ir/equations.rs) · [affine regions](ir/affine.rs) | Optional pointwise equations and whole-region witnesses |
 | [Masks](ir/masks.rs) · [search](ir/search.rs) · [stencils](ir/stencil.rs) | Domain restrictions, indexing and neighborhood forms |
 | [Schedule](ir/schedule.rs) · [fields](ir/fields.rs) · [covers](ir/covers.rs) | Placement, sharing, batching and compound operations |
-| [Cost](ir/cost.rs) · [selection](ir/select.rs) | Shared cost, execution annotations and layout feasibility |
+| [Event rules](../donder-compiler/src/work/infer.rs) · [loss](ir/cost.rs) · [selection](ir/select.rs) | Shared cost, execution annotations and layout feasibility |
 | [Signal rules](ir/signals.rs) · [show extraction](ir/show.rs) | Closed application equivalences, reachability, producer fusion and specialization budget |
 
 For example, this entry already occurs in the equation set.

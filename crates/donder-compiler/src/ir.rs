@@ -319,9 +319,11 @@ impl Module<'_, '_> {
                 let choice = &self.functions[&id];
                 let _ = writeln!(
                     out,
-                    "program {id}  {:?}  {} bytes",
+                    "program {id}  {:?}  {} bytes  {:?}  {:?}",
                     choice.price(),
-                    choice.bytes()
+                    choice.bytes(),
+                    choice.layout.storage(),
+                    choice.work
                 );
                 out.push_str(&donder_runtime_types::bytecode::listing(
                     &choice.program().bytecode,

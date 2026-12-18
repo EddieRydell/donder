@@ -131,37 +131,46 @@ impl<'id> Module<'_, 'id> {
         drop(templates);
         self.rebuild();
         // Expressions introduced for clips cannot be signal dependencies.
-        let mut costs = HashMap::new();
+        // Each set names the selected application producers in a signal DAG.
+        // Two ports can demand the same upstream application.
+        let mut costs = HashMap::<_, (crate::work::Work, Vec<Id>)>::new();
         for (index, e) in self.graph.nodes()[..signal_end].iter().enumerate() {
             let id = Id::from(index);
             let class = self.graph.find(id);
-            let mut cost = match e.head {
-                Head::Black => Default::default(),
-                Head::Layer(i) if self.enabled[i] && !e.children.is_empty() => Default::default(),
-                Head::Mix if !e.children.is_empty() => Default::default(),
-                Head::Apply if self.functions.contains_key(&e.children[0]) => {
-                    self.functions[&e.children[0]].price()
-                }
+            let mut producers = Vec::new();
+            match e.head {
+                Head::Black => (),
+                Head::Layer(i) if self.enabled[i] && !e.children.is_empty() => (),
+                Head::Mix if !e.children.is_empty() => (),
+                Head::Apply if self.functions.contains_key(&e.children[0]) => producers.push(id),
                 _ => continue,
-            };
-            // A residual application is topological. Source applications
-            // have no execution witness until the binding rule fires.
-            let mut valid = true;
-            for &child in e.signals() {
+            }
+            let valid = e.signals().iter().all(|&child| {
                 let input = self.graph.find(child);
-                let Some(&p) = costs.get(&input) else {
-                    valid = false;
-                    break;
+                let Some((_, upstream)) = costs.get(&input) else {
+                    return false;
                 };
                 if self.node(self.selected[&input]).head == Head::Black {
-                    valid = false;
-                    break;
+                    return false;
                 }
-                cost = cost.plus(p);
+                producers.extend_from_slice(upstream);
+                true
+            });
+            if !valid {
+                continue;
             }
-            if valid && costs.get(&class).is_none_or(|&prior| cost <= prior) {
+            producers.sort_unstable();
+            producers.dedup();
+            let mut work = crate::work::Work::default();
+            for &producer in &producers {
+                work += self.functions[&self.node(producer).children[0]].work;
+            }
+            if costs
+                .get(&class)
+                .is_none_or(|(prior, _)| work.loss() <= prior.loss())
+            {
                 self.selected.insert(class, id);
-                costs.insert(class, cost);
+                costs.insert(class, (work, producers));
             }
         }
         let mut budget = Budget::default();

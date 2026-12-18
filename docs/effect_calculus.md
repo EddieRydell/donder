@@ -596,6 +596,10 @@ not constitute a machine-checked proof of those passes.
 
 Substitute fixed leaves, eliminate binders using these rules, choose the realization of each remaining construct and allocate virtual values by lifetime. Each lowering consumes a constructor or descends into a proper subterm. Algebraic alternatives need a separate finite search budget. Explicit resource limits are checked after allocation. A rejected representation is never executable. There is no search in playback.
 
+For work, memory, composition and extraction see the
+[cost judgment](cost_semantics.md). Its context records which scheduled
+bindings and frame caches are available at each demand.
+
 ### Machine semantics
 
 The target language is [Instruction](../crates/donder-runtime-types/src/bytecode.rs).

@@ -124,7 +124,10 @@ fn guard(graph: &Graph, data: &Loop) -> Option<Guard> {
             (true, false) => (false, otherwise),
             _ => break,
         };
-        conditions.push((condition, holds));
+        // The suffix is entered only if every preceding guard held.
+        if !conditions.contains(&(condition, holds)) {
+            conditions.push((condition, holds));
+        }
         rest = next;
     }
     (!conditions.is_empty() && graph.domain(rest).per_pixel()).then_some(Guard { conditions, rest })

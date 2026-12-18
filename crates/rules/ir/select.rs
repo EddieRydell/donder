@@ -1,17 +1,26 @@
-//! IR -> IR execution rules and extraction. Alternatives retain the same
-//! lexical scope. Derive use/region facts once per storage decision. Only
-//! contenders need dry placement to establish exact feasibility and bytes.
+//! Resolve shared scoped implementations. A cost belongs to the whole
+//! derivation. Only the winning layout is serialized.
 use super::{LowerError, cull, emit, facts::Facts, saturate};
+use crate::work::Work;
 use donder_language::ir::{Execution, Graph, Node, Op, Rebuild, Substitute, structural_operands};
 
 pub(crate) struct Choice {
     pub(crate) graph: Graph,
     pub(crate) root: Node,
     pub(crate) execution: Execution,
-    cost: super::extract::Cost,
-    pub(super) layout: emit::Allocated,
+    pub(crate) work: Work,
+    pub(crate) layout: emit::Allocated,
     encoded: std::sync::OnceLock<donder_runtime_types::Shared<donder_runtime_types::Program>>,
 }
+
+pub(super) const STORED: Execution = Execution {
+    baseline: false,
+    store: true,
+    product: true,
+    search: false,
+    vector: false,
+    fuse: false,
+};
 
 struct Extract {
     best: Option<Choice>,
@@ -22,19 +31,16 @@ impl Extract {
     fn body(&mut self, graph: Graph, root: Node) {
         let mut best = None;
         let mut price = self.best.as_ref().map(Choice::rank);
-        let mut offer = |facts: &Facts| {
-            let cost = facts.cost(&graph);
-            if price.is_some_and(|p| cost.typical() > p.0) {
-                return;
-            }
-            match emit::compile(&graph, root, facts) {
-                Ok(layout) if price.is_none_or(|p| (cost.typical(), layout.footprint()) < p) => {
-                    price = Some((cost.typical(), layout.footprint()));
-                    best = Some((layout, cost, facts.execution));
+        let mut offer = |facts: &Facts| match emit::compile(&graph, root, facts) {
+            Ok(layout) => {
+                let work = layout.sections().estimate(super::extract::REFERENCE);
+                let rank = (work.loss(), layout.footprint());
+                if price.is_none_or(|p| rank < p) {
+                    price = Some(rank);
+                    best = Some((layout, work, facts.execution));
                 }
-                Err(e) => self.error = e,
-                _ => {}
             }
+            Err(e) => self.error = e,
         };
 
         let mut alternatives = |mut facts: Facts| {
@@ -48,12 +54,7 @@ impl Extract {
                 }
             }
         };
-        let stored = Execution {
-            store: true,
-            product: true,
-            ..Execution::default()
-        };
-        let facts = Facts::derive(&graph, root, stored);
+        let facts = Facts::derive(&graph, root, STORED);
         let first = |&n: &Node| match graph.op(n) {
             Op::Reduce(id) => graph.loop_(*id).reducer == donder_language::ir::Reducer::First,
             _ => false,
@@ -64,7 +65,7 @@ impl Extract {
                 root,
                 Execution {
                     search: true,
-                    ..stored
+                    ..STORED
                 },
             );
             if !indexed.searches.is_empty() {
@@ -83,7 +84,7 @@ impl Extract {
                 root,
                 Execution {
                     product: false,
-                    ..stored
+                    ..STORED
                 },
             ));
         }
@@ -93,16 +94,16 @@ impl Extract {
                 root,
                 Execution {
                     store: false,
-                    ..stored
+                    ..STORED
                 },
             ));
         }
-        if let Some((layout, cost, execution)) = best {
+        if let Some((layout, work, execution)) = best {
             self.best = Some(Choice {
                 graph,
                 root,
                 layout,
-                cost,
+                work,
                 execution,
                 encoded: Default::default(),
             });
@@ -128,93 +129,113 @@ pub(super) fn allocate(mut graph: Graph, root: Node) -> Result<Choice, LowerErro
     if classes.is_empty() {
         extraction.consider(graph, root);
     } else {
-        // Try representatives in their actual execution context. A cheaper
-        // expression tree can lose a field, a cover or a shared producer.
-        // Start with a legal source witness and keep it on ties.
         extraction.consider(graph.clone(), root);
-        let len = graph.nodes().len();
-        let mut picks = Picks(vec![None; len]);
-        let edges: Vec<_> = graph
-            .nodes()
-            .map(|n| structural_operands(&graph, n))
-            .collect();
-        let mut seen = vec![0; len];
-        let mut trial = vec![0; len];
-        let valid = picks.visit(&edges, root, &mut seen);
-        debug_assert!(valid);
-        let mut chosen = vec![None; classes.len()];
-        for _ in 0..2.min(classes.len()) {
-            let mut changed = false;
-            for (class, winner) in classes.iter().zip(&mut chosen).rev() {
-                if !class.iter().any(|n| seen[n.index()] == 2) {
-                    continue;
-                }
-                for &n in class {
-                    // Only rebuild when a demanded edge would change.
-                    if !class.iter().any(|&m| m != n && seen[m.index()] == 2) {
-                        continue;
-                    }
-                    picks.choose(class, Some(n));
-                    trial.fill(0);
-                    if !picks.visit(&edges, root, &mut trial) {
-                        continue;
-                    }
-                    let mut candidate = Graph::new(graph.params().to_vec(), graph.inputs());
-                    let Ok(result) = Rebuild::new(&graph).node(&mut candidate, root, &mut picks)
-                    else {
-                        continue;
-                    };
-                    let before = extraction.best.as_ref().map(Choice::rank);
-                    extraction.consider(candidate, result);
-                    if before != extraction.best.as_ref().map(Choice::rank) {
-                        *winner = Some(n);
-                        std::mem::swap(&mut seen, &mut trial);
-                        changed = true;
-                    }
-                }
-                picks.choose(class, *winner);
-            }
-            if !changed {
-                break;
-            }
-        }
+        let mut search = Search::new(&graph, &classes);
+        search.explore(&graph, root, &mut extraction);
     }
     extraction.best.ok_or(extraction.error)
 }
 
-/// A redirect is local to one binder scope. Equality saturation can
-/// introduce cycles, whereas a concrete implementation must be finite.
-struct Picks(Vec<Option<Node>>);
-impl Picks {
-    fn choose(&mut self, class: &[Node], winner: Option<Node>) {
-        for &n in class {
-            self.0[n.index()] = winner.filter(|&x| x != n);
+/// Resolve a class on demand, keeping the binding for all other uses.
+/// No local scalar minimum is sound when siblings can share a producer.
+struct Search<'a> {
+    classes: &'a [Vec<Node>],
+    owner: Vec<Option<usize>>,
+    chosen: Vec<Option<Node>>,
+    edges: Vec<Vec<Node>>,
+    seen: Vec<u8>,
+    exhaustive: bool,
+    changed: bool,
+}
+
+enum Pending {
+    Choose(usize),
+    Cycle,
+}
+
+impl<'a> Search<'a> {
+    fn new(graph: &Graph, classes: &'a [Vec<Node>]) -> Self {
+        let len = graph.nodes().len();
+        let mut owner = vec![None; len];
+        let mut size = 1usize;
+        for (i, class) in classes.iter().enumerate() {
+            size = size.saturating_mul(class.len());
+            for &n in class {
+                owner[n.index()] = Some(i);
+            }
+        }
+        Self {
+            classes,
+            owner,
+            chosen: vec![None; classes.len()],
+            edges: graph
+                .nodes()
+                .map(|n| structural_operands(graph, n))
+                .collect(),
+            seen: vec![0; len],
+            exhaustive: size <= 256,
+            changed: false,
         }
     }
-    fn visit(&self, edges: &[Vec<Node>], n: Node, seen: &mut [u8]) -> bool {
-        let node = self.0[n.index()].unwrap_or(n);
+
+    fn visit(&mut self, n: Node) -> Result<(), Pending> {
+        let node = match self.owner[n.index()] {
+            Some(i) => self.chosen[i].ok_or(Pending::Choose(i))?,
+            None => n,
+        };
+        self.changed |= node != n;
         let i = node.index();
-        match seen[i] {
-            2 => return true,
-            1 => return false,
-            _ => {}
+        match self.seen[i] {
+            2 => return Ok(()),
+            1 => return Err(Pending::Cycle),
+            _ => (),
         }
-        seen[i] = 1;
-        if !edges[i].iter().all(|&child| self.visit(edges, child, seen)) {
-            return false;
+        self.seen[i] = 1;
+        for j in 0..self.edges[i].len() {
+            self.visit(self.edges[i][j])?;
         }
-        seen[i] = 2;
-        true
+        self.seen[i] = 2;
+        Ok(())
+    }
+
+    fn explore(&mut self, graph: &Graph, root: Node, extraction: &mut Extract) {
+        self.seen.fill(0);
+        self.changed = false;
+        match self.visit(root) {
+            Err(Pending::Cycle) => (),
+            Err(Pending::Choose(i)) => {
+                let mut winner = self.classes[i][0];
+                for &node in &self.classes[i] {
+                    self.chosen[i] = Some(node);
+                    let before = extraction.best.as_ref().map(Choice::rank);
+                    self.explore(graph, root, extraction);
+                    if before != extraction.best.as_ref().map(Choice::rank) {
+                        winner = node;
+                    }
+                }
+                // For very wide products only branch on the first demand.
+                self.chosen[i] = (!self.exhaustive).then_some(winner);
+            }
+            Ok(()) => {
+                if !self.changed {
+                    return;
+                }
+                let mut candidate = Graph::new(graph.params().to_vec(), graph.inputs());
+                if let Ok(result) = Rebuild::new(graph).node(&mut candidate, root, self) {
+                    extraction.consider(candidate, result);
+                }
+            }
+        }
     }
 }
-impl Substitute for Picks {
+impl Substitute for Search<'_> {
     fn redirect(&mut self, n: Node) -> Option<Node> {
-        self.0[n.index()]
+        self.chosen[self.owner[n.index()]?].filter(|&other| other != n)
     }
 }
 
 impl Choice {
-    fn rank(&self) -> (super::extract::Price, usize) {
+    fn rank(&self) -> (super::extract::Loss, usize) {
         (self.price(), self.layout.footprint())
     }
     pub(crate) fn bytes(&self) -> usize {
@@ -223,14 +244,14 @@ impl Choice {
     pub(crate) fn same(&self, other: &Self) -> bool {
         self.graph.inputs() == other.graph.inputs() && self.layout.same(&other.layout)
     }
-    pub(crate) fn price(&self) -> super::extract::Price {
-        self.cost.typical()
+    pub(crate) fn price(&self) -> super::extract::Loss {
+        self.work.loss()
     }
     pub(crate) fn price_at<'id>(
         &self,
         builder: &donder_runtime::ShowBuilder<'id>,
         target: donder_runtime::TargetHandle<'id>,
-    ) -> super::extract::Price {
+    ) -> super::extract::Loss {
         use donder_language::ir::{Context, Domain, reachable};
         use donder_runtime_types::bytecode::Input;
         let g = &self.graph;
@@ -260,13 +281,16 @@ impl Choice {
             }
         }
         let domain = g.domain(self.root);
-        self.cost.at(builder.clip_strips(
-            target,
-            domain.per_pixel(),
-            spatial,
-            domain.contains(Domain::TARGET),
-            projection.filter(|_| !multiple),
-        ))
+        self.layout
+            .sections()
+            .estimate(builder.clip_strips(
+                target,
+                domain.per_pixel(),
+                spatial,
+                domain.contains(Domain::TARGET),
+                projection.filter(|_| !multiple),
+            ))
+            .loss()
     }
     pub(crate) fn program(&self) -> &donder_runtime_types::Shared<donder_runtime_types::Program> {
         self.encoded
