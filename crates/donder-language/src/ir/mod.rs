@@ -485,13 +485,32 @@ define_ops! {
         pixel: Option<Node>,
     } => (LoopId, u32, Edges, [bool; 3]),
 } {
-    Function(usize),
-    Bindings(usize),
-    Values(usize),
+    // Lexical scope and the arities of the argument and signal packs.
+    Function(usize,u32,u32),
+    Port(u32),
+    // Literal IDs refer to the module's immutable constant pool.
+    Literal(usize),
+    Dynamic,
+    OwnCurve,
+    Window(u32, u32),
+    Live(u32, Option<u32>),
+    LiveMarks(u16),
+    DriveFloat,
+    DriveInt,
+    DriveBool,
+    DriveEnum,
+    DriveCurve,
+    DriveMarks,
+    // Target relocation, known pixel count, duration in f32 bits.
+    Domain(Option<u32>, Option<i32>, Option<u32>),
+    Arguments,
+    Slots(bool),
+    At(u32, u32),
+    Snapshot(u16, u32),
     Apply,
     Execute(Execution),
-    Clip(usize),
-    Layer(usize),
+    Clip(usize, Option<u32>, bool),
+    Layer(usize, bool),
     Mix,
     Black,
     Show,
@@ -601,6 +620,9 @@ impl Op {
 #[derive(Clone, Debug, Hash, PartialEq, Eq)]
 pub struct Loop {
     pub reducer: Reducer,
+    /// Upper bound on the union of iteration domains, including evidence
+    /// from equivalent forms whose range information was more precise.
+    pub max_span: u32,
     pub start: Node,
     /// Exclusive.
     pub end: Node,
@@ -974,6 +996,11 @@ impl Graph {
         // A placeholder until the body exists; only `finish_loop` reads it.
         self.loops.push(Loop {
             reducer: Reducer::Max,
+            max_span: self
+                .interval(start)
+                .iterations_to(self.interval(end))
+                .max
+                .ceil() as u32,
             start,
             end,
             index: start,

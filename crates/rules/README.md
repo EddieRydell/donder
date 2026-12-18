@@ -23,14 +23,14 @@ several ordered writes without introducing mutation into an e-class.
 | [Operators](surface/operators.rs) · [products](surface/tuples.rs) | Type-directed arithmetic, matches, destructuring and broadcasting |
 | [Calls](surface/calls.rs) · [signatures](surface/builtins.rs) | Lexical applications, overload resolution, derived operations, audio and resource observations |
 | [Folds](surface/folds.rs) | Range binders, projections, neighbors, tables and scans |
-| [Sequence and console sites](surface/sequence.rs) · [composition](surface/show.rs) | Select retained roots and link definitions, bindings, clips, layers and signal inputs |
+| [Actual arguments](surface/application.rs) · [Sequence and console sites](surface/sequence.rs) · [composition](surface/show.rs) | Select retained roots and link definitions, bindings, clips, layers and signal inputs |
 
 ## IR → IR
 
 | Rule source | Responsibility |
 | --- | --- |
 | [Substitution](ir/substitute.rs) · [normalization](ir/normalize.rs) · [facts](ir/interval.rs) | Scope, required legalization, directed simplification and numeric premises |
-| [Instantiation](ir/instance.rs) · [preparation](ir/prepare.rs) · [specialization](ir/specialize.rs) | Parameter substitution, automation, signal composition, fixed frontier and alternatives |
+| [Application](ir/application.rs) · [fixed frontier](ir/frontier.rs) · [specialization](ir/specialize.rs) | Parameter substitution, automation, signal composition, fixed frontier and alternatives |
 | [Equations](ir/equations.rs) · [affine regions](ir/affine.rs) | Optional pointwise equations and whole-region witnesses |
 | [Masks](ir/masks.rs) · [search](ir/search.rs) · [stencils](ir/stencil.rs) | Domain restrictions, indexing and neighborhood forms |
 | [Schedule](ir/schedule.rs) · [fields](ir/fields.rs) · [covers](ir/covers.rs) | Placement, sharing, batching and compound operations |

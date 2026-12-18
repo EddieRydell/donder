@@ -315,6 +315,11 @@ impl<'a> Rebuild<'a> {
                 let plan = substitute.index_plan(target, start, end);
                 let shared = data.shared || plan.shared;
                 let (id, index) = target.begin_loop(start, end, shared)?;
+                // Substitution respects the source domain. Intersecting a
+                // guard can only shrink it. Expanding e.g. a bounded parameter
+                // into arithmetic on a live curve can hide the earlier proof.
+                let span = &mut target.loops[id.index()].max_span;
+                *span = (*span).min(data.max_span);
                 // A field over an empty or singleton domain has no varying index.
                 // Keep the original bounds: the empty case still returns the seed.
                 let singleton = plan.singleton

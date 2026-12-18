@@ -1930,7 +1930,6 @@ name = "donder-language-server"
 version = "0.2.4"
 dependencies = [
  "camino",
- "donder-compiler",
  "donder-language",
  "donder-project-io",
  "donder-runtime-types",
@@ -2001,7 +2000,6 @@ name = "donder-project-io"
 version = "0.2.4"
 dependencies = [
  "camino",
- "donder-compiler",
  "donder-data-derive",
  "donder-language",
  "donder-model",
@@ -2082,6 +2080,7 @@ dependencies = [
  "hashbrown 0.17.1",
  "icu_properties",
  "image",
+ "libc",
  "linux-raw-sys 0.12.1",
  "log",
  "memchr",
@@ -2094,6 +2093,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "objc2-metal 0.3.2",
  "objc2-quartz-core 0.3.2",
+ "once_cell",
  "percent-encoding",
  "phf_shared 0.13.1",
  "proc-macro2",

@@ -8,10 +8,10 @@ use egg::Id;
 use indexmap::IndexMap;
 use std::collections::HashSet;
 
-impl<'p> Module<'p, '_> {
+impl Module<'_> {
     pub(crate) fn output(
         &mut self,
-        show: AcceptedShow<'p>,
+        show: AcceptedShow<'_>,
         dependencies: &HashSet<CompositionGraphNodeId>,
         layers: &IndexMap<LayerId, Id>,
         live_words: impl Fn(&CompositionGraphNodeId) -> Vec<LiveWords>,

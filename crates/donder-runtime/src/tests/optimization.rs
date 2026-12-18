@@ -5,7 +5,7 @@ use super::evaluation::{
 };
 use super::playback;
 use super::std;
-use donder_compiler::Instantiate;
+use donder_compiler::Residual;
 use std::prelude::rust_2024::*;
 
 use super::evaluation::SignalSampler;
@@ -107,7 +107,8 @@ fn conditions_sample_only_when_they_decide() {
 fn unused_samples_are_never_taken() {
     let operator =
         compile("operator Dead { input source; sample { let unused = source; #000000 } }");
-    let instance = bind(&operator, &[]).instance(ProgramConstants::default(), &[]);
+    let instance =
+        Residual::apply(&bind(&operator, &[]), ProgramConstants::default(), &[]).unwrap();
     assert_eq!(instance.constant_color(), Some(Color::BLACK));
     let mut sampler = FailOnSample { calls: Vec::new() };
     assert_eq!(
@@ -217,7 +218,12 @@ fn fixed_definitions_fold_to_constant_colors() {
         ),
         ("effect Wave { sample { rgb(sin(1.0), 0.0, 0.0) } }", None),
     ] {
-        let instance = bind(&compile(source), &[]).instance(ProgramConstants::default(), &[]);
+        let instance = Residual::apply(
+            &bind(&compile(source), &[]),
+            ProgramConstants::default(),
+            &[],
+        )
+        .unwrap();
         assert_eq!(instance.constant_color(), expected, "{source}");
         let lowered = playback::bind(&instance);
         let color = lowered.evaluate(&context(4, 1, 0), &SPATIAL, &mut StripWorkspace::default());

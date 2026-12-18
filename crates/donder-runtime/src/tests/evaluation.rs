@@ -9,8 +9,7 @@ use crate::dsl::{Bound, NoSignals, RunContext, STRIP, Strip, StripSignals, Strip
 use crate::dsl::{Contributions, ScanQuery};
 use crate::resources::ParamsView;
 use crate::{PreparedShow, ShowBuilder, SignalHandle, TargetHandle};
-use donder_compiler::Instance;
-use donder_compiler::Instantiate;
+use donder_compiler::Residual;
 use donder_language::script::{CheckedDefinition, ParamDecl, ParamRange, program_values};
 use donder_runtime_types::{BoundProgram, Type, Value};
 use donder_runtime_types::{Color, Curve, CurvePoint, Marks, SampleDuration, SampleTime};
@@ -446,7 +445,7 @@ pub(super) fn runtime_instance(
     definition: &CheckedDefinition,
     fixed: &[(&str, Value)],
     runtime: &[(&str, Value)],
-) -> (Instance, Vec<Value>) {
+) -> (Residual, Vec<Value>) {
     let mut values = Vec::new();
     let mut playback = Vec::new();
     let mut slots = Vec::new();
@@ -481,7 +480,10 @@ pub(super) fn runtime_instance(
             .map(|_| playback::half_level_track()),
     );
     let invocation = definition.invoke(values, Box::default()).unwrap();
-    (invocation.playback_instance(&playback), slots)
+    (
+        Residual::partial(&invocation, Default::default(), &[], &playback).unwrap(),
+        slots,
+    )
 }
 
 /// A value of `param` inside its declared range.
@@ -498,7 +500,7 @@ fn placeholder(param: &ParamDecl) -> Value {
 
 /// A lowered runtime instance whose runtime slots, which lowering places
 /// first, hold `slots`, which may lie outside their declared ranges.
-pub(super) fn lower_runtime(instance: &Instance, slots: Vec<Value>) -> BoundProgram {
+pub(super) fn lower_runtime(instance: &Residual, slots: Vec<Value>) -> BoundProgram {
     let lowered = playback::bind(instance);
     let mut values = lowered.params().values().to_vec();
     values[..slots.len()].clone_from_slice(&slots);

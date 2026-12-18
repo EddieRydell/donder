@@ -158,9 +158,230 @@ fn target_limits_do_not_define_the_source_language() {
     let defs = donder_language::script::check_script(source).unwrap();
     let diagnostic = crate::compile_baseline(&defs[0]).unwrap_err();
     assert!(diagnostic.message.contains("table"));
-    assert_eq!(
-        crate::compile_script(source).unwrap_err(),
-        vec![diagnostic.clone()]
+    assert!(
+        donder_language::analysis::analyze_script(source)
+            .0
+            .diagnostics
+            .is_empty()
     );
-    assert_eq!(crate::analyze_script(source).diagnostics, vec![diagnostic]);
+    assert!(matches!(
+        crate::compile_definition(&defs[0]),
+        Err(crate::CompileError::Target {
+            limit: crate::LowerError::Table(_),
+            ..
+        })
+    ));
+}
+
+#[test]
+fn every_signature_elaborates_and_has_a_source_observation() {
+    use donder_language::script::{ArgType, BUILTINS};
+    use donder_runtime_types::{Type, Value};
+    struct Query;
+    impl donder_language::ir::Observation for Query {
+        fn context(&self, name: donder_language::ir::Context) -> Option<Value> {
+            match name {
+                donder_language::ir::Context::Time => Some(Value::Float(0.25)),
+                _ => None,
+            }
+        }
+    }
+    for builtin in BUILTINS {
+        for signature in builtin.signatures {
+            let args = signature
+                .args
+                .iter()
+                .map(|(_, arg)| match arg {
+                    ArgType::Point => "(0.25,0.75)",
+                    ArgType::Array => "[1,2]",
+                    ArgType::Text | ArgType::Is(Type::Text) => r#""abc""#,
+                    ArgType::Is(Type::Color) => "#804020",
+                    ArgType::Is(Type::Int) => "1",
+                    ArgType::Is(Type::Float) => "amount",
+                    ArgType::Is(Type::Bool) => "true",
+                    ArgType::Is(Type::Marks) => "events",
+                    ArgType::Is(Type::Image) => "picture",
+                    ArgType::Is(Type::Font) => "face",
+                    ArgType::Is(Type::Curve) => "path",
+                    _ => panic!("supply an input for {arg:?}"),
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
+            let result = match &signature.result {
+                ArgType::Point => "rgb(x.0,x.1,0.0)",
+                ArgType::Is(Type::Color) => "x",
+                ArgType::Is(Type::Bool) => "if x { #ffffff } else { #000000 }",
+                ArgType::Is(Type::Text) => "rgb(text_length(x),0.0,0.0)",
+                ArgType::Is(Type::Float | Type::Int) => "rgb(x,0.0,0.0)",
+                other => panic!("supply an observation for {other:?}"),
+            };
+            let source = format!(
+                "effect Probe {{ param amount: float in 0.0..1.0; param events: marks; param face: font; param picture: image; param path: curve in 0.0..1.0; sample {{ let x = {}({args}); {result} }} }}",
+                builtin.name
+            );
+            let defs = donder_language::script::check_script(&source)
+                .unwrap_or_else(|err| panic!("{source}: {err:?}"));
+            crate::compile_definition(&defs[0]).unwrap_or_else(|err| panic!("{source}: {err:?}"));
+            crate::compile_baseline(&defs[0]).unwrap_or_else(|err| panic!("{source}: {err:?}"));
+            let d = &defs[0];
+            let values = d
+                .body()
+                .graph
+                .params()
+                .iter()
+                .map(|p| p.ty.default_value())
+                .collect();
+            assert!(d.bind(values).unwrap().sample(&Query).is_some(), "{source}");
+        }
+    }
+}
+
+#[test]
+fn a_concrete_application_can_fit_when_its_open_definition_cannot() {
+    use donder_runtime_types::Value;
+    let d=donder_language::script::check_script(
+        "effect Lookup { param n: int in 1..200; sample { let a = table for i in 0..n { sin(time + i) }; rgb(a[pixel.index],0.0,0.0) } }"
+    ).unwrap().remove(0);
+    assert!(matches!(
+        crate::compile_definition(&d),
+        Err(crate::CompileError::Target {
+            limit: crate::LowerError::Table(_),
+            ..
+        })
+    ));
+    let compile = |n| {
+        crate::compile_application(
+            &d.invoke(vec![Value::Int(n)], Box::default()).unwrap(),
+            Default::default(),
+            &[],
+        )
+    };
+    assert!(compile(16).is_ok());
+    let error = compile(200).unwrap_err();
+    assert!(error.to_string().contains("Lookup"));
+    assert!(matches!(
+        error,
+        crate::CompileError::Target {
+            limit: crate::LowerError::Table(_),
+            ..
+        }
+    ));
+}
+
+#[test]
+fn show_lists_applications_and_reuses_no_event_identity() {
+    let session = example("starter");
+    let project = session.project();
+    let id = donder_model::ShowId::Sequence(
+        *project
+            .reusable::<donder_model::Sequence>()
+            .keys()
+            .find(|&&id| {
+                session
+                    .source()
+                    .declared_name(id.into())
+                    .is_some_and(|name| name.as_str() == "layer_test")
+            })
+            .unwrap(),
+    );
+    for limit in [0, 4096, 65536] {
+        let mut compiler = crate::Compiler::with_specialization_budget(limit);
+        let cold = compiler.compile(project, id, Retain::All).unwrap();
+        let (warm, text) = compiler
+            .compile_with_listing(project, id, Retain::All)
+            .unwrap();
+        assert_eq!(cold.encode(), warm.encode());
+        for term in [
+            "definition ",
+            "Apply",
+            "Arguments",
+            "Domain(",
+            "At(",
+            "Slots(",
+            "Execute(",
+            "program ",
+        ] {
+            assert!(text.contains(term), "missing {term}");
+        }
+        assert_eq!(text.matches("   Clip(").count(), warm.clip_count());
+        assert!(!text.contains("Bindings("));
+    }
+}
+
+#[test]
+fn standalone_and_cached_applications_preserve_argument_identity() {
+    use donder_runtime_types::{BoundProgram, Value};
+    use donder_test_support::playback;
+    let def=donder_language::script::check_script(
+        "effect Gain { param gain: float in 0.0..1.0; sample { rgb(pixel.fraction * gain, gain, progress) } }"
+    ).unwrap().remove(0);
+    let mut compiler = crate::Compiler::default();
+    let mut template = None;
+    for gain in [0.25, 0.75, 0.25] {
+        let call = def
+            .invoke(vec![Value::Float(gain)], Box::default())
+            .unwrap();
+        let mut module = crate::ir::Module::default();
+        let id = module.apply(
+            crate::ir::Binding {
+                invocation: &call,
+                constants: Default::default(),
+                live: vec![],
+            },
+            None,
+            vec![],
+        );
+        let (key, args) = compiler.residual(module.application(id)).unwrap();
+        assert_eq!(*template.get_or_insert(key), key);
+        let cached = compiler.templates.get(key).base.program().clone();
+        compiler.finish();
+        let standalone = crate::compile_application(&call, Default::default(), &[]).unwrap();
+        let mut expected = None;
+        for program in [
+            BoundProgram::new(
+                crate::compile_definition(&def).unwrap(),
+                call.params().values().to_vec(),
+            ),
+            BoundProgram::new(cached, args.to_vec()),
+            BoundProgram::new(standalone.program, standalone.values),
+        ] {
+            let mut player = playback::show(41, &program, 1, &[]).into_playback();
+            let colors = player.evaluate(playback::time(0)).colors().to_vec();
+            assert_eq!(colors[5].green, gain);
+            assert_eq!(expected.get_or_insert_with(|| colors.clone()), &colors);
+        }
+    }
+}
+
+#[test]
+fn automation_must_preserve_the_extent_proof() {
+    use donder_runtime_types::{AutomationMapping, AutomationSource, PreparedAutomation, Value};
+    let d=donder_language::script::check_script(
+        "effect LiveTable { param n: int in 1..128; sample { let a = table for i in 0..n { sin(time + i) }; rgb(a[pixel.index],0.0,0.0) } }"
+    ).unwrap().remove(0);
+    let driven = |max| {
+        d.invoke(
+            vec![Value::Int(16)],
+            Box::new([PreparedAutomation {
+                source: AutomationSource::Live(0),
+                mapping: AutomationMapping::Int { min: 1, max },
+                param_index: 0,
+            }]),
+        )
+    };
+    assert!(driven(129).is_err());
+    let live = driven(128).unwrap();
+    assert!(matches!(
+        crate::compile_application(&live, Default::default(), &[]),
+        Err(crate::CompileError::Arguments)
+    ));
+    crate::compile_application(
+        &live,
+        Default::default(),
+        &[crate::LiveWords {
+            value: 0,
+            snapshot: None,
+        }],
+    )
+    .unwrap();
 }

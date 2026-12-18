@@ -42,8 +42,8 @@ pub(crate) fn build(
     selected: &Selection<'_>,
     compiler: &mut Compiler,
     route: Option<&crate::console::RoutingPlan<'_>>,
-    listing: Option<&mut String>,
-) -> PreparedShow {
+    mut listing: Option<&mut String>,
+) -> Result<PreparedShow, crate::CompileError> {
     let compact = selected.compact;
     let show = selected.show;
     let composition = show.composition();
@@ -66,7 +66,7 @@ pub(crate) fn build(
                     .iter()
                     .all(|(index, _)| stage.cells[*index].is_empty()))
     };
-    PreparedShow::build(show.timing().clone(), |builder| {
+    let result = PreparedShow::try_build(show.timing().clone(), |builder| {
         for (index, (id, geometry)) in selected.geometry.iter().enumerate() {
             let geometry = if compact {
                 geometry.select(|cell| stage.cells[index].binary_search(&cell).is_ok())
@@ -138,15 +138,14 @@ pub(crate) fn build(
             ..
         } = clips;
         let mut signals = IndexMap::new();
-        for layer in &composition.layers {
+        for (index, layer) in composition.layers.iter().enumerate() {
             if compact && (!stage.has_pixels || !required.contains(&layer.id)) {
                 continue;
             }
             let id = module.add(
-                Head::Layer(module.enabled.len()),
+                Head::Layer(index, layer.enabled),
                 std::mem::take(&mut layers[&layer.id]),
             );
-            module.enabled.push(layer.enabled);
             signals.insert(layer.id.clone(), id);
         }
         let output = if compact && !stage.has_pixels {
@@ -166,7 +165,13 @@ pub(crate) fn build(
                 .chain(sites)
                 .collect::<Vec<_>>(),
         );
-        let root = module.extract(root, compiler, builder, live.is_none());
+        let root = module.extract(
+            root,
+            compiler,
+            builder,
+            live.is_none(),
+            listing.as_deref_mut(),
+        )?;
         if let Some(text) = listing {
             module.listing(root, text)
         }
@@ -175,23 +180,25 @@ pub(crate) fn build(
             live.route(builder, &voices);
         }
         crate::routing::prepare(builder, selected, &stage);
-        output
-    })
+        Ok(output)
+    });
+    compiler.finish();
+    result
 }
 
-pub(crate) struct Clips<'s, 'p, 'id> {
+pub(crate) struct Clips<'s, 'id> {
     pub(crate) builder: &'s mut ShowBuilder<'id>,
     stage: &'s Stage,
-    module: Module<'p, 'id>,
+    module: Module<'id>,
     targets: HashMap<(FixtureId, bool), TargetHandle<'id>>,
     layers: IndexMap<LayerId, Vec<Id>>,
     sites: Vec<Id>,
 }
 
-impl<'p, 'id> Clips<'_, 'p, 'id> {
+impl<'id> Clips<'_, 'id> {
     pub(crate) fn add(
         &mut self,
-        binding: Binding<'p>,
+        binding: Binding<'_>,
         site: Site<'id>,
         layer: Option<LayerId>,
     ) -> usize {

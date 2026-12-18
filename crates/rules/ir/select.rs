@@ -121,6 +121,10 @@ impl Extract {
 }
 
 pub(super) fn allocate(mut graph: Graph, root: Node) -> Result<Choice, LowerError> {
+    crate::script::tables(donder_language::script::Body {
+        graph: &graph,
+        root,
+    })?;
     let mut extraction = Extract {
         best: None,
         error: LowerError::Slots,

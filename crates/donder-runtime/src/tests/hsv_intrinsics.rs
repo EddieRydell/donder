@@ -12,7 +12,7 @@ const SPATIAL: donder_runtime_types::SpatialContext = donder_runtime_types::Spat
 
 use super::evaluation::RuntimeError;
 use super::evaluation::StripWorkspace;
-use donder_compiler::compile_script;
+use donder_language::script::check_script;
 use donder_runtime_types::Color;
 use donder_runtime_types::Value;
 use donder_runtime_types::bytecode::SignalPixel;
@@ -37,7 +37,7 @@ fn hsv_intrinsics_require_exactly_one_color() {
     for name in ["hue", "saturation", "intensity"] {
         for args in ["", "0.5", "true", "#ffffff, #000000"] {
             let source = format!("effect Invalid {{ sample {{ rgb({name}({args}), 0.0, 0.0) }} }}");
-            assert!(compile_script(&source).is_err(), "{source}");
+            assert!(check_script(&source).is_err(), "{source}");
         }
     }
 }
@@ -86,7 +86,7 @@ fn hsv_components_of_colors_execute_and_fold_alike() {
 
 #[test]
 fn standard_hue_shift_preserves_value_and_saturation_and_wraps() {
-    let operator = compile_script(include_str!(
+    let operator = check_script(include_str!(
         "../../../../examples/starter/operators/standard.donder"
     ))
     .unwrap()

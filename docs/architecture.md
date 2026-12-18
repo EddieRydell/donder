@@ -72,8 +72,8 @@ edits and path changes load all remaining bodies first. A deferred document
 cannot be printed, and saving the desktop working copy writes only dirty
 buffers. CLI `check` validates every reachable body. Targeted `render`,
 `preview` and `export-fseq` use the same lazy index as the editor and derive
-only the assets their selected sequences need. Unchanged scripts reuse compiled
-definitions. Changing a script invalidates dependent resolution and validation.
+only the assets their selected sequences need. Unchanged scripts reuse checked
+open definitions. Changing a script invalidates dependent resolution and validation.
 
 A desktop advertises its PID and a random local capability in the user's home
 directory under `.donder/sessions`. The CLI contacts a loopback listener only for
@@ -260,8 +260,9 @@ working copies.
 `donder_compiler::compile_sequence(&project, &sequence_id, retain)` compiles a
 sequence once. The editor keeps a `Compiler` across snapshots and calls
 `compiler.compile(&project, show_id, retain)` for either a sequence or a console.
-`compiler.arm` also returns the console control map. Each returns `None` if
-the selection cannot be resolved. `Retain::All`, `Controllers` and `Outputs`
+`compiler.arm` also returns the console control map. Each returns a `Result`. A `CompileError` distinguishes selection failure
+from an application that exceeds a VM limit. The project remains editable
+even when that particular target cannot be compiled. `Retain::All`, `Controllers` and `Outputs`
 select hardware outputs. An output is one byte stream for an
 E1.31 or Art-Net controller's channels across all its universes, which the
 transport splits into universe packets, so a route or a pixel can straddle a

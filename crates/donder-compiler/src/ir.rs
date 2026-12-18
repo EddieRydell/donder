@@ -1,12 +1,11 @@
 //! One language for scoped equations, execution alternatives and show roots.
-//! Scope zero denotes a local open body. Qualify all graph-local identities
-//! (including constants, input slots and loop indices) when linking scopes.
+//! Scoped roots reference their canonical arena. Each body gets its own
+//! egg run, so its binders and local constants cannot escape into another.
 use donder_language::ir::{Graph, Head, Node};
 use egg::{Id, Language};
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) struct Expr {
-    pub(crate) scope: usize,
     pub(crate) head: Head,
     pub(crate) children: Box<[Id]>,
 }
@@ -17,9 +16,7 @@ impl Language for Expr {
         self.head
     }
     fn matches(&self, other: &Self) -> bool {
-        self.scope == other.scope
-            && self.head == other.head
-            && self.children.len() == other.children.len()
+        self.head == other.head && self.children.len() == other.children.len()
     }
     fn children(&self) -> &[Id] {
         &self.children
@@ -32,61 +29,37 @@ impl Language for Expr {
 impl Expr {
     pub(crate) fn new(head: Head, children: impl Into<Box<[Id]>>) -> Self {
         Self {
-            scope: 0,
             head,
             children: children.into(),
         }
     }
-    pub(crate) fn body(
-        graph: &Graph,
-        n: Node,
-        scope: usize,
-        child: impl FnMut(Node) -> Id,
-    ) -> Self {
-        Self {
-            scope,
-            head: graph.head(n),
-            children: graph.op(n).children(graph).into_iter().map(child).collect(),
-        }
-    }
 }
 
-use crate::{Instance, LiveWords, ProgramConstants, lower::Choice};
-use donder_language::script::{Body, Invocation};
+use crate::{LiveWords, ProgramConstants, lower::Choice};
+use donder_language::script::{CheckedDefinition, Invocation};
 use donder_runtime::TargetHandle;
 use donder_runtime_types::{Color, SampleDuration, SampleTime, Shared, Value};
+use indexmap::IndexSet;
 use std::collections::HashMap;
 
+/// A surface call. Eliminated when the application enters the module.
 pub(crate) struct Binding<'p> {
     pub(crate) invocation: &'p Invocation,
     pub(crate) constants: ProgramConstants,
     pub(crate) live: Vec<LiveWords>,
 }
 
-impl PartialEq for Binding<'_> {
+#[derive(Clone)]
+struct Literal(Value);
+impl PartialEq for Literal {
     fn eq(&self, other: &Self) -> bool {
-        self.constants.same(&other.constants)
-            && self.live == other.live
-            && self.invocation.same(other.invocation)
+        self.0.same(&other.0)
     }
 }
-impl Eq for Binding<'_> {}
-impl std::hash::Hash for Binding<'_> {
-    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        self.invocation.hash_same(state);
-        self.constants.hash_same(state);
-        self.live.hash(state);
-    }
-}
-
-pub(crate) struct Application<'a> {
-    body: Body<'a>,
-    pub(crate) binding: &'a Binding<'a>,
-}
-impl Application<'_> {
-    pub(crate) fn instance(&self) -> Instance {
-        let b = self.binding;
-        Instance::apply(self.body, b.invocation, b.constants, &b.live)
+impl Eq for Literal {}
+impl std::hash::Hash for Literal {
+    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
+        self.0.hash_same(h);
     }
 }
 
@@ -101,22 +74,21 @@ pub(crate) struct Site<'id> {
     pub(crate) voice: bool,
 }
 
-pub(crate) struct Arguments {
-    pub(crate) values: Shared<Vec<Value>>,
-    pub(crate) black: Option<Color>,
-}
-
 /// The scoped arena checks value types. Check the remaining signatures
 /// here, including the boundary between open and residual applications.
 #[derive(Default)]
 pub(crate) struct Sorts;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Sort {
-    Value(usize),
-    Definition,
-    Environment,
-    Function,
-    Arguments,
+    Definition(u32, u32),
+    Argument,
+    Source,
+    Placement,
+    Timing,
+    Capture,
+    Environment(u32),
+    Function(u32, u32),
+    Arguments(u32),
     Signal,
     Clip,
     Show,
@@ -128,30 +100,61 @@ impl egg::Analysis<Expr> for Sorts {
         let child = |i: usize| eg[e.children[i]].data;
         let all = |from: usize, sort| e.children[from..].iter().all(|&n| eg[n].data == sort);
         match e.head {
-            Head::Function(scope) => {
-                assert!(e.children.len() == 1 && child(0) == Value(scope));
-                Definition
+            Head::Function(_, args, ports) => Definition(args, ports),
+            Head::Port(_) => Signal,
+            Head::Literal(_) => Argument,
+            Head::Domain(..) => Placement,
+            Head::At(..) => Timing,
+            Head::Snapshot(..) => Capture,
+            Head::OwnCurve | Head::Window(..) => {
+                assert!(e.children.len() == 1 && child(0) == Argument);
+                Source
             }
-            Head::Bindings(_) => Environment,
-            Head::Values(_) => Arguments,
+            Head::Live(..) | Head::LiveMarks(_) => Source,
+            Head::Dynamic => {
+                assert!(e.children.len() == 1 && child(0) == Argument);
+                Argument
+            }
+            Head::DriveFloat
+            | Head::DriveInt
+            | Head::DriveBool
+            | Head::DriveEnum
+            | Head::DriveCurve
+            | Head::DriveMarks => {
+                assert!(child(0) == Argument && child(1) == Source && all(2, Argument));
+                Argument
+            }
+            Head::Arguments | Head::Slots(_) => {
+                assert!(child(0) == Placement && all(1, Argument));
+                let n = e.children.len() as u32 - 1;
+                if let Head::Slots(black) = e.head {
+                    Arguments(n - u32::from(black))
+                } else {
+                    Environment(n)
+                }
+            }
             Head::Execute(_) => {
-                assert!(e.children.len() == 1 && child(0) == Definition);
-                Function
+                let Definition(args, ports) = child(0) else {
+                    unreachable!("execute a definition")
+                };
+                Function(args, ports)
             }
             Head::Apply => {
-                assert!(
-                    matches!(
-                        (child(0), child(1)),
-                        (Definition, Environment) | (Function, Arguments)
-                    ) && all(2, Signal)
-                );
+                let (arity, ports, actual) = match (child(0), child(1)) {
+                    (Definition(n, k), Environment(m)) | (Function(n, k), Arguments(m)) => {
+                        (n, k, m)
+                    }
+                    _ => unreachable!("application signature"),
+                };
+                assert_eq!(arity, actual);
+                assert!(ports as usize + 2 == e.children.len() && all(2, Signal));
                 Signal
             }
-            Head::Clip(_) => {
-                assert!(e.children.len() == 1 && child(0) == Signal);
+            Head::Clip(..) => {
+                assert!(child(0) == Signal && child(1) == Timing && all(2, Capture));
                 Clip
             }
-            Head::Layer(_) => {
+            Head::Layer(..) => {
                 assert!(all(0, Clip));
                 Signal
             }
@@ -168,10 +171,7 @@ impl egg::Analysis<Expr> for Sorts {
                 );
                 Show
             }
-            _ => {
-                assert!(e.scope != 0 && all(0, Value(e.scope)));
-                Value(e.scope)
-            }
+            _ => unreachable!("scalar term escaped its lexical scope"),
         }
     }
     fn merge(&mut self, to: &mut Sort, from: Sort) -> egg::DidMerge {
@@ -183,20 +183,18 @@ impl egg::Analysis<Expr> for Sorts {
 /// Closed terms of one show. Topological source IDs remain valid witnesses
 /// across unions. Each invocation owns its environment, never its code.
 #[derive(Default)]
-pub(crate) struct Module<'p, 'id> {
+pub(crate) struct Module<'id> {
     pub(crate) graph: egg::EGraph<Expr, Sorts>,
-    bindings: indexmap::IndexSet<(Option<TargetHandle<'id>>, Binding<'p>)>,
-    pub(crate) sites: Vec<Site<'id>>,
-    pub(crate) arguments: Vec<Arguments>,
+    pub(crate) targets: IndexSet<TargetHandle<'id>>,
+    literals: IndexSet<Literal>,
     pub(crate) functions: HashMap<Id, Shared<Choice>>,
     scopes: HashMap<(*const Graph, Node), Id>,
-    definitions: HashMap<Id, Body<'p>>,
-    pub(crate) enabled: Vec<bool>,
+    pub(crate) definitions: HashMap<Id, CheckedDefinition>,
     pub(crate) selected: HashMap<Id, Id>,
     equations: Vec<(Id, Id)>,
 }
 
-impl<'p, 'id> Module<'p, 'id> {
+impl<'id> Module<'id> {
     pub(crate) fn add(&mut self, head: Head, children: impl Into<Box<[Id]>>) -> Id {
         self.graph.add(Expr::new(head, children))
     }
@@ -221,54 +219,46 @@ impl<'p, 'id> Module<'p, 'id> {
 
     // All keys refer to immutable graphs retained by the project or
     // functions table for this build. Never persist addresses across edits.
-    fn function(&mut self, g: &Graph, root: Node) -> Id {
+    pub(crate) fn function(&mut self, g: &Graph, root: Node) -> Id {
         let key = (std::ptr::from_ref(g), root);
         if let Some(&id) = self.scopes.get(&key) {
             return id;
         }
         let scope = self.scopes.len() + 1;
-        let mut ids = Vec::with_capacity(g.nodes().len());
-        for n in g.nodes().take(root.index() + 1) {
-            let e = Expr::body(g, n, scope, |child| ids[child.index()]);
-            ids.push(self.graph.add(e));
-        }
-        let id = self.add(Head::Function(scope), [ids[root.index()]]);
+        let id = self.add(
+            Head::Function(scope, g.params().len() as u32, g.inputs()),
+            [],
+        );
         self.scopes.insert(key, id);
         id
     }
-    pub(crate) fn apply(
-        &mut self,
-        binding: Binding<'p>,
-        target: Option<TargetHandle<'id>>,
-        inputs: Vec<Id>,
-    ) -> Id {
-        let body = binding.invocation.body();
-        let f = self.function(body.graph, body.root);
-        self.definitions.entry(f).or_insert(body);
-        // Keep independently priced targets separate. The same invocation
-        // on the same target shares one class across all of its events.
-        let (index, _) = self.bindings.insert_full((target, binding));
-        let args = self.add(Head::Bindings(index), []);
-        self.add(
-            Head::Apply,
-            [f, args].into_iter().chain(inputs).collect::<Vec<_>>(),
-        )
+    pub(crate) fn literal(&mut self, v: Value) -> Id {
+        let (i, _) = self.literals.insert_full(Literal(v));
+        self.add(Head::Literal(i), [])
     }
-    pub(crate) fn application(&self, id: Id) -> Application<'_> {
-        let app = self.node(id);
-        let Head::Bindings(i) = self.node(app.children[1]).head else {
-            unreachable!("open application")
+    pub(crate) fn value(&self, id: Id) -> &Value {
+        let Head::Literal(i) = self.node(id).head else {
+            unreachable!("expected literal")
         };
-        Application {
-            body: self.definitions[&app.children[0]],
-            binding: &self.bindings[i].1,
-        }
+        &self.literals[i].0
     }
-    pub(crate) fn clip(&mut self, binding: Binding<'p>, site: Site<'id>) -> Id {
-        let app = self.apply(binding, Some(site.target), vec![]);
-        let id = self.add(Head::Clip(self.sites.len()), [app]);
-        self.sites.push(site);
-        id
+    pub(crate) fn domain(&self, app: Id) -> Id {
+        self.node(self.node(app).children[1]).children[0]
+    }
+    pub(crate) fn target(&self, app: Id) -> TargetHandle<'id> {
+        let Head::Domain(Some(i), ..) = self.node(self.domain(app)).head else {
+            unreachable!("clip target")
+        };
+        self.targets[i as usize]
+    }
+    pub(crate) fn timing(&self, id: Id) -> (SampleTime, SampleDuration) {
+        let Head::At(start, duration) = self.node(self.node(id).children[1]).head else {
+            unreachable!("clip time")
+        };
+        (
+            SampleTime::from_ticks(start),
+            SampleDuration::from_ticks(duration),
+        )
     }
     pub(crate) fn execute(&mut self, choice: Shared<Choice>) -> Id {
         let f = self.function(&choice.graph, choice.root);
@@ -276,14 +266,21 @@ impl<'p, 'id> Module<'p, 'id> {
         self.functions.entry(id).or_insert(choice);
         id
     }
-    pub(crate) fn arguments(&mut self, values: Shared<Vec<Value>>, black: Option<Color>) -> Id {
-        let id = self.add(Head::Values(self.arguments.len()), []);
-        self.arguments.push(Arguments { values, black });
-        id
+    pub(crate) fn arguments(&mut self, domain: Id, values: &[Value], black: Option<Color>) -> Id {
+        let args = std::iter::once(domain)
+            .chain(
+                black
+                    .map(Value::Color)
+                    .into_iter()
+                    .chain(values.iter().cloned())
+                    .map(|v| self.literal(v)),
+            )
+            .collect::<Vec<_>>();
+        self.add(Head::Slots(black.is_some()), args)
     }
 }
 
-impl Module<'_, '_> {
+impl Module<'_> {
     /// Print source and residual witnesses using original child IDs. Follow
     /// the selected representatives from the root to identify live code.
     pub(crate) fn listing(&self, root: Id, out: &mut String) {
@@ -298,24 +295,54 @@ impl Module<'_, '_> {
         }
         let _ = writeln!(
             out,
-            "show {root}   * reachable   id = class -> representative   scope   operation   operands"
+            "show {root}   * reachable   id = class -> representative   operation   operands"
         );
         for (i, e) in self.graph.nodes().iter().enumerate() {
             let id = Id::from(i);
+            let body = |out: &mut String, g: &Graph, root: Node| {
+                let _ = writeln!(out, "  root {root:?}");
+                for n in donder_language::ir::reachable(g, root) {
+                    let _ = writeln!(out, "  {n:?} = {:?}", g.op(n));
+                }
+            };
+            if let Some(choice) = self.functions.get(&id) {
+                body(out, &choice.graph, choice.root);
+            }
+            if let Some(d) = self.definitions.get(&id) {
+                body(out, d.body().graph, d.body().root);
+                let _ = writeln!(
+                    out,
+                    "definition {id} {} {:?}",
+                    d.name().as_str(),
+                    d.body().graph.params()
+                );
+            }
+            if let Head::Literal(_) = e.head {
+                let value = self.value(id);
+                if matches!(
+                    value,
+                    Value::Int(_)
+                        | Value::Bool(_)
+                        | Value::Float(_)
+                        | Value::Color(_)
+                        | Value::Enum(_)
+                ) {
+                    let _ = writeln!(out, "literal {id} {value:?}");
+                }
+            }
             let mark = if live.contains(&id) { '*' } else { ' ' };
             let _ = writeln!(
                 out,
-                "{mark} {id} = {} -> {}   {}   {:?}   {:?}",
+                "{mark} {id} = {} -> {}   {:?}   {:?}",
                 self.graph.find(id),
                 self.chosen(id),
-                e.scope,
                 e.head,
                 e.children
             );
         }
         for (i, e) in self.graph.nodes().iter().enumerate() {
             let id = Id::from(i);
-            if matches!(e.head, Head::Execute(_)) && live.contains(&id) {
+            if matches!(e.head, Head::Execute(_)) {
                 let choice = &self.functions[&id];
                 let _ = writeln!(
                     out,
@@ -325,6 +352,9 @@ impl Module<'_, '_> {
                     choice.layout.storage(),
                     choice.work
                 );
+                if !live.contains(&id) {
+                    continue;
+                }
                 out.push_str(&donder_runtime_types::bytecode::listing(
                     &choice.program().bytecode,
                 ));

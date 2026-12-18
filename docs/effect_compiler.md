@@ -4,7 +4,7 @@ The [effect language](effect_language.md) and the show share one compiler.
 The [rule directory](../crates/rules/README.md) indexes each translation.
 The language crate owns checking and typed graphs. The model keeps validated
 invocations with their parameter values and automation. The compiler selects
-the show, instantiates the graph, selects implementations and routes outputs.
+retained roots, translates their applications, extracts implementations and routes outputs.
 
 ```text
 Surface → IR    rules/surface/   typed bodies, clip sites and connected shows
@@ -15,7 +15,7 @@ VM → words      donder-runtime-types/src/word.rs
 
 `Compiler::compile` takes an accepted project, a `ShowId` and a `Retain`
 selection. A compiler keeps lowered clips across edits when the invocation,
-duration, pixel count, live bindings and specialization eligibility match. Unused entries expire at the
+duration, pixel count and live observations match. Unused entries expire at the
 end of compilation. The runtime consumes the resulting `PreparedShow`.
 
 The IR is the center: a typed, hash-consed, pure dataflow graph whose
@@ -38,7 +38,7 @@ representation rules. The optimized compiler rebuilds it into fresh graphs.
 | What should run? | `ir/cost.rs`, `ir/select.rs` and `ir/show.rs` | Execution costs, feasibility and show budgets |
 | What does the chosen program encode? | `vm/mod.rs` and runtime types | Operand layouts, slot lifetimes and instruction words |
 
-The editor and show compiler use the same target admission rules. A reference
+The editor checks open terms. A request for bytecode adds VM admission. A reference
 expression can be meaningful even if this VM rejects its storage or access
 pattern. A target limit cannot justify a source equality. Likewise, the cost
 model can rank legal choices but cannot establish that they are equivalent.
@@ -70,21 +70,20 @@ fn inspect(source: &str) -> Result<(), Vec<donder_language::script::Diagnostic>>
 
 A source declaration can yield many programs. To reproduce a listing, keep
 the parameter bindings, automation, clip duration and target assumptions
-with it. After `donder_compiler::compile_script`, call `CheckedDefinition::invoke`
-and use the `donder_compiler::Instantiate` trait to call `invocation.instance(...)`. Given that instance, the public
-API exposes both a disassembly and decoded instructions.
+with it. Parse and check a library once with `donder_language::script::check_script`.
+Request generic bytecode with `donder_compiler::compile_definition` or apply
+a checked definition to concrete arguments using `CheckedDefinition::invoke`.
+For a single application with no extra placement facts use
 
 ```rust
-fn inspect(instance: &donder_compiler::Instance) {
-    for (name, lowered) in [
-        ("shared", instance.lower()),
-        ("candidate", instance.lower_specialized()),
-    ] {
-        let code = &lowered.program.bytecode;
-        println!("{name}\n{}", donder_runtime_types::bytecode::listing(code));
-        println!("{} words, {} instructions", code.code.len(), code.instructions().count());
-        println!("{} row bytes per lane", code.rows.row_bytes());
-    }
+fn inspect(call: &donder_language::script::Invocation)
+    -> Result<(), donder_compiler::CompileError>
+{
+    let lowered = donder_compiler::compile_application(call, Default::default(), &[])?;
+    let code = &lowered.program.bytecode;
+    println!("{}", donder_runtime_types::bytecode::listing(code));
+    println!("{} words, {} instructions", code.code.len(), code.instructions().count());
+    Ok(())
 }
 ```
 
@@ -99,21 +98,27 @@ println!("{text}");
 ```
 
 Read from the show root. Each line gives the original node ID, the egg
-class, the representative to follow, the lexical scope, the operation
-and its ordered child IDs. Stars mark the selected closure. An original
+class, the representative to follow, the operation
+and its ordered child IDs. A function names a scoped arena and gives the
+argument and signal arities. Each arena owns a single typed body. The listing
+expands the reachable nodes on demand. Stars mark the selected closure. An original
 `Apply` points to a definition and bindings. Its selected witness points
 to `Execute`, residual arguments and any remaining signal inputs. The
 trailing listings disassemble live programs. IDs are local to this
 compilation. The listing omits discarded scratch probes and local search
 histories.
 
-For example, in a Starter `layer_test` listing, `Clip(0)` at 73 has
-child 72, an `Apply` of function 70 to environment 71. Its line reads
-`72 = 72 -> 578`. Follow 578 to find `Apply [577, 493]`. The first operand
-is the selected `Execute`, the second is the residual value vector. Look
-up `program 577` for the emitted instructions. Execution flags permit
-particular covers when their local premises hold. A set flag alone does
-not imply that an instruction using the cover exists.
+In the Starter `layer_test` default-budget listing, node 14 is the
+first retained clip. Its children 12 and 13 are the Spin application and
+the time interval in ticks. Line `12 = 12 -> 304` selects
+`Apply [303, 201]`. Node 303 is the executable and 201 supplies its
+slots. Look up `program 303` to see the selected bytecode. The first
+section of the listing gives each eligible specialization, its exact
+fixed assignments (float payloads as bits), the applications it improves
+and their primary savings per query multiplied by duration in ticks.
+The budget line counts each selected extra implementation once.
+Execution flags permit particular covers when their local premises hold.
+Inspect the emitted instructions to see which covers were actually used.
 
 ## Syntax and checking
 
@@ -124,7 +129,7 @@ are reserved only where a declaration member starts.
 
 `check` resolves names and types and builds the definition IR directly; every
 language diagnostic points at the AST span that produced it. VM admission
-reports limits on the enclosing declaration. Integers widen to floats in
+reports limits on the requested application, including its definition and clip ID where available. Integers widen to floats in
 arithmetic, arguments, annotated lets and `if` branches. A guard or `if` arm in
 a skippable position carries an *outcome*: whether it holds a value, and the
 value. A skipped branch has no value at all, so a reduction filter reads the
@@ -158,7 +163,7 @@ The check can also record every name it declares and resolves. Editor analysis
 (`analysis/script.rs`) runs that one check over a partial parse, so hover,
 navigation, rename, outline and semantic tokens come from the checker's own
 name resolution; a declaration with errors is still checked for its names.
-Its diagnostics are compiling's: syntax, then checking, then lowering.
+Its diagnostics cover syntax and checking. VM limits apply when an executable is requested.
 
 A helper application produces one `Call` per result leaf. The checker binds
 the function's arguments, checked in the caller, as the body's only names.
@@ -197,8 +202,11 @@ operands and applies algebraic rules.
 | `Constant`, `Param`, `Context` | Leaves; constants carry their type |
 | `Unary`, `Binary`, `Ternary`, `Quaternary` | Scalar, color, resource and mark operations; one per meaning, whose operand types choose the semantics (int arithmetic wraps, an int `Divide` is the floored quotient, a color `Multiply` by a float scales it) |
 | `Call` | Helper identity, ordered actuals and one lexically bound result leaf. Substitution follows the leaf. |
-| `Function`, `Bindings`, `Apply` | A scoped definition and an application to bindings and ordered signal inputs |
-| `Execute`, `Values` | A function with execution annotations and its residual argument environment |
+| `Function`, `Arguments`, `Apply` | A scoped definition applied to an explicit domain, arguments and ordered signal inputs |
+| `Literal`, `Dynamic`, `Drive…` | A fixed value, an open parameter with an initial value, or a parameter observed through its mapping and source |
+| `OwnCurve`, `Window`, `Live`, `LiveMarks` | A local curve, an absolute window, a live value with an optional integral snapshot, or a mark collection |
+| `Domain`, `At`, `Snapshot` | The selected target and invariant context, a timed event interval and its captured inputs |
+| `Execute`, `Slots` | A function with execution annotations and its residual argument environment |
 | `Clip`, `Layer`, `Mix`, `Black`, `Show` | Retained timeline sites, signal graph, output and independently observable roots |
 | `Select` | Pure choice. `&&` and `\|\|` are selects too |
 | `Switch` | Pure choice by an enum value, one arm per option: a `match`, whose `_` arm repeats for the options it covers |
@@ -289,13 +297,12 @@ filter is the interned neighborhood validity check, the current pixel
 witnesses at least one contribution. This proves the positive denominator
 of a normalized blur even at a fixture boundary.
 
-## Instances
+## Applications
 
-`compile_script` checks a script's declarations into `CheckedDefinition`s, in
+`check_script` checks a script's declarations into `CheckedDefinition`s, in
 declaration order; an effect is an operator with no signal inputs, and its
 `kind` says which it was declared as. An `Invocation` binds a definition to
-validated values and automation. An
-`Instance` places it in a sequence: fixed parameters become `PARAM` leaves,
+validated values and automation. The surface rules translate that invocation to an application. During substitution fixed parameters become `PARAM` leaves,
 and the clip duration and a uniform pixel count extra `PARAM` slots.
 Automation is ordinary IR. An automated parameter becomes its binding's
 value, computed from `PARAM` slots of the binding (its start and the inverse
@@ -331,7 +338,7 @@ but whose result still varies at playback, is decided and only its taken arm is
 kept. A choice fixed as a whole is left for preparation to evaluate, so it does
 not multiply programs. Fixed reduction bounds become constants.
 
-`Instance::lower` returns the program (a `Program`: bytecode and its signal
+`Residual::lower` returns the program (a `Program`: bytecode and its signal
 input count) and its parameter values, unbound. A marks parameter that reads
 a live collection (`AutomationMapping::LiveMarks`) is a `TIME` leaf whose
 value names the collection: playback reads the collection's marks as they
@@ -350,14 +357,14 @@ The same bound invocation on one target shares a class across events.
 Timing, IDs and snapshot writes stay on the individual clip sites.
 
 1. **Black signals.** A disabled or empty layer is black. Reading a black input
-   folds to black (`Instance::with_black_input`), and an operator that becomes
+   folds to black (`Residual::with_black_input`), and an operator that becomes
    constant black is dropped from its consumers and the root. This requires
    an unconditional result (`fixed_color`). The public `constant_color`
    query may also infer black under finite input observations. Playback
    cannot use that assumption for an arbitrary upstream signal.
    Each operator kept also records the one color it produces while every input is black,
    when folding all of them proves there is one
-   (`Instance::black_input_color`); playback fills its frame with that color on
+   (`Residual::black_input_color`); playback fills its frame with that color on
    frames where its inputs are black instead of running it.
 2. **Signal demand.** After binding and black substitution, retain one port
    per distinct live signal. A direct read of the current pixel names the
@@ -365,7 +372,7 @@ Timing, IDs and snapshot writes stay on the individual clip sites.
    scans. Traverse the resulting graph backwards from the output to count
    live consumers. Only live nodes are assembled.
 3. **Fusion.** An operator consumed once can be substituted into its consumer
-   (`Instance::fuse_input`) at its only read site, on the current pixel, and
+   (`Residual::fuse_input`) at its only read site, on the current pixel, and
    runs at the consumer's time. A scan's or stencil's input keeps the
    boundary, and so does a fused program beyond the row or nesting limits.
 4. **Extraction.** Price residual applications and their inputs, including
@@ -374,7 +381,7 @@ Timing, IDs and snapshot writes stay on the individual clip sites.
 
 ## Fixed expressions and parameter slots
 
-`lower::prepare` evaluates every node fixed for the instance. The fixed nodes
+The [frontier rule](../crates/rules/ir/frontier.rs) evaluates each expression fixed for the instance. The fixed nodes
 that a playback-time node reads, the *frontier*, become parameter slots holding
 their values, after the automated parameters. Division by a fixed value
 multiplies by a prepared reciprocal slot. Two clips can share the same
@@ -385,40 +392,34 @@ separate storage.
 
 ### Which values become instructions?
 
-`Instance::lower()` returns the reusable program. A fused operator or console
-clip also uses that path. To see the eligible alternative with fixed numeric
-zeros and ones substituted, call `instance.lower_specialized()` in the
-inspection example. It compares two lowerings when there are identities
-and returns the generic one if the alternative fails the selection criteria.
-Examples include eliminating integer division by one and dropping the zero
-projection of a finite coordinate.
+The frontier rewrite abstracts fixed values at their uses by dynamic
+expressions. A template contains the resulting body and ordered formals.
+Each application supplies the corresponding literal operands. A template
+hit requires the same typed structure, parameters, loops, inputs and root.
+Only the selected program is encoded. The reference translation remains
+available through `compile_baseline`.
 
-Timed sequences can pay for multiple variants of one effect. During a compile,
-the compiler indexes templates by a fingerprint of the prepared graph and
-verifies the typed graph, parameters, loops, inputs and root on a hit. It
-lowers the generic program once per template. Each observed pattern of
-fixed numeric zeros and ones can offer one additional program. It never
-enumerates combinations of arbitrary parameter values. An offer must change
-the code, reduce estimated work, retain the resource and enum
-tables and fit within the original scratch extent, branch depth and
-scan count. Either program accepts the same binding layout.
+Timed clips may share a partial application. For each fixed finite float
+or integer operand, group the applications with the same value at the
+same position. Merge assignments supported by exactly the same group.
+For example, three calls with one common frequency and different phases
+can share code that substitutes the frequency alone. Retain the joint
+zero and one pattern of each application and consider up to eight more
+patterns per template in descending order of total duration, breaking
+ties by assignment order. Dynamic formals remain symbolic. Each candidate
+must retain the resource and enum tables and fit the original workspace.
 
-The compiler sums work saved across uses of equal candidate programs.
-It prices each template, identity pattern and retained target once per
-compile. The identity pattern refines the specialized graph. Other
-bindings remain abstract. The host builder
-predicts dispatch groups after output retention, including uniform broadcast,
-duplicate sample reuse, dense versus gathered runs, shape changes and the
-halving test for repeated X or Y coordinates. Each use contributes its
-duration in ticks times the estimated savings per query. Duration measures
-exposure at a common playback rate. This approximation omits frame boundary
-rounding, graph activity and parameter distributions.
+For a concrete example, inspect Stanford Room’s `hero` at the default
+budget. In the measured listing, two Wipe applications use the same
+target and differ at residual slot 0. One 484-byte implementation fixes
+slots 1, 3, 5, 6 and 7 and leaves slot 0 open. The listing attributes a
+saving of 928 primary units per query to each use. To check sharing in a
+different show, group the selected `Apply` rows by their `Execute`
+child. Compare the `Slots` children after the initial domain edge to
+distinguish different values from different placements.
 
-The offer's score is the decrease in primary [loss](cost_semantics.md#extraction-and-loss). No timing calibration
-enters the comparison. For each offered program size the compiler retains the best
-cumulative gain, dropping states dominated by cheaper combinations.
-This sparse 0/1 knapsack finds the highest score under the cap for the
-offered variants. Equal scores favor less storage, then earlier offers.
+The [cost semantics](cost_semantics.md#extraction-and-loss) defines how
+the compiler shares an image budget between overlapping alternatives.
 
 `Compiler::with_specialization_budget(bytes)` limits the combined sizes of
 the selected extra clip programs, including descriptors, instruction words
@@ -432,10 +433,10 @@ choices retain their bodies, layout, cost and any encoding already used.
 
 ### Bounded equality saturation
 
-Editor admission stops when a feasible implementation proves that a
-declaration fits. It tries a stored realization with product grouping
-before searching. Optimization of a bound instance still compares
-competing implementations.
+A standalone definition uses the entire declared parameter domain. A
+concrete call checks the reachable body after rewriting. For example a
+table of up to 200 entries can be legal at a call known to use 16 entries.
+The loader and language server both use source checking alone.
 
 Each lowering starts with the typed graph after binding. Fixed values retain
 a few facts that hold for the entire template. A finite coefficient can
@@ -443,8 +444,7 @@ annihilate a zero, a strictly ordered gradient inside the unit interval
 already extends its endpoint colors, and a strictly ordered curve with unit
 values interpolates inside that range under the real arithmetic policy.
 Exact coefficients remain binding slots. Template equality includes the
-facts. The identity variant can additionally substitute fixed numeric
-zeros and ones. Range proofs and folding apply to both forms.
+facts. Partial applications can additionally substitute fixed numbers. Range proofs and folding apply to both forms.
 
 The compiler explores equivalent expressions in four steps.
 

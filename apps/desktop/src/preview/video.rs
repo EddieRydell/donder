@@ -105,7 +105,7 @@ impl PreviewExporter {
                 donder_model::ShowId::Sequence(sequence),
                 donder_compiler::Retain::All,
             )
-            .ok_or("The sequence cannot be prepared.")?;
+            .map_err(|e| e.to_string())?;
         let duration = u64::from(prepared.duration().as_ticks());
         let tick = |time| {
             donder_language::sample_time_from_seconds_f64(time)

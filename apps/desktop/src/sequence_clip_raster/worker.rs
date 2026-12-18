@@ -100,7 +100,7 @@ fn render(
             donder_model::ShowId::Sequence(job.sequence_id),
             Retain::All,
         );
-        *prepared = Some((Arc::clone(&job.project), job.sequence_id, sequence));
+        *prepared = Some((Arc::clone(&job.project), job.sequence_id, sequence.ok()));
     }
     let Some((_, _, Some(sequence))) = prepared.as_ref() else {
         return;

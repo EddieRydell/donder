@@ -12,8 +12,8 @@ use super::evaluation::RuntimeError;
 use super::evaluation::SignalSampler;
 use super::evaluation::StripWorkspace;
 use crate::dsl::RunContext;
-use donder_compiler::compile_script;
 use donder_language::script::CheckedDefinition;
+use donder_language::script::check_script;
 use donder_runtime_types::Color;
 use donder_runtime_types::SampleDuration;
 use donder_runtime_types::Value;
@@ -33,7 +33,7 @@ impl<F: Fn(usize) -> Color> SignalSampler for Inputs<F> {
 }
 
 fn library() -> Vec<CheckedDefinition> {
-    compile_script(include_str!(
+    check_script(include_str!(
         "../../../../examples/starter/operators/standard.donder"
     ))
     .unwrap()
@@ -163,7 +163,7 @@ fn field_observations_agree_with_core_before_and_after_optimization() {
         let script = format!(
             "operator Test {{ input source; sample {{ let x = {expression}; value_or(x, #ff0000) }} }}"
         );
-        let defs = compile_script(&script).unwrap();
+        let defs = check_script(&script).unwrap();
         let d = &defs[0];
         let reference = d.bind(vec![]).unwrap();
         assert_eq!(reference.sample(&input), Some(expected), "{expression}");

@@ -7,7 +7,6 @@ authors = ["Donder"]
 license = "MIT"
 
 [dependencies]
-donder-compiler.workspace = true
 fs-err.workspace = true
 camino.workspace = true
 donder-language.workspace = true

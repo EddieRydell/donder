@@ -70,12 +70,12 @@ fn project_operator(project: &DonderProject, id: u32, name: &str) -> Composition
 
 #[test]
 fn fusion_preserves_shared_sources_and_addressed_reads() {
-    use donder_compiler::compile_script;
+    use donder_language::script::check_script;
     use donder_model::ProjectEdit;
     use donder_model::{ScriptDefinition, ScriptId};
 
     let (mut project, id) = layer_test();
-    let definitions = compile_script(
+    let definitions = check_script(
         "operator Clock { input source;
         sample { max(source, rgb(progress, 0.05, 0.1)) }
     }

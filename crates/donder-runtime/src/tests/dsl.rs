@@ -8,7 +8,7 @@ use super::evaluation::{RuntimeError, StripWorkspace};
 use super::playback;
 use super::std;
 use crate::dsl::RunContext;
-use donder_compiler::compile_script;
+use donder_language::script::check_script;
 use donder_runtime_types::bytecode::SignalPixel;
 use donder_runtime_types::{Color, Value};
 use donder_runtime_types::{Marks, SampleDuration};
@@ -57,7 +57,7 @@ fn messages(diagnostics: &[donder_language::script::Diagnostic]) -> String {
 }
 
 fn compile_error(source: &str) -> String {
-    messages(&compile_script(source).unwrap_err())
+    messages(&check_script(source).unwrap_err())
 }
 
 /// `predicate` holds for `values` when preparation computes it, and when the
@@ -175,7 +175,7 @@ fn reduction_bounds_are_proven_from_literals_ranges_lengths_and_enclosing_indice
         "int(pow(2.0, count))",
     ] {
         assert!(
-            compile_script(&format!(
+            check_script(&format!(
                 "effect Bounded {{ param count: int in -3..4 = 3; sample {{ rgb({source}, 0.0, 0.0) }} }}"
             ))
             .is_ok(),
@@ -534,7 +534,7 @@ fn enum_value(name: &str) -> Value {
 
 #[test]
 fn enum_params_require_distinct_options() {
-    assert!(compile_script("effect Bad { param mode: enum {}; sample { #000000 } }").is_err());
+    assert!(check_script("effect Bad { param mode: enum {}; sample { #000000 } }").is_err());
     let error = compile_error("effect Bad { param mode: enum { A, A } = A; sample { #000000 } }");
     assert!(error.contains("option `A` is listed twice"), "{error}");
 }
@@ -785,9 +785,7 @@ fn spatial_signal_queries_keep_their_coordinate_domains() {
         ]
     );
     assert_eq!(result.blue, 4.0);
-    assert!(
-        compile_script("operator Invalid { input source; sample { source[#ffffff] } }").is_err()
-    );
+    assert!(check_script("operator Invalid { input source; sample { source[#ffffff] } }").is_err());
 }
 
 #[test]

@@ -272,10 +272,9 @@ impl crate::work::LoopCost {
     ) -> Self {
         use donder_runtime_types::{Value, bytecode::MAX_ITERATIONS};
         let start = graph.interval(data.start);
-        let limit = end.map_or_else(
-            || start.iterations_to(graph.interval(data.end)).max,
-            |e| f64::from(e) - start.min,
-        );
+        let limit = end.map_or(f64::from(data.max_span), |e| {
+            (f64::from(e) - start.min).min(f64::from(data.max_span))
+        });
         let mut tests = 0;
         while let Some(node) = filter {
             if graph.constant_value(node).is_some() || tests >= 32 {

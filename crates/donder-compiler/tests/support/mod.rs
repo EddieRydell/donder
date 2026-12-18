@@ -1,5 +1,5 @@
-use donder_compiler::compile_script;
 use donder_language::script::CheckedDefinition;
+use donder_language::script::check_script;
 use donder_model::{
     CompositionGraphNode, CompositionGraphNodeId, CompositionGraphNodeKind, EffectGraphEdge,
     GraphNodePosition, SequenceId,
@@ -32,7 +32,7 @@ pub(crate) fn append_operator(
     let expression = (1..count).fold("s0".to_owned(), |value, index| {
         format!("max({value}, s{index})")
     });
-    let mixer = compile_script(&format!(
+    let mixer = check_script(&format!(
         "operator TestMix {{ {declarations} sample {{ {expression} }} }}"
     ))
     .unwrap()

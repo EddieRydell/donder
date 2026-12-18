@@ -1,10 +1,10 @@
 //! Rewrites on closed applications. Signal use counts range over the
 //! reachable output, never the unused declarations of the show.
-use crate::Instance;
+use crate::Residual;
 use crate::ir::{Expr, Module};
 use crate::lower::Templates;
 use donder_language::ir::Head;
-use donder_runtime_types::{Color, Shared};
+use donder_runtime_types::Color;
 use egg::Id;
 use std::collections::HashMap;
 
@@ -18,7 +18,7 @@ impl Expr {
     }
 }
 
-impl Module<'_, '_> {
+impl Module<'_> {
     pub(crate) fn uses(&self, output: Id) -> Vec<(Id, usize)> {
         // Rewriting can redirect an old edge to a newer representative.
         // Traverse the chosen DAG by edges, independent of insertion order.
@@ -47,20 +47,24 @@ impl Module<'_, '_> {
         result.into_iter().map(|id| (id, uses[&id])).collect()
     }
 
-    pub(crate) fn signals(&mut self, output: Id, templates: &mut Templates) {
+    pub(crate) fn signals(
+        &mut self,
+        output: Id,
+        templates: &mut Templates,
+    ) -> Result<(), crate::CompileError> {
         let black = self.add(Head::Black, []);
         let order = self.uses(output);
         let consumers: HashMap<_, _> = order.iter().copied().collect();
         let mut exclusive = std::collections::HashSet::new();
-        let mut bodies = HashMap::<Id, Instance>::new();
+        let mut bodies = HashMap::<Id, Residual>::new();
         let mut rewritten = HashMap::new();
         for (id, _) in order {
             let e = self.node(id);
             let mut inputs: Vec<_> = e.signals().iter().map(|child| rewritten[child]).collect();
             let result = match e.head {
                 Head::Black => black,
-                Head::Layer(i) if !self.enabled[i] || e.children.is_empty() => black,
-                Head::Layer(_) => id,
+                Head::Layer(_, enabled) if !enabled || e.children.is_empty() => black,
+                Head::Layer(..) => id,
                 Head::Mix => {
                     inputs.retain(|&x| x != black);
                     // Preserve the black seed even with one remaining edge.
@@ -71,7 +75,10 @@ impl Module<'_, '_> {
                     }
                 }
                 Head::Apply => {
-                    let mut body = self.application(id).instance();
+                    let call = self.application(id);
+                    let mut body = call.reduce()?;
+                    let domain = self.domain(id);
+                    let error = |e| crate::CompileError::limit(&call.definition, e);
                     for port in (0..inputs.len()).rev() {
                         if inputs[port] == black {
                             inputs.remove(port);
@@ -84,7 +91,9 @@ impl Module<'_, '_> {
                     } else if body.fixed_color() == Some(Color::BLACK) {
                         black
                     } else {
-                        let mut app = self.close(&body, &inputs, templates);
+                        let mut app = self
+                            .close(domain, &body, &inputs, templates)
+                            .map_err(error)?;
                         // Only inline a use that actually removes the producer.
                         // A hit through an identity may have additional users.
                         let mut port = 0;
@@ -98,7 +107,9 @@ impl Module<'_, '_> {
                                 args.remove(port);
                                 args.extend_from_slice(self.node(source).signals());
                                 let fused = fused.canonicalize_inputs(&mut args);
-                                let other = self.close(&fused, &args, templates);
+                                let other = self
+                                    .close(domain, &fused, &args, templates)
+                                    .map_err(error)?;
                                 self.equate(app, other);
                                 body = fused;
                                 inputs = args;
@@ -124,18 +135,25 @@ impl Module<'_, '_> {
             }
             rewritten.insert(id, result);
         }
+        Ok(())
     }
 
-    fn close(&mut self, body: &Instance, inputs: &[Id], templates: &mut Templates) -> Id {
-        let (choice, _, values) = templates.programs(body, false);
-        let f = self.execute(choice);
-        let args = self.arguments(Shared::new(values), body.black_input_color());
-        self.add(
+    fn close(
+        &mut self,
+        domain: Id,
+        body: &Residual,
+        inputs: &[Id],
+        templates: &mut Templates,
+    ) -> Result<Id, crate::LowerError> {
+        let (key, values) = templates.intern(body)?;
+        let f = self.execute(templates.get(key).base.clone());
+        let args = self.arguments(domain, &values, body.black_input_color());
+        Ok(self.add(
             Head::Apply,
             [f, args]
                 .into_iter()
                 .chain(inputs.iter().copied())
                 .collect::<Vec<_>>(),
-        )
+        ))
     }
 }

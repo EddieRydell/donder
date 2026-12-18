@@ -7,18 +7,23 @@ use donder_runtime_types::{BoundProgram, Color};
 use egg::Id;
 use std::collections::HashMap;
 
-impl<'id> Module<'_, 'id> {
+impl<'id> Module<'id> {
     fn bind(&self, id: Id) -> (BoundProgram, Option<Color>) {
         let app = self.node(self.chosen(id));
-        let Head::Values(index) = self.node(app.children[1]).head else {
+        let Head::Slots(has_black) = self.node(app.children[1]).head else {
             unreachable!("unbound function")
         };
-        let args = &self.arguments[index];
+        let slots = &self.node(app.children[1]).children[1..];
+        let black = has_black.then(|| match self.value(slots[0]) {
+            donder_runtime_types::Value::Color(c) => *c,
+            _ => unreachable!("black response"),
+        });
+        let values = slots[usize::from(has_black)..]
+            .iter()
+            .map(|&id| self.value(id).clone())
+            .collect();
         let function = &self.functions[&app.children[0]];
-        (
-            BoundProgram::new(function.program().clone(), args.values.to_vec()),
-            args.black,
-        )
+        (BoundProgram::new(function.program().clone(), values), black)
     }
 
     pub(crate) fn emit(
@@ -32,23 +37,28 @@ impl<'id> Module<'_, 'id> {
         let mut handles = HashMap::new();
         for &id in &roots[1..] {
             let e = self.node(id);
-            let Head::Clip(i) = e.head else { continue };
-            let site = &self.sites[i];
+            let Head::Clip(_, event, voice) = e.head else {
+                continue;
+            };
+            let (start, duration) = self.timing(id);
             let (program, _) = self.bind(e.children[0]);
-            let handle = builder.clip(site.id, &program, site.start, site.duration, site.target);
-            for &(automation, word) in &site.snapshots {
+            let handle = builder.clip(event, &program, start, duration, self.target(e.children[0]));
+            for &s in &e.children[2..] {
+                let Head::Snapshot(automation, word) = self.node(s).head else {
+                    unreachable!("snapshot")
+                };
                 builder.snapshot(handle, automation, word);
             }
-            voices.push(site.voice.then(|| builder.voice(handle)));
+            voices.push(voice.then(|| builder.voice(handle)));
             handles.insert(id, handle);
         }
         let mut signals = HashMap::new();
         for &id in &roots[1..] {
             let e = self.node(id);
-            if let Head::Layer(i) = e.head {
+            if let Head::Layer(_, enabled) = e.head {
                 signals.insert(
                     id,
-                    builder.layer(self.enabled[i], e.children.iter().map(|x| handles[x])),
+                    builder.layer(enabled, e.children.iter().map(|x| handles[x])),
                 );
             }
         }
@@ -60,7 +70,7 @@ impl<'id> Module<'_, 'id> {
                     builder.operator(&program, black, |i| signals[&self.chosen(e.signals()[i])])
                 }
                 Head::Mix => builder.mix(e.signals().iter().map(|x| signals[&self.chosen(*x)])),
-                Head::Layer(_) | Head::Black => continue,
+                Head::Layer(..) | Head::Black => continue,
                 _ => unreachable!("non-signal at output"),
             };
             signals.insert(id, signal);

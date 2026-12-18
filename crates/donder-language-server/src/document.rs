@@ -77,7 +77,7 @@ impl Document {
 
     pub(crate) fn script(&self) -> &ScriptAnalysis {
         self.script
-            .get_or_init(|| donder_compiler::analyze_script(&self.text))
+            .get_or_init(|| donder_language::analysis::analyze_script(&self.text).0)
     }
 
     /// The semantic tokens, in source order.

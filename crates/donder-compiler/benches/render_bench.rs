@@ -465,7 +465,9 @@ fn bench_operators(c: &mut Criterion) {
         for count in workload::COUNTS {
             let mut expected = None;
             for (mode, source, reuse) in modes {
-                let operator = donder_compiler::compile_script(source).unwrap().remove(0);
+                let operator = donder_language::script::check_script(source)
+                    .unwrap()
+                    .remove(0);
                 let mut show = workload::layered_show(count, &invocation, 1);
                 workload::apply_operator(&mut show, &operator, reuse);
                 let mut workspace = show.clone().prepare().into_playback();
@@ -496,7 +498,7 @@ fn bench_operators(c: &mut Criterion) {
         }
     }
 
-    let standard = donder_compiler::compile_script(include_str!(
+    let standard = donder_language::script::check_script(include_str!(
         "../../../examples/starter/operators/standard.donder"
     ))
     .unwrap();
@@ -584,7 +586,7 @@ fn bench_uniform_upstream(c: &mut Criterion) {
     pin_benchmark_thread();
     let (name, source, params) = effect_fixtures::layer_cases().into_iter().next().unwrap();
     let invocation = effect_fixtures::prepared_effect(name, source, params);
-    let operator = donder_compiler::compile_script(playback::IDENTITY_SOURCE)
+    let operator = donder_language::script::check_script(playback::IDENTITY_SOURCE)
         .unwrap()
         .remove(0);
     for count in [200, 1600] {

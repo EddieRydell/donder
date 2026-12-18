@@ -1,8 +1,11 @@
-//! A definition bound to one invocation. Instantiation substitutes what
-//! preparation knows: fixed parameter values decide control flow, while other
-//! values stay parameter slots so that differently configured instances still
-//! share one program. Fusion and constant signals rewrite instances in the
-//! global signal graph before they are lowered.
+//! Application and observation rules. Each substitution rewrites the same
+//! scoped IR, preserving the order of the remaining free variables.
+use crate::CompileError;
+use crate::ir::{Binding, Module};
+use donder_language::ir::Head;
+use donder_language::script::CheckedDefinition;
+use donder_runtime_types::{SampleDuration, SampleTime};
+use egg::Id;
 #[path = "stencil.rs"]
 mod stencil;
 use super::shape::{Shapes, coefficient_type};
@@ -11,7 +14,7 @@ use donder_language::ir::{
     TooManyLoops, Unary,
 };
 use donder_language::script::{Body, Invocation};
-use donder_runtime_types::BoundParams;
+
 use donder_runtime_types::Color;
 use donder_runtime_types::bytecode::SignalPixel;
 use donder_runtime_types::{
@@ -53,9 +56,9 @@ pub struct LiveWords {
     pub snapshot: Option<u32>,
 }
 
-/// An invocation prepared for the global signal graph.
+/// A scoped IR expression with residual parameters and ordered signal ports.
 #[derive(Clone, Debug)]
-pub struct Instance {
+pub struct Residual {
     pub(crate) graph: Graph,
     pub(crate) root: Node,
     /// The value of every parameter slot. A slot left to playback holds its
@@ -63,60 +66,186 @@ pub struct Instance {
     pub(crate) values: Vec<Value>,
 }
 
-/// Specialize a checked call for its placement in the show.
-pub trait Instantiate {
-    fn instance(&self, constants: ProgramConstants, live: &[LiveWords]) -> Instance;
-    /// Keep the specified parameters in playback slots in declaration order.
-    fn playback_instance(&self, params: &[usize]) -> Instance;
+/// Projection of an Apply node for memoization across module lifetimes.
+/// Only stable typed values, never e-class IDs or target addresses.
+pub(crate) struct Call {
+    pub(crate) definition: CheckedDefinition,
+    pub(crate) values: Vec<Value>,
+    pub(crate) automation: Vec<PreparedAutomation>,
+    pub(crate) constants: ProgramConstants,
+    pub(crate) live: Vec<LiveWords>,
+    dynamic: Vec<usize>,
 }
 
-impl Instantiate for Invocation {
-    fn instance(&self, constants: ProgramConstants, live: &[LiveWords]) -> Instance {
-        Instance::apply(self.body(), self, constants, live)
-    }
-
-    fn playback_instance(&self, params: &[usize]) -> Instance {
-        Instance::build(
-            self.body(),
-            self.params(),
-            &[],
-            ProgramConstants::default(),
-            &[],
-            |index| params.contains(&index),
-        )
-        .unwrap_or_else(|_| unreachable!("a definition's reductions fit its instance"))
+impl Module<'_> {
+    pub(crate) fn application(&self, id: Id) -> Call {
+        let app = self.node(id);
+        let definition = self.definitions[&app.children[0]].clone();
+        let args = &self.node(app.children[1]).children;
+        let Head::Domain(_, pixel_count, time) = self.node(args[0]).head else {
+            unreachable!("domain")
+        };
+        let mut call = Call {
+            definition,
+            constants: ProgramConstants {
+                pixel_count,
+                duration_seconds: time.map(f32::from_bits),
+            },
+            values: Vec::with_capacity(args.len() - 1),
+            automation: vec![],
+            live: vec![],
+            dynamic: vec![],
+        };
+        for (index, &n) in args[1..].iter().enumerate() {
+            let arg = self.node(n);
+            let children = &arg.children;
+            let float = |i: usize| match self.value(children[i]) {
+                Value::Float(v) => *v,
+                _ => unreachable!("float range"),
+            };
+            let int = |i: usize| match self.value(children[i]) {
+                Value::Int(v) => *v,
+                _ => unreachable!("integer range"),
+            };
+            let mapping = match arg.head {
+                Head::Literal(_) => {
+                    call.values.push(self.value(n).clone());
+                    continue;
+                }
+                Head::Dynamic => {
+                    call.dynamic.push(index);
+                    call.values.push(self.value(children[0]).clone());
+                    continue;
+                }
+                Head::DriveFloat => AutomationMapping::Float {
+                    min: float(2),
+                    max: float(3),
+                },
+                Head::DriveCurve => AutomationMapping::Curve {
+                    min: float(2),
+                    max: float(3),
+                },
+                Head::DriveInt => AutomationMapping::Int {
+                    min: int(2),
+                    max: int(3),
+                },
+                Head::DriveMarks => AutomationMapping::LiveMarks,
+                Head::DriveBool => AutomationMapping::Bool,
+                Head::DriveEnum => AutomationMapping::Enum {
+                    values: children[2..]
+                        .iter()
+                        .map(|&v| match self.value(v) {
+                            Value::Enum(v) => v.clone(),
+                            _ => unreachable!("enum option"),
+                        })
+                        .collect(),
+                },
+                _ => unreachable!("argument"),
+            };
+            call.values.push(self.value(children[0]).clone());
+            let src = self.node(children[1]);
+            let curve = || match self.value(src.children[0]) {
+                Value::Curve(c) => c.clone(),
+                _ => unreachable!("curve"),
+            };
+            let source = match src.head {
+                Head::LiveMarks(i) => AutomationSource::Live(i),
+                Head::Live(value, snapshot) => {
+                    let i = call.live.len();
+                    call.live.push(LiveWords { value, snapshot });
+                    AutomationSource::Live(i as u16)
+                }
+                Head::Window(start, duration) => AutomationSource::Curve {
+                    start: SampleTime::from_ticks(start),
+                    duration: SampleDuration::from_ticks(duration),
+                    curve: curve(),
+                },
+                Head::OwnCurve => AutomationSource::Own(curve()),
+                _ => unreachable!("driver"),
+            };
+            call.automation.push(PreparedAutomation {
+                param_index: index as u16,
+                mapping,
+                source,
+            });
+        }
+        call
     }
 }
 
-impl Instance {
-    pub(crate) fn apply(
-        body: Body<'_>,
+impl Residual {
+    /// Reduce a standalone application. Signal ports remain open.
+    pub fn apply(
         invocation: &Invocation,
         constants: ProgramConstants,
         live: &[LiveWords],
-    ) -> Self {
-        let playback = |index: usize| {
-            invocation.automation().iter().any(|binding| {
-                usize::from(binding.param_index) == index
-                    && binding.mapping == AutomationMapping::LiveMarks
-            })
-        };
-        Instance::build(
-            body,
-            invocation.params(),
-            invocation.automation(),
-            constants,
-            live,
-            playback,
-        )
-        .unwrap_or_else(|_| unreachable!("a definition's reductions fit its instance"))
+    ) -> Result<Self, CompileError> {
+        Self::partial(invocation, constants, live, &[])
     }
 
-    /// The instance with `automation`, and every parameter `playback` names
-    /// left to playback.
-    fn build(
+    /// Leave the listed argument positions dynamic, in declaration order.
+    pub fn partial(
+        invocation: &Invocation,
+        constants: ProgramConstants,
+        live: &[LiveWords],
+        dynamic: &[usize],
+    ) -> Result<Self, CompileError> {
+        let drivers = invocation.automation();
+        let invalid_live = drivers.iter().any(|a| match a.source {
+            AutomationSource::Live(i) if a.mapping != AutomationMapping::LiveMarks => live
+                .get(usize::from(i))
+                .is_none_or(|word| word.value.checked_add(2).is_none()),
+            _ => false,
+        });
+        let invalid_dynamic = dynamic.iter().any(|&i| {
+            i >= invocation.params().values().len()
+                || drivers.iter().any(|a| usize::from(a.param_index) == i)
+        });
+        if invalid_live || invalid_dynamic {
+            return Err(CompileError::Arguments);
+        }
+        let mut module = Module::default();
+        let ports = (0..invocation.body().graph.inputs())
+            .map(|i| module.add(Head::Port(i), []))
+            .collect();
+        let root = module.apply_with_params(
+            Binding {
+                invocation,
+                constants,
+                live: live.to_vec(),
+            },
+            None,
+            ports,
+            dynamic,
+        );
+        module.application(root).reduce()
+    }
+}
+
+impl Call {
+    pub(crate) fn reduce(&self) -> Result<Residual, CompileError> {
+        let playback = |i: usize| {
+            self.dynamic.contains(&i)
+                || self.automation.iter().any(|a| {
+                    usize::from(a.param_index) == i && a.mapping == AutomationMapping::LiveMarks
+                })
+        };
+        Residual::substitute(
+            self.definition.body(),
+            self.values.clone(),
+            &self.automation,
+            self.constants,
+            &self.live,
+            playback,
+        )
+        .map_err(|_| CompileError::limit(&self.definition, crate::lower::LowerError::Loops))
+    }
+}
+
+impl Residual {
+    fn substitute(
         definition: Body<'_>,
-        params: &BoundParams,
+        mut values: Vec<Value>,
         automation: &[PreparedAutomation],
         constants: ProgramConstants,
         live: &[LiveWords],
@@ -137,7 +266,7 @@ impl Instance {
                 range: param.range,
             })
             .collect();
-        let mut values = params.values().to_vec();
+
         // Fixed curves and gradients, whose shapes make their queries
         // arithmetic; an automated parameter's value is its binding's.
         let mut resources: Vec<(u32, Value)> = values
@@ -279,33 +408,6 @@ impl Instance {
             root,
             values,
         })
-    }
-
-    /// The most general instance: every parameter is left to playback.
-    pub(crate) fn generic(definition: Body<'_>) -> Self {
-        let values: Vec<Value> = definition
-            .graph
-            .params()
-            .iter()
-            .map(|param| param.ty.default_value())
-            .collect();
-        let params = BoundParams::from_values(
-            definition
-                .graph
-                .params()
-                .iter()
-                .map(|param| &param.ty)
-                .zip(values),
-        );
-        Self::build(
-            definition,
-            &params,
-            &[],
-            ProgramConstants::default(),
-            &[],
-            |_| true,
-        )
-        .unwrap_or_else(|_| unreachable!("a definition's reductions fit its instance"))
     }
 
     pub fn inputs(&self) -> usize {
@@ -899,7 +1001,7 @@ struct Fuse<'a> {
     /// The consumer's inputs other than the fused one.
     remaining: u32,
     offset: u32,
-    upstream: &'a Instance,
+    upstream: &'a Residual,
 }
 
 impl Substitute for Fuse<'_> {

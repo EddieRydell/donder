@@ -206,12 +206,12 @@ has k = 0. S is a signal sampled in the appropriate time and pixel domain.
 ```text
 Call(f, actuals, bound_body)             : g.A
 Function(g, body)                        : (Γ, Sᵏ) → S
-Bindings(b)                              : Γ
+Arguments(domain, actuals*)              : Γ
 Execute(annotations, Function(h, body))  : (V, Sʲ) → S
-Values(v)                                : V
+Slots(domain, [black], literal*)         : V
 Apply(f, b, inputs)                      : S       when f accepts (b, inputs)
-Clip(site, S)                            : event
-Layer(enabled, event*)                   : S
+Clip(identity, S, At(t,d), snapshot*)    : event
+Layer(identity, enabled, event*)                   : S
 Mix(S*)                                  : S
 Black                                    : S
 Show(output, layers*, retained_events*)  : show
@@ -497,11 +497,65 @@ shifted reads for neighborhoods. This can check compilation independently
 of scheduling. A shared elaboration or primitive bug still requires an
 independent example or mathematical argument.
 
-The editor and compiler apply the same VM admission judgment to the
-completed graph. A source table needs at most one strip of entries including
-the extra seed for a prefix. The allocated program must meet scratch, nesting,
-code and scan limits. A failed admission reports a diagnostic. Its source
-term still has a meaning.
+### Open terms and show application
+
+Let Γ list typed parameters (including analysis tracks) and ordered signal
+ports. Δ describes observations such as local time, origin, duration and
+the target's pixel coordinates. Checking a declaration gives
+Γ,Δ ⊢ e : Color and hence ⊢ Function(Γ,e) : Γ → Signal. No target resource
+limit is a premise of this judgment. A free variable denotes a formal
+argument, never a default value. Local identifiers are scoped by the
+definition and reduction binder. A port is a function of pixel address.
+
+The following terms extend that same IR. Positions in a pack follow Γ.
+
+```text
+a ::= Literal(v) | Dynamic(v) | Driven(a, mapping, source)
+source ::= OwnCurve(curve) | Window(start,length,curve) | Live(word,snapshot?)
+d ::= Domain(target?,pixelCount?,duration?)
+s ::= Apply(f,Arguments(d,a*),s*) | Black | Layer(enabled,c*) | Mix(s*)
+c ::= Clip(identity,s,start,length,voice,snapshot*)
+P ::= Function(Γ,e) | s | Show(output,retained layers and events)
+```
+
+A literal has its checked formal type. A dynamic argument supplies an
+initial value and leaves reads to playback. Driving a formal replaces its
+observations with the source mapped into its declared range or option
+order. Each formal has at most one driver. Both endpoints of a numeric
+mapping must lie in its declared range, even for a reversed mapping.
+Substitution preserves the upper bound on the number of loop iterations
+proved in that range. A tighter bound for the actual arguments can
+replace it. At local time t and origin o, a window uses (o+t−start)/length,
+an own curve uses local progress, and a live input uses the current word.
+An integral is the difference of the source primitive at o+t and o,
+including the mapped lower endpoint over t. A live integral uses its
+start snapshot. Live marks are a collection observed at query time.
+Durations and pixel counts may replace observations only when invariant
+over the domain. A target denotes the ordered geometry retained for the
+selected outputs. Resource leaves reference immutable payloads.
+
+Apply checks the arity and types of both packs. Its meaning is simultaneous
+capture-free substitution of the actual observations for the formals,
+including addressed reads on the corresponding signal. A residual function
+abstracts any chosen fixed subexpressions as new formals. Applying it to
+their values must yield the original application. Only equivalent complete
+applications may be united. Specializing an open definition in place would
+also change its other calls.
+
+At show time T, a timed event contributes on [start,start+length) over
+its target with o=start and t=T−o. A voice uses its trigger and captured
+state instead. Preserve trigger and clip identities independently of code
+sharing. Disabled layers are black. Enabled layers combine their active
+contributions with the layer maximum. An empty port is black, a single
+wire preserves its signal, and Mix takes componentwise maximum with a
+black seed. Show observes its output and retains individually addressable
+events, including dormant voices. Physical patching follows evaluation.
+
+The VM admission judgment applies to a requested executable root. After
+substitution and simplification, each reachable table must fit a strip
+including any seed. The selected realization must fit scratch, nesting,
+code and scan limits. Failure diagnoses that use. An independent generic
+bytecode request must prove feasibility for its entire parameter domain.
 
 ### Mandatory realization
 
@@ -707,7 +761,7 @@ constructor needs operand traversal, typing, evaluation, rebuilding and
 selection rules. A constructor outside Core needs an explicit phase
 classification. An optimization must leave the baseline available.
 
-* The [signature test](../crates/rules/surface/builtins.rs)
+* The [signature test](../crates/donder-compiler/src/tests.rs)
   synthesizes a call for every signature, observes its elaboration and
   requires both generic VM admission and baseline translation.
 * The [library test](../crates/donder-compiler/src/tests.rs) checks the

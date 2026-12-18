@@ -12,6 +12,8 @@
     )
 )]
 
+#[path = "../../rules/ir/application.rs"]
+mod application;
 #[path = "../../rules/surface/show.rs"]
 mod composition;
 mod console;
@@ -21,10 +23,10 @@ mod derive;
 mod extraction;
 #[path = "../../rules/vm/show.rs"]
 mod image;
-#[path = "../../rules/ir/instance.rs"]
-mod instance;
 mod ir;
 mod lower;
+#[path = "../../rules/surface/application.rs"]
+mod operands;
 mod programs;
 mod retention;
 mod routing;
@@ -39,14 +41,14 @@ pub mod work;
 
 use donder_model::{ConsoleId, ControllerId, ControllerOutput, DonderProject, SequenceId, ShowId};
 
+pub use application::{LiveWords, ProgramConstants, Residual};
 pub use console::ArmedConsole;
 #[cfg(feature = "assets")]
 pub use derive::derive;
 pub use donder_runtime::PreparedShow;
-pub use instance::{Instance, Instantiate, LiveWords, ProgramConstants};
-pub use lower::Lowered;
+pub use lower::{LowerError, Lowered};
 pub use programs::Compiler;
-pub use script::{analyze_script, compile_baseline, compile_script};
+pub use script::{CompileError, compile_application, compile_baseline, compile_definition};
 
 /// Which hardware outputs a show keeps. Explicit lists preserve first-occurrence
 /// order and treat repeated entries as a set. An empty list selects no outputs.
@@ -64,20 +66,19 @@ pub fn compile_sequence(
     project: &DonderProject,
     sequence: &SequenceId,
     retain: Retain<'_>,
-) -> Option<PreparedShow> {
+) -> Result<PreparedShow, CompileError> {
     Compiler::default().compile(project, ShowId::Sequence(*sequence), retain)
 }
 
 impl Compiler {
     /// Compile an accepted show for the selected outputs. A missing show or
-    /// unresolved output selection returns None. Script diagnostics belong
-    /// to project checking, before any particular show is selected.
+    /// unresolved output selection is distinct from a target limitation.
     pub fn compile(
         &mut self,
         project: &DonderProject,
         id: ShowId,
         retain: Retain<'_>,
-    ) -> Option<PreparedShow> {
+    ) -> Result<PreparedShow, CompileError> {
         self.compile_show(project, id, retain, None)
     }
 
@@ -88,10 +89,10 @@ impl Compiler {
         project: &DonderProject,
         id: ShowId,
         retain: Retain<'_>,
-    ) -> Option<(PreparedShow, String)> {
+    ) -> Result<(PreparedShow, String), CompileError> {
         let mut listing = String::new();
         let show = self.compile_show(project, id, retain, Some(&mut listing))?;
-        Some((show, listing))
+        Ok((show, listing))
     }
 
     fn compile_show(
@@ -100,11 +101,11 @@ impl Compiler {
         id: ShowId,
         retain: Retain<'_>,
         listing: Option<&mut String>,
-    ) -> Option<PreparedShow> {
-        let selected = selection::resolve(project, id, retain)?;
+    ) -> Result<PreparedShow, CompileError> {
+        let selected = selection::resolve(project, id, retain).ok_or(CompileError::Selection)?;
         let plan =
             matches!(id, ShowId::Console(_)).then(|| console::RoutingPlan::new(selected.show));
-        Some(stage::build(&selected, self, plan.as_ref(), listing))
+        stage::build(&selected, self, plan.as_ref(), listing)
     }
 
     /// Compile a live console and return the control map for its input events.
@@ -113,11 +114,12 @@ impl Compiler {
         project: &DonderProject,
         console: &ConsoleId,
         retain: Retain<'_>,
-    ) -> Option<ArmedConsole> {
-        let selected = selection::resolve(project, ShowId::Console(*console), retain)?;
+    ) -> Result<ArmedConsole, CompileError> {
+        let selected = selection::resolve(project, ShowId::Console(*console), retain)
+            .ok_or(CompileError::Selection)?;
         let plan = console::RoutingPlan::new(selected.show);
-        let prepared = stage::build(&selected, self, Some(&plan), None);
-        Some(ArmedConsole {
+        let prepared = stage::build(&selected, self, Some(&plan), None)?;
+        Ok(ArmedConsole {
             prepared,
             controls: plan.controls,
         })

@@ -1,4 +1,4 @@
-use donder_compiler::compile_script;
+use donder_language::script::check_script;
 use donder_runtime::PreparedShow;
 use donder_runtime_types::BoundProgram;
 use donder_runtime_types::Color;
@@ -10,7 +10,7 @@ use donder_test_support::playback;
 /// Fixtures of `sizes` pixels under one whole-target effect whose colors
 /// encode each pixel's place in its fixture and the time.
 fn sequence(sizes: &[usize], operator: Option<&BoundProgram>) -> PreparedShow {
-    let effect = compile_script(
+    let effect = check_script(
         "effect Positions { sample { rgb(pixel.index / 255.0, time / 8.0, pixel.fraction) } }",
     )
     .unwrap()
@@ -53,7 +53,7 @@ fn sequence(sizes: &[usize], operator: Option<&BoundProgram>) -> PreparedShow {
 /// `indices[n]` (black for `None`).
 fn assert_query(sizes: &[usize], query: &str, indices: &[Option<usize>]) {
     let invocation = playback::invoke(
-        &compile_script(&format!(
+        &check_script(&format!(
             "operator Spatial {{ input source; sample {{ {query} }} }}"
         ))
         .unwrap()

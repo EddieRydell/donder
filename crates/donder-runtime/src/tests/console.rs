@@ -5,7 +5,7 @@ use super::playback;
 use super::std;
 use crate::playback::ConsoleCommand;
 use crate::{PreparedShow, ShowPlayback};
-use donder_compiler::Instantiate;
+use donder_compiler::Residual;
 use donder_compiler::{LiveWords, ProgramConstants};
 use donder_runtime_types::{
     AutomationMapping, AutomationSource, BoundProgram, Color, FixtureGeometry, Marks,
@@ -173,7 +173,8 @@ fn live_marks_reach_a_running_effect() {
             Box::new([live_marks(0)]),
         )
         .unwrap();
-    let sample = playback::bind(&invocation.instance(ProgramConstants::default(), &[]));
+    let sample =
+        playback::bind(&Residual::apply(&invocation, ProgramConstants::default(), &[]).unwrap());
     let mut console = console(&[sample], |builder, _| {
         builder.console(crate::ConsoleRouting {
             controls: 0,
@@ -234,7 +235,7 @@ fn automated(source: &str) -> BoundProgram {
         value: 0,
         snapshot: Some(3),
     };
-    playback::bind(&invocation.instance(ProgramConstants::default(), &[words]))
+    playback::bind(&Residual::apply(&invocation, ProgramConstants::default(), &[words]).unwrap())
 }
 
 /// The console's first live automation, resting at 0, and the snapshot its

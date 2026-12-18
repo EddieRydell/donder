@@ -497,7 +497,7 @@ fn write_fseq(
         &export.id,
         donder_compiler::Retain::Controllers(placed),
     )
-    .ok_or("The sequence cannot be prepared.")?;
+    .map_err(|e| e.to_string())?;
     let fseq_channel = donder_output::setup_fseq_channel(project);
     let mut labels = Vec::new();
     for prepared_output in prepared.outputs() {

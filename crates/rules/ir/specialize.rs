@@ -1,50 +1,62 @@
-//! A prepared graph describes a family of programs. Bindings can differ
-//! without redoing instruction selection or scratch placement. An identity
-//! is worth baking only if refolding makes the scheduled graph cheaper.
-use super::Choice;
-use super::{Instance, allocate};
-use donder_language::ir::{Domain, Graph, Node, Op, Rebuild, Substitute};
-use donder_runtime_types::{Program, Shared, Type, Value};
+//! Partial application specializes a subset of the fixed frontier. All
+//! witnesses keep the same argument, resource, and scratch contract.
+use super::{Choice, LowerError, Residual, allocate, frontier};
+use donder_language::ir::{Domain, Graph, Node, Rebuild, Substitute};
+use donder_runtime_types::{Shared, Value};
 use std::collections::HashMap;
 
-pub(super) fn generic(graph: Graph, root: Node) -> Program {
-    compiled(graph, root).encode()
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) enum Scalar {
+    Int(i32),
+    Float(u32),
 }
 
-fn compiled(graph: Graph, root: Node) -> Choice {
-    allocate(graph, root).unwrap_or_else(|error| {
-        unreachable!("checked definitions fit their scratch layouts: {error:?}")
-    })
+impl Scalar {
+    fn identity(self) -> bool {
+        match self {
+            Self::Int(i) => i == 0 || i == 1,
+            Self::Float(bits) => matches!(f32::from_bits(bits), 0.0 | 1.0),
+        }
+    }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Identity {
-    Zero,
-    One,
-}
-
-/// The complete specialization key within one template. Never bake a live
-/// or automated slot. The binding layout stays identical for either program.
-#[derive(PartialEq, Eq)]
-struct Pattern(Vec<(u32, Identity)>);
+/// Sorted by formal index. Float bits retain signed zero.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub(crate) struct Pattern(pub(crate) Vec<(u32, Scalar)>);
 
 impl Pattern {
-    fn new(graph: &Graph, values: &[Value]) -> Self {
-        let mut slots = Vec::new();
-        for (i, (p, v)) in graph.params().iter().zip(values).enumerate() {
-            if p.domain != Domain::PARAM {
-                continue;
-            }
-            let id = match (&p.ty, v) {
-                (Type::Float, Value::Float(0.0)) | (Type::Int, Value::Int(0)) => Identity::Zero,
-                (Type::Float, Value::Float(1.0)) | (Type::Int, Value::Int(1)) => Identity::One,
-                _ => continue,
-            };
-            slots.push((i as u32, id));
-        }
-        Self(slots)
+    pub(crate) fn fixed(graph: &Graph, values: &[Value]) -> Self {
+        Self(
+            graph
+                .params()
+                .iter()
+                .zip(values)
+                .enumerate()
+                .filter_map(|(i, (p, v))| {
+                    if p.domain != Domain::PARAM {
+                        return None;
+                    }
+                    Some((
+                        i as u32,
+                        match v {
+                            Value::Int(n) => Scalar::Int(*n),
+                            Value::Float(n) if n.is_finite() => Scalar::Float(n.to_bits()),
+                            _ => return None,
+                        },
+                    ))
+                })
+                .collect(),
+        )
     }
-
+    pub(crate) fn identities(&self) -> Self {
+        Self(
+            self.0
+                .iter()
+                .copied()
+                .filter(|(_, n)| n.identity())
+                .collect(),
+        )
+    }
     fn specialize(&mut self, graph: &Graph, root: Node, base: &Choice) -> Option<Choice> {
         if self.0.is_empty() {
             return None;
@@ -57,91 +69,88 @@ impl Pattern {
 }
 impl Substitute for Pattern {
     fn param(&mut self, target: &mut Graph, index: u32) -> Node {
-        let Ok(i) = self.0.binary_search_by_key(&index, |&(slot, _)| slot) else {
-            return target.add(Op::Param(index));
+        let Ok(i) = self.0.binary_search_by_key(&index, |(slot, _)| *slot) else {
+            return target.add(donder_language::ir::Op::Param(index));
         };
-        let value = i32::from(self.0[i].1 == Identity::One);
-        if target.params()[index as usize].ty == Type::Int {
-            target.int(value)
-        } else {
-            target.float(value as f32)
+        match self.0[i].1 {
+            Scalar::Int(n) => target.int(n),
+            Scalar::Float(n) => target.float(f32::from_bits(n)),
         }
     }
 }
 
-impl Instance {
-    /// Inspect the most specialized candidate eligible for a single use.
-    /// A sequence may instead choose the shared template under its budget.
-    pub fn lower_specialized(&self) -> super::Lowered {
-        let Instance {
-            graph,
-            root,
-            values,
-        } = self.prepared();
-        let mut pattern = Pattern::new(&graph, &values);
-        let program = if pattern.0.is_empty() {
-            generic(graph, root)
-        } else {
-            let base = compiled(graph.clone(), root);
-            pattern
-                .specialize(&graph, root, &base)
-                .filter(|other| other.price() < base.price())
-                .unwrap_or(base)
-                .encode()
-        };
-        super::Lowered { program, values }
+pub(crate) struct Template {
+    pub(crate) graph: Graph,
+    root: Node,
+    pub(crate) base: Shared<Choice>,
+    variants: HashMap<Pattern, (Option<Shared<Choice>>, bool)>,
+    used: bool,
+}
+
+impl Template {
+    pub(crate) fn variant(&mut self, key: &Pattern) -> Option<Shared<Choice>> {
+        let (choice, used) = self.variants.entry(key.clone()).or_insert_with_key(|p| {
+            (
+                p.clone()
+                    .specialize(&self.graph, self.root, &self.base)
+                    .map(Shared::new),
+                true,
+            )
+        });
+        *used = true;
+        choice.clone()
     }
 }
 
-struct Template {
-    graph: Graph,
-    root: Node,
-    base: Shared<Choice>,
-    choices: Vec<(Pattern, Option<Shared<Choice>>)>,
-}
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct Key(u64, usize);
 
 #[derive(Default)]
 pub(crate) struct Templates(HashMap<u64, Vec<Template>>);
-
 impl Templates {
-    pub(crate) fn programs(
-        &mut self,
-        instance: &Instance,
-        specialize: bool,
-    ) -> (Shared<Choice>, Option<Shared<Choice>>, Vec<Value>) {
-        let Instance {
+    pub(crate) fn intern(&mut self, expr: &Residual) -> Result<(Key, Vec<Value>), LowerError> {
+        let Residual {
             graph,
             root,
             values,
-        } = instance.prepared();
-        let entries = self.0.entry(graph.fingerprint(root)).or_default();
-        let index = entries
+        } = frontier(expr)?;
+        let hash = graph.fingerprint(root);
+        let entries = self.0.entry(hash).or_default();
+        let index = if let Some(index) = entries
             .iter()
             .position(|e| root == e.root && graph.same_structure(&e.graph))
-            .unwrap_or_else(|| {
-                let program = compiled(graph.clone(), root);
-                entries.push(Template {
-                    graph,
-                    root,
-                    base: Shared::new(program),
-                    choices: Vec::new(),
-                });
-                entries.len() - 1
-            });
-        let t = &mut entries[index];
-        if !specialize {
-            return (t.base.clone(), None, values);
-        }
-        let mut pattern = Pattern::new(&t.graph, &values);
-        let fast = if pattern.0.is_empty() {
-            None
-        } else if let Some((_, choice)) = t.choices.iter().find(|(key, _)| *key == pattern) {
-            choice.clone()
+        {
+            index
         } else {
-            let choice = pattern.specialize(&t.graph, root, &t.base).map(Shared::new);
-            t.choices.push((pattern, choice.clone()));
-            choice
+            let base = Shared::new(allocate(graph.clone(), root)?);
+            entries.push(Template {
+                graph,
+                root,
+                base,
+                variants: HashMap::new(),
+                used: true,
+            });
+            entries.len() - 1
         };
-        (t.base.clone(), fast, values)
+        entries[index].used = true;
+        Ok((Key(hash, index), values))
+    }
+    pub(crate) fn get(&mut self, key: Key) -> &mut Template {
+        let Some(entries) = self.0.get_mut(&key.0) else {
+            unreachable!("expired template")
+        };
+        let entry = &mut entries[key.1];
+        entry.used = true;
+        entry
+    }
+    pub(crate) fn finish(&mut self) {
+        self.0.retain(|_, bucket| {
+            let mut keep = false;
+            for t in bucket {
+                keep |= std::mem::take(&mut t.used);
+                t.variants.retain(|_, (_, used)| std::mem::take(used));
+            }
+            keep
+        });
     }
 }

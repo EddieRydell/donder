@@ -348,12 +348,7 @@ impl DesktopState {
         let armed = perform
             .compiler
             .arm(project, &console_id, Retain::All)
-            .ok_or_else(|| {
-                format!(
-                    "Console {} cannot be prepared on the project's controllers.",
-                    described.name
-                )
-            })?;
+            .map_err(|e| format!("Console {} cannot be prepared: {e}", described.name))?;
         let Some(console) = project.view::<donder_model::Console>(console_id) else {
             unreachable!("arming found the console");
         };

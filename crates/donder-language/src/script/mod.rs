@@ -4,7 +4,9 @@ mod audio;
 #[path = "../../../rules/surface/builtins.rs"]
 pub(crate) mod builtins;
 pub use crate::ir::Reducer;
-pub use builtins::{BUILTINS, Builtin, CONTEXT, ContextValue, builtin_reference};
+pub use builtins::{
+    ArgType, BUILTINS, Builtin, CONTEXT, ContextValue, Signature, builtin_reference,
+};
 pub(crate) use definition::checked;
 #[path = "../../../rules/surface/mod.rs"]
 pub(crate) mod check;

@@ -207,6 +207,33 @@ fn check_values(
             ),
         });
     }
+    for (i, driver) in automation.iter().enumerate() {
+        let index = usize::from(driver.param_index);
+        let Some(param) = params.get(index) else {
+            return Err(BindingError {
+                message: format!("no parameter at index {index}"),
+            });
+        };
+        if automation[..i]
+            .iter()
+            .any(|a| a.param_index == driver.param_index)
+        {
+            return Err(BindingError {
+                message: format!("multiple drivers for parameter {}", param.name.as_str()),
+            });
+        }
+        if param
+            .range
+            .is_some_and(|range| !range.covers(&driver.mapping))
+        {
+            return Err(BindingError {
+                message: format!(
+                    "automation exceeds the declared range of {}",
+                    param.name.as_str()
+                ),
+            });
+        }
+    }
     if definition.length_bounds.is_empty() {
         return Ok(());
     }
@@ -304,6 +331,11 @@ pub struct Invocation {
 }
 
 impl Invocation {
+    /// The open function. Argument values belong to this call alone.
+    pub fn definition(&self) -> CheckedDefinition {
+        CheckedDefinition(self.definition.clone())
+    }
+
     pub fn params(&self) -> &BoundParams {
         &self.params
     }
@@ -328,39 +360,5 @@ impl Invocation {
     /// The reusable expression before substitution of this call's bindings.
     pub fn body(&self) -> Body<'_> {
         self.definition.body()
-    }
-
-    /// Whether `other` prepares identically: the same definition, bitwise
-    /// equal values and the same automation.
-    pub fn same(&self, other: &Self) -> bool {
-        same_definition(&self.definition, &other.definition)
-            && self.params.types() == other.params.types()
-            && self
-                .params
-                .values()
-                .iter()
-                .zip(other.params.values())
-                .all(|(a, b)| a.same(b))
-            && self.automation.len() == other.automation.len()
-            && self
-                .automation
-                .iter()
-                .zip(other.automation.iter())
-                .all(|(a, b)| a.same(b))
-    }
-
-    /// A hash consistent with [`Self::same`].
-    pub fn hash_same<H: std::hash::Hasher>(&self, state: &mut H) {
-        use std::hash::Hash;
-        self.definition.name.hash(state);
-        self.definition.fingerprint.hash(state);
-        self.params.types().hash(state);
-        for value in self.params.values() {
-            value.hash_same(state);
-        }
-        self.automation.len().hash(state);
-        for automation in self.automation.iter() {
-            automation.hash_same(state);
-        }
     }
 }

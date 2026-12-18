@@ -44,6 +44,20 @@ impl ParamRange {
         }
     }
 
+    /// A driver may narrow the formal range, but a wider one would
+    /// invalidate interval proofs carried by the definition.
+    pub(crate) fn covers(&self, mapping: &AutomationMapping) -> bool {
+        match mapping {
+            AutomationMapping::Float { min, max } | AutomationMapping::Curve { min, max } => {
+                self.contains_float(*min) && self.contains_float(*max)
+            }
+            AutomationMapping::Int { min, max } => {
+                self.contains(&Value::Int(*min)) && self.contains(&Value::Int(*max))
+            }
+            _ => false,
+        }
+    }
+
     fn contains_float(&self, value: f32) -> bool {
         match *self {
             Self::Int { min, max } => (min as f32..=max as f32).contains(&value),

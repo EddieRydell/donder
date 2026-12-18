@@ -1145,7 +1145,7 @@ mod tests {
             donder_model::ShowId::Sequence(request.sequence_id),
             donder_compiler::Retain::All,
         );
-        assert!(result.is_some());
+        assert!(result.is_ok());
         edit(&state, "invalid: [".into());
         state.working_copy.finish_pending();
         state.complete_render_refresh(request, result);

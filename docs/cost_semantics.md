@@ -239,8 +239,10 @@ The surface judgment requires U ≤ 10,000 or defers the proof until binding
 the lengths of resources. This bounds even the union of different lanes'
 ranges. For tables intersect the proof with the row capacity. During
 extraction keep each proof in preorder at its own binder, using the
-substituted end for a shortened table. Take the smaller of the available
-proof and the admission limit. It refines unknown upper counts. A concrete
+substituted end for a shortened table. Each range-preserving substitution carries forward the minimum of the
+original extent and its new bound. This retains a parameter range proof
+when driver arithmetic obscures the original interval. Intersect that
+proof with the admission limit. It refines unknown upper counts. A concrete
 range takes precedence. A decoded admitted program has only the admission
 limit and table capacity available. This contract assumes legal bindings.
 The runtime image carries no compiler range annotations.
@@ -363,11 +365,29 @@ Union child sets and add the application itself, charging each identity
 once. Black, layers and mixes add no program action of their own. Clip
 work is handled independently. Compare equivalent executable signals by
 reference loss, preferring the later witness on a tie. For a specialized
-clip require unchanged resources, enum ordering and no larger scratch. Group positive
-reductions in primary loss by distinct implementation. Sum each gain
-times the corresponding duration in ticks. Select the subset of greatest
-total gain under the extra program image budget (default 4096 bytes)
-by discarding dominated (bytes,gain) pairs. This objective models program
+clip require unchanged resources, enum ordering and no larger scratch.
+For each distinct additional implementation j let bⱼ be its installed
+program size. Let gᵢⱼ be the positive part of the difference between
+generic and specialized primary loss on the retained geometry of call i,
+multiplied by its duration in ticks. An inapplicable variant has gain zero.
+For a selected set J of implementations the objective is
+
+```text
+maximize   Σᵢ max({0} ∪ {gᵢⱼ | j ∈ J})
+subject to Σⱼ∈J bⱼ ≤ budget
+```
+
+The default budget is 4096 bytes. On ties minimize installed bytes.
+Calls sharing code still execute on their own demands. Two implementations
+saving 8 and 5 on a call save 8 together. If the second also saves 7 on
+another call the pair saves 15. Partition offers connected by common
+calls. Enumerate up to eight shared alternatives per component in stable
+order. For each assignment, subtract its best gain per call from each
+remaining identity offer, flooring at zero. Those offers have disjoint
+uses, so sparse knapsack composes their marginal gains exactly. Combine
+the component frontiers, discarding dominated (bytes,gain) pairs.
+Search limits restrict candidate generation and enumeration. The optimum
+is relative to the retained witnesses. This objective models program
 work over clip lifetimes. It excludes the host editor, the output router
 and the probability of a layer being inactive.
 

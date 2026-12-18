@@ -2,8 +2,8 @@
 //! one fixture, prepared by the runtime builder.
 use crate::playback::{bind, invoke, row, whole};
 use core::num::NonZeroU32;
-use donder_compiler::Instantiate;
 use donder_compiler::ProgramConstants;
+use donder_compiler::Residual;
 use donder_language::script::{CheckedDefinition, Invocation};
 use donder_runtime::PreparedShow;
 use donder_runtime_types::bytecode::{Bank, BytecodeProgram, Instruction, Slot};
@@ -196,13 +196,17 @@ pub fn insert_invert(show: &mut Workload, invert: &CheckedDefinition) {
 
 /// An operator with its defaults, lowered for the eight-second fixture sequence.
 pub fn operator_program(operator: &CheckedDefinition) -> BoundProgram {
-    bind(&invoke(operator, &[]).instance(
-        ProgramConstants {
-            pixel_count: None,
-            duration_seconds: Some(8.0),
-        },
-        &[],
-    ))
+    bind(
+        &Residual::apply(
+            &invoke(operator, &[]),
+            ProgramConstants {
+                pixel_count: None,
+                duration_seconds: Some(8.0),
+            },
+            &[],
+        )
+        .unwrap(),
+    )
 }
 
 /// Use `operator`; without `reuse`, its initialization runs for every strip.
@@ -284,13 +288,19 @@ pub fn sample_fixture(
     duration: SampleDuration,
 ) -> Clip {
     Clip {
-        program: bind(&invocation.instance(
-            ProgramConstants {
-                pixel_count: Some(count as i32),
-                duration_seconds: Some(donder_runtime_types::sample_duration_seconds_f32(duration)),
-            },
-            &[],
-        )),
+        program: bind(
+            &Residual::apply(
+                invocation,
+                ProgramConstants {
+                    pixel_count: Some(count as i32),
+                    duration_seconds: Some(donder_runtime_types::sample_duration_seconds_f32(
+                        duration,
+                    )),
+                },
+                &[],
+            )
+            .unwrap(),
+        ),
         start,
         duration,
     }

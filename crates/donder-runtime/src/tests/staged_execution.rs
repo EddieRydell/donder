@@ -6,7 +6,7 @@ use super::evaluation::{
     show,
 };
 use super::std;
-use donder_compiler::Instantiate;
+use donder_compiler::Residual;
 use std::prelude::rust_2024::*;
 
 use super::evaluation::{Single, StripWorkspace};
@@ -133,7 +133,7 @@ fn literal_colors_render_as_runtime_expressions() {
         let folded = compile(&format!(
             "effect Color {{ sample {{ let amount = {literal}; {expression} }} }}"
         ));
-        let instance = bind(&folded, &[]).instance(Default::default(), &[]);
+        let instance = Residual::apply(&bind(&folded, &[]), Default::default(), &[]).unwrap();
         let constant = playback::bind(&instance).evaluate(
             &context(8, 3, 0),
             &SPATIAL,

@@ -132,7 +132,7 @@ impl DesktopState {
             &id,
             donder_compiler::Retain::Outputs(&ports),
         )
-        .ok_or("The sequence or selected output is unavailable.")?;
+        .map_err(|e| e.to_string())?;
         Ok((session, id, prepared, labels))
     }
 

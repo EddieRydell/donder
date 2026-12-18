@@ -1,7 +1,7 @@
 //! Compiling, invoking and lowering definitions, and small prepared shows
 //! over one fixture.
-use donder_compiler::Instantiate;
-use donder_compiler::{Instance, ProgramConstants, compile_script};
+use donder_compiler::{ProgramConstants, Residual};
+use donder_language::script::check_script;
 use donder_language::script::{CheckedDefinition, Invocation, program_values};
 use donder_runtime::{PreparedShow, ShowBuilder, SignalHandle, TargetHandle};
 use donder_runtime_types::{
@@ -63,14 +63,14 @@ pub fn build(
 
 /// The only declaration of `source`.
 pub fn compile(source: &str) -> CheckedDefinition {
-    let mut definitions = compile_script(source).unwrap();
+    let mut definitions = check_script(source).unwrap();
     assert_eq!(definitions.len(), 1);
     definitions.remove(0)
 }
 
 /// The declaration of `source` named `name`.
 pub(crate) fn definition(source: &str, name: &str) -> CheckedDefinition {
-    compile_script(source)
+    check_script(source)
         .unwrap()
         .into_iter()
         .find(|definition| definition.name().as_str() == name)
@@ -114,15 +114,15 @@ pub fn try_invoke(
 }
 
 /// `instance` lowered and bound.
-pub fn bind(instance: &Instance) -> BoundProgram {
-    let lowered = instance.lower();
+pub fn bind(instance: &Residual) -> BoundProgram {
+    let lowered = instance.lower().unwrap();
     BoundProgram::new(lowered.program, lowered.values)
 }
 
 /// `invocation` lowered with nothing known about its placement, so the
 /// clip duration and pixel count remain context reads.
 pub fn lower(invocation: &Invocation) -> BoundProgram {
-    bind(&invocation.instance(ProgramConstants::default(), &[]))
+    bind(&Residual::apply(invocation, ProgramConstants::default(), &[]).unwrap())
 }
 
 /// `definition` with its declared defaults, lowered with nothing known about

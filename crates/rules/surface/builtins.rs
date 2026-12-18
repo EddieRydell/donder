@@ -60,7 +60,7 @@ impl BuiltinGroup {
 
 /// What an argument of a builtin takes.
 #[derive(Debug)]
-pub(crate) enum ArgType {
+pub enum ArgType {
     /// A value of this type; a float also takes an int, widened.
     Is(Type),
     /// An array of any items.
@@ -134,9 +134,9 @@ pub(crate) enum Lowering {
 /// One way to call a builtin: argument names with types, the result type,
 /// and the operation it lowers to.
 #[derive(Debug)]
-pub(crate) struct Signature {
-    pub(crate) args: &'static [(&'static str, ArgType)],
-    result: ArgType,
+pub struct Signature {
+    pub args: &'static [(&'static str, ArgType)],
+    pub result: ArgType,
     pub(crate) lowering: Lowering,
 }
 
@@ -150,7 +150,7 @@ pub struct Builtin {
     /// Overloads: a call takes the one its arguments fit best, preferring
     /// exact fits, then ints widened to floats, then floats rounded down to
     /// ints.
-    pub(crate) signatures: &'static [Signature],
+    pub signatures: &'static [Signature],
     pub(crate) summary: &'static str,
     /// Edge cases: NaN, ranges, units and conversions.
     pub(crate) details: &'static str,
@@ -1702,68 +1702,4 @@ pub fn builtin_reference() -> String {
         }
     }
     text
-}
-
-#[test]
-fn every_signature_elaborates_and_has_a_source_observation() {
-    use donder_runtime_types::Value;
-    struct Query;
-    impl crate::ir::Observation for Query {
-        fn context(&self, name: crate::ir::Context) -> Option<Value> {
-            match name {
-                crate::ir::Context::Time => Some(Value::Float(0.25)),
-                _ => None,
-            }
-        }
-    }
-    for builtin in BUILTINS {
-        for signature in builtin.signatures {
-            let args = signature
-                .args
-                .iter()
-                .map(|(_, arg)| match arg {
-                    ArgType::Point => "(0.25,0.75)",
-                    ArgType::Array => "[1,2]",
-                    ArgType::Text | ArgType::Is(Type::Text) => r#""abc""#,
-                    ArgType::Is(Type::Color) => "#804020",
-                    ArgType::Is(Type::Int) => "1",
-                    ArgType::Is(Type::Float) => "amount",
-                    ArgType::Is(Type::Bool) => "true",
-                    ArgType::Is(Type::Marks) => "events",
-                    ArgType::Is(Type::Image) => "picture",
-                    ArgType::Is(Type::Font) => "face",
-                    ArgType::Is(Type::Curve) => "path",
-                    _ => panic!("supply an input for {arg:?}"),
-                })
-                .collect::<Vec<_>>()
-                .join(", ");
-            let result = match &signature.result {
-                ArgType::Point => "rgb(x.0,x.1,0.0)",
-                ArgType::Is(Type::Color) => "x",
-                ArgType::Is(Type::Bool) => "if x { #ffffff } else { #000000 }",
-                ArgType::Is(Type::Text) => "rgb(text_length(x),0.0,0.0)",
-                ArgType::Is(Type::Float | Type::Int) => "rgb(x,0.0,0.0)",
-                other => panic!("supply an observation for {other:?}"),
-            };
-            let source = format!(
-                "effect Probe {{ param amount: float in 0.0..1.0; param events: marks; param face: font; param picture: image; param path: curve in 0.0..1.0; sample {{ let x = {}({args}); {result} }} }}",
-                builtin.name
-            );
-            let defs =
-                super::check_script(&source).unwrap_or_else(|err| panic!("{source}: {err:?}"));
-            let admitted = donder_compiler::compile_script(&source)
-                .unwrap_or_else(|err| panic!("{source}: {err:?}"));
-            donder_compiler::compile_baseline(&admitted[0])
-                .unwrap_or_else(|err| panic!("{source}: {err:?}"));
-            let d = &defs[0];
-            let values = d
-                .body()
-                .graph
-                .params()
-                .iter()
-                .map(|p| p.ty.default_value())
-                .collect();
-            assert!(d.bind(values).unwrap().sample(&Query).is_some(), "{source}");
-        }
-    }
 }

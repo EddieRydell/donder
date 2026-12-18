@@ -3,7 +3,7 @@
 //! second, decoded tree of every clip.
 use crate::document::{self, ParsedDocument};
 use camino::{Utf8Path, Utf8PathBuf};
-use donder_compiler::compile_script;
+use donder_language::script::check_script;
 use donder_language::script::{CheckedDefinition, Diagnostic};
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use std::collections::HashMap;
@@ -49,12 +49,12 @@ impl ProjectCheckCache {
         source: &Arc<String>,
     ) -> Result<Vec<CheckedDefinition>, Vec<Diagnostic>> {
         if self.scripts.get(path) != Some(source) {
-            return compile_script(source);
+            return check_script(source);
         }
         if let Some(definitions) = self.compiled.get(path) {
             return Ok(definitions.clone());
         }
-        let definitions = compile_script(source)?;
+        let definitions = check_script(source)?;
         self.compiled.insert(path.to_owned(), definitions.clone());
         Ok(definitions)
     }

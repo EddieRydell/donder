@@ -376,8 +376,9 @@ heights[pixel.index % bars]
 - Entries are ints, floats, bools or colors (running sums: ints, floats or
   colors), or tuples of them: `table for k in 0..n { (x, y) }` is a table of
   each item, indexed together as `points[k].0`.
-- A table spans at most 128 indices (a running sum at most 127), proven from
-  literals and parameter ranges.
+- For strip bytecode a table must fit 128 entries including the seed of a
+  running sum. The compiler can prove this from parameter ranges or the
+  actual arguments of a use. Open definitions can have wider ranges.
 - Tables are indexed and measured like arrays: `t[k]` clamps `k` to the
   entries, an empty table reads the type's default, and `len(t)` counts the
   entries.

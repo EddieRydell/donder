@@ -20,10 +20,19 @@ impl PreparedShow {
         timing: SequenceTiming,
         build: impl for<'id> FnOnce(&mut ShowBuilder<'id>) -> Option<SignalHandle<'id>>,
     ) -> Self {
+        let Ok(show) = Self::try_build::<core::convert::Infallible>(timing, |b| Ok(build(b)));
+        show
+    }
+
+    /// Abort before packing the image if a retained application fails to compile.
+    pub fn try_build<E>(
+        timing: SequenceTiming,
+        build: impl for<'id> FnOnce(&mut ShowBuilder<'id>) -> Result<Option<SignalHandle<'id>>, E>,
+    ) -> Result<Self, E> {
         let mut builder = ShowBuilder::new(timing);
-        let root = build(&mut builder);
+        let root = build(&mut builder)?;
         let words: Shared<[u32]> = builder.finish(root).into();
-        Self::trusted(words)
+        Ok(Self::trusted(words))
     }
 
     /// Resolve an authored clip without loading or preparing its source again.

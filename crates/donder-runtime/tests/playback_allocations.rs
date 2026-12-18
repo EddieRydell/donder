@@ -1,4 +1,3 @@
-use donder_compiler::Instantiate;
 use donder_test_support::fixtures;
 use donder_test_support::fixtures::layered;
 use donder_test_support::playback::{self, compile};
@@ -6,7 +5,8 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::sync::Arc;
 
-use donder_compiler::{Instance, ProgramConstants, compile_script};
+use donder_compiler::{ProgramConstants, Residual};
+use donder_language::script::check_script;
 use donder_language::script::{CheckedDefinition, Invocation, ParamDecl, program_values};
 use donder_runtime::{PreparedShow, ShowBuilder, SignalHandle, TargetHandle};
 use donder_runtime_types::{BoundProgram, Type, Value};
@@ -463,7 +463,7 @@ fn hoisted_resources_and_curve_automation_do_not_allocate_from_the_first_frame()
     let invocation = playback::lower(&effect.invoke(values, [automation].into()).unwrap());
     for recursive in [false, true] {
         let operators = if recursive {
-            let operator = compile_script(playback::IDENTITY_SOURCE).unwrap().remove(0);
+            let operator = check_script(playback::IDENTITY_SOURCE).unwrap().remove(0);
             vec![playback::program(&operator)]
         } else {
             vec![]
@@ -497,7 +497,7 @@ fn hoisted_resources_and_curve_automation_do_not_allocate_from_the_first_frame()
 
 #[test]
 fn dsl_curve_automation_releases_previous_sample_before_update() {
-    let pulse = compile_script(include_str!(
+    let pulse = check_script(include_str!(
         "../../../examples/starter/effects/standard.donder"
     ))
     .unwrap()
@@ -549,8 +549,8 @@ fn dsl_curve_automation_releases_previous_sample_before_update() {
 fn nested_signal_nodes_do_not_displace_upstream_vm_storage() {
     let sample = playback::program(&compile(RAMP_SOURCE));
     let reference = playback::show(2, &sample, 1, &[]);
-    let identity = compile_script(playback::IDENTITY_SOURCE).unwrap().remove(0);
-    let invert = compile_script(include_str!(
+    let identity = check_script(playback::IDENTITY_SOURCE).unwrap().remove(0);
+    let invert = check_script(include_str!(
         "../../../examples/starter/operators/standard.donder"
     ))
     .unwrap()
@@ -728,7 +728,7 @@ fn library_effects_do_not_allocate_from_the_first_frame() {
     // general programs, with every automatable parameter automated.
     let mut effects = Vec::new();
     for source in STARTER_EFFECTS {
-        for effect in compile_script(source).unwrap() {
+        for effect in check_script(source).unwrap() {
             let mut values = authored_values(effect.params());
             // Each audio analysis reads a track after the parameters.
             values.extend(effect.audio().iter().map(|_| playback::half_level_track()));
@@ -763,7 +763,7 @@ fn library_effects_do_not_allocate_from_the_first_frame() {
             ("placed", constants),
             ("unplaced", ProgramConstants::default()),
         ] {
-            let sample = playback::bind(&invocation.instance(constants, &[]));
+            let sample = playback::bind(&Residual::apply(invocation, constants, &[]).unwrap());
             let (count, lit) = first_frames(single_effect(&sample));
             if count != 0 {
                 allocating.push(format!("{name} {placement}: {count}"));
@@ -785,7 +785,7 @@ enum Input {
 }
 
 /// Two layers under an operator graph, each node listing its inputs.
-fn operator_show(nodes: &[(Instance, Vec<Input>)]) -> PreparedShow {
+fn operator_show(nodes: &[(Residual, Vec<Input>)]) -> PreparedShow {
     let first = playback::program(&compile(RAMP_SOURCE));
     let second = playback::program(&compile(
         "effect Hues { sample { hsv(pixel.fraction + time * 0.25, 1.0, 1.0) } }",
@@ -817,9 +817,9 @@ fn operators_do_not_allocate_from_the_first_frame() {
         pixel_count: None,
         duration_seconds: Some(8.0),
     };
-    let mut operators: Vec<(String, [Instance; 2], Vec<Input>)> = Vec::new();
+    let mut operators: Vec<(String, [Residual; 2], Vec<Input>)> = Vec::new();
     for source in OPERATOR_LIBRARIES.into_iter().chain([ADDRESSED_SOURCE]) {
-        for operator in compile_script(source).unwrap() {
+        for operator in check_script(source).unwrap() {
             if operators
                 .iter()
                 .any(|(name, ..)| name == operator.name().as_str())
@@ -840,7 +840,8 @@ fn operators_do_not_allocate_from_the_first_frame() {
                 .collect();
             operators.push((
                 operator.name().as_str().to_owned(),
-                [fixed, automated].map(|invocation| invocation.instance(constants, &[])),
+                [fixed, automated]
+                    .map(|invocation| Residual::apply(&invocation, constants, &[]).unwrap()),
                 inputs,
             ));
         }
@@ -869,7 +870,7 @@ fn operators_do_not_allocate_from_the_first_frame() {
     let mut any_fused = false;
     for chain in all.chunks(12) {
         let chain = chain.to_vec();
-        let mut fused: Vec<(Instance, Vec<Input>)> = Vec::new();
+        let mut fused: Vec<(Residual, Vec<Input>)> = Vec::new();
         for (instance, inputs) in &chain {
             let upstream = fused.last();
             match upstream.and_then(|(upstream, _)| instance.fuse_input(0, upstream)) {

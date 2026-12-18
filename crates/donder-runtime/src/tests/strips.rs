@@ -9,7 +9,7 @@ use super::playback;
 use super::std;
 use crate::dsl::bytecode::{BytecodeProgram, ContextRead, Instruction, SignalPixel, instructions};
 use crate::dsl::{NoSignals, RunContext, STRIP, Strip, StripSignals};
-use donder_compiler::compile_script;
+use donder_language::script::check_script;
 use donder_language::script::{CheckedDefinition, ParamDecl};
 use donder_runtime_types::bytecode::listing;
 use donder_runtime_types::{BoundProgram, Type, Value};
@@ -340,7 +340,7 @@ fn starter_sources(directory: &str, extension: &str) -> Vec<String> {
 fn starter_effects() -> Vec<CheckedDefinition> {
     let effects: Vec<_> = starter_sources("effects", ".donder")
         .iter()
-        .flat_map(|source| compile_script(source).unwrap())
+        .flat_map(|source| check_script(source).unwrap())
         .collect();
     assert!(effects.len() >= 20, "{} starter effects", effects.len());
     effects
@@ -1085,7 +1085,7 @@ fn operator_samples_in_strips_match_lone_pixels() {
     );
     let operators: Vec<_> = sources
         .iter()
-        .flat_map(|source| compile_script(source).unwrap())
+        .flat_map(|source| check_script(source).unwrap())
         .collect();
     assert!(operators.len() >= 18, "{} operators", operators.len());
     let mut workspaces = Workspaces::default();

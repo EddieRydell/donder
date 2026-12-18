@@ -172,7 +172,7 @@ impl<'p> Live<'p> {
     /// most copies, or one held, each with its own played values.
     pub(crate) fn voices<'a, 'id>(
         &mut self,
-        clips: &mut Clips<'_, 'a, 'id>,
+        clips: &mut Clips<'_, 'id>,
         clip: AcceptedClip<'a>,
         constants: ProgramConstants,
         target: TargetHandle<'id>,

@@ -1,64 +1,91 @@
-//! The editor and project loader check against the same VM limits, even
-//! for definitions that no show uses yet.
-use crate::{Instance, lower::LowerError};
-use donder_language::{
-    analysis::ScriptAnalysis,
-    script::{Body, CheckedDefinition, Diagnostic},
-};
+//! Checking is target independent. Only requests for executable roots
+//! are subject to VM admission.
+use crate::{LiveWords, Lowered, ProgramConstants, Residual, lower::LowerError};
+use donder_language::script::{Body, CheckedDefinition, Diagnostic, Invocation};
 
-/// Compile one script library, retaining typed definitions for later specialization.
-pub fn compile_script(source: &str) -> Result<Vec<CheckedDefinition>, Vec<Diagnostic>> {
-    let definitions = donder_language::script::check_script(source)?;
-    let errors = diagnostics(&definitions);
-    if errors.is_empty() {
-        Ok(definitions)
-    } else {
-        Err(errors)
+/// A failed selection or an unrepresentable use of a valid definition.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CompileError {
+    Selection,
+    Arguments,
+    Target {
+        definition: String,
+        clip: Option<u32>,
+        limit: LowerError,
+    },
+}
+impl CompileError {
+    pub(crate) fn limit(d: &CheckedDefinition, limit: LowerError) -> Self {
+        Self::Target {
+            definition: d.name().as_str().to_owned(),
+            clip: None,
+            limit,
+        }
+    }
+    pub(crate) fn at(mut self, id: Option<u32>) -> Self {
+        if let Self::Target { clip, .. } = &mut self {
+            *clip = id;
+        }
+        self
     }
 }
+impl std::fmt::Display for CompileError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Selection => f.write_str("show or selected output could not be resolved"),
+            Self::Arguments => f.write_str("missing live input or invalid dynamic parameter"),
+            Self::Target {
+                definition,
+                clip,
+                limit,
+            } => {
+                if let Some(id) = clip {
+                    write!(f, "clip {id}: ")?;
+                }
+                f.write_str(&limit_message(definition, *limit))
+            }
+        }
+    }
+}
+impl std::error::Error for CompileError {}
 
-/// Check the same target while recording names and tokens for the editor.
-pub fn analyze_script(source: &str) -> ScriptAnalysis {
-    let (mut analysis, definitions) = donder_language::analysis::analyze_script(source);
-    analysis.diagnostics.extend(diagnostics(&definitions));
-    analysis
+/// Generic bytecode with symbolic parameters in declaration order.
+pub fn compile_definition(
+    d: &CheckedDefinition,
+) -> Result<donder_runtime_types::Program, CompileError> {
+    crate::lower::open(d.body(), false).map_err(|e| CompileError::limit(d, e))
 }
 
-fn diagnostics(definitions: &[CheckedDefinition]) -> Vec<Diagnostic> {
-    definitions
-        .iter()
-        .filter_map(|definition| {
-            let message = check_limits(definition.body(), definition.name().as_str())?;
-            Some(Diagnostic::new(definition.span(), message))
-        })
-        .collect()
+/// Compile a single use with open signal inputs, without constructing a show.
+pub fn compile_application(
+    call: &Invocation,
+    constants: ProgramConstants,
+    live: &[LiveWords],
+) -> Result<Lowered, CompileError> {
+    Residual::apply(call, constants, live)?
+        .lower()
+        .map_err(|e| CompileError::limit(&call.definition(), e))
 }
 
-fn table_limit(body: Body<'_>) -> Option<String> {
+pub(crate) fn tables(body: Body<'_>) -> Result<(), LowerError> {
     use donder_language::ir::{Op, Reducer};
     use donder_runtime_types::bytecode::STRIP;
     let g = body.graph;
-    for node in g.nodes() {
+    for node in donder_language::ir::reachable(g, body.root) {
         let Op::Reduce(id) = *g.op(node) else {
             continue;
         };
         let data = g.loop_(id);
-        let (keyword, limit) = match data.reducer {
-            Reducer::Table => ("table", STRIP),
-            Reducer::RunningSum => ("table sum", STRIP - 1),
+        let limit = match data.reducer {
+            Reducer::Table => STRIP,
+            Reducer::RunningSum => STRIP - 1,
             _ => continue,
         };
-        let most = g
-            .interval(data.start)
-            .iterations_to(g.interval(data.end))
-            .max;
-        if !most.is_finite() || most > limit as f64 {
-            return Some(format!(
-                "cannot prove this `{keyword}` spans at most {limit} indices; bound its range with literals or parameter ranges"
-            ));
+        if data.max_span > limit as u32 {
+            return Err(LowerError::Table(limit as u32));
         }
     }
-    None
+    Ok(())
 }
 
 /// Compile a declaration without optional transformations. Supply all
@@ -70,26 +97,15 @@ pub fn compile_baseline(
 ) -> Result<donder_runtime_types::Program, Diagnostic> {
     let body = definition.body();
     let diagnostic = |message| Diagnostic::new(definition.span(), message);
-    if let Some(message) = table_limit(body) {
-        return Err(diagnostic(message));
-    }
-    crate::lower::baseline(body)
+    crate::lower::open(body, true)
         .map_err(|error| diagnostic(limit_message(definition.name().as_str(), error)))
-}
-
-/// Leave every parameter to playback for the generic capacity check.
-fn check_limits(body: Body<'_>, name: &str) -> Option<String> {
-    if let Some(message) = table_limit(body) {
-        return Some(message);
-    }
-    Instance::generic(body)
-        .check_limits()
-        .err()
-        .map(|error| limit_message(name, error))
 }
 
 fn limit_message(name: &str, error: LowerError) -> String {
     match error {
+        LowerError::Table(limit) => {
+            format!("`{name}` cannot prove that the table spans at most {limit} indices")
+        }
         LowerError::Rows(bytes) => format!(
             "`{name}` needs {bytes} bytes of per-pixel values; a program has at most {}",
             donder_runtime_types::bytecode::MAX_ROW_BYTES

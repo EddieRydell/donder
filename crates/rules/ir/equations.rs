@@ -14,7 +14,7 @@ use std::sync::LazyLock;
 macro_rules! pattern {
     ($ast:ident, [$family:ident $(::$op:ident)?; $($arg:tt)+]) => {{
         let children = Box::new([$(pattern!($ast,$arg)),+]);
-        $ast.add(ENodeOrVar::ENode(Expr {scope:0,head: Head::$family $(($family::$op))?, children}))
+        $ast.add(ENodeOrVar::ENode(Expr {head: Head::$family $(($family::$op))?, children}))
     }};
     ($ast:ident, $v:ident) => { $ast.add(ENodeOrVar::Var($v)) };
 }

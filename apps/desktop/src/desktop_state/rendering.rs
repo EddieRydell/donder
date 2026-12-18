@@ -57,7 +57,7 @@ impl DesktopState {
     pub(super) fn complete_render_refresh(
         &self,
         request: RenderRefreshPayload,
-        show: Option<donder_runtime::PreparedShow>,
+        show: Result<donder_runtime::PreparedShow, donder_compiler::CompileError>,
     ) {
         let _authoring = lock_unpoisoned(&self.authoring);
         let snapshot = self.snapshot();
@@ -72,7 +72,7 @@ impl DesktopState {
             return;
         }
         match show {
-            Some(show) => {
+            Ok(show) => {
                 *lock_unpoisoned(&self.sequence) = Some(crate::playing::Playing {
                     id: donder_model::ShowId::Sequence(request.sequence_id),
                     show,
@@ -88,11 +88,9 @@ impl DesktopState {
                 }
                 self.schedule_device_reconcile();
             }
-            None => {
-                self.stop_live_output();
-                self.set_render_error_if_changed(
-                    "Render refresh failed: sequence selection is unavailable".to_string(),
-                );
+            Err(error) => {
+                self.unload_render_session();
+                self.set_render_error_if_changed(format!("Render refresh failed: {error}"));
             }
         }
         self.preview_wake.notify();

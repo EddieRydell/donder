@@ -1,101 +1,93 @@
-//! Incremental memoization. A cache entry retains the two IR witnesses,
-//! never the decision for a particular geometry or specialization budget.
+//! Memoize the rewrite of an application to a residual template and its
+//! operands. Recompute demand, placement prices and image decisions per show.
 use crate::{
-    LiveWords, ProgramConstants,
-    ir::{Application, Binding},
-    lower::{Choice, Templates},
+    CompileError,
+    application::Call,
+    lower::{Key, Templates},
 };
-use donder_language::script::Invocation;
 use donder_runtime_types::{Shared, Value};
-use std::collections::HashMap;
-use std::hash::{BuildHasher, Hash, Hasher};
+use std::{
+    collections::HashMap,
+    hash::{BuildHasher, Hash, Hasher},
+};
 
-/// A show compiler retaining lowered programs across edits. A clip's program depends
-/// only on its invocation and program constants, so an unchanged clip reuses
-/// its lowering, and so do clips that repeat one invocation. Entries a
-/// compilation did not use are dropped when it finishes.
 #[derive(Default)]
 pub struct Compiler {
     pub(crate) specialization_bytes: Option<usize>,
+    pub(crate) templates: Templates,
     clips: HashMap<u64, Vec<CachedClip>>,
     hasher: std::hash::RandomState,
 }
-
 struct CachedClip {
-    invocation: Invocation,
-    constants: ProgramConstants,
-    live: Vec<LiveWords>,
-    base: Shared<Choice>,
-    specialized: Option<Shared<Choice>>,
+    call: Call,
+    key: Key,
     values: Shared<Vec<Value>>,
-    specialize: bool,
     used: bool,
 }
-
+impl Call {
+    fn same(&self, b: &Self) -> bool {
+        self.definition == b.definition
+            && self.constants.same(&b.constants)
+            && self.live == b.live
+            && self.values.len() == b.values.len()
+            && self.values.iter().zip(&b.values).all(|(a, b)| a.same(b))
+            && self.automation.len() == b.automation.len()
+            && self
+                .automation
+                .iter()
+                .zip(&b.automation)
+                .all(|(a, b)| a.same(b))
+    }
+    fn hash(&self, h: &mut impl Hasher) {
+        self.definition.name().hash(h);
+        self.constants.hash_same(h);
+        self.live.hash(h);
+        for v in &self.values {
+            v.hash_same(h);
+        }
+        for a in &self.automation {
+            a.hash_same(h);
+        }
+    }
+}
 impl Compiler {
-    /// Limit the distinct specialized programs of timed sequence
-    /// clips, in bytes. Zero keeps the generic templates. Does not constrain
-    /// the base show, resources or playback workspace.
+    /// Additional distinct program bytes available to timed clip specializations.
     pub fn with_specialization_budget(bytes: usize) -> Self {
         Self {
             specialization_bytes: Some(bytes),
             ..Self::default()
         }
     }
-
     pub(crate) fn finish(&mut self) {
         self.clips.retain(|_, entries| {
             entries.retain_mut(|entry| std::mem::take(&mut entry.used));
             !entries.is_empty()
         });
+        self.templates.finish();
     }
-}
-
-impl Compiler {
-    pub(crate) fn alternatives(
+    pub(crate) fn residual(
         &mut self,
-        app: Application<'_>,
-        templates: &mut Templates,
-        specialize: bool,
-    ) -> (Shared<Choice>, Option<Shared<Choice>>, Shared<Vec<Value>>) {
-        let Binding {
-            invocation,
-            constants,
-            live,
-        } = app.binding;
-        let specialize = specialize && self.specialization_bytes != Some(0);
+        call: Call,
+    ) -> Result<(Key, Shared<Vec<Value>>), CompileError> {
         let mut hash = self.hasher.build_hasher();
-        app.binding.hash(&mut hash);
-        specialize.hash(&mut hash);
+        call.hash(&mut hash);
         let entries = self.clips.entry(hash.finish()).or_default();
-        let i = entries
-            .iter()
-            .position(|e| {
-                e.specialize == specialize
-                    && e.constants.same(constants)
-                    && e.live == *live
-                    && e.invocation.same(invocation)
-            })
-            .unwrap_or_else(|| {
-                let (base, specialized, values) = templates.programs(&app.instance(), specialize);
-                entries.push(CachedClip {
-                    invocation: (*invocation).clone(),
-                    constants: *constants,
-                    live: live.clone(),
-                    base,
-                    specialized,
-                    values: Shared::new(values),
-                    specialize,
-                    used: false,
-                });
-                entries.len() - 1
-            });
-        let cached = &mut entries[i];
-        cached.used = true;
-        (
-            cached.base.clone(),
-            cached.specialized.clone(),
-            cached.values.clone(),
-        )
+        if let Some(hit) = entries.iter_mut().find(|e| e.call.same(&call)) {
+            hit.used = true;
+            self.templates.get(hit.key);
+            return Ok((hit.key, hit.values.clone()));
+        }
+        let (key, values) = self
+            .templates
+            .intern(&call.reduce()?)
+            .map_err(|e| CompileError::limit(&call.definition, e))?;
+        let values = Shared::new(values);
+        entries.push(CachedClip {
+            call,
+            key,
+            values: values.clone(),
+            used: true,
+        });
+        Ok((key, values))
     }
 }

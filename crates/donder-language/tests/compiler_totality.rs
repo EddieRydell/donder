@@ -1,5 +1,6 @@
-use donder_compiler::Instantiate;
-use donder_compiler::{ProgramConstants, compile_script};
+use donder_compiler::ProgramConstants;
+use donder_compiler::Residual;
+use donder_language::script::check_script;
 use donder_language::script::{Invocation, ParamDecl};
 use donder_runtime_types::PreparedAutomation;
 use donder_runtime_types::Shared;
@@ -162,11 +163,11 @@ fn templates() -> [&'static str; 3] {
 /// source does not compile.
 fn compile_and_lower(source: &str) -> Option<usize> {
     let mut lowered = 0;
-    for definition in compile_script(source).ok()? {
+    for definition in check_script(source).ok()? {
         let invoke = |values, automation| definition.invoke(values, automation);
         for invocation in invocations(definition.params(), invoke) {
             for constants in constants() {
-                let instance = invocation.instance(constants, &[]);
+                let instance = Residual::apply(&invocation, constants, &[]).unwrap();
                 let _ = instance.lower();
                 for input in 0..instance.inputs() {
                     let _ = instance.with_black_input(input).lower();
@@ -319,7 +320,7 @@ fn deeply_nested_source_reports_a_diagnostic() {
                 nested_reductions,
                 long_chain,
             ] {
-                let Err(diagnostics) = compile_script(&source) else {
+                let Err(diagnostics) = check_script(&source) else {
                     panic!("nesting must be rejected: {}", &source[..64]);
                 };
                 assert!(

@@ -32,9 +32,9 @@ mod seed;
 mod slots;
 #[path = "../../../rules/ir/specialize.rs"]
 mod templates;
-pub(crate) use templates::Templates;
+pub(crate) use templates::{Key, Pattern, Templates};
 
-use super::instance::Instance;
+use super::application::Residual;
 use donder_language::ir::interval::{Bounds, interval};
 use donder_language::ir::{
     Binary, Domain, Evaluator, Graph, Node, Op, Param, Rebuild, Substitute, TooManyLoops,
@@ -52,7 +52,8 @@ pub struct Lowered {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum LowerError {
+pub enum LowerError {
+    Table(u32),
     /// Bytes of per-pixel rows the program needs, beyond the limit.
     Rows(u32),
     /// Selections the program holds open at once, beyond the limit.
@@ -71,27 +72,27 @@ impl From<TooManyLoops> for LowerError {
     }
 }
 
-impl Instance {
+impl Residual {
     /// The reusable program and its parameter values. Numeric identities
     /// remain ordinary slots, so callers can share the same template.
-    pub fn lower(&self) -> Lowered {
-        let Instance {
+    pub fn lower(&self) -> Result<Lowered, LowerError> {
+        let Residual {
             graph,
             root,
             values,
-        } = self.prepared();
-        Lowered {
-            program: templates::generic(graph, root),
+        } = frontier(self)?;
+        Ok(Lowered {
+            program: allocate(graph, root)?.encode(),
             values,
-        }
-    }
-
-    fn prepared(&self) -> Instance {
-        prepare(self).unwrap_or_else(|_| unreachable!("checked loop count"))
+        })
     }
 
     pub(crate) fn check_limits(&self) -> Result<(), LowerError> {
-        let prepared = prepare(self)?;
+        let prepared = frontier(self)?;
+        crate::script::tables(donder_language::script::Body {
+            graph: &prepared.graph,
+            root: prepared.root,
+        })?;
         // Admission is existential. The ordinary stored implementation
         // is a witness whenever it fits. Only a failed proof needs search.
         let facts = facts::Facts::derive(&prepared.graph, prepared.root, select::STORED);
@@ -104,16 +105,30 @@ impl Instance {
 
 /// A generic translation of the original Core with all parameters left
 /// in declaration order. The same target rules and allocator serve both paths.
-pub(crate) fn baseline(body: donder_language::script::Body<'_>) -> Result<Program, LowerError> {
+pub(crate) fn open(
+    body: donder_language::script::Body<'_>,
+    baseline: bool,
+) -> Result<Program, LowerError> {
     struct Generic;
     impl Substitute for Generic {
         fn param_integral(&mut self, target: &mut Graph, index: u32) -> Node {
-            super::instance::constant_integral(target, index)
+            super::application::constant_integral(target, index)
         }
     }
     let inputs = body.graph.inputs();
-    let mut graph = Graph::baseline(body.graph.params().to_vec(), inputs);
+    let mut graph = if baseline {
+        Graph::baseline(body.graph.params().to_vec(), inputs)
+    } else {
+        Graph::new(body.graph.params().to_vec(), inputs)
+    };
     let root = Rebuild::new(body.graph).node(&mut graph, body.root, &mut Generic)?;
+    if !baseline {
+        return Ok(allocate(graph, root)?.encode());
+    }
+    crate::script::tables(donder_language::script::Body {
+        graph: &graph,
+        root,
+    })?;
     let facts = facts::Facts::derive(
         &graph,
         root,
@@ -129,6 +144,6 @@ pub(crate) fn baseline(body: donder_language::script::Body<'_>) -> Result<Progra
     })
 }
 
-#[path = "../../../rules/ir/prepare.rs"]
-mod prepare;
-use prepare::prepare;
+#[path = "../../../rules/ir/frontier.rs"]
+mod fixed;
+use fixed::frontier;

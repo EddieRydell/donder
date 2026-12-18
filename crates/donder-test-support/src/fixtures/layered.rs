@@ -1,8 +1,7 @@
 //! Mixed playback workload: four independently evaluated layers, followed by
 //! hue adjustment, partial desaturation, and output dimming.
 use crate::playback::{build, definition, invoke, timing};
-use donder_compiler::Instantiate;
-use donder_compiler::{Instance, ProgramConstants};
+use donder_compiler::{ProgramConstants, Residual};
 use donder_runtime::PreparedShow;
 use donder_runtime_types::{SampleTime, Value};
 
@@ -13,7 +12,12 @@ pub fn layered_600() -> PreparedShow {
     };
     let effects = crate::fixtures::cases().map(|(name, source, params)| {
         crate::playback::bind(
-            &crate::fixtures::prepared_effect(name, source, params).instance(constants, &[]),
+            &Residual::apply(
+                &crate::fixtures::prepared_effect(name, source, params),
+                constants,
+                &[],
+            )
+            .unwrap(),
         )
     });
     let source = include_str!("../../../../examples/starter/operators/standard.donder");
@@ -23,16 +27,18 @@ pub fn layered_600() -> PreparedShow {
         ("Dim", vec![("amount", Value::Float(0.8))]),
     ]
     .map(|(name, values)| {
-        invoke(&definition(source, name), &values).instance(
+        Residual::apply(
+            &invoke(&definition(source, name), &values),
             ProgramConstants {
                 pixel_count: None,
                 ..constants
             },
             &[],
         )
+        .unwrap()
     });
     // Each operator consumes only the previous one, so preparation fuses the chain.
-    let mut fused: Vec<Instance> = Vec::new();
+    let mut fused: Vec<Residual> = Vec::new();
     for operator in operators {
         if let Some(source) = fused.last()
             && let Some(operator) = operator.fuse_input(0, source)

@@ -433,7 +433,7 @@ impl DesktopState {
                         id,
                         donder_compiler::Retain::Outputs(ports),
                     )
-                    .ok_or_else(|| "The show or a connected device output is unavailable.".into())
+                    .map_err(|e| e.to_string())
             },
         );
         self.keep_compiler(compiler);

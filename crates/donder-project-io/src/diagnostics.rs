@@ -1,6 +1,6 @@
 use camino::{Utf8Path, Utf8PathBuf};
-use donder_compiler::compile_script;
 use donder_language::script::Diagnostic as DslDiagnostic;
+use donder_language::script::check_script;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
@@ -187,7 +187,7 @@ pub(crate) fn read_error(path: impl Into<Utf8PathBuf>, source: &std::io::Error) 
 }
 
 pub(crate) fn script_diagnostics(path: &Utf8Path, text: &str) -> Vec<IoDiagnostic> {
-    match compile_script(text) {
+    match check_script(text) {
         Ok(_) => Vec::new(),
         Err(diagnostics) => diagnostics
             .into_iter()

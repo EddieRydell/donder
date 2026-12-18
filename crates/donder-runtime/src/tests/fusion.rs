@@ -1,26 +1,26 @@
-//! Operator fusion (`Instance::fuse_input`) and black inputs
-//! (`Instance::with_black_input`) keep what playback produces.
+//! Operator fusion (`Residual::fuse_input`) and black inputs
+//! (`Residual::with_black_input`) keep what playback produces.
 use super::evaluation::{
     OperatorEvaluation, SignalSampler, bind, build, compile, context, effect, show,
 };
 use super::evaluation::{RuntimeError, StripWorkspace};
 use super::playback;
 use super::std;
-use donder_compiler::Instantiate;
-use donder_compiler::{Instance, ProgramConstants, compile_script};
+use donder_compiler::{ProgramConstants, Residual};
 use donder_language::script::CheckedDefinition;
+use donder_language::script::check_script;
 use donder_runtime_types::bytecode::{Instruction, SignalPixel};
 use donder_runtime_types::{BoundProgram, Value};
 use donder_runtime_types::{Color, SampleDuration, SampleTime};
 use donder_runtime_types::{PreparedAutomation, SpatialContext};
 use std::prelude::rust_2024::*;
 
-fn instance(operator: &CheckedDefinition, values: &[(&str, Value)]) -> Instance {
-    bind(operator, values).instance(ProgramConstants::default(), &[])
+fn instance(operator: &CheckedDefinition, values: &[(&str, Value)]) -> Residual {
+    Residual::apply(&bind(operator, values), ProgramConstants::default(), &[]).unwrap()
 }
 
 fn operators(source: &str) -> Vec<CheckedDefinition> {
-    compile_script(source).unwrap()
+    check_script(source).unwrap()
 }
 
 const TICKS: [u32; 7] = [0, 1, 124_999, 125_000, 3_000_001, 7_999_999, 1];
@@ -163,7 +163,7 @@ fn fusing_a_black_source_folds_its_consumer() {
 
 #[test]
 fn black_inputs_fold_samples_and_shift_later_inputs() {
-    let library = compile_script(include_str!(
+    let library = check_script(include_str!(
         "../../../../examples/starter/operators/standard.donder"
     ))
     .unwrap();
@@ -436,10 +436,14 @@ fn automated_sources_and_consumers_fuse_with_their_automation() {
         }]) as Box<[PreparedAutomation]>
     };
     let automated = |operator: &CheckedDefinition| {
-        operator
-            .invoke(vec![Value::Float(0.5)], automation())
-            .unwrap()
-            .instance(ProgramConstants::default(), &[])
+        Residual::apply(
+            &operator
+                .invoke(vec![Value::Float(0.5)], automation())
+                .unwrap(),
+            ProgramConstants::default(),
+            &[],
+        )
+        .unwrap()
     };
     let gain = instance(&definitions[0], &[]);
     let scaled = automated(&definitions[1]);

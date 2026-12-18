@@ -259,7 +259,7 @@ fn split_fixture_keeps_original_context_and_compacts_disjoint_pixels() {
     // reads need the whole original fixture.
     for (query, expected_pixels) in [("source[target.count - 1 - pixel.index]", 113)] {
         let id = layer_test;
-        let compiled = donder_compiler::compile_script(&format!(
+        let compiled = donder_language::script::check_script(&format!(
             "operator Mirror {{ input source; sample {{ {query} }} }}"
         ))
         .unwrap()
