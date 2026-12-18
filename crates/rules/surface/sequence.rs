@@ -1,18 +1,20 @@
 //! The preparation shared by sequences and consoles: the fixtures and cells a
 //! show keeps, the prepared targets its clips use, its layers, its global
 //! signal graph and its output routes.
-use crate::programs::Programs;
+use crate::Compiler;
+use crate::ProgramConstants;
+use crate::ir::{Binding, Module, Site};
 use crate::selection::Selection;
-use crate::{Compiler, composition};
-use crate::{LiveWords, ProgramConstants};
-use donder_language::script::Invocation;
+use donder_language::ir::Head;
+use egg::Id;
+
 use donder_model::{
     AcceptedOperatorInputs, CompositionGraph, CompositionGraphNodeId, CompositionGraphNodeKind,
     FixtureId, LayerId, PixelRouteId, composition_graph_root_dependencies,
 };
-use donder_runtime::{ClipHandle, PreparedShow, ShowBuilder, TargetHandle};
+use donder_runtime::{PreparedShow, ShowBuilder, TargetHandle};
 use donder_runtime_types::{
-    BoundProgram, FixtureGeometry, TargetGeometry, TargetScope, sample_duration_seconds_f32,
+    FixtureGeometry, TargetGeometry, TargetScope, sample_duration_seconds_f32,
 };
 use indexmap::IndexMap;
 use std::collections::{HashMap, HashSet};
@@ -40,6 +42,7 @@ pub(crate) fn build(
     selected: &Selection<'_>,
     compiler: &mut Compiler,
     route: Option<&crate::console::RoutingPlan<'_>>,
+    listing: Option<&mut String>,
 ) -> PreparedShow {
     let compact = selected.compact;
     let show = selected.show;
@@ -63,18 +66,6 @@ pub(crate) fn build(
                     .iter()
                     .all(|(index, _)| stage.cells[*index].is_empty()))
     };
-    // Resolve layer support without allocating a second copy of the timeline.
-    // In a console each retained untimed clip contributes at least one voice.
-    let mut active = HashSet::new();
-    for clip in show.clips() {
-        if active.len() == playing.len() {
-            break;
-        }
-        let layer = &clip.effect().layer;
-        if playing.contains(layer) && !dropped(clip) {
-            active.insert(layer);
-        }
-    }
     PreparedShow::build(show.timing().clone(), |builder| {
         for (index, (id, geometry)) in selected.geometry.iter().enumerate() {
             let geometry = if compact {
@@ -85,119 +76,133 @@ pub(crate) fn build(
             builder.fixture(id.0, geometry);
         }
         let mut live = route.map(|route| crate::console::Live::new(route, builder));
-        let signals = if compact && !stage.has_pixels {
-            None
-        } else {
-            composition::SignalPlan::build(show, &stage.dependencies, &active, &|node| {
-                live.as_ref()
-                    .map_or_else(Vec::new, |live| live.operator_words(show, node))
-            })
-        };
         let mut clips = Clips {
             builder,
             stage: &stage,
-            programs: Programs::new(compiler),
+            module: Module::default(),
             targets: HashMap::new(),
             layers: composition
                 .layers
                 .iter()
-                .map(|layer| (&layer.id, Vec::new()))
+                .map(|layer| (layer.id.clone(), Vec::new()))
                 .collect(),
+            sites: Vec::new(),
         };
-        // Defer binding a sequence until every use has contributed to the
-        // price of its shared code. Console voices have no known play time.
-        let mut pending = Vec::new();
         for clip in show.clips() {
             let authored = clip.clip();
-            let authored_target = authored.target;
             let effect = clip.effect();
-            // A dropped played clip keeps its voices, so commands still
-            // address them, but plays in no layer.
             let dropped = dropped(clip);
             let timing = clip.timing();
             if dropped && timing.is_some() {
                 continue;
             }
-            let (target, pixel_count) = clips.target(authored_target, effect.scope);
+            let (target, pixel_count) = clips.target(authored.target, effect.scope);
             let duration = match (timing, &route) {
                 (Some((_, duration)), _) => Some(duration),
                 (None, Some(route)) => route.fixed_length(authored.id),
-                (None, None) => unreachable!("validation keeps a sequence's clips timed"),
+                (None, None) => unreachable!("a sequence's clips are timed"),
             };
             let constants = ProgramConstants {
                 pixel_count,
                 duration_seconds: duration.map(sample_duration_seconds_f32),
             };
-            match (timing, &mut live) {
-                (Some((start, duration)), None) => {
-                    let usage = Some((&*clips.builder, target, duration.as_ticks()));
-                    let request = clips
-                        .programs
-                        .request(clip.invocation(), constants, &[], usage);
-                    pending.push((request, authored.id, start, duration, target, &effect.layer));
-                }
-                (Some((start, duration)), Some(live)) => {
-                    let (words, snapshots) = live.words(clip, &[], clips.builder);
-                    let program = clips.lower(clip.invocation(), constants, &words);
-                    let handle =
-                        clips
-                            .builder
-                            .clip(Some(authored.id.0), &program, start, duration, target);
-                    for (automation, word) in snapshots {
-                        clips.builder.snapshot(handle, automation, word);
-                    }
-                    if !dropped {
-                        clips.layer(&effect.layer, handle);
-                    }
-                }
-                (None, Some(live)) => live.voices(&mut clips, clip, constants, target, dropped),
-                (None, None) => unreachable!("validation keeps a sequence's clips timed"),
+            if let Some((start, duration)) = timing {
+                let (words, snapshots) = live
+                    .as_ref()
+                    .map(|live| live.words(clip, &[], clips.builder))
+                    .unwrap_or_default();
+                clips.add(
+                    Binding {
+                        invocation: clip.invocation(),
+                        constants,
+                        live: words,
+                    },
+                    Site {
+                        id: Some(authored.id.0),
+                        start,
+                        duration,
+                        target,
+                        snapshots,
+                        voice: false,
+                    },
+                    Some(effect.layer.clone()),
+                );
+            } else if let Some(live) = &mut live {
+                live.voices(&mut clips, clip, constants, target, dropped);
             }
         }
-        clips.programs.select();
-        for (request, id, start, duration, target, layer) in pending {
-            let program = clips.programs.resolve(request);
-            let handle = clips
-                .builder
-                .clip(Some(id.0), program, start, duration, target);
-            clips.layer(layer, handle);
-        }
         let Clips {
-            builder,
-            layers: layer_clips,
+            mut module,
+            mut layers,
+            sites,
             ..
         } = clips;
-        let layers = composition
-            .layers
-            .iter()
-            .filter(|layer| !compact || stage.has_pixels && required.contains(&layer.id))
-            .map(|layer| {
-                (
-                    &layer.id,
-                    builder.layer(layer.enabled, layer_clips[&layer.id].iter().copied()),
-                )
+        let mut signals = IndexMap::new();
+        for layer in &composition.layers {
+            if compact && (!stage.has_pixels || !required.contains(&layer.id)) {
+                continue;
+            }
+            let id = module.add(
+                Head::Layer(module.enabled.len()),
+                std::mem::take(&mut layers[&layer.id]),
+            );
+            module.enabled.push(layer.enabled);
+            signals.insert(layer.id.clone(), id);
+        }
+        let output = if compact && !stage.has_pixels {
+            module.add(Head::Black, [])
+        } else {
+            module.output(show, &stage.dependencies, &signals, |id| {
+                live.as_ref()
+                    .map_or_else(Vec::new, |live| live.operator_words(show, id))
             })
-            .collect::<IndexMap<_, _>>();
-        let root = signals.and_then(|plan| plan.emit(builder, &layers));
+        };
+        // The output, layers and independently addressable clips are roots.
+        // A dormant console voice can be observable without a layer edge.
+        let root = module.add(
+            Head::Show,
+            std::iter::once(output)
+                .chain(signals.into_values())
+                .chain(sites)
+                .collect::<Vec<_>>(),
+        );
+        let root = module.extract(root, compiler, builder, live.is_none());
+        if let Some(text) = listing {
+            module.listing(root, text)
+        }
+        let (output, voices) = module.emit(root, builder);
         if let Some(live) = live {
-            live.route(builder);
+            live.route(builder, &voices);
         }
         crate::routing::prepare(builder, selected, &stage);
-        root
+        output
     })
 }
 
-/// Placing a show's clips: their targets, programs and layers.
-pub(crate) struct Clips<'s, 'id> {
+pub(crate) struct Clips<'s, 'p, 'id> {
     pub(crate) builder: &'s mut ShowBuilder<'id>,
     stage: &'s Stage,
-    programs: Programs<'s, 'id>,
-    /// Clips on one target share its prepared geometry.
+    module: Module<'p, 'id>,
     targets: HashMap<(FixtureId, bool), TargetHandle<'id>>,
-    layers: IndexMap<&'s LayerId, Vec<ClipHandle<'id>>>,
+    layers: IndexMap<LayerId, Vec<Id>>,
+    sites: Vec<Id>,
 }
 
-impl<'id> Clips<'_, 'id> {
+impl<'p, 'id> Clips<'_, 'p, 'id> {
+    pub(crate) fn add(
+        &mut self,
+        binding: Binding<'p>,
+        site: Site<'id>,
+        layer: Option<LayerId>,
+    ) -> usize {
+        let index = self.sites.len();
+        let clip = self.module.clip(binding, site);
+        self.sites.push(clip);
+        if let Some(layer) = layer {
+            self.layers[&layer].push(clip);
+        }
+        index
+    }
     /// `target` in `scope`, and the pixel count its programs may assume.
     pub(crate) fn target(
         &mut self,
@@ -226,23 +231,6 @@ impl<'id> Clips<'_, 'id> {
                 .filter(|first| counts.all(|count| count == *first)),
         };
         (handle, pixel_count)
-    }
-
-    /// The program of `invocation` with `constants`, its live bindings
-    /// reading the words `live` names.
-    pub(crate) fn lower(
-        &mut self,
-        invocation: &Invocation,
-        constants: ProgramConstants,
-        live: &[LiveWords],
-    ) -> BoundProgram {
-        let request = self.programs.request(invocation, constants, live, None);
-        self.programs.resolve(request).clone()
-    }
-
-    /// Play `clip` in `layer`.
-    pub(crate) fn layer(&mut self, layer: &LayerId, clip: ClipHandle<'id>) {
-        self.layers[layer].push(clip);
     }
 }
 

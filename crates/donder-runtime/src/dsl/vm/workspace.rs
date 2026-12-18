@@ -1,13 +1,12 @@
 //! Strip workspaces: the slots, selections and buffers a strip interpreter
 //! runs in, carved from the playback buffer for every program they run.
 //! Carving runs once, so it stays out of instruction RAM.
-use super::strip::{Handle, Levels, Pixels, Range, STRIP, Store, StructureRows};
+use super::strip::{Levels, Pixels, Range, STRIP, StructureRows};
 use crate::arena::{Carve, Size};
 use crate::format;
 use crate::view::ProgramView;
-use core::cell::{Cell, RefCell};
+use core::cell::RefCell;
 use donder_runtime_types::Color;
-use donder_runtime_types::bytecode::Banks;
 
 /// The fixture index of a position beyond the target, which no pixel's
 /// neighbor has.
@@ -39,11 +38,12 @@ pub(super) struct Neighborhood<'w> {
 
 /// The slots of every program a workspace runs.
 pub(crate) struct StripWorkspace<'w> {
+    pub(super) arena: &'w mut [u32],
+    pub(super) shared: Shared<'w>,
+}
+
+pub(super) struct Shared<'w> {
     pub(super) pixels: Pixels<'w>,
-    pub(super) floats: Store<'w, f32>,
-    pub(super) ints: Store<'w, i32>,
-    pub(super) bools: Store<'w, bool>,
-    pub(super) handles: Store<'w, Handle>,
     pub(super) levels: Levels<'w>,
     /// Signal samples land here before they are written to the selection.
     pub(super) samples: RefCell<&'w mut [Color; STRIP]>,
@@ -51,12 +51,10 @@ pub(crate) struct StripWorkspace<'w> {
     pub(super) neighborhood: Option<RefCell<Neighborhood<'w>>>,
 }
 
-/// The slots a strip workspace holds: the bankwise most of every program it
-/// runs.
+/// Programs execute sequentially and reuse the largest required arena.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct StripSlots {
-    scalars: Banks,
-    rows: Banks,
+    words: usize,
     depth: u16,
     stencils: bool,
     structure: bool,
@@ -65,21 +63,10 @@ pub(crate) struct StripSlots {
 impl StripSlots {
     pub(crate) fn include(&mut self, program: ProgramView<'_>) {
         let (scalars, rows, depth) = program.slots();
-        self.scalars = self.scalars.max(scalars);
-        self.rows = self.rows.max(rows);
+        self.words = self.words.max(scalars.arena_words(rows));
         self.depth = self.depth.max(depth);
         self.stencils |= program.flag(format::PROGRAM_HAS_STENCIL);
         self.structure |= program.flag(format::PROGRAM_USES_STRUCTURE);
-    }
-
-    fn banks(&self) -> [(usize, usize); 4] {
-        let bank = |scalars: u16, rows: u16| (usize::from(scalars), usize::from(rows));
-        [
-            bank(self.scalars.floats, self.rows.floats),
-            bank(self.scalars.ints, self.rows.ints),
-            bank(self.scalars.bools, self.rows.bools),
-            bank(self.scalars.resources, self.rows.resources),
-        ]
     }
 
     /// Adds the regions [`Self::carve`] takes.
@@ -93,11 +80,7 @@ impl StripSlots {
             size.row::<i32>();
             size.row::<i32>();
         }
-        let [floats, ints, bools, handles] = self.banks();
-        size.values::<f32>(Store::<f32>::len(floats.0, floats.1));
-        size.values::<i32>(Store::<i32>::len(ints.0, ints.1));
-        size.flags(Store::<bool>::len(bools.0, bools.1));
-        size.values::<Handle>(Store::<Handle>::len(handles.0, handles.1));
+        size.values::<u32>(self.words);
         let depth = usize::from(self.depth);
         size.values::<Range>(2 * STRIP * depth);
         size.flags(STRIP * depth);
@@ -127,17 +110,7 @@ impl StripSlots {
                 None
             },
         };
-        let [floats, ints, bools, handles] = self.banks();
-        let floats = Store::new(
-            arena.cells(Store::<f32>::len(floats.0, floats.1), 0.0),
-            floats,
-        );
-        let ints = Store::new(arena.cells(Store::<i32>::len(ints.0, ints.1), 0), ints);
-        let bools = Store::new(arena.flags(Store::<bool>::len(bools.0, bools.1)), bools);
-        let handles = Store::new(
-            arena.cells(Store::<Handle>::len(handles.0, handles.1), Handle::EMPTY),
-            handles,
-        );
+        let scratch = arena.values(self.words, 0_u32);
         let depth = usize::from(self.depth);
         let levels = Levels::new(
             arena.cells(2 * STRIP * depth, Range::EMPTY),
@@ -156,29 +129,13 @@ impl StripSlots {
             None
         };
         StripWorkspace {
-            pixels,
-            floats,
-            ints,
-            bools,
-            handles,
-            levels,
-            samples: RefCell::new(samples),
-            neighborhood,
+            arena: scratch,
+            shared: Shared {
+                pixels,
+                levels,
+                samples: RefCell::new(samples),
+                neighborhood,
+            },
         }
-    }
-}
-
-impl<T: Copy> Store<'_, T> {
-    /// Values a bank of `scalars` and `rows` holds. A bank with scalars but no
-    /// rows keeps a row of padding, so every scalar has a row-sized window.
-    fn len(scalars: usize, rows: usize) -> usize {
-        let rows = if scalars == 0 { rows } else { rows.max(1) };
-        scalars + rows * STRIP
-    }
-}
-
-impl<'w, T: Copy> Store<'w, T> {
-    fn new(values: &'w [Cell<T>], (scalars, _): (usize, usize)) -> Self {
-        Self { values, scalars }
     }
 }

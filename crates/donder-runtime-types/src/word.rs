@@ -109,11 +109,10 @@ const PIXEL_CURRENT: u8 = 0;
 const PIXEL_LOCAL: u8 = 1;
 const PIXEL_SHIFTED: u8 = 2;
 
-/// A slot in a byte: scalars from 0, [`Slot::NONE`] as 127, rows from 128
-/// and the pixel inputs from 0xf8.
-const NONE_BYTE: u8 = 0x7f;
-const ROW_BYTE: u8 = 0x80;
-const INPUT_BYTE: u8 = 0xf8;
+/// One byte addresses scratch or the seven pixel inputs. The last code is absent.
+const NONE_BYTE: u8 = 255;
+const ROW_BYTE: u8 = Slot::SCALARS as u8;
+const INPUT_BYTE: u8 = ROW_BYTE + Slot::ROWS as u8;
 
 fn pack(slot: Slot) -> u8 {
     if slot.is_none() {
@@ -126,7 +125,7 @@ fn pack(slot: Slot) -> u8 {
         }
         SlotKind::Row(index) => {
             debug_assert!(index < Slot::ROWS, "allocation bounds rows");
-            ROW_BYTE | index as u8
+            ROW_BYTE + index as u8
         }
         SlotKind::Input(input) => INPUT_BYTE + input.number() as u8,
     }
@@ -142,7 +141,7 @@ static SLOTS: [Slot; 256] = {
         slots[i] = match byte {
             NONE_BYTE => Slot::NONE,
             INPUT_BYTE.. => Slot::input(crate::bytecode::Input::ALL[(byte - INPUT_BYTE) as usize]),
-            ROW_BYTE.. => Slot::row((byte & !ROW_BYTE) as u16),
+            ROW_BYTE.. => Slot::row((byte - ROW_BYTE) as u16),
             _ => Slot::scalar(byte as u16),
         };
         i += 1;

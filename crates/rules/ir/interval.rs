@@ -161,7 +161,12 @@ pub fn assuming(
     Analysis {
         graph,
         bounds: None,
-        memo: facts.into_iter().collect(),
+        // Presence is a fact about the returned value. A bound helper
+        // can expose the same result through any number of call edges.
+        memo: facts
+            .into_iter()
+            .map(|(n, v)| (graph.result_node(n), v))
+            .collect(),
     }
     .of(node)
 }
@@ -241,6 +246,7 @@ fn compute(graph: &Graph, op: &Op, known: &mut impl Known) -> Interval {
                 .union(Interval::exact(c.blue.into())),
             _ => Interval::ANY,
         },
+        Op::Call { body, .. } => known.of(*body),
         Op::Param(index) => known.param(*index),
         Op::LoopIndex(id) => {
             let data = graph.loop_(*id);
@@ -370,7 +376,7 @@ impl Known for Channel<'_> {
             Unary::Green => 1,
             _ => 2,
         };
-        let op = graph.op(node);
+        let op = graph.result_op(node);
         let bound = match *op {
             Op::Constant(ref c) if let Value::Color(color) = c.value => {
                 Interval::exact([color.red, color.green, color.blue][i].into())
@@ -466,7 +472,7 @@ fn binary(graph: &Graph, op: Binary, a: Node, b: Node, known: &mut impl Known) -
     match op {
         // Array observations have the same range before and after
         // legalization to a clamped Entry. Prefixes include the seed.
-        Binary::Index | Binary::Entry => match graph.op(a) {
+        Binary::Index | Binary::Entry => match graph.result_op(a) {
             Op::Items(items) => items
                 .iter()
                 .map(|&n| known.of(n))
@@ -543,7 +549,7 @@ fn binary(graph: &Graph, op: Binary, a: Node, b: Node, known: &mut impl Known) -
 
 /// Bounds must be provable before the target turns a table into rows.
 fn field_length(graph: &Graph, node: Node, known: &mut impl Known) -> Interval {
-    match *graph.op(node) {
+    match *graph.result_op(node) {
         Op::Reduce(id) if graph.loop_(id).reducer.tabulates() => {
             let data = graph.loop_(id);
             let lo = known.of(data.start);
@@ -573,7 +579,7 @@ fn field_length(graph: &Graph, node: Node, known: &mut impl Known) -> Interval {
 
 /// The length of an array or marks value, when known.
 fn length(graph: &Graph, node: Node, known: &impl Known) -> Option<usize> {
-    match graph.op(node) {
+    match graph.result_op(node) {
         Op::Items(items) => Some(items.len()),
         Op::Param(index) => known.param_length(*index),
         Op::Constant(constant) => match &constant.value {

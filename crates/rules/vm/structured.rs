@@ -1,8 +1,8 @@
 //! Directed instruction rules for scheduled binders and control flow.
-//! The plan has chosen a realization, masks and regions. Each rule writes
+//! The facts has chosen a realization, masks and regions. Each rule writes
 //! virtual instructions in execution order. Slot assignment happens later.
+use super::super::facts::Fold;
 use super::super::fields::{Binding, Field};
-use super::super::plan::Fold;
 use super::{
     Axis, Bank, Color, Colors, CompareOp, Constant, Emitter, FloatBinary, Instruction, IntBinary,
     Kernel, LowerError, Node, Op, Reducer, SignalPixel, Slot, Stage, Type, Value, copy, distinct,
@@ -48,7 +48,7 @@ impl Emitter<'_> {
                 order.push(arm);
             }
         }
-        let children = self.plan[node].children.clone();
+        let children = self.facts[node].children.clone();
         let slot = self.operand(index);
         let result = self.destination(node);
         for (&arm, &region) in shared.iter().zip(&children) {
@@ -96,7 +96,7 @@ impl Emitter<'_> {
         let Op::Select(condition, yes, no) = *self.graph.op(select) else {
             unreachable!("branches are selects")
         };
-        let children = self.plan[select].children.clone();
+        let children = self.facts[select].children.clone();
         let (then_region, else_region) = (children[0], children[1]);
         let condition = self.operand(condition);
         let result = self.destination(select);
@@ -126,7 +126,7 @@ impl Emitter<'_> {
             unreachable!()
         };
         let data = self.graph.loop_(id);
-        let search = &self.plan.searches[&node];
+        let search = &self.facts.searches[&node];
         let [x, y] = search.pixels.map(|v| self.operand(v));
         let [dx, dy] = search.radii.map(|v| self.operand(v));
         let indices = self.fresh(Bank::Int, true);
@@ -146,7 +146,7 @@ impl Emitter<'_> {
         let index = self.fresh(Bank::Int, false);
         self.values.insert(data.index, index);
         let mut payload = Vec::new();
-        self.region(self.plan[node].children[0], &mut payload);
+        self.region(self.facts[node].children[0], &mut payload);
         let value = self.operand(data.body);
         code.push(Instruction::Search {
             bank: self.bank(node),
@@ -177,24 +177,24 @@ impl Emitter<'_> {
         if self.values.contains_key(&node) {
             return;
         } // Second projection of a product.
-        let (combine, default) = match self.plan[node]
+        let (combine, default) = match self.facts[node]
             .fold
             .unwrap_or_else(|| unreachable!("scheduled fold"))
         {
-            Fold::Table(field) => return self.field(&self.plan.fields[field], &[], code),
+            Fold::Table(field) => return self.field(&self.facts.fields[field], &[], code),
             Fold::Stencil => return self.stencil(node, code),
             Fold::Interval { pixel, count } => return self.interval_sum(node, pixel, count, code),
             Fold::Search => (None, data.default),
             Fold::Ordered { combine, default } => (Some(combine), default),
         };
-        let children = self.plan[node].children.clone();
+        let children = self.facts[node].children.clone();
         let bank = self.bank(node);
         let acc = self.destination(node);
         let initial = match default {
             Some(default) => self.operand(default),
             None => {
                 let ty = self.graph.ty(node).clone();
-                let value = super::super::rules::reduction_seed(data.reducer, &ty);
+                let value = super::super::seed::reduction_seed(data.reducer, &ty);
                 self.constant(Constant { value, ty })
             }
         };
@@ -208,7 +208,7 @@ impl Emitter<'_> {
         let opened = u16::from(!acc.is_scalar());
         self.open(opened);
         let mut loop_code = Vec::new();
-        let filter = if let Some(guard) = self.plan[node].guard.as_ref() {
+        let filter = if let Some(guard) = self.facts[node].guard.as_ref() {
             let mut region = children[0];
             for (&(condition, holds), &next) in guard.conditions.iter().zip(&children[2..]) {
                 let mut prefix = Vec::new();
@@ -234,7 +234,7 @@ impl Emitter<'_> {
             self.region(children[1], &mut contribute);
         }
         let value = self.operand(data.body);
-        if let Some(product) = self.plan.products.get(&node) {
+        if let Some(product) = self.facts.products.get(&node) {
             let second = product.second;
             let Op::Reduce(other) = *self.graph.op(second) else {
                 unreachable!()
@@ -243,7 +243,7 @@ impl Emitter<'_> {
             let sum = self.destination(second);
             copy(Bank::Float, sum, initial, code);
             self.values.insert(right.index, index);
-            for &n in &self.plan.regions[self.plan[second].children[0]].nodes {
+            for &n in &self.facts.regions[self.facts[second].children[0]].nodes {
                 if let Some(a) = product.aliases.get(&n) {
                     self.values.insert(n, self.values[a]);
                 } else {
@@ -259,7 +259,7 @@ impl Emitter<'_> {
                 b: term,
             });
         }
-        if let Kernel::Extremum { projection } = self.plan[node].kernel {
+        if let Kernel::Extremum { projection } = self.facts[node].kernel {
             // The VM combines the score after the loop body, so compare
             // against the previous score here. The winner is live across
             // iterations just like any other input defined before the loop.
@@ -375,7 +375,7 @@ impl Emitter<'_> {
         else {
             unreachable!("a stencil's body is its tap")
         };
-        let children = self.plan[node].children.clone();
+        let children = self.facts[node].children.clone();
         let acc = self.destination(node);
         let black = self.constant(Constant {
             value: Value::Color(Color::BLACK),
@@ -392,7 +392,7 @@ impl Emitter<'_> {
         let table =
             scale.and_then(|scale| self.tables.get(&scale).map(|&(table, _)| (scale, table)));
         let skip = table
-            .filter(|&(scale, _)| self.plan.uses(scale) == 1)
+            .filter(|&(scale, _)| self.facts.uses(scale) == 1)
             .map(|(scale, _)| scale);
         let mut taps = Vec::new();
         self.lookups(node, index, skip, &mut taps);
@@ -441,7 +441,7 @@ impl Emitter<'_> {
         };
         // The weight block runs over other pixels than the strip's, so its values
         // are this block's alone.
-        let cone = self.plan.cone(weight, Stage::Neighbor);
+        let cone = self.facts.cone(weight, Stage::Neighbor);
         for &node in &cone {
             if matches!(self.graph.op(node), Op::Neighbor) {
                 self.values.insert(node, sample);
@@ -501,7 +501,7 @@ impl Emitter<'_> {
             }),
             None => self.operand(data.end),
         };
-        let batch = self.batch && field.batch;
+        let batch = self.facts.execution.vector && field.batch;
         if batch {
             self.axis = Axis::Index(field.index);
         }
@@ -568,7 +568,7 @@ impl Emitter<'_> {
         skip: Option<Node>,
         code: &mut Vec<Instruction>,
     ) {
-        for field in self.plan.fields.iter().filter(|f| f.owner == reduction) {
+        for field in self.facts.fields.iter().filter(|f| f.owner == reduction) {
             let output = field.value;
             if Some(output) == skip {
                 continue;

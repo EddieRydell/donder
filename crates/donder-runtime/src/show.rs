@@ -25,10 +25,10 @@ impl PreparedShow {
     /// Storage for one distinct program, excluding the shared resources and
     /// bindings. The sequence compiler uses this to budget extra variants.
     #[cfg(feature = "host")]
-    pub fn program_bytes(program: &donder_runtime_types::Program) -> usize {
+    pub fn program_bytes(words: usize, resources: usize) -> usize {
         core::mem::size_of::<format::Program>()
-            + core::mem::size_of_val(&*program.bytecode.code)
-            + program.bytecode.resources.len() * core::mem::size_of::<u32>()
+            + words * core::mem::size_of::<donder_runtime_types::InstructionWord>()
+            + resources * core::mem::size_of::<u32>()
     }
 
     /// A show this build wrote.

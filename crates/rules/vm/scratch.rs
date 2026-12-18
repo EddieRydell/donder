@@ -1,12 +1,12 @@
 //! Slot allocation. Emission gives every value its own virtual slots; liveness
-//! over the structured code then packs them into few slots of each storage
-//! bank and kind. A color's three floats stay together. A value read inside a
+//! over the structured code then packs them into few slots in the shared
+//! word and flag regions. A color's three floats stay together. A value read inside a
 //! reduction but defined before it stays live through every iteration. Values
 //! of the query and target blocks read after their block persist across
 //! strips and are never shared.
-use donder_runtime_types::bytecode::{Bank, Banks, Instruction, Slot, SlotKind};
+use donder_runtime_types::bytecode::{Bank, Instruction, Scratch, Slot, SlotKind};
 
-/// Slot numbers are dense within each bank. Keep liveness and the
+/// Addresses are dense within each word or flag region. Keep liveness and the
 /// final assignment in one entry, indexed by the original slot number.
 #[derive(Clone, Copy)]
 struct Interval {
@@ -28,29 +28,23 @@ impl Interval {
 }
 
 struct File {
-    floats: Vec<Interval>,
-    ints: Vec<Interval>,
-    bools: Vec<Interval>,
-    resources: Vec<Interval>,
+    words: Vec<Interval>,
+    flags: Vec<Interval>,
 }
 
 impl File {
-    fn new(count: Banks) -> Self {
-        let slots = |n: u16| vec![Interval::UNUSED; usize::from(n)];
+    fn new(count: Scratch) -> Self {
         Self {
-            floats: slots(count.floats),
-            ints: slots(count.ints),
-            bools: slots(count.bools),
-            resources: slots(count.resources),
+            words: vec![Interval::UNUSED; usize::from(count.words)],
+            flags: vec![Interval::UNUSED; usize::from(count.flags)],
         }
     }
 
     fn bank(&mut self, bank: Bank) -> &mut [Interval] {
-        match bank {
-            Bank::Float | Bank::Color => &mut self.floats,
-            Bank::Int => &mut self.ints,
-            Bank::Bool => &mut self.bools,
-            Bank::Resource => &mut self.resources,
+        if bank == Bank::Bool {
+            &mut self.flags
+        } else {
+            &mut self.words
         }
     }
 }
@@ -70,8 +64,8 @@ pub(super) fn allocate(
     code: &mut [Instruction],
     result: &mut Slot,
     blocks: [usize; 2],
-    counts: [Banks; 2],
-) -> (Banks, Banks) {
+    counts: [Scratch; 2],
+) -> (Scratch, Scratch) {
     let mut files = counts.map(File::new);
     // Discover contiguous colors before touching individual channels.
     let mut colors = |bank: Bank, slot: Slot| {
@@ -79,7 +73,7 @@ pub(super) fn allocate(
             && let Some((file, base)) = key(slot)
         {
             for channel in 0..3 {
-                let entry = &mut files[file].floats[base + channel];
+                let entry = &mut files[file].words[base + channel];
                 entry.channel = channel as u16;
                 entry.width = 3;
             }
@@ -240,13 +234,13 @@ pub(super) fn allocate(
         }
     }
     touch(Bank::Color, *result, end);
-    let mut sizes = [Banks::default(); 2];
+    let mut sizes = [Scratch::default(); 2];
     // Reuse scratch across all banks and both kinds of storage.
     let mut order = Vec::new();
     let mut busy = Vec::<(usize, u16, u16)>::new();
     let mut taken = Vec::new();
     for (file, size) in files.iter_mut().zip(&mut sizes) {
-        for bank in [Bank::Float, Bank::Int, Bank::Bool, Bank::Resource] {
+        for bank in [Bank::Float, Bank::Bool] {
             let entries = file.bank(bank);
             order.clear();
             busy.clear();

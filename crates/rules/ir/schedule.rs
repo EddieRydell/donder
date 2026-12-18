@@ -53,6 +53,8 @@ pub(super) struct Term {
     pub(super) children: Vec<RegionId>,
     pub(super) guard: Option<Guard>,
     pub(super) lookup: bool,
+    pub(super) consumed: bool,
+    pub(super) operand: Option<super::kernel::Operand>,
     pub(super) kernel: super::kernel::Kernel,
 }
 
@@ -75,17 +77,11 @@ pub(super) enum Fold {
 
 type Searches = std::collections::HashMap<Node, super::search::Search>;
 
-/// Baseline uses only the required representations. Inline and Stored
-/// allow optional rewrites and differ in inferred field materialization.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Policy {
-    Baseline,
-    Inline,
-    Stored,
-}
-
-pub(super) struct Plan {
-    pub(super) policy: Policy,
+/// Derived index for the chosen Execute expression. No alternative
+/// or independent program is stored here. All tables can be discarded and
+/// recomputed from the root, its lexical scope and execution annotations.
+pub(super) struct Facts {
+    pub(super) execution: donder_language::ir::Execution,
     pub(super) searches: Searches,
     pub(super) products: std::collections::HashMap<Node, super::kernel::Product>,
     pub(super) nodes: Vec<Node>,
@@ -94,14 +90,14 @@ pub(super) struct Plan {
     pub(super) fields: Vec<Field>,
 }
 
-impl std::ops::Index<Node> for Plan {
+impl std::ops::Index<Node> for Facts {
     type Output = Term;
     fn index(&self, node: Node) -> &Term {
         &self.terms[node.index()]
     }
 }
 
-impl std::ops::IndexMut<Node> for Plan {
+impl std::ops::IndexMut<Node> for Facts {
     fn index_mut(&mut self, node: Node) -> &mut Term {
         &mut self.terms[node.index()]
     }
@@ -146,12 +142,16 @@ pub(super) fn is_leaf(graph: &Graph, node: Node) -> bool {
     }
 }
 
-impl Plan {
-    pub(super) fn derive(graph: &Graph, root: Node, searches: Searches, policy: Policy) -> Self {
+impl Facts {
+    pub(super) fn derive(
+        graph: &Graph,
+        root: Node,
+        execution: donder_language::ir::Execution,
+    ) -> Self {
         use super::kernel::{Kernel, winner};
-        let mut plan = Self {
-            policy,
-            searches,
+        let mut facts = Self {
+            execution,
+            searches: Searches::new(),
             products: Default::default(),
             terms: (0..graph.nodes().len()).map(|_| Term::default()).collect(),
             regions: vec![Region::default()],
@@ -162,42 +162,50 @@ impl Plan {
         // demand before we reach its producers, eliminating dead subgraphs.
         let mut nodes = Vec::new();
         for node in graph.nodes().rev() {
-            if node != root && plan[node].users.is_empty() {
+            if node != root && facts[node].users.is_empty() {
                 continue;
             }
             nodes.push(node);
-            let args = if policy != Policy::Baseline
-                && let Some((best, default)) = winner(graph, node)
-                && matches!(plan[best].kernel, Kernel::Direct)
+            if execution.search
+                && let Some(search) = super::search::find(graph, node)
             {
-                plan[node].kernel = Kernel::Winner { best, default };
-                plan[best].kernel = Kernel::Extremum { projection: node };
+                facts.searches.insert(node, search);
+            }
+            let args = if !execution.baseline
+                && let Some((best, default)) = winner(graph, node)
+                && matches!(facts[best].kernel, Kernel::Direct)
+            {
+                facts[node].kernel = Kernel::Winner { best, default };
+                facts[best].kernel = Kernel::Extremum { projection: node };
                 vec![best, default]
             } else {
                 structural_operands(graph, node)
             };
             for &arg in &args {
-                plan[arg].users.push(node);
+                facts[arg].users.push(node);
             }
-            plan[node].args = args;
+            facts[node].args = args;
         }
         nodes.reverse();
         for &node in &nodes {
-            plan[node].stage = plan.stage_for(graph, node);
+            facts[node].stage = facts.stage_for(graph, node);
         }
-        plan.fields(graph, &nodes, policy == Policy::Stored);
+        facts.fields(graph, &nodes, execution.store);
         for &node in &nodes {
             if let Op::Reduce(id) = *graph.op(node) {
-                plan[node].fold = Some(plan.realize(graph, node, graph.loop_(id)));
+                facts[node].fold = Some(facts.realize(graph, node, graph.loop_(id)));
             }
         }
-        plan.place(graph, root, &nodes);
-        if policy != Policy::Baseline {
-            plan.select(graph, &nodes);
-            plan.products(graph);
+        facts.place(graph, root, &nodes);
+        if !execution.baseline {
+            facts.select(graph, &nodes);
+            if execution.product {
+                facts.products(graph);
+            }
+            facts.operands(graph, &nodes);
         }
-        plan.nodes = nodes;
-        plan
+        facts.nodes = nodes;
+        facts
     }
 
     fn realize(&self, g: &Graph, node: Node, data: &Loop) -> Fold {
@@ -316,7 +324,7 @@ impl Plan {
             }
         }
         let mut placement: Vec<_> = (0..self.regions.len()).collect();
-        if self.policy != Policy::Baseline {
+        if !self.execution.baseline {
             self.price_choices(graph, nodes, &mut placement);
         }
         for &node in nodes {
@@ -394,7 +402,7 @@ impl Plan {
             self.demand(pixel, at);
             self.demand(count, at);
         } else if let Some(filter) = data.filter {
-            let guards = if self.policy == Policy::Baseline {
+            let guards = if self.execution.baseline {
                 None
             } else {
                 guard(graph, data)

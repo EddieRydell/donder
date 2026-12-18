@@ -7,7 +7,63 @@ use core::cell::Cell;
 /// Every region starts on this alignment.
 const ALIGN: usize = 4;
 
-pub(crate) type Row<T> = [Cell<T>; crate::dsl::STRIP];
+/// A typed view of scratch. All bit patterns are valid backing values.
+/// No references to differently typed Rust values alias one another.
+pub(crate) trait Element: Copy {
+    type Bits: bytemuck::Pod;
+    fn encode(self) -> Self::Bits;
+    fn decode(bits: Self::Bits) -> Self;
+}
+
+impl Element for f32 {
+    type Bits = u32;
+    fn encode(self) -> u32 {
+        self.to_bits()
+    }
+    fn decode(bits: u32) -> Self {
+        Self::from_bits(bits)
+    }
+}
+impl Element for i32 {
+    type Bits = u32;
+    fn encode(self) -> u32 {
+        self as u32
+    }
+    fn decode(bits: u32) -> Self {
+        bits as i32
+    }
+}
+impl Element for bool {
+    type Bits = u8;
+    fn encode(self) -> u8 {
+        u8::from(self)
+    }
+    fn decode(bits: u8) -> Self {
+        bits != 0
+    }
+}
+
+#[derive(bytemuck::TransparentWrapper)]
+#[repr(transparent)]
+pub(crate) struct Lane<T: Element>(Cell<T::Bits>);
+
+impl<T: Element> Lane<T> {
+    #[inline(always)]
+    pub(crate) fn get(&self) -> T {
+        T::decode(self.0.get())
+    }
+    #[inline(always)]
+    pub(crate) fn set(&self, value: T) {
+        self.0.set(value.encode())
+    }
+
+    pub(crate) fn view(cells: &[Cell<T::Bits>]) -> &[Self] {
+        use bytemuck::TransparentWrapper;
+        Self::wrap_slice(cells)
+    }
+}
+
+pub(crate) type Row<T> = [Lane<T>; crate::dsl::STRIP];
 
 /// Hands out regions of a buffer, front to back. Every region is filled.
 /// The buffer holds at least the bytes [`Size`] counts for the same
@@ -67,8 +123,9 @@ impl<'w> Carve<'w> {
         Cell::from_mut(self.values(count, fill)).as_slice_of_cells()
     }
 
-    pub(crate) fn row<T: bytemuck::Pod>(&mut self, fill: T) -> &'w Row<T> {
-        let Ok(row) = <&Row<T>>::try_from(self.cells(crate::dsl::STRIP, fill)) else {
+    pub(crate) fn row<T: Element>(&mut self, fill: T) -> &'w Row<T> {
+        let Ok(row) = <&Row<T>>::try_from(Lane::view(self.cells(crate::dsl::STRIP, fill.encode())))
+        else {
             unreachable!("the region holds a strip of cells")
         };
         row

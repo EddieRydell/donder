@@ -124,6 +124,22 @@ pub(super) fn unary(
     }
 }
 
+pub(super) fn float_binary(op: Binary) -> Option<FloatBinary> {
+    Some(match op {
+        Binary::Add => FloatBinary::Add,
+        Binary::Subtract => FloatBinary::Subtract,
+        Binary::Multiply => FloatBinary::Multiply,
+        Binary::Divide => FloatBinary::Divide,
+        Binary::Remainder => FloatBinary::Remainder,
+        Binary::Min => FloatBinary::Min,
+        Binary::Max => FloatBinary::Max,
+        Binary::ValueOr => FloatBinary::ValueOr,
+        Binary::Atan2 => FloatBinary::Atan2,
+        Binary::Power => FloatBinary::Power,
+        _ => return None,
+    })
+}
+
 /// Lifting a scalar binary rule through RGB changes only the operand
 /// layout. This also applies to the presence eliminator (ValueOr).
 pub(super) fn binary(
@@ -179,15 +195,9 @@ pub(super) fn binary(
                 _ => IntBinary::Max,
             })
         }
-        Add => float(FloatBinary::Add),
-        Subtract => float(FloatBinary::Subtract),
-        Multiply => float(FloatBinary::Multiply),
-        Divide => float(FloatBinary::Divide),
-        Remainder => float(FloatBinary::Remainder),
-        Min => float(FloatBinary::Min),
-        Max => float(FloatBinary::Max),
-        ValueOr => float(FloatBinary::ValueOr),
-        Atan2 => float(FloatBinary::Atan2),
+        Add | Subtract | Multiply | Divide | Remainder | Min | Max | ValueOr | Atan2 | Power => {
+            float(float_binary(op).unwrap_or_else(|| unreachable!("float primitive")))
+        }
         Less => compare(CompareOp::Less, left),
         LessEqual => compare(CompareOp::LessEqual, left),
         Greater => compare(CompareOp::Greater, left),
@@ -241,7 +251,6 @@ pub(super) fn binary(
         MarkAt => mark(MarkOp::At),
         MarkDuration => mark(MarkOp::Duration),
         MarkLastIndex => mark(MarkOp::LastIndex),
-        Power => float(FloatBinary::Power),
     }
 }
 

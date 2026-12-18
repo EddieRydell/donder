@@ -78,9 +78,80 @@ for color. No tag array, heap allocation or channel clamping is required.
 A private representation may delay Q only through operations proved unable
 to turn an invalid input back into a present value.
 
+### Surface and IR signatures
+
+The following is abstract syntax. The [surface tree](../crates/donder-language/src/script/syntax/ast.rs)
+defines the payloads including annotations and source spans. Stars denote
+finite lists, brackets optional data and + a nonempty list. Names in a
+pattern bind in the continuation. The declaration environment supplies port
+types, parameter bounds and resource domains.
+
+```text
+M ::= (enum*, function*, definition*)
+definition ::= (effect | operator, name, metadata, parameters, inputs, [B])
+function ::= (name, typed arguments, result type, B)
+P ::= name | ignore | tuple(P,P+)
+B ::= (statement*, e)
+statement ::= let(P,[type],e) | guard(e,[e])
+e ::= literal | name | field(e,name) | call(name,e*) | index(e,e)
+    | unary(u,e) | binary(b,e,e) | if(e,B,e) | match(e,arm+)
+    | array(e*) | tuple(e,e+) | item(e,n) | block(B)
+    | reduce(r,i,lo,hi,inclusive,[around(port,edge,[name])],B,[B])
+    | scan(direction,port,decay,[(name,B)])
+arm ::= ([option], fields*, e)
+```
+
+Write G = (P,S,V,L,o) for a typed graph with ordered parameter descriptors
+P, input ports S, a topologically numbered node arena V, a table L of binder
+records, and output o. The public definition has a color output. A local
+product is a tree of roots. The [IR signature](../crates/donder-language/src/ir/mod.rs)
+defines the operators and payloads once. Node references stand for edges.
+
+```text
+V[n] ::= Constant(v,A) | Param(k) | ParamIntegral(k) | Context(c)
+       | f(n₁,…,nₐ)                       a ∈ {1,2,3,4}
+       | Call(helper,actuals,bound_body)
+       | Select(c,t,e) | Switch(tag,arms) | Items(nodes)
+       | LoopIndex(i) | Reduce(i) | Read(port,address)
+       | Neighbor | Scan(direction,port,decay,body)
+       | Pick(index,items) | Tap(i,port,edge,[weight],[scale],[pixel])
+L[i]  = (reducer,lo,hi,index,[filter],body,[default],placement facts)
+```
+
+The Core subset excludes Pick, Tap, Entry, Live, StripLow and StripHigh.
+Every use of `LoopIndex(i)` is dominated lexically by its binder. Its bounds
+and default are outside that scope. A Neighbor denotes the sample in the
+nearest enclosing scan contribution or tap weight. When rebuilding across
+arenas, substitute free leaves and map each bound id to a fresh id before
+entering its scope. User names disappear at elaboration.
+
+For G ⊢ n : (A,D,F), A is the storage-independent type, D the union of
+observation dependencies and F the set of free loop indices. Primitive
+signatures give A. Context and resource observations introduce their own
+dependencies. A constant has empty D and F. LoopIndex(i) has F = {i}.
+A helper leaf inherits the dependencies and refinements of its bound
+result, including presence through identity calls. Ordinary primitive
+application unions the child dependencies and adds the primitive's
+intrinsic dependencies. Reduce(i) removes i from the body's and filter's
+free indices, then joins the bounds and default. Its result type follows
+the reducer table below. Selection requires a boolean or a tag covering
+the arms, all with a common result type. Presence and interval analysis
+refine these judgments. An unknown refinement authorizes no rewrite that
+requires the missing fact.
+
+The execution annotation determines demand regions, axes, producer
+groups and covers for these same nodes. Erasing placement leaves the same observation.
+Entry(t,i) denotes t[i] with a proved valid index. Pick clamps to literal
+items. Live observes a bound console input. StripLow and StripHigh denote
+extents for the corresponding coordinate in the executing strip. Tap
+binds the neighbor at offset i and multiplies it by its sample, offset and
+pixel factors, with omitted factors equal to one. A skipped edge has no
+contribution. These interpretations constrain every implementation rule.
+
 ### Judgments and phase boundaries
 
-The scope here is one script module, including all declarations, helpers,
+The judgments cover script modules and their applications in a selected show.
+A script includes declarations, helpers,
 parameters, signals, resource queries and audio requests. Project document
 resolution, routing and physical color conversion supply or consume
 observations outside the module.
@@ -89,7 +160,7 @@ observations outside the module.
 Γ ⊢ s ⇝ e : A        elaboration, with bindings and diagnostics
 ρ ⊢ e ⇓ v            observation in a valid environment
 F ⊢ e ≃ e′           optional equation under proved facts F
-Δ ⊢ e ↦ p            directed realization in a target environment
+Δ ⊢ e ↦ p            choose an equivalent IR term with execution annotations
 σ ⊢ p ↦ code, slot   instruction selection into virtual slots
 ```
 
@@ -116,11 +187,66 @@ Core is the image of elaboration. The graph interns identical syntax,
 including the identities of bound indices. Construction checks
 [`Op::is_core`](../crates/donder-language/src/ir/mod.rs). Its constructors
 are constants, parameters, parameter integrals, context observations,
-unary through quaternary primitives, `Select`, `Switch`, `Items`, `Read`,
+unary through quaternary primitives, `Call`, `Select`, `Switch`, `Items`, `Read`,
 `Reduce` binding `LoopIndex`, and `Scan` binding `Neighbor`.
 Products are trees of node references. No target callback participates.
 An indexed read of local storage (`Entry`), a literal selection (`Pick`),
-`Tap`, strip extents and live console loads belong to later representations.
+`Tap`, strip extents and live console loads are IR constructors introduced by implementation rules.
+
+### Whole-show terms and equality
+
+The [constructor declaration](../crates/donder-language/src/ir/mod.rs)
+describes both lexical expressions and the terms that link them. Let g
+identify a lexical scope. A local node has type g.A for a value type A.
+A definition takes an environment Γ of parameter values, automation and
+context bindings and k ordered input signals. A residual function takes
+a vector V of residual values and its remaining signal inputs. An effect
+has k = 0. S is a signal sampled in the appropriate time and pixel domain.
+
+```text
+Call(f, actuals, bound_body)             : g.A
+Function(g, body)                        : (Γ, Sᵏ) → S
+Bindings(b)                              : Γ
+Execute(annotations, Function(h, body))  : (V, Sʲ) → S
+Values(v)                                : V
+Apply(f, b, inputs)                      : S       when f accepts (b, inputs)
+Clip(site, S)                            : event
+Layer(enabled, event*)                   : S
+Mix(S*)                                  : S
+Black                                    : S
+Show(output, layers*, retained_events*)  : show
+```
+
+A helper call denotes its bound result in the definition's lexical
+environment with the actuals substituted. Argument edges preserve their
+positions even when the body ignores one. Following just the body edge
+eliminates the call. Tuple patterns project ordered leaves. No substitution
+may introduce free loop indices or capture a scan neighbor.
+
+A clip restricts the invocation to its site, local clock, target and
+automation snapshots. A console voice obtains its activation from the
+event stream. A disabled or empty layer produces black. Enabled layers
+use the layer composition law below. A mix combines its ordered inputs
+with the specified black seed. Retained events and layers remain observable
+even when the output is independent of them. Fixture selection, event
+routing and output encoding constrain the environment of this judgment.
+
+The application rewrite is valid exactly when every admitted observation
+of the source under b equals that of the residual function under v and
+the rewritten input edges, subject to the numerical contract below.
+Equality belongs to the application. Baking a value cannot establish
+equality of open functions at other bindings. Substituting an upstream
+signal for a port must preserve the coordinate, query and target of every
+read. The single-consumer restriction on fusion limits duplicated work.
+
+An execution annotation selects storage, lookup strategy, grouping,
+batching and operand covers. Erasing it preserves observations. Region
+and use tables are derived from the remaining term and this annotation.
+Only well-scoped, acyclic witnesses with feasible scratch layouts can
+reach the VM. Price ranks witnesses after the semantic premises hold.
+The local arena checks value types and binder identities. The module
+checks outer sorts and lexical scope on insertion and sort agreement
+on union. These checks do not prove arbitrary Rust rule premises.
 
 ### When a rule may replace a term
 
@@ -178,7 +304,7 @@ to one graph. A free loop index from another graph is never interchangeable.
 | Source | Core |
 | --- | --- |
 | Literal, constant, identifier | Typed value or nearest lexical binding. Hex colors decode to three float channels. Enum options belong to their declared domain. |
-| Function, call, tuple pattern, field | Check argument and result shapes. Substitute arguments capture-free and project product leaves in declaration order. The call graph is acyclic. |
+| Function, call, tuple pattern, field | Check argument and result shapes. Bind actuals capture-free and construct a `Call` per result leaf in declaration order. The call graph is acyclic. |
 | Parameter with option fields | Bind the tag, then field slots in parameter and option order. Only the chosen arm observes its fields. Inactive fields have defaults. |
 | Boolean conjunction and disjunction | `choose(a,b,false)` and `choose(a,true,b)` respectively. Negation complements a boolean. |
 | Conditional, match | Observe one arm of a common shape. An exhaustive match indexes its arms by the declared option order. Project choices componentwise. |
@@ -187,7 +313,7 @@ to one graph. A free loop index from another graph is never interchangeable.
 | Time, duration, rate, geometry | Project q, t or p. Progress is time divided by duration. Frame is the integer part of time times rate plus 0.5. Pixel fraction is index divided by max(count − 1, 1). Operators use fixture-local index and count. |
 | Parameter integral | Observe the integral over elapsed clip time, equal to the constant parameter times elapsed time for a fixed binding. Automation supplies its accumulated integral. |
 | Audio builtin | Bind an analysis track by its clip-fixed settings and read channel and time from that resource. Equal analysis requests share the observation. |
-| Builtin or operator | Resolve a typed overload, insert conversions and expand derived operations using the [builtin table](../crates/donder-language/src/script/builtins.rs). For instance, normalize divides a point by the square root of the sum of squared components. Both spellings of power become the same binary primitive. |
+| Builtin or operator | Resolve a typed overload, insert conversions and expand derived operations using the [builtin table](../crates/rules/surface/builtins.rs). For instance, normalize divides a point by the square root of the sum of squared components. Both spellings of power become the same binary primitive. |
 
 For a declaration with a well-typed body, these are the remaining type
 constructors and implicit arguments used by the translation.
@@ -225,7 +351,7 @@ uncovered cases, binding fields in their own arm only. An array access
 uses a zero-based element coordinate even for a table built over a nonzero
 range. Reads of an input by index use a fixture coordinate instead.
 
-Each row of [the signature inventory](../crates/donder-language/src/script/builtins.rs)
+Each row of [the signature inventory](../crates/rules/surface/builtins.rs)
 carries a required elaboration rule. Resolve the applicable arity and
 minimize (floored arguments, widened arguments) lexicographically. Apply the
 chosen conversions, then construct its primitive, expand its body, lift over
@@ -283,7 +409,7 @@ lo ∈ [a,b]     hi ∈ [c,d]
 ```
 
 Checking, binding, field analysis and target admission use
-[`Interval::iterations_to`](../crates/donder-language/src/ir/interval.rs)
+[`Interval::iterations_to`](../crates/rules/ir/interval.rs)
 for this rule. A prefix adds one to each length bound. Once the VM has
 proved the field fits, emit `max(hi,lo) − lo` for the entry count. Both
 operands fit an integer and the difference is between zero and the proved
@@ -373,7 +499,7 @@ independent example or mathematical argument.
 
 The editor and compiler apply the same VM admission judgment to the
 completed graph. A source table needs at most one strip of entries including
-the extra seed for a prefix. The allocated program must meet bank, nesting,
+the extra seed for a prefix. The allocated program must meet scratch, nesting,
 code and scan limits. A failed admission reports a diagnostic. Its source
 term still has a meaning.
 
@@ -429,7 +555,7 @@ For a fold, after zero iterations each lane holds its seed. The next lifted step
 
 ## 3. Target algebra
 
-A target value has a bank, a width and either one slot or a row. A scalar denotes a broadcast when a lane is requested. A row represents a bounded interval of a field. Physical index zero represents the interval's start. Instructions must write only the demanded lanes of a partially live result. A row can be reused after its last use, subject to loop-carried lifetimes. The [bytecode definition](../crates/donder-runtime-types/src/bytecode.rs) owns the concrete limits.
+A target value has a representation type, a width and a scalar or row address. A scalar denotes a broadcast when a lane is requested. A row represents a bounded interval of a field. Physical index zero represents the interval's start. Instructions must write only the demanded lanes of a partially live result. A row can be reused after its last use, subject to loop-carried lifetimes. The [bytecode definition](../crates/donder-runtime-types/src/bytecode.rs) owns the concrete limits.
 
 | Abstract operation | Portable VM realization |
 | --- | --- |
@@ -446,7 +572,7 @@ A target value has a bank, a width and either one slot or a row. A scalar denote
 
 A directed target rewrite is an interpretation-preserving map from a
 typed term to instructions. It need not be reversible or enter equality
-saturation. The [pointwise rules](../crates/donder-compiler/src/lower/pointwise.rs)
+saturation. The [pointwise rules](../crates/rules/vm/pointwise.rs)
 take operand slots, an output slot and a way to name constants. For example,
 
 ```text
@@ -462,13 +588,112 @@ componentwise arithmetic and fallback follows immediately by projecting
 each output slot. An alias must stay live for every use. A filter must
 leave excluded lanes' accumulators unchanged. These last two obligations
 belong to allocation and scheduling. The implementation uses Rust matches
-for directed rewrites. The [schedule](../crates/donder-compiler/src/lower/plan.rs) selects
+for directed rewrites. The [execution facts](../crates/rules/ir/schedule.rs) identify
 ordered, table, interval, search and stencil realizations. The
-[structured rules](../crates/donder-compiler/src/lower/emit/structured.rs)
+[structured rules](../crates/rules/vm/structured.rs)
 turn them into virtual instructions. The reference and this document do
 not constitute a machine-checked proof of those passes.
 
 Substitute fixed leaves, eliminate binders using these rules, choose the realization of each remaining construct and allocate virtual values by lifetime. Each lowering consumes a constructor or descends into a proper subterm. Algebraic alternatives need a separate finite search budget. Explicit resource limits are checked after allocation. A rejected representation is never executable. There is no search in playback.
+
+### Machine semantics
+
+The target language is [Instruction](../crates/donder-runtime-types/src/bytecode.rs).
+The [codec](../crates/donder-runtime-types/src/word.rs) is its concrete grammar.
+A program is (P,Q,T,B,o,R,layout) with parameter types, query, target and
+strip blocks, output address, resources and layout. A block is a list of
+instructions. Structured headers consume their nested blocks and case data.
+Lengths count 8-byte words. An ordinary header occupies one word, Reduce
+and Stencil two, Search three. All destinations must be writable and all
+sources initialized on their active paths. The compiler supplies these
+invariants for trusted programs.
+
+For a strip of m ≤ 128 lanes let A ⊆ [0,m) be the active lanes. State σ
+contains scratch, immutable inputs and bindings, and scan caches. Layout
+gives scalar and row counts (s,r) for words and (b,f) for flags. An operand
+byte denotes scalar k for k < 192, row k−192 for 192 ≤ k < 248, one of
+seven external inputs for 248 ≤ k < 255, or absence for 255. Each instruction
+determines its operands' types. For j ∈ A the address equations in bytes are
+
+```text
+addr(word,scalar k,j) = 4k
+addr(word,row k,j)    = 4(s + 128k + j)
+extent(a,n)          = a + (if n=0 and a>0 then 127 else 128n)
+addr(flag,scalar k,j) = 4 extent(s,r) + k
+addr(flag,row k,j)    = 4 extent(s,r) + b + 128k + j
+size                  = 4 ceil((4 extent(s,r) + extent(b,f))/4)
+```
+
+A word stores the bits of an int, float or resource reference. Color uses
+three consecutive word **indices**, including when each index denotes a
+row. At each program point simultaneously live intervals have disjoint
+physical extents except intentional aliases. A read of a scalar broadcasts.
+A scalar destination requires one lane-independent value for its invocation.
+Writes to rows preserve inactive lanes. The result remains live through its
+consumer. The compiler also reserves selection state and signal caches.
+
+Write run(C,A,σ) for block execution. Empty code returns σ. An empty
+selection demands no result. For nonempty A, split off the first instruction
+I including its children, then run the suffix on step(I,A,σ). Execute Q once
+on the first nonempty query, T at each new target including the first, and B
+on each strip. Q and T use one lane. Read o after each B.
+
+For a pointwise instruction with function f, sources xₖ and destination d,
+let R(σ,x,j) decode the specified type at addr(x,j) or read the corresponding
+external input. A color expands into three such accesses. W is simultaneous
+update on distinct destinations, coalescing identical scalar writes.
+Let split(I,C) consume the nested lengths of I and return its children and
+remaining suffix. The following equations make the order of observations
+and writes explicit.
+
+```text
+run([], A, σ)                      = σ
+run(C, ∅, σ)                       = σ
+run(I·C, A, σ)                     = run(rest, A, step(I,children,A,σ))
+                                      where (children,rest) = split(I,C)
+step(f(d,x₁,…,xₖ), [], A, σ)       = W(σ, {d[j] ↦ f(R(σ,x₁,j),…,R(σ,xₖ,j)) | j ∈ A})
+step(Branch(c), [T,E], A, σ)      = run(E, A ∖ H, run(T,H,σ))
+                                      where H = {j ∈ A | R(σ,c,j)}
+step(Switch(x), arms, A, σ)       = foldl((s,i) ↦ run(arms[i], Hᵢ, s), σ, distinct arms)
+                                      where Hᵢ = {j ∈ A | case(R(σ,x,j)) names i}
+```
+
+A branch computes its partition from the entry state. The scalar scratch
+of one arm may be reused in the next after its last use. A row result that
+joins both arms retains the first arm's lanes. For a reduction, let Dⱼ be
+the lane's ordered index sequence, with filter and guard observations
+taken in the extended environment ρ[j,i]. Its required transition is
+
+```text
+aⱼ,₀     = seed
+aⱼ,k+1   = if keep(ρ[j,Dⱼ[k]]) then combine(aⱼ,k, body(ρ[j,Dⱼ[k]])) else aⱼ,k
+resultⱼ  = finish(aⱼ,|Dⱼ|)
+```
+
+A shared counter may interleave these sequences if each lane's projection
+preserves its order. A lane may retire at k when every admissible remaining
+suffix has the same finished result. A reverse search for last is justified
+by the greatest kept index, with the default used when there is none.
+
+| Instruction family | State transition |
+| --- | --- |
+| Const, Param, Context, Move, Read | Write the literal, binding, observation, source or addressed input. External coordinates are read-only. |
+| FloatUnary, FloatBinary, IntUnary, IntBinary, IntToFloat, FloatToInt, Compare, Clamp, Mix, ColorComponent, Hsv, Recolor | Read the arguments at j, apply the resolved primitive above and write the result at j. Fract denotes x − floor(x). Packed operations expand per component where specified. |
+| Curve, Gradient, Mark, Track, MarkText, Partition, Glyph, Image, Length, Index | Apply the resource interpretation at the selected arguments. An optional gradient scale applies the specified clamp and scale. Index uses the resource's boundary rule. |
+| Select, Extent | Select reads the chosen value per lane. Extent obtains the named bound of the strip. |
+| Lookup, FloatTable | Read row element index − origin. FloatTable uses this scalar as the right operand of the named float operation. |
+| Branch, Switch, Case | Partition A by condition or tag. Execute each distinct selected arm on its subset in code order. Case describes an arm interval relative to the arms block. Continue with A. |
+| Reduce, Guard | For each live index run the loop part. A guard executes its prefix and keeps the iteration iff the condition equals its polarity. Intersect with in-range and filter masks, run the contribution part, combine into the accumulator and retire decided lanes. Shared indices traverse the union of ranges. Empty float extrema use a private sentinel projected to missing on exit. |
+| Tabulate | Bind each index to fill its ordered row. A batched fill evaluates independent entries together. A prefix stores the seed and each successive state. |
+| Search | Evaluate the point producer and select the first qualifying index in iteration order for each lane using both closed tests. Execute payload on hits and keep the initialized default on misses. |
+| Stencil | Evaluate sample weights on the neighborhood and offset terms per tap. Combine valid weighted samples in offset order with the declared edge policy. |
+| Scan | On first demand fill the cache over each fixture in traversal order using the recurrence above. Subsequent uses read the corresponding cached entries. |
+
+The [interpreter](../crates/donder-runtime/src/dsl/vm/strip.rs) fixes exact
+evaluation order and the implementation of these transitions. The simulation
+obligation for a rule with premises H is that for each valid σ satisfying H,
+its emitted block preserves the live environment and writes the denotation
+of the selected IR on A. These obligations remain to be proved mechanically.
 
 ### Coverage and extension
 
@@ -478,7 +703,7 @@ constructor needs operand traversal, typing, evaluation, rebuilding and
 selection rules. A constructor outside Core needs an explicit phase
 classification. An optimization must leave the baseline available.
 
-* The [signature test](../crates/donder-language/src/script/builtins.rs)
+* The [signature test](../crates/rules/surface/builtins.rs)
   synthesizes a call for every signature, observes its elaboration and
   requires both generic VM admission and baseline translation.
 * The [library test](../crates/donder-compiler/src/tests.rs) checks the

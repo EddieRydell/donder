@@ -12,11 +12,18 @@
     )
 )]
 
+#[path = "../../rules/surface/show.rs"]
 mod composition;
 mod console;
 #[cfg(feature = "assets")]
 mod derive;
+#[path = "../../rules/ir/show.rs"]
+mod extraction;
+#[path = "../../rules/vm/show.rs"]
+mod image;
+#[path = "../../rules/ir/instance.rs"]
 mod instance;
+mod ir;
 mod lower;
 mod programs;
 mod retention;
@@ -24,6 +31,9 @@ mod routing;
 mod script;
 mod selection;
 mod shape;
+#[path = "../../rules/ir/signals.rs"]
+mod signals;
+#[path = "../../rules/surface/sequence.rs"]
 mod stage;
 pub mod work;
 
@@ -68,15 +78,33 @@ impl Compiler {
         id: ShowId,
         retain: Retain<'_>,
     ) -> Option<PreparedShow> {
-        match id {
-            ShowId::Sequence(_) => {
-                let selected = selection::resolve(project, id, retain)?;
-                Some(stage::build(&selected, self, None))
-            }
-            ShowId::Console(console) => self
-                .arm(project, &console, retain)
-                .map(|armed| armed.prepared),
-        }
+        self.compile_show(project, id, retain, None)
+    }
+
+    /// As in [Self::compile], also list the IR, its equivalence classes,
+    /// the extracted applications and the resulting VM programs.
+    pub fn compile_with_listing(
+        &mut self,
+        project: &DonderProject,
+        id: ShowId,
+        retain: Retain<'_>,
+    ) -> Option<(PreparedShow, String)> {
+        let mut listing = String::new();
+        let show = self.compile_show(project, id, retain, Some(&mut listing))?;
+        Some((show, listing))
+    }
+
+    fn compile_show(
+        &mut self,
+        project: &DonderProject,
+        id: ShowId,
+        retain: Retain<'_>,
+        listing: Option<&mut String>,
+    ) -> Option<PreparedShow> {
+        let selected = selection::resolve(project, id, retain)?;
+        let plan =
+            matches!(id, ShowId::Console(_)).then(|| console::RoutingPlan::new(selected.show));
+        Some(stage::build(&selected, self, plan.as_ref(), listing))
     }
 
     /// Compile a live console and return the control map for its input events.
@@ -88,7 +116,7 @@ impl Compiler {
     ) -> Option<ArmedConsole> {
         let selected = selection::resolve(project, ShowId::Console(*console), retain)?;
         let plan = console::RoutingPlan::new(selected.show);
-        let prepared = stage::build(&selected, self, Some(&plan));
+        let prepared = stage::build(&selected, self, Some(&plan), None);
         Some(ArmedConsole {
             prepared,
             controls: plan.controls,

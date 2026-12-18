@@ -237,8 +237,8 @@ pub fn set_uniform_upstream(show: &mut Workload, reuse: bool) {
     }
     edit_clip(show, |program| {
         assert!(!program.uses_pixel_context());
-        let row = Slot::row(program.rows.floats);
-        program.rows.floats += 3;
+        let row = Slot::row(program.rows.words);
+        program.rows.words += 3;
         let mut code = core::mem::take(&mut program.code).into_vec();
         let copy = Instruction::Move {
             bank: Bank::Color,

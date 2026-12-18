@@ -143,13 +143,7 @@ fn key(bank: Bank, slot: Slot) -> usize {
         SlotKind::Scalar(i) => 2 * i,
         SlotKind::Input(_) => unreachable!(),
     };
-    n as usize * 4
-        + match bank {
-            Bank::Int => 0,
-            Bank::Float | Bank::Color => 1,
-            Bank::Bool => 2,
-            Bank::Resource => 3,
-        }
+    n as usize * 2 + usize::from(bank == Bank::Bool)
 }
 
 impl Facts {

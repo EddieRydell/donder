@@ -4,7 +4,7 @@
 use crate::format::{self, NONE, Range, SectionsWriter};
 use alloc::{collections::BTreeMap, vec, vec::Vec};
 use core::marker::PhantomData;
-use donder_runtime_types::bytecode::{Banks, BytecodeProgram, ParamStorage, ParameterKind};
+use donder_runtime_types::bytecode::{BytecodeProgram, ParamStorage, ParameterKind};
 use donder_runtime_types::{
     BoundProgram, Curve, FixtureGeometry, Gradient, Identifier, InputHappening, Marks,
     OutputEncoding, PixelEncoding, PlayedSource, Program, SampleDuration, SampleTime,
@@ -240,12 +240,6 @@ fn flags(shared: &Program) -> u32 {
     .iter()
     .filter(|(set, _)| *set)
     .fold(projection(shared), |flags, (_, flag)| flags | flag)
-}
-
-fn counts(banks: Banks) -> format::BankCounts {
-    format::BankCounts {
-        counts: [banks.floats, banks.ints, banks.bools, banks.resources],
-    }
 }
 
 fn enum_index(enums: &[Identifier], name: &Identifier) -> u32 {
@@ -559,8 +553,8 @@ impl ShowBuilder<'_> {
             target_end: u32::from(program.target_end),
             result: u32::from(program.result.bits()),
             depth: u32::from(program.depth),
-            scalars: counts(program.scalars),
-            rows: counts(program.rows),
+            scalars: program.scalars,
+            rows: program.rows,
             resources,
             scans: u32::from(program.scans),
             inputs: shared.inputs as u32,

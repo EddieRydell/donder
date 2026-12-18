@@ -3,6 +3,7 @@
 //! values stay parameter slots so that differently configured instances still
 //! share one program. Fusion and constant signals rewrite instances in the
 //! global signal graph before they are lowered.
+#[path = "stencil.rs"]
 mod stencil;
 use super::shape::{Shapes, coefficient_type};
 use donder_language::ir::{
@@ -71,21 +72,7 @@ pub trait Instantiate {
 
 impl Instantiate for Invocation {
     fn instance(&self, constants: ProgramConstants, live: &[LiveWords]) -> Instance {
-        let playback = |index: usize| {
-            self.automation().iter().any(|binding| {
-                usize::from(binding.param_index) == index
-                    && binding.mapping == AutomationMapping::LiveMarks
-            })
-        };
-        Instance::build(
-            self.body(),
-            self.params(),
-            self.automation(),
-            constants,
-            live,
-            playback,
-        )
-        .unwrap_or_else(|_| unreachable!("a definition's reductions fit its instance"))
+        Instance::apply(self.body(), self, constants, live)
     }
 
     fn playback_instance(&self, params: &[usize]) -> Instance {
@@ -102,6 +89,29 @@ impl Instantiate for Invocation {
 }
 
 impl Instance {
+    pub(crate) fn apply(
+        body: Body<'_>,
+        invocation: &Invocation,
+        constants: ProgramConstants,
+        live: &[LiveWords],
+    ) -> Self {
+        let playback = |index: usize| {
+            invocation.automation().iter().any(|binding| {
+                usize::from(binding.param_index) == index
+                    && binding.mapping == AutomationMapping::LiveMarks
+            })
+        };
+        Instance::build(
+            body,
+            invocation.params(),
+            invocation.automation(),
+            constants,
+            live,
+            playback,
+        )
+        .unwrap_or_else(|_| unreachable!("a definition's reductions fit its instance"))
+    }
+
     /// The instance with `automation`, and every parameter `playback` names
     /// left to playback.
     fn build(

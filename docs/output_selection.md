@@ -98,8 +98,9 @@ network transport and device storage. Opening fails only for another format
 version or input shorter than the header; playback is infallible.
 
 In the compiler, `selection.rs` resolves identities and output ordering, while
-`stage.rs` coordinates fixture and clip compilation. The `composition`
-and `routing` modules connect signals and physical outputs. The `retention` module
+[sequence rules](../crates/rules/surface/sequence.rs) link fixtures and
+clips into the show IR. [Composition rules](../crates/rules/surface/show.rs)
+connect signal inputs. The `routing` module connects physical outputs. The `retention` module
 keeps pixels needed by selected routes and reachable spatial signal queries.
 Runtime fixture geometry records original positions together with retained
 cells; selection cannot detach storage from its sampling domain. Runtime's builder

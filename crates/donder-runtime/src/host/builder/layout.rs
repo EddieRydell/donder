@@ -1,9 +1,9 @@
 //! Mirror clip traversal at build time using retained pixels, before an
 //! image exists. The cache becomes visible only after a full gather flush.
-use super::{ShowBuilder, Target, TargetHandle, flags};
+use super::{ShowBuilder, Target, TargetHandle};
 use crate::format;
 use alloc::{vec, vec::Vec};
-use donder_runtime_types::{Program, bytecode::STRIP};
+use donder_runtime_types::bytecode::{Input, STRIP};
 
 /// One clip dispatch. Geometry is filled before repeated coordinates are
 /// eliminated. Compositions include cached samples and uniform broadcasts.
@@ -50,18 +50,22 @@ impl Target {
 impl<'id> ShowBuilder<'id> {
     /// Analytical traversal for a timed clip, in playback order. No
     /// parameter, color, or bytecode evaluation is needed.
-    pub fn clip_strips(&self, target: TargetHandle<'id>, program: &Program) -> Vec<ClipStrip> {
+    pub fn clip_strips(
+        &self,
+        target: TargetHandle<'id>,
+        per_pixel: bool,
+        spatial: bool,
+        split: bool,
+        projection: Option<Input>,
+    ) -> Vec<ClipStrip> {
         let t = &self.targets[target.index];
         let pixels = &t.pixels;
         if pixels.is_empty() {
             return Vec::new();
         }
-        let flags = flags(program);
-        let spatial = flags & format::PROGRAM_USES_SPATIAL != 0;
-        let split = flags & format::PROGRAM_READS_TARGET != 0;
-        let axis = match flags & (format::PROGRAM_ONLY_X | format::PROGRAM_ONLY_Y) {
-            format::PROGRAM_ONLY_X => Some(0),
-            format::PROGRAM_ONLY_Y => Some(1),
+        let axis = match projection {
+            Some(Input::PixelX) => Some(0),
+            Some(Input::PixelY) => Some(1),
             _ => None,
         };
         let shape = |i: usize| {
@@ -117,7 +121,7 @@ impl<'id> ShowBuilder<'id> {
                 previous = Some(key)
             }
         };
-        if flags & format::PROGRAM_USES_PIXEL_CONTEXT == 0 {
+        if !per_pixel {
             emit(&[0], false);
             strips[0].composed = pixels.len();
             return strips;

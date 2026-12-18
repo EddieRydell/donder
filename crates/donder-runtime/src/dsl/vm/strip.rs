@@ -5,13 +5,10 @@
 //! one dense loop. Rows are cells, so an instruction reads its operands and
 //! writes its destination through shared references.
 //!
-//! Each bank stores its scalars and then its rows in one array. Every operand
-//! is a row-sized window of it with a mask: a scalar's window starts at the
-//! scalar and masks every pixel to it, a row's masks nothing. Reading a pixel
-//! is then one branch-free load whatever the operand's kind, so one loop serves
-//! every kind of operand; the cheapest operations also have loops of their own
-//! for rows and for a row with a scalar, and so, on a host, do rounding, sine
-//! and cosine. A color is three consecutive floats.
+//! A program partitions the shared scratch arena into words and flags.
+//! Operand windows span one strip. A scalar uses a zero lane mask.
+//! Fixed-width windows keep bounds checks out of embedded inner loops.
+//! A color occupies three consecutive scalar words or three adjacent rows.
 //!
 //! With the `iram` feature, every function here is linked into instruction RAM
 //! (see `docs/performance.md`); `pnpm firmware:build` checks the placement.
@@ -41,9 +38,9 @@ use donder_runtime_types::sampling::{CurveView, real, real_color};
 use donder_runtime_types::{Color, GradientSpace, InstructionWord, MarkWindow, TrackView};
 
 pub(crate) use crate::dsl::bytecode::STRIP;
-const MASK: usize = STRIP - 1;
 
-pub(super) use crate::arena::Row;
+use super::workspace::Shared;
+use crate::arena::{Element, Lane, Row};
 
 /// The instruction at the start of trusted code; one copy serves every
 /// dispatch.
@@ -103,11 +100,12 @@ pub(crate) trait Contributions {
     fn evaluate(&mut self, colors: &[Color], output: &mut [Color]);
 }
 
-/// A program without signal inputs.
+/// A program without signal inputs. All-zero RGB is black. Byte fills
+/// avoid two fully unrolled 128-color stores in instruction RAM.
 #[iram]
 impl StripSignals for super::NoSignals {
     fn read_strip(&mut self, _: usize, output: &mut [Color; STRIP]) {
-        output.fill(Color::BLACK);
+        bytemuck::fill_zeroes(output);
     }
 
     fn read_pixel(&mut self, _: usize, _: usize, _: SignalPixel<i32>) -> Color {
@@ -120,7 +118,7 @@ impl StripSignals for super::NoSignals {
     }
 
     fn scan(&mut self, _: &ScanQuery, _: &mut dyn Contributions, output: &mut [Color; STRIP]) {
-        output.fill(Color::BLACK);
+        bytemuck::fill_zeroes(output);
     }
 }
 
@@ -188,8 +186,6 @@ pub(super) struct Handle(u32);
 
 #[iram]
 impl Handle {
-    pub(super) const EMPTY: Self = Self(0);
-
     #[inline(always)]
     fn show(index: u32) -> Self {
         Self(index)
@@ -202,20 +198,28 @@ impl Handle {
     }
 }
 
-/// One bank's slots: its scalars, then its rows, in one array. A bank with
-/// scalars but no rows keeps a row of padding, so every scalar has a
-/// row-sized window; a bank with neither holds nothing.
-pub(super) struct Store<'w, T> {
-    pub(super) values: &'w [Cell<T>],
-    pub(super) scalars: usize,
+impl Element for Handle {
+    type Bits = u32;
+    fn encode(self) -> u32 {
+        self.0
+    }
+    fn decode(bits: u32) -> Self {
+        Self(bits)
+    }
+}
+
+const MASK: usize = STRIP - 1;
+
+struct Store<'w, T: Element> {
+    values: &'w [Lane<T>],
+    scalars: usize,
 }
 
 #[iram]
-impl<'w, T: Copy> Store<'w, T> {
-    fn scalar(&self, index: u16) -> &'w Cell<T> {
+impl<'w, T: Element> Store<'w, T> {
+    fn scalar(&self, index: u16) -> &'w Lane<T> {
         &self.values[usize::from(index)]
     }
-
     fn window(&self, start: usize) -> &'w Row<T> {
         let Ok(window) = <&Row<T>>::try_from(&self.values[start..start + STRIP]) else {
             unreachable!("a window spans one strip")
@@ -239,6 +243,39 @@ impl<'w, T: Copy> Store<'w, T> {
         Src {
             row: self.row(index),
             mask: MASK,
+        }
+    }
+}
+
+/// Reborrow once per program. A new program may use entirely different
+/// word and flag extents over the same memory, without clearing it.
+struct Scratch<'w> {
+    words: &'w [Cell<u32>],
+    scalars: usize,
+    flags: Store<'w, bool>,
+}
+
+impl<'w> Scratch<'w> {
+    fn new(arena: &'w mut [u32], program: ProgramView<'_>) -> Self {
+        let (s, r, _) = program.slots();
+        let (words, tail) = arena.split_at_mut(s.word_extent(r));
+        Self {
+            words: Cell::from_mut(words).as_slice_of_cells(),
+            scalars: usize::from(s.words),
+            flags: Store {
+                values: Lane::view(
+                    Cell::from_mut(bytemuck::cast_slice_mut(tail)).as_slice_of_cells(),
+                ),
+                scalars: usize::from(s.flags),
+            },
+        }
+    }
+
+    #[inline(always)]
+    fn view<T: Element<Bits = u32>>(&self) -> Store<'w, T> {
+        Store {
+            values: Lane::view(self.words),
+            scalars: self.scalars,
         }
     }
 }
@@ -283,7 +320,7 @@ pub(super) struct Sel<'s>(&'s [Cell<Range>]);
 /// contributing pixels are not in, and which pixels still run in `running`.
 struct Level<'w> {
     sets: [&'w [Cell<Range>]; 2],
-    running: &'w Row<bool>,
+    running: &'w [Cell<bool>; STRIP],
 }
 
 /// The levels a block may open, innermost last: a workspace's selection
@@ -305,7 +342,7 @@ impl<'w> Levels<'w> {
         let (sets, inner_sets) = self.sets.split_at(2 * STRIP);
         let (running, inner_running) = self.running.split_at(STRIP);
         let (first, second) = sets.split_at(STRIP);
-        let Ok(running) = <&Row<bool>>::try_from(running) else {
+        let Ok(running) = <&[Cell<bool>; STRIP]>::try_from(running) else {
             unreachable!("a level holds a strip of flags")
         };
         (
@@ -379,13 +416,13 @@ fn filter(sel: Sel<'_>, buffer: &[Cell<Range>], keep: impl Fn(usize) -> bool) ->
 
 /// An operand: a row-sized window and a mask, 0 for a scalar.
 #[derive(Clone, Copy)]
-pub(super) struct Src<'r, T> {
+pub(super) struct Src<'r, T: Element> {
     row: &'r Row<T>,
     mask: usize,
 }
 
 #[iram]
-impl<T: Copy> Src<'_, T> {
+impl<T: Element> Src<'_, T> {
     #[inline(always)]
     pub(super) fn at(self, index: usize) -> T {
         self.row[index & self.mask & MASK].get()
@@ -398,8 +435,8 @@ impl<T: Copy> Src<'_, T> {
 
 /// A destination: one value, or a row written at the selected pixels.
 #[derive(Clone, Copy)]
-pub(super) enum Dst<'r, T> {
-    One(&'r Cell<T>),
+pub(super) enum Dst<'r, T: Element> {
+    One(&'r Lane<T>),
     Many(&'r Row<T>),
 }
 
@@ -442,7 +479,7 @@ pub(super) fn pick_color(sel: Sel<'_>, dst: ColorDst<'_>, value: impl Fn(usize) 
 /// Cheap operations: rows, and a row with a scalar, have their own loops.
 #[inline(always)]
 #[iram]
-fn map1<A: Copy, D: Copy>(sel: Sel<'_>, dst: Dst<'_, D>, a: Src<'_, A>, f: impl Fn(A) -> D) {
+fn map1<A: Element, D: Element>(sel: Sel<'_>, dst: Dst<'_, D>, a: Src<'_, A>, f: impl Fn(A) -> D) {
     match dst {
         Dst::One(dst) => dst.set(f(a.at(0))),
         Dst::Many(dst) if a.is_scalar() => {
@@ -455,7 +492,7 @@ fn map1<A: Copy, D: Copy>(sel: Sel<'_>, dst: Dst<'_, D>, a: Src<'_, A>, f: impl 
 
 #[inline(always)]
 #[iram]
-fn map2<A: Copy, B: Copy, D: Copy>(
+fn map2<A: Element, B: Element, D: Element>(
     sel: Sel<'_>,
     dst: Dst<'_, D>,
     a: Src<'_, A>,
@@ -484,7 +521,7 @@ fn map2<A: Copy, B: Copy, D: Copy>(
 
 #[inline(always)]
 #[iram]
-fn map3<A: Copy, B: Copy, C: Copy, D: Copy>(
+fn map3<A: Element, B: Element, C: Element, D: Element>(
     sel: Sel<'_>,
     dst: Dst<'_, D>,
     a: Src<'_, A>,
@@ -522,7 +559,7 @@ fn map3<A: Copy, B: Copy, C: Copy, D: Copy>(
 /// dominates, so one loop serves every operand kind.
 #[inline(always)]
 #[iram]
-pub(super) fn apply1<A: Copy, D: Copy>(
+pub(super) fn apply1<A: Element, D: Element>(
     sel: Sel<'_>,
     dst: Dst<'_, D>,
     a: Src<'_, A>,
@@ -536,7 +573,7 @@ pub(super) fn apply1<A: Copy, D: Copy>(
 
 #[inline(always)]
 #[iram]
-fn apply2<A: Copy, B: Copy, D: Copy>(
+fn apply2<A: Element, B: Element, D: Element>(
     sel: Sel<'_>,
     dst: Dst<'_, D>,
     a: Src<'_, A>,
@@ -551,7 +588,7 @@ fn apply2<A: Copy, B: Copy, D: Copy>(
 
 #[inline(always)]
 #[iram]
-pub(super) fn apply3<A: Copy, B: Copy, C: Copy, D: Copy>(
+pub(super) fn apply3<A: Element, B: Element, C: Element, D: Element>(
     sel: Sel<'_>,
     dst: Dst<'_, D>,
     a: Src<'_, A>,
@@ -689,7 +726,8 @@ pub(crate) struct Strip<'a, 'w> {
     bound: Bound<'a>,
     context: RunContext,
     clock: Clock,
-    workspace: &'a mut StripWorkspace<'w>,
+    workspace: &'a Shared<'w>,
+    scratch: Scratch<'a>,
     /// Pixel count and extent of the initialized target block.
     shape: Option<(i32, [u32; 9])>,
     extent: Extent,
@@ -706,7 +744,8 @@ impl<'a, 'w> Strip<'a, 'w> {
             bound,
             context: *context,
             clock: Clock::new(context),
-            workspace,
+            workspace: &workspace.shared,
+            scratch: Scratch::new(workspace.arena, bound.program),
             shape: None,
             extent: Extent::default(),
         }
@@ -739,6 +778,7 @@ impl<'a, 'w> Strip<'a, 'w> {
             clock: self.clock,
             extent: self.extent,
             ws: self.workspace,
+            scratch: &self.scratch,
         };
         let code = self.bound.program.code;
         let record = self.bound.program.record;
@@ -792,7 +832,8 @@ pub(super) struct Machine<'m, 'w> {
     context: &'m RunContext,
     clock: Clock,
     extent: Extent,
-    ws: &'m StripWorkspace<'w>,
+    ws: &'m Shared<'w>,
+    scratch: &'m Scratch<'m>,
 }
 
 impl<'m, 'w: 'm> Machine<'m, 'w> {
@@ -804,8 +845,8 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
         let ws = self.ws;
         let input = |row| Src { row, mask: MASK };
         match slot.kind() {
-            SlotKind::Scalar(index) => ws.floats.one(index),
-            SlotKind::Row(index) => ws.floats.many(index),
+            SlotKind::Scalar(index) => self.scratch.view().one(index),
+            SlotKind::Row(index) => self.scratch.view().many(index),
             SlotKind::Input(Input::PixelX) => input(ws.pixels.x),
             SlotKind::Input(Input::PixelY) => input(ws.pixels.y),
             SlotKind::Input(_) => input(ws.pixels.structure().z),
@@ -817,16 +858,16 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
     pub(super) fn int(&self, slot: Slot) -> Src<'m, i32> {
         let ws = self.ws;
         match slot.kind() {
-            SlotKind::Scalar(index) => ws.ints.one(index),
-            SlotKind::Row(index) => ws.ints.many(index),
+            SlotKind::Scalar(index) => self.scratch.view().one(index),
+            SlotKind::Row(index) => self.scratch.view().many(index),
             SlotKind::Input(input) => Src {
+                mask: MASK,
                 row: match input {
                     Input::PixelMember => ws.pixels.structure().member,
                     Input::PixelStrand => ws.pixels.structure().strand,
                     Input::PixelAlong => ws.pixels.structure().along,
                     _ => ws.pixels.index,
                 },
-                mask: MASK,
             },
         }
     }
@@ -834,7 +875,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
     #[inline(never)]
     #[iram]
     fn boolean(&self, slot: Slot) -> Src<'m, bool> {
-        operand(&self.ws.bools, slot)
+        operand(&self.scratch.flags, slot)
     }
 
     #[iram]
@@ -849,25 +890,25 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
     #[inline(never)]
     #[iram]
     pub(super) fn handle(&self, slot: Slot) -> Src<'m, Handle> {
-        operand(&self.ws.handles, slot)
+        operand(&self.scratch.view(), slot)
     }
 
     #[inline(never)]
     #[iram]
     pub(super) fn float_dst(&self, slot: Slot) -> Dst<'m, f32> {
-        destination(&self.ws.floats, slot)
+        destination(&self.scratch.view(), slot)
     }
 
     #[inline(never)]
     #[iram]
     pub(super) fn int_dst(&self, slot: Slot) -> Dst<'m, i32> {
-        destination(&self.ws.ints, slot)
+        destination(&self.scratch.view(), slot)
     }
 
     #[inline(never)]
     #[iram]
     fn bool_dst(&self, slot: Slot) -> Dst<'m, bool> {
-        destination(&self.ws.bools, slot)
+        destination(&self.scratch.flags, slot)
     }
 
     #[iram]
@@ -882,7 +923,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
     #[inline(never)]
     #[iram]
     fn handle_dst(&self, slot: Slot) -> Dst<'m, Handle> {
-        destination(&self.ws.handles, slot)
+        destination(&self.scratch.view(), slot)
     }
 
     /// The rows of the color row `slot`.
@@ -909,14 +950,14 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
 
     /// The first entry of a table row.
     #[iram]
-    fn set_first<T: Copy>(dst: Dst<'_, T>, value: T) {
+    fn set_first<T: Element>(dst: Dst<'_, T>, value: T) {
         if let Dst::Many(row) = dst {
             row[0].set(value);
         }
     }
 
     #[iram]
-    fn set_scalar<T: Copy>(dst: Dst<'_, T>, value: T) {
+    fn set_scalar<T: Element>(dst: Dst<'_, T>, value: T) {
         if let Dst::One(dst) = dst {
             dst.set(value);
         }
@@ -2337,7 +2378,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             } => {
                 let (dst, track) = (self.float_dst(dst), self.handle(track));
                 let (channel, time) = (self.int(channel), self.float(time));
-                if track.mask == 0 {
+                if track.is_scalar() {
                     let view = self.track(track.at(0));
                     map2(sel, dst, channel, time, |channel, time| {
                         track_at(&view, channel, time)
@@ -2360,7 +2401,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                     self.float(position),
                 );
                 let scale = (!scale.is_none()).then(|| self.float(scale));
-                if gradient.mask == 0 {
+                if gradient.is_scalar() {
                     let stops = self.gradient(gradient.at(0));
                     Self::gradient_strip(sel, dst, stops, position, scale);
                 } else {
@@ -2376,7 +2417,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                 let marks = self.handle(marks);
                 // One search per strip; the pixels after it start from its place.
                 let cursor = Cell::new(0);
-                if marks.mask == 0 {
+                if marks.is_scalar() {
                     let window = self.marks(marks.at(0));
                     match op {
                         MarkOp::At => map1(sel, self.float_dst(dst), self.int(operand), |index| {
@@ -2655,7 +2696,7 @@ fn partition(len: i32, at_most: impl Fn(usize) -> bool) -> i32 {
 /// Write `value(i)` at the selected pixels, or once for a scalar destination.
 #[inline(always)]
 #[iram]
-fn pick_each<T: Copy>(sel: Sel<'_>, dst: Dst<'_, T>, value: impl Fn(usize) -> T) {
+fn pick_each<T: Element>(sel: Sel<'_>, dst: Dst<'_, T>, value: impl Fn(usize) -> T) {
     match dst {
         Dst::One(dst) => dst.set(value(0)),
         Dst::Many(dst) => each(sel, |i| dst[i].set(value(i))),
@@ -2664,7 +2705,7 @@ fn pick_each<T: Copy>(sel: Sel<'_>, dst: Dst<'_, T>, value: impl Fn(usize) -> T)
 
 /// An operand of a bank without pixel inputs.
 #[iram]
-fn operand<'s, T: Copy>(store: &'s Store<'_, T>, slot: Slot) -> Src<'s, T> {
+fn operand<'s, T: Element>(store: &Store<'s, T>, slot: Slot) -> Src<'s, T> {
     match slot.kind() {
         SlotKind::Scalar(index) => store.one(index),
         SlotKind::Row(index) => store.many(index),
@@ -2673,7 +2714,7 @@ fn operand<'s, T: Copy>(store: &'s Store<'_, T>, slot: Slot) -> Src<'s, T> {
 }
 
 #[iram]
-fn destination<'s, T: Copy>(store: &'s Store<'_, T>, slot: Slot) -> Dst<'s, T> {
+fn destination<'s, T: Element>(store: &Store<'s, T>, slot: Slot) -> Dst<'s, T> {
     match slot.kind() {
         SlotKind::Scalar(index) => Dst::One(store.scalar(index)),
         SlotKind::Row(index) => Dst::Many(store.row(index)),

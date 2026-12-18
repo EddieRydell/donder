@@ -4,11 +4,11 @@
 //! the show.
 use crate::format::{self, NONE, Sections};
 use crate::workspace::Timing;
-use donder_runtime_types::bytecode::Banks;
+use donder_runtime_types::bytecode::Scratch;
 use donder_runtime_types::{InstructionWord, SampleDuration, SampleTime};
 
 /// Current show format accepted by this runtime.
-pub const FORMAT_VERSION: u32 = 96;
+pub const FORMAT_VERSION: u32 = 97;
 
 /// Why a show is not played.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -151,16 +151,6 @@ pub(crate) struct ProgramView<'a> {
     pub(crate) resources: &'a [u32],
 }
 
-fn banks(counts: format::BankCounts) -> Banks {
-    let [floats, ints, bools, resources] = counts.counts;
-    Banks {
-        floats,
-        ints,
-        bools,
-        resources,
-    }
-}
-
 impl ProgramView<'_> {
     pub(crate) fn flag(&self, flag: u32) -> bool {
         self.record.flags & flag != 0
@@ -170,10 +160,10 @@ impl ProgramView<'_> {
         self.record.scans as usize
     }
 
-    pub(crate) fn slots(&self) -> (Banks, Banks, u16) {
+    pub(crate) fn slots(&self) -> (Scratch, Scratch, u16) {
         (
-            banks(self.record.scalars),
-            banks(self.record.rows),
+            self.record.scalars,
+            self.record.rows,
             self.record.depth as u16,
         )
     }

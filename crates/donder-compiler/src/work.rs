@@ -1,19 +1,17 @@
 //! Analytical work of the current strip interpreter. A unit is a VM event.
 //! No timing constants, cache assumptions or conversions to bytes per second.
 use donder_runtime_types::bytecode::{
-    Access, Bank, Banks, BytecodeProgram, FloatBinary, FloatUnary, Instruction, SlotKind,
+    Access, Bank, BytecodeProgram, FloatBinary, FloatUnary, Instruction, SlotKind,
 };
 
 mod domain;
 mod infer;
 pub use infer::{Schedule, Strip};
 
-/// Simultaneously provisioned banks. Sequential programs share the peak of
-/// each bank. Program image bytes are charged separately, once per identity.
+/// Sequential programs share one scratch arena. Program image bytes are charged separately, once per identity.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Storage {
-    pub rows: Banks,
-    pub scalars: Banks,
+    pub arena_words: usize,
     pub depth: u16,
     pub scans: u16,
 }
@@ -21,8 +19,7 @@ pub struct Storage {
 impl Storage {
     pub fn of(p: &BytecodeProgram) -> Self {
         Self {
-            rows: p.rows,
-            scalars: p.scalars,
+            arena_words: p.scalars.arena_words(p.rows),
             depth: p.depth,
             scans: p.scans,
         }
@@ -30,8 +27,7 @@ impl Storage {
 
     pub fn peak(self, other: Self) -> Self {
         Self {
-            rows: self.rows.max(other.rows),
-            scalars: self.scalars.max(other.scalars),
+            arena_words: self.arena_words.max(other.arena_words),
             depth: self.depth.max(other.depth),
             scans: self.scans.max(other.scans),
         }

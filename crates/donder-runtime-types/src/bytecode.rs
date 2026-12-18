@@ -93,11 +93,11 @@ impl Input {
 impl Slot {
     /// An absent optional operand.
     pub const NONE: Self = Self(u16::MAX);
-    /// Allocated scalars of one bank an instruction word can name.
-    pub const SCALARS: u16 = 127;
-    /// Allocated rows of one bank an instruction word can name.
-    pub const ROWS: u16 = 120;
-    /// Virtual slots of one bank and kind the compiler may number before
+    /// Allocated scalars of one address space an instruction word can name.
+    pub const SCALARS: u16 = 192;
+    /// Allocated rows of one address space an instruction word can name.
+    pub const ROWS: u16 = 248 - Self::SCALARS;
+    /// Virtual slots of one address space and kind the compiler may number before
     /// allocation.
     pub const VIRTUAL: u16 = INDEX;
 
@@ -183,62 +183,49 @@ impl Bank {
             _ => 1,
         }
     }
-
-    /// Bytes of one pixel of a row of its storage.
-    fn row_bytes(self) -> u32 {
-        match self {
-            Self::Bool => 1,
-            _ => 4,
-        }
-    }
 }
 
-/// Slot counts of each storage bank.
-#[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
-pub struct Banks {
-    pub floats: u16,
-    pub ints: u16,
-    pub bools: u16,
-    pub resources: u16,
+/// Extent of a scalar or row region in the program's scratch arena.
+/// Integers, floats and resource references share word addresses.
+#[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
+#[repr(C)]
+pub struct Scratch {
+    pub words: u16,
+    pub flags: u16,
 }
 
-impl Banks {
-    const STORAGE: [Bank; 4] = [Bank::Float, Bank::Int, Bank::Bool, Bank::Resource];
-
-    fn get(&self, bank: Bank) -> u16 {
-        match bank.storage() {
-            Bank::Int => self.ints,
-            Bank::Bool => self.bools,
-            Bank::Resource => self.resources,
-            _ => self.floats,
-        }
-    }
-
+impl Scratch {
     pub fn get_mut(&mut self, bank: Bank) -> &mut u16 {
-        match bank.storage() {
-            Bank::Int => &mut self.ints,
-            Bank::Bool => &mut self.bools,
-            Bank::Resource => &mut self.resources,
-            _ => &mut self.floats,
+        if bank == Bank::Bool {
+            &mut self.flags
+        } else {
+            &mut self.words
         }
     }
 
-    /// Row bytes per pixel.
-    pub fn row_bytes(&self) -> u32 {
-        Self::STORAGE
-            .iter()
-            .map(|&bank| u32::from(self.get(bank)) * bank.row_bytes())
-            .sum()
+    pub fn row_bytes(self) -> u32 {
+        4 * u32::from(self.words) + u32::from(self.flags)
     }
 
-    /// The bankwise maximum.
-    pub fn max(self, other: Self) -> Self {
-        Self {
-            floats: self.floats.max(other.floats),
-            ints: self.ints.max(other.ints),
-            bools: self.bools.max(other.bools),
-            resources: self.resources.max(other.resources),
-        }
+    // Even the last broadcast has a complete window. Its unused tail
+    // overlaps the rows whenever there is at least one.
+    fn extent(scalars: u16, rows: u16) -> usize {
+        let tail = if rows == 0 && scalars != 0 {
+            STRIP - 1
+        } else {
+            STRIP * usize::from(rows)
+        };
+        usize::from(scalars) + tail
+    }
+
+    pub fn word_extent(self, rows: Self) -> usize {
+        Self::extent(self.words, rows.words)
+    }
+
+    /// Exact aligned extent, including the compact flag tail.
+    pub fn arena_words(self, rows: Self) -> usize {
+        let bytes = self.word_extent(rows) * 4 + Self::extent(self.flags, rows.flags);
+        bytes.div_ceil(4)
     }
 }
 
@@ -491,7 +478,7 @@ pub enum Reducer {
 /// shifted query reads the current pixel's local index plus an offset, so a
 /// strip-wide offset reads one shifted run of pixels; its edges say what it
 /// reads past the fixture's ends.
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Ord, PartialOrd)]
 pub enum SignalPixel<T> {
     Current,
     Local(T),
@@ -499,14 +486,14 @@ pub enum SignalPixel<T> {
 }
 
 /// Which way a scan carries its value along each fixture's pixels.
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Ord, PartialOrd)]
 pub enum Direction {
     Forward,
     Backward,
 }
 
 /// What a shifted read reads past its fixture's ends.
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Ord, PartialOrd)]
 pub enum Edges {
     /// Black, so a neighborhood reduction skips the missing neighbors.
     Skip,
@@ -910,8 +897,8 @@ pub struct BytecodeProgram {
     pub target_end: u16,
     /// The color result.
     pub result: Slot,
-    pub scalars: Banks,
-    pub rows: Banks,
+    pub scalars: Scratch,
+    pub rows: Scratch,
     /// Most selections open at once in the body.
     pub depth: u16,
     /// Constant curves, gradients, marks and arrays.

@@ -1,10 +1,12 @@
 //! Parse and type-check scripts into reusable definitions. The calling compiler
 //! checks each body against its target before the model binds it.
 mod audio;
+#[path = "../../../rules/surface/builtins.rs"]
 pub(crate) mod builtins;
 pub use crate::ir::Reducer;
 pub use builtins::{BUILTINS, Builtin, CONTEXT, ContextValue, builtin_reference};
 pub(crate) use definition::checked;
+#[path = "../../../rules/surface/mod.rs"]
 pub(crate) mod check;
 mod declarations;
 mod definition;

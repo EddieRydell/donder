@@ -5,13 +5,13 @@
 //! by pixel or signal is a row; every other value is a scalar. A color is
 //! three float slots, and color arithmetic is float arithmetic on them.
 mod structured;
+use super::facts::{Axis, Facts, RegionId, Stage, is_leaf};
 use super::kernel::Kernel;
-use super::plan::{Axis, Plan, RegionId, Stage, is_leaf};
 use super::{LowerError, pointwise, slots};
 use donder_language::ir::{self, Binary, Constant, Context, Graph, Node, Op, Unary, distinct};
 use donder_runtime_types::bytecode::{
-    Bank, Banks, BytecodeProgram, Colors, CompareOp, ContextRead, FloatBinary, Input, Instruction,
-    IntBinary, MAX_DEPTH, MAX_ROW_BYTES, Reducer, SignalPixel, Slot, param_bank,
+    Bank, BytecodeProgram, Colors, CompareOp, ContextRead, FloatBinary, Input, Instruction,
+    IntBinary, MAX_DEPTH, MAX_ROW_BYTES, Reducer, Scratch, SignalPixel, Slot, param_bank,
 };
 use donder_runtime_types::{Color, Identifier, InstructionWord, Type, Value};
 use std::collections::HashMap;
@@ -25,16 +25,43 @@ pub(super) struct Allocated {
     query_end: u16,
     target_end: u16,
     result: Slot,
-    scalars: Banks,
-    rows: Banks,
+    scalars: Scratch,
+    rows: Scratch,
     depth: u16,
     resources: Vec<Value>,
     enums: Vec<Identifier>,
     scans: u16,
-    paired: bool,
 }
 
 impl Allocated {
+    pub(super) fn bytes(&self) -> usize {
+        crate::PreparedShow::program_bytes(self.words.into(), self.resources.len())
+    }
+    pub(super) fn storage(&self) -> crate::work::Storage {
+        crate::work::Storage {
+            arena_words: self.scalars.arena_words(self.rows),
+            depth: self.depth,
+            scans: self.scans,
+        }
+    }
+    pub(super) fn compatible(&self, base: &Self) -> bool {
+        self.storage().fits(base.storage())
+            && self.resources == base.resources
+            && self.enums == base.enums
+            && self.code != base.code
+    }
+    pub(super) fn same(&self, other: &Self) -> bool {
+        self.code == other.code
+            && self.resources == other.resources
+            && self.params == other.params
+            && self.enums == other.enums
+            && self.result == other.result
+            && self.query_end == other.query_end
+            && self.target_end == other.target_end
+            && self.storage() == other.storage()
+            && self.scalars == other.scalars
+            && self.rows == other.rows
+    }
     fn words(&self) -> Vec<InstructionWord> {
         let mut code = Vec::with_capacity(usize::from(self.words));
         for instruction in &self.code {
@@ -44,21 +71,14 @@ impl Allocated {
         code
     }
 
-    fn price(&self) -> (super::extract::Price, super::extract::Price, usize) {
-        let words = self.words();
-        let (q, t) = (usize::from(self.query_end), usize::from(self.target_end));
-        let (worst, best) = super::extract::estimate(crate::work::Schedule {
-            query: &words[..q],
-            target: &words[q..t],
-            body: &words[t..],
-        });
-        (worst, best, footprint(self))
+    pub(super) fn footprint(&self) -> usize {
+        self.scalars.arena_words(self.rows) * 4
+            + usize::from(self.words) * size_of::<InstructionWord>()
     }
-
-    pub(super) fn encode(self) -> BytecodeProgram {
+    pub(super) fn encode(&self) -> BytecodeProgram {
         let code = self.words();
         BytecodeProgram {
-            params: self.params.into(),
+            params: self.params.clone().into(),
             code: code.into(),
             query_end: self.query_end,
             target_end: self.target_end,
@@ -66,70 +86,16 @@ impl Allocated {
             scalars: self.scalars,
             rows: self.rows,
             depth: self.depth,
-            resources: self.resources.into(),
-            enums: self.enums.into(),
+            resources: self.resources.clone().into(),
+            enums: self.enums.clone().into(),
             scans: self.scans,
         }
     }
 }
 
-/// Compare legal allocated schedules. An alternative can fit even if
-/// its sibling ran out of registers. Avoid inference for a single choice.
-pub(super) fn choose(
-    a: Result<Allocated, LowerError>,
-    b: Result<Allocated, LowerError>,
-) -> Result<Allocated, LowerError> {
-    match (a, b) {
-        (Ok(a), Ok(b)) => Ok(if b.price() < a.price() { b } else { a }),
-        (Err(_), Ok(b)) => Ok(b),
-        (a, Err(_)) => a,
-    }
-}
-
-pub(super) fn emit(graph: &Graph, root: Node, plan: &Plan) -> Result<Allocated, LowerError> {
-    if plan.policy == super::plan::Policy::Baseline {
-        return compile(graph, root, plan, false, false);
-    }
-    let selected = |batch| {
-        let fused = compile(graph, root, plan, batch, true);
-        if matches!(&fused, Ok(p) if !p.paired) {
-            return fused;
-        }
-        let plain = compile(graph, root, plan, batch, false);
-        // One fewer dispatch with identical operands is a strict win
-        // unless allocation introduced holes before a contiguous RGB.
-        if let (Ok(a), Ok(b)) = (&fused, &plain)
-            && footprint(a) <= footprint(b)
-        {
-            return fused;
-        }
-        choose(fused, plain)
-    };
-    let scalar = selected(false);
-    if plan.fields.iter().any(|f| f.batch) {
-        choose(scalar, selected(true))
-    } else {
-        scalar
-    }
-}
-
-fn footprint(p: &Allocated) -> usize {
-    p.rows.row_bytes() as usize * donder_runtime_types::bytecode::STRIP
-        + p.scalars.row_bytes() as usize
-        + usize::from(p.words) * size_of::<InstructionWord>()
-}
-
-fn compile(
-    graph: &Graph,
-    root: Node,
-    plan: &Plan,
-    batch: bool,
-    fuse: bool,
-) -> Result<Allocated, LowerError> {
-    let mut emitter = Emitter::new(graph, plan);
-    emitter.batch = batch;
-    emitter.fuse = fuse;
-    let nodes = &plan.nodes;
+pub(super) fn compile(graph: &Graph, root: Node, facts: &Facts) -> Result<Allocated, LowerError> {
+    let mut emitter = Emitter::new(graph, facts);
+    let nodes = &facts.nodes;
     // Every bound enum value, read or automated, has an option index.
     for param in graph.params() {
         emitter.enum_options(&param.ty);
@@ -142,21 +108,21 @@ fn compile(
     let mut body = Vec::new();
     for (stage, code) in [(Stage::Query, &mut query), (Stage::Target, &mut target)] {
         for &node in nodes {
-            if plan[node].stage == stage && !is_leaf(graph, node) {
+            if facts[node].stage == stage && !is_leaf(graph, node) {
                 emitter.node(node, code);
             }
         }
         // Inferred outputs of one binder are adjacent and share bounds.
-        for group in plan.fields.chunk_by(|a, b| a.index == b.index) {
+        for group in facts.fields.chunk_by(|a, b| a.index == b.index) {
             if !group[0].at(stage) {
                 continue;
             }
-            if plan.products.values().any(|p| {
+            if facts.products.values().any(|p| {
                 p.second == group[0].owner && group.iter().all(|f| p.aliases.contains_key(&f.value))
             }) {
                 continue;
             }
-            if batch && group.len() > 1 && group.iter().all(|f| f.batch) {
+            if facts.execution.vector && group.len() > 1 && group.iter().all(|f| f.batch) {
                 emitter.field(&group[0], &group[1..], code);
             } else {
                 for field in group {
@@ -177,20 +143,17 @@ fn words(code: &[Instruction]) -> usize {
 
 struct Emitter<'a> {
     graph: &'a Graph,
-    plan: &'a Plan,
+    facts: &'a Facts,
     values: HashMap<Node, Slot>,
     /// Requested destinations: a branch arm's value written in place.
     targets: HashMap<Node, Slot>,
     axis: Axis,
-    batch: bool,
-    fuse: bool,
-    paired: bool,
     /// Constants and resource leaves, loaded once before the query stage.
     head: Vec<Instruction>,
     constants: HashMap<Constant, Slot>,
     leaves: HashMap<Node, Slot>,
-    /// Virtual slots allocated so far, by storage bank and kind.
-    next: [Banks; 2],
+    /// Unplaced words and flags by scalar or row shape.
+    next: [Scratch; 2],
     resources: Vec<Value>,
     enums: Vec<Identifier>,
     /// Each table output's table row and its index's start.
@@ -204,20 +167,17 @@ struct Emitter<'a> {
 }
 
 impl<'a> Emitter<'a> {
-    fn new(graph: &'a Graph, plan: &'a Plan) -> Self {
+    fn new(graph: &'a Graph, facts: &'a Facts) -> Self {
         Self {
             graph,
-            plan,
+            facts,
             values: HashMap::new(),
             targets: HashMap::new(),
             axis: Axis::Pixel,
-            batch: false,
-            fuse: false,
-            paired: false,
             head: Vec::new(),
             constants: HashMap::new(),
             leaves: HashMap::new(),
-            next: [Banks::default(); 2],
+            next: [Scratch::default(); 2],
             resources: Vec::new(),
             enums: Vec::new(),
             tables: HashMap::new(),
@@ -386,15 +346,22 @@ impl<'a> Emitter<'a> {
 
     /// Emit the nodes of a region in order.
     fn region(&mut self, region: RegionId, code: &mut Vec<Instruction>) {
-        for &node in &self.plan.regions[region].nodes {
+        for &node in &self.facts.regions[region].nodes {
             self.node(node, code);
         }
     }
 
     fn node(&mut self, node: Node, code: &mut Vec<Instruction>) {
         let graph = self.graph;
+        // A stored field is produced once and consumed at a separate use site.
+        if self.facts.execution.fuse
+            && self.facts[node].consumed
+            && (!self.facts[node].lookup || self.tables.contains_key(&node))
+        {
+            return;
+        }
         // A filled table's output is read from it.
-        if self.plan[node].lookup && self.tables.contains_key(&node) {
+        if self.facts[node].lookup && self.tables.contains_key(&node) {
             let id = graph
                 .loops_of(node)
                 .innermost()
@@ -413,7 +380,7 @@ impl<'a> Emitter<'a> {
             self.values.insert(node, dst);
             return;
         }
-        match self.plan[node].kernel {
+        match self.facts[node].kernel {
             Kernel::Direct | Kernel::Extremum { .. } => {}
             Kernel::Winner { best, default } => {
                 let pick = self.values[&node];
@@ -468,6 +435,7 @@ impl<'a> Emitter<'a> {
             }
         }
         match graph.op(node).clone() {
+            Op::Call { .. } => unreachable!("call in residual body"),
             // Constants and resource parameters load on first use.
             Op::Constant(_) => {}
             Op::ParamIntegral(_) => unreachable!("instantiation replaces parameter integrals"),
@@ -511,7 +479,7 @@ impl<'a> Emitter<'a> {
                 code.push(pointwise::quaternary(op, self.destination(node), args));
             }
             Op::Select(condition, yes, no) => {
-                if !self.plan[node].children.is_empty() {
+                if !self.facts[node].children.is_empty() {
                     self.branch(node, code);
                     return;
                 }
@@ -522,7 +490,7 @@ impl<'a> Emitter<'a> {
                 select(bank, dst, condition, yes, no, code);
             }
             Op::Switch { index, arms } => {
-                if !self.plan[node].children.is_empty() {
+                if !self.facts[node].children.is_empty() {
                     self.switch(node, index, &arms, code);
                 } else {
                     self.choice(node, index, &arms, code);
@@ -707,6 +675,43 @@ impl<'a> Emitter<'a> {
 
     fn binary(&mut self, node: Node, op: Binary, a: Node, rhs: Node, code: &mut Vec<Instruction>) {
         let graph = self.graph;
+        if self.facts.execution.fuse
+            && let Some(selected) = self.facts[node].operand
+        {
+            use super::kernel::Operand;
+            let a = self.operand(a);
+            let dst = self.destination(node);
+            code.push(match selected {
+                Operand::Fraction => Instruction::FloatUnary {
+                    op: donder_runtime_types::bytecode::FloatUnary::Fract,
+                    dst,
+                    a,
+                },
+                Operand::Field { op, index } => {
+                    let (table, start) = self.tables[&rhs];
+                    Instruction::FloatTable {
+                        op,
+                        dst,
+                        a,
+                        table,
+                        start,
+                        index: self.operand(index),
+                    }
+                }
+                Operand::Entry { op, table, index } => Instruction::FloatTable {
+                    op,
+                    dst,
+                    a,
+                    table: self.operand(table),
+                    index: self.operand(index),
+                    start: self.constant(Constant {
+                        value: Value::Int(0),
+                        ty: Type::Int,
+                    }),
+                },
+            });
+            return;
+        }
         let args = [a, rhs].map(|n| self.operand(n));
         let banks = [a, rhs].map(|n| self.bank(n));
         let instruction = pointwise::binary(
@@ -717,23 +722,7 @@ impl<'a> Emitter<'a> {
             args,
             |c| self.constant(c),
         );
-        // Only an explicit producer of this operand may be replaced.
-        // For example, a branch's final arm may write the same slot as
-        // its result, but the branch itself is not a floor or a lookup.
-        if self.fuse
-            && (self.plan[rhs].lookup
-                || matches!(
-                    graph.op(rhs),
-                    Op::Unary(Unary::Floor, _) | Op::Binary(Binary::Entry, ..)
-                ))
-            && let Some(previous) = code.last_mut()
-            && let Some(pair) = self.plan.pair(rhs, node, previous, &instruction)
-        {
-            *previous = pair;
-            self.paired = true;
-        } else {
-            code.push(instruction);
-        }
+        code.push(instruction);
     }
 
     /// Write `value` into `result`, unless it was computed there.
@@ -746,8 +735,8 @@ impl<'a> Emitter<'a> {
 
     /// Compute `value` directly into `result` when its arm computes it alone.
     fn target(&mut self, value: Node, result: Slot, region: RegionId) {
-        if self.plan.uses(value) == 1
-            && self.plan[value].region == Some(region)
+        if self.facts.uses(value) == 1
+            && self.facts[value].region == Some(region)
             && !is_leaf(self.graph, value)
             && !matches!(
                 self.graph.op(value),
@@ -832,14 +821,13 @@ impl<'a> Emitter<'a> {
             resources: self.resources,
             enums: self.enums,
             scans: self.scan_count,
-            paired: self.paired,
         })
     }
 }
 
-/// Whether every bank's count is below `limit`.
-fn fits(banks: Banks, limit: u16) -> bool {
-    [banks.floats, banks.ints, banks.bools, banks.resources]
+/// Both views must fit the operand's address field.
+fn fits(layout: Scratch, limit: u16) -> bool {
+    [layout.words, layout.flags]
         .iter()
         .all(|&count| count <= limit)
 }
@@ -867,7 +855,7 @@ fn select(
     });
 }
 
-fn pixel_input(context: Context) -> Option<Input> {
+pub(super) fn pixel_input(context: Context) -> Option<Input> {
     match context {
         Context::PixelIndex => Some(Input::PixelIndex),
         Context::PixelX => Some(Input::PixelX),

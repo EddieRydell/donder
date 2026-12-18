@@ -224,13 +224,6 @@ pub(crate) const PROGRAM_USES_STRUCTURE: u32 = 1 << 4;
 pub(crate) const PROGRAM_ONLY_X: u32 = 1 << 5;
 pub(crate) const PROGRAM_ONLY_Y: u32 = 1 << 6;
 
-/// Slot counts per storage bank: floats, ints, bools, resources.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Pod, Zeroable)]
-#[repr(C)]
-pub(crate) struct BankCounts {
-    pub(crate) counts: [u16; 4],
-}
-
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Pod, Zeroable)]
 #[repr(C)]
 pub(crate) struct Program {
@@ -239,8 +232,8 @@ pub(crate) struct Program {
     pub(crate) target_end: u32,
     pub(crate) result: u32,
     pub(crate) depth: u32,
-    pub(crate) scalars: BankCounts,
-    pub(crate) rows: BankCounts,
+    pub(crate) scalars: donder_runtime_types::bytecode::Scratch,
+    pub(crate) rows: donder_runtime_types::bytecode::Scratch,
     /// Constant resources, as indices into their kinds' sections, in the
     /// program resources section.
     pub(crate) resources: Range,

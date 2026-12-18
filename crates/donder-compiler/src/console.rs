@@ -3,6 +3,7 @@
 //! from their presses, whose clips and operators read the live automations
 //! its `Set` actions write, and whose events route to the actions that start
 //! and stop them.
+use crate::ir::{Binding, Site};
 use crate::stage::Clips;
 use crate::{LiveWords, ProgramConstants};
 use donder_model::{
@@ -93,7 +94,7 @@ type Automation = (u16, u32);
 pub(crate) struct Live<'p> {
     plan: &'p RoutingPlan<'p>,
     set: Vec<Automation>,
-    played: Vec<(ClipId, Vec<u16>, Vec<Vec<u16>>)>,
+    played: Vec<(ClipId, Vec<usize>, Vec<Vec<u16>>)>,
 }
 
 impl<'p> Live<'p> {
@@ -169,10 +170,10 @@ impl<'p> Live<'p> {
 
     /// The dormant voices of a played clip: as many as its `Play` actions'
     /// most copies, or one held, each with its own played values.
-    pub(crate) fn voices<'id>(
+    pub(crate) fn voices<'a, 'id>(
         &mut self,
-        clips: &mut Clips<'_, 'id>,
-        clip: AcceptedClip<'_>,
+        clips: &mut Clips<'_, 'a, 'id>,
+        clip: AcceptedClip<'a>,
         constants: ProgramConstants,
         target: TargetHandle<'id>,
         dropped: bool,
@@ -191,29 +192,30 @@ impl<'p> Live<'p> {
                 .map(|_| clips.builder.live_automation(0.0))
                 .collect::<Vec<_>>();
             let (words, snapshots) = self.words(clip, &played, clips.builder);
-            let program = clips.lower(clip.invocation(), constants, &words);
-            let handle = clips.builder.clip(
-                None,
-                &program,
-                SampleTime::from_ticks(0),
-                self.plan.session,
-                target,
-            );
-            for (automation, word) in snapshots {
-                clips.builder.snapshot(handle, automation, word);
-            }
-            voices.push(clips.builder.voice(handle));
+            voices.push(clips.add(
+                Binding {
+                    invocation: clip.invocation(),
+                    constants,
+                    live: words,
+                },
+                Site {
+                    id: None,
+                    start: SampleTime::from_ticks(0),
+                    duration: self.plan.session,
+                    target,
+                    snapshots,
+                    voice: true,
+                },
+                (!dropped).then_some(clip.effect().layer.clone()),
+            ));
             values.push(played.iter().map(|(automation, _)| *automation).collect());
-            if !dropped {
-                clips.layer(&clip.effect().layer, handle);
-            }
         }
         self.played.push((authored.id, voices, values));
     }
 
     /// Route the console's inputs to the voices, mark collections and live
     /// automations issued.
-    pub(crate) fn route(self, builder: &mut ShowBuilder<'_>) {
+    pub(crate) fn route(self, builder: &mut ShowBuilder<'_>, issued: &[Option<u16>]) {
         let plan = self.plan;
         let console = plan.console;
         let set_automations = self
@@ -230,7 +232,12 @@ impl<'p> Live<'p> {
                     unreachable!("a played clip is the console's");
                 };
                 RoutedClip {
-                    voices,
+                    voices: voices
+                        .into_iter()
+                        .map(|i| {
+                            issued[i].unwrap_or_else(|| unreachable!("played voice was issued"))
+                        })
+                        .collect(),
                     values: clip
                         .played()
                         .iter()

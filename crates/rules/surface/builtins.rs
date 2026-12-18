@@ -1666,7 +1666,7 @@ pub fn builtin_reference() -> String {
     let _ = writeln!(
         text,
         "# Effect language builtins\n\n\
-         <!-- Generated from crates/donder-language/src/script/builtins.rs by \
+         <!-- Generated from crates/rules/surface/builtins.rs by \
          `pnpm generate:builtins`; do not edit. -->\n\n\
          Every builtin function, context value and signal method of the [effect \
          language](effect_language.md). A call takes a signature its arguments \

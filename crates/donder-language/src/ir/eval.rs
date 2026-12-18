@@ -416,6 +416,7 @@ impl<'a> Evaluator<'a> {
     fn compute(&mut self, node: Node) -> Option<Value> {
         let graph = self.graph;
         match graph.op(node) {
+            Op::Call { body, .. } => self.value(*body),
             Op::Constant(constant) => Some(constant.value.clone()),
             Op::Param(index) => self.params.get(*index as usize)?.clone(),
             Op::ParamIntegral(i) => {

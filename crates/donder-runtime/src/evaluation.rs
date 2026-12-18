@@ -647,7 +647,7 @@ fn evaluate_layer(
 /// Matrix rows often repeat exactly. Probe by halving, then verify every
 /// coordinate bit before omitting work. The rest of the strip is untouched.
 #[iram]
-fn period(axis: &[core::cell::Cell<f32>]) -> usize {
+fn period(axis: &[crate::arena::Lane<f32>]) -> usize {
     let mut len = axis.len();
     while len.is_multiple_of(2) {
         let half = len / 2;

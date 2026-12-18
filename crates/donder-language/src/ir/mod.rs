@@ -6,8 +6,11 @@
 //! whose index it depends on. Elaboration interns Core exactly. Rebuilding
 //! applies either mandatory representation rules or optimizing rewrites.
 mod eval;
+#[path = "../../../rules/ir/normalize.rs"]
 mod fold;
+#[path = "../../../rules/ir/interval.rs"]
 pub mod interval;
+#[path = "../../../rules/ir/substitute.rs"]
 mod rebuild;
 
 pub use eval::{Evaluator, Observation, evaluate, reduce_identity};
@@ -133,7 +136,7 @@ impl LoopSet {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Ord, PartialOrd)]
 pub enum Context {
     Time,
     Duration,
@@ -195,7 +198,7 @@ impl Context {
 
 /// Operations of one operand. The operand's type chooses the semantics: `Negate`
 /// and `Abs` of an int wrap.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Ord, PartialOrd)]
 pub enum Unary {
     Negate,
     Not,
@@ -242,7 +245,7 @@ pub enum Unary {
 /// division by zero giving zero, color arithmetic works per channel, and a
 /// color `Multiply` by a float scales it. `Power` raises a float to a float
 /// exponent.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Ord, PartialOrd)]
 pub enum Binary {
     Add,
     Subtract,
@@ -283,7 +286,7 @@ impl Binary {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Ord, PartialOrd)]
 pub enum Ternary {
     Clamp,
     /// Of floats, or of colors by a float.
@@ -301,7 +304,7 @@ pub enum Ternary {
     Partition,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Ord, PartialOrd)]
 pub enum Quaternary {
     /// A character's coverage in a font at a point.
     GlyphCoverage,
@@ -311,7 +314,7 @@ pub enum Quaternary {
 
 /// A reduction over a range of indexes; its keyword and summary are in
 /// `builtins.rs`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Ord, PartialOrd)]
 pub enum Reducer {
     Max,
     Min,
@@ -357,43 +360,109 @@ impl Hash for Constant {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub enum Op {
-    Constant(Constant),
-    Param(u32),
+/// Execution annotations on a closed body preserve its observable value.
+#[derive(Default, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct Execution {
+    pub baseline: bool,
+    pub store: bool,
+    pub search: bool,
+    pub product: bool,
+    pub vector: bool,
+    pub fuse: bool,
+}
+
+// Declare each body constructor once. The left side names its typed
+// operands. The right side is the payload that remains after factoring
+// child references out for egg. Module terms can only contain references.
+macro_rules! define_ops {
+    ($($arity:ident($($arg:ty),+);)+
+     { $( $(#[$doc:meta])* $name:ident $args:tt => $(($($payload:ty),+))?, )* }
+     { $($outer:tt)* }) => {
+        #[derive(Clone, Debug, PartialEq, Eq, Hash)]
+        pub enum Op {
+            $($arity($arity, $($arg),+),)+
+            Select(Node, Node, Node),
+            Neighbor,
+            $($(#[$doc])* $name $args, )*
+        }
+
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+        pub enum Head {
+            $($arity($arity),)+
+            Select,
+            Neighbor,
+            $($name $(($($payload),+))?,)*
+            $($outer)*
+        }
+
+        impl Graph {
+            pub fn head(&self, n: Node) -> Head {
+                match *self.op(n) {
+                    $(Op::$arity(f, ..) => Head::$arity(f),)+
+                    Op::Select(..) => Head::Select,
+                    Op::Call { function, .. } => Head::Call(function),
+                    Op::Constant(_) => Head::Constant(n),
+                    Op::Param(p) => Head::Param(p),
+                    Op::ParamIntegral(p) => Head::ParamIntegral(p),
+                    Op::Context(c) => Head::Context(c),
+                    Op::LoopIndex(id) => Head::LoopIndex(id),
+                    Op::Reduce(id) => Head::Reduce(id, self.loop_(id).reducer),
+                    Op::Switch { .. } => Head::Switch,
+                    Op::Read { input, pixel } => Head::Read(input, match pixel {
+                        SignalPixel::Current => SignalPixel::Current,
+                        SignalPixel::Local(_) => SignalPixel::Local(()),
+                        SignalPixel::Shifted(_, edges) => SignalPixel::Shifted((), edges),
+                    }),
+                    Op::Items(_) => Head::Items,
+                    Op::Pick { .. } => Head::Pick,
+                    Op::Neighbor => Head::Neighbor,
+                    Op::Scan { direction, input, .. } => Head::Scan(direction, input),
+                    Op::Tap { id, input, edges, weight, scale, pixel } =>
+                        Head::Tap(id, input, edges, [weight.is_some(), scale.is_some(), pixel.is_some()]),
+                }
+            }
+        }
+    };
+}
+
+define_ops! {
+    Unary(Node);
+    Binary(Node, Node);
+    Ternary(Node, Node, Node);
+    Quaternary(Node, Node, Node, Node);
+{
+    /// Explicit application in a lexical environment. Arguments share
+    /// caller nodes. Each result projects one component of the checked body
+    /// in that environment. Only demanded arguments affect its domain.
+    Call { function: usize, arguments: Box<[Node]>, body: Node } => (usize),
+    Constant(Constant) => (Node),
+    Param(u32) => (u32),
     /// A float parameter integrated over the definition's time. Instantiation
     /// replaces it, so it never reaches preparation.
-    ParamIntegral(u32),
-    Context(Context),
-    LoopIndex(LoopId),
-    Unary(Unary, Node),
-    Binary(Binary, Node, Node),
-    Ternary(Ternary, Node, Node, Node),
-    Quaternary(Quaternary, Node, Node, Node, Node),
-    /// Pure choice. Whether an arm is evaluated lazily is a scheduling decision.
-    Select(Node, Node, Node),
+    ParamIntegral(u32) => (u32),
+    Context(Context) => (Context),
+    LoopIndex(LoopId) => (LoopId),
     /// Pure multi-way choice by an enum value: arm `k` is option `k`'s.
     /// Options sharing an arm repeat it.
     Switch {
         index: Node,
         arms: Box<[Node]>,
-    },
-    Reduce(LoopId),
+    } =>,
+    Reduce(LoopId) => (LoopId, Reducer),
     /// An operator input at this frame and a pixel.
     Read {
         input: u32,
         pixel: SignalPixel<Node>,
-    },
+    } => (u32, SignalPixel<()>),
     /// An array literal. It exists only while it is indexed: playback never
     /// holds it as a value.
-    Items(Box<[Node]>),
+    Items(Box<[Node]>) =>,
     /// The item at a clamped index.
     Pick {
         index: Node,
         items: Box<[Node]>,
-    },
-    /// The sample bound by a scan contribution or stencil weight.
-    Neighbor,
+    } =>,
+
     /// A trail along each fixture: the
     /// previous state times decay plus a color in the scope of Neighbor.
     Scan {
@@ -401,7 +470,7 @@ pub enum Op {
         input: u32,
         decay: Node,
         contribution: Node,
-    },
+    } => (Direction, u32),
     /// The contribution of a neighborhood reduction: the input at the loop's
     /// offset along the pixel's fixture, scaled by the product of the
     /// present factors. `weight` depends on that sample, as [`Op::Neighbor`],
@@ -414,7 +483,19 @@ pub enum Op {
         weight: Option<Node>,
         scale: Option<Node>,
         pixel: Option<Node>,
-    },
+    } => (LoopId, u32, Edges, [bool; 3]),
+} {
+    Function(usize),
+    Bindings(usize),
+    Values(usize),
+    Apply,
+    Execute(Execution),
+    Clip(usize),
+    Layer(usize),
+    Mix,
+    Black,
+    Show,
+}
 }
 
 impl Op {
@@ -426,7 +507,8 @@ impl Op {
             | Self::Pick { .. }
             | Self::Unary(Unary::StripLow | Unary::StripHigh | Unary::Live, _)
             | Self::Binary(Binary::Entry, ..) => false,
-            Self::Read { .. }
+            Self::Call { .. }
+            | Self::Read { .. }
             | Self::Neighbor
             | Self::Scan { .. }
             | Self::Items(_)
@@ -442,6 +524,25 @@ impl Op {
             | Self::Quaternary(..)
             | Self::Select(..)
             | Self::Switch { .. } => true,
+        }
+    }
+
+    /// Congruence preserves every case position, including repeated arms.
+    pub fn children(&self, graph: &Graph) -> Vec<Node> {
+        match self {
+            Self::Call {
+                arguments, body, ..
+            } => arguments.iter().copied().chain([*body]).collect(),
+            Self::Switch { index, arms } => std::iter::once(*index)
+                .chain(arms.iter().copied())
+                .collect(),
+            Self::Reduce(id) => {
+                let data = graph.loop_(*id);
+                let mut children = vec![data.start, data.end];
+                children.extend(data.parts());
+                children
+            }
+            _ => self.operands(),
         }
     }
 
@@ -470,6 +571,7 @@ impl Op {
                 contribution,
                 ..
             } => vec![decay, contribution],
+            Self::Call { body, .. } => vec![body],
             Self::Unary(_, a) => vec![a],
             Self::Binary(_, a, b) => vec![a, b],
             Self::Ternary(_, a, b, c) | Self::Select(a, b, c) => vec![a, b, c],
@@ -661,8 +763,21 @@ impl Graph {
         (0..self.nodes.len() as u32).map(Node)
     }
 
+    /// Inspect the result through explicit applications without changing
+    /// the expression being checked (e.g. a scan's admissible weight).
+    pub(crate) fn result_op(&self, node: Node) -> &Op {
+        self.op(self.result_node(node))
+    }
+
+    pub(crate) fn result_node(&self, mut node: Node) -> Node {
+        while let Op::Call { body, .. } = self.op(node) {
+            node = *body;
+        }
+        node
+    }
+
     pub fn constant_value(&self, node: Node) -> Option<&Value> {
-        match self.op(node) {
+        match self.result_op(node) {
             Op::Constant(constant) => Some(&constant.value),
             _ => None,
         }
@@ -789,6 +904,7 @@ impl Graph {
     fn describe(&self, op: &Op) -> (Type, Domain, LoopSet) {
         let none = (Domain::CONSTANT, LoopSet::default());
         let (ty, (domain, loops)) = match op {
+            Op::Call { body, .. } => (self.ty(*body).clone(), none),
             Op::Constant(constant) => (constant.ty.clone(), none),
             Op::Param(index) => {
                 let param = &self.params[*index as usize];

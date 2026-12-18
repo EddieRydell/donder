@@ -1,0 +1,387 @@
+//! Target rewrites consume a producer only when its sole use is in the
+//! same execution region. The instruction writer receives the chosen operands.
+use super::facts::{Facts, is_leaf};
+use donder_language::ir::{Binary, Graph, Node, Op, Ternary, Unary};
+use donder_runtime_types::bytecode::{Colors, FloatBinary};
+use donder_runtime_types::{Type, Value};
+
+#[derive(Default, Clone, Copy)]
+pub(super) enum Kernel {
+    #[default]
+    Direct,
+    Covered,
+    /// Compute the index along with an extremum, then project it at the use.
+    Extremum {
+        projection: Node,
+    },
+    Winner {
+        best: Node,
+        default: Node,
+    },
+    Gradient {
+        gradient: Node,
+        position: Node,
+        scale: Node,
+    },
+    Recolor {
+        color: Node,
+        hue: Node,
+        shift: bool,
+    },
+    Mix {
+        a: Node,
+        b: Node,
+        amount: Node,
+        colors: Colors,
+    },
+}
+
+impl Facts {
+    /// Commit an entire cover or leave every producer available. Visit
+    /// consumers first so nested patterns can try their largest form first.
+    fn cover(&mut self, g: &Graph, root: Node, kernel: Kernel, inputs: &[Node]) -> bool {
+        if !inputs.iter().all(|&n| {
+            self.uses(n) == 1
+                && !is_leaf(g, n)
+                && self[n].stage == self[root].stage
+                && self[n].region == self[root].region
+                && matches!(self[n].kernel, Kernel::Direct)
+        }) {
+            return false;
+        }
+        for &n in inputs {
+            self[n].kernel = Kernel::Covered;
+        }
+        self[root].kernel = kernel;
+        true
+    }
+
+    pub(super) fn select(&mut self, g: &Graph, nodes: &[Node]) {
+        for &n in nodes.iter().rev() {
+            if !matches!(self[n].kernel, Kernel::Direct) {
+                continue;
+            }
+            match *g.op(n) {
+                Op::Binary(Binary::Multiply, sample, weight) => {
+                    if let Some(k @ Kernel::Gradient { scale, .. }) = gradient(g, n) {
+                        let inputs = [sample, weight];
+                        self.cover(g, n, k, &inputs[..if scale == weight { 1 } else { 2 }]);
+                    }
+                }
+                Op::Ternary(Ternary::Hsv, h, s, v) => {
+                    let Some(color) = recolored(g, s, v) else {
+                        continue;
+                    };
+                    let recolor = |hue, shift| Kernel::Recolor { color, hue, shift };
+                    if let Some((own, turns)) = hue_shift(g, h, color)
+                        && self.cover(g, n, recolor(turns, true), &[s, v, h, own])
+                    {
+                        continue;
+                    }
+                    self.cover(g, n, recolor(h, false), &[s, v]);
+                }
+                Op::Ternary(Ternary::Mix, a, b, amount) if *g.ty(a) == Type::Color => {
+                    // One packed operand fixes the width. A repeated
+                    // channel on the other side is a zero-storage broadcast.
+                    for (rgb, other) in [(b, 0), (a, 1)] {
+                        if let Op::Ternary(Ternary::Rgb, x, y, z) = *g.op(rgb)
+                            && x == y
+                            && y == z
+                        {
+                            let k = Kernel::Mix {
+                                a: if rgb == a { x } else { a },
+                                b: if rgb == b { x } else { b },
+                                amount,
+                                colors: Colors::NONE.with(other),
+                            };
+                            if self.cover(g, n, k, &[rgb]) {
+                                break;
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// Choose compound operands on the scheduled IR, before producing
+    /// instructions. A hidden alias from a paired sum invalidates use counts.
+    pub(super) fn operands(&mut self, g: &Graph, nodes: &[Node]) {
+        use super::facts::Stage;
+        if !self.products.is_empty() {
+            return;
+        }
+        for &n in nodes {
+            let Op::Binary(op, a, b) = *g.op(n) else {
+                continue;
+            };
+            if self[b].users != [n]
+                || self[b].region != self[n].region
+                || self[n].stage == Stage::Field
+                || self[n].stage == Stage::Neighbor
+                || !matches!(self[n].kernel, Kernel::Direct)
+                || !matches!(self[b].kernel, Kernel::Direct)
+                || *g.ty(a) != Type::Float
+                || *g.ty(b) != Type::Float
+            {
+                continue;
+            }
+            let Some(op) = super::pointwise::float_binary(op) else {
+                continue;
+            };
+            let pair = if self[b].lookup {
+                let Some(id) = g.loops_of(b).only() else {
+                    continue;
+                };
+                let index = g.loop_(id).index;
+                if g.domain(index).per_pixel() {
+                    continue;
+                }
+                Operand::Field { op, index }
+            } else if self[n].stage == self[b].stage {
+                match *g.op(b) {
+                    Op::Unary(Unary::Floor, x) if op == FloatBinary::Subtract && a == x => {
+                        Operand::Fraction
+                    }
+                    Op::Binary(Binary::Entry, table, index) if !g.domain(index).per_pixel() => {
+                        Operand::Entry { op, table, index }
+                    }
+                    _ => continue,
+                }
+            } else {
+                continue;
+            };
+            self[n].operand = Some(pair);
+            self[b].consumed = true;
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum Operand {
+    Fraction,
+    Field {
+        op: FloatBinary,
+        index: Node,
+    },
+    Entry {
+        op: FloatBinary,
+        table: Node,
+        index: Node,
+    },
+}
+
+fn recolored(graph: &Graph, saturation: Node, value: Node) -> Option<Node> {
+    match (graph.op(saturation), graph.op(value)) {
+        (Op::Unary(Unary::Saturation, a), Op::Unary(Unary::Intensity, b)) if a == b => Some(*a),
+        _ => None,
+    }
+}
+
+/// `hue(color) + turns`: the hue node and the turns.
+fn hue_shift(graph: &Graph, hue: Node, color: Node) -> Option<(Node, Node)> {
+    let Op::Binary(Binary::Add, a, b) = *graph.op(hue) else {
+        return None;
+    };
+    let own = |node: Node| matches!(graph.op(node), Op::Unary(Unary::Hue, c) if *c == color);
+    if own(a) {
+        Some((a, b))
+    } else if own(b) {
+        Some((b, a))
+    } else {
+        None
+    }
+}
+
+/// The value of `clamp(value, 0.0, 1.0)`.
+/// A gradient instruction can absorb an explicit clamp or a mask that is
+/// already in range. Extraction and instruction selection must agree on
+/// this cover. Selection additionally checks placement and exclusive use.
+pub(super) fn gradient(g: &Graph, node: Node) -> Option<Kernel> {
+    let Op::Binary(Binary::Multiply, sample, weight) = *g.op(node) else {
+        return None;
+    };
+    let Op::Binary(Binary::GradientSample, gradient, position) = *g.op(sample) else {
+        return None;
+    };
+    if *g.ty(weight) != Type::Float {
+        return None;
+    }
+    let scale = unit_clamp(g, weight).or_else(|| {
+        let range = g.interval(weight);
+        (matches!(g.op(weight), Op::Select(..)) && range.min >= 0.0 && range.max <= 1.0)
+            .then_some(weight)
+    })?;
+    Some(Kernel::Gradient {
+        gradient,
+        position,
+        scale,
+    })
+}
+
+fn unit_clamp(graph: &Graph, node: Node) -> Option<Node> {
+    match *graph.op(node) {
+        Op::Ternary(Ternary::Clamp, value, min, max)
+            if graph.constant_value(min) == Some(&Value::Float(0.0))
+                && graph.constant_value(max) == Some(&Value::Float(1.0)) =>
+        {
+            Some(value)
+        }
+        _ => None,
+    }
+}
+
+/// First i where f(i) == min_j f(j) can project the first winning index
+/// from the extremum itself. A strict update retains the first tie.
+/// A missing score poisons the extremum, in which
+/// case equality would never succeed. Apply the default at the projection.
+pub(super) fn winner(g: &Graph, node: Node) -> Option<(Node, Node)> {
+    use donder_language::ir::Reducer;
+    let Op::Reduce(id) = *g.op(node) else {
+        return None;
+    };
+    let search = g.loop_(id);
+    if search.reducer != Reducer::First || search.body != search.index {
+        return None;
+    }
+    let Op::Binary(Binary::Equal, a, b) = *g.op(search.filter?) else {
+        return None;
+    };
+    for (best, score) in [(a, b), (b, a)] {
+        let Op::Reduce(other) = *g.op(best) else {
+            continue;
+        };
+        let fold = g.loop_(other);
+        if matches!(fold.reducer, Reducer::Min | Reducer::Max)
+            && fold.filter.is_none()
+            && *g.ty(best) == Type::Float
+            && (fold.start, fold.end) == (search.start, search.end)
+            && let (Some(Value::Int(lo)), Some(Value::Int(hi))) =
+                (g.constant_value(fold.start), g.constant_value(fold.end))
+            && lo < hi
+            && same_function(g, (fold.index, search.index), (fold.body, score))
+        {
+            return Some((best, search.default?));
+        }
+    }
+    None
+}
+
+/// Compare shared DAGs modulo renaming the two bound indices. Only
+/// descend through pointwise functions. Other free terms must be identical.
+fn same_function(g: &Graph, indices: (Node, Node), roots: (Node, Node)) -> bool {
+    let mut pending = vec![roots];
+    let mut seen = std::collections::HashSet::new();
+    while let Some((a, b)) = pending.pop() {
+        if a == b || (a, b) == indices || !seen.insert((a, b)) {
+            continue;
+        }
+        match (g.op(a), g.op(b)) {
+            (Op::Unary(f, ..), Op::Unary(h, ..)) if f == h => {}
+            (Op::Binary(f, ..), Op::Binary(h, ..)) if f == h => {}
+            (Op::Ternary(f, ..), Op::Ternary(h, ..)) if f == h => {}
+            (Op::Quaternary(f, ..), Op::Quaternary(h, ..)) if f == h => {}
+            (Op::Select(..), Op::Select(..)) => {}
+            _ => return false,
+        }
+        pending.extend(g.op(a).operands().into_iter().zip(g.op(b).operands()));
+    }
+    true
+}
+
+/// Two sums over the same ordered domain can be reduced in lockstep.
+/// Only pair straight-line pixel sums whose common work survives lowering.
+/// Aliases are witnesses of equality under index renaming.
+pub(super) struct Product {
+    pub(super) second: Node,
+    pub(super) aliases: std::collections::HashMap<Node, Node>,
+}
+
+impl Facts {
+    pub(super) fn products(&mut self, g: &Graph) {
+        use donder_language::ir::Reducer;
+        for region in &self.regions {
+            let mut prior = std::collections::HashMap::new();
+            for &node in &region.nodes {
+                let Op::Reduce(id) = *g.op(node) else {
+                    continue;
+                };
+                let data = g.loop_(id);
+                if data.reducer != Reducer::Sum
+                    || data.filter.is_some()
+                    || g.ty(node) != &Type::Float
+                    || !g.domain(node).per_pixel()
+                    || g.domain(data.index).per_pixel()
+                    || matches!(g.op(data.body), Op::Tap { .. })
+                {
+                    continue;
+                }
+                let terms = &self.regions[self[node].children[0]].nodes;
+                if terms
+                    .iter()
+                    .any(|&n| !matches!(g.op(n), Op::Unary(..) | Op::Binary(..) | Op::Ternary(..)))
+                {
+                    continue;
+                }
+                let bounds = (data.start, data.end);
+                let Some(first) = prior.insert(bounds, node) else {
+                    continue;
+                };
+                // Moving the second body up must not cross any of its inputs.
+                if data.body >= first && !g.loops_of(data.body).contains(id)
+                    || terms.iter().flat_map(|&n| &self[n].args).any(|&a| {
+                        a >= first
+                            && !g.loops_of(a).contains(id)
+                            && self[a].stage == super::facts::Stage::Body
+                    })
+                {
+                    continue;
+                }
+                let Op::Reduce(left) = *g.op(first) else {
+                    unreachable!()
+                };
+                let earlier = &self.regions[self[first].children[0]].nodes;
+                let mut aliases =
+                    std::collections::HashMap::from([(data.index, g.loop_(left).index)]);
+                let expressions: std::collections::HashMap<_, _> = earlier
+                    .iter()
+                    .copied()
+                    .filter(|&a| !matches!(self[a].kernel, Kernel::Covered))
+                    .map(|a| (g.op(a), a))
+                    .collect();
+                for &n in terms {
+                    let rename = |a| aliases.get(&a).copied().unwrap_or(a);
+                    let op = match *g.op(n) {
+                        Op::Unary(f, a) => Op::Unary(f, rename(a)),
+                        Op::Binary(f, a, b) => Op::Binary(f, rename(a), rename(b)),
+                        Op::Ternary(f, a, b, c) => Op::Ternary(f, rename(a), rename(b), rename(c)),
+                        _ => unreachable!(),
+                    };
+                    let equivalent = expressions.get(&op).copied().or_else(|| {
+                        if !self[n].lookup {
+                            return None;
+                        }
+                        earlier.iter().copied().find(|&a| {
+                            self[a].lookup
+                                && same_function(g, (g.loop_(left).index, data.index), (a, n))
+                        })
+                    });
+                    if let Some(a) = equivalent {
+                        aliases.insert(n, a);
+                    }
+                }
+                if aliases.len() > 2 {
+                    prior.remove(&bounds);
+                    self.products.insert(
+                        first,
+                        Product {
+                            second: node,
+                            aliases,
+                        },
+                    );
+                }
+            }
+        }
+    }
+}
