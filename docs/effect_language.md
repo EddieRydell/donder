@@ -604,10 +604,13 @@ reaches the color and the pixel is black; each new mark restarts a pulse.
 ## Limits
 
 - A sequence has at most 250,000 prepared frames.
-- A definition has at most 64 reductions. Its most general program (every
-  parameter automated) may hold at most 192 bytes of per-pixel values at once
-  and nest at most 16 per-pixel choices and reductions, and run at most 256
-  scans; more is a compile error.
+- A source definition may contain up to 64 reductions. Checking an open
+  definition does not require generating a program.
+- A request for bytecode must have a feasible implementation. Each emitted
+  program can hold up to 192 bytes of per-pixel values at once, nest up to
+  16 per-pixel choices and reductions, and use up to 256 scans. A specific
+  call can fit these limits even if the standalone definition would exceed
+  them. Unused definitions do not consume VM workspace.
 - Reductions and tables are bounded as described above.
 
 Preparation and playback never report errors at frame time. Programs are

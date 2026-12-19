@@ -80,7 +80,7 @@ to turn an invalid input back into a present value.
 
 ### Surface and IR signatures
 
-The following is abstract syntax. The [surface tree](../crates/donder-language/src/script/syntax/ast.rs)
+The following is abstract syntax. The [surface tree](../crates/spec/surface/script/syntax/ast.rs)
 defines the payloads including annotations and source spans. Stars denote
 finite lists, brackets optional data and + a nonempty list. Names in a
 pattern bind in the continuation. The declaration environment supplies port
@@ -104,7 +104,7 @@ arm ::= ([option], fields*, e)
 Write G = (P,S,V,L,o) for a typed graph with ordered parameter descriptors
 P, input ports S, a topologically numbered node arena V, a table L of binder
 records, and output o. The public definition has a color output. A local
-product is a tree of roots. The [IR signature](../crates/donder-language/src/ir/mod.rs)
+product is a tree of roots. The [IR signature](../crates/spec/ir/mod.rs)
 defines the operators and payloads once. Node references stand for edges.
 
 ```text
@@ -185,7 +185,7 @@ use this same binding.
 
 Core is the image of elaboration. The graph interns identical syntax,
 including the identities of bound indices. Construction checks
-[`Op::is_core`](../crates/donder-language/src/ir/mod.rs). Its constructors
+[`Op::is_core`](../crates/spec/ir/mod.rs). Its constructors
 are constants, parameters, parameter integrals, context observations,
 unary through quaternary primitives, `Call`, `Select`, `Switch`, `Items`, `Read`,
 `Reduce` binding `LoopIndex`, and `Scan` binding `Neighbor`.
@@ -195,7 +195,7 @@ An indexed read of local storage (`Entry`), a literal selection (`Pick`),
 
 ### Whole-show terms and equality
 
-The [constructor declaration](../crates/donder-language/src/ir/mod.rs)
+The [constructor declaration](../crates/spec/ir/mod.rs)
 describes both lexical expressions and the terms that link them. Let g
 identify a lexical scope. A local node has type g.A for a value type A.
 A definition takes an environment Γ of parameter values, automation and
@@ -313,7 +313,7 @@ to one graph. A free loop index from another graph is never interchangeable.
 | Time, duration, rate, geometry | Project q, t or p. Progress is time divided by duration. Frame is the integer part of time times rate plus 0.5. Pixel fraction is index divided by max(count − 1, 1). Operators use fixture-local index and count. |
 | Parameter integral | Observe the integral over elapsed clip time, equal to the constant parameter times elapsed time for a fixed binding. Automation supplies its accumulated integral. |
 | Audio builtin | Bind an analysis track by its clip-fixed settings and read channel and time from that resource. Equal analysis requests share the observation. |
-| Builtin or operator | Resolve a typed overload, insert conversions and expand derived operations using the [builtin table](../crates/rules/surface/builtins.rs). For instance, normalize divides a point by the square root of the sum of squared components. Both spellings of power become the same binary primitive. |
+| Builtin or operator | Resolve a typed overload, insert conversions and expand derived operations using the [builtin table](../crates/spec/surface_to_ir/builtins.rs). For instance, normalize divides a point by the square root of the sum of squared components. Both spellings of power become the same binary primitive. |
 
 For a declaration with a well-typed body, these are the remaining type
 constructors and implicit arguments used by the translation.
@@ -351,7 +351,7 @@ uncovered cases, binding fields in their own arm only. An array access
 uses a zero-based element coordinate even for a table built over a nonzero
 range. Reads of an input by index use a fixture coordinate instead.
 
-Each row of [the signature inventory](../crates/rules/surface/builtins.rs)
+Each row of [the signature inventory](../crates/spec/surface_to_ir/builtins.rs)
 carries a required elaboration rule. Resolve the applicable arity and
 minimize (floored arguments, widened arguments) lexicographically. Apply the
 chosen conversions, then construct its primitive, expand its body, lift over
@@ -372,8 +372,8 @@ remainder by zero produce zero. Remainders follow the divisor's sign.
 ### Primitive interpretation
 
 The executable definitions of the scalar operations are
-[eval.rs](../crates/donder-language/src/ir/eval.rs) and
-[sampling.rs](../crates/donder-runtime-types/src/sampling.rs).
+[eval.rs](../crates/spec/ir/eval.rs) and
+[sampling.rs](../crates/spec/vm/types/sampling.rs).
 These functions specify rounding and resource interpolation wherever the
 mathematical description alone leaves an implementation choice.
 
@@ -409,7 +409,7 @@ lo ∈ [a,b]     hi ∈ [c,d]
 ```
 
 Checking, binding, field analysis and target admission use
-[`Interval::iterations_to`](../crates/rules/ir/interval.rs)
+[`Interval::iterations_to`](../crates/spec/ir/interval.rs)
 for this rule. A prefix adds one to each length bound. Once the VM has
 proved the field fits, emit `max(hi,lo) − lo` for the entry count. Both
 operands fit an integer and the difference is between zero and the proved
@@ -619,7 +619,7 @@ For a fold, after zero iterations each lane holds its seed. The next lifted step
 
 ## 3. Target algebra
 
-A target value has a representation type, a width and a scalar or row address. A scalar denotes a broadcast when a lane is requested. A row represents a bounded interval of a field. Physical index zero represents the interval's start. Instructions must write only the demanded lanes of a partially live result. A row can be reused after its last use, subject to loop-carried lifetimes. The [bytecode definition](../crates/donder-runtime-types/src/bytecode.rs) owns the concrete limits.
+A target value has a representation type, a width and a scalar or row address. A scalar denotes a broadcast when a lane is requested. A row represents a bounded interval of a field. Physical index zero represents the interval's start. Instructions must write only the demanded lanes of a partially live result. A row can be reused after its last use, subject to loop-carried lifetimes. The [bytecode definition](../crates/spec/vm/types/bytecode.rs) owns the concrete limits.
 
 | Abstract operation | Portable VM realization |
 | --- | --- |
@@ -636,7 +636,7 @@ A target value has a representation type, a width and a scalar or row address. A
 
 A directed target rewrite is an interpretation-preserving map from a
 typed term to instructions. It need not be reversible or enter equality
-saturation. The [pointwise rules](../crates/rules/ir/pointwise.rs)
+saturation. The [pointwise rules](../crates/spec/ir/pointwise.rs)
 take operand slots, an output slot and a way to name constants. For example,
 
 ```text
@@ -652,10 +652,10 @@ componentwise arithmetic and fallback follows immediately by projecting
 each output slot. An alias must stay live for every use. A filter must
 leave excluded lanes' accumulators unchanged. These last two obligations
 belong to allocation and scheduling. The implementation uses Rust matches
-for directed rewrites. The [execution facts](../crates/rules/ir/schedule.rs) identify
+for directed rewrites. The [execution facts](../crates/spec/ir_to_ir/schedule.rs) identify
 ordered, table, interval, search and stencil realizations. The
-[structured rules](../crates/rules/ir/structured.rs)
-use the same [algebra](../crates/rules/ir/algebra.rs) as the pointwise
+[structured rules](../crates/spec/ir/structured.rs)
+use the same [algebra](../crates/spec/cost/algebra.rs) as the pointwise
 rules. One interpretation computes work and storage from logical names.
 The other emits instructions for the selected realization. The reference
 and this document do not constitute a machine-checked proof of those passes.
@@ -673,8 +673,8 @@ bindings and frame caches are available at each demand.
 
 ### Machine semantics
 
-The target language is [Instruction](../crates/donder-runtime-types/src/bytecode.rs).
-The [codec](../crates/donder-runtime-types/src/word.rs) is its concrete grammar.
+The target language is [Instruction](../crates/spec/vm/types/bytecode.rs).
+The [codec](../crates/spec/vm/types/word.rs) is its concrete grammar.
 A program is (P,Q,T,B,o,R,layout) with parameter types, query, target and
 strip blocks, output address, resources and layout. A block is a list of
 instructions. Structured headers consume their nested blocks and case data.
@@ -764,7 +764,7 @@ by the greatest kept index, with the default used when there is none.
 | Stencil | Evaluate sample weights on the neighborhood and offset terms per tap. Combine valid weighted samples in offset order with the declared edge policy. |
 | Scan | On first demand fill the cache over each fixture in traversal order using the recurrence above. Subsequent uses read the corresponding cached entries. |
 
-The [interpreter](../crates/donder-runtime/src/dsl/vm/strip.rs) fixes exact
+The [interpreter](../crates/spec/vm/dsl/vm/strip.rs) fixes exact
 evaluation order and the implementation of these transitions. The simulation
 obligation for a rule with premises H is that for each valid σ satisfying H,
 its emitted block preserves the live environment and writes the denotation
@@ -778,13 +778,13 @@ constructor needs operand traversal, typing, evaluation, rebuilding and
 selection rules. A constructor outside Core needs an explicit phase
 classification. An optimization must leave the baseline available.
 
-* The [signature test](../crates/donder-compiler/src/tests.rs)
+* The [signature test](../crates/spec/compiler/tests.rs)
   synthesizes a call for every signature, observes its elaboration and
   requires both generic VM admission and baseline translation.
-* The [library test](../crates/donder-compiler/src/tests.rs) checks the
+* The [library test](../crates/spec/compiler/tests.rs) checks the
   Core boundary and baseline lowering for each example library. A separate
   oversized table witnesses source acceptance with target rejection.
-* The [operator tests](../crates/donder-runtime/src/tests/standard_operators.rs)
+* The [operator tests](../crates/spec/vm/tests/standard_operators.rs)
   compare an independent expected color with Core and both target paths,
   including empty and selected fields, skipped contributions and
   present colors with missing channels.

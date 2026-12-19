@@ -16,6 +16,9 @@ work-trace = ["host"]
 # Link the interpreter and graph evaluation into ESP32 instruction RAM.
 iram = []
 
+[lib]
+path = "../spec/vm/lib.rs"
+
 [dependencies]
 donder-runtime-types.workspace = true
 donder-runtime-iram.workspace = true

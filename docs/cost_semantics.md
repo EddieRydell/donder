@@ -39,11 +39,15 @@ Lengths measure the target representation even when no code is built.
       D ⊢ P,e ⇓ (W(D), S, image(words, resources), depth, scans)
 ```
 
-A failing premise makes the choice infeasible. The [shared traversal](../crates/rules/ir/interpret.rs)
-interprets the execution annotations on the typed graph. Each row of the
-[algebra](../crates/rules/ir/algebra.rs) defines the resource action of a
-primitive and names its concrete instruction. The cost interpretation
-has no opcode stream, assigned slots or parameter values to execute.
+A failing premise makes the choice infeasible. The [IR fold](../crates/spec/ir/fold.rs)
+interprets the execution annotations on the typed graph. The [instruction declaration](../crates/spec/vm/types/bytecode.rs)
+generates the primitive interface. The [algebra](../crates/spec/cost/algebra.rs)
+implements its resource action in ordinary Rust for each primitive. The cost interpretation
+has no opcode stream, assigned addresses or parameter values to execute.
+The fold uses `Slot` as a typed logical name with a scalar, row or input
+shape. Its ordinal identifies a definition for use and liveness. Only
+the writer assigns a physical offset. The cost algebra supplies a range
+proof at a loop binding. The writer's corresponding attribute is `()`.
 Work in one straight
 region is affine in active lanes and contiguous runs. Sum its constant,
 per-lane and per-run coefficients once. Keep the abstract facts needed
@@ -350,22 +354,17 @@ chains room to replace a power. Break ties by total logical traffic
 This is a target policy, with no conversion to elapsed time. Changing
 weights or using a nonlinear memory penalty changes only the ordering.
 
-An open definition requires only source checking. A signal fusion probe
-asks whether a legal implementation exists. Try the stored, product-enabled
-implementation first. A witness discharges this judgment without comparing
-costs. If needed, the same search as for optimization can establish feasibility.
+An open definition requires only source checking. Storage bounds, table
+extents and execution depth determine feasibility of a closed function.
+Generation may retain a fusion that fails admission. Its unfused
+alternative remains available.
 
-Resolve an e-class at first demand. The same class in the same lexical
-scope keeps that representative for all subsequent uses. Reject cyclic
-implementations. Compare costs at the complete root, including the
-unchanged source witness, legal mask rewrites and applicable execution
-alternatives. Preserve the first on an exact tie. Enumerate all demanded
-assignments for small graphs. When the product of class sizes exceeds
-256, branch at a demanded class in its first context. Retain the witness
-that last improved the incumbent, or the first when none did. Reuse that
-witness on later paths. The cost judgment applies unchanged to
-each complete candidate. Bounded search, missing equations and unknown
-inputs all limit optimality.
+Resolve an e-class at first demand within a lexical binder. Later uses of
+the same class keep that representative. Reject cyclic implementations.
+The function rule generates the reachable assignments, the original
+source, legal masks and applicable schedules before pricing. The scalar
+rewrite budget limits how many equalities are introduced. No comparison
+with the incumbent changes the generated set.
 
 For clarity, write A(v,H) for the acyclic completions under partial
 assignment H. When the next demanded class is x, the search equation is
@@ -389,10 +388,12 @@ At the root, two uses share the producer, so 6+1+1 beats 5+5.
 
 ## Closed applications
 
-Inside a show, keep every feasible realization reached by the scoped
-search. The standalone winner supplies a reference implementation. Other
-realizations remain available through the application class, including
-ones with greater scratch, different constant tables or greater work.
+The show rule begins with a generic realization of each call. It then
+introduces schedules and substitutions within the generation budget.
+Only an equality connecting a closed application to a demanded class
+makes that alternative a possible implementation of the show. A
+function in a template cache alone cannot be selected. No standalone
+minimum filters these choices.
 
 Write A(f,d,x,b,z) for an application of f with target d, ordered residual
 values x, optional response b to black inputs, and signal arguments z.
@@ -414,11 +415,25 @@ assignment. Substitution, folding and projection preserve evaluation in
 the original environment. Only the two closed applications are equal.
 Unifying the open definitions would let one caller change another.
 
-An egg pattern matches Apply by arity. The applier checks S against the
-original fixed tuple, supplies the new Slots and Execute children and
-unites the applications. It also exposes the other executions of the
-original template. Match the generic seeds in one round. A joint subset
-covers any permutation of the corresponding single substitutions.
+The egg applier matches the show binder once. For calls to the same
+template form a product `Calls`. An event refers to one component by
+`CallAt`. Match a common set of formal indices across the product.
+The substitution Si can have different values for every component,
+and is empty for an unmatched call. Ki is the surviving argument list
+for row i. The componentwise rule is
+
+~~~text
+    for each i, Si is a subset of fixed(Ai)
+    for each i, Apply(F,Ai) = Apply(F[Si],project(Ki,Ai))
+    -------------------------------------------------------------
+    Calls(Apply(F,Ai) for i) = Calls(Apply(F[Si],project(Ki,Ai)) for i)
+~~~
+
+This introduces one choice for the product. It does not introduce
+independent choices for all subsets of its positions. An operator
+remains a single call with its own signal edges. Each side can use
+different execution annotations. A joint subset covers any permutation
+of the corresponding single substitutions.
 
 For each template, group argument tuples by the entire nonempty set of
 zero and one assignments. Separately, index each (formal,value) by its
@@ -426,10 +441,14 @@ support of tuples. Combine assignments with identical support covering
 at least two events. Remove duplicates of the first group. Use spare
 capacity in the second group for full fixed tuples, including singletons.
 Retain up to eight from each group. Prioritize summed duration, then
-number of fixed operands, then ascending assignment key. Count each
+number of fixed operands, then ascending assignment key. For shared
+assignments, keep different values for a given set of formals adjacent,
+ordering sets by their highest-ranked member before truncation. Count each
 operator seed as one use of weight one. This limits exploration before
 substitution. Neither target policy nor a local profitability test
-justifies an equality.
+justifies an equality. Group the retained patterns by formal indices,
+in descending order of total duration covered. Visit their available
+schedules round robin, including those of the generic template.
 
 ## Whole-show judgment
 
@@ -498,31 +517,35 @@ I = 12 + 8 * 53 + sum over sections j of pad(count[j] * width[j])
 2. Include every retained clip in root order, its optional event index,
    snapshots and voice. Include each layer, its clip order and one
    prefix maximum end per member. Visit signal producers before consumers.
-   For a mix, accumulate distinct input nodes in producer order, inserting
-   binary mixes as inputs become available. A single input aliases that
-   producer. Include only reachable nodes and their input edges.
-3. Visit clip bindings in site order, then operator bindings in signal
-   postorder. Intern equal typed body, root and execution identities.
-   Each first use contributes one program record, the inferred code
-   length and one index per constant resource. Intern the pair of
-   encoded word and resource-index vectors independently of program
-   identity. Each distinct pair contributes one parameter set and
-   its two vectors, including the empty pair. Floats use their bits,
-   enums their program-local ordinal, colors their shared index.
-   A known black-input response uses the same color pool.
+   A binary mix has two input edges. The signal rules have already
+   removed black inputs, resolved aliases and associated larger mixes.
+   Include only reachable nodes and their input edges.
+3. A binding denotes a function, a parameter tuple, a target and an
+   optional black-input color. Take the union of demanded identities.
+   Equal typed bodies, roots and executions share one program record,
+   the inferred code length and one index per constant resource.
+   A tuple is a pair of ordered word and resource vectors. Each distinct
+   pair, including the empty pair, contributes one parameter set and its
+   vectors. Numerals use bits and enums use their program-local ordinal.
+   Resource names include the pool kind, including colors in word slots.
+   A color with index zero and an integer zero stay distinct even if they
+   encode to the same word. A known black-input response shares the color
+   pool. Renumbering pools leaves these counts invariant.
 4. Intern equal resources within their kind. Include the referenced
    payloads, including curve tables, gradient stops, marks, sample
    data, glyphs, coverage and image bytes. Equal mark tracks and
    audio sample arrays share backing storage. Intern arrays by their
-   recursively encoded words. Include the selected route spans, shared
-   lookup tables and palettes, output records and concrete console
-   actions, triggers, live automations, played values and indices.
+   recursively typed entries. Include the selected route spans, shared
+   lookup tables and palettes and output records.
+5. A console adds one record per live automation, routed clip, always
+   action, event, event action and played value. Count one console index
+   per voice reference and per automation attached to a played value.
+   Use the live word and mark collection counts of the console term.
 
-The topology, event and geometry sections are disjoint from code,
-bindings and resources. Reuse their padded subtotal for identical ordered
-signal wiring and per-target geometry demand. Add the program subtotal
-with a single header overall. This factorization changes no offsets or
-counts. The same section layout supplies offsets to the encoder.
+Count fixed declarations once. For each choice take the transitive union
+of the resources reached by its own bindings. Entries unique to other
+choices contribute zero. Apply section alignment once after composition.
+The same section layout supplies offsets to the encoder.
 
 ### Playback workspace
 
@@ -554,25 +577,32 @@ both predicted byte counts against the selected show.
 
 ## Whole-show extraction
 
-Enumerate up to 96 reachable signal closures. Try all clip assignments
-when their product fits the trial limit. Otherwise schedule a generic
-assignment and three anchors favoring work, amortized program size and
-arena size. Sweep from the generic and compact assignments, successively
-changing the group of users with largest marginal work reduction per
-program byte. Recalculate benefits after overlaps. Sample both paths
-and fill spare trials with individual group substitutions. The proxy
-only schedules trials. A program can displace another, change shared
-resources or eliminate the last use of an argument vector.
+The generation policy applies up to four signal fusions. For n generic
+application seeds the initial branching allowance for partial application
+is clamp(floor(32768 / max(1,n)), 32, 512) divided by two for every
+signal fusion already offered, rounded down. Visit matches by descending
+demand, keeping first occurrence on ties. With one match use the full
+allowance. With at least floor(log2(allowance)) matches offer at most
+two choices per match, otherwise at most eight. Divide the remaining
+allowance by the number of distinct choices offered, rounding down. This policy can miss
+a profitable rewrite. It reads no prices and stops before cost evaluation.
 
-For n distinct clip classes allow
-`clamp(floor(16384 / max(1,n)), 16, 96)` complete trials. Begin with
-the reference, then vary each axis against its fastest counterpart and
-visit mixed pairs diagonally. If the product fits, every pair is priced.
-Discard a triple when an existing triple is no greater in any coordinate.
-Otherwise insert it and remove any triples it dominates. This preserves
-one witness per nondominated triple by induction on visited trials.
-It is the exact Pareto frontier **of the measured set**. Search limits
-and the duration model preclude a global optimality claim.
+After rebuilding, enumerate every reachable executable signal derivation.
+For each, traverse the mixed-radix product of admissible choices at all
+distinct clip product classes. Zero clips give exactly one empty assignment.
+A choice at a shared class applies to every use. Calculate a complete
+triple before comparing it with any other triple. Discard it if another
+is no greater in every coordinate, otherwise insert it and remove the
+triples it dominates. By induction the frontier retains a witness of
+every nondominated triple of the generated executable derivations.
+Every complete choice determines exactly one branch at the first
+unbound reachable signal class. Recursing over those branches fixes
+all reachable signals. Every demanded clip product then contributes
+one independent digit, even when many events read its projections.
+Thus the traversal covers the generated show choices without paying
+for unused descendants of a fused operator. The empirical speed of a
+program and the existence of better programs outside this finite graph
+are separate questions.
 
 The reference uses the generic clips and lowest-work visited generic
 signal closure. The default chooses minimum W under I ≤ Iref + budget,

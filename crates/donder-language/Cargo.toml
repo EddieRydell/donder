@@ -6,8 +6,12 @@ description = "Donder language"
 authors = ["Donder"]
 license = "MIT"
 
+[lib]
+path = "../spec/surface/lib.rs"
+
 [dependencies]
 camino.workspace = true
+egg.workspace = true
 donder-runtime-types = { workspace = true, features = ["atomic"] }
 indexmap.workspace = true
 donder-workspace-hack.workspace = true

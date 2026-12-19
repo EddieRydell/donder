@@ -1,5 +1,7 @@
 # Architecture
 
+The [executable specification](../crates/spec/README.md) lives in `crates/spec`. Four Cargo manifests point at that tree. The firmware only needs the VM and its shared types.
+
 Donder turns a folder of source documents into frames of LED color. Each stage
 has one owner:
 
@@ -19,7 +21,7 @@ has one owner:
 | Crate | Owns |
 | --- | --- |
 | `donder-runtime-types` | What playback accepts and what it means, `no_std + alloc`: colors, curves, gradients, marks and sample time; the strip bytecode (`bytecode`); `Program` (bytecode and its signal input count; an effect's has none) and `BoundProgram` (a program bound to checked parameter values); prepared inputs such as sequence timing, fixture and target geometry and output encodings; and the sampling math (`sampling`) shared by constant folding and evaluation. An item belongs here only if the runtime consumes it and an upstream crate produces it. |
-| `donder-language` | The `data` document grammar, printer and schema traits, `script` syntax and type checking, typed dataflow `ir`, editor `analysis`, imports, names and quantities. Its checked definitions and invocations can be shared by the editor and many show compilations. |
+| `donder-language` | The `data` document grammar, printer and schema traits, `script` syntax and type checking, typed dataflow `ir` with the shared egg constructor definitions, editor `analysis`, imports, names and quantities. Its checked definitions and invocations can be shared by the editor and many show compilations. |
 | `donder-data-derive` | `#[derive(Data)]` for the data-document types: a type's Rust definition is its project-language schema, records for structs and choices for enums. Used by `donder-project-io`. |
 | `donder-model` | The typed domain model: fixtures, the layout, routes, controllers, input devices, sequences, consoles, script definitions (effects and operators), opaque object ids, geometry preparation, validation, and the validated edits that change it: `ProjectEdit::Put` and `ProjectEdit::Remove` batches over one `Object` enum. |
 | `donder-project-io` | Source documents and object addresses, imports, linking, diagnostics, the data-document schema (`document/types.rs`, derived by `donder-data-derive`), loading declarations into typed state, printing them back, saving and project copies. See [project language](project_language.md). |

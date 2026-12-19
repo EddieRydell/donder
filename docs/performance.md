@@ -43,6 +43,90 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 - Keep captures, profiles and Criterion output under `target/`; commit only a
   short dated summary here.
 
+## Executable specification, 2026-12-18
+
+The [compiler specification](../crates/spec/README.md) bounds generation.
+For each complete choice it counts the union of demanded resources.
+Geometry, fixed declarations and the identity of each closed binding
+can be reused across the search. This preserves all generated options.
+
+Each timing pair gives **previous Pareto compiler / current compiler**
+in ms. Both release executables ran sequentially on the same Windows x64
+host after the workspace checks with a pinned Criterion thread and ten
+samples. Show timings use all outputs, a 4 KiB net image allowance and
+64 evenly spaced playback frames. Compilation excludes project loading.
+Counts and sizes refer to the current compiler. Peak extra live heap in
+decimal MB comes from separate counting allocator runs. No ESP32 timing
+was collected.
+
+| Show | Choices | Frontier | Image B | Workspace B | Peak cold MB | Cold ms | Warm ms | Playback ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| layer_test | 504 | 4 | 51,888 | 144,900 | 3.25 | 24.82 / 24.76 | 12.31 / 11.28 | 4.59 / 4.66 |
+| hero | 1,024 | 2 | 27,344 | 27,972 | 2.12 | 76.33 / 48.11 | 20.79 / 18.62 | 1.53 / 1.56 |
+| ding_dong_2026 | 32 | 1 | 803,212 | 826,860 | 46.94 | 1,633.50 / 1,240.50 | 1,111.20 / 643.32 | 116.23 / 118.92 |
+
+Cold, warm and listed compilation agreed byte for byte. Every one of
+the seven frontier points matched both predicted sizes and the default
+sampled colors. All eight example consoles matched their listed images
+and memory predictions. Against the previous compiler the first two
+sequence samples matched exactly. Ding Dong changed 452 of 5,684,544
+sampled channels, by at most 0.00000036. Warm compilation fell by
+8 to 42 percent across the three shows. Playback took 1 to 3 percent
+longer in these runs. The change improves compilation on these shows
+without demonstrating a playback speedup.
+
+The [independent exhaustive test](../crates/spec/compiler/exhaustive.rs)
+covers 24 complete derivations of a small show with repeated clips, two
+definitions and two composable operators. It checks every predicted
+cost against per-event work and actual emitted sizes, all four frontier
+points and the chosen minimum for four image allowances and a custom
+loss. Only the test emits losing choices.
+
+| 1,000 calls | Chosen image B | Smallest image B | Workspace B | Cold ms | Warm ms | Current playback ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Repeated | 37,148 | 37,148 | 9,792 | 10.06 / 10.89 | 5.88 / 6.27 | 11.86 |
+| Shared | 99,036 | 77,824 | 8,804 | 229.42 / 394.20 | 69.00 / 108.52 | 11.82 |
+| Unique | 100,620 | 93,244 | 9,792 | 231.87 / 377.60 | 66.73 / 102.47 | 12.55 |
+| Zero or one | 66,544 | 66,544 | 8,800 | 238.64 / 474.09 | 77.81 / 214.29 | 12.38 |
+
+For the synthetic workload described below, the zero-or-one image
+shrank by 6,636 B with identical sampled colors. Shared and unique
+weights use more default image bytes. The shared case spends 21,212 B
+above its smallest image for 0.26% less modeled work. That difference
+is too small to infer a playback improvement. Across all 4,000 queries
+the largest absolute channel change was 0.00000227.
+
+A separate pinned Criterion run timed the zero-or-one case by phase.
+With 32 complete choices, generation cost 395.66 ms cold and 139.98 ms
+warm. Cost inference plus selection took 64.55 and 60.00 ms. Placing
+the winner and dropping the module took 18.85 and 17.45 ms. These
+independently sampled intervals exclude input construction, final image
+assembly and compiler cache housekeeping. Generation is the largest
+measured cost in both modes.
+
+Checking 45 libraries took 232.54 / 226.74 ms. Compiling their 486
+instances at 512 pixels took 605.92 / 989.39 ms. Across 1,944
+programs at 73, 128, 257 and 512 pixels there were zero heap calls
+in 31,104 playback frames.
+
+The Rust sources under `crates/spec` occupy 49,218 physical lines in
+149 files including tests. For the narrower compiler and rule count,
+the previous compiler sources and shared rules covered 19,951 lines
+in 54 files. The corresponding directories now cover 21,842 lines
+in 69 files, counting `compiler`, `cost`, all three translation and
+rewrite directories and `ir` except the existing term definitions
+(`mod.rs`) and evaluator (`eval.rs`). This includes resource accounting
+and console declarations moved from the host builder. Of 19,714
+overlapping five-line windows within the current files, 15,425 match
+windows from the previous tree, counting duplicates up to their
+previous frequency. This comparison skips blank and line-comment
+lines and trims indentation. The phase boundaries changed substantially
+while most existing rule bodies survived. Excluding separate test files,
+the narrower comparison grew from 19,542 to 21,142 lines. The number of
+`if`, `match`, `for`, `loop` and `while` tokens grew from 1,423 to 1,477
+after excluding line comments, string literals and impl headers. This
+is a rough control-flow measure.
+
 ## Whole-show extraction, 2026-12-18
 
 The [Pareto extractor](cost_semantics.md#whole-show-extraction) trades host
@@ -136,7 +220,7 @@ error on lit pixels.
 | 2026-12-17 | Same comparison, pinned Windows x64 release Criterion, old then new, medians. 20 samples for compilation and 18 for the 32 common cases at 512 pixels. | Source compilation 687.09 → 996.36 ms (+45.0%). Bind and lower 486 generic instances 310.81 → 452.11 ms (+45.5%). Summed common case medians 466.85 → 471.55 µs/frame (+1.0%), median paired ratio 1.003. Linear Starter Pulse 2.76 → 2.74 µs, Chase 10.49 → 11.39 µs, Wipe 12.25 → 12.41 µs. |
 | 2026-12-17 | Same comparison, pinned render_bench, old then new, 12 samples, medians. | Starter layer_test preparation 3.19 → 4.37 ms, dense playback 0.968 → 0.978 ms/60 frames. Rydell House ding_dong_2026 cold preparation 243.55 → 275.82 ms (+13.2%), warm 108.27 → 131.95 ms (+21.9%), controller output 35.45 → 35.42 ms/60 frames. One paired run per workload. Small differences can include host noise and order effects. |
 | 2026-12-17 | 78 cases selected by a word-count change before refining the conditional rate estimate. 24 samples per case, 16 times per iteration at 128 or 512 pixels. | Summed medians 11.236 → 10.595 ms, median paired ratio 0.962. The sample is biased and includes 14 cases whose original instruction counts were restored. At 512 pixels Ripple 57.88 → 32.41 µs and Galaxy 105.57 → 148.34 µs. Galaxy loses three guards and two strip square roots. Pricing math calls first can hide profitable strip rejection. ShaderSwarm measured 3.79 → 3.64 ms despite identical instructions, illustrating timing variation. |
-| 2026-12-17 | [Rule directory](../crates/rules/README.md), format 96 → 97. Windows x64 release. 45 example libraries, 398 effects and 88 operators. Defaults or synthetic inputs, 16 times per configuration. | All 1,944 generic cases matched byte for byte at 73, 128, 257 and 512 pixels. At 128 and 512, zero heap calls in 15,552 frame evaluations. 864 of 972 independent workspaces shrank, none grew, sum 15,250,488 → 14,695,576 B, peak 36,924 B (Bloom) unchanged. Instruction words totaled 684,896 → 685,008 B. Firmware 955,536 → 953,552 B, placement and width checks passed. No board timings. |
+| 2026-12-17 | [Rule directory](../crates/spec/README.md), format 96 → 97. Windows x64 release. 45 example libraries, 398 effects and 88 operators. Defaults or synthetic inputs, 16 times per configuration. | All 1,944 generic cases matched byte for byte at 73, 128, 257 and 512 pixels. At 128 and 512, zero heap calls in 15,552 frame evaluations. 864 of 972 independent workspaces shrank, none grew, sum 15,250,488 → 14,695,576 B, peak 36,924 B (Bloom) unchanged. Instruction words totaled 684,896 → 685,008 B. Firmware 955,536 → 953,552 B, placement and width checks passed. No board timings. |
 | 2026-12-17 | Core vs baseline and optimized programs. Six positions at 128, twelve at 512, three times per declaration, per-channel absolute threshold 0.0001. | Baseline agreed at all 26,244 samples. Optimized retained one pre-existing ShaderContinua discrepancy (0.000160 at 128). The previous optimized build produced the same result. |
 | 2026-12-17 | IR price diagnostic on 486 generic programs. One target, four full strips, unknown parameter words. Compare modeled visits with the bytecode analyzer interval, excluding final output writes. | 413 estimates fell inside the interval. Of 217 single-valued intervals, 169 matched exactly and 192 were within 5%. The separate transcendental count matched the upper endpoint in 475 cases. Structured instructions, especially scan cache work, can differ substantially. This checks the ranking estimate against a static model. |
 | 2026-12-17 | Source footprint for language, compiler, runtime, runtime types and shared rules. Rust under src and crates/rules, excluding tests/ and tests.rs. | 98 → 105 files, 38,582 → 38,911 physical lines, 33,573 → 33,896 excluding blank lines and lines starting with // after trimming. Largest file 3,132 → 2,757 lines. Lexical control-flow count (if, match, while, for, loop, ignoring line comments, strings and impl headers) 2,431 → 2,436, a rough complexity proxy. |

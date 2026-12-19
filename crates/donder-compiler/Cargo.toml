@@ -10,6 +10,9 @@ license = "MIT"
 work-trace = ["donder-runtime/work-trace"]
 assets = ["dep:fs-err", "dep:ab_glyph", "dep:image", "dep:donder-audio-analysis"]
 
+[lib]
+path = "../spec/compiler/lib.rs"
+
 [dependencies]
 fs-err = { workspace = true, optional = true }
 ab_glyph = { workspace = true, optional = true }

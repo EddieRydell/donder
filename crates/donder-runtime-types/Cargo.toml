@@ -9,6 +9,9 @@ license = "MIT"
 [features]
 atomic = []
 
+[lib]
+path = "../spec/vm/types/lib.rs"
+
 [dependencies]
 bytemuck.workspace = true
 libm.workspace = true

@@ -1,16 +1,16 @@
 # Effect compiler
 
 The [effect language](effect_language.md) and the show share one compiler.
-The [rule directory](../crates/rules/README.md) indexes each translation.
+The [rule directory](../crates/spec/README.md) indexes each translation.
 The language crate owns checking and typed graphs. The model keeps validated
 invocations with their parameter values and automation. The compiler selects
 retained roots, translates their applications, extracts implementations and routes outputs.
 
 ```text
-Surface → IR    rules/surface/   typed bodies, clip sites and connected shows
-IR → IR         rules/ir/        substitution, equations, execution and sharing
-IR → VM         rules/vm/        placement, programs and show binding
-VM → words      donder-runtime-types/src/word.rs
+Surface → IR    surface_to_ir/   typed bodies, clip sites and connected shows
+IR → IR         ir_to_ir/        substitution, equations, execution and sharing
+IR → VM         ir_to_vm/        placement, programs and show binding
+VM → words      vm/types/word.rs
 ```
 
 `Compiler::compile` takes an accepted project, a `ShowId` and a `Retain`
@@ -32,11 +32,11 @@ representation rules. The optimized compiler rebuilds it into fresh graphs.
 | Decision | Owner | Evidence |
 | --- | --- | --- |
 | What does the source compute? | `script::check_script` and `ir/eval.rs` | Direct evaluation of unsimplified terms in a supplied environment |
-| Can this VM express it? | Compiler admission in `script.rs` | Bounds, allowed access patterns and available storage |
-| What can be replaced immediately? | `ir/normalize.rs`, `ir/interval.rs` and `ir/substitute.rs` | Types, domains, ranges and known bindings |
-| What should compete? | `ir/equations.rs`, `ir/affine.rs` and `lower/saturate.rs` | Equivalent typed expressions with finite search budgets |
-| What should run? | `ir/cost.rs`, `ir/select.rs` and `ir/show.rs` | Execution costs, feasibility and show budgets |
-| What does the chosen program encode? | `vm/mod.rs` and runtime types | Operand layouts, slot lifetimes and instruction words |
+| Can this VM express it? | Admission in `cost/function.rs` | Bounds, allowed access patterns and available storage |
+| What can be replaced immediately? | `ir_to_ir/normalize.rs`, `ir/interval.rs` and `ir_to_ir/substitute.rs` | Types, domains, ranges and known bindings |
+| What should compete? | `ir_to_ir/equations.rs`, `ir_to_ir/affine.rs` and `ir_to_ir/saturate.rs` | Equivalent typed expressions with finite search budgets |
+| What should run? | `cost/function.rs`, `cost/show.rs` and `compiler/extract.rs` | Execution costs, feasibility and show budgets |
+| What does the chosen program encode? | `ir_to_vm/mod.rs` and `vm/types/word.rs` | Operand layouts, slot lifetimes and instruction words |
 
 The editor checks open terms. A request for bytecode adds VM admission. A reference
 expression can be meaningful even if this VM rejects its storage or access
@@ -187,8 +187,8 @@ when an instance supplies its values.
 
 ## IR
 
-The [IR declaration](../crates/donder-language/src/ir/mod.rs) generates
-the typed body constructors and the heads used by [egg](../crates/donder-compiler/src/ir.rs).
+The [IR declaration](../crates/spec/ir/mod.rs) generates
+the typed body constructors and the heads used by [egg](../crates/spec/ir/expr.rs).
 Body nodes live in hash-consed lexical arenas. A module qualifies each
 arena with a fresh scope and links it once under a function. Ordered
 children retain repeated switch positions, call arguments, reduction
@@ -255,7 +255,17 @@ an undefined operation. It also requires finite bounds on both affine
 forms. This is a conservative restriction on that pass, not a claim of
 bitwise agreement for every floating-point transformation.
 
-Optimizing construction applies [the folding rules](../crates/rules/ir/normalize.rs).
+The [ordered equations](../crates/spec/ir_to_ir/normalize.rs) run when egg
+first interns a spelling inside a lexical binder. Each operand class
+already has a normal witness. A successful typed match supplies an
+`Equation` to egg's `Applier` interface. Its named union merges the
+spelling and its right-hand side. The class analysis returns
+the witness for use by the parent. This is a deterministic rule priority,
+so optional alternatives are explored on the normalized graph. The
+source interner never runs these equations.
+
+The rules cover the following cases.
+
 - constants via the primitive functions in `donder_runtime_types::sampling`.
   Partial evaluation defers context, signal reads and general transcendentals.
   The source interpreter supplies these from observations and playback math.
@@ -291,7 +301,7 @@ Optimizing construction applies [the folding rules](../crates/rules/ir/normalize
   itself by a finite weight. Comparisons widen the range of float arithmetic by
   more than 32-bit rounding, since ranges are kept in 64 bits.
 
-`ir/substitute.rs` copies a graph into another with leaves replaced; building in
+`ir_to_ir/substitute.rs` copies a graph into another with leaves replaced; building in
 the target refolds every node. Instantiation, black inputs, fusion and slot
 preparation are all rebuilds. When substituting black, use exact bounds
 for fixed integer slots. An integer sum is bounded by the product of
@@ -352,13 +362,18 @@ when the invocation is made.
 
 ## Global signal graph
 
-[Surface translation](../crates/rules/surface/sequence.rs) produces one
+[Surface translation](../crates/spec/surface_to_ir/sequence.rs) produces one
 `Show` for the selection. Its first edge is the signal output. The rest
 keep layers and addressable events, including dormant console voices.
-[Composition](../crates/rules/surface/show.rs) links ports in declaration
-order. [Signal rules](../crates/rules/ir/signals.rs) start from the output.
+[Composition](../crates/spec/surface_to_ir/show.rs) links ports in declaration
+order. [Signal rules](../crates/spec/ir_to_ir/signals.rs) start from the output.
 The same bound invocation on one target shares a class across events.
 Timing, IDs and snapshot writes stay on the individual clip sites.
+The [console term](../crates/spec/ir/console.rs) retains ordered event
+actions, live bindings, marks, played values and voice references.
+Voices follow declaration order. A console listing prints this term
+alongside the graph. Its memory contribution is fixed across choices.
+Only the selected show writes these tables into the playback image.
 
 1. **Black signals.** A disabled or empty layer is black. Reading a black input
    folds to black (`Residual::with_black_input`), and an operator that becomes
@@ -385,7 +400,7 @@ Timing, IDs and snapshot writes stay on the individual clip sites.
 
 ## Fixed expressions and parameter slots
 
-The [frontier rule](../crates/rules/ir/frontier.rs) evaluates each expression fixed for the instance. The fixed nodes
+The [frontier rule](../crates/spec/ir_to_ir/frontier.rs) evaluates each expression fixed for the instance. The fixed nodes
 that a playback-time node reads, the *frontier*, become parameter slots holding
 their values, after the automated parameters. Division by a fixed value
 multiplies by a prepared reciprocal slot. Two clips can share the same
@@ -409,9 +424,13 @@ can share a definition fixing only the frequency. In the listing,
 group selected Apply nodes by their Execute child and compare their
 Slots children after the domain and optional black response.
 
-The [application rule](../crates/rules/ir/partial.rs) matches generic
-applications in egg. It offers all retained implementations of each
-template and scheduled partial application. The [substitution](../crates/rules/ir/specialize.rs)
+The [application rule](../crates/spec/ir_to_ir/partial.rs) matches the
+whole show in egg. A product `Calls(a,b,...)` groups clips that can use
+the same substitutions. `CallAt(i, calls)` projects one call. Rewriting
+a product changes the shared function while preserving the individual
+arguments and event identities. Operators retain their signal operands.
+The [generation limits](cost_semantics.md#whole-show-extraction) apply
+before any comparison of implementations. The [substitution](../crates/spec/ir_to_ir/specialize.rs)
 folds the new constants and compacts unused operands. A fixed operand
 that eliminates a branch can also remove the branch's other inputs.
 Each family admits up to eight joint zero/one patterns and eight further
@@ -424,8 +443,11 @@ independent of the final budget and target policy.
 The [whole-show judgment](cost_semantics.md#whole-show-judgment) charges
 the programs, bindings, resources and geometry actually retained by
 each complete selection. Record bytes and scratch extents come from
-the selected IR. The [layout rules](../crates/rules/ir/layout.rs) reuse
-the topology across trials with identical wiring and geometry demands.
+the selected IR. The [layout rules](../crates/spec/cost/layout.rs) count
+sections, shared resource identities and peak live signals for each derivation.
+The cost judgment shares typed parameter projection and the resource
+identity relation with emission. It reuses a binding's demands across
+choices and charges only the resources reached by each selection.
 Only a winning definition needs an instruction stream.
 
 `Compiler::frontier()` exposes the most recent nondominated triples.
@@ -451,7 +473,7 @@ for point in compiler.frontier() {
 
 A custom policy replaces the net growth allowance. This interface
 recompiles to materialize another selection. The frontier includes only
-the [bounded search](cost_semantics.md#whole-show-extraction) results.
+derivations admitted by [rewrite scheduling](cost_semantics.md#whole-show-extraction).
 
 On edits the compiler reuses unchanged clips' alternatives and recalculates
 demand. It discards temporary e-graphs and prunes unused clip entries. Cached
@@ -474,7 +496,7 @@ facts. Partial applications can additionally substitute fixed numbers. Range pro
 
 The compiler explores equivalent expressions in four steps.
 
-1. `ir/equations.rs` and `ir/affine.rs` build witnesses with the ordinary
+1. `ir_to_ir/equations.rs` and `ir_to_ir/affine.rs` build witnesses with the ordinary
    typed IR constructors. They fold constants and intern equal subexpressions.
    Each maximal single-use affine region offers one collected form. A repeated
    atom can combine coefficients and an earlier stage can compute a common
@@ -485,35 +507,23 @@ The compiler explores equivalent expressions in four steps.
    a clamp. A zero range alone does not justify removing a potentially
    missing term. For `x - z` the compiler can discard an always-zero `z` if
    it proves that `z` is defined whenever `x` is defined.
-2. With no regional seeds, an exact match on the hash-consed IR checks
-   whether an equation can introduce a distinct witness. The equation
-   declarations generate this check as well as the egg patterns. With
-   neither a seed nor a match, the input is already saturated for these
-   rules. Otherwise `lower/saturate.rs` interns a scope in egg using the same
-   heads and ordered edges as the module. The default egg Runner
-   scheduler matches the typed patterns in `ir/equations.rs`. Binder and
-   observation identities are part of the head. Their operands remain visible. Rebuilding propagates congruences.
-   A Rust premise may try up to four witnesses per operand and sixteen
-   combinations per substitution. Each run allows three iterations and
-   64 successful explicit unions, including regional seeds. The e-node
-   limit is the initial arena length plus 512, checked by the runner at
-   iteration boundaries. There is no elapsed-time cutoff.
-3. [Selection](../crates/rules/ir/select.rs) retains the original
-   implementation and resolves each demanded e-class in lexical scope.
-   The first use chooses a witness, subsequent uses share it. A back edge
-   rejects the candidate. Up to a class-size product of 256, try every
-   reachable assignment. Larger products branch at the first context
-   for each demanded class. Rebuilding reapplies folding and sharing.
-   Reference work and footprint pick the standalone implementation.
-   A show retains each feasible implementation reached by the search.
-4. [Whole-show extraction](../crates/rules/ir/show.rs) joins equivalent
-   applications in the module e-graph. Its sort analysis checks scope and
-   outer signatures. Signal alternatives compete including their input
-   costs. Eligible clip alternatives compete using retained target geometry,
-   duration and the complete memory layout. The compiler caches alternatives
-   across edits and reselects for each show. This hierarchical search can
-   miss combinations that only win together. It never deletes alternatives
-   inside egg or promises a global minimum.
+2. The [egg runner](../crates/spec/ir_to_ir/saturate.rs) interns the scope
+   with the same heads and ordered edges as the module. Region equations
+   and typed scalar patterns share a budget of six explicit unions per
+   binder and three iterations. The node limit is the initial arena length
+   plus 48. A Rust premise can inspect four witnesses per operand and
+   sixteen combinations per substitution. There is no elapsed-time cutoff.
+3. The [function rule](../crates/spec/ir_to_ir/realize.rs) closes each
+   demanded scalar class consistently inside the binder and rejects back
+   edges. It introduces masks and scheduling alternatives as concrete
+   `Execute` terms. This occurs during generation. Standalone compilation
+   compares admissible terms by reference work and footprint.
+4. The [whole-show judgment](../crates/spec/cost/show.rs) ranges over
+   the Cartesian product of reachable signal derivations and clip choices
+   after the last egg rebuild. It borrows the graph immutably. The
+   [selector](../crates/spec/compiler/extract.rs) minimizes a monotone
+   policy on the resulting frontier. The guarantee is relative to the
+   terms generated and the specified work model.
 
 For example, let `h = exp(-d² / (6r²))`. The same numerator and denominator
 base occur with factors 1 and 0.12. Their exponential values are `h^6` and
@@ -532,20 +542,22 @@ An index-only field can stay inside a fold or become a table shared by
 strips. The compiler builds both schedules when there is an inferred
 field, retaining mandatory source tables and stencil operands. It considers
 scalar and eligible batched fills independently. `Execute` records baseline mode, field storage, spatial search,
-product grouping, vector fills and operand fusion. The [derived tables](../crates/rules/ir/schedule.rs)
+product grouping, vector fills and operand fusion. The [derived tables](../crates/spec/ir_to_ir/schedule.rs)
 index the original terms by use, region, cover and placement. They have no
 independent syntax or rewrite pipeline.
 
-The [cost semantics](cost_semantics.md) folds a resolved execution over
-logical names. The [implementation rules](../crates/rules/ir/interpret.rs)
-have two interpretations. During extraction the [algebra](../crates/rules/ir/algebra.rs)
+The scheduling rules commit the exact tests and case order of each switch,
+direct branch destinations, field groups, fused operands and the terms
+needed by each neighbor block. Each annotation refers to the original
+nodes. The [structural fold](../crates/spec/ir/fold.rs) visits this
+resolved execution over logical names and has two interpretations. During extraction the [algebra](../crates/spec/cost/algebra.rs)
 combines counts for each straight region, keeping abstract facts needed
 by control and data-dependent work. It also derives lengths and lifetimes.
-The [work evaluator](../crates/donder-compiler/src/work/infer.rs) applies
+The [work evaluator](../crates/spec/cost/infer.rs) applies
 those summaries to a strip stream. An adapter supports queries on decoded
 programs. Only emission interprets the selected rules as instructions,
 assigns physical addresses and writes the image.
-The [target policy](../crates/rules/ir/cost.rs) orders completed work
+The [target policy](../crates/spec/cost/function.rs) orders completed work
 vectors. The listing reports the reference vector, loss, arena extent,
 depth, scans and installed program bytes. Clip comparisons use the
 actual retained strips instead of the four-strip reference query.
@@ -559,7 +571,7 @@ instructions. Keeping these steps separate matters for three kinds of choice.
 - A gradient with a scale operand clamps the weight and can skip the sample
   on a dark lane. Reassociating the weight into a separate RGB product can
   lose both behaviors. Keep the matching condition shared between extraction
-  and `ir/covers.rs`. A work estimate for the source DAG cannot tell
+  and `ir_to_ir/covers.rs`. A work estimate for the source DAG cannot tell
   how often a lane will be dark.
 - A table can replace repeated arithmetic and still issue a scalar `Lookup`
   for each field and iteration. Compare those dispatches with the saved
@@ -597,7 +609,7 @@ loop-invariant inputs. If any comparison fails, including on NaN, keep
 the original contribution even at zero weight. No inference runs during
 playback.
 
-`ir/masks.rs` also constructs a conservative strip predicate for eligible
+`ir_to_ir/masks.rs` also constructs a conservative strip predicate for eligible
 per-pixel filters. It carries strip extents through arithmetic, monotone
 functions, remainders by uniform divisors and choices, and bounds sine,
 cosine and atan2 by their ranges. It uses the pixel operations for rounding
@@ -754,7 +766,7 @@ ordinary reduction lowering with strip culling.
 ## Bytecode
 
 `lower::emit` targets the strip interpreter in `donder-runtime`
-(`donder-runtime-types/src/bytecode.rs` defines the format):
+(`vm/types/bytecode.rs` defines the format):
 - Each header starts with an 8-byte word. The opcode fixes the flag,
   operand, literal and length fields. Reduce and Stencil occupy two words,
   Search three. Lengths and block ends count words. An operand byte names
@@ -859,7 +871,7 @@ ordinary reduction lowering with strip culling.
   strip copies its pixels from there.
 - A read takes the whole frame its input already wrote this frame.
 - Each definition gets a logical name unless it aliases another value
-  or writes a join result directly. The [lifetime rules](../crates/rules/ir/lifetimes.rs)
+  or writes a join result directly. The [lifetime rules](../crates/spec/cost/lifetimes.rs)
   extend an outer value used inside a reduction through the loop. Query
   and target values used across their section boundary stay live through
   the program. An RGB triple remains contiguous. Each scalar or row file
@@ -874,7 +886,7 @@ Playback trusts the admitted programs written by the compiler.
 
 ## Instruction selection
 
-[IR covers](../crates/rules/ir/covers.rs) select scaled gradients,
+[IR covers](../crates/spec/ir_to_ir/covers.rs) select scaled gradients,
 recoloring and compound operands after placement in regions. Fractional
 parts and table operands require an exclusive producer in the same region.
 Paired folds have implicit uses and disable these latter two covers.
@@ -923,7 +935,7 @@ within the unit interval can use the scaled sampler. Zero-weight lanes skip
 the stop search and color conversion. Missing weights or positions retain
 the sampling path.
 
-`donder-runtime/src/dsl/vm/strip.rs` runs a program over one strip. A program temporarily partitions
+`vm/dsl/vm/strip.rs` runs a program over one strip. A program temporarily partitions
 the common arena into scalar words, row words, scalar flags and row flags.
 Each read window spans 128 elements. A zero mask broadcasts a scalar.
 The unused tail overlaps an existing row or, for scalar-only storage,
