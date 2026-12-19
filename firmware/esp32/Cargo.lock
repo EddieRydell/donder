@@ -475,8 +475,8 @@ dependencies = [
 name = "donder-device-protocol"
 version = "0.2.4"
 dependencies = [
+ "donder-language",
  "donder-runtime",
- "donder-runtime-types",
  "serde",
 ]
 
@@ -498,8 +498,8 @@ dependencies = [
  "crc32fast",
  "donder-device-protocol",
  "donder-device-storage",
+ "donder-language",
  "donder-runtime",
- "donder-runtime-types",
  "edge-dhcp",
  "edge-mdns",
  "edge-nal",
@@ -523,27 +523,27 @@ dependencies = [
 ]
 
 [[package]]
-name = "donder-runtime"
-version = "0.2.4"
-dependencies = [
- "bytemuck",
- "donder-runtime-iram",
- "donder-runtime-types",
- "libm",
-]
-
-[[package]]
-name = "donder-runtime-iram"
-version = "0.2.4"
-
-[[package]]
-name = "donder-runtime-types"
+name = "donder-language"
 version = "0.2.4"
 dependencies = [
  "bytemuck",
  "libm",
  "micromath",
 ]
+
+[[package]]
+name = "donder-runtime"
+version = "0.2.4"
+dependencies = [
+ "bytemuck",
+ "donder-language",
+ "donder-runtime-iram",
+ "libm",
+]
+
+[[package]]
+name = "donder-runtime-iram"
+version = "0.2.4"
 
 [[package]]
 name = "edge-dhcp"

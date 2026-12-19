@@ -3,11 +3,11 @@
 use core::fmt;
 use core::time::Duration;
 
+use donder_language::PixelEncoding;
 use donder_model::{
     Controller, ControllerId, ControllerOutput, ControllerPortId, DonderProject, FixtureDefinition,
     FixtureId, PixelRoute, PixelRouteId, PixelSpan, PreparedFixtureDefinitions,
 };
-use donder_runtime_types::PixelEncoding;
 use indexmap::IndexMap;
 
 use crate::{CaptureCode, OutputFrame};
@@ -400,7 +400,7 @@ impl Region {
                 PixelEncoding::Channels { colors } => {
                     let mut levels = [0.0; 4];
                     for (level, color) in levels.iter_mut().zip(colors.as_slice()) {
-                        *level = donder_runtime_types::channel_level(
+                        *level = donder_language::channel_level(
                             [red, green, blue],
                             color.map(|part| f32::from(part) / 255.0),
                         );

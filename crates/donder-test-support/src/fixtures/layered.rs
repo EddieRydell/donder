@@ -2,8 +2,8 @@
 //! hue adjustment, partial desaturation, and output dimming.
 use crate::playback::{build, definition, invoke, timing};
 use donder_compiler::{ProgramConstants, Residual};
+use donder_language::{SampleTime, Value};
 use donder_runtime::PreparedShow;
-use donder_runtime_types::{SampleTime, Value};
 
 pub fn layered_600() -> PreparedShow {
     let constants = ProgramConstants {

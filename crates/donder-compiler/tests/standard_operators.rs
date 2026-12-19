@@ -1,11 +1,11 @@
 use donder_compiler::{PreparedShow, Retain, compile_sequence};
+use donder_language::SampleTime;
 use donder_model::DonderProject;
 use donder_model::GraphOperatorNode;
 use donder_model::{
     CompositionGraph, CompositionGraphNode, CompositionGraphNodeId, CompositionGraphNodeKind,
     EffectGraphEdge, GraphNodePosition, Sequence, SequenceId,
 };
-use donder_runtime_types::SampleTime;
 
 /// The starter's `layer_test`: layer 0 lights the output directly and layer 1
 /// feeds an operator.
@@ -42,7 +42,7 @@ fn edge(from: u32, to: u32, input: &str) -> EffectGraphEdge {
     EffectGraphEdge {
         from: CompositionGraphNodeId(from),
         to: CompositionGraphNodeId(to),
-        input: Some(donder_runtime_types::Identifier::new(input.to_string()).unwrap()),
+        input: Some(donder_language::Identifier::new(input.to_string()).unwrap()),
     }
 }
 
@@ -70,7 +70,7 @@ fn project_operator(project: &DonderProject, id: u32, name: &str) -> Composition
 
 #[test]
 fn fusion_preserves_shared_sources_and_addressed_reads() {
-    use donder_language::script::check_script;
+    use donder_compiler::elaborate::check_script;
     use donder_model::ProjectEdit;
     use donder_model::{ScriptDefinition, ScriptId};
 

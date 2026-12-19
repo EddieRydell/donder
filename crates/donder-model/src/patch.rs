@@ -2,7 +2,7 @@
 use std::collections::HashMap;
 use std::ops::Range;
 
-use donder_runtime_types::PixelEncoding;
+use donder_language::PixelEncoding;
 use indexmap::IndexMap;
 
 use crate::controller::{Controller, ControllerId, ControllerOutput, ControllerPortId};

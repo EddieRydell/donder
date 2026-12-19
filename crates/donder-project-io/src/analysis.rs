@@ -1,6 +1,6 @@
+use donder_language::Identifier;
 use donder_language::script::partial_declaration_spans;
 use donder_model::ObjectKind;
-use donder_runtime_types::Identifier;
 use fs_err as fs;
 use std::collections::HashSet;
 

@@ -7,6 +7,7 @@ use crate::report::{
     SkippedController, TYPICAL_PIXEL_SPACING, Unrouted, UnroutedReason,
 };
 use camino::Utf8PathBuf;
+use donder_language::{Curve, Gradient, Identifier, PixelEncoding};
 use donder_model::{
     ArtNetConfig, ArtNetMode, Controller, ControllerId, ControllerPort, ControllerPortId,
     ControllerProtocol, ControllerValidationError, CurveDefinition, CurveId, E131Config, E131Mode,
@@ -15,7 +16,6 @@ use donder_model::{
     PixelRoute, PixelRouteId, PixelSpan, ProjectEdit, RouteStart, Universes,
 };
 use donder_project_io::{ProjectSession, SessionEditError};
-use donder_runtime_types::{Curve, Gradient, Identifier, PixelEncoding};
 use glam::DVec3;
 use std::collections::{HashMap, HashSet};
 use std::fmt;

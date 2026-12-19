@@ -14,7 +14,7 @@ pub struct FixtureElementId(pub u32);
 pub struct FixtureElement {
     pub id: FixtureElementId,
     /// Unique within the fixture definition.
-    pub name: donder_runtime_types::Identifier,
+    pub name: donder_language::Identifier,
     pub transform: FixtureTransform,
     pub diameter: DistanceSpan,
     pub reverse: bool,

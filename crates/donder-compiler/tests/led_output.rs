@@ -1,6 +1,6 @@
 use camino::Utf8PathBuf;
 use donder_compiler::{Retain, compile_sequence};
-use donder_runtime_types::sample_time_from_frame;
+use donder_language::sample_time_from_frame;
 
 fn project() -> donder_project_io::ProjectSession {
     donder_project_io::check_project(
@@ -14,8 +14,8 @@ fn project() -> donder_project_io::ProjectSession {
 
 #[test]
 fn authored_led_routes_reject_overlap_bad_ranges_and_invalid_channel_order() {
+    use donder_language::PixelEncoding;
     use donder_model::{PixelRouteId, PixelSpan};
-    use donder_runtime_types::PixelEncoding;
     let mut project = project().project().clone();
     let mut patch = project.root().clone();
     patch.routes.truncate(1);

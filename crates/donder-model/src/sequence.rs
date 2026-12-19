@@ -1,10 +1,10 @@
 use crate::composition::{Composition, CompositionGraphNodeId};
 use crate::effect::{Clip, ClipContent, ClipId, CurveValue, ParamValue, Placement};
 pub(crate) use crate::identity::SequenceId;
+use donder_language::Identifier;
+use donder_language::sampling::sample_curve;
+use donder_language::{Curve, CurvePoint};
 use donder_language::{DonderDuration, DonderTime};
-use donder_runtime_types::Identifier;
-use donder_runtime_types::sampling::sample_curve;
-use donder_runtime_types::{Curve, CurvePoint};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sequence {
@@ -194,8 +194,8 @@ impl Automation {
         &self,
         target: &AutomationTarget,
         source: Option<(&crate::DonderProject, &SequenceAudio)>,
-        start: donder_runtime_types::SampleTime,
-        duration: donder_runtime_types::SampleDuration,
+        start: donder_language::SampleTime,
+        duration: donder_language::SampleDuration,
     ) -> Option<Curve> {
         let binding = self.binding(target)?;
         let generated;

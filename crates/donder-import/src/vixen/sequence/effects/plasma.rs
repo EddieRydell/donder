@@ -6,7 +6,7 @@ use super::{Context, Outcome};
 use crate::vixen::contract;
 use crate::vixen::sequence::clip::Value;
 use crate::vixen::sequence::values::{VixenCurve, solid};
-use donder_runtime_types::{Color, Gradient};
+use donder_language::{Color, Gradient};
 
 /// Vixen's default color list: solid red, lime and blue.
 pub(super) fn red_lime_blue() -> Vec<Gradient> {

@@ -25,7 +25,7 @@ use crate::xlights::kind::ModelType;
 use crate::xlights::placement::{Placement, RenderSize};
 use crate::xlights::read::{self, Name, Reader, Table, Use};
 use crate::xml::Element;
-use donder_runtime_types::PixelEncoding;
+use donder_language::PixelEncoding;
 use glam::DVec3;
 
 /// One node in xLights' node order.

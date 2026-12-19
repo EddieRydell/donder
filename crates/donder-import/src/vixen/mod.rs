@@ -26,7 +26,7 @@ use crate::setup::{
 use crate::xml;
 use camino::Utf8Path;
 use config::Config;
-use donder_runtime_types::PixelEncoding;
+use donder_language::PixelEncoding;
 use glam::{DVec2, DVec3};
 use patching::{Breakdown, COLOR_BREAKDOWN, Curve, DIMMING_CURVE, PatchedPixel, Patching};
 use shapes::Laid;

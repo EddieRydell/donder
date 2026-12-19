@@ -10,7 +10,7 @@ use crate::vixen::contract;
 use crate::vixen::sequence::clip::Value;
 use crate::vixen::sequence::values::{self, VixenCurve};
 use camino::{Utf8Path, Utf8PathBuf};
-use donder_runtime_types::Color;
+use donder_language::Color;
 
 /// .NET's `Color.DodgerBlue`.
 const DODGER_BLUE: Color = Color {

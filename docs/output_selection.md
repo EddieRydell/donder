@@ -73,7 +73,7 @@ Show records are runtime-private: callers build them only through the builder
 and read them through accessors.
 
 Bytecode instructions, slots, validated programs and parameter bindings belong
-to `donder-runtime-types`, which the compiler targets and the runtime and
+to `donder-language`, which the compiler targets and the runtime and
 firmware consume. Neither the language nor the model depends on the runtime.
 Raw bytecode cannot execute directly. Parameter binding pairs values with their
 compiled program before execution; evaluation does not accept an independently
@@ -91,15 +91,15 @@ read-only frames/metadata, prepared clip sampling, the owner-bound sequence
 constructor, and show encoding and opening. It does not re-export language types
 or expose the VM, raw instruction execution, binding caches, registers, signal
 providers or caller-managed execution workspaces. Mathematical sampling primitives
-shared with authoring live in `donder-runtime-types`; VM instruction execution
+shared with authoring live in `donder-language`; VM instruction execution
 stays in runtime.
 Show opening stays with the private record layouts, separate from project IO,
 network transport and device storage. Opening fails only for another format
 version or input shorter than the header; playback is infallible.
 
 In the compiler, `selection.rs` resolves identities and output ordering, while
-[sequence rules](../crates/spec/surface_to_ir/sequence.rs) link fixtures and
-clips into the show IR. [Composition rules](../crates/spec/surface_to_ir/show.rs)
+[sequence rules](../crates/donder-compiler/src/stage.rs) link fixtures and
+clips into the show IR. [Composition rules](../crates/donder-compiler/src/composition.rs)
 connect signal inputs. The `routing` module connects physical outputs. The `retention` module
 keeps pixels needed by selected routes and reachable spatial signal queries.
 Runtime fixture geometry records original positions together with retained

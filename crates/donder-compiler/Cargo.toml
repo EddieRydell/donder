@@ -10,17 +10,13 @@ license = "MIT"
 work-trace = ["donder-runtime/work-trace"]
 assets = ["dep:fs-err", "dep:ab_glyph", "dep:image", "dep:donder-audio-analysis"]
 
-[lib]
-path = "../spec/compiler/lib.rs"
-
 [dependencies]
 fs-err = { workspace = true, optional = true }
 ab_glyph = { workspace = true, optional = true }
 image = { workspace = true, optional = true }
 donder-audio-analysis = { workspace = true, optional = true }
-donder-language.workspace = true
+donder-language = { workspace = true, features = ["surface", "ir", "vm"] }
 donder-model.workspace = true
-donder-runtime-types.workspace = true
 donder-runtime.workspace = true
 egg.workspace = true
 indexmap.workspace = true

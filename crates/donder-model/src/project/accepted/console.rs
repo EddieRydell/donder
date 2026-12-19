@@ -14,7 +14,7 @@ use crate::sequence::AutomationTarget;
 use crate::site::Member;
 use crate::validation::{AdmissionProblem, ProjectValidationError, ValidationProblem, at};
 use donder_language::script::ParamDecl;
-use donder_runtime_types::{
+use donder_language::{
     AutomationMapping, AutomationSource, Identifier, Marks, PreparedAutomation, SampleTime,
     SequenceTiming, Value,
 };

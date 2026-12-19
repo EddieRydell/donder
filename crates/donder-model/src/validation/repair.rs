@@ -5,8 +5,8 @@
 //! way, and the repair happens at the rule's site.
 use std::time::Duration;
 
+use donder_language::Identifier;
 use donder_language::{DonderDuration, DonderTime};
-use donder_runtime_types::Identifier;
 
 use super::{
     AutomationProblem, BindingProblem, ClipProblem, CompositionProblem, ConsoleValidationError,

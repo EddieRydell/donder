@@ -134,10 +134,8 @@ pub(super) struct Loader {
     /// The project's one layout, which fixture references name members of.
     pub(crate) layout: Option<SourceIdentity>,
     pub(crate) detached: Option<DonderProject>,
-    fixtures: std::collections::HashMap<
-        donder_runtime_types::Identifier,
-        (donder_model::FixtureId, TextSpan),
-    >,
+    fixtures:
+        std::collections::HashMap<donder_language::Identifier, (donder_model::FixtureId, TextSpan)>,
 }
 
 impl Loader {

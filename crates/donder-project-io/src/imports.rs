@@ -6,13 +6,13 @@ use crate::{
     ExportProjectError, IoDiagnostic, IoDiagnosticCode, IoDiagnosticSeverity, IoRelatedLocation,
     TextRange,
 };
+use donder_language::Identifier;
 use donder_language::data::Reference;
 use donder_language::data::Spanned;
 use donder_language::{ImportAlias, ImportDeclaration, SourceReference};
 use donder_model::ObjectId;
 use donder_model::ObjectKind;
 use donder_model::TypedId;
-use donder_runtime_types::Identifier;
 use indexmap::IndexMap;
 
 #[derive(Clone, Debug)]
@@ -151,13 +151,13 @@ pub(crate) fn write_source_reference(
         })?;
     Ok(SourceReference::Qualified {
         alias,
-        name: donder_runtime_types::Identifier::new(identity.object().to_string()).map_err(
-            |error| ExportProjectError::InvalidReference {
+        name: donder_language::Identifier::new(identity.object().to_string()).map_err(|error| {
+            ExportProjectError::InvalidReference {
                 path: from_document.path().to_path_buf(),
                 reference: identity.object().to_string(),
                 message: format!("invalid source identifier: {error:?}"),
-            },
-        )?,
+            }
+        })?,
     }
     .to_string())
 }

@@ -5,7 +5,7 @@ use crate::project::DonderProject;
 use crate::sequence::AutomationTarget;
 use crate::validation::{AdmissionProblem, ValidationProblem};
 use donder_language::script::ParamDecl;
-use donder_runtime_types::{
+use donder_language::{
     AutomationSource, Identifier, PreparedAutomation, SampleDuration, SampleTime,
 };
 use indexmap::IndexMap;

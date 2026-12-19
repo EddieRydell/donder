@@ -18,12 +18,12 @@ use donder_editor::dto::{
     AudioTransportState, PerformButton, PerformConsole, PerformMidi, PerformOsc, PerformSession,
     PerformSnapshot,
 };
+use donder_language::{ConsoleEvent, SampleTime, sample_time_seconds_f32};
 use donder_model::{
     AxisInput, ButtonInput, ConsoleId, InputControlKind, InputDevice, InputDeviceId, InputDriver,
     KeyCode, MidiChannel, NoteRange, OscAddress,
 };
 use donder_project_io::ProjectSession;
-use donder_runtime_types::{ConsoleEvent, SampleTime, sample_time_seconds_f32};
 use inputs::ConsoleInputs;
 
 #[derive(Default)]
@@ -880,7 +880,7 @@ impl DesktopState {
 
     /// The performance's colors now, as every evaluator renders them.
     #[cfg(test)]
-    fn render_performance_colors(&self) -> Option<Vec<donder_runtime_types::Color>> {
+    fn render_performance_colors(&self) -> Option<Vec<donder_language::Color>> {
         let perform = lock_unpoisoned(&self.perform);
         let performance = perform.performance.as_ref()?;
         let mut playback = performance.playing.show.clone().into_playback();

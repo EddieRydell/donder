@@ -360,7 +360,7 @@ fn param_to_gui(
 }
 
 /// The color a new item of a color or gradient array starts with.
-const NEW_ITEM_COLOR: donder_runtime_types::Color = donder_runtime_types::Color {
+const NEW_ITEM_COLOR: donder_language::Color = donder_language::Color {
     red: 1.0,
     green: 1.0,
     blue: 1.0,
@@ -589,13 +589,13 @@ fn array_param_value(
 }
 
 use donder_language::script::{DeclarationKind, ParamDecl, ParamRange};
+use donder_language::{Identifier, Type, Value as EffectValue};
 use donder_model::{
     AutomationTarget, CompositionGraphNode, CompositionGraphNodeId, CompositionGraphNodeKind,
 };
 use donder_model::{CurveValue, GradientValue, ParamValue};
 use donder_model::{GraphOperatorNode, ScriptDefinition, ScriptId};
 use donder_project_io::ProjectSession;
-use donder_runtime_types::{Identifier, Type, Value as EffectValue};
 
 use crate::dto::{
     SequenceClipParam, SequenceCompositionGraph, SequenceCurveLibraryItem, SequenceCurveValue,

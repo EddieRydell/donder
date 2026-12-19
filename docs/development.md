@@ -67,10 +67,12 @@ calls it replaces.
 
 ## Firmware runtime constraints
 
-The runtime is 32-bit: `donder-runtime` and `donder-runtime-types` never use
+The runtime is 32-bit. `donder-runtime` and the shared values and VM in
+`donder-language` never use
 `u64`, `i64`, `u128`, `i128` or `f64` (their `clippy.toml` bans them), and
 `pnpm firmware:build` fails if runtime code calls 64-bit integer or
-double-precision routines. Firmware places the strip interpreter and graph
+double-precision routines. The ESP32 release profile builds `donder-runtime`
+with `opt-level = "s"` to fit instruction RAM. Firmware places the strip interpreter and graph
 evaluation in IRAM: every function in `dsl/vm/strip.rs` and `evaluation.rs`
 carries `#[iram]` (`donder-runtime-iram`; on an impl it covers every
 function), which links it into `.rwtext` under the `iram` feature, except the
@@ -91,7 +93,7 @@ other's workspace crates. Two things keep it that way:
   `cargo hakari generate` and `cargo hakari manage-deps` (install with
   `cargo install cargo-hakari --locked`); `pnpm check` fails while either has
   work to do. The firmware's `no_std` crates (`donder-runtime`,
-  `donder-runtime-types`, `donder-device-protocol`) do not depend on it, per
+  `donder-language`, `donder-device-protocol`) do not depend on it, per
   `.config/hakari.toml`.
 - Clippy runs as `cargo clippy`, which only checks, rather than as the compiler
   of the test build. A compiler wrapper or `RUSTFLAGS` set for one command

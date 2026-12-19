@@ -44,7 +44,7 @@ function checkInstructionRamPlacement(nm) {
 // catches what the compiler lowers to them anyway, in any runtime function.
 // A function ends at its symbol size: literal pools for later functions follow
 // some functions, and objdump decodes their addresses as instructions.
-const RUNTIME_MODULES = /^<?donder_runtime(_types)?(\[[0-9a-f]+\])?::/;
+const RUNTIME_MODULES = /^<?donder_(?:runtime|language)(\[[0-9a-f]+\])?::/;
 const WIDE_ROUTINES = new RegExp(`<(__(?:${[
   'muldi3', 'divdi3', 'udivdi3', 'moddi3', 'umoddi3', 'ashldi3', 'ashrdi3', 'lshrdi3',
   'cmpdi2', 'ucmpdi2', 'negdi2', 'fixsfdi', 'fixunssfdi', 'floatdisf', 'floatundisf',

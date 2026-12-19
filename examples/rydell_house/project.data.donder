@@ -214,6 +214,8 @@ import blues_traveler_christmas_homeward from <sequences/christmas/blues_travele
 import blues_traveler_christmas_lanterns from <sequences/christmas/blues_traveler_christmas/blues_traveler_christmas_lanterns.data.donder>;
 import prayer_two_voices from <sequences/other_music/the_prayer/prayer_two_voices.data.donder>;
 import prayer_stardust from <sequences/other_music/the_prayer/prayer_stardust.data.donder>;
+import vuelie from <sequences/christmas/vuelie.data.donder>;
+import let_it_go from <sequences/christmas/let_it_go.data.donder>;
 
 Project rydell_house {
   format: 10,

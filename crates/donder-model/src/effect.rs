@@ -3,14 +3,13 @@ use crate::console::PlayedValue;
 pub(crate) use crate::identity::{CurveId, GradientId, ScriptId};
 use crate::sequence::AssetId;
 use crate::sequence::Automation;
-use donder_language::script::{
-    CheckedDefinition, DeclarationKind, OperatorInputDecl, ParamDecl, ParamRange,
-};
+use donder_language::Identifier;
+use donder_language::TargetScope;
+use donder_language::Type;
+use donder_language::checked::CheckedDefinition;
+use donder_language::script::{DeclarationKind, OperatorInputDecl, ParamDecl, ParamRange};
+use donder_language::{Curve, Gradient};
 use donder_language::{DonderDuration, DonderTime};
-use donder_runtime_types::Identifier;
-use donder_runtime_types::TargetScope;
-use donder_runtime_types::Type;
-use donder_runtime_types::{Curve, Gradient};
 use indexmap::IndexMap;
 
 /// What a sequence or console plays over a fixture or group of the layout:
@@ -117,7 +116,7 @@ pub enum ParamValue {
     Int(i32),
     Float(f32),
     Bool(bool),
-    Color(donder_runtime_types::Color),
+    Color(donder_language::Color),
     /// An enum option and its fields' values, every field of the option in
     /// declaration order; a plain option has none.
     Enum {
@@ -129,7 +128,7 @@ pub enum ParamValue {
     Curve(CurveValue),
     Gradient(GradientValue),
     Array(Vec<ParamValue>),
-    /// At most [`donder_runtime_types::TEXT_LENGTH`] characters, none NUL.
+    /// At most [`donder_language::TEXT_LENGTH`] characters, none NUL.
     Text(String),
     /// `None` is no font: every character is blank.
     Font(Option<FontFace>),
@@ -186,10 +185,7 @@ impl ParamValue {
     /// held inside the range, a curve falls across it (from 1 to 0, as curves
     /// are stored normalized), and an enum starts at
     /// its first option. The caller supplies the user-facing initial color.
-    pub fn initial_for_param(
-        param: &ParamDecl,
-        color: donder_runtime_types::Color,
-    ) -> Option<Self> {
+    pub fn initial_for_param(param: &ParamDecl, color: donder_language::Color) -> Option<Self> {
         match &param.ty {
             Type::Enum(options) => Some(Self::option(param, options.first()?.clone())),
             ty => Self::initial_for_type(ty, param.range, color),
@@ -216,8 +212,8 @@ impl ParamValue {
 
     /// A declared default as an authored value: an int, float, bool, color
     /// or plain enum option, the defaults a field may have.
-    pub fn from_default(value: &donder_runtime_types::Value) -> Option<Self> {
-        use donder_runtime_types::Value;
+    pub fn from_default(value: &donder_language::Value) -> Option<Self> {
+        use donder_language::Value;
         Some(match value {
             Value::Int(value) => Self::Int(*value),
             Value::Float(value) => Self::Float(*value),
@@ -234,7 +230,7 @@ impl ParamValue {
     fn initial_for_type(
         ty: &Type,
         range: Option<ParamRange>,
-        color: donder_runtime_types::Color,
+        color: donder_language::Color,
     ) -> Option<Self> {
         let (min, max) = match range {
             Some(ParamRange::Float { min, max }) => (min, max),
@@ -250,19 +246,19 @@ impl ParamValue {
             Type::Color => Some(Self::Color(color)),
             Type::Curve => Some(Self::Curve(CurveValue::Literal(Curve {
                 points: vec![
-                    donder_runtime_types::CurvePoint {
+                    donder_language::CurvePoint {
                         position: 0.0,
                         value: 1.0,
                     },
-                    donder_runtime_types::CurvePoint {
+                    donder_language::CurvePoint {
                         position: 1.0,
                         value: 0.0,
                     },
                 ],
             }))),
             Type::Gradient => Some(Self::Gradient(GradientValue::Literal(Gradient {
-                space: donder_runtime_types::GradientSpace::LinearRgb,
-                stops: vec![donder_runtime_types::GradientStop {
+                space: donder_language::GradientSpace::LinearRgb,
+                stops: vec![donder_language::GradientStop {
                     position: 0.0,
                     color,
                 }],

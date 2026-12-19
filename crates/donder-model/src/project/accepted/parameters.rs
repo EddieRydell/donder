@@ -3,9 +3,10 @@ use crate::project::DonderProject;
 use crate::sequence::Sequence;
 use crate::{AudioAnalysis, AudioFeature, Derivation, Derived, FontRaster, Number};
 use donder_language::DonderTime;
-use donder_language::script::{AudioSpec, CheckedDefinition, ParamDecl, Setting};
-use donder_runtime_types::{Font, Image, MarkTrack, Marks, SampleDuration, SampleTime, Track};
-use donder_runtime_types::{Identifier, Type, Value};
+use donder_language::checked::CheckedDefinition;
+use donder_language::script::{AudioSpec, ParamDecl, Setting};
+use donder_language::{Font, Image, MarkTrack, Marks, SampleDuration, SampleTime, Track};
+use donder_language::{Identifier, Type, Value};
 use indexmap::IndexMap;
 use std::sync::Arc;
 
@@ -287,7 +288,7 @@ fn prepare_params(
 /// The value in the slot of a parameter that follows a curve: the least of
 /// its range, which playback never reads, since the curve drives the slot.
 fn followed_value(param: &ParamDecl) -> Value {
-    use donder_runtime_types::AutomationMapping;
+    use donder_language::AutomationMapping;
     match param.automation_mapping() {
         Some(AutomationMapping::Float { min, .. }) => Value::Float(min),
         Some(AutomationMapping::Int { min, .. }) => Value::Int(min),

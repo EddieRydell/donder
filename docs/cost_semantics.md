@@ -1,8 +1,9 @@
 # Cost semantics of Donder's strip target
 
 This is the resource interpretation of [the effect calculus](effect_calculus.md).
-The input is a closed implementation of an IR expression, with its execution
-choices, ordered operands and observation domain. A bare equality class has
+The input is a closed IR expression with ordered operands and an observation
+domain. The [VM scheduler](../crates/donder-compiler/src/backend/schedule.rs)
+derives one schedule for it. A bare equality class has
 no unique cost. Its inhabitants can even require different amounts of memory.
 Time in seconds, cache misses and compiler effort are outside this judgment.
 
@@ -20,8 +21,8 @@ Write `D,H |- e => H', W`. D contains bindings, the ordered strips
 geometry and composition counts), active selection M, index bindings and
 current region. H maps available bindings to abstract values, and holds the
 set of demanded frame caches. W is a vector of nonnegative counts, in the
-units below. All additions and multiplications of counts saturate at
-2^64−1. A bound is an inclusive pair of vectors with componentwise order.
+units below. The components saturate independently at 64 bits within a
+query and at 128 bits after integration over a show. A bound is an inclusive pair of vectors with componentwise order.
 Each implementation rule has two interpretations. Its operands are
 typed logical names in the selected IR. The cost interpretation returns
 a work function W over the observation domain, size in words, a map U
@@ -32,18 +33,18 @@ interval hull, concatenate repeated regions and compose the work functions.
 Lengths measure the target representation even when no code is built.
 
 ```text
-    P is a finite scoped DAG        e is a legal execution choice
+    P is a finite scoped DAG        e = schedule(P)
     P,e ⇓ (W, words, U, R, resources, depth, scans)
     extent(U,R) = S                 admissible(S, words, depth, scans)
     ----------------------------------------------------------------
       D ⊢ P,e ⇓ (W(D), S, image(words, resources), depth, scans)
 ```
 
-A failing premise makes the choice infeasible. The [IR fold](../crates/spec/ir/fold.rs)
-interprets the execution annotations on the typed graph. The [instruction declaration](../crates/spec/vm/types/bytecode.rs)
-generates the primitive interface. The [algebra](../crates/spec/cost/algebra.rs)
+A failing premise makes the choice infeasible. The [IR fold](../crates/donder-compiler/src/backend/fold.rs)
+interprets the execution annotations on the typed graph. The [instruction declaration](../crates/donder-language/src/vm/mod.rs)
+generates the primitive interface. The [algebra](../crates/donder-compiler/src/work/algebra.rs)
 implements its resource action in ordinary Rust for each primitive. The cost interpretation
-has no opcode stream, assigned addresses or parameter values to execute.
+has no opcode stream or assigned addresses. Immutable arguments can supply facts.
 The fold uses `Slot` as a typed logical name with a scalar, row or input
 shape. Its ordinal identifies a definition for use and liveness. Only
 the writer assigns a physical offset. The cost algebra supplies a range
@@ -52,7 +53,7 @@ Work in one straight
 region is affine in active lanes and contiguous runs. Sum its constant,
 per-lane and per-run coefficients once. Keep the abstract facts needed
 for control and data-dependent work. Seed demand with branch, switch, guard
-and filter predicates, loop bounds, gradient position and scale. In reverse
+and filter predicates, loop bounds, gradient position and scale, projected keys, offset fields and disk inputs. In reverse
 binding order retain a transfer if it writes a demanded name, then demand
 its inputs. Treat aliases of any demanded channel as uses of the color.
 All straight operations still contribute to the counts and lifetimes.
@@ -84,7 +85,7 @@ about already compiled code.
 Use is free for the producer. Its consumer still pays for each operand.
 A local block retains only externally defined values, its explicit results
 and demanded caches. The abstract interpreter forgets facts for slots
-written in a conditional or repeated block at exit. A new iteration binds
+written in a conditional or repeated block at exit. A known scalar branch retains the facts of the selected arm. A new iteration binds
 a fresh index and fresh locals. A value at an ancestor region remains
 available. Repeat a derivation by threading its resulting context. If the
 local part resets and the visible inputs and selection have the same
@@ -117,6 +118,9 @@ generation may change it. No price depends on why it was chosen.
 | Lazy choice | Branch or Switch with nested regions. Write directly to the join when possible, otherwise copy the chosen value. Duplicate switch destinations share one arm. |
 | Fold | Copy seed or default and use Reduce. A product shares the index and common bindings, adds a second initialization and an explicit second update. A tracked extremum initializes its index, compares and selects on each iteration, then tests validity and selects the projected result. |
 | Table or prefix | Tabulate with its index block and outputs. A batched field group shares one block. An interval sum uses five integer endpoint operations, two prefix lookups and a subtraction. |
+| Key projection | One Distinct per strip selection. For each iteration run Batch over the key image and gather each escaping result at its use. |
+| Tiled projection | Fuse a translated key domain across consecutive offsets, tabulate the producer on the union and gather for the original consumer in each iteration. |
+| Indexed disk | One TileBounds per strip selection. Each surviving iteration runs the scalar inputs of Disk and restricts the contribution to matching lanes. |
 | Spatial first, neighborhood and scan | Initialized Search with point and payload blocks, Stencil with sample and tap blocks, or Scan with a frame source. |
 
 The default primitive reads its declared argument slots and writes one
@@ -199,6 +203,15 @@ Unmentioned coordinates are zero.
   or missing position forces a lookup. A known present position and
   nonpositive scale skip it. All remaining sample counts lie in [0,m].
 
+[Primitive counters](../crates/donder-compiler/src/work/primitives.rs) refine these totals
+with arithmetic, comparison, conversion, math function and random counts.
+A squared distance, for example, includes three additions or subtractions
+and two multiplications. These counters overlap. Selecting a weight for
+both lane operations and division charges a base price plus a division
+premium. Slot traffic counts elements, including each color channel.
+The counters characterize the current interpreter, independently of the
+CPU instruction sequence that implements a primitive.
+
 ## Control and uncertainty
 
 Use the value laws of the effect calculus. For static evaluation use
@@ -241,6 +254,43 @@ nonnegative intervals by their respective trip endpoints.
   and last on rows filter the accepting set again. Other folds add one
   combine per participating accepted lane, or one for a scalar update,
   except scalar early folds. Multiply each segment by its length.
+* **Distinct and Batch.** For n selected lanes, Distinct charges one
+  dispatch, two row reads, three row writes and one lane operation per
+  lane, the selected runs and one scalar count write. This counts the
+  logical row interface. The inverse map spans n, the key rows have
+  at most n entries. Batch charges a dispatch and evaluates its body
+  on a dense selection of distinct keys. With known coordinate pairs,
+  count occupied buckets, probes and key comparisons in insertion order
+  using the VM bucket function. Equal keys require two equal bit patterns.
+  There are n hash operations. Probe counts lie between n and n(n+1)/2.
+  Without coordinates, ranking uses floor(sqrt(n)) distinct keys, one
+  probe per key insertion and n minus cardinality comparisons. The nested
+  work lies between zero and the full n-lane work. Each expansion is an
+  ordinary Lookup. Compaction uses a fixed 256-byte temporary stack table.
+* **Translated keys.** For k distinct base pairs, each tile consumes
+  min(floor(128/k), remaining) consecutive offsets. Apply the same
+  cardinality judgment to the translated pairs. Charge four logical row
+  reads, two additions and an inverse write per pair, two coordinate writes
+  per distinct row and the producer on those rows. Charge a dispatch,
+  four scalar reads, two row reads and one write per participating lane
+  for remapping on each original iteration. Values escaping the producer
+  and the inverse survive through the last consumer of the loop. Without
+  offset facts, ranking assumes all pairs survive. An upper bound permits
+  a full tile per iteration. No persistent table spans strips.
+* **Indexed disk.** TileBounds charges a pointwise operation over both
+  position inputs with one row result. After any guards, charge the
+  scalar input region and one Disk dispatch with four scalar reads,
+  three logical lane reads (bounds and two coordinates), one distance
+  row write and one lane operation per participating lane, plus runs.
+  The filter counts the full logical selection. As with an unknown
+  predicate, only accepted lanes incur contribution work. Charge
+  rectangle tests, individual distances, accepted lanes and output runs
+  separately. With known center, cutoff, enabled flag and positions,
+  intersect the selection with the same eight-lane rectangles and
+  strict or inclusive disk predicate. Otherwise rank using half of the
+  lanes for distance work and hits. Bound both between zero and n.
+  The disk prefix has two words and reads its operands after the scalar
+  region. These are logical events. CPU cache behavior remains external.
 * **Tabulate.** Clamp the extent to [0,128−prefix], with prefix 0 or 1.
   A scalar index repeats the body that many times. A row index executes
   it over the dense extent with the corresponding index series.
@@ -293,7 +343,7 @@ if empty).
 
 | Block | Entry | Internal boundary | End |
 | --- | --- | --- | --- |
-| Reduce | index | filter after test | bounds, value, accumulator |
+| Reduce | index | filter after test, or disk inputs and distance after the input block | bounds, value, accumulator |
 | Tabulate | index | | bounds, value, destination |
 | Search | indices | index after producer | bounds, coordinates, radii, point rows, value, accumulator |
 | Stencil | index | weight after source | bounds, scale, pixel, accumulator |
@@ -324,9 +374,19 @@ A reference query is four dense 128-lane strips of one target with
 unspecified origin, count and parameters. For clip comparisons substitute
 the retained strips, including their geometry. For ranking, use the upper
 event vector with the following explicit assumptions. Use the proven
-extent for an unknown reduction, table or search range. Halve the
-remaining repetition count, rounding up, after each unknown uniform
-guard. For an unknown explicit filter, follow its acceptance path. At a select with one
+extent for an unknown reduction, table or search range, with one refinement.
+When the upper endpoint is an integer read from a running sum of zero or
+one indicators, estimate half the extent, rounded up. This applies to
+both the table of accepted indices and the folds over that table. Charge
+the prefix over the original extent. For example, a 60-element prefix
+has 60 tests and an estimated 30 accepted elements. The upper bound
+remains 60 for each consumer.
+
+Halve the remaining repetition count, rounding up, after each unknown
+uniform guard. A leading strip bound is an exception. It can reject a
+whole strip only if the row predicate has no hits. Charge its test but
+leave the repetition count unchanged for the following row predicate.
+For an unknown explicit filter, follow its acceptance path. At a select with one
 false arm count one test and continue in the other arm. Count one for a
 remaining nonconstant predicate. Halve the contribution count for each
 such test. Stop after 32 tests, when even the largest trip count has
@@ -345,24 +405,38 @@ information. Losing the shape of the predicate at the boolean join
 would charge 4 repetitions. A particular invocation can still take all
 16 contributions or none.
 
-The default analytical loss counts dispatches, scalar ops, lane ops,
-runs, filter lanes, iterations, combines, search probes, resource queries,
-gradient samples, signal reads, geometry, output and composition with unit
-weight. Add 16 per transcendental. This gives small integer addition
-chains room to replace a power. Break ties by total logical traffic
-(scalar, row and input reads and writes), then arena bytes plus code bytes.
-This is a target policy, with no conversion to elapsed time. Changing
-weights or using a nonlinear memory penalty changes only the ordering.
+For projected keys and disks, carry the retained x/y/z columns, target
+extents and fixed numeric arguments through the control slice. In ranking
+only, use zero phase when the magnitude of a uniform additive translation
+is unknown. This preserves relative positions before quantization and
+can miss crossings at cell boundaries. The bounded straight-line offset
+field is inferred at each known index. Adjacent translated groups of equal
+cardinality can reuse a producer cost. Unknown nonlinear inputs can still
+prevent recovery of a joint distribution. The independent decoded-code
+bounds judgment never substitutes this phase or an estimated cardinality.
+
+[Target](../crates/donder-compiler/src/work/target.rs) supplies a per-counter weight
+vector or a replacement function from the complete estimate to an unsigned
+score. Each memory policy first rejects bytes above a specified capacity L.
+If configured, it then adds floor(pressure * bytes / (L - bytes + 1)).
+The endpoint is feasible. With no limit the charge is zero. All scores
+saturate at 128 bits. The default analytical weights are unit counts for
+the basic events, random operations, probes, key tests, rectangle tests,
+distances and playback actions, plus 16 per transcendental. The Rust
+initializer is the full inventory. No weight denotes elapsed time.
+A standalone function uses program bytes and arena bytes. Break ties by
+logical traffic, then footprint. Whole shows use the entire layout below.
 
 An open definition requires only source checking. Storage bounds, table
 extents and execution depth determine feasibility of a closed function.
-Generation may retain a fusion that fails admission. Its unfused
-alternative remains available.
+When a schedule fails admission the extractor can still choose another
+generated expression, such as the original signal before operator fusion.
+It never retries the same expression with another storage policy.
 
 Resolve an e-class at first demand within a lexical binder. Later uses of
 the same class keep that representative. Reject cyclic implementations.
-The function rule generates the reachable assignments, the original
-source, legal masks and applicable schedules before pricing. The scalar
+The function rule generates acyclic bodies, including masked and compacted
+variants. The backend schedules each body once before pricing. The scalar
 rewrite budget limits how many equalities are introduced. No comparison
 with the incumbent changes the generated set.
 
@@ -389,7 +463,7 @@ At the root, two uses share the producer, so 6+1+1 beats 5+5.
 ## Closed applications
 
 The show rule begins with a generic realization of each call. It then
-introduces schedules and substitutions within the generation budget.
+introduces equivalent bodies and substitutions within the generation budget.
 Only an equality connecting a closed application to a demanded class
 makes that alternative a possible implementation of the show. A
 function in a template cache alone cannot be selected. No standalone
@@ -440,15 +514,23 @@ zero and one assignments. Separately, index each (formal,value) by its
 support of tuples. Combine assignments with identical support covering
 at least two events. Remove duplicates of the first group. Use spare
 capacity in the second group for full fixed tuples, including singletons.
-Retain up to eight from each group. Prioritize summed duration, then
+Retain up to eight from each group. Prioritize summed pixel-ticks, then
 number of fixed operands, then ascending assignment key. For shared
 assignments, keep different values for a given set of formals adjacent,
-ordering sets by their highest-ranked member before truncation. Count each
-operator seed as one use of weight one. This limits exploration before
-substitution. Neither target policy nor a local profitability test
-justifies an equality. Group the retained patterns by formal indices,
-in descending order of total duration covered. Visit their available
-schedules round robin, including those of the generic template.
+ordering sets by their highest-ranked member before truncation. Each
+clip contributes its duration times the target pixel count. Use one tick
+for an operator and one pixel for an unknown or empty domain. Order whole
+families by this demand times one plus the sum of statically known trip
+counts of pixel reductions. This limits exploration before substitution.
+
+Group the retained patterns by formal indices in descending order of
+demand covered. Visit candidate bodies round robin, including the generic
+template. When an alternative generic body reduces the number of
+expensive loop primitives evaluated per pixel, give the first turn to
+one with the fewest such primitives. The predicate is shared with
+[mask formation](../crates/donder-compiler/src/backend/premises.rs). Otherwise visit
+the generic template last. These priorities govern what egg explores.
+Only the judgment below ranks the generated shows.
 
 ## Whole-show judgment
 
@@ -459,23 +541,32 @@ Write P for the resulting closed show. The judgment is
 
 ~~~text
 D,H |- P => (W, I, A)
-W = sum over clip classes c of max(1, ticks(c)) * primary(W_c)
-  + duration(P) * sum over reachable operator classes o of primary(W_o)
+W = playback events + sum over calls i of active_ticks(i) * W_i
 I = image bytes
 A = playback workspace bytes
-~~~
+score = target(W, I, A)
+```
 
-Sum the durations of all sites of c, including separate placements in
-time. Targets are part of the application. Price each implementation on
-the retained clip strips above. For operators use dense strips covering
-all retained cells with the first strip opening the target. Count each
-shared signal once. Layers, mixes, routing and controller IO add no
-separate program action to this objective. W is a 128-bit duration-weighted
-score using the primary component of the strip loss. It estimates demand.
-Actual black shortcuts, event overlap, user input and branch outcomes
-can change the work observed during playback. I and A are exact for
-this VM layout. Neither includes host compilation, allocator metadata,
-stack, firmware or external assets absent from the image.
+[Playback](../crates/donder-compiler/src/extraction/playback.rs) walks the reachable graph in
+dependency order. Charge each shared signal once. For a timed layer,
+intersect half-open clip intervals with the show horizon. Accumulate
+overlapping calls separately, but take the union for the active output.
+Charge a layer fill per pixel and a clip check from each start through
+the running maximum end. Count a mix fill over the horizon and one mix per
+pixel per input over the union of active intervals. An operator with
+known response on black inputs fills outside that union and executes
+over it. Its output is inactive in gaps only for a known black response.
+Other operators run throughout. These are the VM's black flags, so a
+visited clip may return black and still mark the signal active.
+
+Price clip bodies on retained strips and operators on dense retained
+pixels. Live console events have no fixed timeline. Assume potential
+activity throughout the horizon. External transport, physical routing
+and device time are outside the objective. The workspace excludes stack,
+host compilation, allocator metadata, firmware and external assets.
+Keep W as a componentwise sum through the entire judgment. Score each
+feasible complete derivation before checking dominance, so a nonlinear
+objective can choose a point that another target would discard.
 
 ### Image
 
@@ -584,8 +675,15 @@ signal fusion already offered, rounded down. Visit matches by descending
 demand, keeping first occurrence on ties. With one match use the full
 allowance. With at least floor(log2(allowance)) matches offer at most
 two choices per match, otherwise at most eight. Divide the remaining
-allowance by the number of distinct choices offered, rounding down. This policy can miss
-a profitable rewrite. It reads no prices and stops before cost evaluation.
+allowance by the number of distinct choices offered, rounding down.
+
+For the first competing expression, prefer fewer expensive
+pixel operations under loop binders. Break ties by preferring
+key or spatial sharing, then offset tiling, fewer guards around indexed
+disks, batched field fills and finally generation order. A disk already
+tests its own bounds, so an extra strip prefilter can repeat work. This
+policy can miss a profitable rewrite. It reads no prices and stops before
+cost evaluation.
 
 After rebuilding, enumerate every reachable executable signal derivation.
 For each, traverse the mixed-radix product of admissible choices at all
@@ -604,8 +702,8 @@ for unused descendants of a fused operator. The empirical speed of a
 program and the existence of better programs outside this finite graph
 are separate questions.
 
-The reference uses the generic clips and lowest-work visited generic
-signal closure. The default chooses minimum W under I ≤ Iref + budget,
+The reference uses the generic clips and first visited generic signal
+closure. The default chooses the minimum target score under I ≤ Iref + budget,
 then minimum I and A. Allow 4 KiB of net growth for sequences and zero
 for consoles. A zero budget still admits size-neutral or shrinking
 specializations. A custom monotone loss may instead rank all points,

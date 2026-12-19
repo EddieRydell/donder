@@ -6,13 +6,13 @@ pub(crate) mod save;
 pub(crate) mod text_cache;
 pub(crate) mod types;
 
+use donder_language::Identifier;
 use donder_language::data::{Choice, Data, Decoder, Record, Refers, Schema, declaration};
 use donder_language::data::{
     DataDeclaration, DataDocument, DataField, DataImport, DataValue, Spanned,
 };
 use donder_language::script::{Diagnostic, TextSpan};
 use donder_model::ObjectKind;
-use donder_runtime_types::Identifier;
 
 /// The declaration types, in schema order. Each is a `types` record and the
 /// `ObjectKind` of the same name; everything a document knows about its
@@ -109,8 +109,8 @@ pub fn reference_targets(refers: Refers) -> Vec<&'static str> {
 }
 
 /// What a parameter value of type `ty` names in a clip's or node's `params`.
-pub fn param_refers(ty: &donder_runtime_types::Type) -> Option<Refers> {
-    use donder_runtime_types::Type;
+pub fn param_refers(ty: &donder_language::Type) -> Option<Refers> {
+    use donder_language::Type;
     match ty {
         Type::Marks => Some(Refers::Marks),
         Type::Curve => Some(Refers::Declaration(types::Curve::TYPE)),

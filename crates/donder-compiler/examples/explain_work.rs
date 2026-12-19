@@ -4,8 +4,8 @@ use donder_compiler::{
     PreparedShow,
     work::{Bounds, Schedule, Strip, Work},
 };
+use donder_language::vm::InstructionWord;
 use donder_runtime::trace::{self, Event};
-use donder_runtime_types::InstructionWord;
 use std::cell::RefCell;
 
 #[derive(Default)]
@@ -96,6 +96,25 @@ impl Report {
             Event::Combine(n) => q.observed.combines += n as u64,
             Event::Neighborhood(n) => q.observed.signal_reads += n as u64,
             Event::Probe => q.observed.search_probes += 1,
+            Event::Tile { pairs, rows } => q.observed.tile_batch(pairs as u64, rows as u64),
+            Event::Compact {
+                hashes,
+                probes,
+                tests,
+            } => {
+                q.observed.hashes += hashes as u64;
+                q.observed.hash_probes += probes as u64;
+                q.observed.key_tests += tests as u64;
+            }
+            Event::Disk {
+                tiles,
+                candidates,
+                hits,
+                ranges,
+            } => {
+                q.observed
+                    .disk_visits(tiles as u64, candidates as u64, hits as u64, ranges as u64)
+            }
             Event::Gradient => q.observed.gradient_samples += 1,
             Event::Geometry(n) => {
                 q.observed.geometry += n as u64;

@@ -4,11 +4,11 @@ use crate::dto::{
 };
 use crate::gui::GuiMutationError;
 use crate::gui::model::{object_id_from_gui, object_ref};
+use donder_language::PixelEncoding;
 use donder_model::FixtureId;
 use donder_model::{ChannelPlace, ControllerId, ControllerPortId, RouteStart};
 use donder_model::{PixelRoute, PixelRouteId, PixelSpan};
 use donder_project_io::ProjectSession;
-use donder_runtime_types::PixelEncoding;
 
 /// The outputs editor, or why the project's fixtures can't be found.
 pub(super) fn project_outputs(session: &ProjectSession) -> Result<PatchGuiDocument, String> {
@@ -106,7 +106,7 @@ fn project_route(session: &ProjectSession, route: &PixelRoute) -> GuiPixelRoute 
                     .iter()
                     .map(|bytes| {
                         let [red, green, blue] = bytes.map(|part| f32::from(part) / 255.0);
-                        donder_runtime_types::Color { red, green, blue }.to_hex()
+                        donder_language::Color { red, green, blue }.to_hex()
                     })
                     .collect(),
             },
@@ -158,7 +158,7 @@ pub(super) fn replace(
                             })
                             .collect::<Result<Vec<_>, _>>()?;
                         PixelEncoding::Channels {
-                            colors: donder_runtime_types::ChannelColors::new(&bytes).ok_or_else(
+                            colors: donder_language::ChannelColors::new(&bytes).ok_or_else(
                                 || {
                                     GuiMutationError::Invalid(
                                         "An output's channel colors are 1 to 4 colors, none black."

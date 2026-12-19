@@ -2,13 +2,13 @@
 //! them, which sequences and consoles share.
 use std::collections::BTreeSet;
 
+use donder_language::TargetScope;
 use donder_model::{
     Clip, ClipContent, ClipId, Composition, CompositionGraphNode, CompositionGraphNodeId,
     CompositionGraphNodeKind, Effect, EffectGraphEdge, FixtureId, GraphNodePosition,
     GraphOperatorNode, Layer, LayerId, Mark, MarkCollection, MarkCollectionId, Placement,
 };
 use donder_project_io::ProjectSession;
-use donder_runtime_types::TargetScope;
 
 use super::model::{
     chosen_effect, fresh_name, graph_operator_from_gui, identifier, parse_color,

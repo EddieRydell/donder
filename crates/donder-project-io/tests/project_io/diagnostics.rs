@@ -136,14 +136,14 @@ fn invalid_gradient_stops_are_rejected_on_load_and_after_edits() {
 
 #[test]
 fn edited_operator_parameters_validate_inline_resources() {
-    use donder_language::script::check_script;
+    use donder_compiler::elaborate::check_script;
+    use donder_language::Identifier;
+    use donder_language::{Color, Gradient, GradientStop};
     use donder_model::{
         CompositionGraphNode, CompositionGraphNodeId, CompositionGraphNodeKind, GraphNodePosition,
     };
     use donder_model::{GradientValue, ParamValue};
     use donder_model::{GraphOperatorNode, ScriptDefinition, ScriptId};
-    use donder_runtime_types::Identifier;
-    use donder_runtime_types::{Color, Gradient, GradientStop};
 
     let mut project = starter_session().project().clone();
     let id = ScriptId(project.new_id());
@@ -174,7 +174,7 @@ fn edited_operator_parameters_validate_inline_resources() {
     operator.params.insert(
         Identifier::new("colors".into()).unwrap(),
         ParamValue::Gradient(GradientValue::Literal(Gradient {
-            space: donder_runtime_types::GradientSpace::LinearRgb,
+            space: donder_language::GradientSpace::LinearRgb,
             stops: vec![GradientStop {
                 position: f32::NAN,
                 color: Color::BLACK,

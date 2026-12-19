@@ -14,8 +14,7 @@ camino.workspace = true
 donder-audio-analysis.workspace = true
 donder-editor.workspace = true
 donder-compiler.workspace = true
-donder-language.workspace = true
-donder-runtime-types.workspace = true
+donder-language = { workspace = true, features = ["surface", "ir"] }
 donder-model.workspace = true
 donder-project-io.workspace = true
 donder-workspace-hack.workspace = true

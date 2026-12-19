@@ -3,7 +3,7 @@
 use super::DonderProject;
 use crate::layout::{FixtureId, LayoutId};
 use crate::validation::{AdmissionProblem, ProjectValidationError, ValidationProblem, at};
-use donder_runtime_types::FixtureGeometry;
+use donder_language::FixtureGeometry;
 use indexmap::IndexMap;
 use std::sync::Arc;
 

@@ -2,10 +2,10 @@
 //! import that brings it in.
 use crate::address::DocumentId;
 use camino::Utf8PathBuf;
+use donder_language::Identifier;
 use donder_language::data::{DataImport, Spanned};
 use donder_language::script::TextSpan;
 use donder_model::ObjectKind;
-use donder_runtime_types::Identifier;
 use indexmap::IndexSet;
 
 use crate::imports::canonical_reference_alias;

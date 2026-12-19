@@ -1,5 +1,5 @@
-use donder_language::script::CheckedDefinition;
-use donder_language::script::check_script;
+use donder_compiler::elaborate::check_script;
+use donder_language::checked::CheckedDefinition;
 use donder_model::{
     CompositionGraphNode, CompositionGraphNodeId, CompositionGraphNodeKind, EffectGraphEdge,
     GraphNodePosition, SequenceId,
@@ -58,7 +58,7 @@ pub(crate) fn append_operator(
         .enumerate()
     {
         edge.to = mix.clone();
-        edge.input = Some(donder_runtime_types::Identifier::new(format!("s{index}")).unwrap());
+        edge.input = Some(donder_language::Identifier::new(format!("s{index}")).unwrap());
     }
     graph.nodes.extend([
         CompositionGraphNode {

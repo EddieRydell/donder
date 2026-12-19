@@ -2,7 +2,7 @@
 use donder_language::{
     DonderDuration, DonderTime, sample_duration_from_donder_duration, sample_time_from_donder_time,
 };
-use donder_runtime_types::{SampleDuration, SampleTime};
+use donder_language::{SampleDuration, SampleTime};
 
 /// A time of a validated project on the playback clock; validation proved it fits.
 pub fn sample_time(time: &DonderTime) -> SampleTime {

@@ -2,16 +2,16 @@
 //! and target blocks run once before the per-strip body, and a uniform result
 //! is sampled once for its whole target. Playback must match each pixel
 //! sampled alone and the same programs run unstaged.
-use donder_runtime::{PreparedShow, ShowPlayback};
-use donder_runtime_types::AutomationMapping;
-use donder_runtime_types::bytecode::{
-    BytecodeProgram, ContextRead, FloatUnary, Instruction, STRIP, instructions,
-};
-use donder_runtime_types::{BoundProgram, Value};
-use donder_runtime_types::{
+use donder_language::AutomationMapping;
+use donder_language::{
     Color, Curve, CurvePoint, Gradient, GradientStop, SampleDuration, SampleTime,
 };
-use donder_runtime_types::{PreparedAutomation, SequenceTiming, TargetGeometry, TargetScope};
+use donder_language::{
+    FloatUnary, vm::BytecodeProgram, vm::ContextRead, vm::Instruction, vm::STRIP, vm::instructions,
+};
+use donder_language::{PreparedAutomation, SequenceTiming, TargetGeometry, TargetScope};
+use donder_language::{Value, vm::BoundProgram};
+use donder_runtime::{PreparedShow, ShowPlayback};
 use donder_test_support::marks as mark_workload;
 use donder_test_support::playback::compile;
 use donder_test_support::{fixtures, playback, workload};
@@ -49,7 +49,7 @@ fn automation(
     mapping: AutomationMapping,
 ) -> Box<[PreparedAutomation]> {
     Box::new([PreparedAutomation {
-        source: donder_runtime_types::AutomationSource::Curve {
+        source: donder_language::AutomationSource::Curve {
             start: SampleTime::from_ticks(0),
             duration: SampleDuration::from_ticks(8_000_000),
             curve: curve.into(),
@@ -99,7 +99,7 @@ fn single_pixels(count: usize, invocation: &BoundProgram) -> PreparedShow {
 
 /// `invocation` lowered as [`workload::layered_show`] lowers it on `count`
 /// pixels: division by its fixed duration and pixel count is multiplication.
-fn staged(invocation: &donder_language::script::Invocation, count: usize) -> BoundProgram {
+fn staged(invocation: &donder_language::checked::Invocation, count: usize) -> BoundProgram {
     workload::sample_fixture(
         invocation,
         count,
@@ -165,7 +165,7 @@ const UNIFORM_RESOURCES: &str = "effect UniformResources {
 
 fn uniform_gradient() -> Gradient {
     Gradient {
-        space: donder_runtime_types::GradientSpace::LinearRgb,
+        space: donder_language::GradientSpace::LinearRgb,
         stops: vec![
             GradientStop {
                 position: 0.0,
@@ -538,7 +538,7 @@ fn uniform_empty_gradient_samples_black_for_empty_and_nonempty_targets() {
             .invoke(
                 vec![Value::Gradient(
                     Gradient {
-                        space: donder_runtime_types::GradientSpace::LinearRgb,
+                        space: donder_language::GradientSpace::LinearRgb,
                         stops: vec![],
                     }
                     .into(),

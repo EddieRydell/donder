@@ -98,9 +98,9 @@ impl std::hash::Hash for Number {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Derived {
     Band(Arc<crate::BandLevels>),
-    Track(Arc<donder_runtime_types::Track>),
-    Font(Arc<donder_runtime_types::Font>),
-    Image(Arc<donder_runtime_types::Image>),
+    Track(Arc<donder_language::Track>),
+    Font(Arc<donder_language::Font>),
+    Image(Arc<donder_language::Image>),
     /// Why the asset could not be read or analyzed.
     Failed(String),
 }

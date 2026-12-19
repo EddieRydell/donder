@@ -1,9 +1,9 @@
 //! Measure the marginal cost of a VM operation. Paired chains cancel
 //! frame, branch, output and setup costs, including the cost of the mask.
 use criterion::{Criterion, SamplingMode};
-use donder_runtime_types::{
+use donder_language::{
     SampleTime,
-    bytecode::{FloatBinary, FloatUnary, Instruction},
+    {FloatBinary, FloatUnary, vm::Instruction},
 };
 use donder_test_support::playback;
 use std::{hint::black_box, time::Duration};

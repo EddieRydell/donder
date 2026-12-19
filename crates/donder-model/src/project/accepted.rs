@@ -14,7 +14,7 @@ mod parameters;
 pub(super) use parameters::{MarkOrigin, derivations};
 mod patch;
 pub use console::LiveBinding;
-use donder_language::script::Invocation;
+use donder_language::checked::Invocation;
 pub(super) use inputs::ProjectInputs;
 pub use patch::PlaybackRoute;
 
@@ -29,7 +29,7 @@ pub enum ShowId {
 #[derive(Debug)]
 pub(super) struct CompositionInputs {
     pub(super) derivations: std::sync::OnceLock<Vec<crate::Derivation>>,
-    pub(super) timing: donder_runtime_types::SequenceTiming,
+    pub(super) timing: donder_language::SequenceTiming,
     /// Of the effect clips, in the composition's order.
     pub(super) clips: Box<[std::sync::Arc<ClipInputs>]>,
     pub(super) operators: indexmap::IndexMap<CompositionGraphNodeId, Invocation>,
@@ -101,10 +101,7 @@ impl<'p> crate::View<'p, crate::layout::Layout> {
     /// The admitted geometry of each fixture of the layout.
     pub fn playback_geometry(
         &self,
-    ) -> &'p [(
-        crate::layout::FixtureId,
-        donder_runtime_types::FixtureGeometry,
-    )] {
+    ) -> &'p [(crate::layout::FixtureId, donder_language::FixtureGeometry)] {
         &self.project().accepted_inputs.layouts[&self.id()]
     }
 }
@@ -112,7 +109,7 @@ impl<'p> crate::View<'p, crate::layout::Layout> {
 impl<'a> AcceptedShow<'a> {
     /// The sequence's clock, or a console's session clock: the whole playback
     /// range.
-    pub fn timing(self) -> &'a donder_runtime_types::SequenceTiming {
+    pub fn timing(self) -> &'a donder_language::SequenceTiming {
         &self.inputs.timing
     }
 
@@ -181,12 +178,7 @@ impl<'a> AcceptedClip<'a> {
 
     /// When a timed clip starts and how long it plays on its show's clock;
     /// admission checked that it plays within it.
-    pub fn timing(
-        self,
-    ) -> Option<(
-        donder_runtime_types::SampleTime,
-        donder_runtime_types::SampleDuration,
-    )> {
+    pub fn timing(self) -> Option<(donder_language::SampleTime, donder_language::SampleDuration)> {
         self.clip.timing().map(|(start, duration)| {
             (
                 crate::clock::sample_time(start),

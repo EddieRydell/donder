@@ -1,7 +1,7 @@
 use camino::Utf8PathBuf;
 use donder_compiler::{Retain, compile_sequence};
+use donder_language::SampleTime;
 use donder_model::{AutomationTarget, CompositionGraphNodeKind, EffectGraphEdge};
-use donder_runtime_types::SampleTime;
 
 #[test]
 fn sparse_clips_match_full_domain_samples_and_survive_archive_roundtrips() {

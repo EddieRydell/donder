@@ -1,11 +1,11 @@
 //! Consoles: sequences built live from input devices.
+use donder_language::{InputHappening, PlayedSource, TargetScope};
 use donder_model::{
     Action, Always, AutomationTarget, ClipId, Console, ConsoleId, ControlRef, InputDevice,
     InputDeviceId, LengthSource, MAX_COPIES, MarkCollectionId, On, OnId, Placement, Play,
     PlayLength, PlayedValue, Window,
 };
 use donder_project_io::ProjectSession;
-use donder_runtime_types::{InputHappening, PlayedSource, TargetScope};
 
 use super::edit::automation_target_from_gui;
 use super::graph::new_effect_clip;

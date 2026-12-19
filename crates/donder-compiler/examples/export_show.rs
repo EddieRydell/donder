@@ -1,6 +1,6 @@
 use camino::Utf8PathBuf;
 use donder_compiler::{Retain, compile_sequence};
-use donder_runtime_types::{SampleTime, sample_time_from_frame};
+use donder_language::{SampleTime, sample_time_from_frame};
 
 fn main() {
     let args = std::env::args().skip(1).collect::<Vec<_>>();

@@ -7,8 +7,7 @@ authors = ["Donder"]
 license = "MIT"
 
 [dependencies]
-donder-language.workspace = true
-donder-runtime-types = { workspace = true, features = ["atomic"] }
+donder-language = { workspace = true, features = ["surface", "ir"] }
 glam.workspace = true
 indexmap.workspace = true
 rayon.workspace = true

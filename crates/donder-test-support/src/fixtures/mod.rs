@@ -1,9 +1,9 @@
 //! The starter effect fixtures of the playback benchmarks.
 pub mod layered;
 
-use donder_language::script::Invocation;
-use donder_runtime_types::{Color, Curve, CurvePoint, Gradient, GradientStop};
-use donder_runtime_types::{Identifier, Value};
+use donder_language::checked::Invocation;
+use donder_language::{Color, Curve, CurvePoint, Gradient, GradientStop};
+use donder_language::{Identifier, Value};
 use indexmap::IndexMap;
 use std::sync::Arc;
 
@@ -171,7 +171,7 @@ fn ramp() -> Arc<Curve> {
 
 fn gradient() -> Arc<Gradient> {
     Arc::new(Gradient {
-        space: donder_runtime_types::GradientSpace::LinearRgb,
+        space: donder_language::GradientSpace::LinearRgb,
         stops: vec![
             color_point(0.0, 255, 32, 16),
             color_point(0.28, 255, 184, 24),

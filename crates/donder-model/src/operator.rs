@@ -4,14 +4,14 @@ use crate::composition::{
 use crate::effect::ParamValue;
 use crate::effect::{DefinitionProblem, ScriptDefinition, ScriptId};
 use donder_language::script::DeclarationKind;
-use donder_runtime_types::{Identifier, Type};
+use donder_language::{Identifier, Type};
 use indexmap::IndexMap;
 use std::collections::{HashMap, HashSet};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct GraphOperatorNode {
     /// Unique among the sequence's layers and graph nodes; edges use it.
-    pub name: donder_runtime_types::Identifier,
+    pub name: donder_language::Identifier,
     pub operator: ScriptId,
     pub params: IndexMap<Identifier, ParamValue>,
 }

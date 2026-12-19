@@ -304,7 +304,7 @@ pub fn run(cli: Cli) -> Result<(), String> {
             Ok(())
         }
         Command::Builtins { output } => {
-            let text = donder_language::script::builtin_reference();
+            let text = donder_compiler::elaborate::builtin_reference();
             donder_project_io::atomic_write(&output, text.as_bytes())
                 .map_err(|error| error.to_string())?;
             println!("Wrote {output}");

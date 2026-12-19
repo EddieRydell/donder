@@ -1,5 +1,15 @@
 # Testing and benchmarks
 
+## Checking feature boundaries
+
+A workspace build unifies features across packages. Check the language on
+its own with `cargo check --locked -p donder-language --no-default-features`.
+Repeat with each of `--features surface`, `--features ir` and `--features vm`
+separately. Check playback with
+`cargo check --locked -p donder-runtime --no-default-features` and model
+validation with `cargo check --locked -p donder-model`. The firmware build
+also verifies the linked interpreter's width and instruction RAM placement.
+
 ## The gate
 
 ```bash
@@ -51,7 +61,7 @@ Key contracts and their tests:
 | Strict parsing with exact locations | `donder-project-io` `schema_strictness`, `diagnostics` |
 | Controller fragments match full playback | `donder-compiler` `output_selection` |
 | Show round trips and version rejection | `donder-compiler` `sequence_archive`, `clip_sampling` |
-| Any source compiles or reports diagnostics, without panics or stack overflow | `donder-language` `compiler_totality` |
+| Any source compiles or reports diagnostics, without panics or stack overflow | `donder-compiler` `compiler_totality` |
 | Language semantics and diagnostics | `donder-runtime` `dsl`, `arrays`, `event_queries`, `hsv_intrinsics` |
 | Preparation folds, slots and stages the right work | `donder-runtime` `optimization` |
 | Playback does not allocate | `donder-runtime` `playback_allocations`, `donder-compiler` `controller_allocations` |

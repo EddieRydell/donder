@@ -1769,7 +1769,6 @@ dependencies = [
  "donder-output",
  "donder-preview",
  "donder-project-io",
- "donder-runtime-types",
  "donder-workspace-hack",
  "fs-err",
  "lsp-server",
@@ -1790,7 +1789,6 @@ dependencies = [
  "donder-model",
  "donder-project-io",
  "donder-runtime",
- "donder-runtime-types",
  "donder-test-support",
  "donder-workspace-hack",
  "egg",
@@ -1827,7 +1825,6 @@ dependencies = [
  "donder-preview",
  "donder-project-io",
  "donder-runtime",
- "donder-runtime-types",
  "donder-workspace-hack",
  "fs-err",
  "ignore",
@@ -1858,8 +1855,8 @@ dependencies = [
 name = "donder-device-protocol"
 version = "0.2.4"
 dependencies = [
+ "donder-language",
  "donder-runtime",
- "donder-runtime-types",
  "serde",
  "similar",
 ]
@@ -1873,7 +1870,6 @@ dependencies = [
  "donder-model",
  "donder-project-io",
  "donder-runtime",
- "donder-runtime-types",
  "donder-workspace-hack",
  "glam",
  "indexmap 2.14.2",
@@ -1904,7 +1900,6 @@ dependencies = [
  "donder-language",
  "donder-model",
  "donder-project-io",
- "donder-runtime-types",
  "donder-workspace-hack",
  "fs-err",
  "glam",
@@ -1918,12 +1913,11 @@ dependencies = [
 name = "donder-language"
 version = "0.2.4"
 dependencies = [
+ "bytemuck",
  "camino",
- "donder-compiler",
- "donder-runtime-types",
- "donder-workspace-hack",
- "egg",
  "indexmap 2.14.2",
+ "libm",
+ "micromath",
 ]
 
 [[package]]
@@ -1931,9 +1925,9 @@ name = "donder-language-server"
 version = "0.2.4"
 dependencies = [
  "camino",
+ "donder-compiler",
  "donder-language",
  "donder-project-io",
- "donder-runtime-types",
  "donder-workspace-hack",
  "fs-err",
  "indexmap 2.14.2",
@@ -1948,7 +1942,6 @@ name = "donder-model"
 version = "0.2.4"
 dependencies = [
  "donder-language",
- "donder-runtime-types",
  "donder-workspace-hack",
  "glam",
  "indexmap 2.14.2",
@@ -1960,9 +1953,9 @@ name = "donder-output"
 version = "0.2.4"
 dependencies = [
  "artnet_protocol",
+ "donder-language",
  "donder-model",
  "donder-runtime",
- "donder-runtime-types",
  "donder-workspace-hack",
  "indexmap 2.14.2",
  "power-guard",
@@ -1984,7 +1977,6 @@ dependencies = [
  "donder-language",
  "donder-model",
  "donder-project-io",
- "donder-runtime-types",
  "donder-workspace-hack",
  "fdk-aac",
  "futures-executor",
@@ -2001,10 +1993,10 @@ name = "donder-project-io"
 version = "0.2.4"
 dependencies = [
  "camino",
+ "donder-compiler",
  "donder-data-derive",
  "donder-language",
  "donder-model",
- "donder-runtime-types",
  "donder-workspace-hack",
  "fs-err",
  "indexmap 2.14.2",
@@ -2023,7 +2015,6 @@ dependencies = [
  "donder-compiler",
  "donder-language",
  "donder-runtime-iram",
- "donder-runtime-types",
  "donder-test-support",
  "libm",
 ]
@@ -2033,22 +2024,12 @@ name = "donder-runtime-iram"
 version = "0.2.4"
 
 [[package]]
-name = "donder-runtime-types"
-version = "0.2.4"
-dependencies = [
- "bytemuck",
- "libm",
- "micromath",
-]
-
-[[package]]
 name = "donder-test-support"
 version = "0.2.4"
 dependencies = [
  "donder-compiler",
  "donder-language",
  "donder-runtime",
- "donder-runtime-types",
  "donder-workspace-hack",
  "indexmap 2.14.2",
 ]

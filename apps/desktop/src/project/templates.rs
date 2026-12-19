@@ -12,7 +12,7 @@ pub(crate) fn new_project_files(
     project_name: &str,
     initial_color: &str,
 ) -> Result<Vec<ProjectBoilerplateFile>, String> {
-    let initial_color = donder_runtime_types::Color::from_hex(initial_color)
+    let initial_color = donder_language::Color::from_hex(initial_color)
         .ok_or("Invalid initial project color.")?
         .to_hex();
     let project = project_name_from_text(project_name);
@@ -208,8 +208,8 @@ mod tests {
             if name == "HueShift" {
                 let shift = &definition.params()[0];
                 assert_eq!(shift.name.as_str(), "shift");
-                assert_eq!(shift.ty, donder_runtime_types::Type::Float);
-                assert_eq!(shift.default, Some(donder_runtime_types::Value::Float(0.0)));
+                assert_eq!(shift.ty, donder_language::Type::Float);
+                assert_eq!(shift.default, Some(donder_language::Value::Float(0.0)));
             }
         }
     }

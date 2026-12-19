@@ -4,13 +4,13 @@ use crate::playback::{bind, invoke, row, whole};
 use core::num::NonZeroU32;
 use donder_compiler::ProgramConstants;
 use donder_compiler::Residual;
-use donder_language::script::{CheckedDefinition, Invocation};
-use donder_runtime::PreparedShow;
-use donder_runtime_types::bytecode::{Bank, BytecodeProgram, Instruction, Slot};
-use donder_runtime_types::{
-    BoundProgram, InstructionWord, OutputEncoding, PixelEncoding, Program, SampleDuration,
-    SampleTime, SequenceTiming, TargetScope,
+use donder_language::checked::{CheckedDefinition, Invocation};
+use donder_language::vm::{Bank, BytecodeProgram, Instruction, Slot};
+use donder_language::{
+    OutputEncoding, PixelEncoding, SampleDuration, SampleTime, SequenceTiming, TargetScope,
+    vm::BoundProgram, vm::InstructionWord, vm::Program,
 };
+use donder_runtime::PreparedShow;
 
 /// An effect of a workload: its program and when it plays.
 #[derive(Clone)]
@@ -98,8 +98,8 @@ pub const FRAMES: usize = 32;
 // Profiling fixture: varied, overlapping chases and pulses compiled from the
 // same editable effect document included in new projects.
 pub fn chase_pulse_show(count: usize, layers: usize) -> Workload {
-    use donder_runtime_types::Value;
-    use donder_runtime_types::{Color, Curve, CurvePoint, Gradient, GradientStop};
+    use donder_language::Value;
+    use donder_language::{Color, Curve, CurvePoint, Gradient, GradientStop};
     let source = include_str!("../../../examples/starter/effects/standard.donder");
     let chase = crate::playback::definition(source, "Chase");
     let pulse = crate::playback::definition(source, "Pulse");
@@ -141,7 +141,7 @@ pub fn chase_pulse_show(count: usize, layers: usize) -> Workload {
     for index in 0..layers {
         let gradient = Value::Gradient(
             Gradient {
-                space: donder_runtime_types::GradientSpace::LinearRgb,
+                space: donder_language::GradientSpace::LinearRgb,
                 stops: vec![GradientStop {
                     position: 0.0,
                     color: Color::from_bytes([
@@ -159,9 +159,7 @@ pub fn chase_pulse_show(count: usize, layers: usize) -> Workload {
                 ("gradient", gradient),
                 (
                     "gradient_mode",
-                    Value::Enum(
-                        donder_runtime_types::Identifier::new("AcrossItems".into()).unwrap(),
-                    ),
+                    Value::Enum(donder_language::Identifier::new("AcrossItems".into()).unwrap()),
                 ),
                 ("pulse_overlap", Value::Float(12.0 + index as f32)),
                 ("chase_position", position.clone()),
@@ -293,9 +291,7 @@ pub fn sample_fixture(
                 invocation,
                 ProgramConstants {
                     pixel_count: Some(count as i32),
-                    duration_seconds: Some(donder_runtime_types::sample_duration_seconds_f32(
-                        duration,
-                    )),
+                    duration_seconds: Some(donder_language::sample_duration_seconds_f32(duration)),
                 },
                 &[],
             )

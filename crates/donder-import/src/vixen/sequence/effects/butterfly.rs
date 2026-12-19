@@ -6,7 +6,7 @@ use super::plasma::orientation;
 use super::{Context, Outcome};
 use crate::vixen::sequence::clip::Value;
 use crate::vixen::sequence::values::VixenCurve;
-use donder_runtime_types::{Color, Gradient, GradientSpace, GradientStop};
+use donder_language::{Color, Gradient, GradientSpace, GradientStop};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Motion {

@@ -3,8 +3,8 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use camino::Utf8PathBuf;
 use donder_compiler::{PreparedShow, Retain, compile_sequence};
+use donder_language::sample_time_from_frame;
 use donder_project_io::check_project;
-use donder_runtime_types::sample_time_from_frame;
 
 struct CountingAllocator;
 

@@ -7,7 +7,7 @@ use super::plasma::{orientation, strings_grid};
 use super::{Context, Outcome};
 use crate::vixen::sequence::clip::Value;
 use crate::vixen::sequence::values::VixenCurve;
-use donder_runtime_types::{Color, Curve, CurvePoint, Gradient, GradientSpace, GradientStop};
+use donder_language::{Color, Curve, CurvePoint, Gradient, GradientSpace, GradientStop};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Direction {

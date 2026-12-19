@@ -3,8 +3,9 @@
 //! second, decoded tree of every clip.
 use crate::document::{self, ParsedDocument};
 use camino::{Utf8Path, Utf8PathBuf};
-use donder_language::script::check_script;
-use donder_language::script::{CheckedDefinition, Diagnostic};
+use donder_compiler::elaborate::check_script;
+use donder_language::checked::CheckedDefinition;
+use donder_language::script::Diagnostic;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use std::collections::HashMap;
 use std::sync::Arc;

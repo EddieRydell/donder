@@ -17,9 +17,8 @@ donder-project-io.workspace = true
 donder-language-server.workspace = true
 lsp-types.workspace = true
 donder-editor.workspace = true
-donder-language.workspace = true
+donder-language = { workspace = true, features = ["surface", "ir"] }
 donder-model.workspace = true
-donder-runtime-types.workspace = true
 donder-output.workspace = true
 donder-audio-analysis.workspace = true
 donder-fixture-capture.workspace = true

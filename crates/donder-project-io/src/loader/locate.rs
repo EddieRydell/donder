@@ -1,10 +1,10 @@
 //! Where in its declaration an object, or a member of one, is written. Loading
 //! numbers every member by its position in the document, so a member id the
 //! model names finds its text again.
+use donder_language::Identifier;
 use donder_language::data::{Name, Params};
 use donder_language::script::TextSpan;
 use donder_model::{Field, Member, Site};
-use donder_runtime_types::Identifier;
 
 use crate::document::{Declaration, types};
 

@@ -3,7 +3,7 @@
 use super::DonderProject;
 use crate::patch::{PixelRouteId, RoutePlacement};
 use crate::validation::{AdmissionProblem, ProjectValidationError, ValidationProblem, at};
-use donder_runtime_types::OutputEncoding;
+use donder_language::OutputEncoding;
 use indexmap::IndexMap;
 use std::fmt;
 

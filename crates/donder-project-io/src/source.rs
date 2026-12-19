@@ -1,10 +1,10 @@
 use crate::address::{DeclaredObject, DocumentId, SourceIdentity};
 use camino::{Utf8Path, Utf8PathBuf};
+use donder_language::Identifier;
 use donder_model::AssetId;
 use donder_model::DonderProject;
 use donder_model::ObjectId;
 use donder_model::ObjectKind;
-use donder_runtime_types::Identifier;
 use indexmap::{IndexMap, IndexSet};
 use std::collections::BTreeSet;
 

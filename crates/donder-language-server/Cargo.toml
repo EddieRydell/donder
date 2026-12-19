@@ -7,10 +7,10 @@ authors = ["Donder"]
 license = "MIT"
 
 [dependencies]
+donder-compiler.workspace = true
 fs-err.workspace = true
 camino.workspace = true
-donder-language.workspace = true
-donder-runtime-types.workspace = true
+donder-language = { workspace = true, features = ["surface", "ir"] }
 donder-project-io.workspace = true
 indexmap.workspace = true
 lsp-types.workspace = true

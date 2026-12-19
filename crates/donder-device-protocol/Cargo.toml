@@ -8,8 +8,8 @@ license = "MIT"
 
 [dependencies]
 donder-runtime = { path = "../donder-runtime", default-features = false }
-donder-runtime-types = { path = "../donder-runtime-types" }
-serde.workspace = true
+donder-language = { path = "../donder-language", default-features = false }
+serde = { workspace = true, features = ["alloc"] }
 similar = { workspace = true, optional = true }
 
 [lints]

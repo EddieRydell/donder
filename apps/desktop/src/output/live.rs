@@ -10,7 +10,7 @@ use crate::playing::{Playing, PlayingOutput};
 use donder_editor::dto::{
     LiveOutputControllerSnapshot, LiveOutputControllerState, LiveOutputSnapshot, LiveOutputState,
 };
-use donder_runtime_types::ConsoleEvent;
+use donder_language::ConsoleEvent;
 
 const INITIAL_TICK_INTERVAL: Duration = Duration::from_millis(20);
 const HOLDING_REFRESH_INTERVAL: Duration = Duration::from_millis(500);

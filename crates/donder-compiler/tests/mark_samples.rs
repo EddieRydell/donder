@@ -1,5 +1,9 @@
 use camino::Utf8PathBuf;
 use donder_compiler::{Retain, compile_sequence};
+use donder_language::Identifier;
+use donder_language::SampleTime;
+use donder_language::TargetScope;
+use donder_language::{Color, Curve, CurvePoint, Gradient, GradientStop};
 use donder_language::{DonderDuration, DonderTime};
 use donder_model::DonderProject;
 use donder_model::SequenceId;
@@ -7,10 +11,6 @@ use donder_model::{CurveValue, GradientValue, ParamValue};
 use donder_project_io::{ProjectSession, check_project};
 use donder_runtime::PreparedShow;
 use donder_runtime::ShowPlayback;
-use donder_runtime_types::Identifier;
-use donder_runtime_types::SampleTime;
-use donder_runtime_types::TargetScope;
-use donder_runtime_types::{Color, Curve, CurvePoint, Gradient, GradientStop};
 use std::time::Duration;
 
 #[derive(Clone, Copy, Debug)]
@@ -138,7 +138,7 @@ fn configured_project(
     set("offset_seconds", ParamValue::Float(0.125));
     set(effect.duration_param(), ParamValue::Float(1.0));
     let accent = ParamValue::Gradient(GradientValue::Literal(Gradient {
-        space: donder_runtime_types::GradientSpace::LinearRgb,
+        space: donder_language::GradientSpace::LinearRgb,
         stops: vec![GradientStop {
             position: 0.0,
             color: Color::from_bytes([255, 128, 64]),
@@ -269,7 +269,7 @@ fn single_pass_reference(
 // MarkPulse shifts its cluster grid by a random offset per mark and lights each
 // cluster by chance. Mask ordinary Pulse output with the same seeded rule.
 fn selected_clusters(sequence: &PreparedShow, scope: TargetScope) -> Vec<bool> {
-    use donder_runtime_types::sampling::deterministic_random_seed;
+    use donder_language::sampling::deterministic_random_seed;
     const WIDTH: f32 = 7.0;
     let mark_seed = 0.75 + 1000.0;
     let shift = (deterministic_random_seed(mark_seed) * WIDTH).floor();

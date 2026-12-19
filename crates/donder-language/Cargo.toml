@@ -6,18 +6,19 @@ description = "Donder language"
 authors = ["Donder"]
 license = "MIT"
 
-[lib]
-path = "../spec/surface/lib.rs"
+[features]
+default = ["surface", "ir", "vm"]
+atomic = []
+vm = []
+ir = ["atomic"]
+surface = ["atomic", "dep:camino", "dep:indexmap"]
 
 [dependencies]
-camino.workspace = true
-egg.workspace = true
-donder-runtime-types = { workspace = true, features = ["atomic"] }
-indexmap.workspace = true
-donder-workspace-hack.workspace = true
-
-[dev-dependencies]
-donder-compiler.workspace = true
+bytemuck.workspace = true
+libm.workspace = true
+micromath.workspace = true
+camino = { workspace = true, optional = true }
+indexmap = { workspace = true, optional = true }
 
 [lints]
 workspace = true

@@ -3,9 +3,8 @@
 //! so requests on a large document do not lex or parse it again.
 use std::sync::OnceLock;
 
-use donder_language::analysis::{
-    DataToken, ScriptAnalysis, SemanticToken, data_token_stream, data_tokens,
-};
+use donder_compiler::elaborate::ScriptAnalysis;
+use donder_language::analysis::{DataToken, SemanticToken, data_token_stream, data_tokens};
 use donder_language::data::DataDocument;
 use donder_language::script::{Diagnostic, TextSpan};
 use lsp_types::{Position, Range};
@@ -77,7 +76,7 @@ impl Document {
 
     pub(crate) fn script(&self) -> &ScriptAnalysis {
         self.script
-            .get_or_init(|| donder_language::analysis::analyze_script(&self.text).0)
+            .get_or_init(|| donder_compiler::elaborate::analyze_script(&self.text).0)
     }
 
     /// The semantic tokens, in source order.

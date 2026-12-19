@@ -1,8 +1,8 @@
 //! Where objects are written: documents and declared names. The typed project
 //! knows objects only by session ids; the source inventory names each one.
 use camino::{Utf8Path, Utf8PathBuf};
+use donder_language::Identifier;
 use donder_model::{ObjectId, ObjectKind};
-use donder_runtime_types::Identifier;
 use std::collections::HashMap;
 
 use crate::source::{ProjectSession, SourceProject};

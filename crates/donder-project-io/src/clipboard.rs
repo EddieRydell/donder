@@ -6,8 +6,8 @@ use crate::address::DocumentId;
 use crate::loader::Loader;
 use crate::{ExportProjectError, ProjectCheckCache, ProjectSession};
 use camino::Utf8PathBuf;
+use donder_language::Identifier;
 use donder_model::{Sequence, SequenceId};
-use donder_runtime_types::Identifier;
 
 /// The name the clipboard's sequence is declared under.
 const DECLARED: &str = "clipboard";

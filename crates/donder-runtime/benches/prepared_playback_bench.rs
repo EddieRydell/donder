@@ -1,6 +1,6 @@
 mod calibration;
 use criterion::{Criterion, criterion_group, criterion_main};
-use donder_runtime_types::SampleTime;
+use donder_language::SampleTime;
 use donder_test_support::fixtures;
 use donder_test_support::fixtures::layered;
 use donder_test_support::playback;

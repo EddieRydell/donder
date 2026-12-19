@@ -1559,37 +1559,38 @@ effect ShaderRoots {
 -- One of Down The Roots' layers: its cracks' brightness, faded by depth.
 fn roots_layer(ux: float, uy: float, i: float, tm: float, zebra: float, move: float, drift: float, blend: float) -> float {
   let ly = uy + tm * drift * (4.0 - i) * 0.25;
-  let dx = 0.67 * roots_fbm(ux * zebra * 2.0, ly * zebra * 2.0, 0.0) + move * 0.2;
-  let dy = 0.67 * roots_fbm(ux * zebra * 2.0, ly * zebra * 2.0, 17.7) + move * 0.2;
+  let (dx, dy) = roots_fbm(ux * zebra * 2.0, ly * zebra * 2.0) * 0.67 + move * 0.2;
   let d = min(1.0, 50.0 * max(0.0, roots_crack(ux + dx, ly + dy)));
   (1.0 - d) / pow(2.0, i / (0.01 + blend))
 }
 
-fn roots_hash(x: float, y: float) -> float { fract(sin(x * 127.1 + y * 311.7) * 43758.5453123) }
+fn xl_cell_hash(x: float, y: float) -> float { rand(x * 127.1 + y * 311.7) }
 
 fn roots_noise(x: float, y: float) -> float {
   let ix = floor(x);
   let iy = floor(y);
   let fx = x - ix;
   let fy = y - iy;
-  let sx = fx * fx * (3.0 - 2.0 * fx);
-  let sy = fy * fy * (3.0 - 2.0 * fy);
-  mix(mix(roots_hash(ix, iy), roots_hash(ix + 1.0, iy), sx), mix(roots_hash(ix, iy + 1.0), roots_hash(ix + 1.0, iy + 1.0), sx), sy)
+  let sx = smoothstep(0.0, 1.0, fx);
+  let sy = smoothstep(0.0, 1.0, fy);
+  mix(mix(xl_cell_hash(ix, iy), xl_cell_hash(ix + 1.0, iy), sx), mix(xl_cell_hash(ix, iy + 1.0), xl_cell_hash(ix + 1.0, iy + 1.0), sx), sy)
 }
 
--- Five octaves of noise, each doubled and turned 0.37 radians further; `shift`
--- 17.7 gives the second component.
-fn roots_fbm(x: float, y: float, shift: float) -> float {
+-- Both displacement components use the same five rotated octaves.
+-- Offset the second sample by 17.7 on each axis.
+fn roots_fbm(x: float, y: float) -> (float, float) {
   sum for k in 1..6 {
     let a = 0.37 * k;
     let s = pow(2.0, k);
-    roots_noise(s * (cos(a) * x + sin(a) * y) + shift, s * (cos(a) * y - sin(a) * x) + shift) / s
+    let u = s * (cos(a) * x + sin(a) * y);
+    let v = s * (cos(a) * y - sin(a) * x);
+    (roots_noise(u, v), roots_noise(u + 17.7, v + 17.7)) / s
   }
 }
 
 -- A Voronoi site's offset in its cell, -0.5..1.5 on each axis.
-fn roots_site_x(px: float, py: float) -> float { 2.0 * fract(18.5453 * sin(px * 127.1 + py * 311.7)) - 0.5 }
-fn roots_site_y(px: float, py: float) -> float { 2.0 * fract(18.5453 * sin(px * 269.5 + py * 183.3)) - 0.5 }
+fn roots_site_x(px: float, py: float) -> float { 2.0 * rand(px * 41.3 + py * 271.9) - 0.5 }
+fn roots_site_y(px: float, py: float) -> float { 2.0 * rand(px * 269.5 + py * 183.3) - 0.5 }
 
 -- How far the point is from the nearest crack: the edge between its nearest
 -- site and the next, searched over the same cells as the shader.
@@ -1605,16 +1606,21 @@ fn roots_crack(ux: float, uy: float) -> float {
   let cy = iy + (pick // 5 - 2);
   let rx = cx - ux + roots_site_x(cx, cy);
   let ry = cy - uy + roots_site_y(cx, cy);
+  -- Only edges within 1/50 light the pixel. The bisector of r and q is at least
+  -- (length(q) - length(r)) / 2 away. Leave 0.001 for rounding.
+  let limit = sqrt(near) + 0.041;
   min for k in 0..15 {
     let px = cx + (k % 5 - 2);
     let py = cy + (k // 5 - 2);
     let qx = px - ux + roots_site_x(px, py);
     let qy = py - uy + roots_site_y(px, py);
+    guard qx * qx + qy * qy < limit * limit;
     let ex = qx - rx;
     let ey = qy - ry;
     let e = ex * ex + ey * ey;
-    guard e > 0.00001;
-    0.5 * ((rx + qx) * ex + (ry + qy) * ey) / sqrt(e)
+    -- The winning site is in this window. Coincident sites have no
+    -- bisector, so give them a distance beyond the visible edge.
+    if e > 0.00001 { 0.5 * ((rx + qx) * ex + (ry + qy) * ey) / sqrt(e) } else { 1.0 }
   }
 }
 fn roots_d2(px: float, py: float, ux: float, uy: float) -> float {
@@ -1659,8 +1665,7 @@ effect ShaderFireflies {
     let y = xl_shader_y(xl_y(sp, tr), zoom, offset_y[progress]);
     let main = firefly_color(colors, 0);
     let accent = firefly_color(colors, 1);
-    let lit = sum for i in 0..60 {
-      guard i < count;
+    let lit = sum for i in 0..int(ceil(count)) {
       let h1 = firefly_hash(i + 1.0);
       let h2 = firefly_hash(i + 11.3);
       let h3 = firefly_hash(i + 23.7);
@@ -1672,8 +1677,11 @@ effect ShaderFireflies {
       let fx = (fract(wx) * 1.3 - 0.15) * aspect;
       let fy = fract(wy) * 1.3 - 0.15;
       let r = glow_size * (0.7 + 0.6 * h4);
+      let level = firefly_blink(t, blink_rate, blink_length, h3, h5) * glow;
+      guard level > 0.0;
       let d2 = (x - fx) * (x - fx) + (y - fy) * (y - fy);
-      firefly_glow(mix(main, accent, color_variation * h1), d2, r, firefly_blink(t, blink_rate, blink_length, h3, h5) * glow)
+      guard d2 < firefly_cutoff(r * r * 6.0);
+      firefly_glow(mix(main, accent, color_variation * h1), d2, r, level)
     };
     xl_out(firefly_clamp(lit), tinted, tint[progress], xl_level(brightness, fade_in, fade_out))
   }
@@ -1718,27 +1726,31 @@ effect ShaderSwarm {
     let lit = sum for k in 0..25 {
       let cx = floor(x) + (k % 5 - 2);
       let cy = floor(y) + (k // 5 - 2);
-      guard swarm_hash(cx + 91.7, cy + 13.3) <= fill;
-      let h1 = swarm_hash(cx, cy);
-      let h2 = swarm_hash(cx + 17.3, cy + 5.1);
-      let h3 = swarm_hash(cx + 3.9, cy + 41.2);
-      let h4 = swarm_hash(cx + 63.1, cy + 29.8);
-      let h5 = swarm_hash(cx + 8.4, cy + 77.6);
+      let present = xl_cell_hash(cx + 91.7, cy + 13.3) <= fill;
+      let h1 = xl_cell_hash(cx, cy);
+      let h2 = xl_cell_hash(cx + 17.3, cy + 5.1);
+      let h3 = xl_cell_hash(cx + 3.9, cy + 41.2);
+      let h4 = xl_cell_hash(cx + 63.1, cy + 29.8);
+      let h5 = xl_cell_hash(cx + 8.4, cy + 77.6);
       let s = drift_speed * (0.5 + h3);
       let wx = sin(t * s * 1.3 + h4 * TAU) + 0.5 * sin(t * s * 2.7 + h2 * TAU);
       let wy = 0.8 * cos(t * s * 1.1 + h5 * TAU) + 0.4 * sin(t * s * 3.1 + h1 * TAU);
       let fx = cx + h1 + wander * wx / 1.5;
       let fy = cy + h2 + wander * wy / 1.5;
       let r = glow_size * (0.7 + 0.6 * h4);
+      let level = firefly_blink(t, blink_rate, blink_length, h3, h5) * glow;
       let d2 = (x - fx) * (x - fx) + (y - fy) * (y - fy);
-      firefly_glow(mix(main, accent, color_variation * h1), d2, r, firefly_blink(t, blink_rate, blink_length, h3, h5) * glow)
+      -- Give each cell one cutoff. Empty and unlit cells have no reach.
+      let cell_level = if present { level } else { 0.0 };
+      let radius2 = if cell_level > 0.0 { firefly_cutoff(r * r * 6.0) } else { 0.0 };
+      guard d2 < radius2;
+      firefly_glow(mix(main, accent, color_variation * h1), d2, r, level)
     };
     xl_out(firefly_clamp(lit), tinted, tint[progress], xl_level(brightness, fade_in, fade_out))
   }
 }
 
 fn firefly_hash(n: float) -> float { fract(sin(n * 127.1) * 43758.5453) }
-fn swarm_hash(x: float, y: float) -> float { fract(sin(x * 127.1 + y * 311.7) * 43758.5453) }
 
 -- The palette's color `i` at the start of the clip, the first color when there
 -- is no second, and the shader's own yellow-green when there are none.
@@ -1755,14 +1767,25 @@ fn firefly_blink(t: float, rate: float, length: float, h3: float, h5: float) -> 
   b * b
 }
 
+-- Each Gaussian exp(-d2 / width) contributes less than 1.6e-8
+-- before gain past this squared distance. Test the widest one first.
+fn firefly_cutoff(width: float) -> float { 18.0 * width }
+
 -- A firefly's light at squared distance `d2`: a soft body, a wider halo and a
 -- hot, nearly white center.
 fn firefly_glow(c: color, d2: float, r: float, level: float) -> color {
   let rr = r * r;
-  let body = exp(-d2 / rr);
   let halo = 0.3 * exp(-d2 / (rr * 6.0));
-  let core = exp(-d2 / (rr * 0.12));
-  (c * (body + halo) + rgb(1.0, 1.0, 0.8) * (core * 0.6)) * level
+  if d2 >= firefly_cutoff(rr) {
+    c * (halo * level)
+  } else {
+    let body = exp(-d2 / rr);
+    let outer = c * ((body + halo) * level);
+    if d2 >= firefly_cutoff(rr * 0.12) { outer } else {
+      let core = exp(-d2 / (rr * 0.12));
+      outer + rgb(1.0, 1.0, 0.8) * (core * 0.6 * level)
+    }
+  }
 }
 
 fn firefly_clamp(c: color) -> color { rgb(min(red(c), 1.0), min(green(c), 1.0), min(blue(c), 1.0)) }

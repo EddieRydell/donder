@@ -1,10 +1,10 @@
-use donder_language::script::check_script;
+use donder_compiler::elaborate::check_script;
+use donder_language::Color;
+use donder_language::FixtureGeometry;
+use donder_language::SampleTime;
+use donder_language::vm::BoundProgram;
+use donder_language::{SampleDuration, TargetGeometry, TargetScope};
 use donder_runtime::PreparedShow;
-use donder_runtime_types::BoundProgram;
-use donder_runtime_types::Color;
-use donder_runtime_types::FixtureGeometry;
-use donder_runtime_types::SampleTime;
-use donder_runtime_types::{SampleDuration, TargetGeometry, TargetScope};
 use donder_test_support::playback;
 
 /// Fixtures of `sizes` pixels under one whole-target effect whose colors

@@ -161,7 +161,7 @@ impl DesktopState {
             )
         } else {
             (
-                donder_runtime_types::SampleTime::default(),
+                donder_language::SampleTime::default(),
                 donder_model::sample_duration(&sequence.duration),
             )
         };

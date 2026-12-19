@@ -1,0 +1,3507 @@
+import frost from <effects/frozen.donder>;
+import std from <effects/standard.donder>;
+import gems from <effects/prayer_stardust.donder>;
+import ops from <operators/standard.donder>;
+
+Sequence vuelie {
+  description: "Vuelie. Three windows sing the first call. Each harmony opens another part of the night sky until the whole street sings together.",
+  duration: 95.986667s,
+  frame_rate: 100,
+  audio: <audio/Vuelie.wav>,
+  marks: [
+    MarkCollection {
+      name: voices,
+      description: none,
+      color: #78dffe,
+      times: [
+        (0.49s, 0s, "First call"),
+        (15.72s, 0s, "Descant"),
+        (30.96s, 0s, "Choir"),
+        (46.69s, 0s, "Soprano"),
+        (62.12s, 0s, "Antiphon"),
+        (77.38s, 0s, "Unison"),
+        (92.73s, 0s, "Echo"),
+      ],
+    },
+    MarkCollection {
+      name: chant,
+      description: none,
+      color: #8a9cff,
+      times: [
+        (0.49s, 0s), (1s, 0s), (1.48s, 0s), (1.84s, 0s), (2.16s, 0s), (2.5s, 0s), (3.23s, 0s),
+        (3.57s, 0s), (3.9s, 0s), (4.56s, 0s), (6.39s, 0s), (6.74s, 0s), (7.08s, 0s), (7.4s, 0s),
+        (7.76s, 0s), (8.08s, 0s), (8.44s, 0s), (8.79s, 0s), (9.41s, 0s), (10.14s, 0s), (10.49s, 0s),
+        (10.81s, 0s), (11.51s, 0s), (11.85s, 0s), (12.19s, 0s), (15.72s, 0s), (16.25s, 0s),
+        (16.77s, 0s), (17.1s, 0s), (17.44s, 0s), (17.78s, 0s), (18.49s, 0s), (18.83s, 0s),
+        (19.17s, 0s), (19.88s, 0s), (21.58s, 0s), (21.92s, 0s), (22.26s, 0s), (22.6s, 0s),
+        (22.94s, 0s), (23.27s, 0s), (23.61s, 0s), (23.96s, 0s), (24.62s, 0s), (25.36s, 0s),
+        (25.69s, 0s), (26.03s, 0s), (26.72s, 0s), (27.07s, 0s), (27.42s, 0s), (30.96s, 0s),
+        (31.47s, 0s), (31.97s, 0s), (32.3s, 0s), (32.64s, 0s), (32.98s, 0s), (33.69s, 0s),
+        (34.02s, 0s), (34.37s, 0s), (35.06s, 0s), (36.79s, 0s), (37.12s, 0s), (37.46s, 0s),
+        (37.81s, 0s), (38.14s, 0s), (38.48s, 0s), (38.82s, 0s), (39.16s, 0s), (39.8s, 0s),
+        (40.54s, 0s), (40.88s, 0s), (41.24s, 0s), (41.93s, 0s), (42.26s, 0s), (42.62s, 0s),
+        (46.69s, 0s), (47.21s, 0s), (47.73s, 0s), (48.05s, 0s), (48.4s, 0s), (48.74s, 0s),
+        (49.43s, 0s), (49.79s, 0s), (50.1s, 0s), (50.78s, 0s), (52.08s, 0s), (52.43s, 0s),
+        (52.76s, 0s), (53.1s, 0s), (53.44s, 0s), (53.78s, 0s), (54.12s, 0s), (54.46s, 0s),
+        (55.12s, 0s), (55.85s, 0s), (56.2s, 0s), (56.55s, 0s), (57.25s, 0s), (57.59s, 0s),
+        (57.93s, 0s), (77.38s, 0s), (77.91s, 0s), (78.42s, 0s), (78.78s, 0s), (79.13s, 0s),
+        (79.48s, 0s), (80.66s, 0s), (81.04s, 0s), (81.4s, 0s), (82.11s, 0s), (83.71s, 0s),
+        (84.07s, 0s), (84.43s, 0s), (84.78s, 0s), (85.13s, 0s), (85.48s, 0s), (85.84s, 0s),
+        (86.19s, 0s), (86.86s, 0s), (87.53s, 0s), (87.9s, 0s), (88.24s, 0s), (88.92s, 0s),
+        (89.28s, 0s), (89.65s, 0s),
+      ],
+    },
+    MarkCollection {
+      name: counterpoint,
+      description: none,
+      color: #ffaadd,
+      times: [
+        (62.12s, 0s), (62.69s, 0s), (63.62s, 0s), (65.23s, 0s), (65.91s, 0s), (67.46s, 0s),
+        (68.09s, 0s), (69.46s, 0s), (70.31s, 0s), (70.98s, 0s), (72.56s, 0s), (73.51s, 0s),
+        (74.5s, 0s), (75.83s, 0s), (76.42s, 0s),
+      ],
+    },
+  ],
+  layers: [
+    Layer { name: air, description: none, color: #3644be, enabled: true },
+    Layer { name: wind, description: none, color: #02cdb2, enabled: true },
+    Layer { name: solo, description: none, color: #ac6dfc, enabled: true },
+    Layer { name: notes, description: none, color: #ffc75f, enabled: true },
+    Layer { name: stars, description: none, color: #88f2ff, enabled: true },
+  ],
+  clips: [
+    Clip {
+      name: first_light,
+      description: none,
+      target: house,
+      placement: Timed { start: 0.45s, duration: 15.04s },
+      content: Effect {
+        layer: air,
+        scope: WholeTarget,
+        effect: frost.PolarSky,
+        params: {
+          silk: Gradient {
+            space: Oklab,
+            stops: [(0.0, #080c6d), (0.333333, #1d37e9), (0.666667, #38a0ff), (1.0, #99f7ff)],
+          },
+          turns: 0.58,
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve {
+            points: [
+              (0.0, 0.0), (0.166667, 0.34), (0.333333, 0.55), (0.5, 0.38), (0.666667, 0.6),
+              (0.833333, 0.41), (1.0, 0.0),
+            ],
+          },
+        },
+      },
+    },
+    Clip {
+      name: call_window_1,
+      description: none,
+      target: window_1,
+      placement: Timed { start: 0.49s, duration: 1.74s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #f3ffff), (1.0, #2372ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: halo,
+      description: none,
+      target: peak_1,
+      placement: Timed { start: 0.65s, duration: 1.56s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #429aff), (1.0, #2511d3)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.77), (0.23, 0.6083), (0.61, 0.1925), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: call_window_2,
+      description: none,
+      target: window_2,
+      placement: Timed { start: 1s, duration: 1.74s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #f3ffff), (1.0, #2372ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: halo_2,
+      description: none,
+      target: peak_2,
+      placement: Timed { start: 1.16s, duration: 1.56s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #429aff), (1.0, #2511d3)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.77), (0.23, 0.6083), (0.61, 0.1925), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: call_window_3,
+      description: none,
+      target: window_3,
+      placement: Timed { start: 1.48s, duration: 1.74s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #f3ffff), (1.0, #2372ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: halo_3,
+      description: none,
+      target: peak_3,
+      placement: Timed { start: 1.64s, duration: 1.56s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #429aff), (1.0, #2511d3)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.77), (0.23, 0.6083), (0.61, 0.1925), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: first_breath,
+      description: none,
+      target: house_outline,
+      placement: Timed { start: 1.77s, duration: 2s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #24178d), (0.333333, #2372ff), (0.666667, #50f5ff), (1.0, #f3ffff)],
+          },
+          path: Open,
+          width: 0.3,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: answer,
+      description: none,
+      target: house,
+      placement: Timed { start: 3.23s, duration: 3.39s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #24178d), (0.333333, #2372ff), (0.666667, #50f5ff), (1.0, #f3ffff)],
+          },
+          path: East,
+          width: 0.32,
+          travel: Curve {
+            points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+          },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: answer_wreath_1,
+      description: none,
+      target: wreath_1,
+      placement: Timed { start: 3.23s, duration: 1.3s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: first_snow,
+      description: none,
+      target: meteors,
+      placement: Timed { start: 3.26s, duration: 12.84s },
+      content: Effect {
+        layer: stars,
+        scope: WholeTarget,
+        effect: frost.Rime,
+        params: {
+          ice: Gradient {
+            space: Oklab,
+            stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
+          },
+          speed: 0.38,
+          tail: 0.115,
+          level: Curve { points: [(0.0, 0.0), (0.35, 0.47), (0.78, 0.47), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: answer_wreath_2,
+      description: none,
+      target: wreath_2,
+      placement: Timed { start: 3.57s, duration: 1.3s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: answer_wreath_3,
+      description: none,
+      target: wreath_3,
+      placement: Timed { start: 3.9s, duration: 1.3s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: vowel,
+      description: none,
+      target: above_garage_wreath,
+      placement: Timed { start: 4.56s, duration: 2.03s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #fffbe8), (1.0, #43dfff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: over_the_snow,
+      description: none,
+      target: yard,
+      placement: Timed { start: 6.27s, duration: 4.1s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #24178d), (0.333333, #2372ff), (0.666667, #50f5ff), (1.0, #f3ffff)],
+          },
+          path: Close,
+          width: 0.15,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: reflection,
+      description: none,
+      target: yard,
+      placement: Timed { start: 6.34s, duration: 8.93s },
+      content: Effect {
+        layer: air,
+        scope: WholeTarget,
+        effect: frost.PolarSky,
+        params: {
+          silk: Gradient {
+            space: Oklab,
+            stops: [(0.0, #101489), (0.333333, #134bff), (0.666667, #18dde9), (1.0, #a8ffff)],
+          },
+          turns: -0.6,
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.25, 0.26), (0.5, 0.4), (0.75, 0.19), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: steps_left_arches,
+      description: none,
+      target: left_arches,
+      placement: Timed { start: 6.39s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #2372ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.5525), (0.23, 0.436475), (0.61, 0.138125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_middle_arches,
+      description: none,
+      target: middle_arches,
+      placement: Timed { start: 6.74s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #2372ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.5525), (0.23, 0.436475), (0.61, 0.138125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_right_arches,
+      description: none,
+      target: right_arches,
+      placement: Timed { start: 7.08s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #2372ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.5525), (0.23, 0.436475), (0.61, 0.138125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_left_pot,
+      description: none,
+      target: left_pot,
+      placement: Timed { start: 7.4s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #2372ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.5525), (0.23, 0.436475), (0.61, 0.138125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_right_pot,
+      description: none,
+      target: right_pot,
+      placement: Timed { start: 7.76s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #2372ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.5525), (0.23, 0.436475), (0.61, 0.138125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_front_lines,
+      description: none,
+      target: front_lines,
+      placement: Timed { start: 8.08s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #2372ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.5525), (0.23, 0.436475), (0.61, 0.138125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_arches_odd,
+      description: none,
+      target: arches_odd,
+      placement: Timed { start: 8.44s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #2372ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.5525), (0.23, 0.436475), (0.61, 0.138125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_arches_even,
+      description: none,
+      target: arches_even,
+      placement: Timed { start: 8.79s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #2372ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.5525), (0.23, 0.436475), (0.61, 0.138125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_all_arches,
+      description: none,
+      target: all_arches,
+      placement: Timed { start: 9.41s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #2372ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.5525), (0.23, 0.436475), (0.61, 0.138125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: seed,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 10.13s, duration: 5.29s },
+      content: Effect {
+        layer: solo,
+        scope: WholeTarget,
+        effect: frost.SnowCrystal,
+        params: {
+          ice: Gradient {
+            space: Oklab,
+            stops: [(0.0, #24178d), (0.333333, #2372ff), (0.666667, #50f5ff), (1.0, #f3ffff)],
+          },
+          turns: 0.07,
+          growth: Curve {
+            points: [(0.0, 0.0), (0.2, 0.38), (0.4, 0.83), (0.6, 1.0), (0.8, 1.0), (1.0, 1.0)],
+          },
+          level: Curve { points: [(0.0, 0.0), (0.46, 0.82), (0.72, 0.82), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: return_front_door,
+      description: none,
+      target: front_door,
+      placement: Timed { start: 10.14s, duration: 1.27s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #d2ffff), (1.0, #6e82ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: return_above_door,
+      description: none,
+      target: above_door,
+      placement: Timed { start: 10.49s, duration: 1.27s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #d2ffff), (1.0, #6e82ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: lift,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 10.7s, duration: 2.47s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #24178d), (0.333333, #2372ff), (0.666667, #50f5ff), (1.0, #f3ffff)],
+          },
+          path: Rise,
+          width: 0.37,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.65), (0.78, 0.65), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: return_windows,
+      description: none,
+      target: windows,
+      placement: Timed { start: 10.81s, duration: 1.27s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #d2ffff), (1.0, #6e82ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.65), (0.23, 0.5135), (0.61, 0.1625), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: vanishing,
+      description: none,
+      target: house,
+      placement: Timed { start: 12.09s, duration: 3.38s },
+      content: Effect {
+        layer: stars,
+        scope: WholeTarget,
+        effect: gems.Diamonds,
+        params: {
+          light: Gradient {
+            space: Oklab,
+            stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
+          },
+          strength: Curve { points: [(0.0, 0.0), (0.17, 0.85), (0.58, 0.85), (1.0, 0.0)] },
+          seed: 12.09,
+          pace: 0.59,
+        },
+      },
+    },
+    Clip {
+      name: held_chord,
+      description: none,
+      target: house_outline,
+      placement: Timed { start: 12.19s, duration: 3.12s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #50f5ff), (1.0, #24178d)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.17, 0.5135), (0.61, 0.5135), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: harmony,
+      description: none,
+      target: everything_but_mega_tree,
+      placement: Timed { start: 15.6s, duration: 15.66s },
+      content: Effect {
+        layer: air,
+        scope: WholeTarget,
+        effect: frost.PolarSky,
+        params: {
+          silk: Gradient {
+            space: Oklab,
+            stops: [(0.0, #061c98), (0.333333, #007df4), (0.666667, #13f8bd), (1.0, #9c99ff)],
+          },
+          turns: 0.79,
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve {
+            points: [
+              (0.0, 0.0), (0.142857, 0.4), (0.285714, 0.56), (0.428571, 0.28), (0.571429, 0.58),
+              (0.714286, 0.63), (0.857143, 0.41), (1.0, 0.0),
+            ],
+          },
+        },
+      },
+    },
+    Clip {
+      name: call_wreath_3,
+      description: none,
+      target: wreath_3,
+      placement: Timed { start: 15.72s, duration: 1.74s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #cfffff), (1.0, #006cec)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: call_wreath_2,
+      description: none,
+      target: wreath_2,
+      placement: Timed { start: 16.25s, duration: 1.74s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #cfffff), (1.0, #006cec)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: first_descant,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 16.58s, duration: 11.31s },
+      content: Effect {
+        layer: solo,
+        scope: WholeTarget,
+        effect: frost.IceDance,
+        params: {
+          jewels: Gradient {
+            space: Oklab,
+            stops: [(0.0, #0d1885), (0.333333, #006cec), (0.666667, #01e4b1), (1.0, #cfffff)],
+          },
+          turns: 1.85,
+          motion: Curve {
+            points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+          },
+          level: Curve {
+            points: [(0.0, 0.0), (0.2, 0.55), (0.4, 0.88), (0.6, 0.6), (0.8, 0.77), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: call_wreath_1,
+      description: none,
+      target: wreath_1,
+      placement: Timed { start: 16.77s, duration: 1.74s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #cfffff), (1.0, #006cec)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: first_breath_2,
+      description: none,
+      target: everything,
+      placement: Timed { start: 17.03s, duration: 2s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #0d1885), (0.333333, #006cec), (0.666667, #01e4b1), (1.0, #cfffff)],
+          },
+          path: Wings,
+          width: 0.3,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.73), (0.78, 0.73), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: answering_snow,
+      description: none,
+      target: garage_matrix,
+      placement: Timed { start: 17.04s, duration: 13.83s },
+      content: Effect {
+        layer: stars,
+        scope: WholeTarget,
+        effect: frost.Rime,
+        params: {
+          ice: Gradient {
+            space: Oklab,
+            stops: [(0.0, #24178d), (0.333333, #2372ff), (0.666667, #50f5ff), (1.0, #f3ffff)],
+          },
+          speed: 0.73,
+          tail: 0.28,
+          level: Curve { points: [(0.0, 0.0), (0.12, 0.78), (0.7, 0.78), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: answer_2,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 18.49s, duration: 3.32s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #0d1885), (0.333333, #006cec), (0.666667, #01e4b1), (1.0, #cfffff)],
+          },
+          path: West,
+          width: 0.32,
+          travel: Curve {
+            points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+          },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.73), (0.78, 0.73), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: answer_wreath_1_2,
+      description: none,
+      target: wreath_1,
+      placement: Timed { start: 18.49s, duration: 1.3s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: answer_wreath_2_2,
+      description: none,
+      target: wreath_2,
+      placement: Timed { start: 18.83s, duration: 1.3s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: answer_wreath_3_2,
+      description: none,
+      target: wreath_3,
+      placement: Timed { start: 19.17s, duration: 1.3s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: vowel_2,
+      description: none,
+      target: above_garage_wreath,
+      placement: Timed { start: 19.88s, duration: 1.9s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #fffbe8), (1.0, #43dfff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: over_the_snow_2,
+      description: none,
+      target: yard,
+      placement: Timed { start: 21.46s, duration: 4.13s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #0d1885), (0.333333, #006cec), (0.666667, #01e4b1), (1.0, #cfffff)],
+          },
+          path: Open,
+          width: 0.15,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.73), (0.78, 0.73), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: steps_r_meteors,
+      description: none,
+      target: r_meteors,
+      placement: Timed { start: 21.58s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #006cec)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.6205), (0.23, 0.490195), (0.61, 0.155125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_l_meteors,
+      description: none,
+      target: l_meteors,
+      placement: Timed { start: 21.92s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #006cec)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.6205), (0.23, 0.490195), (0.61, 0.155125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_right_magnolia,
+      description: none,
+      target: right_magnolia,
+      placement: Timed { start: 22.26s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #006cec)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.6205), (0.23, 0.490195), (0.61, 0.155125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_left_magnolia,
+      description: none,
+      target: left_magnolia,
+      placement: Timed { start: 22.6s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #006cec)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.6205), (0.23, 0.490195), (0.61, 0.155125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_tree_rf,
+      description: none,
+      target: tree_rf,
+      placement: Timed { start: 22.94s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #006cec)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.6205), (0.23, 0.490195), (0.61, 0.155125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_tree_lf,
+      description: none,
+      target: tree_lf,
+      placement: Timed { start: 23.27s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #006cec)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.6205), (0.23, 0.490195), (0.61, 0.155125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_back_trees,
+      description: none,
+      target: back_trees,
+      placement: Timed { start: 23.61s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #006cec)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.6205), (0.23, 0.490195), (0.61, 0.155125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_front_trees,
+      description: none,
+      target: front_trees,
+      placement: Timed { start: 23.96s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #006cec)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.6205), (0.23, 0.490195), (0.61, 0.155125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_magnolia,
+      description: none,
+      target: magnolia,
+      placement: Timed { start: 24.62s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #006cec)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.6205), (0.23, 0.490195), (0.61, 0.155125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: return_front_door_2,
+      description: none,
+      target: front_door,
+      placement: Timed { start: 25.36s, duration: 1.27s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #d2ffff), (1.0, #6e82ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: refrain,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 25.54s, duration: 6.2s },
+      content: Effect {
+        layer: solo,
+        scope: WholeTarget,
+        effect: frost.SnowCrystal,
+        params: {
+          ice: Gradient {
+            space: Oklab,
+            stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
+          },
+          turns: -0.15,
+          growth: Curve {
+            points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+          },
+          level: Curve { points: [(0.0, 0.0), (0.44, 0.94), (0.74, 0.94), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: return_above_door_2,
+      description: none,
+      target: above_door,
+      placement: Timed { start: 25.69s, duration: 1.27s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #d2ffff), (1.0, #6e82ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: lift_2,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 25.92s, duration: 2.48s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #0d1885), (0.333333, #006cec), (0.666667, #01e4b1), (1.0, #cfffff)],
+          },
+          path: Rise,
+          width: 0.37,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.73), (0.78, 0.73), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: return_windows_2,
+      description: none,
+      target: windows,
+      placement: Timed { start: 26.03s, duration: 1.27s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #d2ffff), (1.0, #6e82ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.73), (0.23, 0.5767), (0.61, 0.1825), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: vanishing_2,
+      description: none,
+      target: trees_and_trunks,
+      placement: Timed { start: 27.32s, duration: 3.69s },
+      content: Effect {
+        layer: stars,
+        scope: WholeTarget,
+        effect: gems.Diamonds,
+        params: {
+          light: Gradient {
+            space: Oklab,
+            stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
+          },
+          strength: Curve { points: [(0.0, 0.0), (0.17, 0.85), (0.58, 0.85), (1.0, 0.0)] },
+          seed: 27.32,
+          pace: 0.59,
+        },
+      },
+    },
+    Clip {
+      name: crown,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 27.42s, duration: 3.45s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #fff9cc), (1.0, #ff5aa1)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.26, 0.96), (0.61, 0.96), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: descant,
+      description: none,
+      target: trees_and_trunks,
+      placement: Timed { start: 27.42s, duration: 3.45s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #731dbe), (0.333333, #ff5aa1), (0.666667, #ffaf85), (1.0, #fff9cc)],
+          },
+          path: Wings,
+          width: 0.38,
+          travel: Curve {
+            points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+          },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.97), (0.78, 0.97), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: held_chord_2,
+      description: none,
+      target: house_outline,
+      placement: Timed { start: 27.42s, duration: 3.43s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #01e4b1), (1.0, #0d1885)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.17, 0.5767), (0.61, 0.5767), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: third_voice,
+      description: none,
+      target: everything_but_mega_tree,
+      placement: Timed { start: 30.79s, duration: 15.9s },
+      content: Effect {
+        layer: air,
+        scope: WholeTarget,
+        effect: frost.PolarSky,
+        params: {
+          silk: Gradient {
+            space: Oklab,
+            stops: [(0.0, #23076d), (0.333333, #7040fb), (0.666667, #ed95ff), (1.0, #fff9ff)],
+          },
+          turns: -1.23,
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve {
+            points: [
+              (0.0, 0.0), (0.142857, 0.51), (0.285714, 0.84), (0.428571, 0.51), (0.571429, 0.74),
+              (0.714286, 0.65), (0.857143, 0.9), (1.0, 0.0),
+            ],
+          },
+        },
+      },
+    },
+    Clip {
+      name: two_voices,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 30.95s, duration: 12.09s },
+      content: Effect {
+        layer: solo,
+        scope: WholeTarget,
+        effect: frost.IceDance,
+        params: {
+          jewels: Gradient {
+            space: Oklab,
+            stops: [(0.0, #24178d), (0.333333, #2372ff), (0.666667, #50f5ff), (1.0, #f3ffff)],
+          },
+          turns: -3.19,
+          motion: Curve {
+            points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+          },
+          level: Curve { points: [(0.0, 0.0), (0.17, 1.0), (0.83, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: call_left_arches,
+      description: none,
+      target: left_arches,
+      placement: Timed { start: 30.96s, duration: 1.74s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #fff9ff), (1.0, #7040fb)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: call_middle_arches,
+      description: none,
+      target: middle_arches,
+      placement: Timed { start: 31.47s, duration: 1.74s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #fff9ff), (1.0, #7040fb)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: call_right_arches,
+      description: none,
+      target: right_arches,
+      placement: Timed { start: 31.97s, duration: 1.74s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #fff9ff), (1.0, #7040fb)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: first_breath_3,
+      description: none,
+      target: everything,
+      placement: Timed { start: 32.23s, duration: 2s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #23076d), (0.333333, #7040fb), (0.666667, #ed95ff), (1.0, #fff9ff)],
+          },
+          path: Ripple,
+          width: 0.3,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.84), (0.78, 0.84), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: canopy,
+      description: none,
+      target: meteors,
+      placement: Timed { start: 32.25s, duration: 13.65s },
+      content: Effect {
+        layer: stars,
+        scope: WholeTarget,
+        effect: frost.Rime,
+        params: {
+          ice: Gradient {
+            space: Oklab,
+            stops: [(0.0, #731dbe), (0.333333, #ff5aa1), (0.666667, #ffaf85), (1.0, #fff9cc)],
+          },
+          speed: -0.77,
+          tail: 0.27,
+          level: Curve { points: [(0.0, 0.0), (0.12, 0.8), (0.7, 0.8), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: answer_3,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 33.69s, duration: 3.33s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #23076d), (0.333333, #7040fb), (0.666667, #ed95ff), (1.0, #fff9ff)],
+          },
+          path: East,
+          width: 0.32,
+          travel: Curve {
+            points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+          },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.84), (0.78, 0.84), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: answer_wreath_1_3,
+      description: none,
+      target: wreath_1,
+      placement: Timed { start: 33.69s, duration: 1.3s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: answer_wreath_2_3,
+      description: none,
+      target: wreath_2,
+      placement: Timed { start: 34.02s, duration: 1.3s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: answer_wreath_3_3,
+      description: none,
+      target: wreath_3,
+      placement: Timed { start: 34.37s, duration: 1.3s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: vowel_3,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 35.06s, duration: 1.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #fffbe8), (1.0, #43dfff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: over_the_snow_3,
+      description: none,
+      target: everything,
+      placement: Timed { start: 36.67s, duration: 4.1s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #23076d), (0.333333, #7040fb), (0.666667, #ed95ff), (1.0, #fff9ff)],
+          },
+          path: Close,
+          width: 0.15,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.84), (0.78, 0.84), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: steps_left_arches_2,
+      description: none,
+      target: left_arches,
+      placement: Timed { start: 36.79s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7040fb)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.714), (0.23, 0.56406), (0.61, 0.1785), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: crown_2,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 37.02s, duration: 3.72s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #fff7c9), (1.0, #f96549)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.26, 0.96), (0.61, 0.96), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: descant_2,
+      description: none,
+      target: trees_and_trunks,
+      placement: Timed { start: 37.02s, duration: 3.72s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #a51d58), (0.333333, #f96549), (0.666667, #ffb94a), (1.0, #fff7c9)],
+          },
+          path: Wings,
+          width: 0.38,
+          travel: Curve {
+            points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+          },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.97), (0.78, 0.97), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: steps_middle_arches_2,
+      description: none,
+      target: middle_arches,
+      placement: Timed { start: 37.12s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7040fb)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.714), (0.23, 0.56406), (0.61, 0.1785), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_right_arches_2,
+      description: none,
+      target: right_arches,
+      placement: Timed { start: 37.46s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7040fb)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.714), (0.23, 0.56406), (0.61, 0.1785), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_left_pot_2,
+      description: none,
+      target: left_pot,
+      placement: Timed { start: 37.81s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7040fb)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.714), (0.23, 0.56406), (0.61, 0.1785), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_right_pot_2,
+      description: none,
+      target: right_pot,
+      placement: Timed { start: 38.14s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7040fb)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.714), (0.23, 0.56406), (0.61, 0.1785), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_front_lines_2,
+      description: none,
+      target: front_lines,
+      placement: Timed { start: 38.48s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7040fb)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.714), (0.23, 0.56406), (0.61, 0.1785), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_arches_odd_2,
+      description: none,
+      target: arches_odd,
+      placement: Timed { start: 38.82s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7040fb)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.714), (0.23, 0.56406), (0.61, 0.1785), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_arches_even_2,
+      description: none,
+      target: arches_even,
+      placement: Timed { start: 39.16s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7040fb)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.714), (0.23, 0.56406), (0.61, 0.1785), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_all_arches_2,
+      description: none,
+      target: all_arches,
+      placement: Timed { start: 39.8s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7040fb)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.714), (0.23, 0.56406), (0.61, 0.1785), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: full_bloom,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 40.25s, duration: 6.11s },
+      content: Effect {
+        layer: solo,
+        scope: WholeTarget,
+        effect: frost.SnowCrystal,
+        params: {
+          ice: Gradient {
+            space: Oklab,
+            stops: [(0.0, #23076d), (0.333333, #7040fb), (0.666667, #ed95ff), (1.0, #fff9ff)],
+          },
+          turns: 0.26,
+          growth: Curve {
+            points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+          },
+          level: Curve { points: [(0.0, 0.0), (0.33, 1.0), (0.79, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: return_front_door_3,
+      description: none,
+      target: front_door,
+      placement: Timed { start: 40.54s, duration: 1.27s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffdf9d), (1.0, #f99779)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: return_above_door_3,
+      description: none,
+      target: above_door,
+      placement: Timed { start: 40.88s, duration: 1.27s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffdf9d), (1.0, #f99779)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: lift_3,
+      description: none,
+      target: everything,
+      placement: Timed { start: 41.13s, duration: 2.47s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #23076d), (0.333333, #7040fb), (0.666667, #ed95ff), (1.0, #fff9ff)],
+          },
+          path: Rise,
+          width: 0.37,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.84), (0.78, 0.84), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: return_windows_3,
+      description: none,
+      target: windows,
+      placement: Timed { start: 41.24s, duration: 1.27s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffdf9d), (1.0, #f99779)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.84), (0.23, 0.6636), (0.61, 0.21), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: vanishing_3,
+      description: none,
+      target: trees_and_trunks,
+      placement: Timed { start: 42.52s, duration: 3.91s },
+      content: Effect {
+        layer: stars,
+        scope: WholeTarget,
+        effect: gems.Diamonds,
+        params: {
+          light: Gradient {
+            space: Oklab,
+            stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
+          },
+          strength: Curve { points: [(0.0, 0.0), (0.17, 0.85), (0.58, 0.85), (1.0, 0.0)] },
+          seed: 42.52,
+          pace: 0.59,
+        },
+      },
+    },
+    Clip {
+      name: crown_3,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 42.55s, duration: 3.72s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #fff9cc), (1.0, #ff5aa1)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.26, 0.96), (0.61, 0.96), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: descant_3,
+      description: none,
+      target: trees_and_trunks,
+      placement: Timed { start: 42.55s, duration: 3.72s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #731dbe), (0.333333, #ff5aa1), (0.666667, #ffaf85), (1.0, #fff9cc)],
+          },
+          path: Wings,
+          width: 0.38,
+          travel: Curve {
+            points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+          },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.97), (0.78, 0.97), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: held_chord_3,
+      description: none,
+      target: house,
+      placement: Timed { start: 42.62s, duration: 3.65s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ed95ff), (1.0, #23076d)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.17, 0.6636), (0.61, 0.6636), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: fourth_voice,
+      description: none,
+      target: everything_but_mega_tree,
+      placement: Timed { start: 46.57s, duration: 15.13s },
+      content: Effect {
+        layer: air,
+        scope: WholeTarget,
+        effect: frost.PolarSky,
+        params: {
+          silk: Gradient {
+            space: Oklab,
+            stops: [(0.0, #0d1885), (0.333333, #006cec), (0.666667, #01e4b1), (1.0, #cfffff)],
+          },
+          turns: 1.08,
+          tide: Curve {
+            points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+          },
+          level: Curve {
+            points: [
+              (0.0, 0.0), (0.142857, 0.68), (0.285714, 0.92), (0.428571, 0.42), (0.571429, 0.28),
+              (0.714286, 0.39), (0.857143, 0.24), (1.0, 0.0),
+            ],
+          },
+        },
+      },
+    },
+    Clip {
+      name: high_note,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 46.62s, duration: 7.13s },
+      content: Effect {
+        layer: solo,
+        scope: WholeTarget,
+        effect: frost.SnowCrystal,
+        params: {
+          ice: Gradient {
+            space: Oklab,
+            stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
+          },
+          turns: -0.42,
+          growth: Curve {
+            points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+          },
+          level: Curve { points: [(0.0, 0.0), (0.19, 1.0), (0.74, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: call_right_roof,
+      description: none,
+      target: right_roof,
+      placement: Timed { start: 46.69s, duration: 1.74s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #fff9cc), (1.0, #ff5aa1)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: call_middle_roof,
+      description: none,
+      target: middle_roof,
+      placement: Timed { start: 47.21s, duration: 1.74s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #fff9cc), (1.0, #ff5aa1)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: crown_4,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 47.49s, duration: 4.47s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff), (1.0, #7cd6ff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.26, 0.96), (0.61, 0.96), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: descant_4,
+      description: none,
+      target: trees_and_trunks,
+      placement: Timed { start: 47.49s, duration: 4.47s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
+          },
+          path: Wings,
+          width: 0.38,
+          travel: Curve {
+            points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+          },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.97), (0.78, 0.97), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: call_left_roof,
+      description: none,
+      target: left_roof,
+      placement: Timed { start: 47.73s, duration: 1.74s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #fff9cc), (1.0, #ff5aa1)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: first_breath_4,
+      description: none,
+      target: everything,
+      placement: Timed { start: 47.98s, duration: 1.99s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #731dbe), (0.333333, #ff5aa1), (0.666667, #ffaf85), (1.0, #fff9cc)],
+          },
+          path: Close,
+          width: 0.3,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.9), (0.78, 0.9), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: answer_4,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 49.43s, duration: 2.88s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #731dbe), (0.333333, #ff5aa1), (0.666667, #ffaf85), (1.0, #fff9cc)],
+          },
+          path: West,
+          width: 0.32,
+          travel: Curve {
+            points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+          },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.9), (0.78, 0.9), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: answer_wreath_1_4,
+      description: none,
+      target: wreath_1,
+      placement: Timed { start: 49.43s, duration: 1.3s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: answer_wreath_2_4,
+      description: none,
+      target: wreath_2,
+      placement: Timed { start: 49.79s, duration: 1.3s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: answer_wreath_3_4,
+      description: none,
+      target: wreath_3,
+      placement: Timed { start: 50.1s, duration: 1.3s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: vowel_4,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 50.78s, duration: 1.5s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #fffbe8), (1.0, #43dfff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: hush,
+      description: none,
+      target: meteors,
+      placement: Timed { start: 51.35s, duration: 10.33s },
+      content: Effect {
+        layer: stars,
+        scope: WholeTarget,
+        effect: frost.Rime,
+        params: {
+          ice: Gradient {
+            space: Oklab,
+            stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
+          },
+          speed: 0.31,
+          tail: 0.16,
+          level: Curve { points: [(0.0, 0.0), (0.18, 0.62), (0.56, 0.62), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: over_the_snow_4,
+      description: none,
+      target: everything,
+      placement: Timed { start: 51.96s, duration: 4.12s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #731dbe), (0.333333, #ff5aa1), (0.666667, #ffaf85), (1.0, #fff9cc)],
+          },
+          path: Open,
+          width: 0.15,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.9), (0.78, 0.9), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: falling_cadence,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 52s, duration: 9.69s },
+      content: Effect {
+        layer: solo,
+        scope: WholeTarget,
+        effect: frost.IceDance,
+        params: {
+          jewels: Gradient {
+            space: Oklab,
+            stops: [(0.0, #23076d), (0.333333, #7040fb), (0.666667, #ed95ff), (1.0, #fff9ff)],
+          },
+          turns: 1.45,
+          motion: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve {
+            points: [(0.0, 0.0), (0.25, 0.74), (0.5, 0.51), (0.75, 0.35), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_r_meteors_2,
+      description: none,
+      target: r_meteors,
+      placement: Timed { start: 52.08s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #ff5aa1)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.765), (0.23, 0.60435), (0.61, 0.19125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_l_meteors_2,
+      description: none,
+      target: l_meteors,
+      placement: Timed { start: 52.43s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #ff5aa1)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.765), (0.23, 0.60435), (0.61, 0.19125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_right_magnolia_2,
+      description: none,
+      target: right_magnolia,
+      placement: Timed { start: 52.76s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #ff5aa1)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.765), (0.23, 0.60435), (0.61, 0.19125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_left_magnolia_2,
+      description: none,
+      target: left_magnolia,
+      placement: Timed { start: 53.1s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #ff5aa1)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.765), (0.23, 0.60435), (0.61, 0.19125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_tree_rf_2,
+      description: none,
+      target: tree_rf,
+      placement: Timed { start: 53.44s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #ff5aa1)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.765), (0.23, 0.60435), (0.61, 0.19125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_tree_lf_2,
+      description: none,
+      target: tree_lf,
+      placement: Timed { start: 53.78s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #ff5aa1)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.765), (0.23, 0.60435), (0.61, 0.19125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_back_trees_2,
+      description: none,
+      target: back_trees,
+      placement: Timed { start: 54.12s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #ff5aa1)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.765), (0.23, 0.60435), (0.61, 0.19125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_front_trees_2,
+      description: none,
+      target: front_trees,
+      placement: Timed { start: 54.46s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #ff5aa1)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.765), (0.23, 0.60435), (0.61, 0.19125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_magnolia_2,
+      description: none,
+      target: magnolia,
+      placement: Timed { start: 55.12s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #ff5aa1)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.765), (0.23, 0.60435), (0.61, 0.19125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: return_front_door_4,
+      description: none,
+      target: front_door,
+      placement: Timed { start: 55.85s, duration: 1.27s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffdf9d), (1.0, #f99779)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: return_above_door_4,
+      description: none,
+      target: above_door,
+      placement: Timed { start: 56.2s, duration: 1.27s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffdf9d), (1.0, #f99779)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: lift_4,
+      description: none,
+      target: everything,
+      placement: Timed { start: 56.44s, duration: 2.47s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #731dbe), (0.333333, #ff5aa1), (0.666667, #ffaf85), (1.0, #fff9cc)],
+          },
+          path: Rise,
+          width: 0.37,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.9), (0.78, 0.9), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: return_windows_4,
+      description: none,
+      target: windows,
+      placement: Timed { start: 56.55s, duration: 1.27s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffdf9d), (1.0, #f99779)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.9), (0.23, 0.711), (0.61, 0.225), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: vanishing_4,
+      description: none,
+      target: trees_and_trunks,
+      placement: Timed { start: 57.83s, duration: 4.11s },
+      content: Effect {
+        layer: stars,
+        scope: WholeTarget,
+        effect: gems.Diamonds,
+        params: {
+          light: Gradient {
+            space: Oklab,
+            stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
+          },
+          strength: Curve { points: [(0.0, 0.0), (0.17, 0.85), (0.58, 0.85), (1.0, 0.0)] },
+          seed: 57.83,
+          pace: 0.59,
+        },
+      },
+    },
+    Clip {
+      name: held_chord_4,
+      description: none,
+      target: house,
+      placement: Timed { start: 57.93s, duration: 3.85s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffaf85), (1.0, #731dbe)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.17, 0.711), (0.61, 0.711), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: crown_5,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 58s, duration: 3.64s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #fff9cc), (1.0, #ff5aa1)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.26, 0.96), (0.61, 0.96), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: descant_5,
+      description: none,
+      target: trees_and_trunks,
+      placement: Timed { start: 58s, duration: 3.64s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #731dbe), (0.333333, #ff5aa1), (0.666667, #ffaf85), (1.0, #fff9cc)],
+          },
+          path: Wings,
+          width: 0.38,
+          travel: Curve {
+            points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+          },
+          level: Curve { points: [(0.0, 0.0), (0.06, 0.97), (0.78, 0.97), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: counterpoint,
+      description: none,
+      target: everything_but_mega_tree,
+      placement: Timed { start: 62.04s, duration: 3.78s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #731dbe), (0.333333, #ff5aa1), (0.666667, #ffaf85), (1.0, #fff9cc)],
+          },
+          path: East,
+          width: 0.28,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: blue_distance,
+      description: none,
+      target: everything_but_mega_tree,
+      placement: Timed { start: 62.08s, duration: 15.51s },
+      content: Effect {
+        layer: air,
+        scope: WholeTarget,
+        effect: frost.PolarSky,
+        params: {
+          silk: Gradient {
+            space: Oklab,
+            stops: [(0.0, #080c6d), (0.333333, #1d37e9), (0.666667, #38a0ff), (1.0, #99f7ff)],
+          },
+          turns: -0.71,
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve {
+            points: [
+              (0.0, 0.0), (0.142857, 0.55), (0.285714, 0.3), (0.428571, 0.55), (0.571429, 0.27),
+              (0.714286, 0.55), (0.857143, 0.82), (1.0, 0.0),
+            ],
+          },
+        },
+      },
+    },
+    Clip {
+      name: antiphon,
+      description: none,
+      target: l_meteors,
+      placement: Timed { start: 62.12s, duration: 3.59s },
+      content: Effect {
+        layer: stars,
+        scope: WholeTarget,
+        effect: frost.Rime,
+        params: {
+          ice: Gradient {
+            space: Oklab,
+            stops: [(0.0, #731dbe), (0.333333, #ff5aa1), (0.666667, #ffaf85), (1.0, #fff9cc)],
+          },
+          speed: -0.73,
+          tail: 0.31,
+          level: Curve { points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: upper,
+      description: none,
+      target: windows,
+      placement: Timed { start: 62.12s, duration: 3.15s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffb5ed), (1.0, #8f47ff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.13, 0.8), (0.62, 0.8), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: braid,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 62.32s, duration: 15.32s },
+      content: Effect {
+        layer: solo,
+        scope: WholeTarget,
+        effect: frost.IceDance,
+        params: {
+          jewels: Gradient {
+            space: Oklab,
+            stops: [(0.0, #380f96), (0.333333, #c248ed), (0.666667, #ff9470), (1.0, #ffffd6)],
+          },
+          turns: 3.8,
+          motion: Curve {
+            points: [
+              (0.0, 0.0), (0.142857, 0.12), (0.285714, 0.29), (0.428571, 0.37), (0.571429, 0.49),
+              (0.714286, 0.61), (0.857143, 0.78), (1.0, 1.0),
+            ],
+          },
+          level: Curve { points: [(0.0, 0.0), (0.19, 1.0), (0.91, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: counterpoint_2,
+      description: none,
+      target: everything_but_mega_tree,
+      placement: Timed { start: 65.16s, duration: 2.94s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #24178d), (0.333333, #2372ff), (0.666667, #50f5ff), (1.0, #f3ffff)],
+          },
+          path: West,
+          width: 0.28,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: antiphon_2,
+      description: none,
+      target: r_meteors,
+      placement: Timed { start: 65.24s, duration: 2.75s },
+      content: Effect {
+        layer: stars,
+        scope: WholeTarget,
+        effect: frost.Rime,
+        params: {
+          ice: Gradient {
+            space: Oklab,
+            stops: [(0.0, #24178d), (0.333333, #2372ff), (0.666667, #50f5ff), (1.0, #f3ffff)],
+          },
+          speed: 0.63,
+          tail: 0.31,
+          level: Curve { points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: lower,
+      description: none,
+      target: all_arches,
+      placement: Timed { start: 65.24s, duration: 2.31s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #94ffff), (1.0, #1b7cff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.13, 0.8), (0.62, 0.8), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: counterpoint_3,
+      description: none,
+      target: everything_but_mega_tree,
+      placement: Timed { start: 67.37s, duration: 3.61s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #731dbe), (0.333333, #ff5aa1), (0.666667, #ffaf85), (1.0, #fff9cc)],
+          },
+          path: East,
+          width: 0.28,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: antiphon_3,
+      description: none,
+      target: l_meteors,
+      placement: Timed { start: 67.45s, duration: 3.42s },
+      content: Effect {
+        layer: stars,
+        scope: WholeTarget,
+        effect: frost.Rime,
+        params: {
+          ice: Gradient {
+            space: Oklab,
+            stops: [(0.0, #731dbe), (0.333333, #ff5aa1), (0.666667, #ffaf85), (1.0, #fff9cc)],
+          },
+          speed: -0.73,
+          tail: 0.31,
+          level: Curve { points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: upper_2,
+      description: none,
+      target: windows,
+      placement: Timed { start: 67.45s, duration: 2.98s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffb5ed), (1.0, #8f47ff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.13, 0.8), (0.62, 0.8), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: counterpoint_4,
+      description: none,
+      target: everything_but_mega_tree,
+      placement: Timed { start: 70.19s, duration: 3.18s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #24178d), (0.333333, #2372ff), (0.666667, #50f5ff), (1.0, #f3ffff)],
+          },
+          path: West,
+          width: 0.28,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: antiphon_4,
+      description: none,
+      target: r_meteors,
+      placement: Timed { start: 70.27s, duration: 2.99s },
+      content: Effect {
+        layer: stars,
+        scope: WholeTarget,
+        effect: frost.Rime,
+        params: {
+          ice: Gradient {
+            space: Oklab,
+            stops: [(0.0, #24178d), (0.333333, #2372ff), (0.666667, #50f5ff), (1.0, #f3ffff)],
+          },
+          speed: 0.63,
+          tail: 0.31,
+          level: Curve { points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: lower_2,
+      description: none,
+      target: all_arches,
+      placement: Timed { start: 70.27s, duration: 2.55s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #94ffff), (1.0, #1b7cff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.13, 0.8), (0.62, 0.8), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: counterpoint_5,
+      description: none,
+      target: everything_but_mega_tree,
+      placement: Timed { start: 72.47s, duration: 3.59s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #731dbe), (0.333333, #ff5aa1), (0.666667, #ffaf85), (1.0, #fff9cc)],
+          },
+          path: East,
+          width: 0.28,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: antiphon_5,
+      description: none,
+      target: l_meteors,
+      placement: Timed { start: 72.55s, duration: 3.4s },
+      content: Effect {
+        layer: stars,
+        scope: WholeTarget,
+        effect: frost.Rime,
+        params: {
+          ice: Gradient {
+            space: Oklab,
+            stops: [(0.0, #731dbe), (0.333333, #ff5aa1), (0.666667, #ffaf85), (1.0, #fff9cc)],
+          },
+          speed: -0.73,
+          tail: 0.31,
+          level: Curve { points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: upper_3,
+      description: none,
+      target: windows,
+      placement: Timed { start: 72.55s, duration: 2.96s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffb5ed), (1.0, #8f47ff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.13, 0.8), (0.62, 0.8), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: counterpoint_6,
+      description: none,
+      target: everything_but_mega_tree,
+      placement: Timed { start: 74.95s, duration: 3.1s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #24178d), (0.333333, #2372ff), (0.666667, #50f5ff), (1.0, #f3ffff)],
+          },
+          path: West,
+          width: 0.28,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: antiphon_6,
+      description: none,
+      target: r_meteors,
+      placement: Timed { start: 75.03s, duration: 2.91s },
+      content: Effect {
+        layer: stars,
+        scope: WholeTarget,
+        effect: frost.Rime,
+        params: {
+          ice: Gradient {
+            space: Oklab,
+            stops: [(0.0, #24178d), (0.333333, #2372ff), (0.666667, #50f5ff), (1.0, #f3ffff)],
+          },
+          speed: 0.63,
+          tail: 0.31,
+          level: Curve { points: [(0.0, 0.0), (0.12, 1.0), (0.7, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: lower_3,
+      description: none,
+      target: all_arches,
+      placement: Timed { start: 75.03s, duration: 2.47s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #94ffff), (1.0, #1b7cff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.13, 0.8), (0.62, 0.8), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: gather,
+      description: none,
+      target: everything,
+      placement: Timed { start: 75.76s, duration: 1.82s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
+          },
+          path: Close,
+          width: 0.22,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: all_voices,
+      description: none,
+      target: everything_but_mega_tree,
+      placement: Timed { start: 77.29s, duration: 16.03s },
+      content: Effect {
+        layer: air,
+        scope: WholeTarget,
+        effect: frost.PolarSky,
+        params: {
+          silk: Gradient {
+            space: Oklab,
+            stops: [(0.0, #101489), (0.333333, #134bff), (0.666667, #18dde9), (1.0, #a8ffff)],
+          },
+          turns: 1.73,
+          tide: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve {
+            points: [
+              (0.0, 0.0), (0.05, 0.86), (0.21, 1.0), (0.39, 0.61), (0.52, 0.87), (0.68, 0.66),
+              (0.8, 1.0), (0.93, 0.89), (1.0, 0.0),
+            ],
+          },
+        },
+      },
+    },
+    Clip {
+      name: unison,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 77.32s, duration: 6.92s },
+      content: Effect {
+        layer: solo,
+        scope: WholeTarget,
+        effect: frost.SnowCrystal,
+        params: {
+          ice: Gradient {
+            space: Oklab,
+            stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
+          },
+          turns: 0.33,
+          growth: Curve {
+            points: [(0.0, 0.0), (0.2, 1.0), (0.4, 1.0), (0.6, 1.0), (0.8, 1.0), (1.0, 1.0)],
+          },
+          level: Curve { points: [(0.0, 0.0), (0.15, 1.0), (0.82, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: call_yard,
+      description: none,
+      target: yard,
+      placement: Timed { start: 77.38s, duration: 1.74s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff), (1.0, #7cd6ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: call_house,
+      description: none,
+      target: house,
+      placement: Timed { start: 77.91s, duration: 1.74s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff), (1.0, #7cd6ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: call_trees_and_trunks,
+      description: none,
+      target: trees_and_trunks,
+      placement: Timed { start: 78.42s, duration: 1.74s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffffff), (1.0, #7cd6ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: first_breath_5,
+      description: none,
+      target: everything,
+      placement: Timed { start: 78.71s, duration: 2.49s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
+          },
+          path: Rise,
+          width: 0.3,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: shower,
+      description: none,
+      target: meteors,
+      placement: Timed { start: 78.72s, duration: 14.24s },
+      content: Effect {
+        layer: stars,
+        scope: WholeTarget,
+        effect: frost.Rime,
+        params: {
+          ice: Gradient {
+            space: Oklab,
+            stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
+          },
+          speed: 0.91,
+          tail: 0.29,
+          level: Curve { points: [(0.0, 0.0), (0.12, 0.98), (0.7, 0.98), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: answer_5,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 80.66s, duration: 3.28s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
+          },
+          path: East,
+          width: 0.32,
+          travel: Curve {
+            points: [(0.0, 0.0), (0.2, 0.085), (0.4, 0.31), (0.6, 0.62), (0.8, 0.89), (1.0, 1.0)],
+          },
+          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: answer_wreath_1_5,
+      description: none,
+      target: wreath_1,
+      placement: Timed { start: 80.66s, duration: 1.3s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: answer_wreath_2_5,
+      description: none,
+      target: wreath_2,
+      placement: Timed { start: 81.04s, duration: 1.3s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: answer_wreath_3_5,
+      description: none,
+      target: wreath_3,
+      placement: Timed { start: 81.4s, duration: 1.3s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #ffedcd), (1.0, #87daff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: vowel_5,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 82.11s, duration: 1.8s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #fffbe8), (1.0, #43dfff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: over_the_snow_5,
+      description: none,
+      target: everything,
+      placement: Timed { start: 83.59s, duration: 4.17s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
+          },
+          path: Close,
+          width: 0.15,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: last_turn,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 83.66s, duration: 6s },
+      content: Effect {
+        layer: solo,
+        scope: WholeTarget,
+        effect: frost.IceDance,
+        params: {
+          jewels: Gradient {
+            space: Oklab,
+            stops: [(0.0, #0d1885), (0.333333, #006cec), (0.666667, #01e4b1), (1.0, #cfffff)],
+          },
+          turns: 2.17,
+          motion: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.19, 1.0), (0.74, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: steps_left_arches_3,
+      description: none,
+      target: left_arches,
+      placement: Timed { start: 83.71s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7cd6ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.85), (0.23, 0.6715), (0.61, 0.2125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_middle_arches_3,
+      description: none,
+      target: middle_arches,
+      placement: Timed { start: 84.07s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7cd6ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.85), (0.23, 0.6715), (0.61, 0.2125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_right_arches_3,
+      description: none,
+      target: right_arches,
+      placement: Timed { start: 84.43s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7cd6ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.85), (0.23, 0.6715), (0.61, 0.2125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_left_pot_3,
+      description: none,
+      target: left_pot,
+      placement: Timed { start: 84.78s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7cd6ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.85), (0.23, 0.6715), (0.61, 0.2125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_right_pot_3,
+      description: none,
+      target: right_pot,
+      placement: Timed { start: 85.13s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7cd6ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.85), (0.23, 0.6715), (0.61, 0.2125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_front_lines_3,
+      description: none,
+      target: front_lines,
+      placement: Timed { start: 85.48s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7cd6ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.85), (0.23, 0.6715), (0.61, 0.2125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_arches_odd_3,
+      description: none,
+      target: arches_odd,
+      placement: Timed { start: 85.84s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7cd6ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.85), (0.23, 0.6715), (0.61, 0.2125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_arches_even_3,
+      description: none,
+      target: arches_even,
+      placement: Timed { start: 86.19s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7cd6ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.85), (0.23, 0.6715), (0.61, 0.2125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: steps_all_arches_3,
+      description: none,
+      target: all_arches,
+      placement: Timed { start: 86.86s, duration: 0.93s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #a5fcff), (1.0, #7cd6ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 0.85), (0.23, 0.6715), (0.61, 0.2125), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: return_front_door_5,
+      description: none,
+      target: front_door,
+      placement: Timed { start: 87.53s, duration: 1.27s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #d2ffff), (1.0, #6e82ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: return_above_door_5,
+      description: none,
+      target: above_door,
+      placement: Timed { start: 87.9s, duration: 1.27s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #d2ffff), (1.0, #6e82ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: lift_5,
+      description: none,
+      target: everything,
+      placement: Timed { start: 88.13s, duration: 2.5s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
+          },
+          path: Rise,
+          width: 0.37,
+          travel: Curve { points: [(0.0, 0.0), (1.0, 1.0)] },
+          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: return_windows_5,
+      description: none,
+      target: windows,
+      placement: Timed { start: 88.24s, duration: 1.27s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #d2ffff), (1.0, #6e82ff)] },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.075, 1.0), (0.23, 0.79), (0.61, 0.25), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: echo,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 88.44s, duration: 7.11s },
+      content: Effect {
+        layer: solo,
+        scope: WholeTarget,
+        effect: frost.SnowCrystal,
+        params: {
+          ice: Gradient {
+            space: Oklab,
+            stops: [(0.0, #24178d), (0.333333, #2372ff), (0.666667, #50f5ff), (1.0, #f3ffff)],
+          },
+          turns: -0.13,
+          growth: Curve {
+            points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+          },
+          level: Curve {
+            points: [(0.0, 0.0), (0.2, 1.0), (0.57, 1.0), (0.68, 0.48), (0.8, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: reverb,
+      description: none,
+      target: everything_but_mega_tree,
+      placement: Timed { start: 89.37s, duration: 6.05s },
+      content: Effect {
+        layer: stars,
+        scope: WholeTarget,
+        effect: gems.Diamonds,
+        params: {
+          light: Gradient {
+            space: Oklab,
+            stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
+          },
+          strength: Curve {
+            points: [(0.0, 0.0), (0.21, 0.79), (0.52, 0.67), (0.63, 0.18), (1.0, 0.0)],
+          },
+          seed: 89.37,
+          pace: 0.49,
+        },
+      },
+    },
+    Clip {
+      name: breaking_light,
+      description: none,
+      target: everything,
+      placement: Timed { start: 89.39s, duration: 3.52s },
+      content: Effect {
+        layer: wind,
+        scope: WholeTarget,
+        effect: frost.Enchantment,
+        params: {
+          ink: Gradient {
+            space: Oklab,
+            stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
+          },
+          path: Ripple,
+          width: 0.38,
+          travel: Curve {
+            points: [(0.0, 0.0), (0.2, 0.36), (0.4, 0.61), (0.6, 0.79), (0.8, 0.91), (1.0, 1.0)],
+          },
+          level: Curve { points: [(0.0, 0.0), (0.06, 1.0), (0.78, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: north_star,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 89.54s, duration: 5.89s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fffcec), (0.5, #7ffaff), (1.0, #342abb)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.09, 1.0), (0.46, 1.0), (0.6, 0.39), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: vanishing_5,
+      description: none,
+      target: trees_and_trunks,
+      placement: Timed { start: 89.55s, duration: 3.76s },
+      content: Effect {
+        layer: stars,
+        scope: WholeTarget,
+        effect: gems.Diamonds,
+        params: {
+          light: Gradient {
+            space: Oklab,
+            stops: [(0.0, #473bff), (0.333333, #7cd6ff), (0.666667, #d4faff), (1.0, #ffffff)],
+          },
+          strength: Curve { points: [(0.0, 0.0), (0.17, 0.85), (0.58, 0.85), (1.0, 0.0)] },
+          seed: 89.55,
+          pace: 0.59,
+        },
+      },
+    },
+    Clip {
+      name: held_chord_5,
+      description: none,
+      target: house,
+      placement: Timed { start: 89.65s, duration: 3.5s },
+      content: Effect {
+        layer: notes,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient { space: Oklab, stops: [(0.0, #d4faff), (1.0, #473bff)] },
+          pulse_shape: Curve { points: [(0.0, 0.0), (0.17, 0.79), (0.61, 0.79), (1.0, 0.0)] },
+        },
+      },
+    },
+  ],
+  graph: Graph {
+    nodes: [
+      LayerNode { layer: air, position: (0.0, 0.0) },
+      LayerNode { layer: wind, position: (0.0, 170.0) },
+      LayerNode { layer: solo, position: (0.0, 340.0) },
+      LayerNode { layer: notes, position: (0.0, 510.0) },
+      LayerNode { layer: stars, position: (0.0, 680.0) },
+      OperatorNode {
+        name: veil,
+        operator: ops.ProportionalMix,
+        params: {},
+        position: (320.0, 170.0),
+      },
+      OperatorNode {
+        name: jewels,
+        operator: ops.ProportionalMix,
+        params: {},
+        position: (620.0, 395.0),
+      },
+      RootNode { position: (930.0, 395.0) },
+    ],
+    edges: [
+      Edge { from: layers.air, to: veil.low },
+      Edge { from: layers.wind, to: veil.high },
+      Edge { from: layers.solo, to: veil.high },
+      Edge { from: layers.notes, to: jewels.high },
+      Edge { from: layers.stars, to: jewels.high },
+      Edge { from: veil, to: jewels.low },
+      Edge { from: jewels, to: root },
+    ],
+  },
+}

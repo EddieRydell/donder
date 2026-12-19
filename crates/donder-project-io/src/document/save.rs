@@ -8,10 +8,10 @@ use super::{Declaration, write};
 use crate::ExportProjectError;
 use crate::address::{DeclaredObject, DocumentId};
 use crate::source::{ProjectSession, SourceDocument};
+use donder_language::Identifier;
 use donder_language::data::NO_SPAN;
 use donder_language::data::{DataImport, Spanned};
 use donder_model::ObjectId;
-use donder_runtime_types::Identifier;
 
 pub(crate) fn data_imports(
     document_id: &DocumentId,

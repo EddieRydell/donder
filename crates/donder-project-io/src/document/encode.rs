@@ -4,10 +4,13 @@ use super::types;
 use crate::ExportProjectError;
 use crate::address::{DocumentId, SourceIdentity};
 use crate::source::ProjectSession;
+use donder_language::Identifier;
+use donder_language::PixelEncoding;
 use donder_language::Point3;
 use donder_language::data::{DataValue, Spanned};
 use donder_language::data::{Meters, Name, Params, Path, Reference};
 use donder_language::script::ParamDecl;
+use donder_language::{Curve, Gradient};
 use donder_model::ObjectId;
 use donder_model::ObjectKind;
 use donder_model::{
@@ -22,9 +25,6 @@ use donder_model::{Controller, ControllerProtocol, E131Mode, GroupMember, RouteS
 use donder_model::{CurveValue, GradientValue, ParamValue};
 use donder_model::{FixtureDefinition, FixtureShape, FixtureTransform};
 use donder_model::{FixtureId, Layout, LayoutFixture, LayoutFixtureKind};
-use donder_runtime_types::Identifier;
-use donder_runtime_types::PixelEncoding;
-use donder_runtime_types::{Curve, Gradient};
 use indexmap::IndexMap;
 use std::num::NonZeroU32;
 
@@ -281,7 +281,7 @@ impl Encoder<'_> {
                             colors: colors
                                 .as_slice()
                                 .iter()
-                                .map(|&[red, green, blue]| donder_runtime_types::Color {
+                                .map(|&[red, green, blue]| donder_language::Color {
                                     red: f32::from(red) / 255.0,
                                     green: f32::from(green) / 255.0,
                                     blue: f32::from(blue) / 255.0,
@@ -980,7 +980,7 @@ fn curve_value(curve: &Curve) -> types::InlineCurve {
     }
 }
 
-fn gradient_stops(gradient: &Gradient) -> Vec<(f32, donder_runtime_types::Color)> {
+fn gradient_stops(gradient: &Gradient) -> Vec<(f32, donder_language::Color)> {
     gradient
         .stops
         .iter()

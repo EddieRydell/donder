@@ -2,6 +2,8 @@ mod support;
 
 use camino::Utf8PathBuf;
 use donder_compiler::{Retain, compile_sequence};
+use donder_language::SampleTime;
+use donder_language::sample_time_from_frame;
 use donder_model::FixtureId;
 use donder_model::PixelSpan;
 use donder_model::SequenceId;
@@ -9,8 +11,6 @@ use donder_model::{ControllerId, ControllerOutput, ControllerPortId};
 use donder_model::{DonderProject, ProjectEdit};
 use donder_project_io::check_project;
 use donder_runtime::PreparedShow;
-use donder_runtime_types::SampleTime;
-use donder_runtime_types::sample_time_from_frame;
 
 fn starter() -> DonderProject {
     let root = Utf8PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/starter");
@@ -237,7 +237,7 @@ fn split_fixture_keeps_original_context_and_compacts_disjoint_pixels() {
         .map(|(id, mut sequence)| {
             for clip in &mut sequence.composition.clips {
                 if let Some(effect) = std::sync::Arc::make_mut(clip).effect_mut() {
-                    effect.scope = donder_runtime_types::TargetScope::WholeTarget;
+                    effect.scope = donder_language::TargetScope::WholeTarget;
                 }
             }
             for collection in &mut sequence.composition.marks {
@@ -259,7 +259,7 @@ fn split_fixture_keeps_original_context_and_compacts_disjoint_pixels() {
     // reads need the whole original fixture.
     for (query, expected_pixels) in [("source[target.count - 1 - pixel.index]", 113)] {
         let id = layer_test;
-        let compiled = donder_language::script::check_script(&format!(
+        let compiled = donder_compiler::elaborate::check_script(&format!(
             "operator Mirror {{ input source; sample {{ {query} }} }}"
         ))
         .unwrap()

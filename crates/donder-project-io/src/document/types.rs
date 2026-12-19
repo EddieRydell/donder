@@ -3,10 +3,10 @@
 //! definitions are the schema: `#[derive(Data)]` generates parsing, printing
 //! and the shapes the generated reference and the language server read.
 use donder_data_derive::Data;
+use donder_language::Color;
 use donder_language::data::{
     Data, DataValue, Decoder, Meters, Name, Params, Path, Reference, Schema, Spanned, spanned,
 };
-use donder_runtime_types::Color;
 use std::net::{IpAddr, SocketAddr};
 use std::time::Duration;
 
@@ -599,7 +599,7 @@ pub(crate) enum Placement {
     },
 }
 
-model_choice!(Scope(donder_runtime_types::TargetScope) { PerFixture, WholeTarget });
+model_choice!(Scope(donder_language::TargetScope) { PerFixture, WholeTarget });
 
 #[derive(Clone, Debug, PartialEq, Data)]
 pub(crate) struct Graph {
@@ -695,7 +695,7 @@ pub(crate) struct On {
 
 model_choice!(
     /// What happens to a control: a button pressed or released, or an axis moved.
-    Happening(donder_runtime_types::InputHappening) { Press, Release, Move }
+    Happening(donder_language::InputHappening) { Press, Release, Move }
 );
 
 #[derive(Clone, Debug, PartialEq, Data)]
@@ -759,7 +759,7 @@ pub(crate) struct PlayedValue {
     pub window: (f32, f32),
 }
 
-model_choice!(PlayedQuantity(donder_runtime_types::PlayedSource) {
+model_choice!(PlayedQuantity(donder_language::PlayedSource) {
     Velocity,
     PitchClass,
 });
@@ -832,5 +832,5 @@ pub(crate) struct GradientValue {
 
 model_choice!(
     /// The color space a gradient interpolates in.
-    GradientSpace(donder_runtime_types::GradientSpace) { LinearRgb, Hsv, Oklab }
+    GradientSpace(donder_language::GradientSpace) { LinearRgb, Hsv, Oklab }
 );

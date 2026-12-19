@@ -6,8 +6,8 @@ use crate::ExportProjectError;
 use crate::address::{DocumentId, SourceIdentity};
 use crate::source::{AssetError, ProjectSession};
 use camino::Utf8PathBuf;
+use donder_language::Identifier;
 use donder_model::{AssetId, DonderProject, EditError, Object, ObjectId, ProjectEdit};
-use donder_runtime_types::Identifier;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 /// Why a session edit was refused.

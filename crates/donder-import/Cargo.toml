@@ -9,10 +9,9 @@ license = "MIT"
 [dependencies]
 fs-err.workspace = true
 camino.workspace = true
-donder-language.workspace = true
+donder-language = { workspace = true, features = ["surface", "ir"] }
 donder-model.workspace = true
 donder-project-io.workspace = true
-donder-runtime-types.workspace = true
 donder-audio-analysis.workspace = true
 image.workspace = true
 glam.workspace = true

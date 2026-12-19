@@ -1,13 +1,14 @@
 //! Compiling, invoking and lowering definitions, and small prepared shows
 //! over one fixture.
+use donder_compiler::elaborate::check_script;
 use donder_compiler::{ProgramConstants, Residual};
-use donder_language::script::check_script;
-use donder_language::script::{CheckedDefinition, Invocation, program_values};
-use donder_runtime::{PreparedShow, ShowBuilder, SignalHandle, TargetHandle};
-use donder_runtime_types::{
-    BindingError, BoundProgram, Color, FixtureGeometry, Font, Glyph, OutputEncoding, PixelEncoding,
-    SampleTime, SequenceTiming, TargetGeometry, TargetScope, Value,
+use donder_language::checked::{CheckedDefinition, Invocation};
+use donder_language::script::program_values;
+use donder_language::{
+    BindingError, Color, FixtureGeometry, Font, Glyph, OutputEncoding, PixelEncoding, SampleTime,
+    SequenceTiming, TargetGeometry, TargetScope, Value, vm::BoundProgram,
 };
+use donder_runtime::{PreparedShow, ShowBuilder, SignalHandle, TargetHandle};
 use std::num::NonZeroU32;
 
 pub const IDENTITY_SOURCE: &str = "operator Identity { input source; sample { source } }";
@@ -157,9 +158,9 @@ pub fn show(
 
 /// An analysis track at half level for 20 seconds: one channel of 100
 /// samples a second, so effects that follow the song's level light.
-pub fn half_level_track() -> donder_runtime_types::Value {
-    donder_runtime_types::Value::Track(std::sync::Arc::new(donder_runtime_types::Track::new(
-        donder_runtime_types::Shared::from(vec![128_u8; 2_000]),
+pub fn half_level_track() -> donder_language::Value {
+    donder_language::Value::Track(std::sync::Arc::new(donder_language::Track::new(
+        donder_language::Shared::from(vec![128_u8; 2_000]),
         1,
         false,
         100,

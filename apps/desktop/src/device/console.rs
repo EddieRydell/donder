@@ -12,7 +12,7 @@ use std::thread;
 use std::time::Duration;
 
 use donder_device_protocol::console::{Message, PORT, encode_message};
-use donder_runtime_types::ConsoleEvent;
+use donder_language::ConsoleEvent;
 
 use crate::desktop_state::lock_unpoisoned;
 

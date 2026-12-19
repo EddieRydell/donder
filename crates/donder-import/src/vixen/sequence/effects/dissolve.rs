@@ -8,7 +8,7 @@ use super::twinkle::{items, seed};
 use super::{Context, Outcome};
 use crate::vixen::sequence::clip::{ClipSpec, Value};
 use crate::vixen::sequence::values::{self, GradientLevel, VixenCurve, WHITE};
-use donder_runtime_types::{Curve, CurvePoint};
+use donder_language::{Curve, CurvePoint};
 use std::time::Duration;
 
 #[derive(Clone, Copy, PartialEq, Eq)]

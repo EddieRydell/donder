@@ -43,9 +43,467 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 - Keep captures, profiles and Criterion output under `target/`; commit only a
   short dated summary here.
 
+## Language and VM separation, 2026-12-19
+
+Windows x64 release builds, default cost policy and all outputs retained.
+The four show comparisons used the editor loader and loaded each sequence
+without a separate asset derivation pass. Each successful compilation checked
+the predicted image and playback workspace against the actual sizes.
+
+| Sequence | Image bytes before | Image bytes after | Workspace bytes in both | Frontier size before and after |
+| --- | ---: | ---: | ---: | ---: |
+| Starter `layer_test` | 51,904 | 51,904 | 143,364 | 4 to 4 |
+| Stanford Room `hero` | 27,312 | 27,312 | 27,972 | 2 to 2 |
+| Rydell House `ding_dong_2026` | 806,276 | 806,276 | 826,860 | 1 to 1 |
+| Rydell House `fireflies_2026` | 1,084,264 | 1,082,704 | 1,196,652 | 3 to 2 |
+
+All 32 evenly spaced samples per sequence matched the pre-change checksums
+of the RGB float bits and controller bytes. Only the Fireflies image changed.
+Decoding its old and new images with the same post-change runtime and
+evaluating every one of its 22,835 frame times produced identical bits for
+676,075,845 RGB triples and identical values for 2,224,288,845 output bytes.
+
+Criterion `render_bench` used `--quick` on the same host before and after
+the change. The table reports the central estimate for each run. The second
+post-change run started after other builds and tests finished.
+
+| Workload | Before | After | Repeat |
+| --- | ---: | ---: | ---: |
+| Prepare Starter | 6.992 ms | 7.019 ms | 6.820 ms |
+| Render representative Starter frames | 135.99 µs | 153.12 µs | 145.50 µs |
+| Prepare Ding Dong with a new compiler | 441.42 ms | 377.28 ms | 394.06 ms |
+| Prepare Ding Dong with a reused compiler | 230.29 ms | 230.76 ms | 238.01 ms |
+| Ding Dong controller output, 60 frames | 34.240 ms | 38.929 ms | 36.894 ms |
+
+Both runs measured faster cold preparation of Ding Dong and slower playback.
+The repeated central estimates imply 10.7% less cold preparation time, 3.4%
+more warm preparation time, 7.0% more time for the Starter frames and 7.8%
+more time for the Ding Dong frames. Criterion did not detect statistically
+significant changes at the 5% level in either quick run. The identical
+Ding Dong show images rule out a change in the emitted program for that
+comparison.
+
+The ESP32 release build used size optimization for the runtime to fit
+instruction RAM. The application occupied 937,408 bytes. All 56 interpreter
+functions passed placement checks and the width audit found no 64-bit or
+double-precision routines. Device frame times and missed deadlines were
+not measured in this comparison.
+
+## Instruction fusion survey, 2026-12-19
+
+A scratch host compiled all 406 effect and 88 operator declarations in the
+three example projects, both open and prepared. Comparing emitted instruction
+words within each kind left 347 distinct open and 346 distinct prepared
+bodies. A case used 512 pixels in a row, defaults where available, synthetic
+required parameters, a half-level audio track and a spatially varying RGB input for
+operators. Each library sweep evaluated one frame per distinct body. The
+sequence measurements used actual show bindings, including seven Rydell
+House sequences, four Stanford Room sequences and Starter's layer test.
+
+The search counted executed bytecode sites, preserving strip masks and
+control boundaries. It mined adjacent pointwise float expressions of two
+to seven operations with at most five external operands and one live result.
+It ranked recurring patterns by removable lane passes and dispatches,
+then selected nonoverlapping occurrences. The first four were
+`(x-a)/b`, `x*a+b`, `clamp(b-abs(x)*a,lo,b)` and `(x-a)*b`, with uniform
+coefficients. Generated Rust kernels used the existing VM arithmetic. A
+scratch image marked each chosen span and skipped the remaining words.
+No pattern matching ran during playback. This method preserves the
+original image size and scratch allocation.
+
+Windows release host, i9-13980HX, one playback thread on logical CPU 6,
+`-C target-cpu=native`. Average of two Criterion estimates in opposite
+orders. Ten times per library case and 24 across each Rydell sequence.
+These are in-sample host results. Programs used in discovery also appear
+in the timings. Differences of a few percent can change with run order or
+executable layout.
+
+| Short patterns enabled | Distinct prepared bodies with hits | Dispatches removed | Prepared sweep (ms) | Open sweep (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| 0 | 0 | 0% | 17.27 | 43.72 |
+| 4 | 282 | 5.9% | 17.17 | 43.56 |
+| 12 | 301 | 11.5% | 17.15 | 43.67 |
+| 32 | 306 | 15.9% | 16.92 | 43.14 |
+| 96 | 310 | 19.8% | 16.70 | 42.21 |
+
+The table isolates fusion inside one executable. The unchanged interpreter
+took 17.14 and 42.38 ms respectively. With 96 patterns the benchmark
+executable's code section grew by 96,528 bytes. Only nine of 29 distinct
+operator programs executed these patterns. Their entire 29-program sweep
+went from 0.801 to 0.795 ms. The combined Pulse, Chase and Wipe time was
+within 1%. Across 12 nonempty sequence samples, nine executed at least one
+short fusion. Clockmaker Chimes improved from 1.462 to 1.386 ms while
+Fireflies went from 34.75 to 34.39 ms.
+
+### Distance and comparison
+
+Two patterns, `sqrt(x*x+y*y)` and `sqrt((x-a)^2+(y-b)^2)`, covered 85
+distinct prepared bodies. A sweep of those bodies took 4.33 ms, 4.17 ms
+with the existing square root specialized to a dense row loop, 4.06 ms
+with just those two fusions, and 4.02 ms with all 96. BinaryStars and
+Backstage each saved about 22% with just the two distance patterns.
+
+Of 134 per-pixel square root sites in distinct prepared bodies, five
+had only ordered comparisons as direct consumers. The existing
+[squared comparison rule](../crates/donder-compiler/src/optimize/normalize.rs#L357)
+established a nonnegative radicand in each case. Its bound on the threshold
+did not guarantee a present, finite square. Scratch source variants used
+squared comparisons with the thresholds' signs accounted for on these
+inputs. Starter and Stanford Room Ball saved 28% and 32%, xLights Shape
+24%, and the two Spirograph variants about 2 to 3%. All 100 sampled frames
+matched bit for bit. Near a rounding boundary the two comparisons can
+differ. A general rewrite also needs to handle missing inputs and overflow.
+
+In a standalone probe the compiler reduced a distance compared with
+2.5 to a squared distance compared with 6.25, in either operand order.
+A comparison of distances to two different centers retained both square
+roots. Comparing two nonnegative radicands is equivalent over real numbers.
+In binary32, distinct radicands can round to the same square root, which
+can change the outcome of strict comparisons.
+
+### Larger kernels
+
+A second experiment allowed indexed reads and longer arithmetic sequences
+with several live outputs. The hot Swarm sequence gathers two coordinates
+and a cutoff by one index, computes the squared distance and compares it
+with the cutoff. Roots contains two versions of the same 11 operations with
+different live outputs. They evaluate two random offsets and a squared
+distance. Neither pattern needs a square root.
+
+A small build with the specialized square root loop and these three
+kernels added 8,400 bytes to the host benchmark code section. Times below
+are milliseconds per frame. The middle column uses the scratch interpreter
+with unchanged bytecode to expose effects of the dispatch change. The
+right column enables the marked sites. Control and experiment ran in both
+orders. The isolated shader rows retain the same mixing as the full show.
+
+| Fireflies workload | Unchanged VM | Small build, disabled | Small build, enabled |
+| --- | ---: | ---: | ---: |
+| Fireflies pair at 70 s | 14.05 | 14.50 | 14.54 |
+| Swarm at 70 s | 33.75 | 34.05 | 30.69 |
+| Roots at 200 s | 83.11 | 83.38 | 73.63 |
+| Full show, 70, 112 and 200 s windows | 64.17 | 65.80 | 60.56 |
+| Full show, 24 evenly spaced frames | 34.04 | 34.90 | 31.39 |
+
+Each window covers 100 ms at 10 ms increments. The Fireflies pair
+executes none of these patterns. Its timing illustrates why small changes
+need confirmation against the original executable. The smaller experiment
+cut full-sequence sample time by 7.8% against that control.
+
+The combined larger experiment also included 25 long blocks selected from
+the three shaders, table loads and the short patterns. Its Fireflies
+sequence average went from 35.49 to 31.03 ms within that executable. This
+is a workload-specific experiment. Its largest block took 30 inputs.
+Specializing every such block would consume substantial instruction space.
+The short-pattern, larger-block and squared-comparison checks compared
+raw float bits against the unmodified programs. These checks apply to
+sampled inputs only. No firmware timings or changes to the shipping VM.
+
+## Compiler-selected shader bytecode, 2026-12-19
+
+Rydell House `fireflies_2026`, 8,302 clips and 29,607 retained pixels.
+Used the sequence, layout and scripts from the example, with unrelated
+sequences omitted from the project index. All columns ran the same strip
+interpreter in a release host built with `-C target-cpu=native` on one
+Windows thread pinned to logical CPU 6 of an i9-13980HX. Each entry is the
+average of two Criterion point estimates in opposite orders, ten samples
+per run. Playback advances through ten times spaced 10 ms apart. The
+measurement includes mixing and excludes compilation, audio and display.
+Isolated rows disable clips outside the indicated shader family. The hand
+column uses manually assembled bytecode in a scratch image.
+
+| Window | Previous compiler (ms) | Hand bytecode (ms) | New compiler (ms) | Time saved |
+| --- | ---: | ---: | ---: | ---: |
+| Fireflies pair at 70 s | 29.37 | 14.95 | 14.32 | 51.2% |
+| Swarm at 70 s | 34.83 | 32.93 | 32.49 | 6.7% |
+| Roots at 200 s | 86.89 | 82.40 | 82.06 | 5.6% |
+| Full show at 70 s | 77.44 | | 59.66 | 23.0% |
+| Full show at 112 s | 41.28 | | 38.73 | 6.2% |
+| Full show at 200 s | 95.28 | | 90.38 | 5.1% |
+
+The isolated improvements held in both orders. The full 112 s comparison
+changed direction, so its gain is uncertain. The small differences between
+manual and generated implementations are within the variation seen across
+runs. These are measured schedules on a host CPU. They give no lower bound
+on possible frame time or prediction of ESP32 performance.
+
+- Fireflies uses an indicator prefix and `Partition` to preserve particle
+  order and batch only the active fields. A direct `Disk` replaces two
+  guards and a duplicate strip bounds calculation. With the new rules but
+  the previous scheduling priority the pair took 29.51 ms and kept both
+  guards. Restoring only the previous cost rules selected a version
+  without `Disk` at 28.80 ms. Both controls missed compaction.
+- Swarm still tiles offset neighborhoods. Three lookups move past the
+  pixel filter, including a color lookup.
+- Roots shares rotations between folds and uses `Pair` for scaled sums.
+  The outer loop fell from 178 to 164 words. In a separate trial, replacing
+  site arithmetic with two 32 by 32 tables using existing array indexing
+  increased time from about 85 to 116 ms. The benefit of that technique
+  in the fused host experiment below did not carry over to the VM.
+
+The selected applications for all 406 shader clips map to two compact
+Fireflies programs, one tiled Swarm program and four Roots programs with
+the shorter loop. The two compiler outputs agreed bit for bit on 15,810,138
+channels in 79 full-show and 99 isolated frames. All timed samples also
+matched bit for bit, including the hand versions. Outside those windows
+the manual Fireflies prototype differed by at most 9.4e-9 with no changed
+8-bit channels. A separate comparison against baseline lowering covered
+36 fixed-range and 36 time-varying guarded sums and extrema. All 111,024
+sampled red channels matched, including empty selections, nonzero origins
+and ranges on both sides of the prefix capacity.
+
+The prepared image fell from 1,087,536 to 1,084,264 bytes. Playback
+workspace stayed at 1,196,652 bytes. Local scratch rose by 92 words per
+Fireflies program and 129 words in Roots, within the existing show peak.
+Cold show compilation with a fresh compiler on the loaded project
+(`Retain::All`, no listing, ten Criterion samples) measured 2.122 s before
+and 2.130 s after. The confidence intervals overlapped.
+
+## Single-core shader experiment, 2026-12-19
+
+Rydell House `fireflies_2026` after the script changes below. One Windows
+thread pinned to CPU 6 on an i9-13980HX. A scratch host built with
+`-C target-cpu=native` switched between the strip interpreter and
+hand-written Rust kernels for fixed instruction ranges in the same image.
+Each value averages two Criterion estimates from runs in opposite orders,
+10 samples per run, over 100 ms windows at 10 ms increments. Times include
+frame evaluation and mixing. They exclude compilation, display and audio.
+
+| Window | Interpreter (ms) | Fused (ms) |
+| --- | ---: | ---: |
+| Fireflies pair at 70 s | 30.01 | 6.73 |
+| Swarm at 70 s | 36.12 | 8.92 |
+| Roots at 200 s | 88.84 | 12.93 |
+| Full show at 70 s | 80.49 | 19.52 |
+| Full show at 112 s | 43.07 | 13.17 |
+| Full show at 200 s | 101.54 | 20.69 |
+
+The prototype built several particle fields together, evaluated Swarm
+particles once per cached cell within a strip, and fused lookups, distance
+tests, glow and accumulation. Roots processed eight pixels at a time with
+AVX2, carrying the winning site through the minimum reduction. Two 32 by 32
+tables (8 KiB total) stored Roots site offsets for integer coordinates
+in [-16, 15] on each axis. Neighborhoods outside that domain used direct arithmetic.
+In a separate comparison at 200 s, those tables cut the fused Roots time
+from 16.98 ms to 11.30 and 12.59 ms in two runs. The Swarm scratch table alone held 256
+keys and particle records (12 KiB). Full playback included fused noise
+and Twinkle kernels, with no reuse of previous frames.
+
+All 15,810,138 float channels matched the release player bit for bit
+in 79 sampled full-show frames and 99 isolated frames.
+
+These results measure attainable host performance for this workload.
+The prototype relied on the exact input programs and their finite ranges.
+The current bytecode cannot encode arbitrary fused loops like these.
+
+## Rydell shader scripts, 2026-12-19
+
+Script changes only in `examples/rydell_house/effects/xlights.donder`.
+The `fireflies_2026` comparison uses the same release compiler and VM,
+all 29,607 retained pixels and 8,302 clips. Windows x64, i9-13980HX,
+logical CPU 6. Each entry averages two Criterion estimates with the
+comparison order reversed, 10 samples per run, stepping by 10 ms over
+each 100 ms window. Times cover playback evaluation in ms per frame.
+Isolated cases disable the other clips.
+
+| Window | Original | Revised | Less time |
+| --- | ---: | ---: | ---: |
+| Fireflies pair at 70 s | 43.20 | 27.23 | 37.0% |
+| Swarm at 70 s | 44.21 | 35.94 | 18.7% |
+| Roots at 200 s | 127.67 | 109.35 | 14.4% |
+| Full show at 70 s | 107.91 | 81.35 | 24.6% |
+| Full show at 112 s | 51.19 | 43.14 | 15.7% |
+| Full show at 200 s | 140.43 | 121.25 | 13.7% |
+
+Fireflies and Swarm truncate each Gaussian at 18 times its squared-distance
+scale. This is an authored approximation. At 70 s it reduced exponential
+evaluations from 202,994 to 33,871 for the Fireflies pair and from 196,709
+to 99,777 for Swarm. Roots uses the nearest site's distance to reject
+bisectors beyond the visible crack. At 200 s it still evaluates 9,624,120
+random values. The prepared image grew by 548 bytes to 1,087,536 bytes
+and workspace by 2,388 bytes to 1,196,652 bytes.
+
+Across 79 full-show and 99 isolated frames, all channels agreed after
+clamping and rounding to 8 bits. The largest absolute float difference was
+1.79e-7. Roots alone was bit-identical on its 25 sampled frames.
+
+## Cost profiles and offset tiling, 2026-12-18
+
+Rydell House `fireflies_2026`, 8,302 clips, 29,607 retained pixels,
+all outputs, unchanged scripts. These are Windows host observations.
+Criterion release runs pinned to logical CPU 6 used 10 samples, advancing
+in 10 ms increments within each window. Both columns use the same VM.
+The earlier image used only unchanged opcodes. Its version byte was
+changed from 99 to 100 in the temporary comparison. Playback times are
+milliseconds per frame. Isolated figures disable other clips.
+
+| Window | Earlier | Tiled build |
+| --- | ---: | ---: |
+| 70 s, all clips | 122.46 | 108.46 |
+| 112 s, all clips | 71.85 | 47.63 |
+| 200 s, all clips | 138.94 | 140.69 |
+| 70 s, Swarm | 64.68 | 44.34 |
+| 112 s, Swarm | 66.79 | 46.69 |
+| 70 s, Fireflies pair | 43.21 | 43.15 |
+
+The new cost model by itself initially selected the identical image.
+The new egg rule gives Swarm a different schedule. At 70 s it packs
+49,150 pairs into 634 tiles, evaluating 27,070 distinct rows across
+those tiles. Dispatches fell from 993,772 to 272,316 and random operations
+from 294,900 to 162,420. Both schedules evaluated 196,709 exponentials.
+The Fireflies pair and Roots have no corresponding offset reuse.
+
+To check ranking, raise the tile batch weight or the hash weight to
+1,000,000 to select alternative whole programs, then rescore the raw
+vectors under the default weights. The default score is a whole-show
+prediction. The frame windows exercise only one part of the show.
+
+| Swarm schedule | Default score / 10^15 | All clips at 70 s | All clips at 112 s |
+| --- | ---: | ---: | ---: |
+| Tiled | 10.51 | 108.46 | 47.63 |
+| Per-offset projection | 11.31 | 131.37 | 75.26 |
+| Direct | 14.59 | 145.97 | 91.76 |
+
+For a separate check of the zero-phase assumption, integrate the
+selected counters over 228,346,000 ticks and rescale to 240 evenly
+spaced midpoint samples. Compare with a traced Swarm-only render, 83
+active samples. The time-dependent translation changes cell boundaries.
+
+| Counter | Predicted | Observed |
+| --- | ---: | ---: |
+| Producer rows | 1,947,286 | 1,961,821 |
+| Producer batches | 49,819 | 50,083 |
+| Hash operations | 6,281,350 | 6,276,617 |
+| Probes | 6,684,070 | 6,737,105 |
+
+The previous square-root cardinality assumption with no allowance for
+cross-offset duplicates predicted 6,767,858 rows for the tiled schedule.
+A separate trace of the full show sampled 60 frames with
+`explain_work`. The decoded program bounds included all 2,748 observed
+VM queries. Both endpoints agreed for 1,135 queries. This checks query
+events, excluding the surrounding layer timeline and signal traversal.
+For example, the dispatch bounds spanned 15,994,682 to 62,460,981
+for 26,463,458 observed dispatches. The agreement above is workload-specific. Unknown masks, selectivity and
+live inputs can still dominate the error.
+
+Fresh compilation from an already checked project took 1.645 s before
+and 2.101 s after (ten Criterion samples). The image grew from 1,086,948
+to 1,086,988 bytes, with 1,194,264 bytes of playback workspace in both.
+A separate run polling the entire Criterion process working set every
+50 ms observed peaks of 538.9 and 540.0 MiB. These figures include
+the project loader and benchmark harness and exclude the runtime device.
+The new operation uses fixed strip scratch and the same 256-byte stack
+probe table. All 1,421,136 sampled floating-point channel values from
+16 times matched bit for bit. Separate temporary variations covered
+a nonzero loop origin, sparse selection, round and ceil, direct use of
+the index, only one distinct key and very fine keys. The fine-key case
+selected direct computation. Its largest channel difference was
+7.75e-7 and one 8-bit channel differed by one step. The other five
+variations matched exactly.
+
+The selected memory estimates also matched the emitted image and playback
+workspace for all six sequences and three consoles in Starter and Stanford
+Room. The Stanford Room sequences exercise shared operator activity,
+overlapping clips and layer mixing. At 16 sampled frames per sequence,
+the decoded bounds also covered all 67 observed queries in these six
+sequences and 2,064 queries in the three alternate Fireflies builds
+(per-offset projection, direct evaluation and a traffic-only objective).
+These sparse checks test coverage of the bounds.
+
+## Shared keys and indexed disks, 2026-12-18
+
+Same Fireflies workload and Criterion release protocol as below. Both
+columns use the new interpreter. The earlier image was compiled before
+the shared-key, disk and guard changes and used only unchanged opcodes.
+Only its format tag was changed from 98 to 99 in the scratch comparison.
+The hashes and scripts are identical. Times are milliseconds per frame.
+
+| Playhead | Earlier | New |
+| --- | ---: | ---: |
+| 70 s, all clips | 162.94 | 133.01 |
+| 112 s, all clips | 91.34 | 74.07 |
+| 200 s, all clips | 141.34 | 142.47 |
+| 70 s, Fireflies pair alone | 59.31 | 44.90 |
+| 70 s, Swarm alone | 82.41 | 67.11 |
+
+The disk index initially wrote a full mask for a second pass to scan.
+In a separate run this took 59.84 ms for the pair, against 57.57 ms
+without it. Preserving loop-invariant conjunctions reduced that to
+50.83 ms. The final version writes accepted ranges directly.
+
+At exactly 70 s an instrumented build counted 211,425 individual
+distance evaluations in the two Fireflies clips, down from 2,566,432.
+This excludes the rectangle tests. Both builds accepted 202,994
+contributions and evaluated that many exponentials. Dispatches fell
+from 903,194 to 560,884. Swarm evaluated the two offset coordinates
+for 49,150 keys across 11,225 batches instead of 775,850 individual
+pixels across the same iterations. Its random evaluations fell from
+2,917,677 to 294,900. Its dispatch count rose from 751,648 to 993,772.
+Roots at 200 s still has no matching rewrite.
+
+Fresh compilation from a checked project went from 1.640 s to 1.655 s
+(ten Criterion samples). The image shrank from 1,087,012 to 1,086,948
+bytes. Playback workspace remained 1,194,264 bytes. Key compaction
+uses a fixed 256-byte temporary stack table. All 1,421,136 channel
+values from 16 sampled frames matched bit for bit before output processing.
+The same 16 times were checked in eight temporary variants. These covered
+a combination of max, clamp and smoothstep ramps, explicit strict and
+inclusive radii, both comparisons at an exactly representable boundary,
+one key coordinate, finely quantized coordinates and a sparse selection.
+Each matched its own earlier compilation bit for bit. Strict and inclusive
+comparisons differed at the deliberately constructed boundary.
+
+## Fireflies 2026, 2026-12-18
+
+Rydell House, `fireflies_2026`, 8,302 clips, 29,607 pixels, all outputs.
+Windows x64, i9-13980HX, Criterion on logical CPU 6, ten flat samples.
+Each row measures milliseconds per warm CPU playback frame over ten
+successive 10 ms timestamps starting just after the indicated time.
+Some samples overlapped workspace tests. Preview drawing, GPU work,
+project loading and output are excluded.
+
+| Playhead | Dev before | Dev now | Release before | Release with old hashes | Release now |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 70 s, overlapping shaders | 1456.0 | 202.9 | 1069.5 | 187.8 | 156.4 |
+| 112 s, Swarm | 304.7 | 112.0 | 172.8 | 106.8 | 88.2 |
+| 200 s, Roots | 628.1 | 191.0 | 254.1 | 214.9 | 138.5 |
+
+At 70 s the earlier hand-tuned experiment (manual distance guard,
+full-fill check removed, shared exponential, VM cutoff) took 450.6 ms in dev and
+224.9 ms in release. With the new bytecode and the former dev
+optimization level, playback took 344 ms. The dev profile now builds
+the VM at level 3, retaining debug assertions and overflow checks.
+This trades a longer Rust rebuild of the VM for faster interactive playback.
+A fresh release compiler starting with the checked project took 1613.4 ms
+to compile the sequence without a listing. The prepared image grew from
+1,083,688 to 1,087,012 bytes. Playback workspace went from 1,194,776 to
+1,194,264 bytes. The new kernels use existing operand storage.
+
+At exactly 70 s, a separate work trace counted 8,272,038 exponential
+evaluations in the original bytecode, 393,908 after the compiler changes
+and 399,703 with the new random field. The Fireflies pair accounts for
+202,994 of these, down from 7,699,296. The compiler guards the uniform
+weight, fuses squared distance and tests the inferred zero cutoff on the
+surviving pixels. Bounding that cutoff separately for each strip raised
+total dispatches from 1,850,012 to 2,493,448. The selected form reuses
+the distance in the body. Swarm and Roots now use deterministic `rand`
+for cell hashes. Fireflies retains its tabulated sine hash.
+
+With the original scripts, 16 frames yielded one changed linear 8-bit
+channel out of 1,421,136. Maximum absolute float difference was 7.16e-7.
+With the new hashes 255,560 rounded channels differed and the largest
+absolute change was 1.0. These are sample comparisons before device
+processing. The new random fields deliberately change the artwork.
+
+At 70 s, isolating the two Fireflies clips took 56.2 ms in release
+and the three Swarms took 79.7 ms. The rest of the sequence with
+all Shader effects disabled took 2.6 ms. At 200 s, Roots alone took
+126.1 ms. Each case uses the same compiled image with unrelated clip
+durations set to zero. Timings from separate runs need not add up.
+
 ## Executable specification, 2026-12-18
 
-The [compiler specification](../crates/spec/README.md) bounds generation.
+The [compiler specification](spec.md) bounds generation.
 For each complete choice it counts the union of demanded resources.
 Geometry, fixed declarations and the identity of each closed binding
 can be reused across the search. This preserves all generated options.
@@ -75,7 +533,7 @@ sampled channels, by at most 0.00000036. Warm compilation fell by
 longer in these runs. The change improves compilation on these shows
 without demonstrating a playback speedup.
 
-The [independent exhaustive test](../crates/spec/compiler/exhaustive.rs)
+The [independent exhaustive test](../crates/donder-compiler/src/exhaustive.rs)
 covers 24 complete derivations of a small show with repeated clips, two
 definitions and two composable operators. It checks every predicted
 cost against per-event work and actual emitted sizes, all four frontier
@@ -108,24 +566,6 @@ Checking 45 libraries took 232.54 / 226.74 ms. Compiling their 486
 instances at 512 pixels took 605.92 / 989.39 ms. Across 1,944
 programs at 73, 128, 257 and 512 pixels there were zero heap calls
 in 31,104 playback frames.
-
-The Rust sources under `crates/spec` occupy 49,218 physical lines in
-149 files including tests. For the narrower compiler and rule count,
-the previous compiler sources and shared rules covered 19,951 lines
-in 54 files. The corresponding directories now cover 21,842 lines
-in 69 files, counting `compiler`, `cost`, all three translation and
-rewrite directories and `ir` except the existing term definitions
-(`mod.rs`) and evaluator (`eval.rs`). This includes resource accounting
-and console declarations moved from the host builder. Of 19,714
-overlapping five-line windows within the current files, 15,425 match
-windows from the previous tree, counting duplicates up to their
-previous frequency. This comparison skips blank and line-comment
-lines and trims indentation. The phase boundaries changed substantially
-while most existing rule bodies survived. Excluding separate test files,
-the narrower comparison grew from 19,542 to 21,142 lines. The number of
-`if`, `match`, `for`, `loop` and `while` tokens grew from 1,423 to 1,477
-after excluding line comments, string literals and impl headers. This
-is a rough control-flow measure.
 
 ## Whole-show extraction, 2026-12-18
 
@@ -220,7 +660,7 @@ error on lit pixels.
 | 2026-12-17 | Same comparison, pinned Windows x64 release Criterion, old then new, medians. 20 samples for compilation and 18 for the 32 common cases at 512 pixels. | Source compilation 687.09 → 996.36 ms (+45.0%). Bind and lower 486 generic instances 310.81 → 452.11 ms (+45.5%). Summed common case medians 466.85 → 471.55 µs/frame (+1.0%), median paired ratio 1.003. Linear Starter Pulse 2.76 → 2.74 µs, Chase 10.49 → 11.39 µs, Wipe 12.25 → 12.41 µs. |
 | 2026-12-17 | Same comparison, pinned render_bench, old then new, 12 samples, medians. | Starter layer_test preparation 3.19 → 4.37 ms, dense playback 0.968 → 0.978 ms/60 frames. Rydell House ding_dong_2026 cold preparation 243.55 → 275.82 ms (+13.2%), warm 108.27 → 131.95 ms (+21.9%), controller output 35.45 → 35.42 ms/60 frames. One paired run per workload. Small differences can include host noise and order effects. |
 | 2026-12-17 | 78 cases selected by a word-count change before refining the conditional rate estimate. 24 samples per case, 16 times per iteration at 128 or 512 pixels. | Summed medians 11.236 → 10.595 ms, median paired ratio 0.962. The sample is biased and includes 14 cases whose original instruction counts were restored. At 512 pixels Ripple 57.88 → 32.41 µs and Galaxy 105.57 → 148.34 µs. Galaxy loses three guards and two strip square roots. Pricing math calls first can hide profitable strip rejection. ShaderSwarm measured 3.79 → 3.64 ms despite identical instructions, illustrating timing variation. |
-| 2026-12-17 | [Rule directory](../crates/spec/README.md), format 96 → 97. Windows x64 release. 45 example libraries, 398 effects and 88 operators. Defaults or synthetic inputs, 16 times per configuration. | All 1,944 generic cases matched byte for byte at 73, 128, 257 and 512 pixels. At 128 and 512, zero heap calls in 15,552 frame evaluations. 864 of 972 independent workspaces shrank, none grew, sum 15,250,488 → 14,695,576 B, peak 36,924 B (Bloom) unchanged. Instruction words totaled 684,896 → 685,008 B. Firmware 955,536 → 953,552 B, placement and width checks passed. No board timings. |
+| 2026-12-17 | [Rule directory](spec.md), format 96 → 97. Windows x64 release. 45 example libraries, 398 effects and 88 operators. Defaults or synthetic inputs, 16 times per configuration. | All 1,944 generic cases matched byte for byte at 73, 128, 257 and 512 pixels. At 128 and 512, zero heap calls in 15,552 frame evaluations. 864 of 972 independent workspaces shrank, none grew, sum 15,250,488 → 14,695,576 B, peak 36,924 B (Bloom) unchanged. Instruction words totaled 684,896 → 685,008 B. Firmware 955,536 → 953,552 B, placement and width checks passed. No board timings. |
 | 2026-12-17 | Core vs baseline and optimized programs. Six positions at 128, twelve at 512, three times per declaration, per-channel absolute threshold 0.0001. | Baseline agreed at all 26,244 samples. Optimized retained one pre-existing ShaderContinua discrepancy (0.000160 at 128). The previous optimized build produced the same result. |
 | 2026-12-17 | IR price diagnostic on 486 generic programs. One target, four full strips, unknown parameter words. Compare modeled visits with the bytecode analyzer interval, excluding final output writes. | 413 estimates fell inside the interval. Of 217 single-valued intervals, 169 matched exactly and 192 were within 5%. The separate transcendental count matched the upper endpoint in 475 cases. Structured instructions, especially scan cache work, can differ substantially. This checks the ranking estimate against a static model. |
 | 2026-12-17 | Source footprint for language, compiler, runtime, runtime types and shared rules. Rust under src and crates/rules, excluding tests/ and tests.rs. | 98 → 105 files, 38,582 → 38,911 physical lines, 33,573 → 33,896 excluding blank lines and lines starting with // after trimming. Largest file 3,132 → 2,757 lines. Lexical control-flow count (if, match, while, for, loop, ignoring line comments, strings and impl headers) 2,431 → 2,436, a rough complexity proxy. |

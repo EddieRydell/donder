@@ -5,17 +5,18 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::sync::Arc;
 
+use donder_compiler::elaborate::check_script;
 use donder_compiler::{ProgramConstants, Residual};
-use donder_language::script::check_script;
-use donder_language::script::{CheckedDefinition, Invocation, ParamDecl, program_values};
-use donder_runtime::{PreparedShow, ShowBuilder, SignalHandle, TargetHandle};
-use donder_runtime_types::{BoundProgram, Type, Value};
-use donder_runtime_types::{
+use donder_language::checked::{CheckedDefinition, Invocation};
+use donder_language::script::{ParamDecl, program_values};
+use donder_language::{
     Color, Curve, CurvePoint, Gradient, GradientStop, Marks, SampleDuration, SampleTime,
 };
-use donder_runtime_types::{
+use donder_language::{
     FixtureGeometry, OutputEncoding, PreparedAutomation, TargetGeometry, TargetScope,
 };
+use donder_language::{Type, Value, vm::BoundProgram};
+use donder_runtime::{PreparedShow, ShowBuilder, SignalHandle, TargetHandle};
 
 struct CountingAllocator;
 
@@ -125,7 +126,7 @@ fn grid(
         builder.route(
             port,
             target,
-            OutputEncoding::admit(donder_runtime_types::PixelEncoding::Rgb { order: [1, 0, 2] })
+            OutputEncoding::admit(donder_language::PixelEncoding::Rgb { order: [1, 0, 2] })
                 .unwrap(),
             None,
             false,
@@ -165,7 +166,7 @@ fn whole_sequence_automation(
     curve: Arc<Curve>,
 ) -> PreparedAutomation {
     PreparedAutomation {
-        source: donder_runtime_types::AutomationSource::Curve {
+        source: donder_language::AutomationSource::Curve {
             start: SampleTime::from_ticks(0),
             duration: SampleDuration::from_ticks(8_000_000),
             curve,
@@ -243,8 +244,8 @@ fn warmed_enum_automation_and_constant_arrays_do_not_allocate() {
         &[],
         vec![PreparedAutomation {
             source: match automation.source {
-                donder_runtime_types::AutomationSource::Curve { start, curve, .. } => {
-                    donder_runtime_types::AutomationSource::Curve {
+                donder_language::AutomationSource::Curve { start, curve, .. } => {
+                    donder_language::AutomationSource::Curve {
                         start,
                         duration: SampleDuration::from_ticks(1_000_000),
                         curve,
@@ -506,7 +507,7 @@ fn dsl_curve_automation_releases_previous_sample_before_update() {
     .unwrap();
     let shape = curve(&[(0.0, 0.0), (0.4, 1.0), (1.0, 0.0)]);
     let gradient = Value::Gradient(Arc::new(Gradient {
-        space: donder_runtime_types::GradientSpace::LinearRgb,
+        space: donder_language::GradientSpace::LinearRgb,
         stops: vec![GradientStop {
             position: 0.0,
             color: Color::from_bytes([255, 128, 64]),
@@ -599,7 +600,7 @@ fn empty_curve_automation_preserves_missingness_without_allocating() {
         &effect,
         &[("shape", Value::Curve(empty))],
         vec![PreparedAutomation {
-            mapping: donder_runtime_types::AutomationMapping::Curve { min: 0.5, max: 1.0 },
+            mapping: donder_language::AutomationMapping::Curve { min: 0.5, max: 1.0 },
             ..automation
         }],
     ));
@@ -662,7 +663,7 @@ fn authored_value(ty: &Type) -> Value {
             (1.0, 0.0),
         ])),
         Type::Gradient => Value::Gradient(Arc::new(Gradient {
-            space: donder_runtime_types::GradientSpace::LinearRgb,
+            space: donder_language::GradientSpace::LinearRgb,
             stops: [
                 (0.0, [255, 32, 16]),
                 (0.5, [24, 220, 255]),
@@ -680,14 +681,12 @@ fn authored_value(ty: &Type) -> Value {
         ))),
         Type::Font => Value::Font(Arc::new(playback::font())),
         // A still 2 by 2 picture: red, green, blue and white.
-        Type::Image => Value::Image(Arc::new(donder_runtime_types::Image {
+        Type::Image => Value::Image(Arc::new(donder_language::Image {
             width: 2,
             height: 2,
             frames: 1,
             rate: 0.0,
-            pixels: donder_runtime_types::Shared::from([
-                255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255,
-            ]),
+            pixels: donder_language::Shared::from([255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255]),
         })),
         Type::Array(item) => Value::Array(vec![authored_value(item); 3].into()),
         ty => panic!("starter parameters of type {ty:?} have defaults"),

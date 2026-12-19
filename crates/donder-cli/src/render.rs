@@ -6,9 +6,9 @@ use std::fmt::Write;
 use std::ops::Range;
 
 use donder_language::data::canonical_duration;
+use donder_language::{Color, sample_time_from_frame};
 use donder_model::{FixtureId, Layout, SequenceId};
 use donder_project_io::ProjectSession;
-use donder_runtime_types::{Color, sample_time_from_frame};
 
 const NANOS_PER_SECOND: u128 = 1_000_000_000;
 

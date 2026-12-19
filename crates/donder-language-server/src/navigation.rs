@@ -1,8 +1,9 @@
 //! What a name refers to, wherever it is written: definitions, references and
 //! renames across data documents and scripts.
+use donder_compiler::elaborate::ScriptAnalysis;
 use donder_language::NameKind;
+use donder_language::analysis::SymbolKind;
 use donder_language::analysis::TokenClass;
-use donder_language::analysis::{ScriptAnalysis, SymbolKind};
 use donder_language::script::TextSpan;
 use donder_project_io::{LinkTarget, ScriptMember};
 
@@ -114,7 +115,7 @@ pub(crate) fn target_at(
             let analysis = text.script();
             let (_, target) = analysis.target_at(offset)?;
             match target {
-                donder_language::analysis::ScriptTarget::Symbol(symbol) => {
+                donder_compiler::elaborate::ScriptTarget::Symbol(symbol) => {
                     Some(script_symbol_target(workspace, uri, analysis, symbol))
                 }
                 _ => None,

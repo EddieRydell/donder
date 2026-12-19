@@ -31,7 +31,7 @@ use donder_device_protocol::{LOADED, OK, PlaybackStatus, TransportStatus, clock,
 use donder_runtime::{
     FrameTiming, LoadError as ShowError, RegionPlayback, SequenceFrame, ShowRegion,
 };
-use donder_runtime_types::{SampleTime, sample_time_from_frame};
+use donder_language::{SampleTime, sample_time_from_frame};
 use embassy_net::StackResources;
 use embassy_sync::{blocking_mutex::raw::CriticalSectionRawMutex, mutex::Mutex};
 use embassy_time::{Duration, Timer};
@@ -778,7 +778,7 @@ async fn console_server(
     clock: &'static SharedClock,
 ) -> ! {
     use donder_device_protocol::console::{self, MESSAGE_BYTES, Message};
-    use donder_runtime_types::ConsoleEvent;
+    use donder_language::ConsoleEvent;
     let mut rx = [0; 256];
     let mut tx = [0; 64];
     // The show time at `master`, which never runs back: replayed inputs may

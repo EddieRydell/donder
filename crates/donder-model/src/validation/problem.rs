@@ -19,9 +19,7 @@ use crate::patch::PixelSpan;
 use crate::sequence::AutomationTarget;
 use crate::site::{Field, Member, Site};
 use crate::validation::{MAX_SEQUENCE_FRAME_COUNT, MAX_SEQUENCE_FRAME_RATE};
-use donder_runtime_types::{
-    BindingError, CurveValidationError, GradientValidationError, Identifier,
-};
+use donder_language::{BindingError, CurveValidationError, GradientValidationError, Identifier};
 
 /// A project rule an object breaks, and the object.
 #[derive(Clone, Debug, PartialEq)]
@@ -815,7 +813,7 @@ impl fmt::Display for ParamProblem {
                 f,
                 "parameter {}'s text has more than {} characters or a NUL",
                 param.as_str(),
-                donder_runtime_types::TEXT_LENGTH
+                donder_language::TEXT_LENGTH
             ),
             Self::InvalidFontHeight(param) => write!(
                 f,

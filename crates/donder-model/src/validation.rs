@@ -20,7 +20,7 @@ use donder_language::script::{DeclarationKind, ParamDecl};
 use donder_language::{
     DonderDuration, DonderTime, sample_duration_from_donder_duration, sample_time_from_donder_time,
 };
-use donder_runtime_types::{Identifier, InputHappening, SampleDuration};
+use donder_language::{Identifier, InputHappening, SampleDuration};
 use indexmap::IndexMap;
 
 pub use problem::{
@@ -846,7 +846,7 @@ fn param_mapping(
     project: &DonderProject,
     definition: &crate::effect::ScriptId,
     name: &Identifier,
-) -> Option<Option<donder_runtime_types::AutomationMapping>> {
+) -> Option<Option<donder_language::AutomationMapping>> {
     project
         .get::<crate::ScriptDefinition>(*definition)
         .and_then(|definition| {
@@ -1162,10 +1162,7 @@ fn validate_played<'a>(
                 return Err(PlayedProblem::AlsoSet);
             }
             if matches!(effect.params.get(&value.param), Some(ParamValue::Curve(_)))
-                && !matches!(
-                    mapping,
-                    donder_runtime_types::AutomationMapping::Curve { .. }
-                )
+                && !matches!(mapping, donder_language::AutomationMapping::Curve { .. })
             {
                 return Err(PlayedProblem::OwnCurve);
             }
@@ -1282,7 +1279,7 @@ fn validate_param_references(
             Ok(())
         }
         ParamValue::Text(text)
-            if text.chars().count() > donder_runtime_types::TEXT_LENGTH || text.contains(' ') =>
+            if text.chars().count() > donder_language::TEXT_LENGTH || text.contains(' ') =>
         {
             Err(ParamProblem::InvalidText(name()))
         }

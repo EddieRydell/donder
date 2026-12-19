@@ -31,7 +31,7 @@ pub struct Layout {
 pub struct LayoutFixture {
     pub id: FixtureId,
     /// Unique within the layout; references use it.
-    pub name: donder_runtime_types::Identifier,
+    pub name: donder_language::Identifier,
     pub description: Option<String>,
     pub kind: LayoutFixtureKind,
 }
@@ -86,18 +86,18 @@ pub struct TargetPart {
 pub enum LayoutError {
     TooManyPixels(FixtureId),
     DuplicateId(FixtureId),
-    InvalidName(FixtureId, donder_runtime_types::Identifier),
-    DuplicateName(FixtureId, donder_runtime_types::Identifier),
+    InvalidName(FixtureId, donder_language::Identifier),
+    DuplicateName(FixtureId, donder_language::Identifier),
     /// A placed fixture whose definition is missing.
     MissingDefinition(FixtureId),
     InvalidTransform(FixtureId),
     MissingFixture(FixtureId),
     /// A member is listed twice in one group or in the root.
-    DuplicateMember(FixtureId, donder_runtime_types::Identifier),
+    DuplicateMember(FixtureId, donder_language::Identifier),
     /// A group contains itself through its members.
-    Cycle(FixtureId, donder_runtime_types::Identifier),
+    Cycle(FixtureId, donder_language::Identifier),
     /// An item is not reachable from the root.
-    Unreachable(FixtureId, donder_runtime_types::Identifier),
+    Unreachable(FixtureId, donder_language::Identifier),
     /// A group slices a group or a missing item; slices take a placed fixture.
     InvalidSlice {
         group: FixtureId,

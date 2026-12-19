@@ -23,8 +23,8 @@ use crate::setup::{
 use crate::xml::{self, Element};
 use camino::Utf8Path;
 use channels::ModelChannels;
+use donder_language::PixelEncoding;
 use donder_model::E131Mode;
-use donder_runtime_types::PixelEncoding;
 use glam::{DVec3, Vec3};
 use kind::ModelType;
 use models::{Dimming, Local};

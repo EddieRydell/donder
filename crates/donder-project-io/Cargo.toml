@@ -7,12 +7,12 @@ authors = ["Donder"]
 license = "MIT"
 
 [dependencies]
+donder-compiler.workspace = true
 fs-err.workspace = true
 camino = { workspace = true, features = ["serde1"] }
 donder-data-derive.workspace = true
-donder-language.workspace = true
+donder-language = { workspace = true, features = ["surface", "ir"] }
 donder-model.workspace = true
-donder-runtime-types.workspace = true
 indexmap.workspace = true
 rayon.workspace = true
 serde = { workspace = true, features = ["std"] }

@@ -1,8 +1,8 @@
 //! Host-prepared mark fixtures using the same editable effects as projects.
 use crate::playback::{definition, invoke};
 use crate::workload::{Workload, sample_fixture};
-use donder_runtime_types::Value;
-use donder_runtime_types::{
+use donder_language::Value;
+use donder_language::{
     Color, Curve, CurvePoint, Gradient, GradientStop, Marks, SampleDuration, SampleTime,
 };
 
@@ -43,7 +43,7 @@ pub fn mark_show(count: usize, pulse: bool) -> Workload {
     );
     let gradient = Value::Gradient(
         Gradient {
-            space: donder_runtime_types::GradientSpace::LinearRgb,
+            space: donder_language::GradientSpace::LinearRgb,
             stops: vec![GradientStop {
                 position: 0.0,
                 color: Color::from_bytes([193, 89, 47]),

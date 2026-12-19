@@ -5,7 +5,7 @@
 //! live input when it arrives. When the connection ends, the controller
 //! releases every held control.
 
-use donder_runtime_types::{ConsoleEvent, InputEvent, InputHappening, SampleTime};
+use donder_language::{ConsoleEvent, InputEvent, InputHappening, SampleTime};
 
 /// The TCP port a controller takes a performance's inputs on.
 pub const PORT: u16 = 81;

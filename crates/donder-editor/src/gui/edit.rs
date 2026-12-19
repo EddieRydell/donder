@@ -249,10 +249,10 @@ fn automation_target_mapping(
         .ok_or_else(|| GuiMutationError::Invalid("Param does not support automation.".to_string()))
 }
 
+use donder_language::{AutomationMapping, Curve, CurvePoint};
 use donder_model::{Automation, AutomationTarget, Binding, ClipContent, Mark, Window};
 use donder_model::{Clip, ClipId, Placement};
 use donder_project_io::ProjectSession;
-use donder_runtime_types::{AutomationMapping, Curve, CurvePoint};
 
 use super::model::{clip_mut, clip_scope, identifier, mark_collection_mut, target_from_gui};
 use super::{GuiMutationError, IdAllocator, ResolvedGuiObject};

@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use crate::persistence::PersistedWindowState;
 use donder_device_protocol::console::{EVENT_BYTES, decode_event, encode_event};
 use donder_editor::dto::{AudioTransportState, PlaybackSpeed, PreviewAppearance};
-use donder_runtime_types::ConsoleEvent;
+use donder_language::ConsoleEvent;
 
 pub(crate) const PREVIEW_HOST_ARGUMENT: &str = "--donder-preview-host";
 
@@ -244,7 +244,7 @@ mod tests {
     use super::{
         PreviewCommand, PreviewEvent, read_command, read_event, write_command, write_event,
     };
-    use donder_runtime_types::{ConsoleEvent, InputEvent, InputHappening, SampleTime};
+    use donder_language::{ConsoleEvent, InputEvent, InputHappening, SampleTime};
 
     #[test]
     fn content_round_trips_through_a_binary_frame() {

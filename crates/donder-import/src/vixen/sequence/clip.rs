@@ -5,11 +5,11 @@ use super::values::VixenCurve;
 use crate::setup::ImportError;
 use camino::Utf8PathBuf;
 use donder_language::script::{ParamDecl, ParamRange};
+use donder_language::{Color, Curve, CurvePoint, Gradient, Identifier, TargetScope, Type};
 use donder_model::{
     AssetId, Clip, ClipContent, ClipId, CurveValue, Effect, FixtureId, FontFace, GradientValue,
     ImageSource, LayerId, MarkCollectionId, ParamValue, Placement, ScriptId,
 };
-use donder_runtime_types::{Color, Curve, CurvePoint, Gradient, Identifier, TargetScope, Type};
 use indexmap::IndexMap;
 use std::collections::HashMap;
 use std::time::Duration;

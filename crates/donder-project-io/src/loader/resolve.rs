@@ -6,12 +6,15 @@ use std::num::NonZeroU32;
 use std::sync::Arc;
 
 use crate::address::{DocumentId, SourceIdentity};
+use donder_language::PixelEncoding;
 use donder_language::data::{Data, Decoder, Meters, Name, Params, Reference};
 use donder_language::data::{DataValue, Spanned};
 use donder_language::script::{ParamDecl, TextSpan};
+use donder_language::{Curve, CurvePoint, Gradient, GradientStop};
 use donder_language::{
     Distance, DistanceSpan, DonderDuration, DonderTime, Point3, Rotation3, Scale3,
 };
+use donder_language::{Identifier, Type};
 use donder_model::GroupMember;
 use donder_model::ObjectId;
 use donder_model::ProjectData;
@@ -39,9 +42,6 @@ use donder_model::{
 };
 use donder_model::{FixtureId, Layout, LayoutFixture, LayoutFixtureKind, LayoutId};
 use donder_model::{PixelRoute, PixelRouteId, PixelSpan};
-use donder_runtime_types::PixelEncoding;
-use donder_runtime_types::{Curve, CurvePoint, Gradient, GradientStop};
-use donder_runtime_types::{Identifier, Type};
 
 #[derive(Clone, Copy, Debug)]
 pub(super) enum AssetKind {
@@ -163,7 +163,7 @@ pub(super) fn curve(points: &[(f32, f32)]) -> Curve {
 
 pub(super) fn gradient(
     space: &types::GradientSpace,
-    stops: &[(f32, donder_runtime_types::Color)],
+    stops: &[(f32, donder_language::Color)],
 ) -> Gradient {
     Gradient {
         space: space.0,
@@ -925,7 +925,7 @@ impl DomainResolver<'_> {
                                 })
                                 .collect();
                             PixelEncoding::Channels {
-                                colors: donder_runtime_types::ChannelColors::new(&bytes)
+                                colors: donder_language::ChannelColors::new(&bytes)
                                     .ok_or_else(|| {
                                         self.invalid(
                                             document,

@@ -15,9 +15,8 @@ use std::collections::HashMap;
 
 use std::sync::Arc;
 
-use donder_language::analysis::{
-    Completion, CompletionKind, SymbolKind, script_completions, script_signature,
-};
+use donder_compiler::elaborate::{script_completions, script_signature};
+use donder_language::analysis::{Completion, CompletionKind, SymbolKind};
 use donder_project_io::{
     IoDiagnostic, IoDiagnosticCode, IoDiagnosticSeverity, IoFix, PROJECT_ROOT_FILE, dsl_diagnostic,
     include_document,
@@ -374,7 +373,7 @@ impl Server {
                                     .iter()
                                     .position(|symbol| symbol.span == span)?;
                                 analysis
-                                    .hover(donder_language::analysis::ScriptTarget::Symbol(symbol))
+                                    .hover(donder_compiler::elaborate::ScriptTarget::Symbol(symbol))
                             }
                             _ => data::describe(&target, span)?,
                         };
@@ -673,7 +672,7 @@ impl Server {
             workspace::Kind::Script => {
                 let analysis = document.script();
                 fn build(
-                    analysis: &donder_language::analysis::ScriptAnalysis,
+                    analysis: &donder_compiler::elaborate::ScriptAnalysis,
                     parent: Option<usize>,
                     symbol: &dyn Fn(
                         String,

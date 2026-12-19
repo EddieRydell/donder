@@ -1,8 +1,8 @@
 //! The files objects of their own are saved in: a folder per kind, and a
 //! file named after the one object it declares.
 use camino::{Utf8Path, Utf8PathBuf};
+use donder_language::Identifier;
 use donder_model::{ObjectId, ObjectKind};
-use donder_runtime_types::Identifier;
 
 use crate::{DocumentId, SourceProject};
 

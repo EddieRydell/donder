@@ -3,12 +3,12 @@
 use crate::common;
 
 use camino::Utf8PathBuf;
+use donder_language::InputHappening;
 use donder_model::{
     Action, AutomationTarget, CompositionGraphNodeId, ConsoleValidationError, EditError,
     EventProblem, InputControlKind, PlayLength, ProjectValidationError, ValidationProblem,
 };
 use donder_project_io::{check_project, project_source_texts};
-use donder_runtime_types::InputHappening;
 
 const KEYBOARD: &str = "input_devices/keyboard.data.donder";
 const JAM: &str = "consoles/jam.data.donder";

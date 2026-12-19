@@ -1,7 +1,7 @@
 use camino::Utf8PathBuf;
 use donder_compiler::{Retain, compile_sequence};
+use donder_language::sample_time_from_frame;
 use donder_runtime::LoadError;
-use donder_runtime_types::sample_time_from_frame;
 
 #[test]
 fn selected_sequences_roundtrip_and_other_formats_are_rejected() {

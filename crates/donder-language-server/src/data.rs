@@ -1,5 +1,6 @@
 //! Data document features: hover, completion, outline and formatting, read
 //! from the syntax tree, the schema and the project index.
+use donder_language::Type;
 use donder_language::analysis::{
     Completion, CompletionKind, DataToken, DataTokenKind, SymbolKind, contains,
 };
@@ -11,7 +12,6 @@ use donder_project_io::{
     DECLARATION_TYPE_NAMES, LinkTarget, ScriptMember, document_schema, param_refers,
     reference_targets,
 };
-use donder_runtime_types::Type;
 
 use crate::document::Document;
 use crate::navigation::script_member;

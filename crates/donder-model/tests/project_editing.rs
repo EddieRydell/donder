@@ -4,8 +4,8 @@ use donder_language::{DonderDuration, DonderTime};
 use donder_model::{DonderProject, ProjectData, ProjectEdit, ProjectId, ProjectRoot};
 use donder_model::{Layout, LayoutId};
 
+use donder_language::Color;
 use donder_model::{EditError, SequenceId};
-use donder_runtime_types::Color;
 use indexmap::IndexMap;
 
 fn data() -> ProjectData {

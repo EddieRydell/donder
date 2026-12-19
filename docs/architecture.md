@@ -1,6 +1,6 @@
 # Architecture
 
-The [executable specification](../crates/spec/README.md) lives in `crates/spec`. Four Cargo manifests point at that tree. The firmware only needs the VM and its shared types.
+The [executable specification](spec.md) links each translation to its owning crate. Firmware builds use only the VM and shared playback types from this pipeline.
 
 Donder turns a folder of source documents into frames of LED color. Each stage
 has one owner:
@@ -20,12 +20,11 @@ has one owner:
 
 | Crate | Owns |
 | --- | --- |
-| `donder-runtime-types` | What playback accepts and what it means, `no_std + alloc`: colors, curves, gradients, marks and sample time; the strip bytecode (`bytecode`); `Program` (bytecode and its signal input count; an effect's has none) and `BoundProgram` (a program bound to checked parameter values); prepared inputs such as sequence timing, fixture and target geometry and output encodings; and the sampling math (`sampling`) shared by constant folding and evaluation. An item belongs here only if the runtime consumes it and an upstream crate produces it. |
-| `donder-language` | The `data` document grammar, printer and schema traits, `script` syntax and type checking, typed dataflow `ir` with the shared egg constructor definitions, editor `analysis`, imports, names and quantities. Its checked definitions and invocations can be shared by the editor and many show compilations. |
+| `donder-language` | Independent `surface` (script and data syntax), `ir` (typed graph, intervals, reference semantics) and `vm` (instructions, programs, codec) features over shared values and sampling. [`checked`](../crates/donder-language/src/checked.rs) joins surface declarations to IR when both are enabled. The embedded subset uses `no_std + alloc`. |
 | `donder-data-derive` | `#[derive(Data)]` for the data-document types: a type's Rust definition is its project-language schema, records for structs and choices for enums. Used by `donder-project-io`. |
 | `donder-model` | The typed domain model: fixtures, the layout, routes, controllers, input devices, sequences, consoles, script definitions (effects and operators), opaque object ids, geometry preparation, validation, and the validated edits that change it: `ProjectEdit::Put` and `ProjectEdit::Remove` batches over one `Object` enum. |
 | `donder-project-io` | Source documents and object addresses, imports, linking, diagnostics, the data-document schema (`document/types.rs`, derived by `donder-data-derive`), loading declarations into typed state, printing them back, saving and project copies. See [project language](project_language.md). |
-| `donder-compiler` | [Compiler](effect_compiler.md) for scripts and shows. Checks target limits, specializes invocations, plans the global signal graph, schedules and emits strip bytecode, and builds the runtime image for an [output selection](output_selection.md). The optional `assets` feature derives audio, fonts and images for the desktop and CLI. |
+| `donder-compiler` | [Elaboration](../crates/donder-compiler/src/elaborate/mod.rs), script diagnostics and editor analysis, whole-show composition, equality saturation, VM scheduling, resource analysis, extraction, encoding and routing. The `assets` feature derives audio, fonts and images. |
 | `donder-runtime` | `no_std + alloc` show playback, the same on the host and the firmware: a trusted show in memory (`PreparedShow`) and its evaluation into one buffer it owns (`ShowPlayback`) by the private strip interpreter. The show's record layouts (`format`) are private to it. The default `host` feature adds the show builder (`ShowBuilder`) and clip rasters. |
 | `donder-runtime-iram` | `#[iram]`: under the runtime's `iram` feature, links a function, or every function of an impl, into ESP32 instruction RAM (`.rwtext`). |
 | `donder-output` | E1.31 and Art-Net transports, and FSEQ v2 export for FPP. |
@@ -226,8 +225,7 @@ latest check is taken and its diagnostics published. Features read:
   it resolved to, for navigation across documents. It is used only while every
   open document still has the text the check read; definition, references and
   rename first take a new check;
-- `donder_language::analysis`, which works from partial parses and tokens, so
-  scripts and data documents keep completion and signature help while broken.
+- `donder_language::analysis` for data and `donder_compiler::elaborate` for scripts. Both use partial parses and tokens to keep editor assistance available during edits.
 
 Who checks the project depends on the host:
 
@@ -258,6 +256,19 @@ such as a rename's, go to `apply_text_edits`, which opens them as unsaved
 working copies.
 
 ## Show compilation and playback
+
+The project loader caches checked definitions by source. A model edit reuses
+each unchanged definition and validates its arguments. Show compilation
+connects those calls to clip clocks, layer mixes, operator ports and console
+inputs. The show graph uses logical identities. A separate placement table
+owns builder handles and maps live inputs to the console store.
+
+One equality saturation stage explores typed expressions. The VM backend
+schedules each candidate once. Whole-show extraction accounts for shared
+producers, active intervals, resource pooling and buffer lifetimes. It rejects
+infeasible layouts before comparing scores. Only selected functions reach the
+encoder. Every successful build compares predicted image and workspace sizes
+with the finished show. See the [source index](spec.md).
 
 `donder_compiler::compile_sequence(&project, &sequence_id, retain)` compiles a
 sequence once. The editor keeps a `Compiler` across snapshots and calls

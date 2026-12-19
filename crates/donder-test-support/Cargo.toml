@@ -9,8 +9,7 @@ publish = false
 
 [dependencies]
 donder-compiler.workspace = true
-donder-language.workspace = true
-donder-runtime-types.workspace = true
+donder-language = { workspace = true, features = ["surface", "ir"] }
 donder-runtime.workspace = true
 indexmap.workspace = true
 donder-workspace-hack.workspace = true

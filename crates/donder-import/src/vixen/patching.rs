@@ -8,7 +8,7 @@ use super::contract;
 use crate::report::ElementPatch;
 use crate::setup::{Dimming, Slot};
 use crate::xml::Element;
-use donder_runtime_types::{ChannelColors, MAX_CHANNEL_COLORS, PixelEncoding};
+use donder_language::{ChannelColors, MAX_CHANNEL_COLORS, PixelEncoding};
 use std::collections::{HashMap, HashSet};
 
 pub(crate) const COLOR_BREAKDOWN: &str = "ab38a16f-0de1-4f6e-a8c0-ae5b20d347e0";
