@@ -4,7 +4,10 @@ use super::{enum_index, push};
 use crate::format::{self, NONE, Range, SectionsWriter};
 use alloc::{collections::BTreeMap, vec::Vec};
 use donder_language::vm::{ParamStorage, ParameterKind};
-use donder_language::{Curve, Gradient, Identifier, Marks, Shared, Track, Type, Value};
+use donder_language::{
+    Shared, values::Curve, values::Gradient, values::Identifier, values::Marks, values::Track,
+    values::Type, values::Value,
+};
 
 /// Typed identities are invariant under renumbering of each pool. A color
 /// does not become an integer just because both have ordinal zero. Strip
@@ -47,11 +50,11 @@ pub(super) struct Interner {
     tracks: Vec<(Shared<[u32]>, Range)>,
     audio_samples: Vec<(Shared<[u8]>, Range)>,
     audio_tracks: Vec<(Shared<Track>, Range)>,
-    fonts: Vec<(Shared<donder_language::Font>, u32)>,
-    images: Vec<(Shared<donder_language::Image>, u32)>,
+    fonts: Vec<(Shared<donder_language::values::Font>, u32)>,
+    images: Vec<(Shared<donder_language::values::Image>, u32)>,
     marks: Vec<(Shared<Marks>, [Range; 4])>,
     arrays: Vec<Vec<Item>>,
-    colors: Vec<donder_language::Color>,
+    colors: Vec<donder_language::values::Color>,
     mark_words: u32,
     sample_bytes: u32,
 }
@@ -60,8 +63,8 @@ pub(super) mod resources;
 
 impl Interner {
     /// A color's index in the colors section, shared by equal colors.
-    pub(super) fn color(&mut self, color: donder_language::Color) -> u32 {
-        let bits = |c: donder_language::Color| [c.red, c.green, c.blue].map(f32::to_bits);
+    pub(super) fn color(&mut self, color: donder_language::values::Color) -> u32 {
+        let bits = |c: donder_language::values::Color| [c.red, c.green, c.blue].map(f32::to_bits);
         match self
             .colors
             .iter()
@@ -180,7 +183,7 @@ impl Interner {
         (self.audio_tracks.len() - 1) as u32
     }
 
-    fn font(&mut self, font: &Shared<donder_language::Font>) -> u32 {
+    fn font(&mut self, font: &Shared<donder_language::values::Font>) -> u32 {
         if let Some((_, index)) = self
             .fonts
             .iter()
@@ -193,7 +196,7 @@ impl Interner {
         index
     }
 
-    fn image(&mut self, image: &Shared<donder_language::Image>) -> u32 {
+    fn image(&mut self, image: &Shared<donder_language::values::Image>) -> u32 {
         if let Some((_, index)) = self
             .images
             .iter()
@@ -317,7 +320,7 @@ impl Interner {
             // meets an empty one.
             let black = [format::GradientStop {
                 position: 0.0,
-                color: donder_language::Color::BLACK,
+                color: donder_language::values::Color::BLACK,
                 inverse: 0.0,
             }];
             let encoded =
@@ -382,7 +385,7 @@ impl Interner {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use donder_language::Color;
+    use donder_language::values::Color;
 
     #[test]
     fn parameter_identity_is_independent_of_pool_numbering() {

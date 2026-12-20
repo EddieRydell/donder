@@ -4,7 +4,9 @@
 //! Commands change only the workspace: a voice's start and duration, its
 //! layer's start order, live marks, and the live store.
 use crate::format;
-use donder_language::{Color, MICROS_PER_SECOND, SampleDuration, SampleTime, mul_div};
+use donder_language::{
+    time::MICROS_PER_SECOND, time::SampleDuration, time::SampleTime, time::mul_div, values::Color,
+};
 
 use crate::evaluation::{evaluate_frame, index_layer, root_buffer};
 use crate::view::Show;
@@ -229,7 +231,7 @@ fn apply(show: Show<'_>, workspace: &mut Workspace<'_>, time: SampleTime, comman
 
 /// Seconds of show time `ticks`.
 fn seconds(ticks: u32) -> f32 {
-    donder_language::sample_duration_seconds_f32(SampleDuration::from_ticks(ticks))
+    donder_language::time::sample_duration_seconds_f32(SampleDuration::from_ticks(ticks))
 }
 
 /// Live automation `automation`'s integral over the session at `ticks`, as

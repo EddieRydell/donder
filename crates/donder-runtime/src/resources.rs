@@ -4,8 +4,9 @@ use crate::format::{GradientStop, NONE};
 use bytemuck::{Pod, Zeroable};
 use donder_language::sampling::CurveView;
 use donder_language::{
-    FontView, GradientSpace, ImageView, MarkDurations, MarkLabels, MarkWindow, SampleDuration,
-    SampleTime, TrackView,
+    time::SampleDuration, time::SampleTime, values::FontView, values::GradientSpace,
+    values::ImageView, values::MarkDurations, values::MarkLabels, values::MarkWindow,
+    values::TrackView,
 };
 
 use crate::view::Show;
@@ -147,7 +148,7 @@ impl<'a> Show<'a> {
             channels: track.channels as u16,
             signed: track.signed != 0,
             rate: track.rate as f32,
-            origin: donder_language::sample_duration_seconds_f32(SampleDuration::from_ticks(
+            origin: donder_language::time::sample_duration_seconds_f32(SampleDuration::from_ticks(
                 track.origin,
             )),
         }

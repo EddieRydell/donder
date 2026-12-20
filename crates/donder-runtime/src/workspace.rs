@@ -4,7 +4,7 @@
 //! and [`carve`] walk them in the same order.
 use crate::format::NONE;
 use bytemuck::{Pod, Zeroable};
-use donder_language::{Color, SampleTime};
+use donder_language::{time::SampleTime, values::Color};
 
 use crate::arena::{Carve, Size};
 use crate::dsl::{STRIP, StripSlots, StripWorkspace};

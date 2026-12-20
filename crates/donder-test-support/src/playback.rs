@@ -1,14 +1,16 @@
 //! Compiling, invoking and lowering definitions, and small prepared shows
 //! over one fixture.
-use donder_compiler::elaborate::check_script;
 use donder_compiler::{ProgramConstants, Residual};
-use donder_language::checked::{CheckedDefinition, Invocation};
-use donder_language::script::program_values;
+use donder_frontend::check_script;
+use donder_language::surface::program_values;
+use donder_language::surface::{CheckedDefinition, Invocation};
 use donder_language::{
-    BindingError, Color, FixtureGeometry, Font, Glyph, OutputEncoding, PixelEncoding, SampleTime,
-    SequenceTiming, TargetGeometry, TargetScope, Value, vm::BoundProgram,
+    BindingError, FixtureGeometry, OutputEncoding, PixelEncoding, SequenceTiming, TargetGeometry,
+    TargetScope, time::SampleTime, values::Color, values::Font, values::Glyph, values::Value,
+    vm::BoundProgram,
 };
-use donder_runtime::{PreparedShow, ShowBuilder, SignalHandle, TargetHandle};
+use donder_runtime::PreparedShow;
+use donder_runtime::builder::{ShowBuilder, SignalHandle, TargetHandle};
 use std::num::NonZeroU32;
 
 pub const IDENTITY_SOURCE: &str = "operator Identity { input source; sample { source } }";
@@ -64,7 +66,7 @@ pub fn build(
 
 /// The only declaration of `source`.
 pub fn compile(source: &str) -> CheckedDefinition {
-    let mut definitions = check_script(source).unwrap();
+    let mut definitions = check_script(source).unwrap().script.into_definitions();
     assert_eq!(definitions.len(), 1);
     definitions.remove(0)
 }
@@ -73,6 +75,8 @@ pub fn compile(source: &str) -> CheckedDefinition {
 pub(crate) fn definition(source: &str, name: &str) -> CheckedDefinition {
     check_script(source)
         .unwrap()
+        .script
+        .into_definitions()
         .into_iter()
         .find(|definition| definition.name().as_str() == name)
         .unwrap()
@@ -117,7 +121,7 @@ pub fn try_invoke(
 /// `instance` lowered and bound.
 pub fn bind(instance: &Residual) -> BoundProgram {
     let lowered = instance.lower().unwrap();
-    BoundProgram::new(lowered.program, lowered.values)
+    lowered.program.bind(lowered.values).unwrap()
 }
 
 /// `invocation` lowered with nothing known about its placement, so the
@@ -158,8 +162,8 @@ pub fn show(
 
 /// An analysis track at half level for 20 seconds: one channel of 100
 /// samples a second, so effects that follow the song's level light.
-pub fn half_level_track() -> donder_language::Value {
-    donder_language::Value::Track(std::sync::Arc::new(donder_language::Track::new(
+pub fn half_level_track() -> donder_language::values::Value {
+    donder_language::values::Value::Track(std::sync::Arc::new(donder_language::values::Track::new(
         donder_language::Shared::from(vec![128_u8; 2_000]),
         1,
         false,

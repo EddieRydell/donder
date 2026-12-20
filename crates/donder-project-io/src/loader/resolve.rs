@@ -6,15 +6,16 @@ use std::num::NonZeroU32;
 use std::sync::Arc;
 
 use crate::address::{DocumentId, SourceIdentity};
+use donder_frontend::TextSpan;
+use donder_frontend::data::{Data, Decoder, Meters, Name, Params, Reference};
+use donder_frontend::data::{DataValue, Spanned};
 use donder_language::PixelEncoding;
-use donder_language::data::{Data, Decoder, Meters, Name, Params, Reference};
-use donder_language::data::{DataValue, Spanned};
-use donder_language::script::{ParamDecl, TextSpan};
-use donder_language::{Curve, CurvePoint, Gradient, GradientStop};
+use donder_language::surface::ParamDecl;
 use donder_language::{
     Distance, DistanceSpan, DonderDuration, DonderTime, Point3, Rotation3, Scale3,
 };
-use donder_language::{Identifier, Type};
+use donder_language::{values::Curve, values::CurvePoint, values::Gradient, values::GradientStop};
+use donder_language::{values::Identifier, values::Type};
 use donder_model::GroupMember;
 use donder_model::ObjectId;
 use donder_model::ProjectData;
@@ -163,7 +164,7 @@ pub(super) fn curve(points: &[(f32, f32)]) -> Curve {
 
 pub(super) fn gradient(
     space: &types::GradientSpace,
-    stops: &[(f32, donder_language::Color)],
+    stops: &[(f32, donder_language::values::Color)],
 ) -> Gradient {
     Gradient {
         space: space.0,
@@ -1104,7 +1105,7 @@ impl DomainResolver<'_> {
                     position,
                     CompositionGraphNodeKind::Root,
                     Some((
-                        donder_language::object_name(donder_language::data::ROOT_NODE),
+                        donder_language::object_name(donder_frontend::data::ROOT_NODE),
                         true,
                         None,
                         None,
@@ -1131,7 +1132,7 @@ impl DomainResolver<'_> {
             .map(|edge| {
                 let from = match edge.from.segments.as_slice() {
                     [scope, layer]
-                        if scope.value.as_str() == donder_language::data::LAYERS_SCOPE =>
+                        if scope.value.as_str() == donder_frontend::data::LAYERS_SCOPE =>
                     {
                         let layer_id = self.layer(document, layer_ids, &Name(layer.clone()))?;
                         layer_nodes.get(&layer_id).cloned().ok_or_else(|| {

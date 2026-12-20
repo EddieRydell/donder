@@ -24,9 +24,9 @@ pub(crate) enum Kind {
 
 pub(crate) fn kind(uri: &str) -> Kind {
     let path = uri.split(['?', '#']).next().unwrap_or(uri);
-    if path.ends_with(donder_language::data::DATA_DOCUMENT_SUFFIX) {
+    if path.ends_with(donder_frontend::data::DATA_DOCUMENT_SUFFIX) {
         Kind::Data
-    } else if path.ends_with(donder_language::data::SCRIPT_SUFFIX) {
+    } else if path.ends_with(donder_frontend::data::SCRIPT_SUFFIX) {
         Kind::Script
     } else {
         Kind::Other
@@ -38,7 +38,7 @@ pub(crate) fn kind(uri: &str) -> Kind {
 fn is_source(relative: &Utf8Path) -> bool {
     relative
         .as_str()
-        .ends_with(donder_language::data::SCRIPT_SUFFIX)
+        .ends_with(donder_frontend::data::SCRIPT_SUFFIX)
 }
 
 /// A host that keeps its own copies of project documents and checks the

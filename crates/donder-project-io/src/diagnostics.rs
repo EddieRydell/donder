@@ -1,6 +1,6 @@
 use camino::{Utf8Path, Utf8PathBuf};
-use donder_compiler::elaborate::check_script;
-use donder_language::script::Diagnostic as DslDiagnostic;
+use donder_frontend::Diagnostic as DslDiagnostic;
+use donder_frontend::check_script;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 

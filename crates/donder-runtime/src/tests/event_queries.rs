@@ -4,8 +4,8 @@ use super::playback;
 use super::std;
 use crate::dsl::RunContext;
 use donder_language::SpatialContext;
-use donder_language::Value;
-use donder_language::{Color, Gradient, SampleDuration};
+use donder_language::values::Value;
+use donder_language::{time::SampleDuration, values::Color, values::Gradient};
 use std::prelude::rust_2024::*;
 
 /// One parameter: its name, its declared type and range, and its value.
@@ -18,7 +18,7 @@ type Param<'a> = (&'a str, &'a str, Value);
 fn sample(params: &[Param], body: &str) -> Color {
     let context = PixelContext {
         run: RunContext {
-            origin: donder_language::SampleTime::from_ticks(0),
+            origin: donder_language::time::SampleTime::from_ticks(0),
             time: SampleDuration::from_ticks(750_000),
             duration: SampleDuration::from_ticks(1_000_000),
             frame_rate: 40.0,
@@ -39,7 +39,7 @@ fn sample(params: &[Param], body: &str) -> Color {
     let fixed = compile(&format!(
         "effect Query {{ {declarations} sample {{ {body} }} }}"
     ));
-    let evaluate = |invocation: &donder_language::checked::Invocation| {
+    let evaluate = |invocation: &donder_language::surface::Invocation| {
         playback::lower(invocation).evaluate(&context, &spatial, &mut StripWorkspace::default())
     };
     let values: Vec<Value> = params.iter().map(|(_, _, value)| value.clone()).collect();
@@ -294,7 +294,7 @@ fn gradients_with_no_stops_are_black() {
                     "gradient",
                     Value::Gradient(
                         Gradient {
-                            space: donder_language::GradientSpace::LinearRgb,
+                            space: donder_language::values::GradientSpace::LinearRgb,
                             stops: vec![]
                         }
                         .into()

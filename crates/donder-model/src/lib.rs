@@ -83,10 +83,12 @@ pub use patch::{
     PixelRoute, PixelRouteId, PixelSpan, RoutePlacement, RouteStart, patched_level,
     route_placements,
 };
+pub(crate) use project::{
+    AcceptedClip, AcceptedOperatorInputs, AcceptedShow, LiveBinding, PlaybackRoute,
+};
 pub use project::{
-    AcceptedClip, AcceptedOperatorInputs, AcceptedShow, DonderProject, EditError, EditRejection,
-    LiveBinding, MemberRef, MemberValue, Object, PlaybackRoute, ProjectData, ProjectEdit,
-    ProjectObject, ProjectRoot, Sequences, ShowId, View,
+    DonderProject, EditError, EditRejection, MemberRef, MemberValue, Object, ProjectData,
+    ProjectEdit, ProjectObject, ProjectRoot, Sequences, ShowId, View,
 };
 pub use sequence::{
     AssetId, Automation, AutomationTarget, Binding, MergedAutomation, Sequence, SequenceAudio,
@@ -99,3 +101,11 @@ pub use validation::{
     PlayedProblem, ProjectProblem, ProjectValidationError, RegionProblem, Repair, RouteProblem,
     TimingProblem, ValidationProblem, automation_target_param, validate_project, validate_sequence,
 };
+
+mod selection;
+pub use selection::{Retain, SelectedShow, SelectionError};
+
+#[cfg(test)]
+mod tests {
+    mod project_editing;
+}

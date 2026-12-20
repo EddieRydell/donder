@@ -2,20 +2,19 @@
 
 The [effect language](effect_language.md) and the show share one compiler.
 The [rule directory](spec.md) indexes each translation.
-The language crate owns the parser, typed graphs, reference evaluator and VM
-instruction set. The model validates invocations. The compiler elaborates
-scripts, composes the retained roots of a show and selects their implementations.
+The frontend produces checked scripts with a separate declaration map.
+The model validates invocations and builds a checked show. The compiler lowers
+each referenced definition and chooses implementations for retained roots.
 
 | Translation | Source |
 | --- | --- |
-| Surface to IR | [Elaboration](../crates/donder-compiler/src/elaborate/mod.rs) |
-| Checked invocations to a show | [Sites](../crates/donder-compiler/src/stage.rs) and [signals](../crates/donder-compiler/src/composition.rs) |
+| Surface to IR | [Lowering](../crates/donder-compiler/src/lower.rs) |
+| Checked invocations to a show | [Sites](../crates/donder-model/src/selection/stage.rs) and [signals](../crates/donder-model/src/selection/composition.rs) |
 | IR to equivalent IR | [Substitution and equality saturation](../crates/donder-compiler/src/optimize/mod.rs) |
-| IR to VM | [Scheduling](../crates/donder-compiler/src/backend/schedule.rs), [cost](../crates/donder-compiler/src/work/function.rs) and [encoding](../crates/donder-compiler/src/backend/emit.rs) |
+| IR to VM | [Scheduling](../crates/donder-compiler/src/vm/schedule.rs), [cost](../crates/donder-compiler/src/vm/cost/function.rs) and [encoding](../crates/donder-compiler/src/vm/emit.rs) |
 | VM words | [Instruction codec](../crates/donder-language/src/vm/word.rs) |
 
-`Compiler::compile` takes an accepted project, a `ShowId` and a `Retain`
-selection. A compiler keeps lowered clips across edits when the invocation,
+`Compiler::compile` takes a `CheckedShow` from `project.show(id, retain)?.program()`. A compiler keeps lowered clips across edits when the invocation,
 duration, pixel count and live observations match. Unused entries expire at the
 end of compilation. The runtime consumes the resulting `PreparedShow`.
 
@@ -25,19 +24,23 @@ reads, uses and purity are structural facts of the graph, not results of an
 analysis over instructions.
 
 The [effect calculus](effect_calculus.md) defines the observation to preserve.
-The source interpreter and compiler share a parser, type checker, lexical
-substitution and one immutable source body. Core means the image of surface translation in the IR. Call `compile_baseline(&definition)`
-to translate this body with constant parameter bindings and only required
-representation rules. The optimized compiler rebuilds it into fresh graphs.
+The frontend checks each helper with open arguments and again in its calling
+environment to resolve fixed audio settings and presence facts. The checked
+surface retains helpers, tuple shapes, local bindings and calls. Lowering
+follows each call's bound result and interns the resulting terms in the IR.
+This unsimplified graph is Core. The reference evaluator and both compiler
+paths share it. With the `tooling` feature, `compile_baseline(&definition)`
+applies only required representation rules. The optimizing path rebuilds
+the graph as it binds arguments and explores alternatives.
 
 | Decision | Owner | Evidence |
 | --- | --- | --- |
-| What does the source compute? | `elaborate::check_script` and `ir/eval.rs` | Direct evaluation of unsimplified terms in a supplied environment |
-| Can this VM express it? | Admission in `work/function.rs` | Bounds, allowed access patterns and available storage |
-| What can be replaced immediately? | `optimize/normalize.rs`, `ir/interval.rs` and `optimize/rebuild.rs` | Types, domains, ranges and known bindings |
+| What does the source compute? | `donder_frontend::check_script` and `semantics.rs` | Direct evaluation of unsimplified terms in a supplied environment |
+| Can this VM express it? | Admission in `vm/cost/function.rs` | Bounds, allowed access patterns and available storage |
+| What can be replaced immediately? | `optimize/normalize.rs`, `semantics/interval.rs` and `optimize/rebuild.rs` | Types, domains, ranges and known bindings |
 | What should compete? | `optimize/rules.rs`, `optimize/affine.rs` and `optimize/saturate.rs` | Equivalent typed expressions with finite search budgets |
-| What should run? | `work/function.rs`, `extraction.rs` and `extract.rs` | Execution costs, feasibility and show budgets |
-| What does the chosen program encode? | `backend/emit.rs` and `vm/word.rs` | Operand layouts, slot lifetimes and instruction words |
+| What should run? | `vm/cost/function.rs`, `extraction.rs` and `extract.rs` | Execution costs, feasibility and show budgets |
+| What does the chosen program encode? | `vm/emit.rs` and `vm/word.rs` | Operand layouts, slot lifetimes and instruction words |
 
 The editor checks open terms. A request for bytecode adds VM admission. A reference
 expression can be meaningful even if this VM rejects its storage or access
@@ -46,84 +49,20 @@ model can rank legal choices but cannot establish that they are equivalent.
 
 ## Inspect a program
 
-To compare the same script before and after optional rewrites, inspect
-the unsimplified graph and generic baseline first. No fixture or parameter
-values are required to print either one.
+Use the production API to compile a checked selection.
 
-```rust
-fn inspect(source: &str) -> Result<(), Vec<donder_language::script::Diagnostic>> {
-    for definition in donder_compiler::elaborate::check_script(source)? {
-        let body = definition.body();
-        println!("{} root {:?}", definition.name().as_str(), body.root);
-        for n in donder_language::ir::reachable(body.graph, body.root) {
-            println!("{n:?} {:?} {:?}", body.graph.ty(n), body.graph.op(n));
-            if let donder_language::ir::Op::Reduce(id) = *body.graph.op(n) {
-                println!("  {:?}", body.graph.loop_(id));
-            }
-        }
-        let baseline = donder_compiler::compile_baseline(&definition)
-            .map_err(|diagnostic| vec![diagnostic])?;
-        println!("{}", donder_language::vm::listing(&baseline.bytecode));
-    }
-    Ok(())
-}
+```rust,ignore
+let selected = project.show(show_id, retain)?;
+let mut compiler = donder_compiler::Compiler::new(donder_compiler::VmTarget {
+    image_limit: None,
+    workspace_limit: Some(128 * 1024),
+});
+let prepared = compiler.compile(selected.program())?;
 ```
 
-A source declaration can yield many programs. To reproduce a listing, keep
-the parameter bindings, automation, clip duration and target assumptions
-with it. Parse and check a library once with `donder_compiler::elaborate::check_script`.
-Request generic bytecode with `donder_compiler::compile_definition` or apply
-a checked definition to concrete arguments using `CheckedDefinition::invoke`.
-For a single application with no extra placement facts use
-
-```rust
-fn inspect(call: &donder_language::checked::Invocation)
-    -> Result<(), donder_compiler::CompileError>
-{
-    let lowered = donder_compiler::compile_application(call, Default::default(), &[])?;
-    let code = &lowered.program.bytecode;
-    println!("{}", donder_language::vm::listing(code));
-    println!("{} words, {} instructions", code.code.len(), code.instructions().count());
-    Ok(())
-}
-```
-
-Addresses count 8-byte words. The first two blocks run at query and target
-frequency. Count the body's nested instructions separately when estimating
-dispatch because a reduction can execute a short block thousands of times.
-For a whole show, request the optional listing.
-
-```rust
-let (prepared, text) = compiler.compile_with_listing(project, show_id, retain)?;
-println!("{text}");
-```
-
-Read from the show root. Each line gives the original node ID, the egg
-class, the representative to follow, the operation
-and its ordered child IDs. A function names a scoped arena and gives the
-argument and signal arities. Each arena owns a single typed body. The listing
-expands the reachable nodes on demand. Stars mark the selected closure. An original
-`Apply` points to a definition and bindings. Its selected witness points
-to `Execute`, residual arguments and any remaining signal inputs. The
-trailing listings disassemble live programs. IDs are local to this
-compilation. The listing omits discarded resource derivations and local search
-histories.
-
-In Starter's `layer_test`, follow the first retained Clip to its
-application and interval. The application class contains its original
-call, the generic Execute and equivalent implementations. Follow the
-selected Apply to its Execute child and find that ID in the program
-list. The Slots child supplies target and residual arguments. Compare
-the selected and generic tuples to see which operands have disappeared.
-
-The first section lists proposed fixed assignments by template and
-matching tuple count. Floats are displayed as bits. The `show costs`
-line gives the number of complete trials and reference image size.
-Each `frontier` row is one nondominated (work, image, workspace)
-triple. The star marks the selected row. The budget line counts net
-image growth over the reference, with zero for a shrinking image.
-Execution flags permit particular covers when their local premises hold.
-Inspect the emitted instructions to see which covers were actually used.
+Enable `tooling` for standalone definitions, reference evaluation, listings,
+frontier inspection or experimental scoring. Enable `work-trace` for playback
+counters. Both are absent from normal compilation.
 
 ## Syntax and checking
 
@@ -132,7 +71,7 @@ byte spans. A syntax error abandons its declaration and parsing resumes at the
 next, so one source can report several errors. `param`, `input` and `sample`
 are reserved only where a declaration member starts.
 
-`check` resolves names and types and builds the definition IR directly; every
+`check` resolves names and types and constructs typed surface expressions; every
 language diagnostic points at the AST span that produced it. VM admission
 reports limits on the requested application, including its definition and clip ID where available. Integers widen to floats in
 arithmetic, arguments, annotated lets and `if` branches. A guard or `if` arm in
@@ -141,8 +80,7 @@ value. A skipped branch has no value at all, so a reduction filter reads the
 guarded value without a redundant choice, and a `sample` block chooses black.
 Array literals exist only while they are indexed or measured.
 
-The surface vocabulary lives in `script/words.rs` and `reducer.rs`. The compiler's
-`elaborate/builtins.rs` connects it to signatures and IR. These tables drive name
+The surface vocabulary lives in `script/words.rs` and `reducer.rs`. The frontend's\n`builtins.rs` connects typed identities to signatures and operations. These tables drive name
 resolution, type checking, editor analysis and the generated [builtin
 reference](effect_builtins.md). A builtin function lists its signatures with
 real argument and result types, each naming the IR operation it lowers to.
@@ -173,18 +111,16 @@ Its diagnostics cover syntax and checking. VM limits apply when an executable is
 A helper application produces one `Call` per result leaf. The checker binds
 the function's arguments, checked in the caller, as the body's only names.
 Each leaf keeps the ordered actuals and its bound result. Equal calls share
-nodes by hash-consing and bounds are proven per call. The substitution rule
+nodes by hash-consing. The substitution rule
 follows the bound result before target selection. Every function body is also checked once on its own
-with arguments of unknown value, skipping the bound proofs that need values, so
+with arguments of unknown value, so
 an unused function cannot hide errors. Recursion is reported when a function
 would inline itself.
 
-Every node records its value range (`ir/interval.rs`) as it is built, from
+Each lowered node records its value range (`semantics/interval.rs`) as it is built, from
 literals, the ranges parameters declare, and the fixed ranges of builtins such
 as `rand` and `intensity`; integer arithmetic wraps, so a range past the int
-range holds any int. The ranges prove reduction bounds and drive folding. A
-bound that depends on an array length is kept and rechecked by `check_values`
-when an instance supplies its values.
+range holds any int. Ranges inform scheduling and folding. Unknown extents can still execute as ordinary reductions.
 
 ## IR
 
@@ -206,12 +142,11 @@ operands and applies algebraic rules.
 | --- | --- |
 | `Constant`, `Param`, `Context` | Leaves; constants carry their type |
 | `Unary`, `Binary`, `Ternary`, `Quaternary` | Scalar, color, resource and mark operations; one per meaning, whose operand types choose the semantics (int arithmetic wraps, an int `Divide` is the floored quotient, a color `Multiply` by a float scales it) |
-| `Call` | Helper identity, ordered actuals and one lexically bound result leaf. Substitution follows the leaf. |
 | `Function`, `Arguments`, `Apply` | A scoped definition applied to an explicit domain, arguments and ordered signal inputs |
 | `BoundArguments` | Index into the show's interned calls, including validated values, automation, clock constants and live input identities |
 | `Literal` | Typed value used in a residual argument pack |
 | `Domain`, `At`, `Snapshot` | The selected target and invariant context, a timed event interval and its captured inputs |
-| `Execute`, `Slots` | A function with execution annotations and its residual argument environment |
+| `Candidate`, `Slots` | A function identity and its residual argument environment |
 | `Clip`, `Layer`, `Mix`, `Black`, `Show` | Retained timeline sites, signal graph, output and independently observable roots |
 | `Select` | Pure choice. `&&` and `\|\|` are selects too |
 | `Switch` | Pure choice by an enum value, one arm per option: a `match`, whose `_` arm repeats for the options it covers |
@@ -219,7 +154,7 @@ operands and applies algebraic rules.
 | `Read` | An input signal of this frame, at the current pixel, a shift of it, or a pixel of its fixture |
 | `Items`, `Pick` | An array literal, and its item at a clamped index |
 | `ParamIntegral` | A float parameter integrated over the definition's time. Only definitions hold it: whether it is `parameter * time` or its automation's integral depends on the invocation, so instantiation replaces it |
-| `Tap` | Optional representation of a shifted read and its scalar factor during instantiation |
+| `Tap` | VM representation of a shifted read and its scalar factor during fixed-slot preparation |
 | `Scan` | A trail along each fixture: decay, input and color contribution |
 | `Neighbor` | The sample bound by a scan or a stencil weight block |
 
@@ -356,16 +291,15 @@ input count) and its parameter values, unbound. A marks parameter that reads
 a live collection (`AutomationMapping::LiveMarks`) is a `TIME` leaf whose
 value names the collection: playback reads the collection's marks as they
 arrive, measured from the invocation's origin, so nothing reads its contents
-or length at preparation, and a reduction bounded by its length is rejected
-when the invocation is made.
+or length at preparation. A reduction over that collection uses its current length at playback.
 
 ## Global signal graph
 
-[Surface translation](../crates/donder-compiler/src/stage.rs) produces one
+[Surface translation](../crates/donder-model/src/selection/stage.rs) produces one
 `Show` for the selection. Its first edge is the signal output. The rest
 keep layers and addressable events, including dormant console voices.
-[Composition](../crates/donder-compiler/src/composition.rs) links ports in declaration
-order. [Signal rules](../crates/donder-compiler/src/optimize/signals.rs) start from the output.
+[Composition](../crates/donder-model/src/selection/composition.rs) links ports in declaration
+order. [Signal rules](../crates/donder-compiler/src/compose/signals.rs) start from the output.
 The same bound invocation on one target shares a class across events.
 Timing, IDs and snapshot writes stay on the individual clip sites.
 The [console term](../crates/donder-runtime/src/host/builder/console.rs) retains ordered event
@@ -386,11 +320,10 @@ Only the selected show writes these tables into the playback image.
    frames where its inputs are black instead of running it.
 2. **Signal demand.** After binding and black substitution, retain one port
    per distinct live signal. A direct read of the current pixel names the
-   existing signal. Renumbering also covers addressed reads, stencils and
-   scans. Traverse the resulting graph backwards from the output to count
+   existing signal. Renumbering also covers addressed reads and scans. Traverse the resulting graph backwards from the output to count
    live consumers. Only live nodes are assembled.
 3. **Fusion.** An operator consumed once can be substituted into its consumer
-   (`Residual::fuse_input`) at its only read site, on the current pixel, and
+   (`Residual::fuse`) at its only read site, on the current pixel, and
    runs at the consumer's time. A scan's or stencil's input keeps the
    boundary, and so does a fused program beyond the row or nesting limits.
 4. **Extraction.** Price residual applications and their inputs, including
@@ -399,7 +332,10 @@ Only the selected show writes these tables into the playback image.
 
 ## Fixed expressions and parameter slots
 
-The [frontier rule](../crates/donder-compiler/src/optimize/fixed.rs) evaluates each expression fixed for the instance. The fixed nodes
+The VM [frontier rule](../crates/donder-compiler/src/vm/fixed.rs) evaluates
+fixed expressions within a work budget. When that budget runs out, playback
+computes the remaining expressions. The same traversal recognizes stencil
+contributions and chooses shared loop indices for nearby bounds. The fixed nodes
 that a playback-time node reads, the *frontier*, become parameter slots holding
 their values, after the automated parameters. Division by a fixed value
 multiplies by a prepared reciprocal slot. Two clips can share the same
@@ -420,16 +356,16 @@ available through `compile_baseline`.
 Closed clips and operators may share a partial application. For
 example, three calls with one common frequency and different phases
 can share a definition fixing only the frequency. In the listing,
-group selected Apply nodes by their Execute child and compare their
+group selected Apply nodes by candidate identity and compare their
 Slots children after the domain and optional black response.
 
-The [application rule](../crates/donder-compiler/src/optimize/partial.rs) matches the
+The [application rule](../crates/donder-compiler/src/vm/specialize.rs) matches the
 whole show in egg. A product `Calls(a,b,...)` groups clips that can use
 the same substitutions. `CallAt(i, calls)` projects one call. Rewriting
 a product changes the shared function while preserving the individual
 arguments and event identities. Operators retain their signal operands.
 The [generation limits](cost_semantics.md#whole-show-extraction) apply
-before any comparison of implementations. The [substitution](../crates/donder-compiler/src/optimize/templates.rs)
+before any comparison of implementations. The [substitution](../crates/donder-compiler/src/cache/templates.rs)
 folds the new constants and compacts unused operands. A fixed operand
 that eliminates a branch can also remove the branch's other inputs.
 Each family admits up to eight joint zero/one patterns and eight further
@@ -442,14 +378,14 @@ independent of the final budget and target policy.
 The [whole-show judgment](cost_semantics.md#whole-show-judgment) charges
 the programs, bindings, resources and geometry actually retained by
 each complete selection. Record bytes and scratch extents come from
-the selected IR. The [layout rules](../crates/donder-compiler/src/layout.rs) count
+the selected IR. The [layout rules](../crates/donder-compiler/src/vm/layout.rs) count
 sections, shared resource identities and peak live signals for each derivation.
 The cost judgment shares typed parameter projection and the resource
 identity relation with emission. It reuses a binding's demands across
 choices and charges only the resources reached by each selection.
 Only a winning definition needs an instruction stream.
 
-`Compiler::frontier()` exposes the most recent nondominated triples.
+With `tooling`, `Compiler::frontier()` exposes the most recent nondominated triples.
 Work is an analytical, duration-weighted score. Image and playback
 workspace are measured in bytes. The default policy minimizes work
 subject to an allowance of 4 KiB of net image growth for a sequence
@@ -457,20 +393,21 @@ and zero for a console. `Compiler::with_specialization_budget(bytes)`
 sets that allowance. A replacement gets credit for code and arguments
 that disappear. Even zero permits smaller specialized programs.
 
-For target-specific scoring use [`work::Target`](../crates/donder-compiler/src/work/target.rs).
+For target-specific scoring use [`tooling::Target`](../crates/donder-compiler/src/vm/cost/target.rs).
 The score receives a complete event vector and the image and workspace
 sizes before any dominance comparisons. `compiler.estimate()` exposes
 that input for the selected show. The weights below are illustrative.
 
 ```rust
-use donder_compiler::{Compiler, work::{MemoryPolicy, Target}};
+use donder_compiler::{Compiler, tooling::{MemoryPolicy, Target}};
 
 let mut target = Target::default();
 target.weights.divisions = 8;
 target.weights.row_reads = 2;
 target.workspace = MemoryPolicy { limit: Some(128 * 1024), pressure: 500 };
-let mut compiler = Compiler::with_target(target);
-let show = compiler.compile(project, show_id, retain)?;
+let mut compiler = Compiler::default();
+compiler.set_target(target);
+let show = compiler.compile(project.show(show_id, retain)?.program())?;
 ```
 
 `target.objective = Some(|e| e.events.row_reads.max(e.events.lane_ops))`
@@ -548,10 +485,10 @@ The compiler explores equivalent expressions in four steps.
    edges. Masking and compaction can produce different typed graphs.
    The backend derives one deterministic schedule per graph. Standalone
    compilation compares feasible candidates by reference work and footprint.
-4. The [whole-show judgment](../crates/donder-compiler/src/extraction.rs) ranges over
+4. The [whole-show judgment](../crates/donder-compiler/src/vm/extraction.rs) ranges over
    the Cartesian product of reachable signal derivations and clip choices
    after the last egg rebuild. It borrows the graph immutably. The
-   [selector](../crates/donder-compiler/src/extract.rs) minimizes a monotone
+   [selector](../crates/donder-compiler/src/vm/extract.rs) minimizes a monotone
    policy on the resulting frontier. The guarantee is relative to the
    terms generated and the specified work model.
 
@@ -566,7 +503,7 @@ This argument concerns that subexpression. It makes no claim about the
 optimal VM program. Floating-point reassociation can change rounding,
 especially at discontinuities, hashes and underflow boundaries.
 
-[Support inference](../crates/donder-compiler/src/backend/cull.rs) can discard a
+[Support inference](../crates/donder-compiler/src/vm/cull.rs) can discard a
 finite term in a sum when it must round to zero. A product needs one zero
 factor. Both terms of a sum or difference must vanish on the same axis.
 For a family of `exp(-x / w)` with positive, uniform widths the rule
@@ -594,7 +531,7 @@ It keeps the original order for every pixel. It tries disk indexing first,
 then key projection when no disk was indexed. An eligible projection with
 translated coordinates uses offset tiling.
 
-* [`tabulate-distinct-keys`](../crates/donder-compiler/src/backend/projection.rs)
+* [`tabulate-distinct-keys`](../crates/donder-compiler/src/vm/projection.rs)
   recognizes pointwise computations whose only varying pixel inputs
   are one or two loop-invariant quantized coordinates (floor, ceiling, round or integer to float). `Distinct` numbers the key
   pairs in first-use order once per strip selection. The inverse map
@@ -605,7 +542,7 @@ translated coordinates uses offset tiling.
   terms and fewer than one output per three terms. Swarm still
   enumerates its original 25 offsets and uses physical pixel coordinates
   for distance.
-* [`fuse-offset-domain`](../crates/donder-compiler/src/backend/projection.rs) requires
+* [`fuse-offset-domain`](../crates/donder-compiler/src/vm/projection.rs) requires
   each producer input to factor through the translated pair or a uniform
   independent of the loop. It rejects a direct use of the index, an
   extra field or a raw pixel input. `Tile` packs consecutive offsets and
@@ -613,7 +550,7 @@ translated coordinates uses offset tiling.
   pairs with the same bitwise equality, runs the shared producer and
   composes the inverse maps. The consumer still sees the original
   per-pixel order, selection and multiplicity. No frame cache is needed.
-* [`index-disk-reduction`](../crates/donder-compiler/src/backend/spatial.rs) recognizes
+* [`index-disk-reduction`](../crates/donder-compiler/src/vm/spatial.rs) recognizes
   a squared-distance comparison with a shared center and cutoff. The
   point index is already the outer loop of the strip VM. `TileBounds`
   computes a rectangle per eight consecutive lanes in one row.
@@ -626,14 +563,14 @@ translated coordinates uses offset tiling.
 
 ### Execution annotations
 
-The [scheduler](../crates/donder-compiler/src/backend/schedule.rs) infers
+The [scheduler](../crates/donder-compiler/src/vm/schedule.rs) infers
 field storage, producer order, product grouping and fusion. Compatible
-fields batch together. Each resulting `Execute` refers to a closed graph with
+fields batch together. Each resulting candidate refers to a closed graph with
 one set of facts about uses, regions, kernels and placement. Cost and
 emission consume the same facts. Changing the cost weights can change the
 chosen expression. It cannot request a different schedule for that expression.
 
-The [stable compaction rule](../crates/donder-compiler/src/backend/compact.rs) applies to
+The [stable compaction rule](../crates/donder-compiler/src/vm/compact.rs) applies to
 a sum, minimum or maximum over a fixed range with an index-dependent
 guard that is uniform across the target and a remaining pixel filter.
 Write `P[j]` for the number of passing indices before offset `j`. Form
@@ -658,15 +595,15 @@ private to the expression.
 The scheduling rules commit the exact tests and case order of each switch,
 direct branch destinations, field groups, fused operands and the terms
 needed by each neighbor block. Each annotation refers to the original
-nodes. The [structural fold](../crates/donder-compiler/src/backend/fold.rs) visits this
-resolved execution over logical names and has two interpretations. During extraction the [algebra](../crates/donder-compiler/src/work/algebra.rs)
+nodes. The [structural fold](../crates/donder-compiler/src/vm/fold.rs) visits this
+resolved execution over logical names and has two interpretations. During extraction the [algebra](../crates/donder-compiler/src/vm/cost/algebra.rs)
 combines counts for each straight region, keeping abstract facts needed
 by control and data-dependent work. It also derives lengths and lifetimes.
-The [work evaluator](../crates/donder-compiler/src/work/infer.rs) applies
+The [work evaluator](../crates/donder-compiler/src/vm/cost/infer.rs) applies
 those summaries to a strip stream. An adapter supports queries on decoded
 programs. Only emission interprets the selected rules as instructions,
 assigns physical addresses and writes the image.
-The [target policy](../crates/donder-compiler/src/work/target.rs) orders completed work
+The [target policy](../crates/donder-compiler/src/vm/cost/target.rs) orders completed work
 vectors. The listing reports the reference vector, loss, arena extent,
 depth, scans and installed program bytes. Clip comparisons use the
 actual retained strips instead of the four-strip reference query.
@@ -680,7 +617,7 @@ instructions. Keeping these steps separate matters for three kinds of choice.
 - A gradient with a scale operand clamps the weight and can skip the sample
   on a dark lane. Reassociating the weight into a separate RGB product can
   lose both behaviors. Keep the matching condition shared between extraction
-  and `backend/kernel.rs`. A work estimate for the source DAG cannot tell
+  and `vm/kernel.rs`. A work estimate for the source DAG cannot tell
   how often a lane will be dark.
 - A table can replace repeated arithmetic and still issue a scalar `Lookup`
   for each field and iteration. Compare those dispatches with the saved
@@ -718,7 +655,7 @@ loop-invariant inputs. If any comparison fails, including on NaN, keep
 the original contribution even at zero weight. No inference runs during
 playback.
 
-`backend/cull.rs` also constructs a conservative strip predicate for eligible
+`vm/cull.rs` also constructs a conservative strip predicate for eligible
 per-pixel filters. It carries strip extents through arithmetic, monotone
 functions, remainders by uniform divisors and choices, and bounds sine,
 cosine and atan2 by their ranges. It uses the pixel operations for rounding
@@ -769,7 +706,7 @@ For a complete clip, pass the iterator or vector from `ShowBuilder::clip_strips`
 Ranking uses the IR summary with its range and filter proofs.
 
 ```rust
-use donder_compiler::work::{Schedule, Storage, Strip};
+use donder_compiler::tooling::{Schedule, Storage, Strip};
 
 let code = &lowered.program.bytecode;
 let strip = Strip {
@@ -976,7 +913,7 @@ ordinary reduction lowering with strip culling.
   strip copies its pixels from there.
 - A read takes the whole frame its input already wrote this frame.
 - Each definition gets a logical name unless it aliases another value
-  or writes a join result directly. The [lifetime rules](../crates/donder-compiler/src/work/lifetimes.rs)
+  or writes a join result directly. The [lifetime rules](../crates/donder-compiler/src/vm/cost/lifetimes.rs)
   extend an outer value used inside a reduction through the loop. Query
   and target values used across their section boundary stay live through
   the program. An RGB triple remains contiguous. Each scalar or row file
@@ -991,7 +928,7 @@ Playback trusts the admitted programs written by the compiler.
 
 ## Instruction selection
 
-[IR covers](../crates/donder-compiler/src/backend/kernel.rs) select scaled gradients,
+[IR covers](../crates/donder-compiler/src/vm/kernel.rs) select scaled gradients,
 recoloring and compound operands after placement in regions. Fractional
 parts and table operands require an exclusive producer in the same region.
 Paired folds have implicit uses and disable these latter two covers.

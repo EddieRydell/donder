@@ -8,8 +8,8 @@ use std::prelude::rust_2024::*;
 
 use super::evaluation::StripWorkspace;
 use donder_language::SpatialContext;
-use donder_language::Value;
-use donder_language::{Color, Gradient};
+use donder_language::values::Value;
+use donder_language::{values::Color, values::Gradient};
 
 const SPATIAL: SpatialContext = SpatialContext {
     position: [0.0; 3],
@@ -37,7 +37,7 @@ fn uniform_resource_samples_preserve_branches_and_empty_gradient_defaults() {
         let result = playback::lower(&bind(
             &effect,
             &[
-                ("colors", Value::Gradient(Gradient { space: donder_language::GradientSpace::LinearRgb, stops: vec![] }.into())),
+                ("colors", Value::Gradient(Gradient { space: donder_language::values::GradientSpace::LinearRgb, stops: vec![] }.into())),
                 ("values", Value::Array(vec![].into())),
             ],
         ))

@@ -12,8 +12,8 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use camino::{Utf8Path, Utf8PathBuf};
-use donder_language::data::NO_SPAN;
-use donder_language::script::TextSpan;
+use donder_frontend::TextSpan;
+use donder_frontend::data::NO_SPAN;
 use donder_language::{ImportAlias, ImportDeclaration, SourceReference};
 use donder_model::LayoutId;
 use donder_model::ObjectId;
@@ -134,8 +134,10 @@ pub(super) struct Loader {
     /// The project's one layout, which fixture references name members of.
     pub(crate) layout: Option<SourceIdentity>,
     pub(crate) detached: Option<DonderProject>,
-    fixtures:
-        std::collections::HashMap<donder_language::Identifier, (donder_model::FixtureId, TextSpan)>,
+    fixtures: std::collections::HashMap<
+        donder_language::values::Identifier,
+        (donder_model::FixtureId, TextSpan),
+    >,
 }
 
 impl Loader {
@@ -217,7 +219,7 @@ impl Loader {
         &mut self,
         session: &ProjectSession,
         document: &DocumentId,
-        imports: &[donder_language::data::DataImport],
+        imports: &[donder_frontend::data::DataImport],
     ) -> Result<donder_model::Sequence, LoadError> {
         self.attach(
             session,
@@ -501,7 +503,7 @@ impl Loader {
         self.checked_scripts.insert(relative.to_path_buf());
         let script = self
             .cache
-            .compile(relative, &source)
+            .check_script(relative, &source)
             .map_err(|diagnostics| {
                 diagnostics
                     .into_iter()
@@ -517,7 +519,7 @@ impl Loader {
             })?;
         let mut visible = IndexMap::new();
         let mut objects = Vec::new();
-        let declared = script.into_iter().map(|definition| {
+        let declared = script.script.definitions().cloned().map(|definition| {
             let name = definition.name().clone();
             let identity = self.intern(SourceIdentity::from_document(
                 document_id.clone(),

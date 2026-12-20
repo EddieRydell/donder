@@ -23,8 +23,9 @@ mod accepted;
 mod view;
 pub use view::View;
 pub(crate) mod references;
-pub use accepted::{
-    AcceptedClip, AcceptedOperatorInputs, AcceptedShow, LiveBinding, PlaybackRoute, ShowId,
+pub use accepted::ShowId;
+pub(crate) use accepted::{
+    AcceptedClip, AcceptedOperatorInputs, AcceptedShow, LiveBinding, PlaybackRoute,
 };
 
 /// Unvalidated input assembled by the loader. Admission consumes this value;
@@ -418,7 +419,7 @@ impl DonderProject {
         clips: impl Iterator<
             Item = (
                 &'a crate::ScriptId,
-                &'a IndexMap<donder_language::Identifier, crate::ParamValue>,
+                &'a IndexMap<donder_language::values::Identifier, crate::ParamValue>,
             ),
         >,
         graph: &'a crate::CompositionGraph,

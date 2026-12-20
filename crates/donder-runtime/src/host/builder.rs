@@ -5,9 +5,9 @@ use crate::format::{self, NONE, Range, SectionsWriter};
 use alloc::{collections::BTreeMap, vec, vec::Vec};
 use core::marker::PhantomData;
 use donder_language::{
-    FixtureGeometry, Identifier, InputHappening, OutputEncoding, PixelEncoding, PlayedSource,
-    SampleDuration, SampleTime, SequenceTiming, Shared, SpatialContext, TargetGeometry,
-    TargetScope, Type, Value, vm::BoundProgram, vm::Program,
+    FixtureGeometry, InputHappening, OutputEncoding, PixelEncoding, PlayedSource, SequenceTiming,
+    Shared, SpatialContext, TargetGeometry, TargetScope, time::SampleDuration, time::SampleTime,
+    values::Identifier, values::Type, values::Value, vm::BoundProgram, vm::Program,
 };
 
 use crate::targets::PreparedPixel;
@@ -149,11 +149,11 @@ fn shared<T: Copy + PartialEq>(section: &mut Vec<T>, known: &mut Vec<Range>, ite
 /// target extent. Operators can also depend on implicit signal addresses.
 fn projection(program: &Program) -> u32 {
     use donder_language::vm::{Input, SlotKind};
-    if program.inputs != 0 {
+    if program.inputs() != 0 {
         return 0;
     }
     let mut axis = 0;
-    for mut instruction in program.bytecode.instructions() {
+    for mut instruction in program.bytecode().instructions() {
         instruction.visit_slots(&mut |_, slot, _| {
             axis |= match slot.kind() {
                 SlotKind::Input(Input::PixelX) => format::PROGRAM_ONLY_X,
@@ -170,7 +170,7 @@ fn projection(program: &Program) -> u32 {
 }
 
 fn flags(shared: &Program) -> u32 {
-    let program = &shared.bytecode;
+    let program = shared.bytecode();
     let stencil = program.has_stencil();
     [
         (program.uses_spatial_context(), format::PROGRAM_USES_SPATIAL),
@@ -213,7 +213,7 @@ impl ShowBuilder<'_> {
     }
 
     fn install(&mut self, shared: &Shared<Program>) -> u32 {
-        let program = &shared.bytecode;
+        let program = shared.bytecode();
         let code = push(&mut self.w.code, program.code.iter().copied());
         let resources: Vec<u32> = program
             .resources
@@ -232,7 +232,7 @@ impl ShowBuilder<'_> {
             rows: program.rows,
             resources,
             scans: u32::from(program.scans),
-            inputs: shared.inputs as u32,
+            inputs: shared.inputs() as u32,
             flags,
         });
         let index = (self.w.programs.len() - 1) as u32;
@@ -341,8 +341,8 @@ impl<'id> ShowBuilder<'id> {
         } else {
             let index = {
                 let program = emit();
-                let b = &program.bytecode;
-                assert_eq!(program.inputs, demand.inputs);
+                let b = program.bytecode();
+                assert_eq!(program.inputs(), demand.inputs);
                 assert_eq!(b.code.len(), demand.words);
                 assert_eq!(b.uses_spatial_context(), demand.spatial);
                 assert_eq!(b.uses_structure(), demand.structure);
@@ -365,7 +365,7 @@ impl<'id> ShowBuilder<'id> {
         BindingHandle {
             program: self.program(program.program()),
             params: self.interner.param_set(
-                &program.program().bytecode.enums,
+                &program.program().bytecode().enums,
                 program
                     .params()
                     .types()
@@ -373,7 +373,7 @@ impl<'id> ShowBuilder<'id> {
                     .zip(program.params().values()),
                 |_, _| {},
             ),
-            inputs: program.program().inputs,
+            inputs: program.program().inputs(),
             brand: PhantomData,
         }
     }
@@ -512,7 +512,7 @@ impl<'id> ShowBuilder<'id> {
     pub fn operator(
         &mut self,
         program: &BoundProgram,
-        black_inputs: Option<donder_language::Color>,
+        black_inputs: Option<donder_language::values::Color>,
         input: impl FnMut(usize) -> SignalHandle<'id>,
     ) -> SignalHandle<'id> {
         let binding = self.bind(program);
@@ -522,7 +522,7 @@ impl<'id> ShowBuilder<'id> {
     pub fn bound_operator(
         &mut self,
         binding: BindingHandle<'id>,
-        black_inputs: Option<donder_language::Color>,
+        black_inputs: Option<donder_language::values::Color>,
         mut input: impl FnMut(usize) -> SignalHandle<'id>,
     ) -> SignalHandle<'id> {
         let BindingHandle {

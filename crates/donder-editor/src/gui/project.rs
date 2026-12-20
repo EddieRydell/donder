@@ -133,7 +133,7 @@ pub(super) fn project_root(session: &ProjectSession, resolved: &ResolvedGuiObjec
 /// collection of marks.
 fn new_sequence(
     duration: donder_language::DonderDuration,
-    color: donder_language::Color,
+    color: donder_language::values::Color,
 ) -> donder_model::Sequence {
     donder_model::Sequence {
         description: None,
@@ -143,7 +143,7 @@ fn new_sequence(
         composition: donder_model::Composition {
             marks: vec![donder_model::MarkCollection {
                 id: donder_model::MarkCollectionId(0),
-                name: donder_language::Identifier::new("marks".to_string())
+                name: donder_language::values::Identifier::new("marks".to_string())
                     .unwrap_or_else(|_| unreachable!("literal names are valid")),
                 description: None,
                 display_color: color,

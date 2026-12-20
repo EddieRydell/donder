@@ -127,12 +127,18 @@ impl DesktopState {
             ports.push((output.controller, output.output));
             labels.push(output.label.clone());
         }
-        let prepared = donder_compiler::compile_sequence(
-            session.project(),
-            &id,
-            donder_compiler::Retain::Outputs(&ports),
-        )
-        .map_err(|e| e.to_string())?;
+        let prepared = donder_compiler::Compiler::default()
+            .compile(
+                session
+                    .project()
+                    .show(
+                        donder_model::ShowId::Sequence(id),
+                        donder_model::Retain::Outputs(&ports),
+                    )
+                    .map_err(|e| e.to_string())?
+                    .program(),
+            )
+            .map_err(|e| e.to_string())?;
         Ok((session, id, prepared, labels))
     }
 

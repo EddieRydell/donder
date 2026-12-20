@@ -1,7 +1,8 @@
 use camino::Utf8PathBuf;
 use criterion::{BatchSize, Criterion, criterion_group, criterion_main};
-use donder_compiler::{Compiler, Retain, compile_sequence};
-use donder_language::{Color, sample_time_from_frame};
+use donder_compiler::Compiler;
+use donder_language::{time::sample_time_from_frame, values::Color};
+use donder_model::Retain;
 use donder_model::{DonderProject, ProjectEdit};
 use donder_project_io::check_project;
 use donder_runtime::PreparedShow;
@@ -85,10 +86,23 @@ fn bench_render(c: &mut Criterion) {
                 })
         })
         .expect("benchmark project should include the layer_test sequence");
-    let output = compile_sequence(session.project(), sequence_id, Retain::All)
+    let output = donder_compiler::Compiler::default()
+        .compile(
+            session
+                .project()
+                .show(donder_model::ShowId::Sequence(*sequence_id), Retain::All)
+                .unwrap()
+                .program(),
+        )
         .expect("benchmark controller output should prepare");
     let logical_project = render_only_project(session.project());
-    let renderer = compile_sequence(&logical_project, sequence_id, Retain::All)
+    let renderer = donder_compiler::Compiler::default()
+        .compile(
+            logical_project
+                .show(donder_model::ShowId::Sequence(*sequence_id), Retain::All)
+                .unwrap()
+                .program(),
+        )
         .expect("benchmark logical fixtures should prepare");
     assert!(renderer.outputs().is_empty());
     assert!(
@@ -108,12 +122,17 @@ fn bench_render(c: &mut Criterion) {
     c.bench_function("prepare_starter", |b| {
         b.iter(|| {
             black_box(
-                compile_sequence(
-                    black_box(session.project()),
-                    black_box(sequence_id),
-                    Retain::All,
-                )
-                .expect("benchmark project should prepare"),
+                donder_compiler::Compiler::default()
+                    .compile(
+                        black_box(session.project())
+                            .show(
+                                donder_model::ShowId::Sequence(*black_box(sequence_id)),
+                                Retain::All,
+                            )
+                            .unwrap()
+                            .program(),
+                    )
+                    .expect("benchmark project should prepare"),
             )
         });
     });
@@ -195,12 +214,17 @@ fn bench_large_show(c: &mut Criterion) {
     c.bench_function("prepare_large_show_cold", |b| {
         b.iter(|| {
             black_box(
-                compile_sequence(
-                    black_box(session.project()),
-                    black_box(sequence_id),
-                    Retain::All,
-                )
-                .expect("large show should prepare"),
+                donder_compiler::Compiler::default()
+                    .compile(
+                        black_box(session.project())
+                            .show(
+                                donder_model::ShowId::Sequence(*black_box(sequence_id)),
+                                Retain::All,
+                            )
+                            .unwrap()
+                            .program(),
+                    )
+                    .expect("large show should prepare"),
             )
         });
     });
@@ -208,9 +232,11 @@ fn bench_large_show(c: &mut Criterion) {
     let mut compiler = Compiler::default();
     compiler
         .compile(
-            session.project(),
-            donder_model::ShowId::Sequence(*sequence_id),
-            Retain::All,
+            session
+                .project()
+                .show(donder_model::ShowId::Sequence(*sequence_id), Retain::All)
+                .unwrap()
+                .program(),
         )
         .expect("large show should prepare");
     c.bench_function("prepare_large_show_warm", |b| {
@@ -218,16 +244,27 @@ fn bench_large_show(c: &mut Criterion) {
             black_box(
                 compiler
                     .compile(
-                        black_box(session.project()),
-                        donder_model::ShowId::Sequence(*black_box(sequence_id)),
-                        Retain::All,
+                        black_box(session.project())
+                            .show(
+                                donder_model::ShowId::Sequence(*black_box(sequence_id)),
+                                Retain::All,
+                            )
+                            .unwrap()
+                            .program(),
                     )
                     .expect("large show should prepare"),
             )
         });
     });
 
-    let output = compile_sequence(session.project(), sequence_id, Retain::All)
+    let output = donder_compiler::Compiler::default()
+        .compile(
+            session
+                .project()
+                .show(donder_model::ShowId::Sequence(*sequence_id), Retain::All)
+                .unwrap()
+                .program(),
+        )
         .expect("large show should prepare");
     let frame_rate = output.frame_rate();
     let start = output.frame_count() / 2;
@@ -244,10 +281,10 @@ fn bench_large_show(c: &mut Criterion) {
 }
 
 fn bench_mark_playback(c: &mut Criterion) {
-    use donder_language::Identifier;
-    use donder_language::SampleTime;
-    use donder_language::{Curve, CurvePoint};
+    use donder_language::time::SampleTime;
+    use donder_language::values::Identifier;
     use donder_language::{DonderDuration, DonderTime};
+    use donder_language::{values::Curve, values::CurvePoint};
     use donder_model::{CurveValue, ParamValue};
     use donder_model::{MarkCollection, MarkCollectionId};
     pin_benchmark_thread();
@@ -345,7 +382,14 @@ fn bench_mark_playback(c: &mut Criterion) {
         );
         source.composition.clips = vec![std::sync::Arc::new(clip)];
         project.put((id, source)).unwrap();
-        let prepared = compile_sequence(&project, &id, Retain::All).unwrap();
+        let prepared = donder_compiler::Compiler::default()
+            .compile(
+                project
+                    .show(donder_model::ShowId::Sequence(id), Retain::All)
+                    .unwrap()
+                    .program(),
+            )
+            .unwrap();
         assert!(prepared.outputs().is_empty());
         let (_, duration) = prepared
             .clip_windows()
@@ -465,8 +509,10 @@ fn bench_operators(c: &mut Criterion) {
         for count in workload::COUNTS {
             let mut expected = None;
             for (mode, source, reuse) in modes {
-                let operator = donder_compiler::elaborate::check_script(source)
+                let operator = donder_frontend::check_script(source)
                     .unwrap()
+                    .script
+                    .into_definitions()
                     .remove(0);
                 let mut show = workload::layered_show(count, &invocation, 1);
                 workload::apply_operator(&mut show, &operator, reuse);
@@ -498,10 +544,12 @@ fn bench_operators(c: &mut Criterion) {
         }
     }
 
-    let standard = donder_compiler::elaborate::check_script(include_str!(
+    let standard = donder_frontend::check_script(include_str!(
         "../../../examples/starter/operators/standard.donder"
     ))
-    .unwrap();
+    .unwrap()
+    .script
+    .into_definitions();
     let trail = standard
         .iter()
         .find(|operator| operator.name().as_str() == "Trail")
@@ -586,8 +634,10 @@ fn bench_uniform_upstream(c: &mut Criterion) {
     pin_benchmark_thread();
     let (name, source, params) = effect_fixtures::layer_cases().into_iter().next().unwrap();
     let invocation = effect_fixtures::prepared_effect(name, source, params);
-    let operator = donder_compiler::elaborate::check_script(playback::IDENTITY_SOURCE)
+    let operator = donder_frontend::check_script(playback::IDENTITY_SOURCE)
         .unwrap()
+        .script
+        .into_definitions()
         .remove(0);
     for count in [200, 1600] {
         let mut expected = None;

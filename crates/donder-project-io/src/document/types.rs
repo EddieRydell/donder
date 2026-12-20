@@ -3,10 +3,10 @@
 //! definitions are the schema: `#[derive(Data)]` generates parsing, printing
 //! and the shapes the generated reference and the language server read.
 use donder_data_derive::Data;
-use donder_language::Color;
-use donder_language::data::{
+use donder_frontend::data::{
     Data, DataValue, Decoder, Meters, Name, Params, Path, Reference, Schema, Spanned, spanned,
 };
+use donder_language::values::Color;
 use std::net::{IpAddr, SocketAddr};
 use std::time::Duration;
 
@@ -19,7 +19,7 @@ macro_rules! model_choice {
         #[derive(Clone, Debug, PartialEq)]
         pub(crate) struct $name(pub $model);
 
-        impl donder_language::data::Choice for $name {
+        impl donder_frontend::data::Choice for $name {
             const TYPE: &'static str = stringify!($name);
         }
 
@@ -36,13 +36,13 @@ macro_rules! model_choice {
             }
             fn encode(&self) -> DataValue {
                 type Model = $model;
-                donder_language::data::variant(match &self.0 {
+                donder_frontend::data::variant(match &self.0 {
                     $(Model::$variant => stringify!($variant),)+
                 })
             }
-            fn shape(schema: &mut Schema) -> donder_language::data::Shape {
+            fn shape(schema: &mut Schema) -> donder_frontend::data::Shape {
                 schema.named(stringify!($name), |_| {
-                    donder_language::data::Definition::Variants(vec![
+                    donder_frontend::data::Definition::Variants(vec![
                         $((stringify!($variant), None)),+
                     ])
                 })
@@ -63,7 +63,7 @@ pub(crate) struct PortName(pub Spanned<String>);
 
 impl PortName {
     pub(crate) fn new(name: String) -> Self {
-        Self(Spanned::new(name, donder_language::data::NO_SPAN))
+        Self(Spanned::new(name, donder_frontend::data::NO_SPAN))
     }
 }
 
@@ -80,7 +80,7 @@ impl Data for PortName {
     fn encode(&self) -> DataValue {
         self.0.value.encode()
     }
-    fn shape(schema: &mut Schema) -> donder_language::data::Shape {
+    fn shape(schema: &mut Schema) -> donder_frontend::data::Shape {
         String::shape(schema)
     }
 }
@@ -120,7 +120,7 @@ impl<T: Spelling> Data for Spelled<T> {
     fn encode(&self) -> DataValue {
         self.0.to_string().encode()
     }
-    fn shape(schema: &mut Schema) -> donder_language::data::Shape {
+    fn shape(schema: &mut Schema) -> donder_frontend::data::Shape {
         String::shape(schema)
     }
 }
@@ -299,11 +299,11 @@ impl Data for KeyCode {
         }
     }
     fn encode(&self) -> DataValue {
-        donder_language::data::variant(self.0.name())
+        donder_frontend::data::variant(self.0.name())
     }
-    fn shape(schema: &mut Schema) -> donder_language::data::Shape {
+    fn shape(schema: &mut Schema) -> donder_frontend::data::Shape {
         schema.named("KeyCode", |_| {
-            donder_language::data::Definition::Variants(
+            donder_frontend::data::Definition::Variants(
                 donder_model::KeyCode::ALL
                     .iter()
                     .map(|code| (code.name(), None))
@@ -359,7 +359,7 @@ impl Data for GroupMember {
     fn decode(value: &Spanned<DataValue>, decoder: &mut Decoder) -> Option<Self> {
         match &value.value {
             DataValue::Record(..) => {
-                donder_language::data::decode_record(value, decoder).map(Self::Slice)
+                donder_frontend::data::decode_record(value, decoder).map(Self::Slice)
             }
             _ => Name::decode(value, decoder).map(Self::Item),
         }
@@ -370,8 +370,8 @@ impl Data for GroupMember {
             Self::Slice(slice) => slice.encode(),
         }
     }
-    fn shape(schema: &mut Schema) -> donder_language::data::Shape {
-        donder_language::data::Shape::OneOf(vec![Name::shape(schema), Slice::shape(schema)])
+    fn shape(schema: &mut Schema) -> donder_frontend::data::Shape {
+        donder_frontend::data::Shape::OneOf(vec![Name::shape(schema), Slice::shape(schema)])
     }
 }
 
@@ -539,8 +539,8 @@ impl Data for MarkTime {
         }
         DataValue::Tuple(items)
     }
-    fn shape(schema: &mut Schema) -> donder_language::data::Shape {
-        donder_language::data::Shape::OneOf(vec![
+    fn shape(schema: &mut Schema) -> donder_frontend::data::Shape {
+        donder_frontend::data::Shape::OneOf(vec![
             <(Duration, Duration)>::shape(schema),
             <(Duration, Duration, String)>::shape(schema),
         ])
@@ -626,7 +626,7 @@ pub(crate) enum Node {
         params: Params,
         position: (f32, f32),
     },
-    /// Named [`ROOT_NODE`](donder_language::data::ROOT_NODE).
+    /// Named [`ROOT_NODE`](donder_frontend::data::ROOT_NODE).
     RootNode { position: (f32, f32) },
 }
 
@@ -832,5 +832,5 @@ pub(crate) struct GradientValue {
 
 model_choice!(
     /// The color space a gradient interpolates in.
-    GradientSpace(donder_language::GradientSpace) { LinearRgb, Hsv, Oklab }
+    GradientSpace(donder_language::values::GradientSpace) { LinearRgb, Hsv, Oklab }
 );

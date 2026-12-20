@@ -6,7 +6,7 @@ use super::plasma::{orientation, present};
 use super::{Context, Outcome};
 use crate::vixen::sequence::clip::Value;
 use crate::vixen::sequence::values::{VixenCurve, solid};
-use donder_language::Color;
+use donder_language::values::Color;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Mode {

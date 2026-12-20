@@ -7,11 +7,15 @@ authors = ["Donder"]
 license = "MIT"
 
 [dependencies]
-donder-language = { workspace = true, features = ["surface", "ir"] }
+donder-language = { workspace = true, features = ["surface"] }
 glam.workspace = true
 indexmap.workspace = true
 rayon.workspace = true
 donder-workspace-hack.workspace = true
+
+[dev-dependencies]
+camino.workspace = true
+donder-project-io.workspace = true
 
 [lints]
 workspace = true

@@ -11,7 +11,7 @@ use crate::vixen::contract;
 use crate::vixen::sequence::clip::{ClipSpec, Value};
 use crate::vixen::sequence::values::{VixenCurve, solid};
 use crate::xml::Element;
-use donder_language::{Color, Gradient};
+use donder_language::{values::Color, values::Gradient};
 
 /// `f` reading the data element `data` nested in the effect's data, such
 /// as an entry of a list of settings.

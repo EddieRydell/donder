@@ -1,5 +1,5 @@
-use donder_compiler::elaborate::check_script;
-use donder_language::checked::CheckedDefinition;
+use donder_frontend::check_script;
+use donder_language::surface::CheckedDefinition;
 use donder_model::{
     CompositionGraphNode, CompositionGraphNodeId, CompositionGraphNodeKind, EffectGraphEdge,
     GraphNodePosition, SequenceId,
@@ -36,6 +36,8 @@ pub(crate) fn append_operator(
         "operator TestMix {{ {declarations} sample {{ {expression} }} }}"
     ))
     .unwrap()
+    .script
+    .into_definitions()
     .remove(0);
     let mixer_id = ScriptId(project.new_id());
     // Preserve the existing output mix as the new operator's sole input.
@@ -58,7 +60,7 @@ pub(crate) fn append_operator(
         .enumerate()
     {
         edge.to = mix.clone();
-        edge.input = Some(donder_language::Identifier::new(format!("s{index}")).unwrap());
+        edge.input = Some(donder_language::values::Identifier::new(format!("s{index}")).unwrap());
     }
     graph.nodes.extend([
         CompositionGraphNode {

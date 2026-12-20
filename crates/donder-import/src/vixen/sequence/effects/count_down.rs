@@ -7,7 +7,7 @@ use super::{Context, Outcome};
 use crate::vixen::contract;
 use crate::vixen::sequence::clip::Value;
 use crate::vixen::sequence::values::{self, VixenCurve};
-use donder_language::Color;
+use donder_language::values::Color;
 
 /// .NET's `Color.LightSalmon`.
 const LIGHT_SALMON: Color = Color {

@@ -1,7 +1,7 @@
 use crate::common;
 
 use camino::Utf8PathBuf;
-use donder_language::data::{DataField, DataValue, Spanned};
+use donder_frontend::data::{DataField, DataValue, Spanned};
 use donder_project_io::{
     PROJECT_ROOT_FILE, SourceDocumentFormat, check_project, project_source_texts,
     source_document_format,
@@ -79,7 +79,7 @@ fn every_starter_record_type_rejects_extra_fields_at_the_source_location() {
         if source_document_format(path) != SourceDocumentFormat::Data {
             continue;
         }
-        let (document, diagnostics) = donder_language::data::parse(source);
+        let (document, diagnostics) = donder_frontend::data::parse(source);
         assert!(diagnostics.is_empty(), "{path}: {diagnostics:?}");
         let mut openings = Vec::new();
         for declaration in &document.declarations {

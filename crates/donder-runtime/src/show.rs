@@ -5,7 +5,7 @@
 //! core [`Show`] and workspace without checking them again.
 use crate::format;
 use alloc::{boxed::Box, vec, vec::Vec};
-use donder_language::{ConsoleEvent, SampleDuration, SampleTime, Shared};
+use donder_language::{ConsoleEvent, Shared, time::SampleDuration, time::SampleTime};
 
 use crate::console::Router;
 use crate::playback::{Playback, SequenceFrame};
@@ -32,7 +32,7 @@ impl PreparedShow {
     }
 
     /// A show this build wrote.
-    #[cfg(feature = "host")]
+    #[cfg(feature = "builder")]
     pub(crate) fn trusted(words: Shared<[u32]>) -> Self {
         let layout = Layout::of(Show::trusted(bytemuck::cast_slice(&words)));
         Self { words, layout }

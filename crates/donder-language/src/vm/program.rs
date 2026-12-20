@@ -3,14 +3,14 @@
 //! inputs.
 use crate::Shared as Arc;
 use crate::vm::BytecodeProgram;
-use crate::{BoundParams, Value};
+use crate::{BindingError, BoundParams, Value};
 use alloc::vec::Vec;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Program {
-    pub bytecode: BytecodeProgram,
+    bytecode: BytecodeProgram,
     /// The signals it samples; an effect's program samples none.
-    pub inputs: usize,
+    inputs: usize,
 }
 
 /// A program bound to its parameter values.
@@ -20,16 +20,34 @@ pub struct BoundProgram {
     params: BoundParams,
 }
 
-impl BoundProgram {
-    /// `program` with the values lowering produced for it from an admitted
-    /// invocation, which checked them against their declarations.
-    pub fn new(program: impl Into<Arc<Program>>, values: Vec<Value>) -> Self {
-        let program = program.into();
-        debug_assert_eq!(program.bytecode.params.len(), values.len());
-        let params = BoundParams::from_values(program.bytecode.params.iter().zip(values));
-        Self { program, params }
+impl Program {
+    pub fn new(bytecode: BytecodeProgram, inputs: usize) -> Result<Self, BindingError> {
+        if bytecode.query_end > bytecode.target_end
+            || usize::from(bytecode.target_end) > bytecode.code.len()
+            || bytecode.code.len() > usize::from(u16::MAX)
+            || usize::from(bytecode.depth) > crate::vm::MAX_DEPTH as usize
+        {
+            return Err(BindingError {
+                message: "invalid program boundaries".into(),
+            });
+        }
+        Ok(Self { bytecode, inputs })
     }
-
+    pub fn inputs(&self) -> usize {
+        self.inputs
+    }
+    pub fn bytecode(&self) -> &BytecodeProgram {
+        &self.bytecode
+    }
+    pub fn bind(self, values: Vec<Value>) -> Result<BoundProgram, BindingError> {
+        let params = BoundParams::bind_values(&self.bytecode.params, values)?;
+        Ok(BoundProgram {
+            program: Arc::new(self),
+            params,
+        })
+    }
+}
+impl BoundProgram {
     pub fn program(&self) -> &Arc<Program> {
         &self.program
     }

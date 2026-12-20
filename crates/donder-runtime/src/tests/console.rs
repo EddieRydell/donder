@@ -8,9 +8,9 @@ use crate::{PreparedShow, ShowPlayback};
 use donder_compiler::Residual;
 use donder_compiler::{LiveWords, ProgramConstants};
 use donder_language::{
-    AutomationMapping, AutomationSource, Color, FixtureGeometry, Marks, OutputEncoding,
-    PixelEncoding, PreparedAutomation, SampleDuration, SampleTime, Shared, TargetScope, Value,
-    vm::BoundProgram,
+    AutomationBinding, AutomationMapping, AutomationSource, FixtureGeometry, OutputEncoding,
+    PixelEncoding, Shared, TargetScope, time::SampleDuration, time::SampleTime, values::Color,
+    values::Marks, values::Value, vm::BoundProgram,
 };
 use std::prelude::rust_2024::*;
 
@@ -33,7 +33,10 @@ fn color(console: &mut ShowPlayback, seconds: f32) -> Color {
 /// voices, collections and live automations by effect.
 fn console(
     effects: &[BoundProgram],
-    register: impl for<'id> FnOnce(&mut crate::ShowBuilder<'id>, &[crate::ClipHandle<'id>]),
+    register: impl for<'id> FnOnce(
+        &mut crate::builder::ShowBuilder<'id>,
+        &[crate::builder::ClipHandle<'id>],
+    ),
 ) -> ShowPlayback {
     PreparedShow::build(playback::timing(SESSION), |builder| {
         let geometry =
@@ -176,7 +179,7 @@ fn live_marks_reach_a_running_effect() {
     let sample =
         playback::bind(&Residual::apply(&invocation, ProgramConstants::default(), &[]).unwrap());
     let mut console = console(&[sample], |builder, _| {
-        builder.console(crate::ConsoleRouting {
+        builder.console(crate::builder::ConsoleRouting {
             controls: 0,
             collections: 1,
             clips: Vec::new(),
@@ -193,7 +196,7 @@ fn live_marks_reach_a_running_effect() {
 }
 
 #[test]
-fn live_marks_reject_reductions_bounded_by_their_length() {
+fn live_marks_accept_reductions_bounded_by_their_length() {
     let effect = playback::compile(
         "effect Count { param beats: marks; sample { \
          let total = sum for i in 0..len(beats) { 1.0 }; rgb(total, total, total) } }",
@@ -204,13 +207,13 @@ fn live_marks_reject_reductions_bounded_by_their_length() {
                 vec![Value::Marks(Shared::new(Marks::empty()))],
                 Box::new([live_marks(0)]),
             )
-            .is_err()
+            .is_ok()
     );
 }
 
 /// A binding of parameter `param` to its invocation's first live value.
-fn live(mapping: AutomationMapping, param: u16) -> PreparedAutomation {
-    PreparedAutomation {
+fn live(mapping: AutomationMapping, param: u16) -> AutomationBinding {
+    AutomationBinding {
         source: AutomationSource::Live(0),
         mapping,
         param_index: param,
@@ -218,7 +221,7 @@ fn live(mapping: AutomationMapping, param: u16) -> PreparedAutomation {
 }
 
 /// A binding of marks parameter `param` to a live collection.
-fn live_marks(param: u16) -> PreparedAutomation {
+fn live_marks(param: u16) -> AutomationBinding {
     live(AutomationMapping::LiveMarks, param)
 }
 
@@ -240,7 +243,10 @@ fn automated(source: &str) -> BoundProgram {
 
 /// The console's first live automation, resting at 0, and the snapshot its
 /// clip's integrals count from.
-fn live_automation<'id>(builder: &mut crate::ShowBuilder<'id>, clip: crate::ClipHandle<'id>) {
+fn live_automation<'id>(
+    builder: &mut crate::builder::ShowBuilder<'id>,
+    clip: crate::builder::ClipHandle<'id>,
+) {
     let (automation, word) = builder.live_automation(0.0);
     assert_eq!(word, 0);
     let snapshot = builder.snapshot_word();

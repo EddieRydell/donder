@@ -7,7 +7,7 @@ use super::plasma::{orientation, present, red_lime_blue};
 use super::{Context, Outcome};
 use crate::vixen::sequence::clip::Value;
 use crate::vixen::sequence::values::{VixenCurve, solid};
-use donder_language::Color;
+use donder_language::values::Color;
 
 pub(super) fn map(cx: &mut Context<'_>) -> Outcome {
     let target = cx.target()?;

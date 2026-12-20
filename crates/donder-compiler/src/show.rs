@@ -1,15 +1,18 @@
 //! One language for scoped equations, execution alternatives and show roots.
 //! Scoped roots reference their canonical arena. Each body gets its own
 //! egg run, so its binders and local constants cannot escape into another.
+use crate::semantics::Graph;
 mod expr;
-use donder_language::ir::{Graph, Node};
+use donder_language::ir::Node;
 use egg::Id;
 pub(crate) use expr::{Expr, Head};
 
 use crate::ProgramConstants;
-use crate::backend::Choice;
-use donder_language::checked::{CheckedDefinition, Invocation};
-use donder_language::{Color, SampleDuration, SampleTime, Shared, Value};
+use crate::vm::Choice;
+use donder_language::surface::{CheckedDefinition, Invocation};
+use donder_language::{
+    Shared, time::SampleDuration, time::SampleTime, values::Color, values::Value,
+};
 use indexmap::IndexSet;
 use std::collections::HashMap;
 
@@ -85,7 +88,6 @@ impl egg::Analysis<Expr> for Sorts {
         let all = |from: usize, sort| e.children[from..].iter().all(|&n| eg[n].data == sort);
         match e.head {
             Head::Function(_, args, ports) => Definition(args, ports),
-            Head::Port(_) => Signal,
             Head::Literal(_) => Argument,
             Head::Domain(..) => Placement,
             Head::At(..) => Timing,
@@ -94,16 +96,11 @@ impl egg::Analysis<Expr> for Sorts {
                 assert!(e.children.len() == 1 && child(0) == Placement);
                 Environment(arity)
             }
-            Head::Arguments | Head::Slots(_) => {
+            Head::Slots(black) => {
                 assert!(child(0) == Placement && all(1, Argument));
-                let n = e.children.len() as u32 - 1;
-                if let Head::Slots(black) = e.head {
-                    Arguments(n - u32::from(black))
-                } else {
-                    Environment(n)
-                }
+                Arguments(e.children.len() as u32 - 1 - u32::from(black))
             }
-            Head::Execute(_) => {
+            Head::Candidate(_) => {
                 let Definition(args, ports) = child(0) else {
                     unreachable!("execute a definition")
                 };
@@ -162,10 +159,11 @@ impl egg::Analysis<Expr> for Sorts {
 /// across unions. Each invocation owns its environment, never its code.
 #[derive(Default)]
 pub(crate) struct Module {
+    pub(crate) library: crate::lower::Library,
     pub(crate) graph: egg::EGraph<Expr, Sorts>,
     literals: IndexSet<Literal>,
-    pub(crate) calls: IndexSet<Shared<crate::optimize::application::Call>>,
-    pub(crate) seeds: Vec<(Id, crate::optimize::Key)>,
+    pub(crate) calls: IndexSet<Shared<crate::compose::application::Call>>,
+    pub(crate) seeds: Vec<(Id, crate::cache::Key)>,
     pub(crate) definitions: HashMap<Id, CheckedDefinition>,
     pub(crate) equations: Vec<(Id, Id)>,
 }
@@ -228,9 +226,10 @@ impl Module {
         // only projects this tuple, so every layout can borrow its values.
         let params = self.graph.analysis.functions[&f].graph.params();
         assert_eq!(params.len(), values.len());
-        let bound = donder_language::BoundParams::from_values(
-            params.iter().zip(values).map(|(p, v)| (&p.ty, v.clone())),
-        );
+        let types = params.iter().map(|p| p.ty.clone()).collect::<Vec<_>>();
+        let Ok(bound) = donder_language::BoundParams::bind_values(&types, values.to_vec()) else {
+            unreachable!("invalid residual parameters")
+        };
         let args = std::iter::once(domain)
             .chain(
                 black
@@ -272,7 +271,7 @@ impl Module {
         };
         let slots = &self.node(app.children[1]).children[1..];
         let black = has_black.then(|| match self.value(slots[0]) {
-            donder_language::Value::Color(c) => *c,
+            donder_language::values::Value::Color(c) => *c,
             _ => unreachable!("black response"),
         });
         let args = &slots[usize::from(has_black)..];
@@ -347,12 +346,6 @@ pub(crate) fn scope(eg: &mut egg::EGraph<Expr, Sorts>, g: &Graph, root: Node) ->
 /// Equal scoped implementations share one program identity, even when
 /// different substitutions reached it. Confirm structure on every digest hit.
 pub(crate) fn execute(eg: &mut egg::EGraph<Expr, Sorts>, choice: Shared<Choice>) -> Id {
-    let key = (std::ptr::from_ref(&*choice.graph), choice.root);
-    if let Some(f) = eg.analysis.scopes.get(&key)
-        && let Some(id) = eg.lookup(Expr::new(Head::Execute(choice.execution()), [*f]))
-    {
-        return id;
-    }
     let hash = choice.graph.fingerprint(choice.root);
     if let Some(ids) = eg.analysis.canonical.get(&hash)
         && let Some(&id) = ids
@@ -362,7 +355,7 @@ pub(crate) fn execute(eg: &mut egg::EGraph<Expr, Sorts>, choice: Shared<Choice>)
         return id;
     }
     let f = scope(eg, &choice.graph, choice.root);
-    let id = eg.add(Expr::new(Head::Execute(choice.execution()), [f]));
+    let id = eg.add(Expr::new(Head::Candidate(eg.analysis.functions.len()), [f]));
     eg.analysis.canonical.entry(hash).or_default().push(id);
     eg.analysis.functions.insert(id, choice);
     id

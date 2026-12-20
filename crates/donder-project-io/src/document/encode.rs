@@ -4,13 +4,13 @@ use super::types;
 use crate::ExportProjectError;
 use crate::address::{DocumentId, SourceIdentity};
 use crate::source::ProjectSession;
-use donder_language::Identifier;
+use donder_frontend::data::{DataValue, Spanned};
+use donder_frontend::data::{Meters, Name, Params, Path, Reference};
 use donder_language::PixelEncoding;
 use donder_language::Point3;
-use donder_language::data::{DataValue, Spanned};
-use donder_language::data::{Meters, Name, Params, Path, Reference};
-use donder_language::script::ParamDecl;
-use donder_language::{Curve, Gradient};
+use donder_language::surface::ParamDecl;
+use donder_language::values::Identifier;
+use donder_language::{values::Curve, values::Gradient};
 use donder_model::ObjectId;
 use donder_model::ObjectKind;
 use donder_model::{
@@ -84,7 +84,7 @@ fn name(identifier: &Identifier) -> Name {
 }
 
 fn spanned(value: DataValue) -> Spanned<DataValue> {
-    donder_language::data::spanned(value)
+    donder_frontend::data::spanned(value)
 }
 
 fn meters(micrometers: i32) -> Meters {
@@ -162,9 +162,9 @@ impl Encoder<'_> {
         Reference {
             segments: vec![Spanned::new(
                 fixture.name.clone(),
-                donder_language::data::NO_SPAN,
+                donder_frontend::data::NO_SPAN,
             )],
-            span: donder_language::data::NO_SPAN,
+            span: donder_frontend::data::NO_SPAN,
         }
     }
 
@@ -281,7 +281,7 @@ impl Encoder<'_> {
                             colors: colors
                                 .as_slice()
                                 .iter()
-                                .map(|&[red, green, blue]| donder_language::Color {
+                                .map(|&[red, green, blue]| donder_language::values::Color {
                                     red: f32::from(red) / 255.0,
                                     green: f32::from(green) / 255.0,
                                     blue: f32::from(blue) / 255.0,
@@ -315,7 +315,7 @@ impl Encoder<'_> {
         {
             Some(CompositionGraphNodeKind::Operator(operator)) => name(&operator.name),
             Some(CompositionGraphNodeKind::Root) => name(&donder_language::object_name(
-                donder_language::data::ROOT_NODE,
+                donder_frontend::data::ROOT_NODE,
             )),
             Some(CompositionGraphNodeKind::Layer { .. }) | None => {
                 unreachable!("validation proved edges and bindings reach operators and the root")
@@ -335,7 +335,7 @@ impl Encoder<'_> {
         });
         Reference::new(match layer {
             Some(layer) => vec![
-                donder_language::object_name(donder_language::data::LAYERS_SCOPE),
+                donder_language::object_name(donder_frontend::data::LAYERS_SCOPE),
                 Self::layer_name(layers, layer).0.value,
             ],
             None => vec![Self::node_name(graph, id).0.value],
@@ -427,7 +427,7 @@ impl Encoder<'_> {
         };
         reference.segments.push(Spanned::new(
             control.name.clone(),
-            donder_language::data::NO_SPAN,
+            donder_frontend::data::NO_SPAN,
         ));
         Ok(reference)
     }
@@ -671,7 +671,7 @@ impl Encoder<'_> {
                 })
                 .map(|(declaration, value)| {
                     Ok((
-                        Spanned::new(declaration.name.clone(), donder_language::data::NO_SPAN),
+                        Spanned::new(declaration.name.clone(), donder_frontend::data::NO_SPAN),
                         spanned(self.param_value(marks, value)?),
                     ))
                 })
@@ -684,21 +684,21 @@ impl Encoder<'_> {
         marks: &MarkNames<'_>,
         value: &ParamValue,
     ) -> Result<DataValue, ExportProjectError> {
-        use donder_language::data::Data;
+        use donder_frontend::data::Data;
         Ok(match value {
             ParamValue::Int(value) => DataValue::Integer(i64::from(*value)),
             ParamValue::Float(value) => DataValue::Float(*value),
             ParamValue::Bool(value) => DataValue::Bool(*value),
             ParamValue::Color(value) => DataValue::Color(*value),
             ParamValue::Enum { option, fields } if fields.is_empty() => {
-                donder_language::data::variant(option.as_str())
+                donder_frontend::data::variant(option.as_str())
             }
-            ParamValue::Enum { option, fields } => donder_language::data::record(
+            ParamValue::Enum { option, fields } => donder_frontend::data::record(
                 option.as_str(),
                 fields
                     .iter()
                     .map(|(name, value)| {
-                        Ok(donder_language::data::field(
+                        Ok(donder_frontend::data::field(
                             name.as_str(),
                             self.param_value(marks, value)?,
                         ))
@@ -980,7 +980,7 @@ fn curve_value(curve: &Curve) -> types::InlineCurve {
     }
 }
 
-fn gradient_stops(gradient: &Gradient) -> Vec<(f32, donder_language::Color)> {
+fn gradient_stops(gradient: &Gradient) -> Vec<(f32, donder_language::values::Color)> {
     gradient
         .stops
         .iter()

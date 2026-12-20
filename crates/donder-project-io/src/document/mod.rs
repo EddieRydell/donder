@@ -6,12 +6,13 @@ pub(crate) mod save;
 pub(crate) mod text_cache;
 pub(crate) mod types;
 
-use donder_language::Identifier;
-use donder_language::data::{Choice, Data, Decoder, Record, Refers, Schema, declaration};
-use donder_language::data::{
+use donder_frontend::data::{Choice, Data, Decoder, Record, Refers, Schema, declaration};
+use donder_frontend::data::{
     DataDeclaration, DataDocument, DataField, DataImport, DataValue, Spanned,
 };
-use donder_language::script::{Diagnostic, TextSpan};
+use donder_frontend::{Diagnostic, TextSpan};
+use donder_language::values::Identifier;
+
 use donder_model::ObjectKind;
 
 /// The declaration types, in schema order. Each is a `types` record and the
@@ -109,8 +110,8 @@ pub fn reference_targets(refers: Refers) -> Vec<&'static str> {
 }
 
 /// What a parameter value of type `ty` names in a clip's or node's `params`.
-pub fn param_refers(ty: &donder_language::Type) -> Option<Refers> {
-    use donder_language::Type;
+pub fn param_refers(ty: &donder_language::values::Type) -> Option<Refers> {
+    use donder_language::values::Type;
     match ty {
         Type::Marks => Some(Refers::Marks),
         Type::Curve => Some(Refers::Declaration(types::Curve::TYPE)),
@@ -135,7 +136,7 @@ impl ParsedDocument {
     }
 
     pub(crate) fn sequence_header(text: &str) -> Option<Self> {
-        let (imports, ty, name) = donder_language::data::declaration_header(text)?;
+        let (imports, ty, name) = donder_frontend::data::declaration_header(text)?;
         (ty.value.as_str() == types::Sequence::TYPE).then(|| Self {
             imports,
             declarations: vec![(name, ty.span, Declaration::DeferredSequence)],
@@ -146,7 +147,7 @@ impl ParsedDocument {
 /// Parse and decode a data document. Every syntax and schema error is
 /// reported; declarations that decode are kept even when others fail.
 pub(crate) fn read(source: &str) -> (ParsedDocument, Vec<Diagnostic>) {
-    let (tree, mut diagnostics) = donder_language::data::parse(source);
+    let (tree, mut diagnostics) = donder_frontend::data::parse(source);
     let mut decoder = Decoder::default();
     let mut document = ParsedDocument {
         imports: tree.imports,
@@ -181,7 +182,7 @@ pub(crate) fn read(source: &str) -> (ParsedDocument, Vec<Diagnostic>) {
 /// it is decoded. `None` when the text holds no integer `format`, which
 /// decoding then reports.
 pub(crate) fn project_format(source: &str) -> Option<Spanned<i64>> {
-    let (tree, _) = donder_language::data::parse(source);
+    let (tree, _) = donder_frontend::data::parse(source);
     tree.declarations
         .iter()
         .filter(|declaration| declaration.ty.value.as_str() == types::Project::TYPE)
@@ -201,9 +202,9 @@ const PROJECT_FORMAT_FIELD: &str = "format";
 pub(crate) fn write(
     imports: Vec<DataImport>,
     declarations: &[(Identifier, Declaration)],
-    splices: &[donder_language::data::ListSplice<'_>],
+    splices: &[donder_frontend::data::ListSplice<'_>],
 ) -> String {
-    donder_language::data::print_spliced(
+    donder_frontend::data::print_spliced(
         &DataDocument {
             imports,
             declarations: declarations

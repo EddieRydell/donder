@@ -13,7 +13,7 @@ pub(super) struct AdmittedRoutes {
 }
 
 /// A route as playback sends it.
-pub struct PlaybackRoute {
+pub(crate) struct PlaybackRoute {
     pub encoding: OutputEncoding,
     pub placement: RoutePlacement,
 }

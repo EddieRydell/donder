@@ -7,22 +7,19 @@ authors = ["Donder"]
 license = "MIT"
 
 [features]
-work-trace = ["donder-runtime/work-trace"]
-assets = ["dep:fs-err", "dep:ab_glyph", "dep:image", "dep:donder-audio-analysis"]
+tooling = []
+work-trace = ["tooling", "donder-runtime/work-trace"]
 
 [dependencies]
-fs-err = { workspace = true, optional = true }
-ab_glyph = { workspace = true, optional = true }
-image = { workspace = true, optional = true }
-donder-audio-analysis = { workspace = true, optional = true }
 donder-language = { workspace = true, features = ["surface", "ir", "vm"] }
-donder-model.workspace = true
-donder-runtime.workspace = true
+donder-runtime = { workspace = true, features = ["builder"] }
 egg.workspace = true
 indexmap.workspace = true
 donder-workspace-hack.workspace = true
 
 [dev-dependencies]
+donder-model.workspace = true
+donder-frontend.workspace = true
 fs-err.workspace = true
 donder-test-support.workspace = true
 crc32fast.workspace = true

@@ -12,8 +12,8 @@ use super::evaluation::SignalSampler;
 use super::evaluation::{RuntimeError, StripWorkspace};
 use donder_compiler::ProgramConstants;
 use donder_language::SpatialContext;
-use donder_language::{Color, Value};
 use donder_language::{FloatUnary, SignalPixel, vm::Instruction, vm::instructions};
+use donder_language::{values::Color, values::Value};
 
 const SPATIAL: SpatialContext = SpatialContext {
     position: [0.0; 3],
@@ -177,7 +177,7 @@ fn reductions_of_index_free_bodies_fold() {
             assert!(
                 !invocation
                     .program()
-                    .bytecode
+                    .bytecode()
                     .instructions()
                     .any(|op| matches!(op, Instruction::Reduce { .. })),
                 "n={n}"
@@ -229,7 +229,10 @@ fn fixed_definitions_fold_to_constant_colors() {
         let color = lowered.evaluate(&context(4, 1, 0), &SPATIAL, &mut StripWorkspace::default());
         if let Some(expected) = expected {
             assert_eq!(color, expected, "{source}");
-            assert!(!lowered.program().bytecode.uses_pixel_context(), "{source}");
+            assert!(
+                !lowered.program().bytecode().uses_pixel_context(),
+                "{source}"
+            );
         }
     }
 }
@@ -244,7 +247,7 @@ fn preparation_computes_fixed_values_into_parameter_slots() {
     let lowered = playback::lower(&bind(&effect, &[]));
     assert_eq!(lowered.params().values(), [Value::Color(expected)]);
     // The program only reads the computed parameter.
-    let bytecode = &lowered.program().bytecode;
+    let bytecode = lowered.program().bytecode();
     assert_eq!(
         bytecode.instructions().collect::<Vec<_>>(),
         [Instruction::Param {
@@ -351,7 +354,7 @@ fn uniform_smoothstep_runs_in_the_query_block() {
         playback::lower(&bind(&effect, &[])),
         runtime_effect(&effect, &[], &[("width", Value::Float(0.75))]),
     ] {
-        let bytecode = &invocation.program().bytecode;
+        let bytecode = invocation.program().bytecode();
         assert!(!bytecode.uses_pixel_context());
         let query: Vec<_> = instructions(bytecode.query()).collect();
         assert!(query.iter().any(|op| matches!(
@@ -364,8 +367,8 @@ fn uniform_smoothstep_runs_in_the_query_block() {
         let mut workspace = StripWorkspace::default();
         for frame in [0, 1, 15, 30, 60, 0] {
             let context = context(8, 0, frame);
-            let t =
-                (donder_language::sample_duration_seconds_f32(context.time) / 0.75).clamp(0.0, 1.0);
+            let t = (donder_language::time::sample_duration_seconds_f32(context.time) / 0.75)
+                .clamp(0.0, 1.0);
             let expected = crate::sampling::rgb(t * t * (3.0 - 2.0 * t), 0.0, 0.0);
             let actual = invocation.evaluate(&context, &SPATIAL, &mut workspace);
             assert!(

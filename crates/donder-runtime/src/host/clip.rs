@@ -2,7 +2,9 @@
 //! Raster dimensions, scheduling, show storage, and caching belong to the host.
 use crate::format;
 use alloc::{boxed::Box, collections::BTreeMap, vec, vec::Vec};
-use donder_language::{Color, MICROS_PER_SECOND, SampleDuration, SampleTime, mul_div};
+use donder_language::{
+    time::MICROS_PER_SECOND, time::SampleDuration, time::SampleTime, time::mul_div, values::Color,
+};
 
 use crate::arena::{Carve, Size};
 use crate::dsl::{NoSignals, StripSlots};
@@ -205,7 +207,8 @@ fn evenly_sample_indices(source_count: usize, sample_count: usize) -> Vec<usize>
     // round(sample * last_source / last_sample), ties up.
     (0..sample_count as u32)
         .map(|sample| {
-            let Some((index, rest)) = donder_language::mul_div(sample, last_source, last_sample)
+            let Some((index, rest)) =
+                donder_language::time::mul_div(sample, last_source, last_sample)
             else {
                 unreachable!("sample <= last_sample, so the index is at most last_source")
             };

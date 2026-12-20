@@ -19,8 +19,8 @@ use crate::targets::{PreparedPixel, Segment, TargetCursor, TargetView};
 use crate::view::{ProgramView, Show};
 use crate::workspace::{CachedClipColor, ConsoleState, Timing, Workspace};
 use core::cell::Cell;
-use donder_language::{Color, SampleDuration, SampleTime};
 use donder_language::{Edges, SignalPixel};
+use donder_language::{time::SampleDuration, time::SampleTime, values::Color};
 use donder_runtime_iram::iram;
 
 /// One clip at one time, evaluated over any selection of pixel coordinates.

@@ -7,7 +7,7 @@ use std::num::NonZeroU32;
 
 use camino::Utf8Path;
 use donder_editor::dto::{ExportProgress, PreviewAppearance, PreviewExport};
-use donder_language::SampleTime;
+use donder_language::time::SampleTime;
 use donder_model::SequenceId;
 use donder_project_io::ProjectSession;
 use fdk_aac::enc::{AudioObjectType, BitRate, ChannelMode, Encoder, EncoderParams, Transport};
@@ -101,9 +101,13 @@ impl PreviewExporter {
         let prepared = self
             .compiler
             .compile(
-                project,
-                donder_model::ShowId::Sequence(sequence),
-                donder_compiler::Retain::All,
+                project
+                    .show(
+                        donder_model::ShowId::Sequence(sequence),
+                        donder_model::Retain::All,
+                    )
+                    .map_err(|e| e.to_string())?
+                    .program(),
             )
             .map_err(|e| e.to_string())?;
         let duration = u64::from(prepared.duration().as_ticks());

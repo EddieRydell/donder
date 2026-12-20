@@ -9,7 +9,7 @@ use super::twinkle::items;
 use super::{Context, Outcome};
 use crate::vixen::sequence::clip::Value;
 use crate::vixen::sequence::values::{self, GradientLevel, VixenCurve};
-use donder_language::{Color, Gradient};
+use donder_language::{values::Color, values::Gradient};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Mode {

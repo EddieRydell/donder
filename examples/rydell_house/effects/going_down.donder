@@ -1,0 +1,417 @@
+-- Going Down. Positions in the audience's frame, with the front door near zero.
+fn line(d: float, w: float) -> float { 1-smoothstep(0.16*w,w,abs(d)) }
+fn tooth(x: float, w: float) -> float { line(fract(x+0.5)-0.5,w) }
+fn u() -> float { (pixel.x-target.min_x)/(target.max_x-target.min_x) }
+fn v() -> float { (pixel.y-target.min_y)/(target.max_y-target.min_y) }
+fn east() -> float { (pixel.x-1.1)/16 }
+fn up() -> float { (pixel.y+1.5)/25 }
+fn swell(p: float) -> float { smoothstep(0,0.04,p)*(1-smoothstep(0.2,1,p)) }
+
+-- Strokes carry their own white-to-red gradients. Preserve white and
+-- substitute the current pigment for red, including in the moving tails.
+operator Skin "The overtones erode the tissue between the pressure waves." {
+  input body;
+  input edge;
+  input stroke;
+  input ray;
+  param ink: gradient;
+  param ignition: curve in 0..1;
+  param lean: curve in -1..1;
+  param abrasion: float in 0..1;
+  sample {
+    let dye = mix(ink[progress],#ffffff,ignition[progress]);
+    let x = east();
+    let bias = lean[progress];
+    let shade = smoothstep(0.12,0.74,abs(bias))*smoothstep(0.14,1.04,abs(x-1.03*bias));
+    let pits = rand(pixel.index // 4,floor(pixel.x*17),floor(pixel.y*21));
+    let ripple = sin(44*time+6*pits+pixel.y*5.4+3*sin(x*12-6*time));
+    let scar = smoothstep(0.28,0.97,pits+0.29*ripple);
+    let living = intensity(body)*(1-0.81*abrasion*scar);
+    let laser = red(ray);
+    let glint = intensity(edge);
+    let force = red(stroke);
+    let pigment = max(living,0.95*glint,force);
+    let brightness = max(green(stroke),smoothstep(0.024,0.74,pigment)*(1-0.94*shade));
+    let blaze = green(ray);
+
+    let hot = max(green(stroke)/max(0.25,force)*smoothstep(0.03,0.56,force),0.53*glint*glint);
+    let base = mix(dye,#ffffff,hot)*brightness;
+    let cutting = mix(dye,#ffffff,blaze)*max(blaze,laser);
+    max(base,cutting)
+  }
+}
+
+effect Heart "Each pixel ignites white when the wave reaches it. It cools to the hue of the passage." {
+  param hits: marks;
+  param origin: float in 0..160;
+  param kind: enum { Bass, Snap, Rupture, Knock };
+  param heat: gradient;
+  sample {
+    let i = mark_last_index(hits,time);
+    guard i >= 0;
+    let at = origin+mark_at(hits,i);
+    let span = mark_duration(hits,i);
+    let p = (origin+time-at)/span;
+    guard p < 1;
+    let seed = rand(i,82);
+    let x = east();
+    let y = 1.43*(up()-0.37);
+    let bend = 0.16*sin(4*x+seed*TAU);
+    let dx = x - 0.54*sin(4*at);
+    let dy = y + bend - 0.28*cos(5*at);
+    let r = length((dx,dy));
+    let a = atan2(dy,dx);
+    let curl = 0.14*sin(3*a+4*r+seed*TAU);
+    let shape = if kind == Snap {
+      abs(y-0.29*sin(4.8*x+at*2.9)-0.14*cos(8*x+at))
+    } else if kind == Rupture {
+      abs(r-0.45-0.27*sin(5*a+at))
+    } else if at < 38.67 { r*(1+curl) }
+    else if at < 45.53 { abs(1.03-r+curl) }
+    else if at < 52.38 { abs(abs(x)-0.41+0.27*cos(4*y+at))+0.38*abs(dy) }
+    else if at < 59.2 { r*(1+0.29*cos(4*a+3*r+at)) }
+    else if at < 81.5 { abs(y+0.26*cos(3*x+at)) }
+    else if at < 88.38 { length((abs(x)-0.5,dy))*(1+curl) }
+    else if at < 95.24 { abs(r-0.6+0.33*sin(2*a+4*r)) }
+    else if at < 103.81 { abs(x-bend+0.28*sin(6*y+at)) }
+    else { r*(1+0.39*sin(5*a-4*r)) };
+    let delay = 0.39;
+    let arrival = if kind == Knock { 0.087*smoothstep(0.06,0.48,abs(pixel.fraction-0.5)) }
+      else if kind == Snap || kind == Rupture { 0.026*smoothstep(0.07,0.36,shape) }
+      else { smoothstep(0.076,1.44,shape)*delay };
+    let q = (p-arrival)/(1-arrival);
+    guard q >= 0;
+    let muscle = if kind == Knock { 0.95+0.15*cos(7*r+at) } else if kind == Snap { 0.57+0.52*tooth(2.8*x+sin(8*y+at),0.41) }
+      else { 0.8+0.26*cos(4*a+7*r+at) };
+    let sheath = if kind == Knock { 1 } else if kind == Rupture { 0.42+0.62*line(shape,0.48) }
+      else if at >= 81.5 { 0.37+0.7*line(cos(3*a+6*r+at),0.81) }
+      else { 0.76+0.24*cos(4*r+at) };
+    let echo = 0.38*line(q-0.76,0.17)*tooth(3*r+curl+seed,0.25);
+    let pin = if kind == Bass { 0 } else {
+      line(pixel.fraction-0.5,0.184)*(1-smoothstep(0.011,0.027,q*span))
+    };
+    max(heat[q]*max(swell(q)*muscle*sheath,echo)*1.18,#ffffff*pin)
+  }
+}
+
+effect Tissue "Tidal folds, branching veins, currents and inward spirals that respond to the growl." {
+  param seed_time: float in 0..200;
+  param mode: enum { Gill, Lung, Veins, Whorl, Frill, Eddy, Spores, Bloom };
+  param sweep: float in -24..24;
+  param roar: float in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let t = progress*sweep;
+    let g = 0.83*seed_time;
+    let k = roar;
+    let x = east()+0.14*sin(2.2*t+g);
+    let y = 1.46*(up()-0.39)+0.12*cos(g-1.6*t);
+    let a = atan2(y,x);
+    let r = length((x,y));
+    let f = x+0.19*sin(5.8*y+2.1*t+g)+0.083*sin(12*y+5*x-2*t);
+    let d = y+0.18*cos(6*x-2*t+g)+0.065*sin(13*x+7*y+3*t);
+    let pulse = 0.11*cos(3*t+g)+0.13*k;
+    let phase = if mode == Gill { 1.2*d+0.33*f*f+t }
+      else if mode == Lung { 1.6*length((f,d*0.7))-pulse-t*0.63 }
+      else if mode == Veins { 1.52*f+0.44*d*d+0.51*t }
+      else if mode == Whorl { 2*a/TAU+1.2*log(r+0.06)+t+0.14*sin(3*a+g+3*r) }
+      else if mode == Frill { 1.45*d+0.25*cos(9*f+2.7*t)+0.79*t }
+      else if mode == Eddy { log(length((f,0.72*d))+0.101)/log(2)+t }
+      else if mode == Spores { 1.6*d+0.34*sin(13*f+3*t)+t }
+      else { 1.64*r*(1+0.28*cos(5*a+2*t+g))-0.83*t };
+    let seam = tooth(phase,0.064+0.158*k);
+    let fork = tooth(phase+0.21*sin(5*d+4*f+g+1.4*t),0.068);
+    let shadow = smoothstep(-0.72,0.65,sin(4*f+4.3*d-2.8*t+g));
+    let cells = if mode == Spores { tooth(f*3.1-d+0.42*t,0.34) } else { 1 };
+    let detail = max(seam*(0.31+0.79*shadow),fork*(1-0.7*shadow));
+    #ffffff*detail*cells*(0.37+1.14*k)*level[progress]
+  }
+}
+
+effect Tendrils "The lawn is a membrane. The tunnel is its curled rim." {
+  param seed_time: float in 0..200;
+  param surface: enum { Arch, Floor };
+  param shape: enum { Kelp, Pulse, Helix, Braid, Sink, Eggs };
+  param turns: float in -24..24;
+  param weight: float in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let z = if surface == Arch { pixel.member/(target.members-1) } else { u() };
+    let w = if surface == Arch { pixel.along/(target.strand_length-1) } else { v() };
+    let t = turns*progress;
+    let g = seed_time*1.7;
+    let k = weight;
+    let x = z-0.5;
+    let y = w-0.5;
+    let a = atan2(y,x);
+    let r = length((x,y));
+    let s = 6.2*z+g-3.4*t;
+    let h = 0.34*sin(s)+0.075*sin(2.6*s+g+3*w);
+    let c = 0.22*cos(6*w+2*t+g)+0.08*sin(11*w+3*z-3*t);
+    let phi = if shape == Kelp { 1.23*z+c-t*0.77 }
+      else if shape == Pulse { 2.23*length((x,y*0.59))+0.17*sin(4*a+g+t)-t }
+      else if shape == Helix { w+h+0.31*sin(5*z+t)+0.56*t }
+      else if shape == Braid { abs(y)-h+0.14*sin(10*z+3*w+3*t) }
+      else if shape == Sink { log(r+0.069)/log(2)+t+a*2/TAU }
+      else { 2.53*z+c-t+0.14*sin(14*z+4*t) };
+    let vein = tooth(phi,0.079+0.15*k);
+    let twin = if shape == Braid { line(abs(y)+h,0.11) }
+      else { tooth(phi+0.28*cos(4*z-6*w+2.5*t),0.079) };
+    let nodes = tooth(2*w+0.56*sin(5*z+3*t+g),0.33);
+    let scales = if shape == Eggs { nodes } else { 0.74+0.26*nodes };
+    let spot = tooth(phi+0.23,0.096)*nodes;
+    #ffffff*max(vein*scales,twin*k,spot*0.75)*level[progress]*(0.4+1.06*k)
+  }
+}
+effect Organ "A contracting pupil, a comb jelly, a nautilus and a flower turning itself inside out." {
+  param shape: enum { Lid, Medusa, Gill, Shell, Iris, Orchid };
+  param turns: float in -24..24;
+  param drive: float in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let t = turns*progress;
+    let k = drive;
+    let x = 2*u()-1;
+    let y = (v()-0.33)*2.85;
+    let r = length((x,y));
+    let a = atan2(y,x);
+    let breath = 0.5+0.5*sin(4.9*t+1.5*y);
+    let curl = 0.075*sin(5*a+2.1*t+7*r);
+    let p = log(r+0.055)/log(2);
+    let detail = if shape == Lid {
+      let seam = abs(x)-(0.062+0.33*breath)*(1-0.73*y*y);
+      max(line(seam,0.087),line(seam-0.14,0.056)*k,line(seam+0.17,0.043))
+    } else if shape == Medusa {
+      let dome = length((x,(y-0.064)*1.34))-0.43-0.082*breath;
+      let bell = max(line(dome,0.095),line(dome+0.17,0.065))*smoothstep(-0.1,0.052,y);
+      let hair = tooth(4.7*x+0.41*sin(9*y+4*t+3*x),0.2);
+      max(bell,hair*line(x,0.59)*line(y+0.39,0.58))
+    } else if shape == Gill {
+      let ribs = 2.18*y+0.53*cos(4*x+2*t)+t;
+      max(tooth(ribs,0.219),tooth(ribs+0.28*sin(7*x+5*y),0.09)*k)
+    } else if shape == Shell {
+      let spine = p+a*2/TAU+t;
+      max(tooth(spine,0.24),tooth(spine-0.36,0.157)*tooth(7*a/TAU+1.2*r,0.37))
+    } else if shape == Iris {
+      let globe = length((x,y*1.18));
+      let slit = length((x-0.14*cos(2*t),y*0.66));
+      let lid = abs(y)-(0.18+0.31*breath)*(1-1.9*x*x);
+      let silk = tooth(11*a/TAU+0.61*sin(6*r+t),0.39);
+      let iris = max(line(globe-0.38,0.076),silk*k)*smoothstep(0.06+0.12*k,0.14+0.12*k,slit);
+      max(line(lid,0.065)*line(x,0.95),iris*(1-smoothstep(-0.05,0,lid)))
+    } else {
+      let petal = 0.35+0.19*sin(5*a+2*t+3*r)+0.084*breath;
+      max(line(r-petal,0.084),tooth(p+3*curl-t*0.75,0.18)*line(r-0.19,0.34))
+    };
+    #ffffff*detail*(0.48+0.98*k)*level[progress]
+  }
+}
+
+effect Trace "An afterimage folds back onto its own path." {
+  param motion: enum { Fall, Rise, In, Out, Left, Right, Scan, Split, Ring, Filament, Leak };
+  param width: float in 0.01..1;
+  param travel: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x = u();
+    let y = v();
+    let t = travel[progress];
+    let mx = x+0.138*sin(6.9*y-4*t+2*x)+0.06*cos(12*y+4*t);
+    let my = y+0.136*sin(6*x+4.6*t+2*y)+0.048*sin(14*x-6*t);
+    let d = if motion == Fall { 1-my }
+      else if motion == Rise { my }
+      else if motion == In { 1-abs(2*mx-1) }
+      else if motion == Out { abs(2*mx-1) }
+      else if motion == Left { 1-mx }
+      else if motion == Right { mx }
+      else if motion == Scan { pixel.fraction+0.094*sin(6*y+6*x+4*t) }
+      else if motion == Split { abs(2*my-1) }
+      else if motion == Ring { 1.69*length((x-0.5,y-0.5))+0.052*sin(7*x+5*y-6*t) }
+      else if motion == Filament { y+0.12*sin(12*x+time*4.5)+0.05*sin(22*x-time*9) }
+      else { 0.18*rand(pixel.index // 6,18)+0.82*(1-my) };
+    let q = d-t;
+    #ffffff*max(line(q,width),0.33*line(q+width,2.17*width))*level[progress]
+  }
+}
+
+effect Spore "Single cells bud off and merge in the garage curtain." {
+  param phase: float in 0..200;
+  param buds: int in 1..5;
+  param tide: float in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x = 2*u()-1;
+    let y = 1.55*(v()-0.5);
+    let t = progress*4.1+phase;
+    let a = atan2(y,x);
+    let r = length((x,y));
+    let skin = r-0.29-0.16*tide-0.12*cos(buds*a+t)-0.06*sin(4*a-2*t);
+    let seed = length((x-0.28*sin(t),y-0.18*cos(1.8*t)));
+    #ffffff*max(line(skin,0.18),line(seed,0.19))*level[progress]
+  }
+}
+
+
+-- Short attacks bypass the pigment operator. Each stroke has a flat
+-- white core for the onset and sheds light behind it as it travels.
+fn core(d: float, w: float) -> float {
+  max(1-smoothstep(0.72*w,1.18*w,abs(d)),0.33*line(d,2.6*w))
+}
+
+effect Spark "A single sound excites a small region. Successive pulses change position, and the old tail stays behind." {
+  param hits: marks;
+  param origin: float in 0..160;
+  param kind: enum { Pearl, Split, Seed, Arc, Picket, Step, Shard, Slash, Orbit, Prism, Rake };
+  param size: float in 0.01..0.35;
+  param reverse: bool;
+  sample {
+    let now = time;
+    let last = mark_last_index(hits,now);
+    guard last >= 0;
+    let live = last-mark_last_index(hits,now-0.152);
+    guard live > 0;
+    max for back in 0..min(3,live) {
+      let i = last-back;
+      let at = mark_at(hits,i);
+      guard at >= 0;
+      let age = now-at;
+      let length_s = mark_duration(hits,i);
+      guard age < length_s;
+      let p = age/length_s;
+      let sign = if reverse { -1 } else { 1 };
+      let step = sign*i;
+      let ph = step*0.93+origin+sign*p*0.35;
+      let amp = 1-smoothstep(0.013,length_s,age);
+      let z = fract(0.173*step+origin+sign*p*0.069);
+      let x = u()-0.5;
+      let y = v()-0.5;
+      let shape = if kind == Pearl {
+        core(fract(pixel.fraction-z+0.5)-0.5,size)
+      } else if kind == Split {
+        core(abs(pixel.fraction-0.5)-0.44*abs(sin(ph)),size)
+      } else if kind == Seed {
+        let cx = 0.34*sin(ph);
+        let cy = 0.26*cos(1.64*ph);
+        core(length((x-cx,y-cy)),size)
+      } else if kind == Arc {
+        let rib = pixel.member/(target.members-1);
+        let h = pixel.along/(target.strand_length-1);
+        let cx = 0.5+0.44*sin(0.51*ph);
+        let cy = 0.5+0.32*cos(ph);
+        core(length(((rib-cx)*0.85,(h-cy)*0.58)),size)
+      } else if kind == Picket {
+        let rib = pixel.member/(target.members-1);
+        let h = pixel.along/(target.strand_length-1);
+        let c = fract((step+0.5)/16);
+        core(rib-c-0.27*(h-0.5),size)*core(h-0.5-0.17*sin(ph),0.27)
+      } else if kind == Step {
+        let row = pixel.member/(target.members-1);
+        let along = pixel.along/(target.strand_length-1);
+        let c = 0.5+0.34*sin(ph);
+        core(row-c,size)*core(along-0.47-0.28*cos(ph),0.21)
+      } else if kind == Shard {
+        let k = 0.29*sin(ph);
+        core(y-k-(0.66+0.15*cos(ph))*sign*x,size)
+      } else if kind == Slash {
+        core(x+0.34*sin(0.75*ph)-y*0.83*cos(ph),size)
+      } else if kind == Orbit {
+        let dx = pixel.member/(target.members-1)-0.5;
+        let dy = pixel.along/(target.strand_length-1)-0.5;
+        core(length((dx-0.33*cos(ph),dy-0.31*sin(ph))),size)
+      } else if kind == Prism {
+        let k = 0.36*sin(ph);
+        let col = pixel.member/(target.members-1)-0.5;
+        let row = pixel.along/(target.strand_length-1)-0.5;
+        core(abs(col)-0.24-0.41*row*sign-k*0.32,size)
+      } else {
+        let r = fract(4*pixel.fraction-z+0.5)-0.5;
+        core(r,size)*core(pixel.fraction-0.5,0.49)
+      };
+      #ffffff*shape*amp
+    }
+  }
+}
+
+-- A synth's opening transient picks a bearing. Its changing timbre bends
+-- the beam and its envelope closes the aperture. Bright center, thin halo.
+effect Lance "Projected blades with a moving white tip and a separate colored wake." {
+  param form: enum { Spear, Scissor, Fan, Ricochet, Wire, Aperture };
+  param map: enum { World, Panel, Ribs };
+  param pivot_x: float in -1.5..1.5;
+  param pivot_y: float in -1.5..1.5;
+  param bearing: curve in -3.2..3.2;
+  param length_scale: curve in 0..3;
+  param pressure: curve in 0..1;
+  param thickness: float in 0.008..0.25;
+  sample {
+    let p = progress;
+    let x = if map == World { east() } else if map == Panel { 2*u()-1 } else { pixel.member*2/(target.members-1)-1 };
+    let y = if map == World { 1.52*(up()-0.45) } else if map == Panel { 2*v()-1 } else { pixel.along*2/(target.strand_length-1)-1 };
+    let sx = x-pivot_x;
+    let sy = y-pivot_y;
+    let power = pressure[p];
+    let angle = bearing[p];
+    let reach = length_scale[p];
+    let w = thickness*(0.74+0.36*power);
+    let (z,h) = rotate((sx,sy),-angle);
+    let range = 1-smoothstep(reach,reach+0.094,abs(z));
+    let d = if form == Scissor { min(abs(h),abs(sx*sin(angle)+sy*cos(angle))) }
+      else if form == Fan { min(abs(h),abs(abs(h)-0.26*z)) }
+      else if form == Ricochet { abs(h+0.52*abs(z)-0.28) }
+      else if form == Aperture { abs(abs(h)-0.49*(1-p)) }
+      else { abs(h) };
+    let forward = if form == Spear || form == Fan { smoothstep(-0.05,0.03,z) } else { 1 };
+    let core_beam = core(d,w)*range*forward;
+    let tip = line(length((z-reach,h)),3.9*w);
+    let ember = line(d-2.8*w,2.7*w)*range*forward;
+    let light = max(core_beam,tip);
+    let beam = smoothstep(0.055,0.58,power);
+    rgb(max(light,0.57*ember)*power,light*beam,0)
+  }
+}
+
+-- Balance and spread come from the left and right recording, per sound.
+-- The motion stays in audience space even when the wave changes fixtures.
+effect Sense "A sound takes shape at its stereo position. Diffuse sounds unfurl around it." {
+  param balance: curve in -1..1;
+  param spread: curve in 0..1;
+  param power: curve in 0..1;
+  param form: enum { Bubbles, Vapor, Ray, Cry, Chord, Sinew, Tongue, Inhale };
+  param seed: float in 0..200;
+  sample {
+    let t = progress;
+    let s = spread[t];
+    let z = 1.04*balance[t];
+    let x = east()-z;
+    let y = up()-0.43;
+    let h = time*3.82+seed;
+    let r = length((x,y*1.24));
+    let a = atan2(y,x);
+    let wave = 0.135*sin(7*x+h)+0.063*cos(11*y+8*x-2*h);
+    let w = 0.14+0.69*s;
+    let tendril = y-wave-0.32*sin(h+4*x);
+    let spot = line(x,w);
+    let image = if form == Bubbles {
+      let b = length((x,y+0.36-0.48*t));
+      max(line(b-0.13-0.08*sin(h*2),0.104),line(b-0.26,0.048)*s)
+    } else if form == Vapor {
+      let path = 0.49*sin(h+4*y+wave);
+      max(line(x+path,w*0.6),line(x+path+0.2*sin(h+5*y),0.078))*line(y+0.54-t,0.42)
+    } else if form == Ray {
+      max(line(tendril-0.53+t,0.143),line(tendril-0.65+t,0.065))*spot
+    } else if form == Cry {
+      line(x+0.31*sin(6*y+2*h),w*0.72)*line(y+0.56-1.11*t,0.44)
+    } else if form == Chord {
+      max(line(r-0.73*t,0.13),line(r-0.48*t,0.072)*s)
+    } else if form == Sinew {
+      line(x+0.16*sin(6*y+h),w)*tooth(1.65*y+0.27*cos(7*x+h)+2*t,0.18)
+    } else if form == Tongue {
+      line(tendril,0.062+0.12*s)*line(x+0.44*cos(7*t),0.69)
+    } else {
+      let radius = 0.98-0.83*t;
+      line(r-radius*(1+0.21*sin(3*a+h)),0.14+0.13*s)
+    };
+    #ffffff*image*power[t]
+  }
+}
+

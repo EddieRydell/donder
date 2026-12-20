@@ -4,9 +4,9 @@ use crate::effect::{ClipId, CurveValue, ParamValue};
 use crate::project::DonderProject;
 use crate::sequence::AutomationTarget;
 use crate::validation::{AdmissionProblem, ValidationProblem};
-use donder_language::script::ParamDecl;
+use donder_language::surface::ParamDecl;
 use donder_language::{
-    AutomationSource, Identifier, PreparedAutomation, SampleDuration, SampleTime,
+    AutomationBinding, AutomationSource, time::SampleDuration, time::SampleTime, values::Identifier,
 };
 use indexmap::IndexMap;
 
@@ -20,7 +20,7 @@ pub(super) fn own_curves(
     window: Option<(&crate::SequenceAudio, SampleTime, SampleDuration)>,
     params: &[ParamDecl],
     overrides: &IndexMap<Identifier, ParamValue>,
-) -> Result<Vec<PreparedAutomation>, ValidationProblem> {
+) -> Result<Vec<AutomationBinding>, ValidationProblem> {
     let mut automation = Vec::new();
     for (index, param) in params.iter().enumerate() {
         let Some(value @ ParamValue::Curve(source)) = overrides.get(&param.name) else {
@@ -40,7 +40,7 @@ pub(super) fn own_curves(
                 .curve
                 .clone(),
         };
-        automation.push(PreparedAutomation {
+        automation.push(AutomationBinding {
             source: AutomationSource::Own(Arc::new(curve)),
             mapping: param.automation_mapping().unwrap_or_else(|| {
                 unreachable!("validation proves a parameter that follows a curve is automatable")
@@ -59,7 +59,7 @@ pub(super) fn admit(
     source: Option<(&DonderProject, &crate::SequenceAudio)>,
     params: &[ParamDecl],
     target: impl Fn(&AutomationTarget) -> bool,
-) -> Result<Box<[PreparedAutomation]>, ValidationProblem> {
+) -> Result<Box<[AutomationBinding]>, ValidationProblem> {
     let mut targets = Vec::new();
     for binding in composition
         .clips
@@ -100,7 +100,7 @@ pub(super) fn admit_targets(
     source: Option<(&DonderProject, &crate::SequenceAudio)>,
     params: &[ParamDecl],
     targets: Vec<&AutomationTarget>,
-) -> Result<Box<[PreparedAutomation]>, ValidationProblem> {
+) -> Result<Box<[AutomationBinding]>, ValidationProblem> {
     targets
         .into_iter()
         .map(|target| {
@@ -122,7 +122,7 @@ pub(super) fn admit_targets(
             curve
                 .points
                 .sort_by(|left, right| left.position.total_cmp(&right.position));
-            Ok(PreparedAutomation {
+            Ok(AutomationBinding {
                 source: AutomationSource::Curve {
                     start: crate::clock::sample_time(&automation.start),
                     duration: crate::clock::sample_duration(&automation.duration),

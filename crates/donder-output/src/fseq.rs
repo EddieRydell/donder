@@ -7,7 +7,7 @@
 use core::fmt;
 use core::num::{NonZeroU8, NonZeroU32};
 
-use donder_language::SampleTime;
+use donder_language::time::SampleTime;
 use donder_model::DonderProject;
 use donder_runtime::{Output, PreparedShow};
 use rayon::iter::{IndexedParallelIterator, IntoParallelIterator, ParallelIterator};

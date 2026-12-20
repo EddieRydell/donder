@@ -29,8 +29,8 @@ impl Storage for Flash {
     const BLOCK_SIZE: usize = 4096;
     const BLOCK_COUNT: usize = 64;
     const BLOCK_CYCLES: isize = 500;
-    type CACHE_SIZE = consts::U256;
-    type LOOKAHEAD_SIZE = consts::U1;
+    type CACHE_SIZE = U256;
+    type LOOKAHEAD_SIZE = U1;
 
     fn read(&mut self, off: usize, buf: &mut [u8]) -> Result<usize, Error> {
         buf.copy_from_slice(&self.bytes[off..off + buf.len()]);

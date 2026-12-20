@@ -13,7 +13,7 @@ pub mod delta;
 use alloc::string::String;
 use core::num::NonZeroU32;
 use core::ops::RangeInclusive;
-use donder_runtime::{FrameTiming, PlaybackRate};
+use donder_language::time::{FrameTiming, PlaybackRate};
 use serde::{Deserialize, Serialize};
 
 /// The WPA2 password of a controller's own access point.

@@ -12,10 +12,10 @@ const SPATIAL: donder_language::SpatialContext = donder_language::SpatialContext
 
 use super::evaluation::RuntimeError;
 use super::evaluation::StripWorkspace;
-use donder_compiler::elaborate::check_script;
-use donder_language::Color;
+use donder_frontend::check_script;
 use donder_language::SignalPixel;
-use donder_language::Value;
+use donder_language::values::Color;
+use donder_language::values::Value;
 
 fn color(bytes: [u8; 3]) -> Color {
     Color::from_bytes(bytes)
@@ -90,6 +90,8 @@ fn standard_hue_shift_preserves_value_and_saturation_and_wraps() {
         "../../../../examples/starter/operators/standard.donder"
     ))
     .unwrap()
+    .script
+    .into_definitions()
     .into_iter()
     .find(|op| op.name().as_str() == "HueShift")
     .unwrap();

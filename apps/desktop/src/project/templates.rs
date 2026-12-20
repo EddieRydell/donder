@@ -12,7 +12,7 @@ pub(crate) fn new_project_files(
     project_name: &str,
     initial_color: &str,
 ) -> Result<Vec<ProjectBoilerplateFile>, String> {
-    let initial_color = donder_language::Color::from_hex(initial_color)
+    let initial_color = donder_language::values::Color::from_hex(initial_color)
         .ok_or("Invalid initial project color.")?
         .to_hex();
     let project = project_name_from_text(project_name);
@@ -49,10 +49,10 @@ Project {project} {{
 "#
     );
     let canonical = |text: &str| {
-        let (document, diagnostics) = donder_language::data::parse(text);
+        let (document, diagnostics) = donder_frontend::data::parse(text);
         match diagnostics.first() {
             Some(diagnostic) => Err(format!("Invalid project template: {}", diagnostic.message)),
-            None => Ok(donder_language::data::print(&document)),
+            None => Ok(donder_frontend::data::print(&document)),
         }
     };
     Ok(vec![
@@ -208,8 +208,11 @@ mod tests {
             if name == "HueShift" {
                 let shift = &definition.params()[0];
                 assert_eq!(shift.name.as_str(), "shift");
-                assert_eq!(shift.ty, donder_language::Type::Float);
-                assert_eq!(shift.default, Some(donder_language::Value::Float(0.0)));
+                assert_eq!(shift.ty, donder_language::values::Type::Float);
+                assert_eq!(
+                    shift.default,
+                    Some(donder_language::values::Value::Float(0.0))
+                );
             }
         }
     }

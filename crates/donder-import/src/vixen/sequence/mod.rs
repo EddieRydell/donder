@@ -16,8 +16,8 @@ use crate::setup::ImportError;
 use crate::vixen::config::Config;
 use crate::xml;
 use camino::Utf8PathBuf;
-use donder_language::script::DeclarationKind;
-use donder_language::{Color, Identifier};
+use donder_language::surface::DeclarationKind;
+use donder_language::{values::Color, values::Identifier};
 use donder_model::{
     AssetId, ClipId, Composition, CompositionGraph, CompositionGraphNode, CompositionGraphNodeId,
     CompositionGraphNodeKind, EffectGraphEdge, GraphNodePosition, GraphOperatorNode, Layer,

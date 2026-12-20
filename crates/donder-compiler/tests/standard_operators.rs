@@ -1,11 +1,12 @@
-use donder_compiler::{PreparedShow, Retain, compile_sequence};
-use donder_language::SampleTime;
+use donder_language::time::SampleTime;
 use donder_model::DonderProject;
 use donder_model::GraphOperatorNode;
+use donder_model::Retain;
 use donder_model::{
     CompositionGraph, CompositionGraphNode, CompositionGraphNodeId, CompositionGraphNodeKind,
     EffectGraphEdge, GraphNodePosition, Sequence, SequenceId,
 };
+use donder_runtime::PreparedShow;
 
 /// The starter's `layer_test`: layer 0 lights the output directly and layer 1
 /// feeds an operator.
@@ -42,7 +43,7 @@ fn edge(from: u32, to: u32, input: &str) -> EffectGraphEdge {
     EffectGraphEdge {
         from: CompositionGraphNodeId(from),
         to: CompositionGraphNodeId(to),
-        input: Some(donder_language::Identifier::new(input.to_string()).unwrap()),
+        input: Some(donder_language::values::Identifier::new(input.to_string()).unwrap()),
     }
 }
 
@@ -70,7 +71,7 @@ fn project_operator(project: &DonderProject, id: u32, name: &str) -> Composition
 
 #[test]
 fn fusion_preserves_shared_sources_and_addressed_reads() {
-    use donder_compiler::elaborate::check_script;
+    use donder_frontend::check_script;
     use donder_model::ProjectEdit;
     use donder_model::{ScriptDefinition, ScriptId};
 
@@ -86,7 +87,9 @@ fn fusion_preserves_shared_sources_and_addressed_reads() {
         sample { source[pixel.index + 2] * 0.8 }
     }",
     )
-    .unwrap();
+    .unwrap()
+    .script
+    .into_definitions();
     let mut refs = Vec::new();
     for compiled in definitions {
         let definition = ScriptId(project.new_id());
@@ -133,7 +136,14 @@ fn fusion_preserves_shared_sources_and_addressed_reads() {
         ],
     };
     project.put((id, sequence.clone())).unwrap();
-    let shared = compile_sequence(&project, &id, Retain::All).unwrap();
+    let shared = donder_compiler::Compiler::default()
+        .compile(
+            project
+                .show(donder_model::ShowId::Sequence(id), Retain::All)
+                .unwrap()
+                .program(),
+        )
+        .unwrap();
     // The shared source stays a graph node. Duplicating it gives each consumer
     // a private source, which stays a boundary for the consumers' addressed
     // reads, while preserving the authored behavior.
@@ -153,7 +163,14 @@ fn fusion_preserves_shared_sources_and_addressed_reads() {
         .edges
         .extend([edge(0, 5, "source"), edge(5, 3, "source")]);
     project.put((id, sequence)).unwrap();
-    let duplicated = compile_sequence(&project, &id, Retain::All).unwrap();
+    let duplicated = donder_compiler::Compiler::default()
+        .compile(
+            project
+                .show(donder_model::ShowId::Sequence(id), Retain::All)
+                .unwrap()
+                .program(),
+        )
+        .unwrap();
     let mut shared = shared.into_playback();
     let mut duplicated = duplicated.into_playback();
     for ticks in [
@@ -196,7 +213,14 @@ fn black_layer_through(blacken: fn(&mut Sequence), operators: &[(&str, &str)]) -
     edges.push(to_root(previous, 2));
     sequence.composition.graph = CompositionGraph { nodes, edges };
     project.put((id, sequence)).unwrap();
-    compile_sequence(&project, &id, Retain::All).unwrap()
+    donder_compiler::Compiler::default()
+        .compile(
+            project
+                .show(donder_model::ShowId::Sequence(id), Retain::All)
+                .unwrap()
+                .program(),
+        )
+        .unwrap()
 }
 
 /// The archive bytes, which record every prepared signal and program.
@@ -264,7 +288,14 @@ fn operators_that_light_black_inputs_are_prepared() {
 fn disconnected_operator_branches_are_preserved_but_not_prepared() {
     use donder_model::validate_composition_graph;
     let (mut project, id) = layer_test();
-    let baseline = compile_sequence(&project, &id, Retain::All).unwrap();
+    let baseline = donder_compiler::Compiler::default()
+        .compile(
+            project
+                .show(donder_model::ShowId::Sequence(id), Retain::All)
+                .unwrap()
+                .program(),
+        )
+        .unwrap();
     let definitions = project.reusable::<donder_model::ScriptDefinition>();
     let make_node = |id, name| CompositionGraphNode {
         position: GraphNodePosition { x: 100.0, y: 100.0 },
@@ -297,7 +328,14 @@ fn disconnected_operator_branches_are_preserved_but_not_prepared() {
         "unknown port accepted"
     );
     project.put((id, sequence.clone())).unwrap();
-    let disconnected = compile_sequence(&project, &id, Retain::All).unwrap();
+    let disconnected = donder_compiler::Compiler::default()
+        .compile(
+            project
+                .show(donder_model::ShowId::Sequence(id), Retain::All)
+                .unwrap()
+                .program(),
+        )
+        .unwrap();
     assert!(encoded(&baseline) == encoded(&disconnected));
     sequence
         .composition

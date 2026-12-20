@@ -8,9 +8,9 @@ use super::{Declaration, write};
 use crate::ExportProjectError;
 use crate::address::{DeclaredObject, DocumentId};
 use crate::source::{ProjectSession, SourceDocument};
-use donder_language::Identifier;
-use donder_language::data::NO_SPAN;
-use donder_language::data::{DataImport, Spanned};
+use donder_frontend::data::NO_SPAN;
+use donder_frontend::data::{DataImport, Spanned};
+use donder_language::values::Identifier;
 use donder_model::ObjectId;
 
 pub(crate) fn data_imports(
@@ -88,7 +88,7 @@ pub(crate) fn data_document_text(
         .iter()
         .zip(&items)
         .map(
-            |((declaration, _), items)| donder_language::data::ListSplice {
+            |((declaration, _), items)| donder_frontend::data::ListSplice {
                 declaration: *declaration,
                 field: "clips",
                 items,

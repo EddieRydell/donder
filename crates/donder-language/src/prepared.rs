@@ -2,7 +2,7 @@
 mod target;
 use crate::Shared as Arc;
 use crate::types::{Identifier, Type};
-use crate::values::{Curve, SampleDuration, SampleTime};
+use crate::{Curve, SampleDuration, SampleTime};
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 use core::num::NonZeroU32;
@@ -242,7 +242,7 @@ pub struct SpatialContext {
 }
 
 #[derive(Clone, Debug)]
-pub struct PreparedAutomation {
+pub struct AutomationBinding {
     pub source: AutomationSource,
     pub mapping: AutomationMapping,
     pub param_index: u16,
@@ -265,7 +265,7 @@ pub enum AutomationSource {
     Live(u16),
 }
 
-impl PreparedAutomation {
+impl AutomationBinding {
     /// Bitwise equality: automation that drives its slot identically.
     pub fn same(&self, other: &Self) -> bool {
         self.mapping.same(&other.mapping)

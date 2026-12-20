@@ -10,7 +10,10 @@ use crate::vixen::sequence::clip::Value;
 use crate::vixen::sequence::report::Drop;
 use crate::vixen::sequence::values::{self, BadValue, WHITE};
 use crate::xml::Element;
-use donder_language::{Color, Curve, CurvePoint, Gradient, GradientSpace, GradientStop};
+use donder_language::{
+    values::Color, values::Curve, values::CurvePoint, values::Gradient, values::GradientSpace,
+    values::GradientStop,
+};
 use donder_model::FixtureId;
 
 /// Nutcracker's frame, in seconds.

@@ -7,7 +7,7 @@ use super::plasma::{orientation, present, red_lime_blue};
 use super::{Context, Outcome};
 use crate::vixen::sequence::clip::Value;
 use crate::vixen::sequence::values::{VixenCurve, solid};
-use donder_language::{Color, Gradient};
+use donder_language::{values::Color, values::Gradient};
 
 /// `MeteorMovement` and `SnowFlakeMovement`, which share their members.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

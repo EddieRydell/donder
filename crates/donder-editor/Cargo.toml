@@ -7,9 +7,8 @@ license = "MIT"
 
 [dependencies]
 camino.workspace = true
-donder-language = { workspace = true, features = ["surface", "ir"] }
+donder-language = { workspace = true, features = ["surface"] }
 donder-model.workspace = true
-donder-runtime.workspace = true
 donder-project-io.workspace = true
 indexmap.workspace = true
 serde = { workspace = true, features = ["std", "rc"] }

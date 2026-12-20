@@ -1,6 +1,7 @@
 use camino::Utf8PathBuf;
-use donder_compiler::{Retain, compile_sequence};
-use donder_language::sample_time_from_frame;
+use donder_model::Retain;
+
+use donder_language::time::sample_time_from_frame;
 
 fn project() -> donder_project_io::ProjectSession {
     donder_project_io::check_project(
@@ -57,7 +58,14 @@ fn starter_frame_checksums_survive_fixture_lowering_and_direct_led_packing() {
         .keys()
         .find(|id| session.declaration((**id).into()).unwrap().1.as_str() == "layer_test")
         .unwrap();
-    let output = compile_sequence(project, sequence, Retain::All).unwrap();
+    let output = donder_compiler::Compiler::default()
+        .compile(
+            project
+                .show(donder_model::ShowId::Sequence(*sequence), Retain::All)
+                .unwrap()
+                .program(),
+        )
+        .unwrap();
     let mut workspace = output.clone().into_playback();
     let mut buffers: Vec<_> = output
         .outputs()

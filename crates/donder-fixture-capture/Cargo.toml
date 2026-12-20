@@ -7,7 +7,7 @@ authors = ["Donder"]
 license = "MIT"
 
 [dependencies]
-donder-language = { workspace = true, features = ["surface", "ir"] }
+donder-language = { workspace = true, features = ["surface"] }
 donder-model.workspace = true
 donder-output.workspace = true
 glam.workspace = true

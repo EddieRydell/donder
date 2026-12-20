@@ -10,8 +10,8 @@ const SPATIAL: donder_language::SpatialContext = donder_language::SpatialContext
 };
 
 use super::evaluation::StripWorkspace;
-use donder_language::Color;
-use donder_language::Value;
+use donder_language::values::Color;
+use donder_language::values::Value;
 
 fn red(red: u8) -> Color {
     Color::from_bytes([red, 0, 0])
@@ -52,7 +52,7 @@ fn selecting_array_items_keeps_integer_to_float_conversion() {
 
 #[test]
 fn curve_items_sample_at_integer_and_float_positions() {
-    use donder_language::{Curve, CurvePoint};
+    use donder_language::{values::Curve, values::CurvePoint};
     let effect = compile(
         "effect Indexed {
             param shapes: array<curve> in 0.0..1.0;

@@ -12,12 +12,12 @@ use super::evaluation::RuntimeError;
 use super::evaluation::SignalSampler;
 use super::evaluation::StripWorkspace;
 use crate::dsl::RunContext;
-use donder_compiler::elaborate::check_script;
-use donder_language::Color;
-use donder_language::SampleDuration;
+use donder_frontend::check_script;
 use donder_language::SignalPixel;
-use donder_language::Value;
-use donder_language::checked::CheckedDefinition;
+use donder_language::surface::CheckedDefinition;
+use donder_language::time::SampleDuration;
+use donder_language::values::Color;
+use donder_language::values::Value;
 
 fn rgb(red: u8, green: u8, blue: u8) -> Color {
     Color::from_bytes([red, green, blue])
@@ -37,6 +37,8 @@ fn library() -> Vec<CheckedDefinition> {
         "../../../../examples/starter/operators/standard.donder"
     ))
     .unwrap()
+    .script
+    .into_definitions()
 }
 
 fn sample(
@@ -61,7 +63,7 @@ fn observe(
         .evaluate_signals(
             &PixelContext {
                 run: RunContext {
-                    origin: donder_language::SampleTime::from_ticks(0),
+                    origin: donder_language::time::SampleTime::from_ticks(0),
                     time: SampleDuration::from_ticks(0),
                     duration: SampleDuration::from_ticks(10_000_000),
                     frame_rate: 40.0,
@@ -104,8 +106,9 @@ fn standard_color_operators_match_expected_channels() {
 
 #[test]
 fn field_observations_agree_with_core_before_and_after_optimization() {
-    use donder_language::ir::{Context, Observation};
-    use donder_language::vm::BoundProgram;
+    use donder_compiler::Observation;
+    use donder_language::scalar::Context;
+
     struct Input(Color);
     impl Observation for Input {
         fn context(&self, name: Context) -> Option<Value> {
@@ -163,11 +166,14 @@ fn field_observations_agree_with_core_before_and_after_optimization() {
         let script = format!(
             "operator Test {{ input source; sample {{ let x = {expression}; value_or(x, #ff0000) }} }}"
         );
-        let defs = check_script(&script).unwrap();
+        let defs = check_script(&script).unwrap().script.into_definitions();
         let d = &defs[0];
-        let reference = d.bind(vec![]).unwrap();
+        let reference = donder_compiler::reference(d, vec![]).unwrap();
         assert_eq!(reference.sample(&input), Some(expected), "{expression}");
-        let baseline = BoundProgram::new(donder_compiler::compile_baseline(d).unwrap(), vec![]);
+        let baseline = donder_compiler::compile_baseline(d)
+            .unwrap()
+            .bind(vec![])
+            .unwrap();
         let optimized = playback::lower(&bind(d, &[]));
         for program in [baseline, optimized] {
             assert_eq!(observe(&program, |_| input.0), expected, "{expression}");

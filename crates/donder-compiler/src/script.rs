@@ -1,16 +1,22 @@
 //! Checking is target independent. Only requests for executable roots
 //! are subject to VM admission.
-use crate::{LiveWords, ProgramConstants, Residual, optimize, work::standalone};
-use donder_language::checked::{CheckedDefinition, Invocation};
+#[cfg(any(test, feature = "tooling"))]
+use crate::{LiveWords, ProgramConstants, Residual, vm::candidates, vm::cost::standalone};
 use donder_language::ir::TooManyLoops;
-use donder_language::script::Diagnostic;
-use donder_language::{Value, vm::Program};
+use donder_language::surface::CheckedDefinition;
+#[cfg(any(test, feature = "tooling"))]
+use donder_language::surface::Invocation;
 
-/// A failed selection or an unrepresentable use of a valid definition.
+#[cfg(any(test, feature = "tooling"))]
+use donder_language::{values::Value, vm::Program};
+
+/// An unrepresentable use of a valid definition.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum CompileError {
-    Selection,
-    Capacity,
+pub enum TargetError {
+    Capacity {
+        image_limit: Option<usize>,
+        workspace_limit: Option<usize>,
+    },
     Arguments,
     Target {
         definition: String,
@@ -18,7 +24,7 @@ pub enum CompileError {
         limit: LowerError,
     },
 }
-impl CompileError {
+impl TargetError {
     pub(crate) fn limit(d: &CheckedDefinition, limit: LowerError) -> Self {
         Self::Target {
             definition: d.name().as_str().to_owned(),
@@ -33,13 +39,22 @@ impl CompileError {
         self
     }
 }
-impl std::fmt::Display for CompileError {
+impl std::fmt::Display for TargetError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Capacity => {
-                f.write_str("no generated implementation fits the target memory limits")
+            Self::Capacity {
+                image_limit,
+                workspace_limit,
+            } => {
+                f.write_str("no generated implementation fits the target memory limits")?;
+                if let Some(n) = image_limit {
+                    write!(f, ", image limit {n} bytes")?;
+                }
+                if let Some(n) = workspace_limit {
+                    write!(f, ", workspace limit {n} bytes")?;
+                }
+                Ok(())
             }
-            Self::Selection => f.write_str("show or selected output could not be resolved"),
             Self::Arguments => f.write_str("missing live input or invalid dynamic parameter"),
             Self::Target {
                 definition,
@@ -54,21 +69,24 @@ impl std::fmt::Display for CompileError {
         }
     }
 }
-impl std::error::Error for CompileError {}
+impl std::error::Error for TargetError {}
 
 /// Generic bytecode with symbolic parameters in declaration order.
+#[cfg(any(test, feature = "tooling"))]
 pub fn compile_definition(
     d: &CheckedDefinition,
-) -> Result<donder_language::vm::Program, CompileError> {
-    open(d.body(), false).map_err(|e| CompileError::limit(d, e))
+) -> Result<donder_language::vm::Program, TargetError> {
+    open(crate::lower::lower(d).body(), false).map_err(|e| TargetError::limit(d, e))
 }
 
+#[cfg(any(test, feature = "tooling"))]
 impl crate::Compiler {
-    pub fn compile_definition(&self, d: &CheckedDefinition) -> Result<Program, CompileError> {
-        let choices = optimize::open(d.body(), false).map_err(|e| CompileError::limit(d, e))?;
+    pub fn compile_definition(&self, d: &CheckedDefinition) -> Result<Program, TargetError> {
+        let choices = candidates::open(crate::lower::lower(d).body(), false)
+            .map_err(|e| TargetError::limit(d, e))?;
         standalone::minimum_for(&choices, &self.target)
             .map(|c| c.encode())
-            .map_err(|e| CompileError::limit(d, e))
+            .map_err(|e| TargetError::limit(d, e))
     }
 
     pub fn compile_application(
@@ -76,19 +94,20 @@ impl crate::Compiler {
         call: &Invocation,
         constants: ProgramConstants,
         live: &[LiveWords],
-    ) -> Result<Lowered, CompileError> {
+    ) -> Result<Lowered, TargetError> {
         Residual::apply(call, constants, live)?
             .lower_for(&self.target)
-            .map_err(|e| CompileError::limit(&call.definition(), e))
+            .map_err(|e| TargetError::limit(&call.definition(), e))
     }
 }
 
 /// Compile a single use with open signal inputs, without constructing a show.
+#[cfg(any(test, feature = "tooling"))]
 pub fn compile_application(
     call: &Invocation,
     constants: ProgramConstants,
     live: &[LiveWords],
-) -> Result<Lowered, CompileError> {
+) -> Result<Lowered, TargetError> {
     crate::Compiler::default().compile_application(call, constants, live)
 }
 
@@ -96,12 +115,12 @@ pub fn compile_application(
 /// binding values from `Invocation::params().values()` in slot order,
 /// including mapped curves and audio. Parameters are
 /// constant for this invocation (use normal instantiation for automation).
+#[cfg(any(test, feature = "tooling"))]
 pub fn compile_baseline(
     definition: &CheckedDefinition,
-) -> Result<donder_language::vm::Program, Diagnostic> {
-    let body = definition.body();
-    let diagnostic = |message| Diagnostic::new(definition.span(), message);
-    open(body, true).map_err(|error| diagnostic(limit_message(definition.name().as_str(), error)))
+) -> Result<donder_language::vm::Program, TargetError> {
+    open(crate::lower::lower(definition).body(), true)
+        .map_err(|error| TargetError::limit(definition, error))
 }
 
 fn limit_message(name: &str, error: LowerError) -> String {
@@ -130,6 +149,7 @@ fn limit_message(name: &str, error: LowerError) -> String {
 }
 
 /// A lowered program and the parameter values it reads, not yet bound: preparation shares equal programs before binding them.
+#[cfg(any(test, feature = "tooling"))]
 #[derive(Clone, Debug)]
 pub struct Lowered {
     pub program: Program,
@@ -158,23 +178,25 @@ impl From<TooManyLoops> for LowerError {
     }
 }
 
-fn open(body: donder_language::checked::Body<'_>, baseline: bool) -> Result<Program, LowerError> {
-    Ok(standalone::minimum(&optimize::open(body, baseline)?)?.encode())
+#[cfg(any(test, feature = "tooling"))]
+fn open(body: crate::lower::Body<'_>, baseline: bool) -> Result<Program, LowerError> {
+    Ok(standalone::minimum(&candidates::open(body, baseline)?)?.encode())
 }
 
+#[cfg(any(test, feature = "tooling"))]
 impl Residual {
     /// Compile one application with no surrounding show. Closed definitions
     /// and applications use exactly the same extraction and emission.
     pub fn lower(&self) -> Result<Lowered, LowerError> {
-        self.lower_for(&crate::work::Target::default())
+        self.lower_for(&crate::vm::cost::Target::default())
     }
-    fn lower_for(&self, target: &crate::work::Target) -> Result<Lowered, LowerError> {
+    fn lower_for(&self, target: &crate::vm::cost::Target) -> Result<Lowered, LowerError> {
         let Residual {
             graph,
             root,
             values,
-        } = self.fixed()?;
-        let choices = optimize::implementations(graph, root);
+        } = crate::vm::frontier(self)?;
+        let choices = candidates::implementations(graph, root);
         Ok(Lowered {
             program: standalone::minimum_for(&choices, target)?.encode(),
             values,

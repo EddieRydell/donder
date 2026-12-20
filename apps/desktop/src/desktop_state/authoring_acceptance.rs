@@ -336,22 +336,30 @@ fn empty_project_authors_shared_fixtures_routes_effect_and_reopens_without_text_
         [(3, 0, 2.0), (2, 1, 1.0), (1, 2, 0.0)]
     );
     let final_session = state.project_session().unwrap();
-    let prepared = donder_compiler::compile_sequence(
-        final_session.project(),
-        final_session
-            .project()
-            .reusable::<donder_model::Sequence>()
-            .get_index(0)
-            .unwrap()
-            .0,
-        donder_compiler::Retain::All,
-    )
-    .unwrap();
+    let prepared = donder_compiler::Compiler::default()
+        .compile(
+            final_session
+                .project()
+                .show(
+                    donder_model::ShowId::Sequence(
+                        *final_session
+                            .project()
+                            .reusable::<donder_model::Sequence>()
+                            .get_index(0)
+                            .unwrap()
+                            .0,
+                    ),
+                    donder_model::Retain::All,
+                )
+                .unwrap()
+                .program(),
+        )
+        .unwrap();
     let mut playback = prepared.into_playback();
     let mut illuminated = false;
     for frame in 0..60 {
         let rendered =
-            playback.evaluate(donder_language::sample_time_from_frame(frame, 60).unwrap());
+            playback.evaluate(donder_language::time::sample_time_from_frame(frame, 60).unwrap());
         let slots = rendered.outputs().next().unwrap().bytes;
         illuminated |= slots[..12].iter().any(|&value| value != 0);
         assert!(slots[12..].iter().all(|&value| value == 0));

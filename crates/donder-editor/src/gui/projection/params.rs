@@ -186,7 +186,7 @@ fn graph_operator_definition_to_gui(
 
 /// The parameters a definition declares, as the inspector lists them.
 pub(in crate::gui) fn definition_params_to_gui(
-    params: &[donder_language::script::ParamDecl],
+    params: &[donder_language::surface::ParamDecl],
 ) -> Vec<crate::dto::SequenceEffectDefinitionParam> {
     params
         .iter()
@@ -360,7 +360,7 @@ fn param_to_gui(
 }
 
 /// The color a new item of a color or gradient array starts with.
-const NEW_ITEM_COLOR: donder_language::Color = donder_language::Color {
+const NEW_ITEM_COLOR: donder_language::values::Color = donder_language::values::Color {
     red: 1.0,
     green: 1.0,
     blue: 1.0,
@@ -588,8 +588,8 @@ fn array_param_value(
     }
 }
 
-use donder_language::script::{DeclarationKind, ParamDecl, ParamRange};
-use donder_language::{Identifier, Type, Value as EffectValue};
+use donder_language::surface::{DeclarationKind, ParamDecl, ParamRange};
+use donder_language::{values::Identifier, values::Type, values::Value as EffectValue};
 use donder_model::{
     AutomationTarget, CompositionGraphNode, CompositionGraphNodeId, CompositionGraphNodeKind,
 };

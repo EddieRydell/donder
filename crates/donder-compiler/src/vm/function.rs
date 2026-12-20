@@ -1,0 +1,77 @@
+//! A closed Execute term. The annotations fix placement, sharing, masks,
+//! kernels and iteration domains before any resource judgment runs.
+use super::{LowerError, facts::Facts};
+use crate::semantics::Graph;
+use crate::vm::cost::function::Cost;
+use donder_language::ir::Node;
+use donder_language::{Shared, vm::Program};
+use std::sync::OnceLock;
+
+pub(crate) struct Choice {
+    pub(crate) graph: Shared<Graph>,
+    pub(crate) root: Node,
+    pub(crate) facts: Facts,
+    pub(crate) demand: OnceLock<Result<Cost, LowerError>>,
+    pub(crate) encoded: OnceLock<Shared<Program>>,
+}
+
+impl Choice {
+    pub(crate) fn new(graph: Shared<Graph>, root: Node, facts: Facts) -> Self {
+        Self {
+            graph,
+            root,
+            facts,
+            demand: OnceLock::new(),
+            encoded: OnceLock::new(),
+        }
+    }
+    pub(crate) fn execution(&self) -> crate::vm::Execution {
+        self.facts.execution
+    }
+    pub(crate) fn same(&self, other: &Self) -> bool {
+        self.root == other.root
+            && self.execution() == other.execution()
+            && self.graph.same_structure(&other.graph)
+    }
+
+    /// Prefer sharing expensive loop primitives when the bounded show
+    /// search can only introduce one sibling. Tie order preserves masks.
+    pub(crate) fn sibling(choices: &[Shared<Choice>]) -> Option<usize> {
+        let count = |term: &Choice| {
+            term.facts
+                .nodes
+                .iter()
+                .filter(|&&n| {
+                    let g = &term.graph;
+                    g.domain(n).per_pixel()
+                        && !g.loops_of(n).is_empty()
+                        && super::premises::Terms::of(g, n).expensive
+                })
+                .count()
+        };
+        let shared = |term: &Choice| term.execution().keyed || term.execution().spatial;
+        let baseline = count(choices.first()?);
+        if baseline == 0 && !choices.iter().any(|c| shared(c)) {
+            return None;
+        }
+        choices
+            .iter()
+            .enumerate()
+            .skip(1)
+            .map(|(i, term)| {
+                let e = term.execution();
+                // A disk already indexes the strip. Prefer the direct test
+                // to a second, independently derived rectangle prefilter.
+                let guards = term
+                    .facts
+                    .disks
+                    .keys()
+                    .filter_map(|&n| term.facts[n].guard.as_ref().map(|g| g.conditions.len()))
+                    .sum::<usize>();
+                (count(term), !shared(term), !e.tiled, guards, !e.vector, i)
+            })
+            .min()
+            .filter(|&(remaining, plain, ..)| (remaining, plain) < (baseline, true))
+            .map(|(.., i)| i)
+    }
+}

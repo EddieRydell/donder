@@ -1,5 +1,7 @@
 # Testing and benchmarks
 
+`pnpm rust:boundaries` checks the shared, surface, IR and VM configurations independently and builds playback without default features. It inspects each production dependency tree separately, including build dependencies. `pnpm check` runs this before the workspace tests.
+
 ## Checking feature boundaries
 
 A workspace build unifies features across packages. Check the language on

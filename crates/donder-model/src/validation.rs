@@ -16,11 +16,11 @@ use crate::operator::{param_matches, validate_composition_graph};
 use crate::project::DonderProject;
 use crate::sequence::{AutomationTarget, Sequence, curve_is_normalized};
 use crate::site::Member;
-use donder_language::script::{DeclarationKind, ParamDecl};
+use donder_language::surface::{DeclarationKind, ParamDecl};
 use donder_language::{
     DonderDuration, DonderTime, sample_duration_from_donder_duration, sample_time_from_donder_time,
 };
-use donder_language::{Identifier, InputHappening, SampleDuration};
+use donder_language::{InputHappening, time::SampleDuration, values::Identifier};
 use indexmap::IndexMap;
 
 pub use problem::{
@@ -588,7 +588,7 @@ fn validate_composition(
         || operators().map(|(id, operator)| (Member::Node(id.clone()), &operator.name));
     snake_case(layer_names.clone().chain(node_names())).map_err(name)?;
     distinct(layer_names).map_err(name)?;
-    let root = donder_language::object_name(donder_language::data::ROOT_NODE);
+    let root = donder_language::object_name(donder_language::surface::ROOT_NODE);
     let root_node = graph
         .nodes
         .iter()
@@ -805,7 +805,7 @@ fn validate_params(
 /// Parameter overrides of a clip or operator node: each declared and typed by
 /// its declaration, and every parameter without a default supplied.
 fn validate_overrides(
-    declarations: &[donder_language::script::ParamDecl],
+    declarations: &[donder_language::surface::ParamDecl],
     overrides: &IndexMap<Identifier, ParamValue>,
 ) -> Result<(), ParamProblem> {
     if let Some(name) = overrides

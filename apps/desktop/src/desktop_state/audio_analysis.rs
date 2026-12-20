@@ -46,7 +46,7 @@ impl DerivedResults {
                 .cloned()
                 .collect();
             if !missing.is_empty() {
-                let derived = donder_compiler::derive(path.as_std_path(), &missing);
+                let derived = donder_project_io::assets::derive(path.as_std_path(), &missing);
                 for (derivation, derived) in missing.iter().zip(derived) {
                     self.0.insert(key(derivation), derived);
                 }
@@ -161,7 +161,7 @@ impl DesktopState {
             )
         } else {
             (
-                donder_language::SampleTime::default(),
+                donder_language::time::SampleTime::default(),
                 donder_model::sample_duration(&sequence.duration),
             )
         };

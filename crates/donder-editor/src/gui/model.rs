@@ -349,13 +349,16 @@ pub(crate) fn point3_meters(point: Point3) -> Point3Meters {
 }
 
 use camino::Utf8PathBuf;
-use donder_language::Identifier;
 use donder_language::TargetScope;
-use donder_language::script::ParamDecl;
-use donder_language::{Color, Curve, CurvePoint, Gradient, GradientSpace, GradientStop};
+use donder_language::surface::ParamDecl;
+use donder_language::values::Identifier;
 use donder_language::{
     Distance, DonderDuration, DonderTime, Point3, Rotation3 as DomainRotation3,
     Scale3 as DomainScale3,
+};
+use donder_language::{
+    values::Color, values::Curve, values::CurvePoint, values::Gradient, values::GradientSpace,
+    values::GradientStop,
 };
 use donder_model::FixtureId;
 use donder_model::ObjectId;

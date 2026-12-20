@@ -3,9 +3,9 @@
 //! second, decoded tree of every clip.
 use crate::document::{self, ParsedDocument};
 use camino::{Utf8Path, Utf8PathBuf};
-use donder_compiler::elaborate::check_script;
-use donder_language::checked::CheckedDefinition;
-use donder_language::script::Diagnostic;
+use donder_frontend::CheckedDocument;
+use donder_frontend::Diagnostic;
+use donder_frontend::check_script;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -24,7 +24,7 @@ pub struct ProjectCheckCache {
     requested: std::collections::HashSet<Utf8PathBuf>,
     documents: HashMap<Utf8PathBuf, CachedDocument>,
     scripts: crate::SharedSources,
-    compiled: HashMap<Utf8PathBuf, Vec<CheckedDefinition>>,
+    compiled: HashMap<Utf8PathBuf, CheckedDocument>,
     pub(crate) previous: Option<Box<donder_model::DonderProject>>,
     pub(crate) sequences: HashMap<Utf8PathBuf, crate::loader::CachedSequence>,
 }
@@ -44,11 +44,11 @@ impl ProjectCheckCache {
 
     /// A script compiles independently of the importing project. Session
     /// IDs and links are still rebuilt for every changed declaration graph.
-    pub(crate) fn compile(
+    pub(crate) fn check_script(
         &mut self,
         path: &Utf8Path,
         source: &Arc<String>,
-    ) -> Result<Vec<CheckedDefinition>, Vec<Diagnostic>> {
+    ) -> Result<CheckedDocument, Vec<Diagnostic>> {
         if self.scripts.get(path) != Some(source) {
             return check_script(source);
         }

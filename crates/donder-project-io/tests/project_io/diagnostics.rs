@@ -136,9 +136,9 @@ fn invalid_gradient_stops_are_rejected_on_load_and_after_edits() {
 
 #[test]
 fn edited_operator_parameters_validate_inline_resources() {
-    use donder_compiler::elaborate::check_script;
-    use donder_language::Identifier;
-    use donder_language::{Color, Gradient, GradientStop};
+    use donder_frontend::check_script;
+    use donder_language::values::Identifier;
+    use donder_language::{values::Color, values::Gradient, values::GradientStop};
     use donder_model::{
         CompositionGraphNode, CompositionGraphNodeId, CompositionGraphNodeKind, GraphNodePosition,
     };
@@ -151,6 +151,8 @@ fn edited_operator_parameters_validate_inline_resources() {
         "operator GradientProbe { input source; param colors: gradient; sample { source } }",
     )
     .unwrap()
+    .script
+    .into_definitions()
     .remove(0);
     project
         .apply_edits([donder_model::ProjectEdit::Put(
@@ -174,7 +176,7 @@ fn edited_operator_parameters_validate_inline_resources() {
     operator.params.insert(
         Identifier::new("colors".into()).unwrap(),
         ParamValue::Gradient(GradientValue::Literal(Gradient {
-            space: donder_language::GradientSpace::LinearRgb,
+            space: donder_language::values::GradientSpace::LinearRgb,
             stops: vec![GradientStop {
                 position: f32::NAN,
                 color: Color::BLACK,

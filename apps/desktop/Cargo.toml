@@ -13,17 +13,18 @@ uuid.workspace = true
 fs-err.workspace = true
 donder-preview.workspace = true
 camino.workspace = true
-donder-project-io.workspace = true
+donder-project-io = { workspace = true, features = ["assets"] }
+donder-frontend.workspace = true
 donder-language-server.workspace = true
 lsp-types.workspace = true
 donder-editor.workspace = true
-donder-language = { workspace = true, features = ["surface", "ir"] }
+donder-language = { workspace = true, features = ["surface"] }
 donder-model.workspace = true
 donder-output.workspace = true
 donder-audio-analysis.workspace = true
 donder-fixture-capture.workspace = true
 donder-device-protocol = { workspace = true, features = ["diff"] }
-donder-compiler = { workspace = true, features = ["assets"] }
+donder-compiler.workspace = true
 donder-runtime.workspace = true
 donder-import.workspace = true
 ignore.workspace = true

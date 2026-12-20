@@ -1,7 +1,8 @@
 //! A sequence-local source. Only the resulting ordinary curve reaches playback.
 use crate::{CurveValue, Derivation, Derived, DonderProject, Number, ParamValue, SequenceAudio};
 use donder_language::{
-    Curve, CurvePoint, MICROS_PER_SECOND, SampleDuration, SampleTime, sampling::sample_curve,
+    sampling::sample_curve, time::MICROS_PER_SECOND, time::SampleDuration, time::SampleTime,
+    values::Curve, values::CurvePoint,
 };
 use std::time::Duration;
 

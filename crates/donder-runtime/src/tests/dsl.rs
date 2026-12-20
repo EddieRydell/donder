@@ -8,10 +8,10 @@ use super::evaluation::{RuntimeError, StripWorkspace};
 use super::playback;
 use super::std;
 use crate::dsl::RunContext;
-use donder_compiler::elaborate::check_script;
+use donder_frontend::check_script;
 use donder_language::SignalPixel;
-use donder_language::{Color, Value};
-use donder_language::{Marks, SampleDuration};
+use donder_language::{time::SampleDuration, values::Marks};
+use donder_language::{values::Color, values::Value};
 use std::prelude::rust_2024::*;
 
 const SPATIAL: donder_language::SpatialContext = donder_language::SpatialContext {
@@ -26,7 +26,7 @@ const WHITE: Color = Color::from_bytes([255, 255, 255]);
 fn at(progress: f32) -> PixelContext {
     PixelContext {
         run: RunContext {
-            origin: donder_language::SampleTime::from_ticks(0),
+            origin: donder_language::time::SampleTime::from_ticks(0),
             time: SampleDuration::from_ticks((progress * 1_000_000.0) as u32),
             duration: SampleDuration::from_ticks(1_000_000),
             frame_rate: 40.0,
@@ -48,7 +48,7 @@ fn pixel(index: usize, count: usize) -> PixelContext {
     }
 }
 
-fn messages(diagnostics: &[donder_language::script::Diagnostic]) -> String {
+fn messages(diagnostics: &[donder_frontend::Diagnostic]) -> String {
     diagnostics
         .iter()
         .map(|diagnostic| diagnostic.message.as_str())
@@ -82,6 +82,25 @@ fn assert_holds(params: &str, predicate: &str, values: &[(&str, Value)]) {
 }
 
 #[test]
+fn wide_reductions_and_extreme_bounds() {
+    let params = "param n: int in 0..65537 = 65537;";
+    let values = &[("n", Value::Int(65537))];
+    for predicate in [
+        "sum for i in 0..n { 1 } == 65537",
+        "sum for i in 0..n { sum for j in 0..2 { 1 } } == 131074",
+        "sum for i in n..0 { 1 } == 0",
+        "any for i in (-2147483647 - 1)..n { i < 0 }",
+    ] {
+        assert_holds(params, predicate, values);
+    }
+    let sums = (1..=70)
+        .map(|i| format!("(sum for j in 0..{i} {{ j }})"))
+        .collect::<Vec<_>>()
+        .join(" + ");
+    assert_holds("", &format!("{sums} == 57155"), &[]);
+}
+
+#[test]
 fn let_refinements_and_choices_do_not_leak_between_evaluations() {
     let effect = effect(
         "effect Refined {
@@ -103,7 +122,7 @@ fn let_refinements_and_choices_do_not_leak_between_evaluations() {
 }
 
 #[test]
-fn length_bounded_reductions_iterate_marks_and_reject_long_collections() {
+fn length_bounded_reductions_accept_long_collections() {
     let effect = compile(
         "effect Iterate {
             param beats: marks;
@@ -126,16 +145,10 @@ fn length_bounded_reductions_iterate_marks_and_reject_long_collections() {
     );
     assert_eq!(sample(marks(&[])), Color::BLACK);
 
-    // A bound that depends on a length is checked when values are supplied.
     let many =
         |count: u32| Value::Marks(Marks::new((0..count).map(SampleDuration::from_ticks)).into());
     assert!(try_bind(&effect, &[("beats", many(10_000))]).is_ok());
-    let error = try_bind(&effect, &[("beats", many(10_001))]).unwrap_err();
-    assert!(
-        error.message.contains("a reduction can run 10001 times"),
-        "{}",
-        error.message
-    );
+    assert!(try_bind(&effect, &[("beats", many(65_537))]).is_ok());
     let doubled = compile(
         "effect Doubled {
             param values: array<float>;
@@ -144,7 +157,7 @@ fn length_bounded_reductions_iterate_marks_and_reject_long_collections() {
     );
     let values = |count| Value::Array(vec![Value::Float(0.0); count].into());
     assert!(doubled.check_values(&[values(5_000)]).is_ok());
-    assert!(doubled.check_values(&[values(5_001)]).is_err());
+    assert!(doubled.check_values(&[values(5_001)]).is_ok());
 }
 
 #[test]
@@ -165,7 +178,10 @@ fn reduction_bounds_are_proven_from_literals_ranges_lengths_and_enclosing_indice
     for source in [
         "sum for i in 0..3 { i }",
         "sum for i in 0..count { i }",
-        "sum for i in 0..10000 { i }",
+        "sum for i in 0..65537 { i }",
+        "sum for i in 0..=10000 { i }",
+        "sum for i in 0..pixel.index { i }",
+        "sum for i in 0..int(time) { i }",
         "sum for i in -5000..=4999 { i }",
         "sum for i in 0..int(min(pixel.index, 8)) { i }",
         "sum for i in 0..int(clamp(pixel.index, 0, 8)) { i }",
@@ -182,24 +198,6 @@ fn reduction_bounds_are_proven_from_literals_ranges_lengths_and_enclosing_indice
             "{source}"
         );
     }
-    for (source, what) in [
-        ("sum for i in 0..pixel.index { i }", "reduction"),
-        ("sum for i in 0..10001 { i }", "reduction"),
-        ("sum for i in 0..=10000 { i }", "reduction"),
-        ("sum for i in 0..count * 10000 { i }", "reduction"),
-        ("sum for i in 0..int(time) { i }", "reduction"),
-    ] {
-        let message = compile_error(&format!(
-            "effect Unbounded {{ param count: int in -3..4 = 3; sample {{ rgb({source}, 0.0, 0.0) }} }}"
-        ));
-        assert!(
-            message.contains(&format!(
-                "cannot prove this {what} runs at most 10000 times"
-            )),
-            "{source}: {message}"
-        );
-    }
-
     // Ranges that end before they start are empty.
     let effect = compile(
         "effect Count { param count: int in -3..4 = 3; sample {
@@ -529,7 +527,7 @@ fn choices_hold_one_enum_type() {
 }
 
 fn enum_value(name: &str) -> Value {
-    Value::Enum(donder_language::Identifier::new(name.into()).unwrap())
+    Value::Enum(donder_language::values::Identifier::new(name.into()).unwrap())
 }
 
 #[test]

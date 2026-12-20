@@ -470,7 +470,7 @@ let glow = sum for offset in -radius..=radius around input as neighbor {
 - A body that does not use the neighbor runs only for the offsets that have
   one, so `sum for offset in -r..=r around input { weight(offset) }` totals the
   weights a pixel near a fixture end actually receives.
-- The fast stencil handles up to 128 offsets and reaches up to 64 pixels each way for extended or mirrored reads. Ordinary folds use the normal iteration bound.
+- The fast stencil handles up to 128 offsets and reaches up to 64 pixels each way for extended or mirrored reads.
 
 ### Scans
 
@@ -502,19 +502,17 @@ let tail = scan forward input decay d as light {
 Syntax nests at most 128 levels deep. Expressions, blocks and each operator
 of a chain such as `a + b + c` are levels.
 
-The compiler bounds each range's length from literals, parameter ranges, `len()`
-of array and marks parameters, and enclosing indices, through arithmetic, `min`,
-`max`, `clamp`, `abs`, `floor`, `ceil` and `int`. A range
-with no such bound, or a bound above 10,000, is rejected. A bound that depends
-on a length is checked when an instance supplies its values. A float bound
-rounds down. Both `pow(x, n)` and `x ** n` denote power. A small constant
+Integer ranges iterate in ascending order. Empty and reversed ranges have no iterations.
+An inclusive endpoint adds one with wrapping integer arithmetic. Float endpoints round
+down. Range length and the number of reductions have no separate language limits.
+Large or nested ranges can make playback very slow. Tables still need finite storage. Both `pow(x, n)` and `x ** n` denote power. A small constant
 integer exponent can lower to a product with shared intermediate squares.
 
 ## Context and builtins
 
 The [builtin reference](effect_builtins.md) lists every context value and
 builtin function with its signatures, edge cases and an example. It is generated
-from the compiler's builtin table, so it always matches what the compiler
+from the frontend's builtin table, so it always matches what the compiler
 accepts.
 
 The context names (`time`, `duration`, `progress`, `frame`, `frame_rate`,
@@ -604,14 +602,12 @@ reaches the color and the pixel is black; each new mark restarts a pulse.
 ## Limits
 
 - A sequence has at most 250,000 prepared frames.
-- A source definition may contain up to 64 reductions. Checking an open
-  definition does not require generating a program.
+- Checking an open definition does not require generating a program.
 - A request for bytecode must have a feasible implementation. Each emitted
   program can hold up to 192 bytes of per-pixel values at once, nest up to
   16 per-pixel choices and reductions, and use up to 256 scans. A specific
   call can fit these limits even if the standalone definition would exceed
   them. Unused definitions do not consume VM workspace.
-- Reductions and tables are bounded as described above.
 
 Preparation and playback never report errors at frame time. Programs are
 checked once when they compile; a show is trusted when it loads.

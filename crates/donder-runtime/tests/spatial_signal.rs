@@ -1,9 +1,9 @@
-use donder_compiler::elaborate::check_script;
-use donder_language::Color;
+use donder_frontend::check_script;
 use donder_language::FixtureGeometry;
-use donder_language::SampleTime;
+use donder_language::time::SampleTime;
+use donder_language::values::Color;
 use donder_language::vm::BoundProgram;
-use donder_language::{SampleDuration, TargetGeometry, TargetScope};
+use donder_language::{TargetGeometry, TargetScope, time::SampleDuration};
 use donder_runtime::PreparedShow;
 use donder_test_support::playback;
 
@@ -14,6 +14,8 @@ fn sequence(sizes: &[usize], operator: Option<&BoundProgram>) -> PreparedShow {
         "effect Positions { sample { rgb(pixel.index / 255.0, time / 8.0, pixel.fraction) } }",
     )
     .unwrap()
+    .script
+    .into_definitions()
     .remove(0);
     let sample = playback::program(&effect);
     PreparedShow::build(playback::timing(8_000_000), |builder| {
@@ -57,6 +59,8 @@ fn assert_query(sizes: &[usize], query: &str, indices: &[Option<usize>]) {
             "operator Spatial {{ input source; sample {{ {query} }} }}"
         ))
         .unwrap()
+        .script
+        .into_definitions()
         .remove(0),
         &[],
     );

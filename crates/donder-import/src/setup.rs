@@ -7,7 +7,7 @@ use crate::report::{
     SkippedController, TYPICAL_PIXEL_SPACING, Unrouted, UnroutedReason,
 };
 use camino::Utf8PathBuf;
-use donder_language::{Curve, Gradient, Identifier, PixelEncoding};
+use donder_language::{PixelEncoding, values::Curve, values::Gradient, values::Identifier};
 use donder_model::{
     ArtNetConfig, ArtNetMode, Controller, ControllerId, ControllerPort, ControllerPortId,
     ControllerProtocol, ControllerValidationError, CurveDefinition, CurveId, E131Config, E131Mode,

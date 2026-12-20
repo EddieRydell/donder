@@ -7,7 +7,7 @@ use crate::format;
 #[cfg(any(feature = "host", test))]
 use crate::view::ProgramView;
 use core::cell::RefCell;
-use donder_language::Color;
+use donder_language::values::Color;
 
 /// The fixture index of a position beyond the target, which no pixel's
 /// neighbor has.

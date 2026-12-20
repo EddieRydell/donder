@@ -97,7 +97,7 @@ pub(crate) async fn audio_set_playback_speed(
     app: AppHandle,
     state: State<'_, DesktopState>,
 ) -> Result<AppSnapshot, String> {
-    let rate = donder_runtime::PlaybackRate::try_from(speed)?;
+    let rate = donder_language::time::PlaybackRate::try_from(speed)?;
     let owned = state.inner().clone();
     let snapshot =
         tauri::async_runtime::spawn_blocking(move || owned.audio_set_playback_rate(rate))

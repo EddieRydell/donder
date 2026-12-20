@@ -5,18 +5,20 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::sync::Arc;
 
-use donder_compiler::elaborate::check_script;
 use donder_compiler::{ProgramConstants, Residual};
-use donder_language::checked::{CheckedDefinition, Invocation};
-use donder_language::script::{ParamDecl, program_values};
+use donder_frontend::check_script;
+use donder_language::surface::{CheckedDefinition, Invocation};
+use donder_language::surface::{ParamDecl, program_values};
 use donder_language::{
-    Color, Curve, CurvePoint, Gradient, GradientStop, Marks, SampleDuration, SampleTime,
+    AutomationBinding, FixtureGeometry, OutputEncoding, TargetGeometry, TargetScope,
 };
 use donder_language::{
-    FixtureGeometry, OutputEncoding, PreparedAutomation, TargetGeometry, TargetScope,
+    time::SampleDuration, time::SampleTime, values::Color, values::Curve, values::CurvePoint,
+    values::Gradient, values::GradientStop, values::Marks,
 };
-use donder_language::{Type, Value, vm::BoundProgram};
-use donder_runtime::{PreparedShow, ShowBuilder, SignalHandle, TargetHandle};
+use donder_language::{values::Type, values::Value, vm::BoundProgram};
+use donder_runtime::PreparedShow;
+use donder_runtime::builder::{ShowBuilder, SignalHandle, TargetHandle};
 
 struct CountingAllocator;
 
@@ -154,7 +156,7 @@ fn single_effect(sample: &BoundProgram) -> PreparedShow {
 fn invoke(
     effect: &CheckedDefinition,
     values: &[(&str, Value)],
-    automation: Vec<PreparedAutomation>,
+    automation: Vec<AutomationBinding>,
 ) -> Invocation {
     let values = playback::invoke(effect, values).params().values().to_vec();
     effect.invoke(values, automation.into()).unwrap()
@@ -164,8 +166,8 @@ fn whole_sequence_automation(
     param: &ParamDecl,
     param_index: usize,
     curve: Arc<Curve>,
-) -> PreparedAutomation {
-    PreparedAutomation {
+) -> AutomationBinding {
+    AutomationBinding {
         source: donder_language::AutomationSource::Curve {
             start: SampleTime::from_ticks(0),
             duration: SampleDuration::from_ticks(8_000_000),
@@ -242,7 +244,7 @@ fn warmed_enum_automation_and_constant_arrays_do_not_allocate() {
     let invocation = playback::lower(&invoke(
         &effect,
         &[],
-        vec![PreparedAutomation {
+        vec![AutomationBinding {
             source: match automation.source {
                 donder_language::AutomationSource::Curve { start, curve, .. } => {
                     donder_language::AutomationSource::Curve {
@@ -464,7 +466,11 @@ fn hoisted_resources_and_curve_automation_do_not_allocate_from_the_first_frame()
     let invocation = playback::lower(&effect.invoke(values, [automation].into()).unwrap());
     for recursive in [false, true] {
         let operators = if recursive {
-            let operator = check_script(playback::IDENTITY_SOURCE).unwrap().remove(0);
+            let operator = check_script(playback::IDENTITY_SOURCE)
+                .unwrap()
+                .script
+                .into_definitions()
+                .remove(0);
             vec![playback::program(&operator)]
         } else {
             vec![]
@@ -502,12 +508,14 @@ fn dsl_curve_automation_releases_previous_sample_before_update() {
         "../../../examples/starter/effects/standard.donder"
     ))
     .unwrap()
+    .script
+    .into_definitions()
     .into_iter()
     .find(|effect| effect.name().as_str() == "Pulse")
     .unwrap();
     let shape = curve(&[(0.0, 0.0), (0.4, 1.0), (1.0, 0.0)]);
     let gradient = Value::Gradient(Arc::new(Gradient {
-        space: donder_language::GradientSpace::LinearRgb,
+        space: donder_language::values::GradientSpace::LinearRgb,
         stops: vec![GradientStop {
             position: 0.0,
             color: Color::from_bytes([255, 128, 64]),
@@ -550,11 +558,17 @@ fn dsl_curve_automation_releases_previous_sample_before_update() {
 fn nested_signal_nodes_do_not_displace_upstream_vm_storage() {
     let sample = playback::program(&compile(RAMP_SOURCE));
     let reference = playback::show(2, &sample, 1, &[]);
-    let identity = check_script(playback::IDENTITY_SOURCE).unwrap().remove(0);
+    let identity = check_script(playback::IDENTITY_SOURCE)
+        .unwrap()
+        .script
+        .into_definitions()
+        .remove(0);
     let invert = check_script(include_str!(
         "../../../examples/starter/operators/standard.donder"
     ))
     .unwrap()
+    .script
+    .into_definitions()
     .into_iter()
     .find(|operator| operator.name().as_str() == "Invert")
     .unwrap();
@@ -599,7 +613,7 @@ fn empty_curve_automation_preserves_missingness_without_allocating() {
     let invocation = playback::lower(&invoke(
         &effect,
         &[("shape", Value::Curve(empty))],
-        vec![PreparedAutomation {
+        vec![AutomationBinding {
             mapping: donder_language::AutomationMapping::Curve { min: 0.5, max: 1.0 },
             ..automation
         }],
@@ -663,7 +677,7 @@ fn authored_value(ty: &Type) -> Value {
             (1.0, 0.0),
         ])),
         Type::Gradient => Value::Gradient(Arc::new(Gradient {
-            space: donder_language::GradientSpace::LinearRgb,
+            space: donder_language::values::GradientSpace::LinearRgb,
             stops: [
                 (0.0, [255, 32, 16]),
                 (0.5, [24, 220, 255]),
@@ -681,7 +695,7 @@ fn authored_value(ty: &Type) -> Value {
         ))),
         Type::Font => Value::Font(Arc::new(playback::font())),
         // A still 2 by 2 picture: red, green, blue and white.
-        Type::Image => Value::Image(Arc::new(donder_language::Image {
+        Type::Image => Value::Image(Arc::new(donder_language::values::Image {
             width: 2,
             height: 2,
             frames: 1,
@@ -708,7 +722,7 @@ fn authored_values(params: &[ParamDecl]) -> Vec<Value> {
 
 /// Every automatable parameter follows one ramp through the sequence.
 /// Parameters that set an audio analysis are fixed per clip, so not these.
-fn full_automation(definition: &CheckedDefinition) -> Box<[PreparedAutomation]> {
+fn full_automation(definition: &CheckedDefinition) -> Box<[AutomationBinding]> {
     let ramp = curve(&[(0.0, 0.0), (1.0, 1.0)]);
     definition
         .params()
@@ -727,7 +741,7 @@ fn library_effects_do_not_allocate_from_the_first_frame() {
     // general programs, with every automatable parameter automated.
     let mut effects = Vec::new();
     for source in STARTER_EFFECTS {
-        for effect in check_script(source).unwrap() {
+        for effect in check_script(source).unwrap().script.into_definitions() {
             let mut values = authored_values(effect.params());
             // Each audio analysis reads a track after the parameters.
             values.extend(effect.audio().iter().map(|_| playback::half_level_track()));
@@ -818,7 +832,7 @@ fn operators_do_not_allocate_from_the_first_frame() {
     };
     let mut operators: Vec<(String, [Residual; 2], Vec<Input>)> = Vec::new();
     for source in OPERATOR_LIBRARIES.into_iter().chain([ADDRESSED_SOURCE]) {
-        for operator in check_script(source).unwrap() {
+        for operator in check_script(source).unwrap().script.into_definitions() {
             if operators
                 .iter()
                 .any(|(name, ..)| name == operator.name().as_str())

@@ -476,7 +476,6 @@ name = "donder-device-protocol"
 version = "0.2.4"
 dependencies = [
  "donder-language",
- "donder-runtime",
  "serde",
 ]
 
@@ -485,7 +484,7 @@ name = "donder-device-storage"
 version = "0.1.0"
 dependencies = [
  "donder-device-protocol",
- "donder-runtime",
+ "donder-language",
  "littlefs2",
  "serde",
  "serde-json-core",

@@ -2,7 +2,7 @@
 
 use core::num::NonZeroU32;
 pub(crate) use donder_device_protocol::Mode;
-use donder_runtime::PlaybackRate;
+use donder_language::time::PlaybackRate;
 
 #[derive(Clone, Copy)]
 pub(crate) struct Clock {
@@ -156,7 +156,7 @@ mod tests {
     fn a_scheduled_rate_takes_effect_at_its_start() {
         let half = PlaybackRate::new(
             core::num::NonZeroU32::new(500_000).unwrap(),
-            donder_runtime::FrameTiming::Constant,
+            donder_language::time::FrameTiming::Constant,
         );
         let mut transport = Transport::new();
         transport.apply(Mode::Playing, 0, 0, PlaybackRate::NORMAL);

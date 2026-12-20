@@ -1,7 +1,7 @@
 //! The editor's commands decode with the firmware's embedded JSON parser.
 use core::num::NonZeroU32;
 use donder_device_protocol::{Action, Command};
-use donder_runtime::{FrameTiming, PlaybackRate};
+use donder_language::time::{FrameTiming, PlaybackRate};
 
 #[test]
 fn clock_command_decodes_with_the_embedded_parser() {

@@ -1,7 +1,7 @@
 use donder_editor::dto::{
     AudioTransportSnapshot, AudioTransportState, PlaybackRange, SequenceAudio,
 };
-use donder_runtime::PlaybackRate;
+use donder_language::time::PlaybackRate;
 use std::time::{Duration, Instant};
 
 use super::backend::{

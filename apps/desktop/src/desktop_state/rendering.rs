@@ -57,7 +57,7 @@ impl DesktopState {
     pub(super) fn complete_render_refresh(
         &self,
         request: RenderRefreshPayload,
-        show: Result<donder_runtime::PreparedShow, donder_compiler::CompileError>,
+        show: Result<donder_runtime::PreparedShow, String>,
     ) {
         let _authoring = lock_unpoisoned(&self.authoring);
         let snapshot = self.snapshot();

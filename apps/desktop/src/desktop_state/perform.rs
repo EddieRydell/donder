@@ -13,12 +13,13 @@ use super::{DesktopState, lock_unpoisoned};
 use crate::midi::{ChannelMessage, MidiInputs, MidiMessage};
 use crate::osc::{OscInputs, OscMessage};
 use crate::playing::{PlayClock, Playing, SessionClock};
-use donder_compiler::{Compiler, Retain};
+use donder_compiler::Compiler;
 use donder_editor::dto::{
     AudioTransportState, PerformButton, PerformConsole, PerformMidi, PerformOsc, PerformSession,
     PerformSnapshot,
 };
-use donder_language::{ConsoleEvent, SampleTime, sample_time_seconds_f32};
+use donder_language::{ConsoleEvent, time::SampleTime, time::sample_time_seconds_f32};
+use donder_model::Retain;
 use donder_model::{
     AxisInput, ButtonInput, ConsoleId, InputControlKind, InputDevice, InputDeviceId, InputDriver,
     KeyCode, MidiChannel, NoteRange, OscAddress,
@@ -345,14 +346,17 @@ impl DesktopState {
         carry: bool,
     ) -> Result<(), String> {
         let project = session.project();
-        let armed = perform
+        let selected = project
+            .show(donder_model::ShowId::Console(console_id), Retain::All)
+            .map_err(|e| e.to_string())?;
+        let prepared = perform
             .compiler
-            .arm(project, &console_id, Retain::All)
+            .compile(selected.program())
             .map_err(|e| format!("Console {} cannot be prepared: {e}", described.name))?;
         let Some(console) = project.view::<donder_model::Console>(console_id) else {
             unreachable!("arming found the console");
         };
-        let mut inputs = ConsoleInputs::new(armed.controls.clone());
+        let mut inputs = ConsoleInputs::new(selected.controls().to_vec());
         let mut keys: HashMap<KeyCode, Vec<usize>> = HashMap::new();
         let mut midi = Vec::new();
         let mut osc = Vec::new();
@@ -501,7 +505,7 @@ impl DesktopState {
                 },
             ));
         }
-        let prepared = armed.prepared;
+
         let (clock, midi_held, midi_ports, events) = match carried {
             Some(previous) => {
                 let events = inputs.resume(previous.inputs.controls(), &previous.playing.events);
@@ -880,7 +884,7 @@ impl DesktopState {
 
     /// The performance's colors now, as every evaluator renders them.
     #[cfg(test)]
-    fn render_performance_colors(&self) -> Option<Vec<donder_language::Color>> {
+    fn render_performance_colors(&self) -> Option<Vec<donder_language::values::Color>> {
         let perform = lock_unpoisoned(&self.perform);
         let performance = perform.performance.as_ref()?;
         let mut playback = performance.playing.show.clone().into_playback();

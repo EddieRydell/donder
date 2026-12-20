@@ -5,9 +5,9 @@
 //! so the bytes average to the exact level. A reversed route sends its
 //! pixels last first.
 use crate::format::{self, NONE};
-use donder_language::Color;
 use donder_language::channel_level;
 use donder_language::sampling::{min_float, value_or};
+use donder_language::values::Color;
 
 use crate::view::Show;
 

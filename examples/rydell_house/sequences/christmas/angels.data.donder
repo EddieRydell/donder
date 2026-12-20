@@ -1,0 +1,4654 @@
+import dream from <effects/angels.donder>;
+import std from <effects/standard.donder>;
+import ops from <operators/standard.donder>;
+
+Sequence angels {
+  description: "Angels We Have Heard on High at 216 BPM. The windows sing a carol. The staircase keeps falling, the halo looks back and the second time around the staircase fractures into a choir of eyes.",
+  duration: 104.25333333s,
+  frame_rate: 100,
+  audio: <audio/angels_1_5x.wav>,
+  marks: [
+    MarkCollection {
+      name: scenes,
+      description: "The second revolution begins at False dawn.",
+      color: #ff7a51,
+      times: [
+        (0.064s, 0s, "First light"),
+        (4.50844467s, 0s, "Answer"),
+        (8.95288867s, 0s, "Gloria"),
+        (12.286222s, 0s, "Bells"),
+        (15.61955533s, 0s, "Missing floor"),
+        (22.286222s, 0s, "Mirror"),
+        (28.95288867s, 0s, "Vanishing point"),
+        (35.61955533s, 0s, "Inside out"),
+        (42.286222s, 0s, "Undertow"),
+        (48.95288867s, 0s, "The stare"),
+        (55.61955533s, 0s, "False dawn"),
+        (62.286222s, 0s, "Doppelganger"),
+        (68.95288867s, 0s, "Inverted sky"),
+        (75.61955533s, 0s, "Fracture"),
+        (82.286222s, 0s, "Vertigo"),
+        (88.95288867s, 0s, "Inferno"),
+        (95.61955533s, 0s, "Last gloria"),
+        (98.95288867s, 0s, "Release"),
+        (102.286222s, 0s, "The last bell"),
+      ],
+    },
+    MarkCollection {
+      name: bass,
+      description: "Low note on each pair of beats.",
+      color: #13ffe4,
+      times: [
+        (0.064s, 0s), (0.61955533s, 0s), (1.17511133s, 0s), (1.73066667s, 0s), (2.286222s, 0s),
+        (2.841778s, 0s), (3.39733333s, 0s), (3.95288867s, 0s), (4.50844467s, 0s), (5.064s, 0s),
+        (5.61955533s, 0s), (6.17511133s, 0s), (6.73066667s, 0s), (7.286222s, 0s), (7.841778s, 0s),
+        (8.39733333s, 0s), (8.95288867s, 0s), (9.50844467s, 0s), (10.064s, 0s), (10.61955533s, 0s),
+        (11.17511133s, 0s), (11.73066667s, 0s), (12.286222s, 0s), (12.841778s, 0s),
+        (13.39733333s, 0s), (13.95288867s, 0s), (14.50844467s, 0s), (15.064s, 0s),
+        (15.61955533s, 0s), (16.17511133s, 0s), (16.73066667s, 0s), (17.286222s, 0s),
+        (17.841778s, 0s), (18.39733333s, 0s), (18.95288867s, 0s), (19.50844467s, 0s), (20.064s, 0s),
+        (20.61955533s, 0s), (21.17511133s, 0s), (21.73066667s, 0s), (22.286222s, 0s),
+        (22.841778s, 0s), (23.39733333s, 0s), (23.95288867s, 0s), (24.50844467s, 0s), (25.064s, 0s),
+        (25.61955533s, 0s), (26.17511133s, 0s), (26.73066667s, 0s), (27.286222s, 0s),
+        (27.841778s, 0s), (28.39733333s, 0s), (28.95288867s, 0s), (29.50844467s, 0s), (30.064s, 0s),
+        (30.61955533s, 0s), (31.17511133s, 0s), (31.73066667s, 0s), (32.286222s, 0s),
+        (32.841778s, 0s), (33.39733333s, 0s), (33.95288867s, 0s), (34.50844467s, 0s), (35.064s, 0s),
+        (35.61955533s, 0s), (36.17511133s, 0s), (36.73066667s, 0s), (37.286222s, 0s),
+        (37.841778s, 0s), (38.39733333s, 0s), (38.95288867s, 0s), (39.50844467s, 0s), (40.064s, 0s),
+        (40.61955533s, 0s), (41.17511133s, 0s), (41.73066667s, 0s), (42.286222s, 0s),
+        (42.841778s, 0s), (43.39733333s, 0s), (43.95288867s, 0s), (44.50844467s, 0s), (45.064s, 0s),
+        (45.61955533s, 0s), (46.17511133s, 0s), (46.73066667s, 0s), (47.286222s, 0s),
+        (47.841778s, 0s), (48.39733333s, 0s), (48.95288867s, 0s), (49.50844467s, 0s), (50.064s, 0s),
+        (50.61955533s, 0s), (51.17511133s, 0s), (51.73066667s, 0s), (52.286222s, 0s),
+        (52.841778s, 0s), (53.39733333s, 0s), (53.95288867s, 0s), (54.50844467s, 0s), (55.064s, 0s),
+        (55.61955533s, 0s), (56.17511133s, 0s), (56.73066667s, 0s), (57.286222s, 0s),
+        (57.841778s, 0s), (58.39733333s, 0s), (58.95288867s, 0s), (59.50844467s, 0s), (60.064s, 0s),
+        (60.61955533s, 0s), (61.17511133s, 0s), (61.73066667s, 0s), (62.286222s, 0s),
+        (62.841778s, 0s), (63.39733333s, 0s), (63.95288867s, 0s), (64.50844467s, 0s), (65.064s, 0s),
+        (65.61955533s, 0s), (66.17511133s, 0s), (66.73066667s, 0s), (67.286222s, 0s),
+        (67.841778s, 0s), (68.39733333s, 0s), (68.95288867s, 0s), (69.50844467s, 0s), (70.064s, 0s),
+        (70.61955533s, 0s), (71.17511133s, 0s), (71.73066667s, 0s), (72.286222s, 0s),
+        (72.841778s, 0s), (73.39733333s, 0s), (73.95288867s, 0s), (74.50844467s, 0s), (75.064s, 0s),
+        (75.61955533s, 0s), (76.17511133s, 0s), (76.73066667s, 0s), (77.286222s, 0s),
+        (77.841778s, 0s), (78.39733333s, 0s), (78.95288867s, 0s), (79.50844467s, 0s), (80.064s, 0s),
+        (80.61955533s, 0s), (81.17511133s, 0s), (81.73066667s, 0s), (82.286222s, 0s),
+        (82.841778s, 0s), (83.39733333s, 0s), (83.95288867s, 0s), (84.50844467s, 0s), (85.064s, 0s),
+        (85.61955533s, 0s), (86.17511133s, 0s), (86.73066667s, 0s), (87.286222s, 0s),
+        (87.841778s, 0s), (88.39733333s, 0s), (88.95288867s, 0s), (89.50844467s, 0s), (90.064s, 0s),
+        (90.61955533s, 0s), (91.17511133s, 0s), (91.73066667s, 0s), (92.286222s, 0s),
+        (92.841778s, 0s), (93.39733333s, 0s), (93.95288867s, 0s), (94.50844467s, 0s), (95.064s, 0s),
+        (95.61955533s, 0s), (96.17511133s, 0s), (96.73066667s, 0s), (97.286222s, 0s),
+        (97.841778s, 0s), (98.39733333s, 0s), (98.95288867s, 0s), (99.50844467s, 0s),
+        (100.064s, 0s), (100.61955533s, 0s), (101.17511133s, 0s), (101.73066667s, 0s),
+        (102.286222s, 0s),
+      ],
+    },
+    MarkCollection {
+      name: chords,
+      description: "Offbeat answers including the last little snare.",
+      color: #fbac42,
+      times: [
+        (0.341778s, 0s), (0.89733333s, 0s), (1.45288867s, 0s), (2.00844467s, 0s), (2.564s, 0s),
+        (3.11955533s, 0s), (3.67511133s, 0s), (4.23066667s, 0s), (4.786222s, 0s), (5.341778s, 0s),
+        (5.89733333s, 0s), (6.45288867s, 0s), (7.00844467s, 0s), (7.564s, 0s), (8.11955533s, 0s),
+        (8.67511133s, 0s), (9.23066667s, 0s), (9.786222s, 0s), (10.341778s, 0s), (10.89733333s, 0s),
+        (11.45288867s, 0s), (12.00844467s, 0s), (12.564s, 0s), (13.11955533s, 0s),
+        (13.67511133s, 0s), (14.23066667s, 0s), (14.786222s, 0s), (15.341778s, 0s),
+        (15.89733333s, 0s), (16.45288867s, 0s), (17.00844467s, 0s), (17.564s, 0s),
+        (18.11955533s, 0s), (18.67511133s, 0s), (19.23066667s, 0s), (19.786222s, 0s),
+        (20.341778s, 0s), (20.89733333s, 0s), (21.45288867s, 0s), (22.00844467s, 0s), (22.564s, 0s),
+        (23.11955533s, 0s), (23.67511133s, 0s), (24.23066667s, 0s), (24.786222s, 0s),
+        (25.341778s, 0s), (25.89733333s, 0s), (26.45288867s, 0s), (27.00844467s, 0s), (27.564s, 0s),
+        (28.11955533s, 0s), (28.67511133s, 0s), (29.23066667s, 0s), (29.786222s, 0s),
+        (30.341778s, 0s), (30.89733333s, 0s), (31.45288867s, 0s), (32.00844467s, 0s), (32.564s, 0s),
+        (33.11955533s, 0s), (33.67511133s, 0s), (34.23066667s, 0s), (34.786222s, 0s),
+        (35.341778s, 0s), (35.89733333s, 0s), (36.45288867s, 0s), (37.00844467s, 0s), (37.564s, 0s),
+        (38.11955533s, 0s), (38.67511133s, 0s), (39.23066667s, 0s), (39.786222s, 0s),
+        (40.341778s, 0s), (40.89733333s, 0s), (41.45288867s, 0s), (42.00844467s, 0s), (42.564s, 0s),
+        (43.11955533s, 0s), (43.67511133s, 0s), (44.23066667s, 0s), (44.786222s, 0s),
+        (45.341778s, 0s), (45.89733333s, 0s), (46.45288867s, 0s), (47.00844467s, 0s), (47.564s, 0s),
+        (48.11955533s, 0s), (48.67511133s, 0s), (49.23066667s, 0s), (49.786222s, 0s),
+        (50.341778s, 0s), (50.89733333s, 0s), (51.45288867s, 0s), (52.00844467s, 0s), (52.564s, 0s),
+        (53.11955533s, 0s), (53.67511133s, 0s), (54.23066667s, 0s), (54.786222s, 0s),
+        (55.341778s, 0s), (55.89733333s, 0s), (56.45288867s, 0s), (57.00844467s, 0s), (57.564s, 0s),
+        (58.11955533s, 0s), (58.67511133s, 0s), (59.23066667s, 0s), (59.786222s, 0s),
+        (60.341778s, 0s), (60.89733333s, 0s), (61.45288867s, 0s), (62.00844467s, 0s), (62.564s, 0s),
+        (63.11955533s, 0s), (63.67511133s, 0s), (64.23066667s, 0s), (64.786222s, 0s),
+        (65.341778s, 0s), (65.89733333s, 0s), (66.45288867s, 0s), (67.00844467s, 0s), (67.564s, 0s),
+        (68.11955533s, 0s), (68.67511133s, 0s), (69.23066667s, 0s), (69.786222s, 0s),
+        (70.341778s, 0s), (70.89733333s, 0s), (71.45288867s, 0s), (72.00844467s, 0s), (72.564s, 0s),
+        (73.11955533s, 0s), (73.67511133s, 0s), (74.23066667s, 0s), (74.786222s, 0s),
+        (75.341778s, 0s), (75.89733333s, 0s), (76.45288867s, 0s), (77.00844467s, 0s), (77.564s, 0s),
+        (78.11955533s, 0s), (78.67511133s, 0s), (79.23066667s, 0s), (79.786222s, 0s),
+        (80.341778s, 0s), (80.89733333s, 0s), (81.45288867s, 0s), (82.00844467s, 0s), (82.564s, 0s),
+        (83.11955533s, 0s), (83.67511133s, 0s), (84.23066667s, 0s), (84.786222s, 0s),
+        (85.341778s, 0s), (85.89733333s, 0s), (86.45288867s, 0s), (87.00844467s, 0s), (87.564s, 0s),
+        (88.11955533s, 0s), (88.67511133s, 0s), (89.23066667s, 0s), (89.786222s, 0s),
+        (90.341778s, 0s), (90.89733333s, 0s), (91.45288867s, 0s), (92.00844467s, 0s), (92.564s, 0s),
+        (93.11955533s, 0s), (93.67511133s, 0s), (94.23066667s, 0s), (94.786222s, 0s),
+        (95.341778s, 0s), (95.89733333s, 0s), (96.45288867s, 0s), (97.00844467s, 0s), (97.564s, 0s),
+        (98.11955533s, 0s), (98.67511133s, 0s), (99.23066667s, 0s), (99.786222s, 0s),
+        (100.341778s, 0s), (100.89733333s, 0s), (101.45288867s, 0s), (102.00844467s, 0s),
+        (102.564s, 0s),
+      ],
+    },
+    MarkCollection {
+      name: cascade,
+      description: "Four falling notes after each held note of Gloria.",
+      color: #ee65ff,
+      times: [
+        (9.50844467s, 0s), (9.64733333s, 0s), (9.786222s, 0s), (9.92511133s, 0s),
+        (10.61955533s, 0s), (10.75844467s, 0s), (10.89733333s, 0s), (11.036222s, 0s),
+        (11.73066667s, 0s), (11.86955533s, 0s), (12.00844467s, 0s), (12.14733333s, 0s),
+        (16.17511133s, 0s), (16.314s, 0s), (16.45288867s, 0s), (16.591778s, 0s), (17.286222s, 0s),
+        (17.42511133s, 0s), (17.564s, 0s), (17.70288867s, 0s), (18.39733333s, 0s), (18.536222s, 0s),
+        (18.67511133s, 0s), (18.814s, 0s), (19.50844467s, 0s), (19.64733333s, 0s), (19.786222s, 0s),
+        (19.92511133s, 0s), (20.61955533s, 0s), (20.75844467s, 0s), (20.89733333s, 0s),
+        (21.036222s, 0s), (21.73066667s, 0s), (21.86955533s, 0s), (22.00844467s, 0s),
+        (22.14733333s, 0s), (22.841778s, 0s), (22.98066667s, 0s), (23.11955533s, 0s),
+        (23.25844467s, 0s), (23.95288867s, 0s), (24.091778s, 0s), (24.23066667s, 0s),
+        (24.36955533s, 0s), (25.064s, 0s), (25.20288867s, 0s), (25.341778s, 0s), (25.48066667s, 0s),
+        (26.17511133s, 0s), (26.314s, 0s), (26.45288867s, 0s), (26.591778s, 0s), (27.286222s, 0s),
+        (27.42511133s, 0s), (27.564s, 0s), (27.70288867s, 0s), (28.39733333s, 0s), (28.536222s, 0s),
+        (28.67511133s, 0s), (28.814s, 0s), (29.50844467s, 0s), (29.64733333s, 0s), (29.786222s, 0s),
+        (29.92511133s, 0s), (30.61955533s, 0s), (30.75844467s, 0s), (30.89733333s, 0s),
+        (31.036222s, 0s), (31.73066667s, 0s), (31.86955533s, 0s), (32.00844467s, 0s),
+        (32.14733333s, 0s), (32.841778s, 0s), (32.98066667s, 0s), (33.11955533s, 0s),
+        (33.25844467s, 0s), (33.95288867s, 0s), (34.091778s, 0s), (34.23066667s, 0s),
+        (34.36955533s, 0s), (35.064s, 0s), (35.20288867s, 0s), (35.341778s, 0s), (35.48066667s, 0s),
+        (36.17511133s, 0s), (36.314s, 0s), (36.45288867s, 0s), (36.591778s, 0s), (37.286222s, 0s),
+        (37.42511133s, 0s), (37.564s, 0s), (37.70288867s, 0s), (38.39733333s, 0s), (38.536222s, 0s),
+        (38.67511133s, 0s), (38.814s, 0s), (39.50844467s, 0s), (39.64733333s, 0s), (39.786222s, 0s),
+        (39.92511133s, 0s), (40.61955533s, 0s), (40.75844467s, 0s), (40.89733333s, 0s),
+        (41.036222s, 0s), (41.73066667s, 0s), (41.86955533s, 0s), (42.00844467s, 0s),
+        (42.14733333s, 0s), (42.841778s, 0s), (42.98066667s, 0s), (43.11955533s, 0s),
+        (43.25844467s, 0s), (43.95288867s, 0s), (44.091778s, 0s), (44.23066667s, 0s),
+        (44.36955533s, 0s), (45.064s, 0s), (45.20288867s, 0s), (45.341778s, 0s), (45.48066667s, 0s),
+        (46.17511133s, 0s), (46.314s, 0s), (46.45288867s, 0s), (46.591778s, 0s), (47.286222s, 0s),
+        (47.42511133s, 0s), (47.564s, 0s), (47.70288867s, 0s), (48.39733333s, 0s), (48.536222s, 0s),
+        (48.67511133s, 0s), (48.814s, 0s), (49.50844467s, 0s), (49.64733333s, 0s), (49.786222s, 0s),
+        (49.92511133s, 0s), (50.61955533s, 0s), (50.75844467s, 0s), (50.89733333s, 0s),
+        (51.036222s, 0s), (51.73066667s, 0s), (51.86955533s, 0s), (52.00844467s, 0s),
+        (52.14733333s, 0s), (52.841778s, 0s), (52.98066667s, 0s), (53.11955533s, 0s),
+        (53.25844467s, 0s), (53.95288867s, 0s), (54.091778s, 0s), (54.23066667s, 0s),
+        (54.36955533s, 0s), (55.064s, 0s), (55.20288867s, 0s), (55.341778s, 0s), (55.48066667s, 0s),
+        (56.17511133s, 0s), (56.314s, 0s), (56.45288867s, 0s), (56.591778s, 0s), (57.286222s, 0s),
+        (57.42511133s, 0s), (57.564s, 0s), (57.70288867s, 0s), (58.39733333s, 0s), (58.536222s, 0s),
+        (58.67511133s, 0s), (58.814s, 0s), (59.50844467s, 0s), (59.64733333s, 0s), (59.786222s, 0s),
+        (59.92511133s, 0s), (60.61955533s, 0s), (60.75844467s, 0s), (60.89733333s, 0s),
+        (61.036222s, 0s), (61.73066667s, 0s), (61.86955533s, 0s), (62.00844467s, 0s),
+        (62.14733333s, 0s), (62.841778s, 0s), (62.98066667s, 0s), (63.11955533s, 0s),
+        (63.25844467s, 0s), (63.95288867s, 0s), (64.091778s, 0s), (64.23066667s, 0s),
+        (64.36955533s, 0s), (65.064s, 0s), (65.20288867s, 0s), (65.341778s, 0s), (65.48066667s, 0s),
+        (66.17511133s, 0s), (66.314s, 0s), (66.45288867s, 0s), (66.591778s, 0s), (67.286222s, 0s),
+        (67.42511133s, 0s), (67.564s, 0s), (67.70288867s, 0s), (68.39733333s, 0s), (68.536222s, 0s),
+        (68.67511133s, 0s), (68.814s, 0s), (69.50844467s, 0s), (69.64733333s, 0s), (69.786222s, 0s),
+        (69.92511133s, 0s), (70.61955533s, 0s), (70.75844467s, 0s), (70.89733333s, 0s),
+        (71.036222s, 0s), (71.73066667s, 0s), (71.86955533s, 0s), (72.00844467s, 0s),
+        (72.14733333s, 0s), (72.841778s, 0s), (72.98066667s, 0s), (73.11955533s, 0s),
+        (73.25844467s, 0s), (73.95288867s, 0s), (74.091778s, 0s), (74.23066667s, 0s),
+        (74.36955533s, 0s), (75.064s, 0s), (75.20288867s, 0s), (75.341778s, 0s), (75.48066667s, 0s),
+        (76.17511133s, 0s), (76.314s, 0s), (76.45288867s, 0s), (76.591778s, 0s), (77.286222s, 0s),
+        (77.42511133s, 0s), (77.564s, 0s), (77.70288867s, 0s), (78.39733333s, 0s), (78.536222s, 0s),
+        (78.67511133s, 0s), (78.814s, 0s), (79.50844467s, 0s), (79.64733333s, 0s), (79.786222s, 0s),
+        (79.92511133s, 0s), (80.61955533s, 0s), (80.75844467s, 0s), (80.89733333s, 0s),
+        (81.036222s, 0s), (81.73066667s, 0s), (81.86955533s, 0s), (82.00844467s, 0s),
+        (82.14733333s, 0s), (82.841778s, 0s), (82.98066667s, 0s), (83.11955533s, 0s),
+        (83.25844467s, 0s), (83.95288867s, 0s), (84.091778s, 0s), (84.23066667s, 0s),
+        (84.36955533s, 0s), (85.064s, 0s), (85.20288867s, 0s), (85.341778s, 0s), (85.48066667s, 0s),
+        (86.17511133s, 0s), (86.314s, 0s), (86.45288867s, 0s), (86.591778s, 0s), (87.286222s, 0s),
+        (87.42511133s, 0s), (87.564s, 0s), (87.70288867s, 0s), (88.39733333s, 0s), (88.536222s, 0s),
+        (88.67511133s, 0s), (88.814s, 0s), (89.50844467s, 0s), (89.64733333s, 0s), (89.786222s, 0s),
+        (89.92511133s, 0s), (90.61955533s, 0s), (90.75844467s, 0s), (90.89733333s, 0s),
+        (91.036222s, 0s), (91.73066667s, 0s), (91.86955533s, 0s), (92.00844467s, 0s),
+        (92.14733333s, 0s), (92.841778s, 0s), (92.98066667s, 0s), (93.11955533s, 0s),
+        (93.25844467s, 0s), (93.95288867s, 0s), (94.091778s, 0s), (94.23066667s, 0s),
+        (94.36955533s, 0s), (95.064s, 0s), (95.20288867s, 0s), (95.341778s, 0s), (95.48066667s, 0s),
+        (96.17511133s, 0s), (96.314s, 0s), (96.45288867s, 0s), (96.591778s, 0s), (97.286222s, 0s),
+        (97.42511133s, 0s), (97.564s, 0s), (97.70288867s, 0s), (98.39733333s, 0s), (98.536222s, 0s),
+        (98.67511133s, 0s), (98.814s, 0s),
+      ],
+    },
+  ],
+  layers: [
+    Layer { name: glass, description: none, color: #6828eb, enabled: true },
+    Layer { name: spire, description: none, color: #0fc4ff, enabled: true },
+    Layer { name: witness, description: none, color: #d61354, enabled: true },
+    Layer { name: clock, description: none, color: #35ffbe, enabled: true },
+    Layer { name: melody, description: none, color: #ffc44b, enabled: true },
+    Layer { name: bells, description: none, color: #fff0bb, enabled: true },
+    Layer {
+      name: cutout,
+      description: "Reserve the two lawn matrices for the foreground.",
+      color: #475268,
+      enabled: true,
+    },
+    Layer {
+      name: ground,
+      description: "The tunnel and both lawns.",
+      color: #ff5317,
+      enabled: true,
+    },
+  ],
+  clips: [
+    Clip {
+      name: falling_house_and_trees,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 0s, duration: 104.25333333s },
+      content: Effect {
+        layer: melody,
+        scope: WholeTarget,
+        effect: dream.Peal,
+        params: {
+          turns: cascade,
+          paint: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fff0a6), (0.333333, #69fffe), (0.666667, #ff59cd), (1.0, #ffd33e)],
+          },
+          reflection: Curve {
+            points: [
+              (0.000614, 0.0), (0.149823, 0.0), (0.277717, 0.24), (0.469557, 0.59), (0.661397, 0.8),
+              (0.917185, 1.0),
+            ],
+          },
+          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: falling_yard,
+      description: none,
+      target: yard,
+      placement: Timed { start: 0s, duration: 104.25333333s },
+      content: Effect {
+        layer: melody,
+        scope: WholeTarget,
+        effect: dream.Peal,
+        params: {
+          turns: cascade,
+          paint: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fff0a6), (0.333333, #69fffe), (0.666667, #ff59cd), (1.0, #ffd33e)],
+          },
+          reflection: Curve {
+            points: [
+              (0.000614, 0.0), (0.149823, 0.0), (0.277717, 0.24), (0.469557, 0.59), (0.661397, 0.8),
+              (0.917185, 1.0),
+            ],
+          },
+          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: pinion,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 0s, duration: 104.25333333s },
+      content: Effect {
+        layer: clock,
+        scope: WholeTarget,
+        effect: dream.Pendulum,
+        params: {
+          hits: bass,
+          ink: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #ffbf49), (0.1, #ffaf25), (0.2, #f2ffab), (0.3, #26f5ff), (0.4, #ff286a),
+              (0.5, #fbff09), (0.6, #20faff), (0.7, #f62bff), (0.8, #ffa93b), (0.9, #ffcaee),
+              (1.0, #fffffa),
+            ],
+          },
+          path: Crown,
+          split: Curve {
+            points: [
+              (0.000614, 0.0), (0.149823, 0.0), (0.277717, 0.24), (0.469557, 0.59), (0.661397, 0.8),
+              (0.917185, 1.0),
+            ],
+          },
+          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: seesaw,
+      description: none,
+      target: all_arches,
+      placement: Timed { start: 0s, duration: 104.25333333s },
+      content: Effect {
+        layer: clock,
+        scope: WholeTarget,
+        effect: dream.Pendulum,
+        params: {
+          hits: bass,
+          ink: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #ffaf20), (0.071429, #00dfeb), (0.142857, #3dcdff), (0.214286, #ff3e95),
+              (0.285714, #a3ff25), (0.357143, #ff326a), (0.428571, #1affd6), (0.5, #ff26c9),
+              (0.571429, #facb19), (0.642857, #00dbff), (0.714286, #e335ff), (0.785714, #9cff0a),
+              (0.857143, #ffba0a), (0.928571, #ff2727), (1.0, #ffe07d),
+            ],
+          },
+          path: Bounce,
+          split: Curve {
+            points: [
+              (0.000614, 0.0), (0.149823, 0.0), (0.277717, 0.24), (0.469557, 0.59), (0.661397, 0.8),
+              (0.917185, 1.0),
+            ],
+          },
+          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: snare,
+      description: none,
+      target: front_lines,
+      placement: Timed { start: 0s, duration: 104.25333333s },
+      content: Effect {
+        layer: clock,
+        scope: WholeTarget,
+        effect: dream.Pendulum,
+        params: {
+          hits: chords,
+          ink: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #ffaf20), (0.071429, #00dfeb), (0.142857, #3dcdff), (0.214286, #ff3e95),
+              (0.285714, #a3ff25), (0.357143, #ff326a), (0.428571, #1affd6), (0.5, #ff26c9),
+              (0.571429, #facb19), (0.642857, #00dbff), (0.714286, #e335ff), (0.785714, #9cff0a),
+              (0.857143, #ffba0a), (0.928571, #ff2727), (1.0, #ffe07d),
+            ],
+          },
+          path: Reply,
+          split: Curve {
+            points: [
+              (0.000614, 0.0), (0.149823, 0.0), (0.277717, 0.24), (0.469557, 0.59), (0.661397, 0.8),
+              (0.917185, 1.0),
+            ],
+          },
+          level: Curve { points: [(0.021929, 0.0), (0.024594, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: upbeats,
+      description: none,
+      target: wreaths,
+      placement: Timed { start: 0s, duration: 104.25333333s },
+      content: Effect {
+        layer: clock,
+        scope: WholeTarget,
+        effect: dream.Pendulum,
+        params: {
+          hits: chords,
+          ink: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #ffaf20), (0.071429, #00dfeb), (0.142857, #3dcdff), (0.214286, #ff3e95),
+              (0.285714, #a3ff25), (0.357143, #ff326a), (0.428571, #1affd6), (0.5, #ff26c9),
+              (0.571429, #facb19), (0.642857, #00dbff), (0.714286, #e335ff), (0.785714, #9cff0a),
+              (0.857143, #ffba0a), (0.928571, #ff2727), (1.0, #ffe07d),
+            ],
+          },
+          path: Reply,
+          split: Curve {
+            points: [
+              (0.000614, 0.0), (0.149823, 0.0), (0.277717, 0.24), (0.469557, 0.59), (0.661397, 0.8),
+              (0.917185, 1.0),
+            ],
+          },
+          level: Curve { points: [(0.0, 1.0), (1.0, 1.0)] },
+        },
+      },
+    },
+    Clip {
+      name: clear_grass,
+      description: none,
+      target: grass,
+      placement: Timed { start: 0s, duration: 102.28622222s },
+      content: Effect { layer: cutout, scope: WholeTarget, effect: std.SetLevel, params: {} },
+    },
+    Clip {
+      name: clear_lawn_left,
+      description: none,
+      target: lawn_left,
+      placement: Timed { start: 0s, duration: 102.28622222s },
+      content: Effect { layer: cutout, scope: WholeTarget, effect: std.SetLevel, params: {} },
+    },
+    Clip {
+      name: first_light_sky,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 0.064s, duration: 4.657778s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #80123d), (0.25, #e84016), (0.5, #ffa728), (0.75, #45f9c3), (1.0, #fff0a1),
+            ],
+          },
+          shape: Chancel,
+          depth: 0.06,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.024332, 1.0), (0.954198, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: first_light_spire,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 0.064s, duration: 4.657778s },
+      content: Effect {
+        layer: spire,
+        scope: WholeTarget,
+        effect: dream.EndlessTree,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #80123d), (0.25, #e84016), (0.5, #ffa728), (0.75, #45f9c3), (1.0, #fff0a1),
+            ],
+          },
+          form: Ribbon,
+          strands: 1.0,
+          spin: 0.66,
+          level: Curve { points: [(0.0, 0.0), (0.024332, 1.0), (0.954198, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: verse_1,
+      description: none,
+      target: window_1,
+      placement: Timed { start: 0.064s, duration: 0.5s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.056667, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: bell_0_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
+      placement: Timed { start: 0.064s, duration: 9.05888889s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Corkscrew,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #ff4000), (0.25, #ffb100), (0.5, #fff297), (0.75, #00cdff), (1.0, #fff9ce),
+            ],
+          },
+          form: Bell,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01247394, 1.0), (0.9812339, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: dice_0_lawn_left,
+      description: none,
+      target: lawn_left,
+      placement: Timed { start: 0.064s, duration: 9.05888889s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Dice,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #ff4000), (0.25, #ffb100), (0.5, #fff297), (0.75, #00cdff), (1.0, #fff9ce),
+            ],
+          },
+          count: 1,
+          spin: -0.74,
+          travel: 0.0,
+          hollow: false,
+          level: Curve { points: [(0.0, 0.0), (0.01247394, 1.0), (0.9812339, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: dice_0_grass,
+      description: none,
+      target: grass,
+      placement: Timed { start: 0.064s, duration: 9.05888889s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Dice,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #ff4000), (0.25, #ffb100), (0.5, #fff297), (0.75, #00cdff), (1.0, #fff9ce),
+            ],
+          },
+          count: 5,
+          spin: 0.58,
+          travel: 0.0,
+          hollow: false,
+          level: Curve { points: [(0.0, 0.0), (0.01247394, 1.0), (0.9812339, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: verse_2,
+      description: none,
+      target: window_2,
+      placement: Timed { start: 0.61955533s, duration: 0.41111133s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.068919, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: verse_3,
+      description: none,
+      target: window_3,
+      placement: Timed { start: 0.89733333s, duration: 0.31388867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.090265, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: verse_4,
+      description: none,
+      target: right_roof,
+      placement: Timed { start: 1.17511133s, duration: 0.472222s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: verse_5,
+      description: none,
+      target: peak_3,
+      placement: Timed { start: 1.45288867s, duration: 0.25555533s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.11087, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: verse_6,
+      description: none,
+      target: peak_2,
+      placement: Timed { start: 1.591778s, duration: 0.25555533s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.11087, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: verse_7,
+      description: none,
+      target: peak_1,
+      placement: Timed { start: 1.73066667s, duration: 0.51388867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.055135, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: verse_8,
+      description: none,
+      target: left_roof,
+      placement: Timed { start: 2.286222s, duration: 0.46666667s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.060714, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: verse_9,
+      description: none,
+      target: middle_roof,
+      placement: Timed { start: 2.564s, duration: 0.425s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.066667, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: verse_10,
+      description: none,
+      target: right_roof,
+      placement: Timed { start: 2.841778s, duration: 0.41111133s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.068919, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: verse_11,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 3.11955533s, duration: 0.35s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.080952, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: verse_12,
+      description: none,
+      target: window_3,
+      placement: Timed { start: 3.39733333s, duration: 0.352778s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.080315, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: verse_13,
+      description: none,
+      target: window_2,
+      placement: Timed { start: 3.67511133s, duration: 0.25555533s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.11087, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: verse_14,
+      description: none,
+      target: window_1,
+      placement: Timed { start: 3.814s, duration: 0.25555533s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.11087, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: verse_15,
+      description: none,
+      target: front_door,
+      placement: Timed { start: 3.95288867s, duration: 0.53333333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.053125, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: answer_ground,
+      description: none,
+      target: yard,
+      placement: Timed { start: 4.50844467s, duration: 4.657778s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #101370), (0.25, #036bd0), (0.5, #13f9d6), (0.75, #f3911c), (1.0, #fffad3),
+            ],
+          },
+          shape: Chancel,
+          depth: 0.125,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.024332, 1.0), (0.954198, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: answer_sky,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 4.50844467s, duration: 4.657778s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #101370), (0.25, #036bd0), (0.5, #13f9d6), (0.75, #f3911c), (1.0, #fffad3),
+            ],
+          },
+          shape: Chancel,
+          depth: 0.125,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.024332, 1.0), (0.954198, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: answer_spire,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 4.50844467s, duration: 4.657778s },
+      content: Effect {
+        layer: spire,
+        scope: WholeTarget,
+        effect: dream.EndlessTree,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #101370), (0.25, #036bd0), (0.5, #13f9d6), (0.75, #f3911c), (1.0, #fffad3),
+            ],
+          },
+          form: Ribbon,
+          strands: 1.4,
+          spin: -0.72,
+          level: Curve { points: [(0.0, 0.0), (0.024332, 1.0), (0.954198, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: echo_1,
+      description: none,
+      target: window_3,
+      placement: Timed { start: 4.50844467s, duration: 0.5s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.056667, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: the_witness,
+      description: none,
+      target: garage_matrix,
+      placement: Timed { start: 4.50844467s, duration: 97.92444467s },
+      content: Effect {
+        layer: witness,
+        scope: WholeTarget,
+        effect: dream.Witness,
+        params: {
+          iris: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #ffd84d), (0.066667, #13fecc), (0.133333, #1676ff), (0.2, #d835ff),
+              (0.266667, #13f6ff), (0.333333, #ff2367), (0.4, #8fff07), (0.466667, #00ffb0),
+              (0.533333, #ff1683), (0.6, #ffab00), (0.666667, #25ebff), (0.733333, #e117ff),
+              (0.8, #e1ff00), (0.866667, #ff5211), (0.933333, #f60044), (1.0, #ffce16),
+            ],
+          },
+          awake: Curve {
+            points: [
+              (0.0, 0.0), (0.181546, 0.0), (0.246789, 0.34), (0.306359, 1.0), (0.380112, 0.72),
+              (0.453865, 1.0), (0.516271, 1.0), (0.521944, 0.15), (0.544638, 0.15), (0.584351, 1.0),
+              (0.933259, 1.0), (0.964462, 0.83), (0.992829, 0.0),
+            ],
+          },
+          facets: Curve {
+            points: [
+              (0.0, 0.0), (0.181546, 0.1), (0.317705, 0.42), (0.516271, 0.6), (0.521944, 0.8),
+              (0.692144, 0.84), (0.862343, 1.0),
+            ],
+          },
+          level: Curve {
+            points: [(0.0, 0.0), (0.008, 1.0), (0.15, 1.0), (0.4, 1.0), (0.998, 1.0), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: echo_2,
+      description: none,
+      target: window_2,
+      placement: Timed { start: 5.064s, duration: 0.41111133s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.068919, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: echo_3,
+      description: none,
+      target: window_1,
+      placement: Timed { start: 5.341778s, duration: 0.31388867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.090265, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: echo_4,
+      description: none,
+      target: left_roof,
+      placement: Timed { start: 5.61955533s, duration: 0.472222s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.06, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: echo_5,
+      description: none,
+      target: peak_1,
+      placement: Timed { start: 5.89733333s, duration: 0.25555533s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.11087, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: echo_6,
+      description: none,
+      target: peak_2,
+      placement: Timed { start: 6.036222s, duration: 0.25555533s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.11087, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: echo_7,
+      description: none,
+      target: peak_3,
+      placement: Timed { start: 6.17511133s, duration: 0.51388867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.055135, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: echo_8,
+      description: none,
+      target: right_roof,
+      placement: Timed { start: 6.73066667s, duration: 0.46666667s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.060714, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: echo_9,
+      description: none,
+      target: middle_roof,
+      placement: Timed { start: 7.00844467s, duration: 0.425s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.066667, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: echo_10,
+      description: none,
+      target: left_roof,
+      placement: Timed { start: 7.286222s, duration: 0.41111133s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.068919, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: echo_11,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 7.564s, duration: 0.35s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.080952, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: echo_12,
+      description: none,
+      target: window_1,
+      placement: Timed { start: 7.841778s, duration: 0.352778s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.080315, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: echo_13,
+      description: none,
+      target: window_2,
+      placement: Timed { start: 8.11955533s, duration: 0.25555533s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.11087, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: echo_14,
+      description: none,
+      target: window_3,
+      placement: Timed { start: 8.25844467s, duration: 0.25555533s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.11087, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: echo_15,
+      description: none,
+      target: front_door,
+      placement: Timed { start: 8.39733333s, duration: 0.53333333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.053125, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: crown_32,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 8.95288867s, duration: 0.51666667s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.054839, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: gloria_ground,
+      description: none,
+      target: yard,
+      placement: Timed { start: 8.95288867s, duration: 3.54666667s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #151076), (0.25, #1641fe), (0.5, #00d9ff), (0.75, #986bff), (1.0, #edffff),
+            ],
+          },
+          shape: Steps,
+          depth: 0.19,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.031955, 1.0), (0.93985, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: gloria_sky,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 8.95288867s, duration: 3.54666667s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #151076), (0.25, #1641fe), (0.5, #00d9ff), (0.75, #986bff), (1.0, #edffff),
+            ],
+          },
+          shape: Steps,
+          depth: 0.19,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.031955, 1.0), (0.93985, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: gloria_spire,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 8.95288867s, duration: 3.54666667s },
+      content: Effect {
+        layer: spire,
+        scope: WholeTarget,
+        effect: dream.EndlessTree,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #151076), (0.25, #1641fe), (0.5, #00d9ff), (0.75, #986bff), (1.0, #edffff),
+            ],
+          },
+          form: Helix,
+          strands: 1.65,
+          spin: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.031955, 1.0), (0.93985, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: mirror_32,
+      description: none,
+      target: windows,
+      placement: Timed { start: 8.95288867s, duration: 0.46388867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.061078, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: helix_32_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
+      placement: Timed { start: 8.95288889s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Corkscrew,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #062aff), (0.25, #00f9ff), (0.5, #4554ff), (0.75, #e113ff), (1.0, #daffff),
+            ],
+          },
+          form: Helix,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: fire_32_lawn_left,
+      description: none,
+      target: lawn_left,
+      placement: Timed { start: 8.95288889s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Wildfire,
+        params: {
+          embers: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #79011e), (0.25, #fc0a00), (0.5, #ff6000), (0.75, #ffbb00), (1.0, #fffeb0),
+            ],
+          },
+          waves: 1.7,
+          mirror: 0.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: fire_32_grass,
+      description: none,
+      target: grass,
+      placement: Timed { start: 8.95288889s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Wildfire,
+        params: {
+          embers: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #090475), (0.25, #2943ff), (0.5, #00bdfd), (0.75, #30ffae), (1.0, #ddfffc),
+            ],
+          },
+          waves: 8.5,
+          mirror: 0.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: bells_ground,
+      description: none,
+      target: yard,
+      placement: Timed { start: 12.286222s, duration: 3.54666667s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #80123d), (0.25, #e84016), (0.5, #ffa728), (0.75, #45f9c3), (1.0, #fff0a1),
+            ],
+          },
+          shape: Hourglass,
+          depth: 0.255,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.031955, 1.0), (0.93985, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: bells_sky,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 12.286222s, duration: 3.54666667s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #80123d), (0.25, #e84016), (0.5, #ffa728), (0.75, #45f9c3), (1.0, #fff0a1),
+            ],
+          },
+          shape: Hourglass,
+          depth: 0.255,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.031955, 1.0), (0.93985, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: bells_spire,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 12.286222s, duration: 3.54666667s },
+      content: Effect {
+        layer: spire,
+        scope: WholeTarget,
+        effect: dream.EndlessTree,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #80123d), (0.25, #e84016), (0.5, #ffa728), (0.75, #45f9c3), (1.0, #fff0a1),
+            ],
+          },
+          form: Chevron,
+          strands: 2.0,
+          spin: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.031955, 1.0), (0.93985, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: cadence_44,
+      description: none,
+      target: front_door,
+      placement: Timed { start: 12.286222s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_45,
+      description: none,
+      target: windows,
+      placement: Timed { start: 12.564s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_46,
+      description: none,
+      target: house_outline,
+      placement: Timed { start: 12.841778s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fff0b2), (0.5, #fc2078), (1.0, #5904eb)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_47,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 13.11955533s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_48,
+      description: none,
+      target: left_arches,
+      placement: Timed { start: 13.39733333s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_49,
+      description: none,
+      target: middle_arches,
+      placement: Timed { start: 13.67511133s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_50,
+      description: none,
+      target: right_arches,
+      placement: Timed { start: 13.95288867s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fff0b2), (0.5, #fc2078), (1.0, #5904eb)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_51,
+      description: none,
+      target: windows,
+      placement: Timed { start: 14.23066667s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_52,
+      description: none,
+      target: meteors,
+      placement: Timed { start: 14.50844467s, duration: 0.61111133s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.046364, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_53,
+      description: none,
+      target: wreaths,
+      placement: Timed { start: 14.786222s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_54,
+      description: none,
+      target: front_lines,
+      placement: Timed { start: 15.064s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fff0b2), (0.5, #fc2078), (1.0, #5904eb)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_55,
+      description: none,
+      target: all_arches,
+      placement: Timed { start: 15.341778s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: crown_56,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 15.61955533s, duration: 0.51666667s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.054839, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: mirror_56,
+      description: none,
+      target: windows,
+      placement: Timed { start: 15.61955533s, duration: 0.46388867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.061078, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: missing_floor_ground,
+      description: none,
+      target: yard,
+      placement: Timed { start: 15.61955533s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #101370), (0.25, #036bd0), (0.5, #13f9d6), (0.75, #f3911c), (1.0, #fffad3),
+            ],
+          },
+          shape: Steps,
+          depth: 0.32,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: missing_floor_sky,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 15.61955533s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #101370), (0.25, #036bd0), (0.5, #13f9d6), (0.75, #f3911c), (1.0, #fffad3),
+            ],
+          },
+          shape: Steps,
+          depth: 0.32,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: missing_floor_spire,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 15.61955533s, duration: 6.88s },
+      content: Effect {
+        layer: spire,
+        scope: WholeTarget,
+        effect: dream.EndlessTree,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #101370), (0.25, #036bd0), (0.5, #13f9d6), (0.75, #f3911c), (1.0, #fffad3),
+            ],
+          },
+          form: Helix,
+          strands: 1.88,
+          spin: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: throat_56_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
+      placement: Timed { start: 15.61955556s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Corkscrew,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #04ffbc), (0.25, #00c4ff), (0.5, #5842ff), (0.75, #ff1567), (1.0, #ffffa0),
+            ],
+          },
+          form: Throat,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: dice_56_lawn_left,
+      description: none,
+      target: lawn_left,
+      placement: Timed { start: 15.61955556s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Dice,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #04ffbc), (0.25, #00c4ff), (0.5, #5842ff), (0.75, #ff1567), (1.0, #ffffa0),
+            ],
+          },
+          count: 1,
+          spin: -1.0,
+          travel: 0.0,
+          hollow: false,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: dice_56_grass,
+      description: none,
+      target: grass,
+      placement: Timed { start: 15.61955556s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Dice,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #04ffbc), (0.25, #00c4ff), (0.5, #5842ff), (0.75, #ff1567), (1.0, #ffffa0),
+            ],
+          },
+          count: 5,
+          spin: -1.0,
+          travel: 0.32,
+          hollow: false,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: crown_80,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 22.286222s, duration: 0.51666667s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.054839, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: mirror_80,
+      description: none,
+      target: windows,
+      placement: Timed { start: 22.286222s, duration: 0.46388867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.061078, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: mirror_ground,
+      description: none,
+      target: yard,
+      placement: Timed { start: 22.286222s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #1f0059), (0.25, #6816cc), (0.5, #db58ff), (0.75, #ff695f), (1.0, #ffe1ad),
+            ],
+          },
+          shape: Hourglass,
+          depth: 0.385,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: mirror_sky,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 22.286222s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #1f0059), (0.25, #6816cc), (0.5, #db58ff), (0.75, #ff695f), (1.0, #ffe1ad),
+            ],
+          },
+          shape: Hourglass,
+          depth: 0.385,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: mirror_spire,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 22.286222s, duration: 6.88s },
+      content: Effect {
+        layer: spire,
+        scope: WholeTarget,
+        effect: dream.EndlessTree,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #1f0059), (0.25, #6816cc), (0.5, #db58ff), (0.75, #ff695f), (1.0, #ffe1ad),
+            ],
+          },
+          form: Chevron,
+          strands: 2.4,
+          spin: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: scissors_80_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
+      placement: Timed { start: 22.28622222s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Corkscrew,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #9410ff), (0.25, #ff0a87), (0.5, #6d35ff), (0.75, #00ffef), (1.0, #fffbc9),
+            ],
+          },
+          form: Scissors,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: falling_tiles_lawn_left,
+      description: none,
+      target: lawn_left,
+      placement: Timed { start: 22.28622222s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.RabbitHole,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #9410ff), (0.25, #ff0a87), (0.5, #6d35ff), (0.75, #00ffef), (1.0, #fffbc9),
+            ],
+          },
+          width: 1.0,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: falling_tiles_grass,
+      description: none,
+      target: grass,
+      placement: Timed { start: 22.28622222s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.RabbitHole,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #9410ff), (0.25, #ff0a87), (0.5, #6d35ff), (0.75, #00ffef), (1.0, #fffbc9),
+            ],
+          },
+          width: 5.0,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: crown_104,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 28.95288867s, duration: 0.51666667s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.054839, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: mirror_104,
+      description: none,
+      target: windows,
+      placement: Timed { start: 28.95288867s, duration: 0.46388867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.061078, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: vanishing_point_ground,
+      description: none,
+      target: yard,
+      placement: Timed { start: 28.95288867s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #210576), (0.25, #236aff), (0.5, #07ffd3), (0.75, #e9fb17), (1.0, #ffd7f4),
+            ],
+          },
+          shape: Orbit,
+          depth: 0.45,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: vanishing_point_sky,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 28.95288867s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #210576), (0.25, #236aff), (0.5, #07ffd3), (0.75, #e9fb17), (1.0, #ffd7f4),
+            ],
+          },
+          shape: Orbit,
+          depth: 0.45,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: vanishing_point_spire,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 28.95288867s, duration: 6.88s },
+      content: Effect {
+        layer: spire,
+        scope: WholeTarget,
+        effect: dream.EndlessTree,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #210576), (0.25, #236aff), (0.5, #07ffd3), (0.75, #e9fb17), (1.0, #ffd7f4),
+            ],
+          },
+          form: Tunnel,
+          strands: 2.0,
+          spin: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: helix_104_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
+      placement: Timed { start: 28.95288889s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Corkscrew,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #49f900), (0.25, #c6ff05), (0.5, #00f9cc), (0.75, #f706b3), (1.0, #fff9d3),
+            ],
+          },
+          form: Helix,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: fire_104_lawn_left,
+      description: none,
+      target: lawn_left,
+      placement: Timed { start: 28.95288889s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Wildfire,
+        params: {
+          embers: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #090475), (0.25, #2943ff), (0.5, #00bdfd), (0.75, #30ffae), (1.0, #ddfffc),
+            ],
+          },
+          waves: 2.0,
+          mirror: 0.27,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: fire_104_grass,
+      description: none,
+      target: grass,
+      placement: Timed { start: 28.95288889s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Wildfire,
+        params: {
+          embers: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #090475), (0.25, #2943ff), (0.5, #00bdfd), (0.75, #30ffae), (1.0, #ddfffc),
+            ],
+          },
+          waves: 10.0,
+          mirror: 0.27,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: crown_128,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 35.61955533s, duration: 0.51666667s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.054839, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: inside_out_ground,
+      description: none,
+      target: yard,
+      placement: Timed { start: 35.61955533s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #360343), (0.25, #b20647), (0.5, #ff1640), (0.75, #07e8ef), (1.0, #ffd660),
+            ],
+          },
+          shape: Fold,
+          depth: 0.515,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: inside_out_sky,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 35.61955533s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #360343), (0.25, #b20647), (0.5, #ff1640), (0.75, #07e8ef), (1.0, #ffd660),
+            ],
+          },
+          shape: Fold,
+          depth: 0.515,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: inside_out_spire,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 35.61955533s, duration: 6.88s },
+      content: Effect {
+        layer: spire,
+        scope: WholeTarget,
+        effect: dream.EndlessTree,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #360343), (0.25, #b20647), (0.5, #ff1640), (0.75, #07e8ef), (1.0, #ffd660),
+            ],
+          },
+          form: Helix,
+          strands: 2.65,
+          spin: 1.12,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: mirror_128,
+      description: none,
+      target: windows,
+      placement: Timed { start: 35.61955533s, duration: 0.46388867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.061078, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: inferno_128_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
+      placement: Timed { start: 35.61955556s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Corkscrew,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #79011e), (0.25, #fc0a00), (0.5, #ff6000), (0.75, #ffbb00), (1.0, #fffeb0),
+            ],
+          },
+          form: Inferno,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: fire_128_lawn_left,
+      description: none,
+      target: lawn_left,
+      placement: Timed { start: 35.61955556s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Wildfire,
+        params: {
+          embers: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #090475), (0.25, #2943ff), (0.5, #00bdfd), (0.75, #30ffae), (1.0, #ddfffc),
+            ],
+          },
+          waves: 1.4,
+          mirror: 0.44,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: fire_128_grass,
+      description: none,
+      target: grass,
+      placement: Timed { start: 35.61955556s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Wildfire,
+        params: {
+          embers: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #79011e), (0.25, #fc0a00), (0.5, #ff6000), (0.75, #ffbb00), (1.0, #fffeb0),
+            ],
+          },
+          waves: 7.0,
+          mirror: 0.44,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: crown_152,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 42.286222s, duration: 0.51666667s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.054839, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: mirror_152,
+      description: none,
+      target: windows,
+      placement: Timed { start: 42.286222s, duration: 0.46388867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.061078, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: undertow_ground,
+      description: none,
+      target: yard,
+      placement: Timed { start: 42.286222s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #082337), (0.25, #038f8b), (0.5, #8eff00), (0.75, #f91989), (1.0, #fff777),
+            ],
+          },
+          shape: Whirlpool,
+          depth: 0.58,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: undertow_sky,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 42.286222s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #082337), (0.25, #038f8b), (0.5, #8eff00), (0.75, #f91989), (1.0, #fff777),
+            ],
+          },
+          shape: Whirlpool,
+          depth: 0.58,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: undertow_spire,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 42.286222s, duration: 6.88s },
+      content: Effect {
+        layer: spire,
+        scope: WholeTarget,
+        effect: dream.EndlessTree,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #082337), (0.25, #038f8b), (0.5, #8eff00), (0.75, #f91989), (1.0, #fff777),
+            ],
+          },
+          form: Chevron,
+          strands: 3.25,
+          spin: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: throat_152_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
+      placement: Timed { start: 42.28622222s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Corkscrew,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #ff1074), (0.25, #ff4b0b), (0.5, #ffc919), (0.75, #06e5ff), (1.0, #eaffff),
+            ],
+          },
+          form: Throat,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: dice_152_lawn_left,
+      description: none,
+      target: lawn_left,
+      placement: Timed { start: 42.28622222s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Dice,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #49f900), (0.25, #c6ff05), (0.5, #00f9cc), (0.75, #f706b3), (1.0, #fff9d3),
+            ],
+          },
+          count: 1,
+          spin: 1.25,
+          travel: 0.0,
+          hollow: false,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: dice_152_grass,
+      description: none,
+      target: grass,
+      placement: Timed { start: 42.28622222s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Dice,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #49f900), (0.25, #c6ff05), (0.5, #00f9cc), (0.75, #f706b3), (1.0, #fff9d3),
+            ],
+          },
+          count: 5,
+          spin: 1.25,
+          travel: 0.9,
+          hollow: false,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: crown_176,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 48.95288867s, duration: 0.51666667s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.054839, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: mirror_176,
+      description: none,
+      target: windows,
+      placement: Timed { start: 48.95288867s, duration: 0.46388867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.061078, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: the_stare_ground,
+      description: none,
+      target: yard,
+      placement: Timed { start: 48.95288867s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #310164), (0.25, #5711f9), (0.5, #fa139a), (0.75, #00e7ff), (1.0, #ffcbd2),
+            ],
+          },
+          shape: Cathedral,
+          depth: 0.645,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: the_stare_sky,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 48.95288867s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #310164), (0.25, #5711f9), (0.5, #fa139a), (0.75, #00e7ff), (1.0, #ffcbd2),
+            ],
+          },
+          shape: Cathedral,
+          depth: 0.645,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: the_stare_spire,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 48.95288867s, duration: 6.88s },
+      content: Effect {
+        layer: spire,
+        scope: WholeTarget,
+        effect: dream.EndlessTree,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #310164), (0.25, #5711f9), (0.5, #fa139a), (0.75, #00e7ff), (1.0, #ffcbd2),
+            ],
+          },
+          form: Braid,
+          strands: 2.45,
+          spin: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: inferno_176_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
+      placement: Timed { start: 48.95288889s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Corkscrew,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #090475), (0.25, #2943ff), (0.5, #00bdfd), (0.75, #30ffae), (1.0, #ddfffc),
+            ],
+          },
+          form: Inferno,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: fire_176_lawn_left,
+      description: none,
+      target: lawn_left,
+      placement: Timed { start: 48.95288889s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Wildfire,
+        params: {
+          embers: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #7d0067), (0.25, #e1034f), (0.5, #ff1d00), (0.75, #ff9600), (1.0, #fff579),
+            ],
+          },
+          waves: 2.0,
+          mirror: 0.63,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: fire_176_grass,
+      description: none,
+      target: grass,
+      placement: Timed { start: 48.95288889s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Wildfire,
+        params: {
+          embers: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #7d0067), (0.25, #e1034f), (0.5, #ff1d00), (0.75, #ff9600), (1.0, #fff579),
+            ],
+          },
+          waves: 10.0,
+          mirror: 0.63,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: crown_200,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 55.61955533s, duration: 0.51666667s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.054839, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: false_dawn_ground,
+      description: none,
+      target: yard,
+      placement: Timed { start: 55.61955533s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #250570), (0.25, #f72281), (0.5, #ffd822), (0.75, #13f9c3), (1.0, #c9f8ff),
+            ],
+          },
+          shape: Steps,
+          depth: 0.71,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: false_dawn_sky,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 55.61955533s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #250570), (0.25, #f72281), (0.5, #ffd822), (0.75, #13f9c3), (1.0, #c9f8ff),
+            ],
+          },
+          shape: Steps,
+          depth: 0.71,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: false_dawn_spire,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 55.61955533s, duration: 6.88s },
+      content: Effect {
+        layer: spire,
+        scope: WholeTarget,
+        effect: dream.LookingGlass,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #250570), (0.25, #f72281), (0.5, #ffd822), (0.75, #13f9c3), (1.0, #c9f8ff),
+            ],
+          },
+          form: Tesseract,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: mirror_200,
+      description: none,
+      target: windows,
+      placement: Timed { start: 55.61955533s, duration: 0.46388867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fff0b2), (0.5, #fc2078), (1.0, #5904eb)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.061078, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: scissors_200_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
+      placement: Timed { start: 55.61955556s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Corkscrew,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #04ffbc), (0.25, #00c4ff), (0.5, #5842ff), (0.75, #ff1567), (1.0, #ffffa0),
+            ],
+          },
+          form: Scissors,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: dice_200_lawn_left,
+      description: none,
+      target: lawn_left,
+      placement: Timed { start: 55.61955556s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Dice,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #ff1074), (0.25, #ff4b0b), (0.5, #ffc919), (0.75, #06e5ff), (1.0, #eaffff),
+            ],
+          },
+          count: 1,
+          spin: -1.2,
+          travel: 0.0,
+          hollow: true,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: dice_200_grass,
+      description: none,
+      target: grass,
+      placement: Timed { start: 55.61955556s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Dice,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #ff1074), (0.25, #ff4b0b), (0.5, #ffc919), (0.75, #06e5ff), (1.0, #eaffff),
+            ],
+          },
+          count: 5,
+          spin: -1.2,
+          travel: -0.55,
+          hollow: true,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: crown_224,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 62.286222s, duration: 0.51666667s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.054839, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: doppelganger_ground,
+      description: none,
+      target: yard,
+      placement: Timed { start: 62.286222s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #100650), (0.25, #122bcc), (0.5, #32aeff), (0.75, #ff1040), (1.0, #f9f8ff),
+            ],
+          },
+          shape: Fold,
+          depth: 0.775,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: doppelganger_sky,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 62.286222s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #100650), (0.25, #122bcc), (0.5, #32aeff), (0.75, #ff1040), (1.0, #f9f8ff),
+            ],
+          },
+          shape: Fold,
+          depth: 0.775,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: doppelganger_spire,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 62.286222s, duration: 6.88s },
+      content: Effect {
+        layer: spire,
+        scope: WholeTarget,
+        effect: dream.LookingGlass,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #100650), (0.25, #122bcc), (0.5, #32aeff), (0.75, #ff1040), (1.0, #f9f8ff),
+            ],
+          },
+          form: Prism,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: mirror_224,
+      description: none,
+      target: windows,
+      placement: Timed { start: 62.286222s, duration: 0.46388867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fff0b2), (0.5, #fc2078), (1.0, #5904eb)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.061078, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: maelstrom_224_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
+      placement: Timed { start: 62.28622222s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Corkscrew,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #062aff), (0.25, #00f9ff), (0.5, #4554ff), (0.75, #e113ff), (1.0, #daffff),
+            ],
+          },
+          form: Maelstrom,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: folded_floor_lawn_left,
+      description: none,
+      target: lawn_left,
+      placement: Timed { start: 62.28622222s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.RabbitHole,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #49f900), (0.25, #c6ff05), (0.5, #00f9cc), (0.75, #f706b3), (1.0, #fff9d3),
+            ],
+          },
+          width: 1.0,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: folded_floor_grass,
+      description: none,
+      target: grass,
+      placement: Timed { start: 62.28622222s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.RabbitHole,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #49f900), (0.25, #c6ff05), (0.5, #00f9cc), (0.75, #f706b3), (1.0, #fff9d3),
+            ],
+          },
+          width: 5.0,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: crown_248,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 68.95288867s, duration: 0.51666667s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.054839, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: inverted_sky_ground,
+      description: none,
+      target: yard,
+      placement: Timed { start: 68.95288867s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #370020), (0.25, #e50d20), (0.5, #ff6904), (0.75, #c314ff), (1.0, #fff690),
+            ],
+          },
+          shape: Whirlpool,
+          depth: 0.84,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: inverted_sky_sky,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 68.95288867s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #370020), (0.25, #e50d20), (0.5, #ff6904), (0.75, #c314ff), (1.0, #fff690),
+            ],
+          },
+          shape: Whirlpool,
+          depth: 0.84,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: inverted_sky_spire,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 68.95288867s, duration: 6.88s },
+      content: Effect {
+        layer: spire,
+        scope: WholeTarget,
+        effect: dream.EndlessTree,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #370020), (0.25, #e50d20), (0.5, #ff6904), (0.75, #c314ff), (1.0, #fff690),
+            ],
+          },
+          form: Iris,
+          strands: 3.0,
+          spin: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: mirror_248,
+      description: none,
+      target: windows,
+      placement: Timed { start: 68.95288867s, duration: 0.46388867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fff0b2), (0.5, #fc2078), (1.0, #5904eb)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.061078, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: throat_248_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
+      placement: Timed { start: 68.95288889s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Corkscrew,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #49f900), (0.25, #c6ff05), (0.5, #00f9cc), (0.75, #f706b3), (1.0, #fff9d3),
+            ],
+          },
+          form: Throat,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: dice_248_lawn_left,
+      description: none,
+      target: lawn_left,
+      placement: Timed { start: 68.95288889s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Dice,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #9410ff), (0.25, #ff0a87), (0.5, #6d35ff), (0.75, #00ffef), (1.0, #fffbc9),
+            ],
+          },
+          count: 1,
+          spin: 1.45,
+          travel: 0.0,
+          hollow: false,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: dice_248_grass,
+      description: none,
+      target: grass,
+      placement: Timed { start: 68.95288889s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Dice,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #9410ff), (0.25, #ff0a87), (0.5, #6d35ff), (0.75, #00ffef), (1.0, #fffbc9),
+            ],
+          },
+          count: 6,
+          spin: 1.45,
+          travel: 0.86,
+          hollow: false,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: crown_272,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 75.61955533s, duration: 0.51666667s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.054839, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: fracture_ground,
+      description: none,
+      target: yard,
+      placement: Timed { start: 75.61955533s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #2f0063), (0.25, #c000ea), (0.5, #05fedb), (0.75, #edff16), (1.0, #fff3cc),
+            ],
+          },
+          shape: Labyrinth,
+          depth: 0.905,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: fracture_sky,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 75.61955533s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #2f0063), (0.25, #c000ea), (0.5, #05fedb), (0.75, #edff16), (1.0, #fff3cc),
+            ],
+          },
+          shape: Labyrinth,
+          depth: 0.905,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: fracture_spire,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 75.61955533s, duration: 6.88s },
+      content: Effect {
+        layer: spire,
+        scope: WholeTarget,
+        effect: dream.LookingGlass,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #2f0063), (0.25, #c000ea), (0.5, #05fedb), (0.75, #edff16), (1.0, #fff3cc),
+            ],
+          },
+          form: Mouth,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: mirror_272,
+      description: none,
+      target: windows,
+      placement: Timed { start: 75.61955533s, duration: 0.46388867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fff0b2), (0.5, #fc2078), (1.0, #5904eb)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.061078, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: inferno_272_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
+      placement: Timed { start: 75.61955556s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Corkscrew,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #7d0067), (0.25, #e1034f), (0.5, #ff1d00), (0.75, #ff9600), (1.0, #fff579),
+            ],
+          },
+          form: Inferno,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: fire_272_lawn_left,
+      description: none,
+      target: lawn_left,
+      placement: Timed { start: 75.61955556s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Wildfire,
+        params: {
+          embers: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #7d0067), (0.25, #e1034f), (0.5, #ff1d00), (0.75, #ff9600), (1.0, #fff579),
+            ],
+          },
+          waves: 1.6,
+          mirror: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: fire_272_grass,
+      description: none,
+      target: grass,
+      placement: Timed { start: 75.61955556s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Wildfire,
+        params: {
+          embers: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #7d0067), (0.25, #e1034f), (0.5, #ff1d00), (0.75, #ff9600), (1.0, #fff579),
+            ],
+          },
+          waves: 8.0,
+          mirror: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: crown_296,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 82.286222s, duration: 0.51666667s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.054839, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: mirror_296,
+      description: none,
+      target: windows,
+      placement: Timed { start: 82.286222s, duration: 0.46388867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fff0b2), (0.5, #fc2078), (1.0, #5904eb)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.061078, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: vertigo_ground,
+      description: none,
+      target: yard,
+      placement: Timed { start: 82.286222s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #351060), (0.25, #e11752), (0.5, #ff820b), (0.75, #29ddff), (1.0, #fff6b9),
+            ],
+          },
+          shape: Cathedral,
+          depth: 0.97,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: vertigo_sky,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 82.286222s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #351060), (0.25, #e11752), (0.5, #ff820b), (0.75, #29ddff), (1.0, #fff6b9),
+            ],
+          },
+          shape: Cathedral,
+          depth: 0.97,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: vertigo_spire,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 82.286222s, duration: 6.88s },
+      content: Effect {
+        layer: spire,
+        scope: WholeTarget,
+        effect: dream.LookingGlass,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #351060), (0.25, #e11752), (0.5, #ff820b), (0.75, #29ddff), (1.0, #fff6b9),
+            ],
+          },
+          form: Stairwell,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: maelstrom_296_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
+      placement: Timed { start: 82.28622222s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Corkscrew,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #49f900), (0.25, #c6ff05), (0.5, #00f9cc), (0.75, #f706b3), (1.0, #fff9d3),
+            ],
+          },
+          form: Maelstrom,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: dice_296_lawn_left,
+      description: none,
+      target: lawn_left,
+      placement: Timed { start: 82.28622222s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Dice,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #49f900), (0.25, #c6ff05), (0.5, #00f9cc), (0.75, #f706b3), (1.0, #fff9d3),
+            ],
+          },
+          count: 1,
+          spin: -1.31,
+          travel: 0.0,
+          hollow: true,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: dice_296_grass,
+      description: none,
+      target: grass,
+      placement: Timed { start: 82.28622222s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Dice,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #49f900), (0.25, #c6ff05), (0.5, #00f9cc), (0.75, #f706b3), (1.0, #fff9d3),
+            ],
+          },
+          count: 5,
+          spin: -1.31,
+          travel: -1.0,
+          hollow: true,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: crown_320,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 88.95288867s, duration: 0.51666667s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.054839, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: inferno_ground,
+      description: none,
+      target: yard,
+      placement: Timed { start: 88.95288867s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #470014), (0.25, #d30428), (0.5, #ff2c07), (0.75, #9621ee), (1.0, #fffb68),
+            ],
+          },
+          shape: Labyrinth,
+          depth: 0.99,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: inferno_sky,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 88.95288867s, duration: 6.88s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #470014), (0.25, #d30428), (0.5, #ff2c07), (0.75, #9621ee), (1.0, #fffb68),
+            ],
+          },
+          shape: Labyrinth,
+          depth: 0.99,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: inferno_spire,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 88.95288867s, duration: 6.88s },
+      content: Effect {
+        layer: spire,
+        scope: WholeTarget,
+        effect: dream.EndlessTree,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #470014), (0.25, #d30428), (0.5, #ff2c07), (0.75, #9621ee), (1.0, #fffb68),
+            ],
+          },
+          form: Choir,
+          strands: 3.5,
+          spin: 1.14,
+          level: Curve { points: [(0.0, 0.0), (0.016473, 1.0), (0.968992, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: mirror_320,
+      description: none,
+      target: windows,
+      placement: Timed { start: 88.95288867s, duration: 0.46388867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fff0b2), (0.5, #fc2078), (1.0, #5904eb)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.061078, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: inferno_320_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
+      placement: Timed { start: 88.95288889s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Corkscrew,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #79011e), (0.25, #fc0a00), (0.5, #ff6000), (0.75, #ffbb00), (1.0, #fffeb0),
+            ],
+          },
+          form: Inferno,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: fire_320_lawn_left,
+      description: none,
+      target: lawn_left,
+      placement: Timed { start: 88.95288889s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Wildfire,
+        params: {
+          embers: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #79011e), (0.25, #fc0a00), (0.5, #ff6000), (0.75, #ffbb00), (1.0, #fffeb0),
+            ],
+          },
+          waves: 2.3,
+          mirror: 0.76,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: fire_320_grass,
+      description: none,
+      target: grass,
+      placement: Timed { start: 88.95288889s, duration: 6.83666667s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Wildfire,
+        params: {
+          embers: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #79011e), (0.25, #fc0a00), (0.5, #ff6000), (0.75, #ffbb00), (1.0, #fffeb0),
+            ],
+          },
+          waves: 11.5,
+          mirror: 0.76,
+          level: Curve { points: [(0.0, 0.0), (0.01652852, 1.0), (0.9751341, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: crown_344,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 95.61955533s, duration: 0.51666667s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.054839, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: last_gloria_ground,
+      description: none,
+      target: yard,
+      placement: Timed { start: 95.61955533s, duration: 3.54666667s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #220140), (0.25, #c50b62), (0.5, #ffc205), (0.75, #18fbde), (1.0, #fffce1),
+            ],
+          },
+          shape: Whirlpool,
+          depth: 0.99,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.031955, 1.0), (0.93985, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: last_gloria_sky,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 95.61955533s, duration: 3.54666667s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #220140), (0.25, #c50b62), (0.5, #ffc205), (0.75, #18fbde), (1.0, #fffce1),
+            ],
+          },
+          shape: Whirlpool,
+          depth: 0.99,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.031955, 1.0), (0.93985, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: last_gloria_spire,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 95.61955533s, duration: 3.54666667s },
+      content: Effect {
+        layer: spire,
+        scope: WholeTarget,
+        effect: dream.EndlessTree,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #220140), (0.25, #c50b62), (0.5, #ffc205), (0.75, #18fbde), (1.0, #fffce1),
+            ],
+          },
+          form: Choir,
+          strands: 4.0,
+          spin: -1.25,
+          level: Curve { points: [(0.0, 0.0), (0.031955, 1.0), (0.93985, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: mirror_344,
+      description: none,
+      target: windows,
+      placement: Timed { start: 95.61955533s, duration: 0.46388867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fff0b2), (0.5, #fc2078), (1.0, #5904eb)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.061078, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: maelstrom_344_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
+      placement: Timed { start: 95.61955556s, duration: 3.50333333s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Corkscrew,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #ff1074), (0.25, #ff4b0b), (0.5, #ffc919), (0.75, #06e5ff), (1.0, #eaffff),
+            ],
+          },
+          form: Maelstrom,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.032255, 1.0), (0.9514748, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: dice_344_lawn_left,
+      description: none,
+      target: lawn_left,
+      placement: Timed { start: 95.61955556s, duration: 3.50333333s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Dice,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #ff1074), (0.25, #ff4b0b), (0.5, #ffc919), (0.75, #06e5ff), (1.0, #eaffff),
+            ],
+          },
+          count: 1,
+          spin: 1.7,
+          travel: 0.0,
+          hollow: false,
+          level: Curve { points: [(0.0, 0.0), (0.032255, 1.0), (0.9514748, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: dice_344_grass,
+      description: none,
+      target: grass,
+      placement: Timed { start: 95.61955556s, duration: 3.50333333s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Dice,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #ff1074), (0.25, #ff4b0b), (0.5, #ffc919), (0.75, #06e5ff), (1.0, #eaffff),
+            ],
+          },
+          count: 5,
+          spin: 1.7,
+          travel: 0.91,
+          hollow: false,
+          level: Curve { points: [(0.0, 0.0), (0.032255, 1.0), (0.9514748, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: cadence_356,
+      description: none,
+      target: front_door,
+      placement: Timed { start: 98.95288867s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: release_ground,
+      description: none,
+      target: yard,
+      placement: Timed { start: 98.95288867s, duration: 3.54666667s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #80123d), (0.25, #e84016), (0.5, #ffa728), (0.75, #45f9c3), (1.0, #fff0a1),
+            ],
+          },
+          shape: Hourglass,
+          depth: 0.99,
+          sense: 1.0,
+          level: Curve { points: [(0.0, 0.0), (0.031955, 1.0), (0.93985, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: release_sky,
+      description: none,
+      target: house_and_trees,
+      placement: Timed { start: 98.95288867s, duration: 3.54666667s },
+      content: Effect {
+        layer: glass,
+        scope: WholeTarget,
+        effect: dream.Vertigo,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #80123d), (0.25, #e84016), (0.5, #ffa728), (0.75, #45f9c3), (1.0, #fff0a1),
+            ],
+          },
+          shape: Hourglass,
+          depth: 0.99,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.031955, 1.0), (0.93985, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: release_spire,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 98.95288867s, duration: 3.54666667s },
+      content: Effect {
+        layer: spire,
+        scope: WholeTarget,
+        effect: dream.EndlessTree,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #80123d), (0.25, #e84016), (0.5, #ffa728), (0.75, #45f9c3), (1.0, #fff0a1),
+            ],
+          },
+          form: Helix,
+          strands: 2.0,
+          spin: -1.3,
+          level: Curve { points: [(0.0, 0.0), (0.031955, 1.0), (0.93985, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: bell_356_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
+      placement: Timed { start: 98.95288889s, duration: 3.50333333s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Corkscrew,
+        params: {
+          glass: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #ff4000), (0.25, #ffb100), (0.5, #fff297), (0.75, #00cdff), (1.0, #fff9ce),
+            ],
+          },
+          form: Bell,
+          sense: -1.0,
+          level: Curve { points: [(0.0, 0.0), (0.032255, 1.0), (0.9514748, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: fire_356_lawn_left,
+      description: none,
+      target: lawn_left,
+      placement: Timed { start: 98.95288889s, duration: 3.50333333s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Wildfire,
+        params: {
+          embers: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #79011e), (0.25, #fc0a00), (0.5, #ff6000), (0.75, #ffbb00), (1.0, #fffeb0),
+            ],
+          },
+          waves: 1.8,
+          mirror: 0.0,
+          level: Curve { points: [(0.0, 0.0), (0.032255, 1.0), (0.9514748, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: fire_356_grass,
+      description: none,
+      target: grass,
+      placement: Timed { start: 98.95288889s, duration: 3.50333333s },
+      content: Effect {
+        layer: ground,
+        scope: WholeTarget,
+        effect: dream.Wildfire,
+        params: {
+          embers: Gradient {
+            space: Oklab,
+            stops: [
+              (0.0, #79011e), (0.25, #fc0a00), (0.5, #ff6000), (0.75, #ffbb00), (1.0, #fffeb0),
+            ],
+          },
+          waves: 9.0,
+          mirror: 0.0,
+          level: Curve { points: [(0.0, 0.0), (0.032255, 1.0), (0.9514748, 1.0), (1.0, 0.0)] },
+        },
+      },
+    },
+    Clip {
+      name: cadence_357,
+      description: none,
+      target: windows,
+      placement: Timed { start: 99.23066667s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_358,
+      description: none,
+      target: house_outline,
+      placement: Timed { start: 99.50844467s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fff0b2), (0.5, #fc2078), (1.0, #5904eb)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_359,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 99.786222s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_360,
+      description: none,
+      target: left_arches,
+      placement: Timed { start: 100.064s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_361,
+      description: none,
+      target: middle_arches,
+      placement: Timed { start: 100.341778s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_362,
+      description: none,
+      target: right_arches,
+      placement: Timed { start: 100.61955533s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fff0b2), (0.5, #fc2078), (1.0, #5904eb)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_363,
+      description: none,
+      target: windows,
+      placement: Timed { start: 100.89733333s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_364,
+      description: none,
+      target: meteors,
+      placement: Timed { start: 101.17511133s, duration: 0.61111133s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.046364, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_365,
+      description: none,
+      target: wreaths,
+      placement: Timed { start: 101.45288867s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_366,
+      description: none,
+      target: front_lines,
+      placement: Timed { start: 101.73066667s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fff0b2), (0.5, #fc2078), (1.0, #5904eb)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: cadence_367,
+      description: none,
+      target: all_arches,
+      placement: Timed { start: 102.00844467s, duration: 0.40833333s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ffffd5), (0.5, #ffba2b), (1.0, #ff3131)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.069388, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: amen_all_arches,
+      description: none,
+      target: all_arches,
+      placement: Timed { start: 102.286222s, duration: 0.88888867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fffbcd), (0.333333, #ffa421), (0.666667, #fa1135), (1.0, #49066b)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.031875, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: amen_arch_tunnel,
+      description: none,
+      target: arch_tunnel,
+      placement: Timed { start: 102.286222s, duration: 0.88888867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fffbcd), (0.333333, #ffa421), (0.666667, #fa1135), (1.0, #49066b)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.031875, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: amen_garage_matrix,
+      description: none,
+      target: garage_matrix,
+      placement: Timed { start: 102.286222s, duration: 0.88888867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fffbcd), (0.333333, #ffa421), (0.666667, #fa1135), (1.0, #49066b)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.031875, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: amen_grass,
+      description: none,
+      target: grass,
+      placement: Timed { start: 102.286222s, duration: 0.88888867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fffbcd), (0.333333, #ffa421), (0.666667, #fa1135), (1.0, #49066b)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.031875, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: amen_lawn_left,
+      description: none,
+      target: lawn_left,
+      placement: Timed { start: 102.286222s, duration: 0.88888867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fffbcd), (0.333333, #ffa421), (0.666667, #fa1135), (1.0, #49066b)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.031875, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: amen_house_outline,
+      description: none,
+      target: house_outline,
+      placement: Timed { start: 102.286222s, duration: 0.88888867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fffbcd), (0.333333, #ffa421), (0.666667, #fa1135), (1.0, #49066b)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.031875, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: amen_mega_tree,
+      description: none,
+      target: mega_tree,
+      placement: Timed { start: 102.286222s, duration: 0.88888867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fffbcd), (0.333333, #ffa421), (0.666667, #fa1135), (1.0, #49066b)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.031875, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: amen_meteors,
+      description: none,
+      target: meteors,
+      placement: Timed { start: 102.286222s, duration: 0.88888867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fffbcd), (0.333333, #ffa421), (0.666667, #fa1135), (1.0, #49066b)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.031875, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: amen_star_rings,
+      description: none,
+      target: star_rings,
+      placement: Timed { start: 102.286222s, duration: 1.93888867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fffbcd), (0.333333, #ffa421), (0.666667, #fa1135), (1.0, #49066b)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.014613, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: amen_windows,
+      description: none,
+      target: windows,
+      placement: Timed { start: 102.286222s, duration: 1.93888867s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #fffbcd), (0.333333, #ffa421), (0.666667, #fa1135), (1.0, #49066b)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.014613, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+    Clip {
+      name: last_word,
+      description: none,
+      target: above_garage_wreath,
+      placement: Timed { start: 102.564s, duration: 1.61111133s },
+      content: Effect {
+        layer: bells,
+        scope: WholeTarget,
+        effect: std.Pulse,
+        params: {
+          gradient: Gradient {
+            space: Oklab,
+            stops: [(0.0, #ecffff), (0.5, #00efe1), (1.0, #183bff)],
+          },
+          pulse_shape: Curve {
+            points: [(0.0, 0.0), (0.017586, 1.0), (0.32, 0.68), (0.74, 0.17), (1.0, 0.0)],
+          },
+        },
+      },
+    },
+  ],
+  graph: Graph {
+    nodes: [
+      LayerNode { layer: glass, position: (0.0, 0.0) },
+      LayerNode { layer: spire, position: (0.0, 168.0) },
+      LayerNode { layer: witness, position: (0.0, 336.0) },
+      LayerNode { layer: clock, position: (0.0, 504.0) },
+      LayerNode { layer: melody, position: (0.0, 672.0) },
+      LayerNode { layer: bells, position: (0.0, 840.0) },
+      OperatorNode {
+        name: counterpoint,
+        operator: ops.ProportionalMix,
+        params: {},
+        position: (340.0, 420.0),
+      },
+      LayerNode { layer: cutout, position: (0.0, 1008.0) },
+      LayerNode { layer: ground, position: (0.0, 1176.0) },
+      OperatorNode { name: clear_lawn, operator: ops.Fade, params: {}, position: (650.0, 620.0) },
+      OperatorNode {
+        name: radiance,
+        operator: dream.Radiance,
+        params: {},
+        position: (960.0, 780.0),
+      },
+      RootNode { position: (1260.0, 780.0) },
+    ],
+    edges: [
+      Edge { from: layers.glass, to: counterpoint.low },
+      Edge { from: layers.spire, to: counterpoint.low },
+      Edge { from: layers.witness, to: counterpoint.low },
+      Edge { from: layers.clock, to: counterpoint.high },
+      Edge { from: layers.melody, to: counterpoint.high },
+      Edge { from: layers.bells, to: counterpoint.high },
+      Edge { from: counterpoint, to: clear_lawn.source },
+      Edge { from: layers.cutout, to: clear_lawn.dim },
+      Edge { from: clear_lawn, to: radiance.source },
+      Edge { from: layers.ground, to: radiance.source },
+      Edge { from: radiance, to: root },
+    ],
+  },
+}

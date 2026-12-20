@@ -1,20 +1,19 @@
 //! Normal forms for graph reconstruction. Every rewrite preserves the value of the
 //! expression, except where the float policy allows: real-number algebra may
 //! change rounding and signed zero, but never hides a missing (NaN) value.
-//! Value ranges (see [`donder_language::ir::interval`]) fold what they decide: a number they
+//! Value ranges (see [`crate::semantics::interval`]) fold what they decide: a number they
 //! pin to one value, and a comparison every value in them agrees on.
-use donder_language::Color;
-use donder_language::ir::eval::{self, as_bool, as_color, as_float, as_int};
-use donder_language::ir::interval::{self, Interval};
-use donder_language::ir::{
-    Binary, Context, Graph, LoopId, Node, Op, Reducer, Ternary, Unary, chosen,
-};
+use crate::semantics::Graph;
+use crate::semantics::interval::{self, Interval};
+use donder_language::ir::{Binary, Context, LoopId, Node, Op, Reducer, Ternary, Unary, chosen};
+use donder_language::scalar::{self as eval, as_bool, as_color, as_float, as_int};
+use donder_language::values::Color;
 use donder_language::{Edges, SignalPixel};
-use donder_language::{Type, Value};
+use donder_language::{values::Type, values::Value};
 
 /// The reciprocal of a fixed float divisor, when multiplying by it is exact
 /// enough: a finite nonzero divisor with a normal reciprocal.
-pub(super) fn reciprocal(value: Option<&Value>) -> Option<f32> {
+pub(crate) fn reciprocal(value: Option<&Value>) -> Option<f32> {
     let Some(Value::Float(divisor)) = value else {
         return None;
     };
@@ -64,7 +63,7 @@ fn canonical(graph: &Graph, op: &Op) -> Option<Op> {
 
 /// Eliminate observations of local arrays. No arithmetic identities or
 /// range assumptions are needed to make these terms executable.
-pub(super) fn legalize(graph: &mut Graph, operation: &Op) -> Option<Node> {
+pub(crate) fn legalize(graph: &mut Graph, operation: &Op) -> Option<Node> {
     let (field, index) = match *operation {
         Op::Unary(Unary::Len, field) => (field, None),
         Op::Binary(Binary::Index, field, index) => (field, Some(index)),
@@ -115,13 +114,15 @@ fn structural(graph: &mut Graph, op: &Op, ty: &Type) -> Option<Node> {
         // still gives missing chroma at zero value.
         Op::Ternary(Ternary::Hsv, _, saturation, value)
             if graph.constant_value(value).and_then(as_float) == Some(0.0)
-                && graph.interval(saturation).is_finite() =>
+                && graph.annotation(saturation).is_finite() =>
         {
             Some(graph.color(Color::BLACK))
         }
         // A value mixed with itself is itself for every finite weight.
         Op::Ternary(Ternary::Mix, a, b, weight)
-            if a == b && graph.interval(a).is_finite() && graph.interval(weight).is_finite() =>
+            if a == b
+                && graph.annotation(a).is_finite()
+                && graph.annotation(weight).is_finite() =>
         {
             Some(a)
         }
@@ -175,7 +176,7 @@ fn decided(graph: &mut Graph, op: &Op, ty: &Type) -> Option<Node> {
 /// `node`'s range for a comparison. Float arithmetic rounds to 32 bits after
 /// every operation, which the range, kept in 64, does not; a margin covers it.
 fn compared(graph: &Graph, node: Node) -> Interval {
-    let range = graph.interval(node);
+    let range = graph.annotation(node);
     // x - floor(x) can round up to 1 but cannot cross either endpoint.
     // Keep the missing bit so comparisons still require a present operand.
     if matches!(*graph.op(node), Op::Binary(Binary::Subtract,a,b)
@@ -277,8 +278,8 @@ fn simplify_binary(graph: &mut Graph, op: Binary, a: Node, b: Node, ty: &Type) -
                 && graph.domain(b).stage() > 0
                 // A tiny nonzero divisor can have a missing reciprocal
                 // even when the original quotient is finite.
-                && (graph.interval(b).min >= f64::from(f32::MIN_POSITIVE)
-                    || graph.interval(b).max <= -f64::from(f32::MIN_POSITIVE))
+                && (graph.annotation(b).min >= f64::from(f32::MIN_POSITIVE)
+                    || graph.annotation(b).max <= -f64::from(f32::MIN_POSITIVE))
                 && varies_less(graph, b, a) =>
         {
             let one = graph.float(1.0);
@@ -328,15 +329,15 @@ fn simplify_binary(graph: &mut Graph, op: Binary, a: Node, b: Node, ty: &Type) -
         }
         Equal | NotEqual if a == b && *graph.ty(a) != Type::Float => Some(graph.bool(op == Equal)),
         Add if color(&right) == black => Some(a),
-        Multiply if color(&left) == black && graph.interval(b).is_finite() => Some(a),
-        Multiply if float(&right) == Some(0.0) && graph.interval(a).is_finite() => {
+        Multiply if color(&left) == black && graph.annotation(b).is_finite() => Some(a),
+        Multiply if float(&right) == Some(0.0) && graph.annotation(a).is_finite() => {
             Some(if *graph.ty(a) == Type::Color {
                 graph.color(Color::BLACK)
             } else {
                 b
             })
         }
-        Power if float(&right) == Some(0.0) && graph.interval(a).is_finite() => {
+        Power if float(&right) == Some(0.0) && graph.annotation(a).is_finite() => {
             Some(graph.float(1.0))
         }
         Power if float(&right) == Some(1.0) => Some(a),
@@ -369,14 +370,14 @@ fn squared_compare(graph: &mut Graph, op: Binary, a: Node, b: Node) -> Option<No
         }
         _ => return None,
     };
-    if *graph.ty(bound) != Type::Float || graph.interval(radicand).min < 0.0 {
+    if *graph.ty(bound) != Type::Float || graph.annotation(radicand).min < 0.0 {
         return None;
     }
     let square = graph.binary(Multiply, bound, bound);
-    if !graph.interval(square).is_finite() {
+    if !graph.annotation(square).is_finite() {
         return None;
     }
-    if graph.interval(bound).min >= 0.0 {
+    if graph.annotation(bound).min >= 0.0 {
         return Some(graph.binary(op, radicand, square));
     }
     if !varies_less(graph, bound, radicand) {

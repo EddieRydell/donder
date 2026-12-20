@@ -1,6 +1,6 @@
 //! Execution capabilities for samples and signal operators.
 use super::RunContext;
-use donder_language::{SampleDuration, sample_duration_seconds_f32};
+use donder_language::{time::SampleDuration, time::sample_duration_seconds_f32};
 
 /// Query and sequence time in seconds, converted once per invocation. On ESP32
 /// each conversion is a software division; keeping it out of the interpreter

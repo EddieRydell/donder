@@ -1,9 +1,7 @@
 //! Egg sees the same constructors in an open binder and at a show root.
 //! The owner of the e-graph supplies the lexical meaning of literal IDs.
-use crate::backend::Execution;
-use donder_language::ir::{
-    Binary, Context, Graph, LoopId, Node, Op, Quaternary, Reducer, Ternary, Unary,
-};
+use crate::semantics::Graph;
+use donder_language::ir::{Binary, Context, LoopId, Node, Op, Quaternary, Reducer, Ternary, Unary};
 use donder_language::{Direction, Edges, SignalPixel};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -14,7 +12,6 @@ pub(crate) enum Head {
     Quaternary(Quaternary),
     Select,
     Neighbor,
-    Call(usize),
     Constant(Node),
     Param(u32),
     ParamIntegral(u32),
@@ -29,13 +26,11 @@ pub(crate) enum Head {
     Tap(LoopId, u32, Edges, [bool; 3]),
     // Lexical scope and the arities of the argument and signal packs.
     Function(usize, u32, u32),
-    Port(u32),
     // Literal IDs refer to the module's immutable constant pool.
     Literal(usize),
     BoundArguments(usize, u32),
     // Target relocation, known pixel count, duration in f32 bits.
     Domain(Option<u32>, Option<i32>, Option<u32>),
-    Arguments,
     Slots(bool),
     At(u32, u32),
     Snapshot(usize),
@@ -45,7 +40,7 @@ pub(crate) enum Head {
     // the caller's own arguments, target, placement and timing.
     Calls,
     CallAt(usize),
-    Execute(Execution),
+    Candidate(usize),
     Clip(usize, Option<u32>, bool),
     Layer(usize, bool),
     Mix,
@@ -60,7 +55,6 @@ impl Head {
             Op::Ternary(f, ..) => Head::Ternary(f),
             Op::Quaternary(f, ..) => Head::Quaternary(f),
             Op::Select(..) => Head::Select,
-            Op::Call { function, .. } => Head::Call(function),
             Op::Constant(_) => Head::Constant(n),
             Op::Param(p) => Head::Param(p),
             Op::ParamIntegral(p) => Head::ParamIntegral(p),

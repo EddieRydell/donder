@@ -19,7 +19,9 @@ use crate::patch::PixelSpan;
 use crate::sequence::AutomationTarget;
 use crate::site::{Field, Member, Site};
 use crate::validation::{MAX_SEQUENCE_FRAME_COUNT, MAX_SEQUENCE_FRAME_RATE};
-use donder_language::{BindingError, CurveValidationError, GradientValidationError, Identifier};
+use donder_language::{
+    BindingError, values::CurveValidationError, values::GradientValidationError, values::Identifier,
+};
 
 /// A project rule an object breaks, and the object.
 #[derive(Clone, Debug, PartialEq)]

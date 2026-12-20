@@ -3,10 +3,13 @@ use crate::project::DonderProject;
 use crate::sequence::Sequence;
 use crate::{AudioAnalysis, AudioFeature, Derivation, Derived, FontRaster, Number};
 use donder_language::DonderTime;
-use donder_language::checked::CheckedDefinition;
-use donder_language::script::{AudioSpec, ParamDecl, Setting};
-use donder_language::{Font, Image, MarkTrack, Marks, SampleDuration, SampleTime, Track};
-use donder_language::{Identifier, Type, Value};
+use donder_language::surface::CheckedDefinition;
+use donder_language::surface::{AudioSpec, ParamDecl, Setting};
+use donder_language::{
+    time::SampleDuration, time::SampleTime, values::Font, values::Image, values::MarkTrack,
+    values::Marks, values::Track,
+};
+use donder_language::{values::Identifier, values::Type, values::Value};
 use indexmap::IndexMap;
 use std::sync::Arc;
 
@@ -254,7 +257,7 @@ fn declared_program_values(
             _ => None,
         })
         .collect();
-    donder_language::script::program_values(declarations, declared, &chosen)
+    donder_language::surface::program_values(declarations, declared, &chosen)
 }
 
 fn prepare_params(

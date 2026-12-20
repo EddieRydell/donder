@@ -1,13 +1,14 @@
 //! Independent, deliberately expensive oracle for the final show graph.
 //! Only the test emits the losing implementations.
-use crate::elaborate::check_script;
 use crate::show::Head;
 use crate::{
-    Compiler, PreparedShow, ShowCost,
-    pipeline::{Placement, Show},
+    Compiler, ShowCost,
     show::{Binding, Module, Site, View},
+    vm::pipeline::{Placement, Show},
 };
-use donder_language::{SampleDuration, SampleTime, Value, vm::STRIP};
+use donder_frontend::check_script;
+use donder_language::{time::SampleDuration, time::SampleTime, values::Value, vm::STRIP};
+use donder_runtime::PreparedShow;
 use donder_test_support::playback;
 use egg::Id;
 use std::collections::{BTreeMap, HashMap};
@@ -27,7 +28,9 @@ fn example(choose: impl FnOnce(&Show<'_, '_>) -> Picks) -> PreparedShow {
             sample { source * amount } }
     ",
     )
-    .unwrap();
+    .unwrap()
+    .script
+    .into_definitions();
     playback::build(PIXELS, playback::timing(TICKS), |builder, target| {
         let mut m = Module::default();
         let mut placement = Placement::default();
@@ -107,7 +110,7 @@ fn product(show: &Show<'_, '_>) -> Vec<Picks> {
         if matches!(e.head, Head::Calls | Head::Layer(..))
             || (e.head == Head::Apply
                 && !e.signals().is_empty()
-                && matches!(m.node(e.children[0]).head, Head::Execute(_)))
+                && matches!(m.node(e.children[0]).head, Head::Candidate(_)))
         {
             groups.entry(m.graph.find(id)).or_default().push(id);
         }
@@ -142,14 +145,14 @@ fn product(show: &Show<'_, '_>) -> Vec<Picks> {
     unique
 }
 
-fn work(show: &Show<'_, '_>, selected: &Picks) -> crate::work::Totals {
+fn work(show: &Show<'_, '_>, selected: &Picks) -> crate::vm::cost::Totals {
     let m = show.module;
     let v = View {
         module: m,
         selected,
     };
     let declarations = &m.node(show.root).children;
-    let mut total = crate::work::Work {
+    let mut total = crate::vm::cost::Work {
         clip_checks: 1,
         clip_calls: 1,
         layer_visits: 1,
@@ -174,7 +177,7 @@ fn work(show: &Show<'_, '_>, selected: &Picks) -> crate::work::Totals {
         let e = m.node(id);
         if e.head == Head::Apply {
             let f = &m.graph.analysis.functions[&e.children[0]];
-            let strips = (0..PIXELS.div_ceil(STRIP)).map(|i| crate::work::Strip {
+            let strips = (0..PIXELS.div_ceil(STRIP)).map(|i| crate::vm::cost::Strip {
                 lanes: (PIXELS - i * STRIP).min(STRIP),
                 geometry: (PIXELS - i * STRIP).min(STRIP),
                 new_target: i == 0,
@@ -192,11 +195,11 @@ fn work(show: &Show<'_, '_>, selected: &Picks) -> crate::work::Totals {
 fn every_generated_show_competes_before_emission() {
     let mut data = None;
     example(|show| {
-        let costs = show.costs(&crate::work::Target::default()).unwrap();
+        let costs = show.costs(&crate::vm::cost::Target::default()).unwrap();
         let all = product(show);
         let first = all[0].clone();
         let mut predicted = vec![];
-        show.for_each_cost(&crate::work::Target::default(), |cost, picks| {
+        show.for_each_cost(&crate::vm::cost::Target::default(), |cost, picks| {
             predicted.push((picks.clone(), cost))
         })
         .unwrap();
@@ -218,7 +221,7 @@ fn every_generated_show_competes_before_emission() {
             cost.events = work(show, &picks);
             cost.work = cost
                 .events
-                .weighted(&crate::work::Target::default().weights);
+                .weighted(&crate::vm::cost::Target::default().weights);
             picks.clone()
         });
         cost.image = image.image_bytes();
@@ -258,7 +261,7 @@ fn every_generated_show_competes_before_emission() {
 
 #[test]
 fn targets_score_complete_witnesses_before_dominance() {
-    use crate::work::{Estimate, MemoryPolicy, Target};
+    use crate::vm::cost::{Estimate, MemoryPolicy, Target};
     let target = Target {
         objective: Some(|e| e.events.row_reads.saturating_mul(e.events.dispatches)),
         ..Target::default()
@@ -299,7 +302,7 @@ fn targets_score_complete_witnesses_before_dominance() {
         };
         assert!(matches!(
             show.costs(&smaller),
-            Err(crate::CompileError::Capacity)
+            Err(crate::TargetError::Capacity { .. })
         ));
         frontier.plans[0].picks.clone()
     });
@@ -307,8 +310,8 @@ fn targets_score_complete_witnesses_before_dominance() {
 
 #[test]
 fn translated_keys_preserve_each_lane_and_iteration() {
-    use crate::work::Target;
-    use donder_language::{vm::BoundProgram, vm::Instruction};
+    use crate::vm::cost::Target;
+    use donder_language::vm::Instruction;
     let d = check_script(
         "
         effect Cells { sample {
@@ -326,12 +329,15 @@ fn translated_keys_preserve_each_lane_and_iteration() {
     ",
     )
     .unwrap()
+    .script
+    .into_definitions()
     .remove(0);
     let mut expected = None;
     // Build the untiled control directly. Extraction only sees the deterministic
     // schedule, so changing a price cannot request a second lowering.
     for tile in [false, true] {
-        let mut choices = crate::optimize::open(d.body(), false).unwrap();
+        let mut choices =
+            crate::vm::candidates::open(crate::lower::lower(&d).body(), false).unwrap();
         if !tile {
             for choice in &mut choices {
                 let choice = donder_language::Shared::get_mut(choice).unwrap();
@@ -341,22 +347,21 @@ fn translated_keys_preserve_each_lane_and_iteration() {
                 choice.facts.execution.tiled = false;
             }
         }
-        let p = crate::work::standalone::minimum_for(&choices, &Target::default())
+        let p = crate::vm::cost::standalone::minimum_for(&choices, &Target::default())
             .unwrap()
             .encode();
         assert!(
-            p.bytecode
+            p.bytecode()
                 .instructions()
                 .any(|op| matches!(op, Instruction::Distinct { .. }))
         );
         assert_eq!(
-            p.bytecode
+            p.bytecode()
                 .instructions()
                 .any(|op| matches!(op, Instruction::Tile { .. })),
             tile
         );
-        let mut player =
-            playback::show(PIXELS, &BoundProgram::new(p, vec![]), 1, &[]).into_playback();
+        let mut player = playback::show(PIXELS, &p.bind(vec![]).unwrap(), 1, &[]).into_playback();
         let colors = player.evaluate(playback::time(0)).colors().to_vec();
         assert_ne!(colors[0], colors[PIXELS - 1]);
         assert_eq!(expected.get_or_insert_with(|| colors.clone()), &colors);

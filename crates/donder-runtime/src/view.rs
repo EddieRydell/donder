@@ -5,7 +5,7 @@
 use crate::format::{self, NONE, Sections};
 use crate::workspace::Timing;
 use donder_language::vm::Scratch;
-use donder_language::{SampleDuration, SampleTime, vm::InstructionWord};
+use donder_language::{time::SampleDuration, time::SampleTime, vm::InstructionWord};
 
 /// Current show format accepted by this runtime.
 pub const FORMAT_VERSION: u32 = 100;
@@ -75,9 +75,11 @@ impl<'a> Show<'a> {
 
     /// The start of frame `frame`, one of the show's frames.
     pub(crate) fn frame_time(&self, frame: u32) -> SampleTime {
-        let Some((ticks, _)) =
-            donder_language::mul_div(frame, donder_language::MICROS_PER_SECOND, self.frame_rate())
-        else {
+        let Some((ticks, _)) = donder_language::time::mul_div(
+            frame,
+            donder_language::time::MICROS_PER_SECOND,
+            self.frame_rate(),
+        ) else {
             unreachable!("a show's frames start within its clock at a nonzero frame rate")
         };
         SampleTime::from_ticks(ticks)

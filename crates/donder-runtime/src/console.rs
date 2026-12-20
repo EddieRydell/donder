@@ -6,7 +6,9 @@
 //! each time its length ends, until it is stopped.
 use alloc::vec;
 use alloc::vec::Vec;
-use donder_language::{ConsoleEvent, InputEvent, InputHappening, SampleDuration, SampleTime};
+use donder_language::{
+    ConsoleEvent, InputEvent, InputHappening, time::SampleDuration, time::SampleTime,
+};
 
 use crate::format;
 use crate::playback::ConsoleCommand;

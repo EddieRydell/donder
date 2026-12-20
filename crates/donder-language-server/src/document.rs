@@ -3,10 +3,11 @@
 //! so requests on a large document do not lex or parse it again.
 use std::sync::OnceLock;
 
-use donder_compiler::elaborate::ScriptAnalysis;
-use donder_language::analysis::{DataToken, SemanticToken, data_token_stream, data_tokens};
-use donder_language::data::DataDocument;
-use donder_language::script::{Diagnostic, TextSpan};
+use donder_frontend::ScriptAnalysis;
+use donder_frontend::data::DataDocument;
+use donder_frontend::symbols::{DataToken, SemanticToken, data_token_stream, data_tokens};
+use donder_frontend::{Diagnostic, TextSpan};
+
 use lsp_types::{Position, Range};
 
 use crate::text::LineIndex;
@@ -62,7 +63,7 @@ impl Document {
     /// The data syntax tree and its syntax errors.
     pub(crate) fn parsed(&self) -> &(DataDocument, Vec<Diagnostic>) {
         self.tree
-            .get_or_init(|| donder_language::data::parse(&self.text))
+            .get_or_init(|| donder_frontend::data::parse(&self.text))
     }
 
     pub(crate) fn tree(&self) -> &DataDocument {
@@ -76,7 +77,7 @@ impl Document {
 
     pub(crate) fn script(&self) -> &ScriptAnalysis {
         self.script
-            .get_or_init(|| donder_compiler::elaborate::analyze_script(&self.text).0)
+            .get_or_init(|| donder_frontend::analyze_script(&self.text))
     }
 
     /// The semantic tokens, in source order.

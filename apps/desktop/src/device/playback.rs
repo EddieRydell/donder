@@ -2,9 +2,10 @@
 use super::DeviceClient;
 use crate::desktop_state::lock_unpoisoned;
 use donder_device_protocol::{Action, Command, clock};
+use donder_language::time::PlaybackRate;
 use donder_model::{ControllerId, ControllerOutput, DonderDeviceId};
 use donder_project_io::SourceIdentity;
-use donder_runtime::{PlaybackRate, PreparedShow};
+use donder_runtime::PreparedShow;
 use std::{
     collections::{BTreeMap, hash_map::RandomState},
     hash::{BuildHasher, Hasher},

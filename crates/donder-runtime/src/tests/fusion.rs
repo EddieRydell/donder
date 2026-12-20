@@ -6,13 +6,13 @@ use super::evaluation::{
 use super::evaluation::{RuntimeError, StripWorkspace};
 use super::playback;
 use super::std;
-use donder_compiler::elaborate::check_script;
 use donder_compiler::{ProgramConstants, Residual};
-use donder_language::checked::CheckedDefinition;
-use donder_language::{Color, SampleDuration, SampleTime};
-use donder_language::{PreparedAutomation, SpatialContext};
+use donder_frontend::check_script;
+use donder_language::surface::CheckedDefinition;
+use donder_language::{AutomationBinding, SpatialContext};
 use donder_language::{SignalPixel, vm::Instruction};
-use donder_language::{Value, vm::BoundProgram};
+use donder_language::{time::SampleDuration, time::SampleTime, values::Color};
+use donder_language::{values::Value, vm::BoundProgram};
 use std::prelude::rust_2024::*;
 
 fn instance(operator: &CheckedDefinition, values: &[(&str, Value)]) -> Residual {
@@ -20,7 +20,7 @@ fn instance(operator: &CheckedDefinition, values: &[(&str, Value)]) -> Residual 
 }
 
 fn operators(source: &str) -> Vec<CheckedDefinition> {
-    check_script(source).unwrap()
+    check_script(source).unwrap().script.into_definitions()
 }
 
 const TICKS: [u32; 7] = [0, 1, 124_999, 125_000, 3_000_001, 7_999_999, 1];
@@ -139,7 +139,7 @@ fn fusing_a_black_source_folds_its_consumer() {
     for folded in [&fused, &substituted] {
         assert_eq!(folded.constant_color(), Some(Color::BLACK));
         let operator = playback::bind(folded);
-        let bytecode = &operator.program().bytecode;
+        let bytecode = operator.program().bytecode();
         assert!(
             !bytecode
                 .instructions()
@@ -166,7 +166,9 @@ fn black_inputs_fold_samples_and_shift_later_inputs() {
     let library = check_script(include_str!(
         "../../../../examples/starter/operators/standard.donder"
     ))
-    .unwrap();
+    .unwrap()
+    .script
+    .into_definitions();
     let find = |name: &str| {
         library
             .iter()
@@ -294,7 +296,10 @@ fn fusion_remaps_parameters_inputs_reductions_and_guards() {
 
 #[test]
 fn fusion_preserves_resource_parameters() {
-    use donder_language::{Curve, CurvePoint, Gradient, GradientStop, Marks, SampleDuration};
+    use donder_language::{
+        time::SampleDuration, values::Curve, values::CurvePoint, values::Gradient,
+        values::GradientStop, values::Marks,
+    };
     let definitions = operators(
         "operator Inner { input source;
             param levels: array<float>; param shape: curve in 0.0..1.0;
@@ -344,7 +349,7 @@ fn fusion_preserves_resource_parameters() {
                 "colors",
                 Value::Gradient(
                     Gradient {
-                        space: donder_language::GradientSpace::LinearRgb,
+                        space: donder_language::values::GradientSpace::LinearRgb,
                         stops: vec![
                             GradientStop {
                                 position: 0.0,
@@ -379,7 +384,7 @@ fn fusion_preserves_resource_parameters() {
                 "unused_colors",
                 Value::Gradient(
                     Gradient {
-                        space: donder_language::GradientSpace::LinearRgb,
+                        space: donder_language::values::GradientSpace::LinearRgb,
                         stops: vec![],
                     }
                     .into(),
@@ -403,7 +408,7 @@ fn fusion_preserves_resource_parameters() {
 #[test]
 fn automated_sources_and_consumers_fuse_with_their_automation() {
     use donder_language::AutomationMapping;
-    use donder_language::{Curve, CurvePoint, SampleDuration};
+    use donder_language::{time::SampleDuration, values::Curve, values::CurvePoint};
     let definitions = operators(
         "operator Gain { input source; param gain: float in 0.0..1.0 = 0.7;
             sample { source * gain }
@@ -413,7 +418,7 @@ fn automated_sources_and_consumers_fuse_with_their_automation() {
         }",
     );
     let automation = || {
-        Box::new([PreparedAutomation {
+        Box::new([AutomationBinding {
             param_index: 0,
             source: donder_language::AutomationSource::Curve {
                 start: SampleTime::from_ticks(0),
@@ -433,7 +438,7 @@ fn automated_sources_and_consumers_fuse_with_their_automation() {
                 .into(),
             },
             mapping: AutomationMapping::Float { min: 0.2, max: 0.9 },
-        }]) as Box<[PreparedAutomation]>
+        }]) as Box<[AutomationBinding]>
     };
     let automated = |operator: &CheckedDefinition| {
         Residual::apply(

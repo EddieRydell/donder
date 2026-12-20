@@ -304,7 +304,7 @@ pub(super) fn effect_definitions(session: &ProjectSession) -> Vec<SequenceEffect
         })
         .collect()
 }
-use donder_language::script::DeclarationKind;
+use donder_language::surface::DeclarationKind;
 use donder_model::AutomationTarget;
 use donder_model::ScriptId;
 use donder_project_io::ProjectSession;

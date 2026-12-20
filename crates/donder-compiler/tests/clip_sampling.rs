@@ -1,6 +1,7 @@
 use camino::Utf8PathBuf;
-use donder_compiler::{Retain, compile_sequence};
-use donder_language::SampleTime;
+use donder_model::Retain;
+
+use donder_language::time::SampleTime;
 use donder_model::{AutomationTarget, CompositionGraphNodeKind, EffectGraphEdge};
 
 #[test]
@@ -14,7 +15,14 @@ fn sparse_clips_match_full_domain_samples_and_survive_archive_roundtrips() {
             .clone();
     let mut sample_checked = false;
     for (sequence_id, sequence) in project.objects::<donder_model::Sequence>() {
-        let prepared = compile_sequence(&project, &sequence_id, Retain::All).unwrap();
+        let prepared = donder_compiler::Compiler::default()
+            .compile(
+                project
+                    .show(donder_model::ShowId::Sequence(sequence_id), Retain::All)
+                    .unwrap()
+                    .program(),
+            )
+            .unwrap();
         let decoded = donder_runtime::PreparedShow::decode(&prepared.encode()).unwrap();
         for authored in sequence
             .composition
@@ -88,7 +96,13 @@ fn sparse_clips_match_full_domain_samples_and_survive_archive_roundtrips() {
                     .is_none_or(|automation| !automation.bindings.is_empty())
             });
             reference_project.put((sequence_id, reference)).unwrap();
-            let mut workspace = compile_sequence(&reference_project, &sequence_id, Retain::All)
+            let mut workspace = donder_compiler::Compiler::default()
+                .compile(
+                    reference_project
+                        .show(donder_model::ShowId::Sequence(sequence_id), Retain::All)
+                        .unwrap()
+                        .program(),
+                )
                 .unwrap()
                 .into_playback();
             let fixtures = project

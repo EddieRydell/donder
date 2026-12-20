@@ -1,6 +1,6 @@
 //! Semantic tokens: the only highlighting, so every editor colors Donder
 //! from the language's own lexer.
-use donder_language::analysis::{SemanticToken, TokenClass};
+use donder_frontend::symbols::{SemanticToken, TokenClass};
 use lsp_types::{SemanticTokenModifier, SemanticTokenType, SemanticTokens, SemanticTokensLegend};
 
 use crate::document::Document;

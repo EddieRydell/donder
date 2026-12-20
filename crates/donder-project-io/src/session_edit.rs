@@ -6,7 +6,7 @@ use crate::ExportProjectError;
 use crate::address::{DocumentId, SourceIdentity};
 use crate::source::{AssetError, ProjectSession};
 use camino::Utf8PathBuf;
-use donder_language::Identifier;
+use donder_language::values::Identifier;
 use donder_model::{AssetId, DonderProject, EditError, Object, ObjectId, ProjectEdit};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 

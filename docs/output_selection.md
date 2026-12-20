@@ -1,8 +1,6 @@
 # Compiling a show for selected outputs
 
-Use `donder_compiler::compile_sequence` for a single sequence. Keep a
-`Compiler` and call `compiler.compile(&project, show_id, retain)` for
-incremental compilation of sequences and consoles.
+Retain a `Compiler` across edits. The model selects outputs for either a sequence or a console.
 
 The project supplies its active setup. `Retain::All` retains every output
 and logical preview fixture; `Controllers(&[ControllerId])` selects all outputs
@@ -13,23 +11,18 @@ Explicit lists preserve first-occurrence order and ignore
 duplicates. Select a controller's independent playback fragment with:
 
 ```rust,ignore
-use donder_compiler::{Retain, compile_sequence};
+use donder_model::{Retain, ShowId};
 
-if let Some(sequence) = compile_sequence(
-    &project,
-    &sequence_id,
-    Retain::Controllers(&[controller_id]),
-) {
-    let mut playback = sequence.into_playback();
-    let frame = playback.evaluate(time);
-    for output in frame.outputs() {
-        // Send output.bytes to output.output's controller and stream.
-    }
+let selected = project.show(ShowId::Sequence(sequence_id), Retain::Controllers(&[controller_id]))?;
+let prepared = compiler.compile(selected.program())?;
+let mut playback = prepared.into_playback();
+for output in playback.evaluate(time).outputs() {
+    // Send output.bytes to the selected controller and stream.
 }
 ```
 
-`PreparedShow` is owned by runtime and re-exported by the compiler. Its fields
-are private. The compiler assembles it through `PreparedShow::build`, and callers
+`PreparedShow` belongs to `donder-runtime`. Its fields
+are private. The compiler assembles it through `PreparedShow::try_build`, and callers
 inspect it through read-only accessors. Cloning preserves the accepted sequence;
 `clip_windows()` exposes only retained start/duration metadata.
 Neither operation exposes execution-plan or storage addresses.
@@ -38,7 +31,7 @@ fixtures, targets, effects and signal nodes; callers cannot supply mismatched gr
 indices. Project admission binds typed programs, parameter values, automation,
 timing and geometry before preparation.
 
-The compiler resolves authored output selections and retained pixel domains before
+The model resolves authored output selections and retained pixel domains before
 calling the runtime-owned builder. The builder assigns dense storage from those
 domains; per-frame evaluation has no device-selection branches, alternate executor,
 or fragment type. `ShowPlayback` owns the prepared
@@ -98,8 +91,8 @@ network transport and device storage. Opening fails only for another format
 version or input shorter than the header; playback is infallible.
 
 In the compiler, `selection.rs` resolves identities and output ordering, while
-[sequence rules](../crates/donder-compiler/src/stage.rs) link fixtures and
-clips into the show IR. [Composition rules](../crates/donder-compiler/src/composition.rs)
+[sequence rules](../crates/donder-model/src/selection/stage.rs) link fixtures and
+clips into the show IR. [Composition rules](../crates/donder-model/src/selection/composition.rs)
 connect signal inputs. The `routing` module connects physical outputs. The `retention` module
 keeps pixels needed by selected routes and reachable spatial signal queries.
 Runtime fixture geometry records original positions together with retained

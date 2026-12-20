@@ -12,7 +12,7 @@ use crate::vixen::contract;
 use crate::vixen::sequence::clip::{ClipSpec, Value};
 use crate::vixen::sequence::values::VixenCurve;
 use crate::xml::Element;
-use donder_language::Gradient;
+use donder_language::values::Gradient;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Kind {

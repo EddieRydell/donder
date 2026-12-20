@@ -4,8 +4,11 @@
 use super::values::VixenCurve;
 use crate::setup::ImportError;
 use camino::Utf8PathBuf;
-use donder_language::script::{ParamDecl, ParamRange};
-use donder_language::{Color, Curve, CurvePoint, Gradient, Identifier, TargetScope, Type};
+use donder_language::surface::{ParamDecl, ParamRange};
+use donder_language::{
+    TargetScope, values::Color, values::Curve, values::CurvePoint, values::Gradient,
+    values::Identifier, values::Type,
+};
 use donder_model::{
     AssetId, Clip, ClipContent, ClipId, CurveValue, Effect, FixtureId, FontFace, GradientValue,
     ImageSource, LayerId, MarkCollectionId, ParamValue, Placement, ScriptId,

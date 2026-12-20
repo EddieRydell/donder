@@ -224,7 +224,7 @@ pub type FixtureCopies = Vec<(FixtureId, crate::fixture::FixtureDefinitionId)>;
 struct Copier<'a> {
     layout: &'a Layout,
     next: u32,
-    taken: std::collections::HashSet<donder_language::Identifier>,
+    taken: std::collections::HashSet<donder_language::values::Identifier>,
     copies: indexmap::IndexMap<FixtureId, super::LayoutFixture>,
 }
 

@@ -2,9 +2,9 @@
 //! import that brings it in.
 use crate::address::DocumentId;
 use camino::Utf8PathBuf;
-use donder_language::Identifier;
-use donder_language::data::{DataImport, Spanned};
-use donder_language::script::TextSpan;
+use donder_frontend::TextSpan;
+use donder_frontend::data::{DataImport, Spanned};
+use donder_language::values::Identifier;
 use donder_model::ObjectKind;
 use indexmap::IndexSet;
 
@@ -55,7 +55,7 @@ impl<'de> serde::Deserialize<'de> for Inclusion {
 
 /// The root document's text with `inclusion` applied.
 pub fn include_document(root_text: &str, inclusion: &Inclusion) -> Result<String, String> {
-    let (mut document, diagnostics) = donder_language::data::parse(root_text);
+    let (mut document, diagnostics) = donder_frontend::data::parse(root_text);
     if !diagnostics.is_empty() {
         return Err(format!("Fix the errors in {PROJECT_ROOT_FILE} first."));
     }
@@ -72,7 +72,7 @@ pub fn include_document(root_text: &str, inclusion: &Inclusion) -> Result<String
             paths: vec![path],
         }),
     }
-    Ok(donder_language::data::print(&document))
+    Ok(donder_frontend::data::print(&document))
 }
 
 /// The root alias for a document's declarations, by what they are.

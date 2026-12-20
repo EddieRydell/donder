@@ -106,7 +106,7 @@ fn project_route(session: &ProjectSession, route: &PixelRoute) -> GuiPixelRoute 
                     .iter()
                     .map(|bytes| {
                         let [red, green, blue] = bytes.map(|part| f32::from(part) / 255.0);
-                        donder_language::Color { red, green, blue }.to_hex()
+                        donder_language::values::Color { red, green, blue }.to_hex()
                     })
                     .collect(),
             },

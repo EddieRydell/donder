@@ -222,7 +222,7 @@ fn next_node_id(composition: &Composition) -> Result<CompositionGraphNodeId, Gui
 /// Whether a name is used by an operator node or the root node: they share
 /// the graph's namespace.
 fn node_name_taken(composition: &Composition, name: &str) -> bool {
-    name == donder_language::data::ROOT_NODE
+    name == donder_project_io::ROOT_NODE
         || composition.graph.nodes.iter().any(|node| {
             matches!(&node.kind, CompositionGraphNodeKind::Operator(operator) if operator.name.as_str() == name)
         })

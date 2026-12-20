@@ -10,7 +10,7 @@
 use super::{Context, Outcome};
 use crate::vixen::sequence::clip::Value;
 use crate::vixen::sequence::values::VixenCurve;
-use donder_language::{Curve, CurvePoint};
+use donder_language::{values::Curve, values::CurvePoint};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Direction {

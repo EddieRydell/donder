@@ -43,6 +43,106 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 - Keep captures, profiles and Criterion output under `target/`; commit only a
   short dated summary here.
 
+## Checked surface and compiler boundaries, 2026-12-19
+
+Windows x64, default target, release builds. The comparison starts with
+the result of the earlier [language and VM separation](#language-and-vm-separation-2026-12-19)
+below. Using that run's saved images and checksums, the editor loader,
+one sequence at a time, all outputs and no separate asset derivation,
+all four images matched byte for byte. All 128 CRC32 samples matched
+(32 evenly spaced frame times per sequence, RGB float bits followed by
+controller bytes). The compiler checked its predicted image and workspace
+sizes against each emitted show.
+
+| Sequence | Image bytes, both | Workspace bytes, both | Frontier size, both |
+| --- | ---: | ---: | ---: |
+| Starter `layer_test` | 51,904 | 143,364 | 4 |
+| Stanford Room `hero` | 27,312 | 27,972 | 2 |
+| Rydell House `ding_dong_2026` | 806,276 | 826,860 | 1 |
+| Rydell House `fireflies_2026` | 1,082,704 | 1,196,652 | 2 |
+
+The classic ESP32 release image occupies 937,360 of 3,866,624 bytes,
+48 bytes less than the earlier build. The placement check covered 56
+interpreter functions. The width audit found no 64-bit or double-precision
+routines. This comparison excludes physical device timing and missed deadlines.
+
+### Source and dependencies
+
+The inventory counts nonblank Rust lines excluding full-line `//` comments in
+the listed crates' `src` trees. It excludes test files and test directories
+but includes inline test and feature-gated code. The API columns count lines
+beginning with `pub ` after indentation, including re-exports, fields and
+methods. This source count includes gated development interfaces and counts
+a grouped re-export once.
+
+| Crate | Lines before | Lines after | Public lines before | Public lines after |
+| --- | ---: | ---: | ---: | ---: |
+| Language | 10,735 | 7,492 | 928 | 791 |
+| Frontend | 0 | 8,741 | 0 | 226 |
+| Compiler | 20,881 | 15,271 | 155 | 134 |
+| Model | 9,344 | 10,254 | 580 | 565 |
+| Project IO | 8,001 | 8,237 | 278 | 281 |
+| Runtime | 8,773 | 8,717 | 207 | 178 |
+| Language server | 2,502 | 2,501 | 26 | 26 |
+| Editor | 9,456 | 9,459 | 738 | 738 |
+| Device protocol | 453 | 453 | 78 | 78 |
+| CLI | 892 | 906 | 5 | 5 |
+| Total | 71,037 | 72,031 | 2,995 | 3,022 |
+
+Public function and method declarations rose from 875 to 885 and public
+field declarations from 1,182 to 1,214. Ordinary compiler consumers see
+`Compiler`, `VmTarget` and the two error types. Listings, reference evaluation,
+standalone compilation and cost inspection require tooling or tests.
+The net 994 lines of growth (1.4%) include an independently validated
+surface expression arena, checked show construction, source analysis and
+a separate lowering traversal. Selection moved into the model and asset
+derivation into project IO.
+
+A separate release check reloaded a Starter copy after each of five
+edits, with the same loader cache and compiler. A fresh compiler produced
+the same bytes at every step. Changing the duration of `empty` left
+`layer_test` unchanged. Changing Spin's revolutions, editing Pulse's body,
+adding an automation binding and editing its curve each changed the image.
+
+The default project IO dependency closure fell from 229 to 217 distinct
+package/version pairs including the root using
+`cargo tree -p donder-project-io -e normal,build`. It no longer includes the compiler, runtime or egg.
+The language features enabled by this root exclude IR and VM.
+An incremental release rebuild of both benchmark executables took 91 seconds alongside
+workspace compilation. No equivalent clean Cargo build pair was measured.
+
+### Preparation and playback
+
+Criterion `--quick`, central estimates, Windows x64, benchmark thread
+pinned by the harness. The first column is the baseline captured before
+editing. After the workspace gate finished, the final release ran the
+listed workloads, followed by the original benchmark executables on the
+same host. Both preparation benchmarks include selecting the show.
+Cold uses a fresh compiler and warm reuses a compiler.
+
+| Workload | Original | Redesign | Original rerun |
+| --- | ---: | ---: | ---: |
+| Prepare Starter | 6.1624 ms | 8.0945 ms | 6.9609 ms |
+| Representative Starter frames | 136.93 µs | 149.23 µs | 151.39 µs |
+| Dense playback, 60 frames | 877.32 µs | 927.92 µs | 930.31 µs |
+| Dense cold playback, 60 frames | 885.35 µs | 984.31 µs | 984.96 µs |
+| Dense controller output, 60 frames | 1.7569 ms | 1.9025 ms | 1.9696 ms |
+| Prepared effects, 4 × 512 pixels | 48.708 µs | 54.690 µs | 55.578 µs |
+| Prepared 600 pixels, 4 layers, 3 operators | 59.533 µs | 65.638 µs | 67.622 µs |
+| Prepare Ding Dong, cold | 356.35 ms | 426.60 ms | 365.03 ms |
+| Prepare Ding Dong, warm | 225.32 ms | 239.00 ms | 208.20 ms |
+| Ding Dong controller output, 60 frames | 35.351 ms | 36.781 ms | 36.693 ms |
+
+Relative to the original executables rerun immediately afterwards,
+preparation took 16.3% longer for Starter, 16.9% longer for cold Ding Dong
+and 14.8% longer for warm Ding Dong. Playback central estimates differed
+by at most 3.5% between these consecutive runs, including 0.24% more time
+for Ding Dong output. The old executables also ran both prepared workloads
+more slowly than in the initial baseline. Host timing varied across the
+session. Criterion detected no significant changes against the initial
+baseline at the 5% level in these quick samples. The preparation differences
+warrant follow-up with longer runs.
+
 ## Language and VM separation, 2026-12-19
 
 Windows x64 release builds, default cost policy and all outputs retained.

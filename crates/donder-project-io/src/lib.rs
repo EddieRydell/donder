@@ -66,3 +66,8 @@ pub use source::{
     AssetError, ImportEdge, ProjectSession, ReferencedAsset, SourceDocument, SourceDocumentFormat,
     SourceProject, source_document_format,
 };
+
+#[cfg(feature = "assets")]
+pub mod assets;
+
+pub use donder_frontend::data::ROOT_NODE;

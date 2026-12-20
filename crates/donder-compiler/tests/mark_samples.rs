@@ -1,10 +1,13 @@
 use camino::Utf8PathBuf;
-use donder_compiler::{Retain, compile_sequence};
-use donder_language::Identifier;
-use donder_language::SampleTime;
+use donder_model::Retain;
+
 use donder_language::TargetScope;
-use donder_language::{Color, Curve, CurvePoint, Gradient, GradientStop};
+use donder_language::time::SampleTime;
+use donder_language::values::Identifier;
 use donder_language::{DonderDuration, DonderTime};
+use donder_language::{
+    values::Color, values::Curve, values::CurvePoint, values::Gradient, values::GradientStop,
+};
 use donder_model::DonderProject;
 use donder_model::SequenceId;
 use donder_model::{CurveValue, GradientValue, ParamValue};
@@ -77,7 +80,14 @@ fn prepared_with_chase_position(
     chase_position: ParamValue,
 ) -> PreparedShow {
     let (project, id) = configured_project(project, effect, marks_ms, scope, chase_position);
-    compile_sequence(&project, &id, Retain::All).unwrap()
+    donder_compiler::Compiler::default()
+        .compile(
+            project
+                .show(donder_model::ShowId::Sequence(id), Retain::All)
+                .unwrap()
+                .program(),
+        )
+        .unwrap()
 }
 
 fn configured_project(
@@ -138,7 +148,7 @@ fn configured_project(
     set("offset_seconds", ParamValue::Float(0.125));
     set(effect.duration_param(), ParamValue::Float(1.0));
     let accent = ParamValue::Gradient(GradientValue::Literal(Gradient {
-        space: donder_language::GradientSpace::LinearRgb,
+        space: donder_language::values::GradientSpace::LinearRgb,
         stops: vec![GradientStop {
             position: 0.0,
             color: Color::from_bytes([255, 128, 64]),
@@ -263,7 +273,14 @@ fn single_pass_reference(
         );
     }
     project.put((id, sequence)).unwrap();
-    compile_sequence(&project, &id, Retain::All).unwrap()
+    donder_compiler::Compiler::default()
+        .compile(
+            project
+                .show(donder_model::ShowId::Sequence(id), Retain::All)
+                .unwrap()
+                .program(),
+        )
+        .unwrap()
 }
 
 // MarkPulse shifts its cluster grid by a random offset per mark and lights each

@@ -11,10 +11,10 @@ use std::prelude::rust_2024::*;
 
 use super::evaluation::{Single, StripWorkspace};
 use crate::dsl::{NoSignals, STRIP};
-use donder_language::SampleTime;
+use donder_language::time::SampleTime;
 use donder_language::{FixtureGeometry, SpatialContext, TargetScope};
 use donder_language::{FloatBinary, vm::CurveOp, vm::Instruction, vm::instructions};
-use donder_language::{SampleDuration, TargetGeometry, Value, vm::BoundProgram};
+use donder_language::{TargetGeometry, time::SampleDuration, values::Value, vm::BoundProgram};
 use donder_test_support::workload;
 
 use super::playback;
@@ -170,7 +170,7 @@ fn assert_same_pixels(actual: &BoundProgram, expected: &BoundProgram, what: &str
 }
 
 fn divides(invocation: &BoundProgram) -> bool {
-    invocation.program().bytecode.instructions().any(|op| {
+    invocation.program().bytecode().instructions().any(|op| {
         matches!(
             op,
             Instruction::FloatBinary {
@@ -340,7 +340,7 @@ fn prepared_operators_match_runtime_parameters_across_choices_and_reductions() {
         &[],
         &[("delay", Value::Float(0.08)), ("gain", Value::Float(0.4))],
     );
-    assert!(prepared.program().bytecode.code.len() < runtime.program().bytecode.code.len());
+    assert!(prepared.program().bytecode().code.len() < runtime.program().bytecode().code.len());
     let source = effect("effect Source { sample { rgb(pixel.fraction, time * 0.1, progress) } }");
     for count in COUNTS {
         assert_same_playback(
@@ -371,8 +371,8 @@ fn fixed_conditions_specialize_while_ordinary_settings_share_programs() {
     };
     assert_eq!(prepare(1.0, 0.2).program(), prepare(1.0, 0.8).program());
     assert_ne!(prepare(1.0, 0.2).program(), prepare(-1.0, 0.2).program());
-    assert!(prepare(1.0, 0.2).program().bytecode.uses_pixel_context());
-    assert!(!prepare(-1.0, 0.2).program().bytecode.uses_pixel_context());
+    assert!(prepare(1.0, 0.2).program().bytecode().uses_pixel_context());
+    assert!(!prepare(-1.0, 0.2).program().bytecode().uses_pixel_context());
     for (mode, gain) in [(1.0, 0.2), (-1.0, 0.2), (0.0, 0.8)] {
         let reference = runtime_effect(
             &effect,
@@ -427,7 +427,9 @@ fn specialized_branches_keep_runtime_parameters() {
 
 #[test]
 fn uniform_samples_stay_in_the_query_block_beside_varying_clamps_and_scales() {
-    use donder_language::{Color, Curve, CurvePoint, Gradient, GradientStop};
+    use donder_language::{
+        values::Color, values::Curve, values::CurvePoint, values::Gradient, values::GradientStop,
+    };
     let effect = compile(
         "effect Samples {
             param shape: curve in -1.0..2.0;
@@ -470,7 +472,7 @@ fn uniform_samples_stay_in_the_query_block_beside_varying_clamps_and_scales() {
         ],
     };
     let gradient = Gradient {
-        space: donder_language::GradientSpace::LinearRgb,
+        space: donder_language::values::GradientSpace::LinearRgb,
         stops: vec![
             GradientStop {
                 position: 0.0,
@@ -490,7 +492,7 @@ fn uniform_samples_stay_in_the_query_block_beside_varying_clamps_and_scales() {
         for colors in [
             &gradient,
             &Gradient {
-                space: donder_language::GradientSpace::LinearRgb,
+                space: donder_language::values::GradientSpace::LinearRgb,
                 stops: vec![],
             },
         ] {
@@ -503,7 +505,7 @@ fn uniform_samples_stay_in_the_query_block_beside_varying_clamps_and_scales() {
             ));
             // The samples at the query's progress run once per query; the
             // clamps by pixel bounds run per strip, so nothing is fused.
-            let bytecode = &invocation.program().bytecode;
+            let bytecode = invocation.program().bytecode();
             let query: Vec<_> = instructions(bytecode.query()).collect();
             // An empty curve or gradient is a constant: missing, or black.
             assert_eq!(
@@ -572,7 +574,7 @@ fn uniform_samples_stay_in_the_query_block_beside_varying_clamps_and_scales() {
 
 #[test]
 fn target_blocks_rerun_when_the_target_shape_changes() {
-    use donder_language::{Color, Gradient, GradientStop};
+    use donder_language::{values::Color, values::Gradient, values::GradientStop};
     let effect = compile(
         "effect Target { param colors: gradient; sample {
             guard pixel.index != 100;
@@ -581,7 +583,7 @@ fn target_blocks_rerun_when_the_target_shape_changes() {
     );
     // Three stops, so the sample stays a gradient sample rather than a mix.
     let gradient = Gradient {
-        space: donder_language::GradientSpace::LinearRgb,
+        space: donder_language::values::GradientSpace::LinearRgb,
         stops: vec![
             GradientStop {
                 position: 0.0,
@@ -601,7 +603,7 @@ fn target_blocks_rerun_when_the_target_shape_changes() {
         &effect,
         &[("colors", Value::Gradient(gradient.clone().into()))],
     ));
-    let bytecode = &invocation.program().bytecode;
+    let bytecode = invocation.program().bytecode();
     // The sample reads only the target, so it runs once per target shape;
     // the guard reads the pixel, so the result is a row.
     let target: Vec<_> = instructions(bytecode.target()).collect();

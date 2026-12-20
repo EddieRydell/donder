@@ -6,12 +6,18 @@ description = "Donder project import and export IO"
 authors = ["Donder"]
 license = "MIT"
 
+[features]
+assets = ["dep:ab_glyph", "dep:image", "dep:donder-audio-analysis"]
+
 [dependencies]
-donder-compiler.workspace = true
+ab_glyph = { workspace = true, optional = true }
+image = { workspace = true, optional = true }
+donder-audio-analysis = { workspace = true, optional = true }
+donder-frontend.workspace = true
 fs-err.workspace = true
 camino = { workspace = true, features = ["serde1"] }
 donder-data-derive.workspace = true
-donder-language = { workspace = true, features = ["surface", "ir"] }
+donder-language = { workspace = true, features = ["surface"] }
 donder-model.workspace = true
 indexmap.workspace = true
 rayon.workspace = true

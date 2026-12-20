@@ -9,13 +9,13 @@ pub(super) struct Preview {
     #[arg(short, long)]
     pub output: Utf8PathBuf,
     /// Absolute time of a PNG frame.
-    #[arg(long, value_parser=donder_language::data::parse_duration, conflicts_with_all=["from","to","fps"])]
+    #[arg(long, value_parser=donder_frontend::data::parse_duration, conflicts_with_all=["from","to","fps"])]
     at: Option<Duration>,
     /// Start of a video segment, in seconds.
-    #[arg(long, value_parser=donder_language::data::parse_duration, requires="to")]
+    #[arg(long, value_parser=donder_frontend::data::parse_duration, requires="to")]
     from: Option<Duration>,
     /// Exclusive end of a video segment.
-    #[arg(long, value_parser=donder_language::data::parse_duration, requires="from")]
+    #[arg(long, value_parser=donder_frontend::data::parse_duration, requires="from")]
     to: Option<Duration>,
     #[arg(long, value_parser=clap::value_parser!(u32).range(1..=120))]
     fps: Option<u32>,

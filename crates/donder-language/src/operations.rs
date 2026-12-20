@@ -1,6 +1,4 @@
 //! Scalar and signal operations shared by the languages.
-/// Most iterations of one reduction.
-pub const MAX_ITERATIONS: i32 = 10_000;
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub enum FloatUnary {

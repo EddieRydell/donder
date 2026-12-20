@@ -1,7 +1,8 @@
 use super::render::{RenderedRaster, render_clip_raster};
 use crate::state_tasks::LatestScheduler;
-use donder_compiler::{Compiler, Retain};
+use donder_compiler::Compiler;
 use donder_editor::dto::ClipRasterSettings;
+use donder_model::Retain;
 use donder_model::{Clip, SequenceId};
 use donder_project_io::ProjectSession;
 use donder_runtime::PreparedShow;
@@ -95,11 +96,16 @@ fn render(
     if !prepared.as_ref().is_some_and(|(project, sequence, _)| {
         Arc::ptr_eq(project, &job.project) && sequence == &job.sequence_id
     }) {
-        let sequence = compiler.compile(
-            job.project.project(),
-            donder_model::ShowId::Sequence(job.sequence_id),
-            Retain::All,
-        );
+        let sequence = job
+            .project
+            .project()
+            .show(donder_model::ShowId::Sequence(job.sequence_id), Retain::All)
+            .map_err(|e| e.to_string())
+            .and_then(|selected| {
+                compiler
+                    .compile(selected.program())
+                    .map_err(|e| e.to_string())
+            });
         *prepared = Some((Arc::clone(&job.project), job.sequence_id, sequence.ok()));
     }
     let Some((_, _, Some(sequence))) = prepared.as_ref() else {

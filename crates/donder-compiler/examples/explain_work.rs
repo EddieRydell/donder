@@ -1,10 +1,8 @@
 //! Compare analytical work and interpreter events on a prepared show.
 //! This diagnostic owns the thread's trace callback. It is never timed.
-use donder_compiler::{
-    PreparedShow,
-    work::{Bounds, Schedule, Strip, Work},
-};
+use donder_compiler::tooling::{Bounds, Schedule, Strip, Work};
 use donder_language::vm::InstructionWord;
+use donder_runtime::PreparedShow;
 use donder_runtime::trace::{self, Event};
 use std::cell::RefCell;
 

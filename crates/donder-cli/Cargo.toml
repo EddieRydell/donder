@@ -13,11 +13,12 @@ camino.workspace = true
 fs-err.workspace = true
 clap.workspace = true
 mimalloc.workspace = true
-donder-compiler = { workspace = true, features = ["assets"] }
-donder-language = { workspace = true, features = ["surface", "ir"] }
+donder-frontend.workspace = true
+donder-compiler.workspace = true
+donder-language = { workspace = true, features = ["surface"] }
 donder-model.workspace = true
 donder-output.workspace = true
-donder-project-io.workspace = true
+donder-project-io = { workspace = true, features = ["assets"] }
 donder-import.workspace = true
 donder-language-server.workspace = true
 lsp-server.workspace = true

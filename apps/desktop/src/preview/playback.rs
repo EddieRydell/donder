@@ -2,7 +2,8 @@ use std::time::Instant;
 
 use donder_language::ConsoleEvent;
 use donder_language::sample_time_from_seconds_f64;
-use donder_runtime::{LoadError, PlaybackRate, PreparedShow, ShowPlayback};
+use donder_language::time::PlaybackRate;
+use donder_runtime::{LoadError, PreparedShow, ShowPlayback};
 
 use donder_preview::PreviewColor;
 

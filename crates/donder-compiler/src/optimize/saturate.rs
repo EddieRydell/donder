@@ -1,7 +1,8 @@
 //! egg runs the equations over a lexical scope of the typed IR.
 //! Concrete witnesses share the compiler arena and its smart constructors.
 use super::{affine, rules};
-use donder_language::ir::{Graph, Node};
+use crate::semantics::Graph;
+use donder_language::ir::Node;
 use egg::{Analysis, Applier, DidMerge, EGraph, Id, PatternAst, Runner, Subst, Symbol, Var};
 
 const ROUNDS: usize = 3;

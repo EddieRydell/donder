@@ -15,11 +15,11 @@
 #![cfg_attr(feature = "iram", allow(unsafe_code))]
 use super::RunContext;
 use super::context::Clock;
+#[cfg(not(feature = "iram"))]
+use super::row;
 use super::workspace::{NEIGHBORHOOD, Neighborhood, Segment, StripWorkspace};
 use crate::format::GradientStop;
 use crate::resources::ParamsView;
-#[cfg(not(feature = "iram"))]
-use crate::sampling::row;
 use crate::sampling::{
     clamp_array_index, color_hue, color_intensity, color_saturation, float_binary, float_unary,
     gradient_color_scaled, hsv, int_binary, mark_at, mark_duration, max_float, min_float,
@@ -30,11 +30,14 @@ use crate::trace::{Event, record};
 use crate::view::{ProgramView, Show};
 use core::cell::Cell;
 use donder_language::sampling::{CurveView, TILE, gap, real, real_color};
-use donder_language::{Color, GradientSpace, MarkWindow, TrackView, vm::InstructionWord};
 use donder_language::{
     Direction, Edges, FloatBinary, IntBinary, IntUnary, SignalPixel, vm::Bank, vm::ColorComponent,
     vm::CompareOp, vm::ContextRead, vm::CurveOp, vm::Input, vm::Instruction, vm::MarkOp,
     vm::Reducer, vm::Slot, vm::SlotKind,
+};
+use donder_language::{
+    values::Color, values::GradientSpace, values::MarkWindow, values::TrackView,
+    vm::InstructionWord,
 };
 use donder_runtime_iram::iram;
 
@@ -658,8 +661,8 @@ fn recolor(color: Color, hue: f32, shift: bool) -> Color {
 /// Offsets of pixel `i`'s range, as a reduction counts its iterations.
 #[inline(always)]
 #[iram]
-fn offset_count(start: Src<'_, i32>, end: Src<'_, i32>, i: usize) -> i32 {
-    end.at(i).wrapping_sub(start.at(i)).max(0)
+fn offset_count(start: Src<'_, i32>, end: Src<'_, i32>, i: usize) -> u32 {
+    end.at(i).max(start.at(i)).abs_diff(start.at(i))
 }
 
 /// The union of the selected pixels' nonempty ranges, as `(first, past)`;
@@ -672,7 +675,7 @@ fn range_union(start: Src<'_, i32>, end: Src<'_, i32>, sel: Sel<'_>) -> (i32, i3
         let count = offset_count(start, end, i);
         if count > 0 {
             first = first.min(start.at(i));
-            past = past.max(start.at(i).wrapping_add(count));
+            past = past.max(end.at(i));
         }
     });
     (first, past)
@@ -1384,7 +1387,8 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             Reducer::Any | Reducer::All | Reducer::First | Reducer::Last
         );
         let count = |i: usize| offset_count(start, end, i);
-        let index_at = |i: usize, k: i32| {
+        let index_at = |i: usize, k: u32| {
+            let k = k as i32;
             if last {
                 end.at(i).wrapping_sub(1).wrapping_sub(k)
             } else {
@@ -1436,18 +1440,26 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
         if shared {
             (first, past) = range_union(start, end, sel);
             // No pixel takes part when none has a count.
-            iterations = if past > first { past - first } else { 0 };
+            iterations = if past > first {
+                past.abs_diff(first)
+            } else {
+                0
+            };
         } else {
             each(sel, |i| iterations = iterations.max(count(i)));
         }
         // The shared index at iteration `k`, ascending or, for `last`, descending.
-        let shared_at = |k: i32| {
-            if last { past - 1 - k } else { first + k }
+        let shared_at = |k: u32| {
+            if last {
+                (past - 1).wrapping_sub(k as i32)
+            } else {
+                first.wrapping_add(k as i32)
+            }
         };
-        let takes_part = |i: usize, k: i32| {
+        let takes_part = |i: usize, k: u32| {
             if shared {
                 let (index, start) = (shared_at(k), start.at(i));
-                index >= start && index < start.wrapping_add(count(i))
+                index >= start && index < end.at(i)
             } else {
                 k < count(i)
             }
@@ -1718,8 +1730,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
         // Uniform bounds hold every offset the stencil runs.
         let bounded = !(start.is_scalar() && end.is_scalar());
         let inside = |i: usize| {
-            !bounded
-                || (offset.wrapping_sub(start.at(i)) as u32) < offset_count(start, end, i) as u32
+            !bounded || (offset.wrapping_sub(start.at(i)) as u32) < offset_count(start, end, i)
         };
         let shift = offset - term.origin;
         if term.edges == Edges::Skip {

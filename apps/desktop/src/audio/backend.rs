@@ -5,7 +5,7 @@ use kira::sound::{FromFileError, PlaybackState};
 use kira::{AudioManager, AudioManagerSettings, DefaultBackend, Tween};
 
 use donder_editor::dto::SequenceAudio;
-use donder_runtime::PlaybackRate;
+use donder_language::time::PlaybackRate;
 
 type KiraManager = AudioManager<DefaultBackend>;
 type KiraStreamingHandle = StreamingSoundHandle<FromFileError>;

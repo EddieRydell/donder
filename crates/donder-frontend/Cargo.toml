@@ -1,0 +1,16 @@
+[package]
+name = "donder-frontend"
+edition.workspace = true
+version.workspace = true
+description = "Donder source checking and editor services"
+authors = ["Donder"]
+license = "MIT"
+
+[dependencies]
+donder-language = { workspace = true, features = ["surface"] }
+camino.workspace = true
+indexmap.workspace = true
+donder-workspace-hack.workspace = true
+
+[lints]
+workspace = true

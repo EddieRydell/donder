@@ -7,7 +7,7 @@ use alloc::vec;
 #[test]
 fn empty_gradient_is_valid_and_samples_black() {
     let gradient = Gradient {
-        space: crate::GradientSpace::LinearRgb,
+        space: crate::values::GradientSpace::LinearRgb,
         stops: vec![],
     };
     assert!(gradient.validate().is_ok());

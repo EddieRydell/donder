@@ -11,9 +11,9 @@ use std::time::Duration;
 pub(super) enum Live {
     /// Inspect the current timeline, selection and playhead. Includes a revision for edits.
     Context {
-        #[arg(long,value_parser=donder_language::data::parse_duration, requires="to")]
+        #[arg(long,value_parser=donder_frontend::data::parse_duration, requires="to")]
         from: Option<Duration>,
-        #[arg(long,value_parser=donder_language::data::parse_duration, requires="from")]
+        #[arg(long,value_parser=donder_frontend::data::parse_duration, requires="from")]
         to: Option<Duration>,
         /// Include the graph, edges and available operators.
         #[arg(long)]

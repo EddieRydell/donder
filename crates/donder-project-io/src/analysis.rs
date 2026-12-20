@@ -1,5 +1,5 @@
-use donder_language::Identifier;
-use donder_language::script::partial_declaration_spans;
+use donder_frontend::partial_declaration_spans;
+use donder_language::values::Identifier;
 use donder_model::ObjectKind;
 use fs_err as fs;
 use std::collections::HashSet;

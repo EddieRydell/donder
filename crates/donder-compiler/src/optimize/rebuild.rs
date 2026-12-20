@@ -2,9 +2,10 @@
 //! and constant signals are rebuilds. Building in the target refolds every
 //! node, so a substituted constant simplifies everything that depends on it,
 //! and a decided condition copies only the arm it selects.
-use donder_language::ir::{Binary, Context, Graph, LoopId, Node, Op, Ternary, TooManyLoops};
-use donder_language::{Color, Value};
+use crate::semantics::Graph;
+use donder_language::ir::{Binary, Context, LoopId, Node, Op, Ternary, TooManyLoops};
 use donder_language::{Edges, SignalPixel};
+use donder_language::{values::Color, values::Value};
 use std::collections::HashMap;
 
 /// A query of a curve, with its other operands, as built in the target.
@@ -165,7 +166,6 @@ impl<'a> Rebuild<'a> {
         let built = match self.from.op(node).clone() {
             // Beta reduction. The lexical edges already point at the
             // actuals. Rebuilding the body demands each used argument once.
-            Op::Call { body, .. } => self.node(target, body, substitute)?,
             Op::Constant(constant) => target.add(Op::Constant(constant)),
             Op::Param(index) => substitute.param(target, index),
             Op::ParamIntegral(index) => substitute.param_integral(target, index),

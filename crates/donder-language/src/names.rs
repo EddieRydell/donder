@@ -3,9 +3,8 @@
 //! unique where it is declared.
 use crate::Identifier;
 
-use crate::data::tree::{is_pascal_case, is_snake_case};
-use crate::script::syntax::lexer::{LexMode, is_identifier};
-use crate::script::words;
+use crate::surface::keywords::{LexMode, keyword};
+use crate::surface::{BuiltinId, ContextId};
 
 /// What a name names. Each kind has one rule, which the parsers, the checker,
 /// model validation and the language server's rename all apply.
@@ -51,19 +50,20 @@ impl NameKind {
         }
         let script = self != Self::Object;
         let data = matches!(self, Self::Object | Self::Member);
-        if (script && !is_identifier(text, LexMode::Script))
-            || (data && !is_identifier(text, LexMode::Data))
+        if (script && keyword(text, LexMode::Script).is_some())
+            || (data && keyword(text, LexMode::Data).is_some())
         {
             return Err(NameError::Keyword);
         }
         if matches!(self, Self::Member | Self::Value | Self::Function)
-            && words::CONTEXT.iter().any(|name| {
-                *name == text || name.split_once('.').is_some_and(|(scope, _)| scope == text)
+            && ContextId::ALL.iter().any(|id| {
+                let name = id.spelling();
+                name == text || name.split_once('.').is_some_and(|(scope, _)| scope == text)
             })
         {
             return Err(NameError::Context);
         }
-        if self == Self::Function && words::FUNCTIONS.contains(&text) {
+        if self == Self::Function && BuiltinId::ALL.iter().any(|id| id.spelling() == text) {
             return Err(NameError::Builtin);
         }
         Ok(())
@@ -157,4 +157,24 @@ pub fn name_from_text(text: &str, fallback: &str) -> String {
     } else {
         format!("_{name}")
     }
+}
+
+/// `snake_case`: names of objects, fields and parameters.
+pub fn is_snake_case(text: &str) -> bool {
+    let mut characters = text.chars();
+    characters
+        .next()
+        .is_some_and(|first| first.is_ascii_lowercase() || first == '_')
+        && characters.all(|character| {
+            character.is_ascii_lowercase() || character.is_ascii_digit() || character == '_'
+        })
+}
+
+/// `PascalCase`: types, variants and enum options.
+pub fn is_pascal_case(text: &str) -> bool {
+    let mut characters = text.chars();
+    characters
+        .next()
+        .is_some_and(|first| first.is_ascii_uppercase())
+        && characters.all(|character| character.is_ascii_alphanumeric())
 }

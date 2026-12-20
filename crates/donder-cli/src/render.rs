@@ -5,8 +5,8 @@ use std::collections::HashMap;
 use std::fmt::Write;
 use std::ops::Range;
 
-use donder_language::data::canonical_duration;
-use donder_language::{Color, sample_time_from_frame};
+use donder_frontend::data::canonical_duration;
+use donder_language::{time::sample_time_from_frame, values::Color};
 use donder_model::{FixtureId, Layout, SequenceId};
 use donder_project_io::ProjectSession;
 
@@ -49,7 +49,16 @@ pub(crate) fn render(
     let name = |id: donder_model::ObjectId| session.address_of(id).object().to_string();
     let layout = project.layout().object();
     let selected = selected_fixtures(layout, &name(project.root().layout.into()), targets)?;
-    let prepared = donder_compiler::compile_sequence(project, id, donder_compiler::Retain::All)
+    let prepared = donder_compiler::Compiler::default()
+        .compile(
+            project
+                .show(
+                    donder_model::ShowId::Sequence(*id),
+                    donder_model::Retain::All,
+                )
+                .map_err(|e| e.to_string())?
+                .program(),
+        )
         .map_err(|e| e.to_string())?;
     let rate = prepared.frame_rate();
     let frame_count = prepared.frame_count();

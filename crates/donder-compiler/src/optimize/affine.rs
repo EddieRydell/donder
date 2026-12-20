@@ -5,9 +5,10 @@
 //! is computed in that form when it takes fewer per-pixel operations, so
 //! `(pixel.x * dx - low) / span` costs a multiply-add per atom. Real-number
 //! algebra may change rounding.
-use super::structural_operands;
-use donder_language::Type;
-use donder_language::ir::{Binary, Graph, Node, Op, Unary};
+use crate::semantics::Graph;
+use donder_language::ir::structural_operands;
+use donder_language::ir::{Binary, Node, Op, Unary};
+use donder_language::values::Type;
 
 /// A single affine use can absorb its operand. A domain boundary keeps
 /// the source grouping, even when another use also consumes the value.
@@ -83,8 +84,8 @@ pub(super) fn alternatives(
         {
             let built = form.build(graph);
             if built != node
-                && graph.interval(node).is_finite()
-                && graph.interval(built).is_finite()
+                && graph.annotation(node).is_finite()
+                && graph.annotation(built).is_finite()
             {
                 choices.push((node, built));
             }

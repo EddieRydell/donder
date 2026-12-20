@@ -1,7 +1,9 @@
-use donder_compiler::{ProgramConstants, Residual, elaborate::check_script};
+use donder_compiler::{ProgramConstants, Residual};
+use donder_frontend::check_script;
 use donder_language::{
-    BindingError, Color, Curve, CurvePoint, Gradient, GradientStop, Marks, PreparedAutomation,
-    SampleDuration, SampleTime, Shared, Type, Value, checked::Invocation, script::ParamDecl,
+    AutomationBinding, BindingError, Shared, surface::Invocation, surface::ParamDecl,
+    time::SampleDuration, time::SampleTime, values::Color, values::Curve, values::CurvePoint,
+    values::Gradient, values::GradientStop, values::Marks, values::Type, values::Value,
 };
 
 /// Guards, reductions with parameter and array bounds, array literals,
@@ -158,7 +160,7 @@ fn templates() -> [&'static str; 3] {
 /// source does not compile.
 fn compile_and_lower(source: &str) -> Option<usize> {
     let mut lowered = 0;
-    for definition in check_script(source).ok()? {
+    for definition in check_script(source).ok()?.script.into_definitions() {
         let invoke = |values, automation| definition.invoke(values, automation);
         for invocation in invocations(definition.params(), invoke) {
             for constants in constants() {
@@ -182,7 +184,7 @@ fn compile_and_lower(source: &str) -> Option<usize> {
 /// reject a value; that is a binding error, not a panic.
 fn invocations(
     params: &[ParamDecl],
-    invoke: impl Fn(Vec<Value>, Box<[PreparedAutomation]>) -> Result<Invocation, BindingError>,
+    invoke: impl Fn(Vec<Value>, Box<[AutomationBinding]>) -> Result<Invocation, BindingError>,
 ) -> Vec<Invocation> {
     let values = |populated: bool| {
         params
@@ -198,7 +200,7 @@ fn invocations(
         .iter()
         .enumerate()
         .filter_map(|(index, param)| {
-            Some(PreparedAutomation {
+            Some(AutomationBinding {
                 source: donder_language::AutomationSource::Curve {
                     start: SampleTime::from_ticks(0),
                     duration: SampleDuration::from_ticks(2_000_000),
@@ -241,7 +243,7 @@ fn populated_value(ty: &Type) -> Value {
         ))),
         Type::Curve => Value::Curve(Shared::new(ramp())),
         Type::Gradient => Value::Gradient(Shared::new(Gradient {
-            space: donder_language::GradientSpace::LinearRgb,
+            space: donder_language::values::GradientSpace::LinearRgb,
             stops: vec![
                 GradientStop {
                     position: 0.0,

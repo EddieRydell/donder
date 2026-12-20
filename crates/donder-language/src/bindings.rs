@@ -1,6 +1,6 @@
 //! Immutable, schema-checked inputs for portable program construction.
 //! Runtime parameter banks and prepared curve caches belong to the interpreter.
-use crate::prepared::{AutomationSource, PreparedAutomation};
+use crate::prepared::{AutomationBinding, AutomationSource};
 use crate::{Type, Value};
 use alloc::{boxed::Box, string::String, vec::Vec};
 
@@ -30,7 +30,7 @@ impl BoundParams {
         Ok(Self::from_values(types.iter().zip(values)))
     }
 
-    pub fn from_values<'a>(values: impl IntoIterator<Item = (&'a Type, Value)>) -> Self {
+    fn from_values<'a>(values: impl IntoIterator<Item = (&'a Type, Value)>) -> Self {
         let (types, values): (Vec<_>, Vec<_>) = values
             .into_iter()
             .map(|(ty, value)| (ty.clone(), floats(ty, value)))
@@ -48,7 +48,7 @@ impl BoundParams {
         &self.values
     }
 
-    pub fn accepts_automation(&self, bindings: &[PreparedAutomation]) -> bool {
+    pub fn accepts_automation(&self, bindings: &[AutomationBinding]) -> bool {
         bindings.iter().all(|binding| {
             let source = match &binding.source {
                 AutomationSource::Curve {

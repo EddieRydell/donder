@@ -5,7 +5,7 @@
 //! way, and the repair happens at the rule's site.
 use std::time::Duration;
 
-use donder_language::Identifier;
+use donder_language::values::Identifier;
 use donder_language::{DonderDuration, DonderTime};
 
 use super::{

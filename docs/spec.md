@@ -5,28 +5,28 @@ live in [donder-language](../crates/donder-language/src/lib.rs).
 
 | To inspect | Open |
 | --- | --- |
-| Surface syntax | [Data](../crates/donder-language/src/data/mod.rs), [scripts](../crates/donder-language/src/script/syntax/ast.rs) and [reserved names](../crates/donder-language/src/script/words.rs) |
-| Semantic IR | [Expressions and domains](../crates/donder-language/src/ir/mod.rs) and [reference evaluation](../crates/donder-language/src/ir/eval.rs) |
+| Surface syntax | [Data](../crates/donder-frontend/src/data/mod.rs), [scripts](../crates/donder-frontend/src/syntax/ast.rs) and [reserved names](../crates/donder-language/src/surface/script/words.rs) |
+| Semantic IR | [Expressions and domains](../crates/donder-language/src/ir/mod.rs) and [reference evaluation](../crates/donder-compiler/src/semantics.rs) |
 | VM bytecode | [Instructions](../crates/donder-language/src/vm/mod.rs), [words](../crates/donder-language/src/vm/word.rs) and [programs](../crates/donder-language/src/vm/program.rs) |
 | Shared meanings | [Types](../crates/donder-language/src/types.rs), [values](../crates/donder-language/src/values.rs), [operations](../crates/donder-language/src/operations.rs) and [sampling](../crates/donder-language/src/sampling.rs) |
 
 ## From source to playback
 
-[Elaboration](../crates/donder-compiler/src/elaborate/mod.rs) checks a library once.
+[Elaboration](../crates/donder-frontend/src/lib.rs) checks a library once.
 The [project cache](../crates/donder-project-io/src/check_cache.rs) reuses unchanged
-definitions. The [show pipeline](../crates/donder-compiler/src/pipeline.rs) chooses
+definitions. The [show pipeline](../crates/donder-compiler/src/vm/pipeline.rs) chooses
 implementations in the context of all retained outputs. Firmware builds omit
 the compiler, project model, parser and egg.
 
 | Subject | Authoritative Rust definitions |
 | --- | --- |
-| Source | [Script syntax](../crates/donder-language/src/script/syntax/ast.rs), [parser](../crates/donder-language/src/script/syntax/parser.rs), [data syntax](../crates/donder-language/src/data/mod.rs) and [builtins](../crates/donder-compiler/src/elaborate/builtins.rs) |
-| Surface → IR | [Script typing and translation](../crates/donder-compiler/src/elaborate/check/mod.rs), [checked definitions and invocations](../crates/donder-language/src/checked.rs), [application](../crates/donder-compiler/src/operands.rs), [sequence and domains](../crates/donder-compiler/src/stage.rs), [console](../crates/donder-compiler/src/console.rs) and [signal wiring](../crates/donder-compiler/src/composition.rs) |
-| IR | [Typed terms and heads](../crates/donder-language/src/ir/mod.rs), [egg terms](../crates/donder-compiler/src/show/expr.rs), [value semantics](../crates/donder-language/src/ir/eval.rs), [ranges](../crates/donder-language/src/ir/interval.rs), [show terms and sorts](../crates/donder-compiler/src/show.rs), [console actions and live bindings](../crates/donder-runtime/src/host/builder/console.rs), [execution annotations](../crates/donder-compiler/src/backend/facts.rs), [closed functions](../crates/donder-compiler/src/backend/function.rs) and [structural fold](../crates/donder-compiler/src/backend/fold.rs) |
+| Source | [Script syntax](../crates/donder-frontend/src/syntax/ast.rs), [parser](../crates/donder-frontend/src/syntax/parser.rs), [data syntax](../crates/donder-frontend/src/data/mod.rs) and [builtins](../crates/donder-frontend/src/builtins.rs) |
+| Surface → IR | [Script typing and translation](../crates/donder-frontend/src/check/mod.rs), [checked definitions and invocations](../crates/donder-language/src/surface/mod.rs), [application](../crates/donder-compiler/src/compose/operands.rs), [sequence and domains](../crates/donder-model/src/selection/stage.rs), [console](../crates/donder-model/src/selection/console.rs) and [signal wiring](../crates/donder-model/src/selection/composition.rs) |
+| IR | [Typed terms and heads](../crates/donder-language/src/ir/mod.rs), [egg terms](../crates/donder-compiler/src/show/expr.rs), [value semantics](../crates/donder-compiler/src/semantics.rs), [ranges](../crates/donder-compiler/src/semantics/interval.rs), [show terms and sorts](../crates/donder-compiler/src/show.rs), [console actions and live bindings](../crates/donder-runtime/src/host/builder/console.rs), [execution annotations](../crates/donder-compiler/src/vm/facts.rs), [closed functions](../crates/donder-compiler/src/vm/function.rs) and [structural fold](../crates/donder-compiler/src/vm/fold.rs) |
 | IR → IR | [Rule inventory](../crates/donder-compiler/src/optimize/mod.rs) and the index below |
-| Cost | [Function judgment](../crates/donder-compiler/src/work/function.rs), [event algebra](../crates/donder-compiler/src/work/algebra.rs), [observations](../crates/donder-compiler/src/work/infer.rs), [standalone](../crates/donder-compiler/src/work/standalone.rs), [whole show](../crates/donder-compiler/src/extraction.rs), [activity](../crates/donder-compiler/src/extraction/playback.rs), [event weights and memory limits](../crates/donder-compiler/src/work/target.rs), [primitive events](../crates/donder-compiler/src/work/primitives.rs), [live signals](../crates/donder-compiler/src/layout.rs), [image counts](../crates/donder-runtime/src/host/builder/image.rs), [resources](../crates/donder-runtime/src/host/builder/pool/resources.rs), [strips](../crates/donder-runtime/src/host/builder/strips.rs) and [lifetimes](../crates/donder-compiler/src/work/lifetimes.rs) |
-| Selection | [Minimum of the complete frontier](../crates/donder-compiler/src/extract.rs) |
-| IR → VM | [Storage and words](../crates/donder-compiler/src/backend/emit.rs) and [show placement](../crates/donder-compiler/src/image.rs) over the [structured](../crates/donder-compiler/src/backend/fold/structured.rs) and [pointwise](../crates/donder-compiler/src/backend/pointwise.rs) cases of the IR fold |
+| Cost | [Function judgment](../crates/donder-compiler/src/vm/cost/function.rs), [event algebra](../crates/donder-compiler/src/vm/cost/algebra.rs), [observations](../crates/donder-compiler/src/vm/cost/infer.rs), [standalone](../crates/donder-compiler/src/vm/cost/standalone.rs), [whole show](../crates/donder-compiler/src/vm/extraction.rs), [activity](../crates/donder-compiler/src/vm/extraction/playback.rs), [event weights and memory limits](../crates/donder-compiler/src/vm/cost/target.rs), [primitive events](../crates/donder-compiler/src/vm/cost/primitives.rs), [live signals](../crates/donder-compiler/src/vm/layout.rs), [image counts](../crates/donder-runtime/src/host/builder/image.rs), [resources](../crates/donder-runtime/src/host/builder/pool/resources.rs), [strips](../crates/donder-runtime/src/host/builder/strips.rs) and [lifetimes](../crates/donder-compiler/src/vm/cost/lifetimes.rs) |
+| Selection | [Minimum of the complete frontier](../crates/donder-compiler/src/vm/extract.rs) |
+| IR → VM | [Storage and words](../crates/donder-compiler/src/vm/emit.rs) and [show placement](../crates/donder-compiler/src/vm/image.rs) over the [structured](../crates/donder-compiler/src/vm/fold/structured.rs) and [pointwise](../crates/donder-compiler/src/vm/pointwise.rs) cases of the IR fold |
 | VM | [Instructions](../crates/donder-language/src/vm/mod.rs), [word codec](../crates/donder-language/src/vm/word.rs), [interpreter](../crates/donder-runtime/src/dsl/vm), [image format](../crates/donder-runtime/src/format.rs), [workspace](../crates/donder-runtime/src/workspace.rs) and [playback](../crates/donder-runtime/src/playback.rs) |
 
 ## Adding an equality
@@ -39,10 +39,10 @@ rounding and scope rules. Keep profitability in the cost model.
 
 | Scope | Rewrite families |
 | --- | --- |
-| Show | [Close calls](../crates/donder-compiler/src/optimize/show.rs), [black inputs, signal fusion and mixing](../crates/donder-compiler/src/optimize/signals.rs), [partial application](../crates/donder-compiler/src/optimize/partial.rs), [reuse of closed calls](../crates/donder-compiler/src/programs.rs) |
-| Function | [Substitution](../crates/donder-compiler/src/optimize/rebuild.rs), [application](../crates/donder-compiler/src/optimize/application.rs), [fixed frontier](../crates/donder-compiler/src/optimize/fixed.rs), [argument elimination](../crates/donder-compiler/src/optimize/templates.rs), [curves and gradients](../crates/donder-compiler/src/optimize/shape.rs), [neighborhoods](../crates/donder-compiler/src/backend/stencil.rs) |
+| Show | [Close calls](../crates/donder-compiler/src/compose/show.rs), [black inputs, signal fusion and mixing](../crates/donder-compiler/src/compose/signals.rs), [partial application](../crates/donder-compiler/src/vm/specialize.rs), [reuse of closed calls](../crates/donder-compiler/src/cache.rs) |
+| Function | [Substitution](../crates/donder-compiler/src/optimize/rebuild.rs), [application](../crates/donder-compiler/src/compose/application.rs), [fixed frontier](../crates/donder-compiler/src/vm/fixed.rs), [argument elimination](../crates/donder-compiler/src/cache/templates.rs), [curves and gradients](../crates/donder-compiler/src/compose/shape.rs), [neighborhoods](../crates/donder-compiler/src/vm/stencil.rs) |
 | Scalar | [RHS normal form](../crates/donder-compiler/src/optimize/normalize.rs), [affine regions](../crates/donder-compiler/src/optimize/affine.rs), [pattern rules](../crates/donder-compiler/src/optimize/rules.rs), [saturation](../crates/donder-compiler/src/optimize/saturate.rs) |
-| Execution | [Closure under binders](../crates/donder-compiler/src/optimize/realize.rs), [masking](../crates/donder-compiler/src/backend/cull.rs), [stable compaction](../crates/donder-compiler/src/backend/compact.rs), [placement](../crates/donder-compiler/src/backend/schedule.rs), [fields](../crates/donder-compiler/src/backend/fields.rs), [covers](../crates/donder-compiler/src/backend/kernel.rs), [spatial search](../crates/donder-compiler/src/backend/search.rs), [indexed disks](../crates/donder-compiler/src/backend/spatial.rs), [key projection and offset tiling](../crates/donder-compiler/src/backend/projection.rs), [premises](../crates/donder-compiler/src/backend/premises.rs) |
+| Execution | [Closure under binders](../crates/donder-compiler/src/optimize/realize.rs), [masking](../crates/donder-compiler/src/vm/cull.rs), [stable compaction](../crates/donder-compiler/src/vm/compact.rs), [placement](../crates/donder-compiler/src/vm/schedule.rs), [fields](../crates/donder-compiler/src/vm/fields.rs), [covers](../crates/donder-compiler/src/vm/kernel.rs), [spatial search](../crates/donder-compiler/src/vm/search.rs), [indexed disks](../crates/donder-compiler/src/vm/spatial.rs), [key projection and offset tiling](../crates/donder-compiler/src/vm/projection.rs), [premises](../crates/donder-compiler/src/vm/premises.rs) |
 
 Source graphs intern terms exactly. During reconstruction the compiler
 [normalizes](../crates/donder-compiler/src/optimize/normalize.rs) a node
@@ -75,17 +75,16 @@ a generation budget introduced all mathematically valid alternatives.
 ## Auditing a choice
 
 1. Start at `check_script` for a standalone definition, or
-   [stage.rs](../crates/donder-compiler/src/stage.rs) for a show. An open definition
+   [stage.rs](../crates/donder-model/src/selection/stage.rs) for a show. An open definition
    has a source observation even when no VM realization fits.
-2. Inspect [show.rs](../crates/donder-compiler/src/optimize/show.rs) for the order of the show rules.
-   [binder.rs](../crates/donder-compiler/src/optimize/binder.rs) matches one scope and commits its
-   equations. Scalar patterns use an egg runner. Generation budgets
+2. Inspect [show.rs](../crates/donder-compiler/src/compose/show.rs) for the order of the show rules.
+   [Rebuilding](../crates/donder-compiler/src/optimize/rebuild.rs) substitutes terms directly. Scalar patterns use an egg runner. Generation budgets
    control which equalities are available to later phases.
-3. Follow `Show::costs` through [extraction.rs](../crates/donder-compiler/src/extraction.rs). It enumerates
+3. Follow `Show::costs` through [extraction.rs](../crates/donder-compiler/src/vm/extraction.rs). It enumerates
    complete signal and clip choices with one assignment per shared
    class. A bare e-node has no scalar score independent of its children
    and uses. Only complete costs can dominate one another.
-4. Follow the selected IDs through [image.rs](../crates/donder-compiler/src/image.rs).
+4. Follow the selected IDs through [image.rs](../crates/donder-compiler/src/vm/image.rs).
    `Choice::program` encodes on first use. The VM has no optimization
    pass over the resulting instructions.
 

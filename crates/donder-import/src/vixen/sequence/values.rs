@@ -4,7 +4,10 @@
 
 use crate::vixen::contract;
 use crate::xml::Element;
-use donder_language::{Color, Curve, CurvePoint, Gradient, GradientSpace, GradientStop};
+use donder_language::{
+    values::Color, values::Curve, values::CurvePoint, values::Gradient, values::GradientSpace,
+    values::GradientStop,
+};
 use std::time::Duration;
 
 /// Full white light.

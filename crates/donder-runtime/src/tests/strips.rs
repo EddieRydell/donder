@@ -8,16 +8,19 @@ use super::evaluation::{
 use super::playback;
 use super::std;
 use crate::dsl::{NoSignals, RunContext, STRIP, Strip, StripSignals};
-use donder_compiler::elaborate::check_script;
-use donder_language::checked::CheckedDefinition;
-use donder_language::script::ParamDecl;
+use donder_frontend::check_script;
+use donder_language::surface::CheckedDefinition;
+use donder_language::surface::ParamDecl;
 use donder_language::vm::listing;
-use donder_language::{Color, Curve, CurvePoint, Gradient, GradientStop, SampleDuration};
 use donder_language::{
     SignalPixel, vm::BytecodeProgram, vm::ContextRead, vm::Instruction, vm::instructions,
 };
 use donder_language::{SpatialContext, vm::Program};
-use donder_language::{Type, Value, vm::BoundProgram};
+use donder_language::{
+    time::SampleDuration, values::Color, values::Curve, values::CurvePoint, values::Gradient,
+    values::GradientStop,
+};
+use donder_language::{values::Type, values::Value, vm::BoundProgram};
 use std::prelude::rust_2024::*;
 
 const DURATION: u32 = 8_000_000;
@@ -67,7 +70,7 @@ impl Target {
 
 fn run_context(ticks: u32, count: usize) -> RunContext {
     RunContext {
-        origin: donder_language::SampleTime::from_ticks(0),
+        origin: donder_language::time::SampleTime::from_ticks(0),
         time: SampleDuration::from_ticks(ticks),
         duration: SampleDuration::from_ticks(DURATION),
         frame_rate: 40.0,
@@ -168,7 +171,7 @@ impl Bound {
                 ),
                 &actual,
                 &expected,
-                &self.program().bytecode,
+                self.program().bytecode(),
             );
         }
         expected
@@ -255,7 +258,7 @@ fn gradient(variant: usize) -> Value {
     let colors = ["#ff2000", "#20ff40", "#3040ff"];
     Value::Gradient(
         Gradient {
-            space: donder_language::GradientSpace::LinearRgb,
+            space: donder_language::values::GradientSpace::LinearRgb,
             stops: [0.0, 0.5, 1.0]
                 .into_iter()
                 .enumerate()
@@ -277,7 +280,7 @@ fn required(ty: &Type, variant: usize) -> Value {
         Type::Font => Value::Font(playback::font().into()),
         // A still 2 by 2 picture: red, green, blue and white.
         Type::Image => Value::Image(
-            donder_language::Image {
+            donder_language::values::Image {
                 width: 2,
                 height: 2,
                 frames: 1,
@@ -343,7 +346,7 @@ fn starter_sources(directory: &str, extension: &str) -> Vec<String> {
 fn starter_effects() -> Vec<CheckedDefinition> {
     let effects: Vec<_> = starter_sources("effects", ".donder")
         .iter()
-        .flat_map(|source| check_script(source).unwrap())
+        .flat_map(|source| check_script(source).unwrap().script.into_definitions())
         .collect();
     assert!(effects.len() >= 20, "{} starter effects", effects.len());
     effects
@@ -413,7 +416,7 @@ fn starter_effects_compute_each_pixel_of_a_strip_as_alone() {
 }
 
 fn has_branch(invocation: &BoundProgram, row: bool) -> bool {
-    let body = invocation.program().bytecode.body();
+    let body = invocation.program().bytecode().body();
     instructions(body).any(|instruction| match instruction {
         Instruction::Branch { condition, .. } => condition.is_scalar() != row,
         _ => false,
@@ -443,7 +446,7 @@ fn assert_program(
     assert!(
         check(&invocation),
         "{source}\n{}",
-        listing(&invocation.program().bytecode)
+        listing(invocation.program().bytecode())
     );
     let bound = Bound::new(source, invocation);
     for count in [1, 2, 7, 64, STRIP - 1, STRIP, STRIP + 1, 300] {
@@ -736,7 +739,7 @@ fn reduction_bounds_hold_through_every_iteration() {
                 latest as f32 / 16.0
             ),
             "pixel {index}\n{}",
-            listing(&bound.program().bytecode)
+            listing(bound.program().bytecode())
         );
     }
     bound.assert_strips(0, &target, &SPLITS, &mut workspaces);
@@ -913,7 +916,7 @@ fn a_new_target_shape_reinitializes_the_target_block() {
         } }",
     ] {
         let bound = Bound::new(source, playback::lower(&bind(&compile(source), &[])));
-        let program = &bound.program().bytecode;
+        let program = bound.program().bytecode();
         let target_block: Vec<_> = instructions(program.target()).collect();
         assert!(
             target_block.iter().any(|instruction| matches!(
@@ -1088,14 +1091,14 @@ fn operator_samples_in_strips_match_lone_pixels() {
     );
     let operators: Vec<_> = sources
         .iter()
-        .flat_map(|source| check_script(source).unwrap())
+        .flat_map(|source| check_script(source).unwrap().script.into_definitions())
         .collect();
     assert!(operators.len() >= 18, "{} operators", operators.len());
     let mut workspaces = Workspaces::default();
     for operator in &operators {
         let invocation = playback::program(operator);
         let single = Single::new(&invocation);
-        let program = &invocation.program().bytecode;
+        let program = invocation.program().bytecode();
         for count in COUNTS {
             let target = Target::new(count);
             for ticks in [0, 120_000, 3_020_000, 7_999_999] {

@@ -70,7 +70,7 @@ fn error(ident: &Ident, message: &str) -> Tokens {
 }
 
 fn schema() -> Tokens {
-    quote!(::donder_language::data)
+    quote!(::donder_frontend::data)
 }
 
 /// Statements reading each field from `reader`, then the struct-literal body.
@@ -144,8 +144,8 @@ fn record(ident: &Ident, text: &str, fields: &FieldsNamed) -> Tokens {
         impl #schema::Record for #ident {
             const TYPE: &'static str = #text;
             fn decode_fields(
-                fields: &::donder_language::data::Spanned<
-                    ::std::vec::Vec<::donder_language::data::DataField>,
+                fields: &::donder_frontend::data::Spanned<
+                    ::std::vec::Vec<::donder_frontend::data::DataField>,
                 >,
                 decoder: &mut #schema::Decoder,
             ) -> ::core::option::Option<Self> {
@@ -154,18 +154,18 @@ fn record(ident: &Ident, text: &str, fields: &FieldsNamed) -> Tokens {
                 reader.finish(decoder)?;
                 ::core::option::Option::Some(Self { #build })
             }
-            fn encode_fields(&self) -> ::std::vec::Vec<::donder_language::data::DataField> {
+            fn encode_fields(&self) -> ::std::vec::Vec<::donder_frontend::data::DataField> {
                 #writes
             }
         }
         impl #schema::Data for #ident {
             fn decode(
-                value: &::donder_language::data::Spanned<::donder_language::data::DataValue>,
+                value: &::donder_frontend::data::Spanned<::donder_frontend::data::DataValue>,
                 decoder: &mut #schema::Decoder,
             ) -> ::core::option::Option<Self> {
                 #schema::decode_record(value, decoder)
             }
-            fn encode(&self) -> ::donder_language::data::DataValue {
+            fn encode(&self) -> ::donder_frontend::data::DataValue {
                 #schema::record(#text, #schema::Record::encode_fields(self))
             }
             fn shape(schema: &mut #schema::Schema) -> #schema::Shape {
@@ -234,10 +234,10 @@ fn choice(ident: &Ident, variants: &[(&Ident, Option<&FieldsNamed>)]) -> Tokens 
         }
         impl #schema::Data for #ident {
             fn decode(
-                value: &::donder_language::data::Spanned<::donder_language::data::DataValue>,
+                value: &::donder_frontend::data::Spanned<::donder_frontend::data::DataValue>,
                 decoder: &mut #schema::Decoder,
             ) -> ::core::option::Option<Self> {
-                use ::donder_language::data::DataValue;
+                use ::donder_frontend::data::DataValue;
                 match &value.value {
                     DataValue::Variant(name) => match name.value.as_str() {
                         #(#bare,)*
@@ -250,7 +250,7 @@ fn choice(ident: &Ident, variants: &[(&Ident, Option<&FieldsNamed>)]) -> Tokens 
                     _ => decoder.mismatch(value, #expected),
                 }
             }
-            fn encode(&self) -> ::donder_language::data::DataValue {
+            fn encode(&self) -> ::donder_frontend::data::DataValue {
                 match self {
                     #(#encodes,)*
                 }

@@ -10,9 +10,12 @@ const SPATIAL: donder_language::SpatialContext = donder_language::SpatialContext
 
 use super::evaluation::StripWorkspace;
 use crate::dsl::RunContext;
-use donder_compiler::elaborate::check_script;
-use donder_language::Value;
-use donder_language::{Color, Curve, CurvePoint, Gradient, GradientStop, SampleDuration};
+use donder_frontend::check_script;
+use donder_language::values::Value;
+use donder_language::{
+    time::SampleDuration, values::Color, values::Curve, values::CurvePoint, values::Gradient,
+    values::GradientStop,
+};
 
 #[test]
 fn standard_pulse_obeys_linear_falloff_without_an_extra_envelope() {
@@ -20,6 +23,8 @@ fn standard_pulse_obeys_linear_falloff_without_an_extra_envelope() {
         "../../../../examples/starter/effects/standard.donder"
     ))
     .unwrap()
+    .script
+    .into_definitions()
     .into_iter()
     .find(|effect| effect.name().as_str() == "Pulse")
     .unwrap();
@@ -30,7 +35,7 @@ fn standard_pulse_obeys_linear_falloff_without_an_extra_envelope() {
                 "gradient",
                 Value::Gradient(
                     Gradient {
-                        space: donder_language::GradientSpace::LinearRgb,
+                        space: donder_language::values::GradientSpace::LinearRgb,
                         stops: vec![GradientStop {
                             position: 0.0,
                             color: Color::from_bytes([255, 255, 255]),
@@ -63,7 +68,7 @@ fn standard_pulse_obeys_linear_falloff_without_an_extra_envelope() {
         let color = invocation.evaluate(
             &PixelContext {
                 run: RunContext {
-                    origin: donder_language::SampleTime::from_ticks(0),
+                    origin: donder_language::time::SampleTime::from_ticks(0),
                     time: SampleDuration::from_ticks((progress * 1_000_000.0) as u32),
                     duration: SampleDuration::from_ticks(1_000_000),
                     frame_rate: 40.0,

@@ -1,0 +1,478 @@
+-- Every six bars the music modulates. Move a little faster into each beat,
+-- without ever stopping the motion between notes.
+-- The 216 BPM edit keeps the original contours in score seconds.
+fn score(seconds: float) -> float { seconds * 1.5 }
+fn beat() -> float { score(time) * 2.4 }
+fn glide(b: float) -> float { b + 0.092*sin(TAU*b) }
+fn bell(age: float, span: float) -> float {
+  smoothstep(0, 0.046, age) * (1 - smoothstep(0, span, age))
+}
+fn ridge(d: float, width: float) -> float { 1 - smoothstep(0, width, abs(d)) }
+fn stripe(p: float, width: float) -> float { ridge(fract(p + 0.5) - 0.5, width) }
+fn local_x() -> float { 2*(pixel.x - target.min_x)/(target.max_x - target.min_x) - 1 }
+fn height() -> float { (pixel.y - target.min_y)/(target.max_y - target.min_y) }
+fn gaze(t: float) -> float { sin(t*PI/4 + 0.38*sin(t*PI/2)) }
+fn blink(b: float) -> float { stripe((b-3.6)/12,0.046) }
+
+-- Raise dimmer colors without clipping the channels independently. The
+-- brightest component reaches full drive while the feathered edges fade out.
+operator Radiance {
+  input source;
+  sample { source * (1 / max(0.34, intensity(source))) }
+}
+
+-- Rock into each of the four short notes, then coast through the long one.
+fn tumble(b: float) -> float {
+  let run = smoothstep(1.6,2.1,fract(b/4)*4) * (1-smoothstep(3.6,4,fract(b/4)*4));
+  glide(b) + 0.037*run*sin(2*TAU*b)
+}
+
+-- The two scales run in opposite directions. A new contour is born inside
+-- the last one as its double leaves the display, like the octaves in the tune.
+effect Vertigo "An endless staircase reflected in a succession of impossible mirrors." {
+  param glass: gradient;
+  param shape: enum { Chancel, Steps, Hourglass, Orbit, Fold, Whirlpool, Cathedral, Labyrinth };
+  param depth: float in 0..1;
+  param sense: float in -1..1;
+  param level: curve in 0..1;
+  sample {
+    let b = beat();
+    let t = tumble(b) * sense;
+    let bend = smoothstep(0.25,0.86,depth);
+    let fracture = smoothstep(0.58,1,depth);
+    let cx = (pixel.x - 1.15)/15;
+    let cy = (pixel.y - 9.3)/13;
+    -- The vanishing point leaves the doorway. Opposite rotations above and
+    -- below the grass line turn the middle of the display into a hinge.
+    let (x,y) = rotate((cx-0.24*bend*sin(t*PI/8),cy+0.18*bend*sin(t*PI/6)),
+                        bend*0.46*sin(t*PI/12) + fracture*t*PI/16);
+    let r = sqrt(x*x + y*y + 0.028);
+    let a = atan2(y,x);
+    let f = abs(x);
+    let twist = sin(t*PI/8);
+    let p = if shape == Chancel { 0.68*f - 0.24*y + t/16 }
+      else if shape == Steps { y + 0.18*f + t/8 }
+      else if shape == Hourglass { y*(0.86+0.28*twist) - 0.7*f + t/8 }
+      else if shape == Orbit { log(r)*1.08 + t/8 }
+      else if shape == Fold { abs(y+0.24*twist) + f + t/8 + 0.12*cos(7*f - t*0.8) }
+      else if shape == Whirlpool { log(r)*1.2 + 2*a/TAU + t/7 }
+      else if shape == Cathedral { 1.3*y + 0.34*cos(9*x + twist*2) + t/6 }
+      else { log(r)*1.5 + 0.29*sin(6*a + t*0.56) + t/6 };
+    let q = if shape == Chancel { y - t/12 }
+      else if shape == Steps { y - t/11 }
+      else if shape == Hourglass { y + 0.7*f - t/8 }
+      else if shape == Orbit { 3*a/TAU - t/12 }
+      else if shape == Fold { y - 1.3*f - t/8 }
+      else if shape == Whirlpool { log(r) - 3*a/TAU - t/9 }
+      else if shape == Cathedral { 1.6*f - y*0.45 - t/7 }
+      else { 4*a/TAU - 0.56*log(r) - t/8 };
+    let primary = stripe(p, 0.32 - depth*0.12);
+    let reverse = stripe(q, 0.23);
+    let rim = stripe(p-0.24, 0.086);
+    let filigree = stripe(p+q*0.5+0.25, 0.12);
+    let pulse = bell(fract(b/2)*2, 1.46);
+    let warp = 0.5 + 0.5*cos(TAU*q);
+    let base = glass[0.09 + 0.21*warp]*(0.009 + 0.055*stripe(p,0.5));
+    let front = glass[0.31 + 0.42*warp]*(primary*(0.62+0.38*pulse) + depth*0.49*filigree*rim);
+    let back = glass[0.83 + 0.17*pulse]*(rim*0.69 + reverse*depth*(0.77-0.72*primary));
+    -- A moving shadow cuts across the folds. Leave the played notes intact.
+    let eclipse = stripe(0.81*x*cos(t*PI/12) + 0.74*y*sin(t*PI/12) - t/12,0.29);
+    let panes = max(base, front, back)*(1 - depth*eclipse);
+    -- A second set of mirrors opens in the shadow. Each apparent octave
+    -- is twice as wide and its colors turn in the opposite direction.
+    let fold = cos(5*a-0.31*t);
+    let lens = log(r)/log(2) - t/6 + 0.24*fold;
+    let caustic = stripe(lens,0.17) * (0.55+0.45*cos(3*a+t*0.84));
+    let shards = hsv(fract(0.15*t + 0.27*fold + 0.42*r),0.92,1);
+    let tear = stripe(q-p+0.36*sin(4*a+t*0.48),0.135);
+    max(panes, shards*fracture*max(caustic,tear*eclipse))*level[progress]
+  }
+}
+
+effect EndlessTree "One ribbon falls while its shadow climbs. The double helix folds into a tunnel." {
+  param glass: gradient;
+  param form: enum { Ribbon, Helix, Chevron, Tunnel, Braid, Iris, Choir };
+  param strands: float in 1..5;
+  param spin: float in -2..2;
+  param level: curve in 0..1;
+  sample {
+    let h = height();
+    let x = local_x();
+    let b = beat();
+    let t = tumble(b);
+    let body = 1.06 - 0.94*h;
+    let u = x/body;
+    let v = (h-0.36)*2.95;
+    let r = sqrt(x*x + v*v + 0.019);
+    let a = atan2(v,x);
+    let phi = TAU*(h*strands + spin*t/6);
+    let rail = u - 0.78*sin(phi);
+    let shadow = u + 0.78*sin(phi);
+    let front = 0.52 + 0.48*cos(phi);
+    let spiral = form == Ribbon || form == Helix;
+    let zoom = log(r)*1.16;
+    let p = if form == Chevron { h*strands + 0.49*abs(u) + t*spin/4 }
+      else if form == Tunnel { zoom + t*spin/5 + 0.14*cos(4*a + t*0.54) }
+      else if form == Braid { h*strands + 0.37*sin(4*u+0.6*t) + t*spin/5 }
+      else { zoom + t*spin/5 + 3*a/TAU };
+    let q = if form == Chevron { h*strands - 0.42*abs(u) - t*spin/6 }
+      else if form == Tunnel { zoom - t*spin/6 - 2*a/TAU }
+      else if form == Braid { h*strands - 0.43*sin(5*u-0.55*t) - t*spin/5 }
+      else { zoom - t*spin/6 - 4*a/TAU };
+    let main = if spiral { ridge(rail,0.45)*(0.37+0.63*front) } else { stripe(p,0.26) };
+    let mirror = if form == Ribbon { 0 } else if spiral { ridge(shadow,0.39)*(1-0.67*front) }
+      else { stripe(q,0.22)*(1-0.87*main) };
+    let edge = if spiral { ridge(rail+0.24,0.12) * front } else { stripe(p-0.21,0.078) };
+    let ring = stripe(h*(strands+0.6) + t/4,0.24);
+    let hit = bell(fract(b/4)*4, 1.96);
+    let glint = if form == Ribbon { ring*0.28 } else { ring*(0.17+0.54*hit) };
+    let silk = glass[0.23+0.29*ring]*(0.016 + main*0.96 + glint);
+    let thread = glass[0.68+0.16*front]*mirror;
+    let weave = max(silk,thread,glass[1]*(edge*0.85 + main*hit*0.64));
+    let pattern = if form == Iris || form == Choir {
+      -- The eyes blink together but look in opposite directions.
+      let choir = form == Choir;
+      let echo = if choir { smoothstep(0.6,2.2,b) } else { 0 };
+      let side = abs(x) - 0.41;
+      let offset = v+0.75-0.035*sin(t*PI/4);
+      let small = choir && v < -0.43;
+      let ex = if small { side*1.47 } else { x };
+      let ey = if small { offset*1.4 } else { v };
+      let lid = (0.31+0.06*hit)*(1-2.75*ex*ex)*(1-blink(b));
+      let d = lid - abs(ey);
+      let dx = ex + 0.17*gaze(t);
+      let dist = length((dx,ey));
+      let pupil = smoothstep(0.136,0.18,dist);
+      let iris = glass[0.53+0.16*sin(8*atan2(ey,dx)+t)]*pupil;
+      let whites = smoothstep(0.228,0.29,dist);
+      let gleam = ridge(length((dx+0.067,ey-0.08)),0.066);
+      let eye = max(mix(iris,#fff7bd,whites),#ffffff*gleam)*smoothstep(0.0,0.048,d);
+      let spokes = stripe(5*a/TAU+0.53*zoom-t/6,0.16);
+      let aura = max(weave, hsv(fract(0.23*r+t/16),0.94,1)*echo*spokes);
+      let face = max(eye, glass[0.58]*ridge(d,0.044), aura*smoothstep(0.15,0.29,-d));
+      if small { mix(aura,face,echo) } else { face }
+    } else { weave };
+    pattern*level[progress]
+  }
+}
+
+effect LookingGlass "A revolving box turns into a prism, then an endless double staircase." {
+  param glass: gradient;
+  param form: enum { Tesseract, Prism, Mouth, Stairwell };
+  param level: curve in 0..1;
+  sample {
+    let x = local_x();
+    let v = (height()-0.36)*2.95;
+    let b = beat();
+    let t = tumble(b);
+    let hit = bell(fract(b/4)*4, 1.96);
+    let r = sqrt(x*x + v*v + 0.019);
+    let a = atan2(v,x);
+    let zoom = log(r)*1.16;
+    let ring = stripe(height()*3.6+t/4,0.24);
+    let pattern = if form == Tesseract {
+      -- Box edges and their reflections rush through each other.
+      let (sx,sy) = rotate((x,v),t*PI/12);
+      let box = log(0.06+max(abs(sx),abs(sy)))/log(2);
+      let corner = stripe(box+t/4,0.19);
+      let tunnel = stripe(zoom-t/6,0.21);
+      let bridge = ridge(abs(sx)-abs(sy),0.095);
+      max(glass[0.42]*corner, glass[0.74]*tunnel, glass[1]*(0.28+0.72*hit)*bridge)
+    } else if form == Prism {
+      -- Six triangular mirrors split into a second wheel reflected inside.
+      let fan = cos(6*a + t*0.7 + 2*r);
+      let wheel = stripe(zoom + 0.42*fan + t/5,0.25);
+      let rays = stripe(3*a/TAU - t/8 + 0.37*fan,0.24);
+      let rainbow = hsv(fract(0.24*fan + 0.31*r + t/14),0.98,1);
+      max(rainbow*wheel, glass[0.77]*rays, glass[1]*ring*wheel)
+    } else if form == Mouth {
+      -- The tree folds open. Opposing rows of teeth close on the downbeat.
+      let jaw = 0.13 + 0.31*(1-hit) + 0.09*cos(t*PI/4);
+      let lip = abs(v)-jaw*(1-1.7*x*x);
+      let fang = abs(fract(4.2*x + 0.21*sin(t*PI/2)) - 0.5);
+      let teeth = smoothstep(-0.02,0.02,lip+0.29-0.57*fang)*smoothstep(0.02,0.07,-lip);
+      let throat = stripe(zoom+t/3,0.16)*smoothstep(0.29,0.43,-lip);
+      max(#fff7b6*teeth, #ff0352*ridge(lip,0.065), glass[0.61]*throat,
+          max(glass[0.46]*stripe(zoom+3*a/TAU+t/4,0.23),glass[0.73]*ring)*smoothstep(0.15,0.28,lip))
+    } else {
+      -- Two helical flights, one in front of the other. The landings
+      -- trade places as they meet.
+      let spiral_a = 1.24*zoom + 2*a/TAU - t/4;
+      let spiral_b = 1.24*zoom - 2*a/TAU + t/4;
+      let rung = stripe(5*a/TAU+0.42*zoom+t/9,0.35);
+      let stairs = stripe(spiral_a,0.31)*(0.26+0.74*rung);
+      let rail_b = stripe(spiral_b,0.19)*(1-stairs);
+      max(glass[0.42]*stairs,glass[0.72]*rail_b,glass[1]*stripe(spiral_a-0.23,0.067))
+    };
+    pattern*level[progress]
+  }
+}
+
+-- On the staggered garage grid a circle slowly opens an eyelid. The pupil
+-- stays black even when both sets of spokes pass through it.
+effect Witness "A halo becomes an eye that looks back through the rotating glass." {
+  param iris: gradient;
+  param awake: curve in 0..1;
+  param facets: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x = local_x();
+    let y = (height()-0.5)*1.36;
+    let b = beat();
+    let t = glide(b);
+    let k = awake[progress];
+    let f = facets[progress];
+    let lid = (0.65 - 0.18*k)*(1 - 0.95*x*x)*(1-k*blink(b));
+    let mask = smoothstep(-0.048,0.066,lid-abs(y));
+    let dx = x - k*0.34*gaze(t);
+    let dy = y - k*0.087*cos(t*PI/6);
+    let r = sqrt(dx*dx+dy*dy);
+    let a = atan2(dy,dx);
+    let down = bell(fract(b/4)*4,1.94);
+    let radius = 0.46 + 0.085*down - 0.084*k;
+    let spokes = 0.5 + 0.5*cos(5*a + r*7 - t*1.1);
+    let prism = stripe(r*1.46 + t/6 + 0.12*f*cos(4*a - t*0.63), 0.23);
+    let halo = ridge(r-radius,0.17);
+    let jewel = iris[progress];
+    let corona = jewel*(halo*(1-0.6*k)+prism*(0.38+0.4*f));
+    let pupil = smoothstep(0.18 + 0.05*down,0.247 + 0.05*down,r);
+    let whites = smoothstep(radius-0.04,radius+0.11,r);
+    let color = mix(jewel*(0.42+0.58*spokes),#fff5da,whites);
+    let catch = ridge(length((dx+0.115,dy-0.122)),0.094);
+    let eye = max(color*pupil*mask, #fffffa*(catch*mask), jewel*ridge(abs(y)-lid,0.105));
+    let rays = stripe(3*a/TAU + t/9 - r,0.24);
+    max(mix(corona,eye,k), jewel*(0.8*f*rays*(1-mask)*(1-0.95*k)))*level[progress]
+  }
+}
+
+-- The held G and the four quick falling notes have separate marks. The
+-- next note can sound while the last one's light is still ringing.
+effect Peal "Play each turn of the carol across four registers of the display." {
+  param turns: marks;
+  param paint: gradient;
+  param reflection: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let last = mark_last_index(turns,time);
+    let x = (pixel.x - 1.15)/16;
+    let y = (pixel.y+1.5)/24;
+    let k = reflection[progress];
+    max for back in 0..3 {
+      let i = last - back;
+      guard i >= 0;
+      let age = score(time - mark_at(turns,i));
+      guard age < 0.5;
+      let note = i % 4;
+      let lane = 0.875 - 0.25*note;
+      let d = if (i // 4) % 2 == 0 { x } else { -x };
+      let sweep = ridge(y - lane + 0.19*age + k*0.12*sin(5*d),0.213);
+      let reflection_light = ridge(0.5+0.5*d - lane - 0.22*age,0.156)*k;
+      -- The same four notes progressively answer from the opposite end
+      -- in reverse color order, then fold into concentric diamonds.
+      let echo = ridge(y+lane-1-0.22*age,0.17)*smoothstep(0.38,0.77,k);
+      let diamond = ridge(abs(d)+abs(y-0.48)-lane-0.31*age,0.18)*smoothstep(0.72,1,k);
+      let direct = paint[0.1+note*0.28]*sweep;
+      let reflected = paint[0.94-note*0.28]*max(reflection_light,echo);
+      let center = hsv(fract(0.18*note + 0.057*score(time)),0.94,1)*diamond;
+      max(direct,reflected,center)*bell(age,0.5)*level[progress]
+    }
+  }
+}
+
+effect Pendulum "Answer the bass with the clipped chord, then send the echoes against the beat." {
+  param hits: marks;
+  param ink: gradient;
+  param path: enum { Bounce, Reply, Crown };
+  param split: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let i = mark_last_index(hits,time);
+    guard i >= 0;
+    let age = score(time - mark_at(hits,i));
+    let k = split[progress];
+    let u = local_x();
+    let p = height();
+    let side = if i%2 == 0 { u } else { -u };
+    let echo = stripe(1.4*abs(u) - 0.81*age, 0.34);
+    let voice = if path == Bounce {
+      let up = ridge(p - 1.15 + 1.8*age,0.66);
+      let step = smoothstep(-0.4,0.38,side);
+      (0.18 + 0.82*step)*(0.45+0.55*up) + 0.65*k*echo
+    } else if path == Reply {
+      0.48 + 0.52*stripe(pixel.fraction*4 + age*0.88,0.42)
+    } else {
+      let a = atan2(p*2-1,u);
+      let r = length((u,p*2-1));
+      let rim = ridge(r - 0.22 - age*1.28,0.38);
+      0.16 + rim*0.84 + k*0.51*stripe(3*a/TAU+score(time)*0.48-r,0.38)
+    };
+    let decay = if path == Reply { 0.43 } else { 0.81 };
+    let wash = ink[progress];
+    mix(wash,#fff4ca,0.52*ridge(age-0.058,0.156))*voice*bell(age,decay)*level[progress]
+  }
+}
+
+-- One axis follows the path through the tunnel. The other follows the
+-- entire inside of each arch, from one foot over the crown to the other.
+effect Corkscrew "A swinging bell opens into two interlocking helices, folding ribs and a throat of fire." {
+  param glass: gradient;
+  param form: enum { Bell, Helix, Throat, Scissors, Inferno, Maelstrom };
+  param sense: float in -1..1;
+  param level: curve in 0..1;
+  sample {
+    let b = beat();
+    let t = tumble(b)*sense;
+    let u = pixel.along/(target.strand_length-1);
+    let z = pixel.member/(target.members-1);
+    let h = sin(PI*u);
+    let hit = bell(fract(b/2)*2,1.68);
+    let run = smoothstep(1.5,2.2,fract(b/4)*4)*(1-smoothstep(3.64,4,fract(b/4)*4));
+    let lunge = z*1.16 - t/4;
+    let rim = stripe(lunge,0.28);
+    let counter = stripe(z*1.16 + t/4,0.24);
+    let over = 0.5+0.5*sin(TAU*(z-t/8));
+    let f = abs(2*u-1);
+    let wind = 0.13*sin(TAU*z + t*PI/4);
+    let left = stripe(u + lunge + wind,0.22);
+    let right = stripe(u - lunge - wind,0.19);
+    let curl = 0.4*sin(TAU*(z+t/8));
+    let blade = stripe(1.4*f + curl - t/4,0.23);
+    let blade_back = stripe(1.4*f - curl + t/4,0.19);
+    let white = glass[1];
+    let incoming = glass[0.07 + 0.25*over];
+    let outgoing = glass[0.62 + 0.18*h];
+    let pattern = if form == Bell {
+      let swing = ridge(u-0.5-0.48*sin(t*PI/2 - z*PI),0.24);
+      max(incoming*rim, outgoing*swing, white*(swing*rim+0.68*hit*ridge(h-0.88,0.23)))
+    } else if form == Helix {
+      max(incoming*left, outgoing*right, white*(rim*hit + left*right))
+    } else if form == Throat {
+      let aperture = 0.15+0.7*stripe(lunge,0.48);
+      let teeth = ridge(f-aperture,0.18);
+      max(incoming*teeth, outgoing*stripe(1.78*f+z+t/5,0.21),white*teeth*counter)
+    } else if form == Scissors {
+      max(incoming*blade, outgoing*blade_back, white*(hit*counter + blade*blade_back))
+    } else if form == Inferno {
+      let lick = sin(19*z + 5*u - t*1.2 + sin(7*u+t)) + 0.55*sin(11*u-9*z+t);
+      let heat = 0.68 + 0.31*hit + 0.21*lick + 0.32*rim - h;
+      max(glass[clamp(heat,0,1)]*smoothstep(0,0.29,heat),white*counter*blade)
+    } else {
+      let shards = stripe(2.2*z+0.4*cos(3*PI*u-t*0.73)-t/4,0.24);
+      let edge = hsv(fract(0.48*u + 0.85*z + t/14),0.97,1);
+      max(edge*shards,incoming*left*blade_back,outgoing*right,white*(counter*blade + hit*rim*left))
+    };
+    let answer = stripe(z*1.3 + 0.44*f - t/2,0.21);
+    max(pattern,white*answer*run)*level[progress]
+  }
+}
+
+-- Advect the flame contours upward. The same four-note figure sends
+-- a second, inverted fire front down from the opposite edge of the lawn.
+effect Wildfire "Sweeping jets of fire with rippling tips and a reflected flame." {
+  param embers: gradient;
+  param waves: float in 1..12;
+  param mirror: float in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let b = beat();
+    let t = tumble(b);
+    let x = local_x()*0.5+0.5;
+    let y = height();
+    let flow = x*waves*TAU;
+    let pulse = bell(fract(b/2)*2,1.7);
+    let jet = stripe(x - t/8,0.31);
+    let tongue = sin(flow + 1.23*sin(y*5-t*1.17) + 0.38*t);
+    let wake = sin(flow*1.78 + y*6 - t*1.62 + tongue);
+    let heat = 0.47 + 0.27*pulse + 0.41*jet + 0.21*tongue + 0.105*wake - y;
+    let back = y-0.93+0.23*sin(flow-0.7*t+1.4*wake)+0.46*stripe(x+t/8,0.34);
+    let burn = embers[clamp(heat,0,1)]*smoothstep(0,0.21,heat);
+    let frost = hsv(fract(0.57+0.15*x+t/29),0.93,1)*smoothstep(0,0.22,back)*mirror;
+    let sparks = stripe(y*1.28 - t/3 + 0.21*tongue,0.09)*ridge(wake-0.86,0.26);
+    max(burn,frost,embers[1]*sparks)*level[progress]
+  }
+}
+
+-- Intersect a front-view ray with the three pairs of cube faces as in
+-- Sicko Mode's Ice. Each square on the lawn has its own phase and tilt.
+fn interval(p: float, v: float) -> (float, float) {
+  let a = (-1-p)/v;
+  let b = (1-p)/v;
+  (min(a,b),max(a,b))
+}
+
+effect Dice "One revolving cube becomes a row of counter-rotating cubes with tunnels through their faces." {
+  param glass: gradient;
+  param count: int in 1..8;
+  param spin: float in -2..2;
+  param travel: float in -1..1;
+  param hollow: bool;
+  param level: curve in 0..1;
+  sample {
+    let b = beat();
+    let g = tumble(b);
+    let belt = (local_x()*0.5+0.5)*count + travel*g/8;
+    let cell = floor(belt);
+    let x = (2*fract(belt)-1)*1.16;
+    let y = height()*2-1;
+    let phase = cell*TAU/count;
+    let roll = g*PI*spin/8 * cos(PI*cell);
+    let yaw = 0.53 + roll + 0.65*sin(phase);
+    let pitch = 0.57+0.32*cos(roll+phase);
+    let bass = bell(fract(b/2)*2,1.63);
+    let size = 0.5 + 0.073*bass;
+    let (u,v) = rotate((x,y)/size,0.29*sin(roll+phase));
+    let px = u*cos(yaw)+v*sin(pitch)*sin(yaw);
+    let py = v*cos(pitch);
+    let pz = -u*sin(yaw)+v*sin(pitch)*cos(yaw);
+    let vx = cos(pitch)*sin(yaw);
+    let vy = -sin(pitch);
+    let vz = cos(pitch)*cos(yaw);
+    let (x0,x1) = interval(px,vx);
+    let (y0,y1) = interval(py,vy);
+    let (z0,z1) = interval(pz,vz);
+    let n = max(x0,y0,z0);
+    let far = min(x1,y1,z1);
+    guard far >= n;
+    let dx = abs(px+n*vx);
+    let dy = abs(py+n*vy);
+    let dz = abs(pz+n*vz);
+    let d = if n == x0 { max(dy,dz) } else if n == y0 { max(dx,dz) } else { max(dx,dy) };
+    let hue = if n == x0 { 0.1 } else if n == y0 { 0.46 } else { 0.76 };
+    let face = glass[hue+0.086*sin(phase+roll)];
+    let etch = stripe(log(0.18+d)*1.26 + g/5,0.25);
+    let fill = if hollow { 0.012+0.61*etch } else { 0.13+0.065*d };
+    let edge = smoothstep(0.69,0.96,d);
+    let light = mix(face*fill,glass[1],edge);
+    light*smoothstep(0,0.21,far-n)*level[progress]
+  }
+}
+
+effect RabbitHole "The checkerboard rolls up around a moving vanishing point. The tiles and the rings travel in opposite directions." {
+  param glass: gradient;
+  param width: float in 1..6;
+  param sense: float in -1..1;
+  param level: curve in 0..1;
+  sample {
+    let b = beat();
+    let t = tumble(b)*sense;
+    let u = local_x();
+    let v = height()*2-1;
+    let x = width*(u - 0.56*sin(t*PI/12));
+    let y = v-0.23*cos(t*PI/6);
+    let curl = smoothstep(0.06,0.54,progress);
+    let r = sqrt(x*x+y*y+0.046);
+    let angle = atan2(y,x);
+    let depth = log(r)/log(2);
+    let (a,c) = rotate((x,y),0.4*sin(t*PI/8));
+    let flat = sin(PI*(a*1.6-t/3))*cos(PI*(c*2.1+t/4));
+    let winding = sin(4*angle + depth*1.4 - t*0.86)*cos(PI*(depth*1.68+t/3));
+    let check = mix(flat,winding,curl);
+    let tile = glass[0.18+0.13*cos(1.6*x-t*0.56)]*smoothstep(0.02,0.54,check);
+    let shadow = glass[0.71+0.12*sin(2*y+t*0.67)]*smoothstep(0.09,0.8,-check);
+    let rim = stripe(depth-t/5,0.17);
+    let swell = bell(fract(b/2)*2,1.57);
+    let hole = smoothstep(0.25,0.57,r);
+    max(max(tile,shadow)*mix(1,hole,curl),glass[1]*rim*curl*(0.27+0.73*swell))*level[progress]
+  }
+}
+

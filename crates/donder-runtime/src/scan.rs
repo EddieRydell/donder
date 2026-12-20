@@ -3,8 +3,8 @@
 //! so it stays in flash, outside the interpreter's instruction RAM.
 use crate::dsl::{Contributions, STRIP, ScanQuery};
 use crate::targets::TargetView;
-use donder_language::Color;
 use donder_language::Direction;
+use donder_language::values::Color;
 
 /// Scan the plan-target frame `input` into `output`.
 #[inline(never)]

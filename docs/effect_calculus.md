@@ -80,7 +80,7 @@ to turn an invalid input back into a present value.
 
 ### Surface and IR signatures
 
-The following is abstract syntax. The [surface tree](../crates/donder-language/src/script/syntax/ast.rs)
+The following is abstract syntax. The [surface tree](../crates/donder-frontend/src/syntax/ast.rs)
 defines the payloads including annotations and source spans. Stars denote
 finite lists, brackets optional data and + a nonempty list. Names in a
 pattern bind in the continuation. The declaration environment supplies port
@@ -110,7 +110,6 @@ defines the operators and payloads once. Node references stand for edges.
 ```text
 V[n] ::= Constant(v,A) | Param(k) | ParamIntegral(k) | Context(c)
        | f(n₁,…,nₐ)                       a ∈ {1,2,3,4}
-       | Call(helper,actuals,bound_body)
        | Select(c,t,e) | Switch(tag,arms) | Items(nodes)
        | LoopIndex(i) | Reduce(i) | Read(port,address)
        | Neighbor | Scan(direction,port,decay,body)
@@ -123,7 +122,7 @@ Every use of `LoopIndex(i)` is dominated lexically by its binder. Its bounds
 and default are outside that scope. A Neighbor denotes the sample in the
 nearest enclosing scan contribution or tap weight. When rebuilding across
 arenas, substitute free leaves and map each bound id to a fresh id before
-entering its scope. User names disappear at elaboration.
+entering its scope. Local names disappear at lowering.
 
 For G ⊢ n : (A,D,F), A is the storage-independent type, D the union of
 observation dependencies and F the set of free loop indices. Primitive
@@ -183,11 +182,11 @@ remain fixed throughout it. Binding maps declared curve ranges once, then
 appends the analysis tracks. The reference and both compilation paths must
 use this same binding.
 
-Core is the image of elaboration. The graph interns identical syntax,
+Core is the image of surface lowering. The graph interns identical syntax,
 including the identities of bound indices. Construction checks
 [`Op::is_core`](../crates/donder-language/src/ir/mod.rs). Its constructors
 are constants, parameters, parameter integrals, context observations,
-unary through quaternary primitives, `Call`, `Select`, `Switch`, `Items`, `Read`,
+unary through quaternary primitives, `Select`, `Switch`, `Items`, `Read`,
 `Reduce` binding `LoopIndex`, and `Scan` binding `Neighbor`.
 Products are trees of node references. No target callback participates.
 An indexed read of local storage (`Entry`), a literal selection (`Pick`),
@@ -204,11 +203,10 @@ a vector V of residual values and its remaining signal inputs. An effect
 has k = 0. S is a signal sampled in the appropriate time and pixel domain.
 
 ```text
-Call(f, actuals, bound_body)             : g.A
 Function(g, body)                        : (Γ, Sᵏ) → S
 BoundArguments(domain, call)            : Γ
 Arguments(domain, actuals*)              : Γ
-Execute(annotations, Function(h, body))  : (V, Sʲ) → S
+Candidate(id)  : (V, Sʲ) → S
 Slots(domain, [black], literal*)         : V
 Apply(f, b, inputs)                      : S       when f accepts (b, inputs)
 Clip(identity, S, At(t,d), snapshot*)    : event
@@ -218,10 +216,10 @@ Black                                    : S
 Show(output, layers*, retained_events*)  : show
 ```
 
-A helper call denotes its bound result in the definition's lexical
+In the checked surface, a helper call denotes its bound result in the definition's lexical
 environment with the actuals substituted. Argument edges preserve their
-positions even when the body ignores one. Following just the body edge
-eliminates the call. Tuple patterns project ordered leaves. No substitution
+positions even when the body ignores one. Lowering follows just the body edge
+and eliminates the call. Tuple patterns project ordered leaves. No substitution
 may introduce free loop indices or capture a scan neighbor.
 
 A clip restricts the invocation to its site, local clock, target and
@@ -314,7 +312,7 @@ to one graph. A free loop index from another graph is never interchangeable.
 | Time, duration, rate, geometry | Project q, t or p. Progress is time divided by duration. Frame is the integer part of time times rate plus 0.5. Pixel fraction is index divided by max(count − 1, 1). Operators use fixture-local index and count. |
 | Parameter integral | Observe the integral over elapsed clip time, equal to the constant parameter times elapsed time for a fixed binding. Automation supplies its accumulated integral. |
 | Audio builtin | Bind an analysis track by its clip-fixed settings and read channel and time from that resource. Equal analysis requests share the observation. |
-| Builtin or operator | Resolve a typed overload, insert conversions and expand derived operations using the [builtin table](../crates/donder-compiler/src/elaborate/builtins.rs). For instance, normalize divides a point by the square root of the sum of squared components. Both spellings of power become the same binary primitive. |
+| Builtin or operator | Resolve a typed overload, insert conversions and expand derived operations using the [builtin table](../crates/donder-frontend/src/builtins.rs). For instance, normalize divides a point by the square root of the sum of squared components. Both spellings of power become the same binary primitive. |
 
 For a declaration with a well-typed body, these are the remaining type
 constructors and implicit arguments used by the translation.
@@ -326,7 +324,7 @@ constructors and implicit arguments used by the translation.
 | Unary and binary expressions | Negate a number, complement a boolean, or resolve the numeric, color or comparison operation at a common operand type. Ordinary division widens integers. Integer floor division retains integers. Color multiplication places the color first when the other operand is scalar. |
 | Product operations | Resolve componentwise with matching shapes or broadcast the scalar argument where allowed. Dot sums pairwise products. Length is the square root of the self dot product. Distance is length after subtraction. Normalize divides by length. Rotate applies the two-dimensional sine and cosine matrix. |
 | Function result and sample | Unify the result with its annotation at each call. A sample must produce a color on every kept path. |
-| Iteration | Bind a fresh integer index. Both endpoints are evaluated in the outer scope. Inclusive syntax adds one to the upper endpoint with the ordinary integer rule. The admitted range must respect the language iteration bound, proved at checking or at binding for length-dependent bounds. |
+| Iteration | Bind a fresh integer index. Both endpoints are evaluated in the outer scope. Inclusive syntax adds one to the upper endpoint with the ordinary integer rule. A reversed or empty range performs zero iterations. |
 | Table | Entries are total and independent of pixels, signals, enclosing indices and ordinary reductions. A running sum also requires an additive element type. |
 | Reduction | The kept body must admit the chosen combine operation. First and last require a same-shaped default except where black is implicit. Product extrema use the first leaf as key. |
 | Scan | The named input is a signal port. Decay is fixed over the query. Its body binds a color sample and returns a color. |
@@ -352,7 +350,7 @@ uncovered cases, binding fields in their own arm only. An array access
 uses a zero-based element coordinate even for a table built over a nonzero
 range. Reads of an input by index use a fixture coordinate instead.
 
-Each row of [the signature inventory](../crates/donder-compiler/src/elaborate/builtins.rs)
+Each row of [the signature inventory](../crates/donder-frontend/src/builtins.rs)
 carries a required elaboration rule. Resolve the applicable arity and
 minimize (floored arguments, widened arguments) lexicographically. Apply the
 chosen conversions, then construct its primitive, expand its body, lift over
@@ -373,7 +371,7 @@ remainder by zero produce zero. Remainders follow the divisor's sign.
 ### Primitive interpretation
 
 The executable definitions of the scalar operations are
-[eval.rs](../crates/donder-language/src/ir/eval.rs) and
+[eval.rs](../crates/donder-compiler/src/semantics.rs) and
 [sampling.rs](../crates/donder-language/src/sampling.rs).
 These functions specify rounding and resource interpolation wherever the
 mathematical description alone leaves an implementation choice.
@@ -410,7 +408,7 @@ lo ∈ [a,b]     hi ∈ [c,d]
 ```
 
 Checking, binding, field analysis and target admission use
-[`Interval::iterations_to`](../crates/donder-language/src/ir/interval.rs)
+[`Interval::iterations_to`](../crates/donder-compiler/src/semantics/interval.rs)
 for this rule. A prefix adds one to each length bound. Once the VM has
 proved the field fits, emit `max(hi,lo) − lo` for the entry count. Both
 operands fit an integer and the difference is between zero and the proved
@@ -460,21 +458,18 @@ operator. Route conversion is the later physical output boundary.
 
 ### Executable interpretation and target admission
 
-Use `donder_compiler::elaborate::check_script(source)`, bind a declaration
-with `bind(program_values)` including any analysis tracks, then call
-`sample(&observation)`. Implement `ir::Observation` for the current context,
-fixture-local signal samples and any automated integrals. Bind the current
-parameter values. The result is the raw sample before layer composition.
-`None` denotes unavailable observations or exceeding the interpreter's
-iteration bound. A present color containing NaN is a different result.
+Use `donder_frontend::check_script` and `donder_compiler::reference` with the
+`tooling` feature. Supply current parameter values and an `Observation` for
+the fixture and signal inputs. `None` denotes an unavailable observation. A present color containing NaN is a different result.
 
 For example, the following observation needs only the current time.
 The result is a raw channel above full brightness.
 
 ```rust
-use donder_compiler::elaborate::check_script;
-use donder_language::ir::{Context, Observation};
-use donder_language::{Color, Value};
+use donder_frontend::check_script;
+use donder_language::ir::Context;
+use donder_compiler::Observation;
+use donder_language::{values::Color, values::Value};
 
 struct Now(f32);
 impl Observation for Now {
@@ -486,7 +481,7 @@ impl Observation for Now {
 fn example() -> Option<Color> {
     let source = "effect Light { sample { rgb(time, 0.0, 0.0) } }";
     let library = check_script(source).ok()?;
-    let light = library.first()?.bind(vec![]).ok()?;
+    let light = donder_compiler::reference(library.script.definitions().next()?, vec![]).ok()?;
     light.sample(&Now(1.5))
 }
 ```
@@ -515,7 +510,7 @@ The compiler represents a show with the following terms. Positions in a pack fol
 a ::= Literal(v)
 b ::= checked values, mappings, clock constants and logical live inputs
 d ::= Domain(target?,pixelCount?,duration?)
-f ::= Function(Γ,e) | Execute(Function(Γ,e),execution)
+f ::= Function(Γ,e) | Candidate(id)
 x ::= BoundArguments(d,b) | Arguments(d,a*) | Slots(d,blackResponse?,Literal(v)*)
 s ::= Apply(f,x,s*) | Black | Layer(enabled,c*) | Mix(s*)
 c ::= Clip(identity,s,start,length,voice,snapshot*)
@@ -546,7 +541,7 @@ their values must yield the original application. Only equivalent complete
 applications may be united. Specializing an open definition in place would
 also change its other calls.
 
-Execute annotates a residual function with a legal realization. Slots
+Candidate identifies a closed function. VM scheduling facts live outside the semantic term. Slots
 supplies its residual environment in formal order. A black response,
 when present, certifies the uniform output for black signal inputs. It
 occupies no formal parameter position. The target and signal arguments
@@ -638,7 +633,7 @@ A target value has a representation type, a width and a scalar or row address. A
 
 A directed target rewrite is an interpretation-preserving map from a
 typed term to instructions. It need not be reversible or enter equality
-saturation. The [pointwise rules](../crates/donder-compiler/src/backend/pointwise.rs)
+saturation. The [pointwise rules](../crates/donder-compiler/src/vm/pointwise.rs)
 take operand slots, an output slot and a way to name constants. For example,
 
 ```text
@@ -654,10 +649,10 @@ componentwise arithmetic and fallback follows immediately by projecting
 each output slot. An alias must stay live for every use. A filter must
 leave excluded lanes' accumulators unchanged. These last two obligations
 belong to allocation and scheduling. The implementation uses Rust matches
-for directed rewrites. The [execution facts](../crates/donder-compiler/src/backend/schedule.rs) identify
+for directed rewrites. The [execution facts](../crates/donder-compiler/src/vm/schedule.rs) identify
 ordered, table, interval, search and stencil realizations. The
-[structured rules](../crates/donder-compiler/src/backend/fold/structured.rs)
-use the same [algebra](../crates/donder-compiler/src/work/algebra.rs) as the pointwise
+[structured rules](../crates/donder-compiler/src/vm/fold/structured.rs)
+use the same [algebra](../crates/donder-compiler/src/vm/cost/algebra.rs) as the pointwise
 rules. One interpretation computes work and storage from logical names.
 The other emits instructions for the selected realization. The reference
 and this document do not constitute a machine-checked proof of those passes.

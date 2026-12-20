@@ -974,9 +974,7 @@ preparation does not repeat them.
   effect (effects and operators are one kind of script definition; a clip's
   must be an effect and an operator node's an operator),
   and supply every parameter that has no default and no unknown ones, each
-  within its declared range. Reduction
-  bounds that depend on an array or marks length must fit the 10,000-iteration
-  limit with the supplied values.
+  within its declared range.
 - The graph has one output, typed acyclic connections, and layer nodes that
   reference distinct layers. Operator definitions, parameters and port types
   are checked even on disconnected branches.

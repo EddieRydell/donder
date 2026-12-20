@@ -2,7 +2,7 @@
 
 This is the resource interpretation of [the effect calculus](effect_calculus.md).
 The input is a closed IR expression with ordered operands and an observation
-domain. The [VM scheduler](../crates/donder-compiler/src/backend/schedule.rs)
+domain. The [VM scheduler](../crates/donder-compiler/src/vm/schedule.rs)
 derives one schedule for it. A bare equality class has
 no unique cost. Its inhabitants can even require different amounts of memory.
 Time in seconds, cache misses and compiler effort are outside this judgment.
@@ -40,9 +40,9 @@ Lengths measure the target representation even when no code is built.
       D ⊢ P,e ⇓ (W(D), S, image(words, resources), depth, scans)
 ```
 
-A failing premise makes the choice infeasible. The [IR fold](../crates/donder-compiler/src/backend/fold.rs)
+A failing premise makes the choice infeasible. The [IR fold](../crates/donder-compiler/src/vm/fold.rs)
 interprets the execution annotations on the typed graph. The [instruction declaration](../crates/donder-language/src/vm/mod.rs)
-generates the primitive interface. The [algebra](../crates/donder-compiler/src/work/algebra.rs)
+generates the primitive interface. The [algebra](../crates/donder-compiler/src/vm/cost/algebra.rs)
 implements its resource action in ordinary Rust for each primitive. The cost interpretation
 has no opcode stream or assigned addresses. Immutable arguments can supply facts.
 The fold uses `Slot` as a typed logical name with a scalar, row or input
@@ -203,7 +203,7 @@ Unmentioned coordinates are zero.
   or missing position forces a lookup. A known present position and
   nonpositive scale skip it. All remaining sample counts lie in [0,m].
 
-[Primitive counters](../crates/donder-compiler/src/work/primitives.rs) refine these totals
+[Primitive counters](../crates/donder-compiler/src/vm/cost/primitives.rs) refine these totals
 with arithmetic, comparison, conversion, math function and random counts.
 A squared distance, for example, includes three additions or subtractions
 and two multiplications. These counters overlap. Selecting a weight for
@@ -313,16 +313,11 @@ nonnegative intervals by their respective trip endpoints.
 ### Evidence about extents
 
 For a declared reduction over [a,b), let U = max(0, sup(b) − inf(a)).
-The surface judgment requires U ≤ 10,000 or defers the proof until binding
-the lengths of resources. This bounds even the union of different lanes'
-ranges. For tables intersect the proof with the row capacity. During
-extraction keep each proof in preorder at its own binder, using the
-substituted end for a shortened table. Each range-preserving substitution carries forward the minimum of the
-original extent and its new bound. This retains a parameter range proof
-when driver arithmetic obscures the original interval. Intersect that
-proof with the admission limit. It refines unknown upper counts. A concrete
-range takes precedence. A decoded admitted program has only the admission
-limit and table capacity available. This contract assumes legal bindings.
+Use U as an upper estimate on the union across lanes. Missing information
+permits the full unsigned 32-bit trip count. Estimate large extents analytically
+and saturate work counters when nested products overflow. Table storage still
+requires a proof that the entries fit. Optional constant evaluation has a
+separate work budget. On exhaustion the expression remains in the program.
 The runtime image carries no compiler range annotations.
 
 ## Space
@@ -415,7 +410,7 @@ cardinality can reuse a producer cost. Unknown nonlinear inputs can still
 prevent recovery of a joint distribution. The independent decoded-code
 bounds judgment never substitutes this phase or an estimated cardinality.
 
-[Target](../crates/donder-compiler/src/work/target.rs) supplies a per-counter weight
+[Target](../crates/donder-compiler/src/vm/cost/target.rs) supplies a per-counter weight
 vector or a replacement function from the complete estimate to an unsigned
 score. Each memory policy first rejects bytes above a specified capacity L.
 If configured, it then adds floor(pressure * bytes / (L - bytes + 1)).
@@ -528,7 +523,7 @@ demand covered. Visit candidate bodies round robin, including the generic
 template. When an alternative generic body reduces the number of
 expensive loop primitives evaluated per pixel, give the first turn to
 one with the fewest such primitives. The predicate is shared with
-[mask formation](../crates/donder-compiler/src/backend/premises.rs). Otherwise visit
+[mask formation](../crates/donder-compiler/src/vm/premises.rs). Otherwise visit
 the generic template last. These priorities govern what egg explores.
 Only the judgment below ranks the generated shows.
 
@@ -547,7 +542,7 @@ A = playback workspace bytes
 score = target(W, I, A)
 ```
 
-[Playback](../crates/donder-compiler/src/extraction/playback.rs) walks the reachable graph in
+[Playback](../crates/donder-compiler/src/vm/extraction/playback.rs) walks the reachable graph in
 dependency order. Charge each shared signal once. For a timed layer,
 intersect half-open clip intervals with the show horizon. Accumulate
 overlapping calls separately, but take the union for the active output.

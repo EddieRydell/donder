@@ -6,7 +6,7 @@ use super::plasma::{orientation, present, red_lime_blue, strings_grid};
 use super::{Context, Outcome};
 use crate::vixen::sequence::clip::Value;
 use crate::vixen::sequence::values::{VixenCurve, solid};
-use donder_language::Color;
+use donder_language::values::Color;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Fill {

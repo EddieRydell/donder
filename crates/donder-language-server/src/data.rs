@@ -1,13 +1,13 @@
 //! Data document features: hover, completion, outline and formatting, read
 //! from the syntax tree, the schema and the project index.
-use donder_language::Type;
-use donder_language::analysis::{
+use donder_frontend::TextSpan;
+use donder_frontend::data::{DESCRIPTION_FIELD, LAYERS_SCOPE, NAME_FIELD, ROOT_NODE};
+use donder_frontend::data::{DataField, DataValue, Spanned, is_pascal_case};
+use donder_frontend::data::{Definition, Fields, Refers, Schema, Shape};
+use donder_frontend::symbols::{
     Completion, CompletionKind, DataToken, DataTokenKind, SymbolKind, contains,
 };
-use donder_language::data::{DESCRIPTION_FIELD, LAYERS_SCOPE, NAME_FIELD, ROOT_NODE};
-use donder_language::data::{DataField, DataValue, Spanned, is_pascal_case};
-use donder_language::data::{Definition, Fields, Refers, Schema, Shape};
-use donder_language::script::TextSpan;
+use donder_language::values::Type;
 use donder_project_io::{
     DECLARATION_TYPE_NAMES, LinkTarget, ScriptMember, document_schema, param_refers,
     reference_targets,
@@ -22,7 +22,7 @@ pub(crate) fn format(document: &Document) -> Option<String> {
     let (tree, diagnostics) = document.parsed();
     diagnostics
         .is_empty()
-        .then(|| donder_language::data::print(tree))
+        .then(|| donder_frontend::data::print(tree))
 }
 
 fn description(fields: &[DataField]) -> Option<&str> {

@@ -13,10 +13,10 @@ mod inputs;
 mod parameters;
 pub(super) use parameters::{MarkOrigin, derivations};
 mod patch;
-pub use console::LiveBinding;
-use donder_language::checked::Invocation;
+pub(crate) use console::LiveBinding;
+use donder_language::surface::Invocation;
 pub(super) use inputs::ProjectInputs;
-pub use patch::PlaybackRoute;
+pub(crate) use patch::PlaybackRoute;
 
 /// What plays: a sequence, or a console.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
@@ -49,7 +49,7 @@ pub(super) struct ClipInputs {
 /// A sequence or console borrowed from the same accepted project as all its
 /// dependencies.
 #[derive(Clone, Copy)]
-pub struct AcceptedShow<'a> {
+pub(crate) struct AcceptedShow<'a> {
     project: &'a DonderProject,
     show: Show<'a>,
     inputs: &'a CompositionInputs,
@@ -63,13 +63,13 @@ enum Show<'a> {
 
 /// An authored clip paired with its admitted playback invocation.
 #[derive(Clone, Copy)]
-pub struct AcceptedClip<'a> {
+pub(crate) struct AcceptedClip<'a> {
     clip: &'a Clip,
     inputs: &'a ClipInputs,
 }
 
 #[derive(Clone, Copy)]
-pub struct AcceptedOperatorInputs<'a> {
+pub(crate) struct AcceptedOperatorInputs<'a> {
     node: &'a CompositionGraphNode,
     definition: &'a ScriptDefinition,
     invocation: &'a Invocation,
@@ -78,13 +78,13 @@ pub struct AcceptedOperatorInputs<'a> {
 impl DonderProject {
     /// Encodings and placements belong to this accepted snapshot; the
     /// authored route IDs index them without readmission.
-    pub fn playback_routes(
+    pub(crate) fn playback_routes(
         &self,
     ) -> &indexmap::IndexMap<crate::patch::PixelRouteId, PlaybackRoute> {
         &self.accepted_inputs.routes.routes
     }
 
-    pub fn accepted(&self, id: ShowId) -> Option<AcceptedShow<'_>> {
+    pub(crate) fn accepted(&self, id: ShowId) -> Option<AcceptedShow<'_>> {
         let show = match id {
             ShowId::Sequence(id) => Show::Sequence(self.get::<Sequence>(id)?),
             ShowId::Console(id) => Show::Console(self.get::<Console>(id)?),
@@ -99,7 +99,7 @@ impl DonderProject {
 
 impl<'p> crate::View<'p, crate::layout::Layout> {
     /// The admitted geometry of each fixture of the layout.
-    pub fn playback_geometry(
+    pub(crate) fn playback_geometry(
         &self,
     ) -> &'p [(crate::layout::FixtureId, donder_language::FixtureGeometry)] {
         &self.project().accepted_inputs.layouts[&self.id()]
@@ -109,18 +109,18 @@ impl<'p> crate::View<'p, crate::layout::Layout> {
 impl<'a> AcceptedShow<'a> {
     /// The sequence's clock, or a console's session clock: the whole playback
     /// range.
-    pub fn timing(self) -> &'a donder_language::SequenceTiming {
+    pub(crate) fn timing(self) -> &'a donder_language::SequenceTiming {
         &self.inputs.timing
     }
 
-    pub fn composition(self) -> &'a Composition {
+    pub(crate) fn composition(self) -> &'a Composition {
         match self.show {
             Show::Sequence(sequence) => &sequence.composition,
             Show::Console(console) => &console.composition,
         }
     }
 
-    pub fn console(self) -> Option<&'a Console> {
+    pub(crate) fn console(self) -> Option<&'a Console> {
         match self.show {
             Show::Console(console) => Some(console),
             Show::Sequence(_) => None,
@@ -128,7 +128,7 @@ impl<'a> AcceptedShow<'a> {
     }
 
     /// The composition's effect clips, in authored order.
-    pub fn clips(self) -> impl Iterator<Item = AcceptedClip<'a>> + 'a {
+    pub(crate) fn clips(self) -> impl Iterator<Item = AcceptedClip<'a>> + 'a {
         self.composition()
             .clips
             .iter()
@@ -137,7 +137,7 @@ impl<'a> AcceptedShow<'a> {
             .map(|(clip, inputs)| AcceptedClip { clip, inputs })
     }
 
-    pub fn operators(self) -> impl Iterator<Item = AcceptedOperatorInputs<'a>> + 'a {
+    pub(crate) fn operators(self) -> impl Iterator<Item = AcceptedOperatorInputs<'a>> + 'a {
         operator_inputs(
             self.project,
             &self.composition().graph,
@@ -147,7 +147,7 @@ impl<'a> AcceptedShow<'a> {
 
     /// The index of the console's live automation that sets each automation
     /// binding of operator `node`'s invocation, in binding order.
-    pub fn operator_automations(self, node: &CompositionGraphNodeId) -> &'a [usize] {
+    pub(crate) fn operator_automations(self, node: &CompositionGraphNodeId) -> &'a [usize] {
         self.inputs
             .operator_automations
             .get(node)
@@ -156,29 +156,34 @@ impl<'a> AcceptedShow<'a> {
 }
 
 impl<'a> AcceptedClip<'a> {
-    pub fn clip(self) -> &'a Clip {
+    pub(crate) fn clip(self) -> &'a Clip {
         self.clip
     }
 
     /// The effect it plays.
-    pub fn effect(self) -> &'a crate::effect::Effect {
+    pub(crate) fn effect(self) -> &'a crate::effect::Effect {
         self.clip
             .effect()
             .unwrap_or_else(|| unreachable!("an accepted clip plays an effect"))
     }
 
-    pub fn invocation(self) -> &'a Invocation {
+    pub(crate) fn invocation(self) -> &'a Invocation {
         &self.inputs.invocation
     }
 
     /// What sets each of the invocation's live bindings.
-    pub fn live(self) -> &'a [LiveBinding] {
+    pub(crate) fn live(self) -> &'a [LiveBinding] {
         &self.inputs.live
     }
 
     /// When a timed clip starts and how long it plays on its show's clock;
     /// admission checked that it plays within it.
-    pub fn timing(self) -> Option<(donder_language::SampleTime, donder_language::SampleDuration)> {
+    pub(crate) fn timing(
+        self,
+    ) -> Option<(
+        donder_language::time::SampleTime,
+        donder_language::time::SampleDuration,
+    )> {
         self.clip.timing().map(|(start, duration)| {
             (
                 crate::clock::sample_time(start),
@@ -207,14 +212,14 @@ fn operator_inputs<'a>(
 }
 
 impl<'a> AcceptedOperatorInputs<'a> {
-    pub fn invocation(self) -> &'a Invocation {
+    pub(crate) fn invocation(self) -> &'a Invocation {
         self.invocation
     }
 
-    pub fn node(self) -> &'a CompositionGraphNode {
+    pub(crate) fn node(self) -> &'a CompositionGraphNode {
         self.node
     }
-    pub fn definition(self) -> &'a ScriptDefinition {
+    pub(crate) fn definition(self) -> &'a ScriptDefinition {
         self.definition
     }
 }

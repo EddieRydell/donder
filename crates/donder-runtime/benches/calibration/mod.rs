@@ -2,7 +2,7 @@
 //! frame, branch, output and setup costs, including the cost of the mask.
 use criterion::{Criterion, SamplingMode};
 use donder_language::{
-    SampleTime,
+    time::SampleTime,
     {FloatBinary, FloatUnary, vm::Instruction},
 };
 use donder_test_support::playback;
@@ -41,7 +41,7 @@ pub(super) fn measure(c: &mut Criterion) {
                     let prog = playback::program(&playback::compile(&source));
                     let measured = prog
                         .program()
-                        .bytecode
+                        .bytecode()
                         .instructions()
                         .filter(|op| match (name, op) {
                             (

@@ -1,49 +1,16 @@
 //! Enumerate semantic witnesses in a binder. Each closed graph has one VM schedule.
-use super::{Choice, saturate};
+use super::saturate;
 use crate::optimize::rebuild::{Rebuild, Substitute};
-use donder_language::Shared;
-use donder_language::ir::{Graph, Node, structural_operands};
+use crate::semantics::Graph;
+use donder_language::ir::{Node, structural_operands};
 
-#[derive(Default)]
-struct Candidates(Vec<Shared<Choice>>);
-impl Candidates {
-    fn body(&mut self, mut graph: Graph, root: Node) {
-        crate::backend::pair_factors(&mut graph);
-        if self
-            .0
-            .iter()
-            .any(|t| t.root == root && t.graph.same_structure(&graph))
-        {
-            return;
-        }
-        let graph = Shared::new(graph.close());
-        let facts = crate::backend::schedule(&graph, root);
-        self.0.push(Shared::new(Choice::new(graph, root, facts)));
-    }
-
-    fn consider(&mut self, graph: Graph, root: Node) {
-        if let Ok(Some((masked, result))) = crate::backend::cull(&graph, root)
-            && (root != result || !graph.same_structure(&masked))
-        {
-            self.body(masked, result);
-        }
-        let packed = crate::backend::compact(&graph, root);
-        self.body(graph, root);
-        if let Ok(Some((packed, result))) = packed {
-            self.body(packed, result);
-        }
-    }
-}
-
-pub(crate) fn implementations(graph: Graph, root: Node) -> Vec<Shared<Choice>> {
+pub(crate) fn alternatives(graph: Graph, root: Node, mut visit: impl FnMut(Graph, Node)) {
     let (graph, classes) = saturate::equations(graph, root);
-    let mut candidates = Candidates::default();
     let input = (!classes.is_empty()).then(|| graph.snapshot());
-    candidates.consider(graph, root);
+    visit(graph, root);
     if let Some(input) = input {
-        Scope::new(&input, &classes).visit_choices(&input, root, &mut candidates);
+        Scope::new(&input, &classes).visit_choices(&input, root, &mut visit);
     }
-    candidates.0
 }
 
 /// Resolve a class on demand, keeping the binding for all other uses.
@@ -104,7 +71,12 @@ impl<'a> Scope<'a> {
         Ok(())
     }
 
-    fn visit_choices(&mut self, graph: &Graph, root: Node, candidates: &mut Candidates) {
+    fn visit_choices(
+        &mut self,
+        graph: &Graph,
+        root: Node,
+        candidates: &mut impl FnMut(Graph, Node),
+    ) {
         self.seen.fill(0);
         self.changed = false;
         match self.visit(root) {
@@ -123,7 +95,7 @@ impl<'a> Scope<'a> {
                 let mut candidate =
                     crate::optimize::normalize::graph(graph.params().to_vec(), graph.inputs());
                 if let Ok(result) = Rebuild::new(graph).node(&mut candidate, root, self) {
-                    candidates.consider(candidate, result);
+                    candidates(candidate, result);
                 }
             }
         }

@@ -54,7 +54,7 @@ use super::values::{self, BadValue, GradientLevel, VixenCurve, WHITE};
 use crate::vixen::{ElementTargets, contract};
 use crate::xml::Element;
 use camino::{Utf8Path, Utf8PathBuf};
-use donder_language::{Color, Gradient, TargetScope};
+use donder_language::{TargetScope, values::Color, values::Gradient};
 use donder_model::{FixtureId, MarkCollectionId};
 use std::collections::HashMap;
 use std::time::Duration;

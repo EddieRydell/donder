@@ -49,7 +49,7 @@ pub struct AudioAnalysis {
     pub feature: AudioFeature,
 }
 
-/// What an analysis measures, as [`donder_language::script::AudioSpec`]
+/// What an analysis measures, as [`donder_language::surface::AudioSpec`]
 /// describes it with each setting resolved.
 #[derive(Clone, Debug, Eq, PartialEq, Hash)]
 pub enum AudioFeature {
@@ -98,9 +98,9 @@ impl std::hash::Hash for Number {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Derived {
     Band(Arc<crate::BandLevels>),
-    Track(Arc<donder_language::Track>),
-    Font(Arc<donder_language::Font>),
-    Image(Arc<donder_language::Image>),
+    Track(Arc<donder_language::values::Track>),
+    Font(Arc<donder_language::values::Font>),
+    Image(Arc<donder_language::values::Image>),
     /// Why the asset could not be read or analyzed.
     Failed(String),
 }

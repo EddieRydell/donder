@@ -1,5 +1,5 @@
 use crate::dto::*;
-use donder_runtime::{FrameTiming, PlaybackRate};
+use donder_language::time::{FrameTiming, PlaybackRate};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::num::NonZeroU32;

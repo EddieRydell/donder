@@ -4,11 +4,11 @@ use crate::playback::{bind, invoke, row, whole};
 use core::num::NonZeroU32;
 use donder_compiler::ProgramConstants;
 use donder_compiler::Residual;
-use donder_language::checked::{CheckedDefinition, Invocation};
+use donder_language::surface::{CheckedDefinition, Invocation};
 use donder_language::vm::{Bank, BytecodeProgram, Instruction, Slot};
 use donder_language::{
-    OutputEncoding, PixelEncoding, SampleDuration, SampleTime, SequenceTiming, TargetScope,
-    vm::BoundProgram, vm::InstructionWord, vm::Program,
+    OutputEncoding, PixelEncoding, SequenceTiming, TargetScope, time::SampleDuration,
+    time::SampleTime, vm::BoundProgram, vm::InstructionWord, vm::Program,
 };
 use donder_runtime::PreparedShow;
 
@@ -98,8 +98,10 @@ pub const FRAMES: usize = 32;
 // Profiling fixture: varied, overlapping chases and pulses compiled from the
 // same editable effect document included in new projects.
 pub fn chase_pulse_show(count: usize, layers: usize) -> Workload {
-    use donder_language::Value;
-    use donder_language::{Color, Curve, CurvePoint, Gradient, GradientStop};
+    use donder_language::values::Value;
+    use donder_language::{
+        values::Color, values::Curve, values::CurvePoint, values::Gradient, values::GradientStop,
+    };
     let source = include_str!("../../../examples/starter/effects/standard.donder");
     let chase = crate::playback::definition(source, "Chase");
     let pulse = crate::playback::definition(source, "Pulse");
@@ -141,7 +143,7 @@ pub fn chase_pulse_show(count: usize, layers: usize) -> Workload {
     for index in 0..layers {
         let gradient = Value::Gradient(
             Gradient {
-                space: donder_language::GradientSpace::LinearRgb,
+                space: donder_language::values::GradientSpace::LinearRgb,
                 stops: vec![GradientStop {
                     position: 0.0,
                     color: Color::from_bytes([
@@ -159,7 +161,9 @@ pub fn chase_pulse_show(count: usize, layers: usize) -> Workload {
                 ("gradient", gradient),
                 (
                     "gradient_mode",
-                    Value::Enum(donder_language::Identifier::new("AcrossItems".into()).unwrap()),
+                    Value::Enum(
+                        donder_language::values::Identifier::new("AcrossItems".into()).unwrap(),
+                    ),
                 ),
                 ("pulse_overlap", Value::Float(12.0 + index as f32)),
                 ("chase_position", position.clone()),
@@ -220,9 +224,12 @@ pub fn apply_operator(show: &mut Workload, operator: &CheckedDefinition, reuse: 
 /// `program` with its lowered bytecode edited and readmitted, keeping its
 /// parameter values.
 pub fn edit(program: &BoundProgram, edit: impl FnOnce(&mut BytecodeProgram)) -> BoundProgram {
-    let mut edited = Program::clone(program.program());
-    edit(&mut edited.bytecode);
-    BoundProgram::new(edited, program.params().values().to_vec())
+    let mut edited = program.program().bytecode().clone();
+    edit(&mut edited);
+    Program::new(edited, program.program().inputs())
+        .unwrap()
+        .bind(program.params().values().to_vec())
+        .unwrap()
 }
 
 /// Edit the first effect's lowered bytecode.
@@ -291,7 +298,9 @@ pub fn sample_fixture(
                 invocation,
                 ProgramConstants {
                     pixel_count: Some(count as i32),
-                    duration_seconds: Some(donder_language::sample_duration_seconds_f32(duration)),
+                    duration_seconds: Some(donder_language::time::sample_duration_seconds_f32(
+                        duration,
+                    )),
                 },
                 &[],
             )

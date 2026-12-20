@@ -6,9 +6,9 @@ use crate::effect::ParamValue;
 use crate::sequence::AutomationTarget;
 use crate::site::Member;
 use crate::validation::{AdmissionProblem, ProjectValidationError, ValidationProblem, at};
-use donder_language::SampleTime;
 use donder_language::SequenceTiming;
-use donder_language::Value;
+use donder_language::time::SampleTime;
+use donder_language::values::Value;
 use indexmap::IndexMap;
 use rayon::iter::{IntoParallelIterator, ParallelIterator};
 use std::num::NonZeroU32;
@@ -226,8 +226,8 @@ fn admit_timing(sequence: &Sequence) -> SequenceTiming {
 pub(super) fn resolve_values(
     project: &DonderProject,
     marks: MarkOrigin<'_>,
-    definition: &donder_language::checked::CheckedDefinition,
-    overrides: &IndexMap<donder_language::Identifier, ParamValue>,
+    definition: &donder_language::surface::CheckedDefinition,
+    overrides: &IndexMap<donder_language::values::Identifier, ParamValue>,
     timing: ClipTiming,
 ) -> Box<[Value]> {
     prepare_program_values(project, marks, definition, overrides, timing).into()

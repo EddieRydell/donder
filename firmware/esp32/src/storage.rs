@@ -5,7 +5,7 @@ use core::{
         Ordering::{Acquire, Release},
     },
 };
-use donder_device_storage::{Error, Storage, consts};
+use donder_device_storage::{Error, Storage, U1, U256};
 use embassy_sync::{
     blocking_mutex::raw::CriticalSectionRawMutex,
     mutex::{Mutex, MutexGuard},
@@ -125,8 +125,8 @@ impl Storage for DeviceStorage {
     const BLOCK_SIZE: usize = 4096;
     const BLOCK_COUNT: usize = 64;
     const BLOCK_CYCLES: isize = 500;
-    type CACHE_SIZE = consts::U256;
-    type LOOKAHEAD_SIZE = consts::U1;
+    type CACHE_SIZE = U256;
+    type LOOKAHEAD_SIZE = U1;
 
     fn read(&mut self, offset: usize, bytes: &mut [u8]) -> Result<usize, Error> {
         self.read_at(self.offset + offset as u32, bytes)

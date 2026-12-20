@@ -1,6 +1,6 @@
 use crate::address::{DeclaredObject, DocumentId, SourceIdentity};
 use camino::{Utf8Path, Utf8PathBuf};
-use donder_language::Identifier;
+use donder_language::values::Identifier;
 use donder_model::AssetId;
 use donder_model::DonderProject;
 use donder_model::ObjectId;
@@ -21,9 +21,9 @@ pub fn source_document_format(path: &Utf8Path) -> SourceDocumentFormat {
     let Some(file_name) = path.file_name() else {
         return SourceDocumentFormat::Other;
     };
-    if file_name.ends_with(donder_language::data::DATA_DOCUMENT_SUFFIX) {
+    if file_name.ends_with(donder_frontend::data::DATA_DOCUMENT_SUFFIX) {
         SourceDocumentFormat::Data
-    } else if file_name.ends_with(donder_language::data::SCRIPT_SUFFIX) {
+    } else if file_name.ends_with(donder_frontend::data::SCRIPT_SUFFIX) {
         SourceDocumentFormat::Script
     } else {
         SourceDocumentFormat::Other

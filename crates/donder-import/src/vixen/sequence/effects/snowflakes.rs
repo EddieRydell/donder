@@ -8,7 +8,7 @@ use super::plasma::{orientation, present};
 use super::{Context, Outcome};
 use crate::vixen::sequence::clip::Value;
 use crate::vixen::sequence::values::{VixenCurve, solid};
-use donder_language::Color;
+use donder_language::values::Color;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Effect {
@@ -251,6 +251,9 @@ pub(super) fn map(cx: &mut Context<'_>) -> Outcome {
 }
 
 /// A version 2 single `Color` field as a one-gradient list.
-fn color_list_one(cx: &mut Context<'_>, name: &str) -> Option<Vec<donder_language::Gradient>> {
+fn color_list_one(
+    cx: &mut Context<'_>,
+    name: &str,
+) -> Option<Vec<donder_language::values::Gradient>> {
     present(cx, name).then(|| vec![solid(cx.color(name, Color::from_bytes([255, 255, 255])))])
 }

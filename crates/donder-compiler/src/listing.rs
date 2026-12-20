@@ -1,8 +1,9 @@
 //! Inspection of a selected derivation. Only reachable programs are encoded.
+use crate::semantics::Graph;
 use crate::show::Head;
 use crate::show::View;
-use donder_language::Value;
-use donder_language::ir::{Graph, Node};
+use donder_language::ir::Node;
+use donder_language::values::Value;
 use egg::Id;
 
 impl View<'_> {
@@ -34,7 +35,9 @@ impl View<'_> {
                 body(out, &choice.graph, choice.root);
             }
             if let Some(d) = self.definitions.get(&id) {
-                body(out, d.body().graph, d.body().root);
+                let function = crate::lower::lower(d);
+                let lowered = function.body();
+                body(out, lowered.graph, lowered.root);
                 let _ = writeln!(
                     out,
                     "definition {id} {} {:?}",
@@ -67,7 +70,7 @@ impl View<'_> {
         }
         for (i, e) in self.graph.nodes().iter().enumerate() {
             let id = Id::from(i);
-            if matches!(e.head, Head::Execute(_)) {
+            if matches!(e.head, Head::Candidate(_)) {
                 let choice = &self.graph.analysis.functions[&id];
                 if let Err(reason) = choice.infer() {
                     let _ = writeln!(out, "program {id} infeasible {reason:?}");
@@ -84,7 +87,7 @@ impl View<'_> {
                 if !live.contains(&id) {
                     continue;
                 }
-                out.push_str(&donder_language::vm::listing(&choice.program().bytecode));
+                out.push_str(&donder_language::vm::listing(choice.program().bytecode()));
             }
         }
     }

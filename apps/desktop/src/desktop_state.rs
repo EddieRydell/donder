@@ -150,11 +150,19 @@ impl DesktopState {
                         // Owned by the refresh worker; it keeps unchanged clips lowered between edits.
                         let mut compiler = donder_compiler::Compiler::default();
                         move |request: RenderRefreshPayload| {
-                            let result = compiler.compile(
-                                request.project.project(),
-                                donder_model::ShowId::Sequence(request.sequence_id),
-                                donder_compiler::Retain::All,
-                            );
+                            let result = request
+                                .project
+                                .project()
+                                .show(
+                                    donder_model::ShowId::Sequence(request.sequence_id),
+                                    donder_model::Retain::All,
+                                )
+                                .map_err(|e| e.to_string())
+                                .and_then(|selected| {
+                                    compiler
+                                        .compile(selected.program())
+                                        .map_err(|e| e.to_string())
+                                });
                             if let Some(state) = render_state.upgrade() {
                                 DesktopState(state).complete_render_refresh(request, result);
                             }

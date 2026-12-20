@@ -13,7 +13,7 @@ use crate::vixen::sequence::clip::Value;
 use crate::vixen::sequence::report::Drop;
 use crate::vixen::sequence::values::{self, VixenCurve, solid};
 use crate::xml::Element;
-use donder_language::Gradient;
+use donder_language::values::Gradient;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ColorType {

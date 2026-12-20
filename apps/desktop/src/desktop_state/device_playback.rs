@@ -416,8 +416,8 @@ impl DesktopState {
             .ok_or("The show is missing")?;
         let duration = session
             .project()
-            .accepted(id)
-            .ok_or("The show is missing")?
+            .show(id, donder_model::Retain::Outputs(&[]))
+            .map_err(|e| e.to_string())?
             .timing()
             .duration()
             .as_ticks();
@@ -429,9 +429,11 @@ impl DesktopState {
             |ports| {
                 compiler
                     .compile(
-                        session.project(),
-                        id,
-                        donder_compiler::Retain::Outputs(ports),
+                        session
+                            .project()
+                            .show(id, donder_model::Retain::Outputs(ports))
+                            .map_err(|e| e.to_string())?
+                            .program(),
                     )
                     .map_err(|e| e.to_string())
             },

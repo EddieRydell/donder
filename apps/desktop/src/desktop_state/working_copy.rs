@@ -1141,14 +1141,20 @@ mod tests {
             project,
         };
         let result = donder_compiler::Compiler::default().compile(
-            request.project.project(),
-            donder_model::ShowId::Sequence(request.sequence_id),
-            donder_compiler::Retain::All,
+            request
+                .project
+                .project()
+                .show(
+                    donder_model::ShowId::Sequence(request.sequence_id),
+                    donder_model::Retain::All,
+                )
+                .unwrap()
+                .program(),
         );
         assert!(result.is_ok());
         edit(&state, "invalid: [".into());
         state.working_copy.finish_pending();
-        state.complete_render_refresh(request, result);
+        state.complete_render_refresh(request, result.map_err(|e| e.to_string()));
         assert_eq!(state.snapshot().project_health, ProjectHealth::Invalid);
         assert!(lock_unpoisoned(&state.sequence).is_none());
     }

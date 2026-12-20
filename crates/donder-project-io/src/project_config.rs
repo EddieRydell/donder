@@ -45,7 +45,7 @@ pub(crate) fn validate_relative_path(value: &str) -> Result<(), String> {
 
 pub fn validate_document_path(value: &str) -> Result<(), String> {
     validate_relative_path(value)?;
-    if !value.ends_with(donder_language::data::SCRIPT_SUFFIX) {
+    if !value.ends_with(donder_frontend::data::SCRIPT_SUFFIX) {
         return Err(format!("`{value}` must be a Donder document"));
     }
     Ok(())

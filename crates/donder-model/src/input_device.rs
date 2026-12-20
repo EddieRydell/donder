@@ -1,5 +1,5 @@
 pub(crate) use crate::identity::InputDeviceId;
-use donder_language::Identifier;
+use donder_language::values::Identifier;
 
 /// A control of an input device, numbered from 1 in authored order.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]

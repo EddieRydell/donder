@@ -1,8 +1,9 @@
 use camino::Utf8PathBuf;
 use donder_project_io::check_project;
 
-use crate::{Retain, compile_sequence};
-use donder_language::{SampleTime, sample_time_from_frame};
+use donder_model::Retain;
+
+use donder_language::{time::SampleTime, time::sample_time_from_frame};
 use donder_runtime::SequenceFrame;
 
 fn example(name: &str) -> donder_project_io::ProjectSession {
@@ -24,7 +25,15 @@ fn starter_prepares_and_produces_exact_controller_widths() {
         .keys()
         .next()
         .unwrap();
-    let renderer = compile_sequence(session.project(), sequence_id, Retain::All).unwrap();
+    let renderer = crate::Compiler::default()
+        .compile(
+            session
+                .project()
+                .show(donder_model::ShowId::Sequence(*sequence_id), Retain::All)
+                .unwrap()
+                .program(),
+        )
+        .unwrap();
     let mut playback = renderer.into_playback();
     let frame = playback.evaluate(SampleTime::from_ticks(0));
     let controllers_store = session.project().reusable::<donder_model::Controller>();
@@ -69,7 +78,15 @@ fn starter_sequence_behavioral_checksums_run_in_the_normal_test_gate() {
         .get_index(1)
         .unwrap()
         .0;
-    let renderer = compile_sequence(session.project(), sequence_id, Retain::All).unwrap();
+    let renderer = crate::Compiler::default()
+        .compile(
+            session
+                .project()
+                .show(donder_model::ShowId::Sequence(*sequence_id), Retain::All)
+                .unwrap()
+                .program(),
+        )
+        .unwrap();
     let time = sample_time_from_frame(3594, renderer.frame_rate()).unwrap();
     let mut playback = renderer.into_playback();
     let rendered = playback.evaluate(time);
@@ -85,7 +102,15 @@ fn output_fixtures_preserve_layout_instance_order() {
         .keys()
         .next()
         .unwrap();
-    let renderer = compile_sequence(session.project(), sequence_id, Retain::All).unwrap();
+    let renderer = crate::Compiler::default()
+        .compile(
+            session
+                .project()
+                .show(donder_model::ShowId::Sequence(*sequence_id), Retain::All)
+                .unwrap()
+                .program(),
+        )
+        .unwrap();
     let time = sample_time_from_frame(renderer.frame_rate(), renderer.frame_rate()).unwrap();
     let mut playback = renderer.into_playback();
     let frame = playback.evaluate(time);
@@ -138,10 +163,13 @@ fn library_costs_match_baseline_and_optimized_bytecode() {
                     continue;
                 }
                 let source = fs_err::read_to_string(&path).unwrap();
-                let defs = crate::elaborate::check_script(&source)
-                    .unwrap_or_else(|e| panic!("{path:?}: {e:?}"));
+                let defs = donder_frontend::check_script(&source)
+                    .unwrap_or_else(|e| panic!("{path:?}: {e:?}"))
+                    .script
+                    .into_definitions();
                 for d in defs {
-                    let g = d.body().graph;
+                    let function = crate::lower::lower(&d);
+                    let g = function.body().graph;
                     assert!(g.nodes().all(|n| g.op(n).is_core()));
                     crate::compile_definition(&d)
                         .unwrap_or_else(|e| panic!("{path:?} {:?}: {e:?}", d.name()));
@@ -157,18 +185,20 @@ fn library_costs_match_baseline_and_optimized_bytecode() {
 fn target_limits_do_not_define_the_source_language() {
     let source =
         "effect Large { sample { let a = table for i in 0..200 { i }; rgb(a[0],0.0,0.0) } }";
-    let defs = crate::elaborate::check_script(source).unwrap();
+    let defs = donder_frontend::check_script(source)
+        .unwrap()
+        .script
+        .into_definitions();
     let diagnostic = crate::compile_baseline(&defs[0]).unwrap_err();
-    assert!(diagnostic.message.contains("table"));
+    assert!(diagnostic.to_string().contains("table"));
     assert!(
-        crate::elaborate::analyze_script(source)
-            .0
+        donder_frontend::analyze_script(source)
             .diagnostics
             .is_empty()
     );
     assert!(matches!(
         crate::compile_definition(&defs[0]),
-        Err(crate::CompileError::Target {
+        Err(crate::TargetError::Target {
             limit: crate::LowerError::Table(_),
             ..
         })
@@ -177,11 +207,11 @@ fn target_limits_do_not_define_the_source_language() {
 
 #[test]
 fn every_signature_elaborates_and_has_a_source_observation() {
-    use crate::elaborate::{ArgType, BUILTINS};
+    use donder_frontend::{ArgType, BUILTINS};
 
-    use donder_language::{Type, Value};
+    use donder_language::{values::Type, values::Value};
     struct Query;
-    impl donder_language::ir::Observation for Query {
+    impl crate::Observation for Query {
         fn context(&self, name: donder_language::ir::Context) -> Option<Value> {
             match name {
                 donder_language::ir::Context::Time => Some(Value::Float(0.25)),
@@ -222,8 +252,10 @@ fn every_signature_elaborates_and_has_a_source_observation() {
                 "effect Probe {{ param amount: float in 0.0..1.0; param events: marks; param face: font; param picture: image; param path: curve in 0.0..1.0; sample {{ let x = {}({args}); {result} }} }}",
                 builtin.name
             );
-            let defs = crate::elaborate::check_script(&source)
-                .unwrap_or_else(|err| panic!("{source}: {err:?}"));
+            let defs = donder_frontend::check_script(&source)
+                .unwrap_or_else(|err| panic!("{source}: {err:?}"))
+                .script
+                .into_definitions();
             crate::compile_definition(&defs[0]).unwrap_or_else(|err| panic!("{source}: {err:?}"));
             crate::compile_baseline(&defs[0]).unwrap_or_else(|err| panic!("{source}: {err:?}"));
             let d = &defs[0];
@@ -234,20 +266,26 @@ fn every_signature_elaborates_and_has_a_source_observation() {
                 .iter()
                 .map(|p| p.ty.default_value())
                 .collect();
-            assert!(d.bind(values).unwrap().sample(&Query).is_some(), "{source}");
+            assert!(
+                crate::reference(d, values)
+                    .unwrap()
+                    .sample(&Query)
+                    .is_some(),
+                "{source}"
+            );
         }
     }
 }
 
 #[test]
 fn a_concrete_application_can_fit_when_its_open_definition_cannot() {
-    use donder_language::Value;
-    let d=crate::elaborate::check_script(
+    use donder_language::values::Value;
+    let d=donder_frontend::check_script(
         "effect Lookup { param n: int in 1..200; sample { let a = table for i in 0..n { sin(time + i) }; rgb(a[pixel.index],0.0,0.0) } }"
-    ).unwrap().remove(0);
+    ).unwrap().script.into_definitions().remove(0);
     assert!(matches!(
         crate::compile_definition(&d),
-        Err(crate::CompileError::Target {
+        Err(crate::TargetError::Target {
             limit: crate::LowerError::Table(_),
             ..
         })
@@ -264,7 +302,7 @@ fn a_concrete_application_can_fit_when_its_open_definition_cannot() {
     assert!(error.to_string().contains("Lookup"));
     assert!(matches!(
         error,
-        crate::CompileError::Target {
+        crate::TargetError::Target {
             limit: crate::LowerError::Table(_),
             ..
         }
@@ -288,13 +326,17 @@ fn show_lists_applications_and_reuses_no_event_identity() {
             .unwrap(),
     );
     let mut smallest = crate::Compiler::with_policy(|p| p.image as u128);
-    let show = smallest.compile(project, id, Retain::All).unwrap();
+    let show = smallest
+        .compile(project.show(id, Retain::All).unwrap().program())
+        .unwrap();
     assert_eq!(show.image_bytes(), smallest.frontier()[0].image);
     for limit in [0, 4096, 65536] {
         let mut compiler = crate::Compiler::with_specialization_budget(limit);
-        let cold = compiler.compile(project, id, Retain::All).unwrap();
+        let cold = compiler
+            .compile(project.show(id, Retain::All).unwrap().program())
+            .unwrap();
         let (warm, text) = compiler
-            .compile_with_listing(project, id, Retain::All)
+            .compile_with_listing(project.show(id, Retain::All).unwrap().program())
             .unwrap();
         assert_eq!(cold.encode(), warm.encode());
         let points = compiler.frontier();
@@ -321,7 +363,7 @@ fn show_lists_applications_and_reuses_no_event_identity() {
             "Domain(",
             "At(",
             "Slots(",
-            "Execute(",
+            "Candidate(",
             "program ",
         ] {
             assert!(text.contains(term), "missing {term}");
@@ -333,11 +375,11 @@ fn show_lists_applications_and_reuses_no_event_identity() {
 
 #[test]
 fn standalone_and_cached_applications_preserve_argument_identity() {
-    use donder_language::{Value, vm::BoundProgram};
+    use donder_language::values::Value;
     use donder_test_support::playback;
-    let def=crate::elaborate::check_script(
+    let def=donder_frontend::check_script(
         "effect Gain { param gain: float in 0.0..1.0; sample { rgb(pixel.fraction * gain, gain, progress) } }"
-    ).unwrap().remove(0);
+    ).unwrap().script.into_definitions().remove(0);
     let mut compiler = crate::Compiler::default();
     let mut template = None;
     for gain in [0.25, 0.75, 0.25] {
@@ -356,7 +398,7 @@ fn standalone_and_cached_applications_preserve_argument_identity() {
         );
         let (key, args) = compiler.residual(module.application(id)).unwrap();
         assert_eq!(*template.get_or_insert(key), key);
-        let cached = crate::work::standalone::minimum(&compiler.templates.get(key).choices)
+        let cached = crate::vm::cost::standalone::minimum(&compiler.templates.get(key).choices)
             .unwrap()
             .program()
             .clone();
@@ -364,12 +406,12 @@ fn standalone_and_cached_applications_preserve_argument_identity() {
         let standalone = crate::compile_application(&call, Default::default(), &[]).unwrap();
         let mut expected = None;
         for program in [
-            BoundProgram::new(
-                crate::compile_definition(&def).unwrap(),
-                call.params().values().to_vec(),
-            ),
-            BoundProgram::new(cached, args.to_vec()),
-            BoundProgram::new(standalone.program, standalone.values),
+            crate::compile_definition(&def)
+                .unwrap()
+                .bind(call.params().values().to_vec())
+                .unwrap(),
+            cached.as_ref().clone().bind(args.to_vec()).unwrap(),
+            standalone.program.bind(standalone.values).unwrap(),
         ] {
             let mut player = playback::show(41, &program, 1, &[]).into_playback();
             let colors = player.evaluate(playback::time(0)).colors().to_vec();
@@ -381,14 +423,14 @@ fn standalone_and_cached_applications_preserve_argument_identity() {
 
 #[test]
 fn automation_must_preserve_the_extent_proof() {
-    use donder_language::{AutomationMapping, AutomationSource, PreparedAutomation, Value};
-    let d=crate::elaborate::check_script(
+    use donder_language::{AutomationBinding, AutomationMapping, AutomationSource, values::Value};
+    let d=donder_frontend::check_script(
         "effect LiveTable { param n: int in 1..128; sample { let a = table for i in 0..n { sin(time + i) }; rgb(a[pixel.index],0.0,0.0) } }"
-    ).unwrap().remove(0);
+    ).unwrap().script.into_definitions().remove(0);
     let driven = |max| {
         d.invoke(
             vec![Value::Int(16)],
-            Box::new([PreparedAutomation {
+            Box::new([AutomationBinding {
                 source: AutomationSource::Live(0),
                 mapping: AutomationMapping::Int { min: 1, max },
                 param_index: 0,
@@ -399,7 +441,7 @@ fn automation_must_preserve_the_extent_proof() {
     let live = driven(128).unwrap();
     assert!(matches!(
         crate::compile_application(&live, Default::default(), &[]),
-        Err(crate::CompileError::Arguments)
+        Err(crate::TargetError::Arguments)
     ));
     crate::compile_application(
         &live,
@@ -414,7 +456,7 @@ fn automation_must_preserve_the_extent_proof() {
 
 #[test]
 fn jam_routes_live_events_through_the_selected_show() {
-    use donder_language::{Color, ConsoleEvent, InputEvent, InputHappening};
+    use donder_language::{ConsoleEvent, InputEvent, InputHappening, values::Color};
     let session = example("starter");
     let project = session.project();
     let id = *project
@@ -423,11 +465,23 @@ fn jam_routes_live_events_through_the_selected_show() {
         .next()
         .unwrap();
     let mut compiler = crate::Compiler::default();
-    let armed = compiler.arm(project, &id, Retain::All).unwrap();
-    let (show, listing) = compiler
-        .compile_with_listing(project, donder_model::ShowId::Console(id), Retain::All)
+    let armed = compiler
+        .compile(
+            project
+                .show(donder_model::ShowId::Console(id), Retain::All)
+                .unwrap()
+                .program(),
+        )
         .unwrap();
-    assert_eq!(show.encode(), armed.prepared.encode());
+    let (show, listing) = compiler
+        .compile_with_listing(
+            project
+                .show(donder_model::ShowId::Console(id), Retain::All)
+                .unwrap()
+                .program(),
+        )
+        .unwrap();
+    assert_eq!(show.encode(), armed.encode());
     assert!(listing.contains("ConsoleProgram") && listing.contains("LiveStore"));
     assert!(
         compiler.frontier().iter().any(

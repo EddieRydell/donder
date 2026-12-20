@@ -28,10 +28,9 @@ use core::{
 };
 use donder_device_protocol::delta::Delta;
 use donder_device_protocol::{LOADED, OK, PlaybackStatus, TransportStatus, clock, path};
-use donder_runtime::{
-    FrameTiming, LoadError as ShowError, RegionPlayback, SequenceFrame, ShowRegion,
-};
-use donder_language::{SampleTime, sample_time_from_frame};
+use donder_language::time::FrameTiming;
+use donder_language::{time::SampleTime, time::sample_time_from_frame};
+use donder_runtime::{LoadError as ShowError, RegionPlayback, SequenceFrame, ShowRegion};
 use embassy_net::StackResources;
 use embassy_sync::{blocking_mutex::raw::CriticalSectionRawMutex, mutex::Mutex};
 use embassy_time::{Duration, Timer};
@@ -646,7 +645,7 @@ impl RequestHandlerService<LoaderState> for DeviceTransport {
                 transport::Mode::Stopped,
                 0,
                 now,
-                donder_runtime::PlaybackRate::NORMAL,
+                donder_language::time::PlaybackRate::NORMAL,
             );
         }
         let status = TransportStatus {

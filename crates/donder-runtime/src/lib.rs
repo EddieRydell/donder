@@ -20,7 +20,6 @@ extern crate alloc;
 // and executable definitions belong to donder-language; the VM is an
 // implementation detail.
 pub use playback::{FixtureFrame, OutputFrame, SequenceFrame};
-pub use playback_rate::{FrameTiming, PlaybackRate};
 pub use show::{PreparedShow, RegionPlayback, ShowPlayback, ShowRegion};
 pub use size::{ShowPart, ShowSize};
 pub use view::{FORMAT_VERSION, LoadError};
@@ -28,12 +27,16 @@ pub use view::{FORMAT_VERSION, LoadError};
 pub use crate::format::{Fixture, Output};
 
 #[cfg(feature = "host")]
-pub use host::{
-    BindingCost, BindingHandle, ClipHandle, ClipRaster, ClipStrip, ConsoleProgram, ConsoleRouting,
-    ImageCost, LengthSource, LiveStore, OutputHandle, ProgramDemand, RoutedAction, RoutedClip,
-    RoutedLength, RoutedOn, RoutedValue, ShowBuilder, ShowClip, ShowDomain, ShowMemory,
-    SignalHandle, TargetHandle,
-};
+pub use host::{ClipRaster, ShowClip};
+#[cfg(feature = "builder")]
+pub mod builder {
+    pub use crate::host::{
+        BindingCost, BindingHandle, ClipHandle, ClipStrip, ConsoleProgram, ConsoleRouting,
+        ImageCost, LengthSource, LiveStore, OutputHandle, ProgramDemand, RoutedAction, RoutedClip,
+        RoutedLength, RoutedOn, RoutedValue, ShowBuilder, ShowDomain, ShowMemory, SignalHandle,
+        TargetHandle,
+    };
+}
 
 use donder_language::sampling;
 
@@ -47,11 +50,10 @@ mod host;
 mod size;
 // The show format is written by the host builder; a player alone reads only
 // part of it.
-#[cfg_attr(not(feature = "host"), allow(dead_code))]
+#[cfg_attr(not(feature = "builder"), allow(dead_code))]
 mod format;
 mod patch;
 mod playback;
-mod playback_rate;
 mod resources;
 mod scan;
 mod show;

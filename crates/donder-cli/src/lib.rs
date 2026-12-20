@@ -56,14 +56,14 @@ enum Command {
         /// The sequence's declared name.
         sequence: String,
         /// A time to sample in seconds, like `12.5s` or `12.5`; repeat for several.
-        #[arg(long, value_parser = donder_language::data::parse_duration)]
+        #[arg(long, value_parser = donder_frontend::data::parse_duration)]
         at: Vec<Duration>,
         /// Sample every `--step` from `--from` through `--to`.
-        #[arg(long, value_parser = donder_language::data::parse_duration, requires_all = ["to", "step"])]
+        #[arg(long, value_parser = donder_frontend::data::parse_duration, requires_all = ["to", "step"])]
         from: Option<Duration>,
-        #[arg(long, value_parser = donder_language::data::parse_duration, requires_all = ["from", "step"])]
+        #[arg(long, value_parser = donder_frontend::data::parse_duration, requires_all = ["from", "step"])]
         to: Option<Duration>,
-        #[arg(long, value_parser = donder_language::data::parse_duration, requires_all = ["from", "to"])]
+        #[arg(long, value_parser = donder_frontend::data::parse_duration, requires_all = ["from", "to"])]
         step: Option<Duration>,
         /// Only this fixture or group of the active layout; repeat for several.
         #[arg(long)]
@@ -186,7 +186,7 @@ fn derive(
             }
             continue;
         };
-        let read = donder_compiler::derive(path.as_std_path(), &derivations);
+        let read = donder_project_io::assets::derive(path.as_std_path(), &derivations);
         for (derivation, derived) in derivations.into_iter().zip(read) {
             if let donder_model::Derived::Failed(reason) = &derived {
                 return Err(format!("Could not read {path}: {reason}"));
@@ -304,7 +304,7 @@ pub fn run(cli: Cli) -> Result<(), String> {
             Ok(())
         }
         Command::Builtins { output } => {
-            let text = donder_compiler::elaborate::builtin_reference();
+            let text = donder_frontend::builtin_reference();
             donder_project_io::atomic_write(&output, text.as_bytes())
                 .map_err(|error| error.to_string())?;
             println!("Wrote {output}");
@@ -492,12 +492,17 @@ fn write_fseq(
     let sequence = project
         .get::<donder_model::Sequence>(export.id)
         .ok_or("Sequence is missing.")?;
-    let prepared = donder_compiler::compile_sequence(
-        project,
-        &export.id,
-        donder_compiler::Retain::Controllers(placed),
-    )
-    .map_err(|e| e.to_string())?;
+    let prepared = donder_compiler::Compiler::default()
+        .compile(
+            project
+                .show(
+                    donder_model::ShowId::Sequence(export.id),
+                    donder_model::Retain::Controllers(placed),
+                )
+                .map_err(|e| e.to_string())?
+                .program(),
+        )
+        .map_err(|e| e.to_string())?;
     let fseq_channel = donder_output::setup_fseq_channel(project);
     let mut labels = Vec::new();
     for prepared_output in prepared.outputs() {

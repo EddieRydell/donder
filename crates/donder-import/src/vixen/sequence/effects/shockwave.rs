@@ -7,7 +7,7 @@ use super::plasma::{orientation, present};
 use super::{Context, Outcome};
 use crate::vixen::sequence::clip::Value;
 use crate::vixen::sequence::values::VixenCurve;
-use donder_language::Color;
+use donder_language::values::Color;
 
 /// `ShockWaveType`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -18,10 +18,10 @@ enum Shape {
 
 pub(super) fn map(cx: &mut Context<'_>) -> Outcome {
     let target = cx.target()?;
-    let default_gradient = donder_language::Gradient {
-        space: donder_language::GradientSpace::LinearRgb,
+    let default_gradient = donder_language::values::Gradient {
+        space: donder_language::values::GradientSpace::LinearRgb,
         stops: [(0.0, [255, 0, 0]), (0.5, [0, 255, 0]), (1.0, [0, 0, 255])]
-            .map(|(position, rgb)| donder_language::GradientStop {
+            .map(|(position, rgb)| donder_language::values::GradientStop {
                 position,
                 color: Color::from_bytes(rgb),
             })

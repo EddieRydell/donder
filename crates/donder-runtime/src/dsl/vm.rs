@@ -1,6 +1,8 @@
 mod context;
 pub(crate) use context::NoSignals;
 mod assets;
+#[cfg(not(feature = "iram"))]
+mod row;
 mod strip;
 mod workspace;
 
@@ -9,7 +11,7 @@ pub(crate) use strip::{
 };
 pub(crate) use workspace::{OUTSIDE, StripSlots, StripWorkspace};
 
-use donder_language::{SampleDuration, SampleTime};
+use donder_language::{time::SampleDuration, time::SampleTime};
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct RunContext {

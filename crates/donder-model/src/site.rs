@@ -1,7 +1,7 @@
 //! One address for every part of a project: an object, a member of it, and a
 //! field of either. Problems name where they lie, repairs where they change,
 //! and edits where they write, all by a `Site`.
-use donder_language::Identifier;
+use donder_language::values::Identifier;
 
 use crate::composition::{CompositionGraphNodeId, LayerId, MarkCollectionId};
 use crate::console::OnId;

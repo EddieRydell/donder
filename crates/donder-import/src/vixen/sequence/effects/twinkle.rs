@@ -8,7 +8,7 @@ use super::{Context, Outcome};
 use crate::vixen::contract;
 use crate::vixen::sequence::clip::Value;
 use crate::vixen::sequence::values::WHITE;
-use donder_language::Color;
+use donder_language::values::Color;
 
 /// What an effect's `DepthOfEffect` picks under its target, as the
 /// library's `Items`: each pixel, each strand, or each member fixture.

@@ -4,9 +4,9 @@ use std::time::{Duration, Instant};
 use super::playback::{
     PreviewClockSnapshot, PreviewClockUpdate, PreviewPlayback, PreviewPlaybackState,
 };
+use donder_language::time::PlaybackRate;
 use donder_preview::PreviewRenderer;
 use donder_preview::{PreviewInstance, PreviewScene, PreviewSize, PreviewStyle};
-use donder_runtime::PlaybackRate;
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
 use winit::event::{ElementState, KeyEvent, WindowEvent};

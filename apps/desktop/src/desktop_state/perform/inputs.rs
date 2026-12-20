@@ -2,7 +2,7 @@
 //! them itself; the host keeps only which presses are held, so it shows them
 //! and sends a press once however often a key repeats.
 
-use donder_language::{ConsoleEvent, InputEvent, InputHappening, SampleTime};
+use donder_language::{ConsoleEvent, InputEvent, InputHappening, time::SampleTime};
 use donder_model::ControlRef;
 
 pub(crate) struct ConsoleInputs {

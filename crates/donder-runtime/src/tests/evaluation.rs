@@ -3,20 +3,24 @@
 //! so every parameter slot holds its bound value.
 use super::playback;
 use super::std;
+use crate::PreparedShow;
 use crate::arena::{Carve, Size};
+use crate::builder::{ShowBuilder, SignalHandle, TargetHandle};
 use crate::dsl::{Bound, NoSignals, RunContext, STRIP, Strip, StripSignals, StripSlots};
 use crate::dsl::{Contributions, ScanQuery};
 use crate::resources::ParamsView;
-use crate::{PreparedShow, ShowBuilder, SignalHandle, TargetHandle};
 use donder_compiler::Residual;
 use donder_language::SignalPixel;
-use donder_language::checked::CheckedDefinition;
-use donder_language::script::{ParamDecl, ParamRange, program_values};
-use donder_language::{Color, Curve, CurvePoint, Marks, SampleDuration, SampleTime};
+use donder_language::surface::CheckedDefinition;
+use donder_language::surface::{ParamDecl, ParamRange, program_values};
 use donder_language::{
     FixtureGeometry, OutputEncoding, SequenceTiming, SpatialContext, TargetGeometry, TargetScope,
 };
-use donder_language::{Type, Value, vm::BoundProgram};
+use donder_language::{
+    time::SampleDuration, time::SampleTime, values::Color, values::Curve, values::CurvePoint,
+    values::Marks,
+};
+use donder_language::{values::Type, values::Value, vm::BoundProgram};
 use std::prelude::rust_2024::*;
 
 /// A test signal source's failure, reported as the operator's result.
@@ -142,8 +146,8 @@ pub(super) struct PixelContext {
 impl PixelContext {
     /// `time / duration`, as programs compute it.
     pub(super) fn progress(&self) -> f32 {
-        donder_language::sample_duration_seconds_f32(self.run.time)
-            / donder_language::sample_duration_seconds_f32(self.run.duration)
+        donder_language::time::sample_duration_seconds_f32(self.run.time)
+            / donder_language::time::sample_duration_seconds_f32(self.run.duration)
     }
 }
 
@@ -169,7 +173,7 @@ impl Single {
             let geometry = playback::row(1);
             builder.fixture(0, geometry.clone());
             let target = whole(builder, &geometry, TargetScope::WholeTarget);
-            if program.program().inputs == 0 {
+            if program.program().inputs() == 0 {
                 let duration = builder_duration();
                 builder.clip(None, program, SampleTime::from_ticks(0), duration, target);
                 None
@@ -320,7 +324,7 @@ pub(super) fn context(count: usize, pixel: usize, frame: usize) -> PixelContext 
     let time = 3_000_000 + frame as u32 * 8_333;
     PixelContext {
         run: RunContext {
-            origin: donder_language::SampleTime::from_ticks(0),
+            origin: donder_language::time::SampleTime::from_ticks(0),
             time: SampleDuration::from_ticks(time),
             duration: SampleDuration::from_ticks(8_000_000),
             frame_rate: 40.0,
@@ -337,7 +341,7 @@ pub(super) use donder_test_support::playback::{compile, invoke as bind, try_invo
 pub(super) fn one_pixel(progress: f32) -> PixelContext {
     PixelContext {
         run: RunContext {
-            origin: donder_language::SampleTime::from_ticks(0),
+            origin: donder_language::time::SampleTime::from_ticks(0),
             time: SampleDuration::from_ticks((progress * 1_000_000.0) as u32),
             duration: SampleDuration::from_ticks(1_000_000),
             frame_rate: 40.0,
@@ -505,7 +509,7 @@ pub(super) fn lower_runtime(instance: &Residual, slots: Vec<Value>) -> BoundProg
     let lowered = playback::bind(instance);
     let mut values = lowered.params().values().to_vec();
     values[..slots.len()].clone_from_slice(&slots);
-    BoundProgram::new(lowered.program().clone(), values)
+    lowered.program().as_ref().clone().bind(values).unwrap()
 }
 
 /// `effect` evaluated by the VM wherever it reads a `runtime` parameter.

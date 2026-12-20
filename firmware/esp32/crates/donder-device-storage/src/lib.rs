@@ -3,10 +3,6 @@
 extern crate alloc;
 
 #[cfg(test)]
-#[path = "../../../src/transport.rs"]
-mod transport;
-
-#[cfg(test)]
 mod protocol_tests;
 
 use alloc::vec::Vec;
@@ -15,7 +11,7 @@ use littlefs2::{fs::Filesystem, path, path::Path};
 
 pub mod device_config;
 
-pub use littlefs2::consts;
+pub use littlefs2::consts::{U1, U256};
 
 /// The device record's file; a fresh controller has none.
 const DEVICE: &Path = path!("device");

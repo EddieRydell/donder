@@ -6,7 +6,7 @@
 //! printing context, reuses its text.
 use super::encode::Encoder;
 use crate::ExportProjectError;
-use donder_language::data::{Data, DataImport, list_item};
+use donder_frontend::data::{Data, DataImport, list_item};
 use donder_model::{Clip, ClipId, DonderProject, Layer, MarkCollection, Sequence, SequenceId};
 use std::collections::HashMap;
 use std::sync::Arc;

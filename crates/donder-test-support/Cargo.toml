@@ -8,9 +8,10 @@ license = "MIT"
 publish = false
 
 [dependencies]
-donder-compiler.workspace = true
-donder-language = { workspace = true, features = ["surface", "ir"] }
-donder-runtime.workspace = true
+donder-frontend.workspace = true
+donder-compiler = { workspace = true, features = ["tooling"] }
+donder-language = { workspace = true, features = ["surface", "ir", "vm"] }
+donder-runtime = { workspace = true, features = ["builder"] }
 indexmap.workspace = true
 donder-workspace-hack.workspace = true
 

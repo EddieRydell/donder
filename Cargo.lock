@@ -1762,6 +1762,7 @@ dependencies = [
  "clap",
  "donder-compiler",
  "donder-editor",
+ "donder-frontend",
  "donder-import",
  "donder-language",
  "donder-language-server",
@@ -1780,11 +1781,10 @@ dependencies = [
 name = "donder-compiler"
 version = "0.2.4"
 dependencies = [
- "ab_glyph",
  "camino",
  "crc32fast",
  "criterion",
- "donder-audio-analysis",
+ "donder-frontend",
  "donder-language",
  "donder-model",
  "donder-project-io",
@@ -1793,7 +1793,6 @@ dependencies = [
  "donder-workspace-hack",
  "egg",
  "fs-err",
- "image",
  "indexmap 2.14.2",
 ]
 
@@ -1817,6 +1816,7 @@ dependencies = [
  "donder-device-protocol",
  "donder-editor",
  "donder-fixture-capture",
+ "donder-frontend",
  "donder-import",
  "donder-language",
  "donder-language-server",
@@ -1856,7 +1856,6 @@ name = "donder-device-protocol"
 version = "0.2.4"
 dependencies = [
  "donder-language",
- "donder-runtime",
  "serde",
  "similar",
 ]
@@ -1869,7 +1868,6 @@ dependencies = [
  "donder-language",
  "donder-model",
  "donder-project-io",
- "donder-runtime",
  "donder-workspace-hack",
  "glam",
  "indexmap 2.14.2",
@@ -1889,6 +1887,16 @@ dependencies = [
  "rust_h264",
  "rust_h265",
  "shiguredo_mp4",
+]
+
+[[package]]
+name = "donder-frontend"
+version = "0.2.4"
+dependencies = [
+ "camino",
+ "donder-language",
+ "donder-workspace-hack",
+ "indexmap 2.14.2",
 ]
 
 [[package]]
@@ -1925,7 +1933,7 @@ name = "donder-language-server"
 version = "0.2.4"
 dependencies = [
  "camino",
- "donder-compiler",
+ "donder-frontend",
  "donder-language",
  "donder-project-io",
  "donder-workspace-hack",
@@ -1941,7 +1949,9 @@ dependencies = [
 name = "donder-model"
 version = "0.2.4"
 dependencies = [
+ "camino",
  "donder-language",
+ "donder-project-io",
  "donder-workspace-hack",
  "glam",
  "indexmap 2.14.2",
@@ -1992,13 +2002,16 @@ dependencies = [
 name = "donder-project-io"
 version = "0.2.4"
 dependencies = [
+ "ab_glyph",
  "camino",
- "donder-compiler",
+ "donder-audio-analysis",
  "donder-data-derive",
+ "donder-frontend",
  "donder-language",
  "donder-model",
  "donder-workspace-hack",
  "fs-err",
+ "image",
  "indexmap 2.14.2",
  "rayon",
  "serde",
@@ -2013,6 +2026,7 @@ dependencies = [
  "bytemuck",
  "criterion",
  "donder-compiler",
+ "donder-frontend",
  "donder-language",
  "donder-runtime-iram",
  "donder-test-support",
@@ -2028,6 +2042,7 @@ name = "donder-test-support"
 version = "0.2.4"
 dependencies = [
  "donder-compiler",
+ "donder-frontend",
  "donder-language",
  "donder-runtime",
  "donder-workspace-hack",
@@ -2062,6 +2077,7 @@ dependencies = [
  "hashbrown 0.17.1",
  "icu_properties",
  "image",
+ "libc",
  "linux-raw-sys 0.12.1",
  "log",
  "memchr",
@@ -2074,6 +2090,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "objc2-metal 0.3.2",
  "objc2-quartz-core 0.3.2",
+ "once_cell",
  "percent-encoding",
  "phf_shared 0.13.1",
  "proc-macro2",

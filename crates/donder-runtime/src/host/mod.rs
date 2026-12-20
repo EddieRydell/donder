@@ -1,12 +1,15 @@
 //! Host preparation: shows built from accepted inputs, and their authored
 //! clips resolved for rasters.
+#[cfg(feature = "builder")]
 use donder_language::{SequenceTiming, Shared};
 
 use crate::show::PreparedShow;
 
+#[cfg(feature = "builder")]
 mod builder;
 mod clip;
 
+#[cfg(feature = "builder")]
 pub use builder::{
     BindingCost, BindingHandle, ClipHandle, ClipStrip, ConsoleProgram, ConsoleRouting, ImageCost,
     LengthSource, LiveStore, OutputHandle, ProgramDemand, RoutedAction, RoutedClip, RoutedLength,
@@ -17,6 +20,7 @@ pub use clip::{ClipRaster, ShowClip};
 impl PreparedShow {
     /// Lower accepted inputs through owner-branded handles. All graph addresses,
     /// execution slots, and output spans are derived by the builder.
+    #[cfg(feature = "builder")]
     pub fn build(
         timing: SequenceTiming,
         build: impl for<'id> FnOnce(&mut ShowBuilder<'id>) -> Option<SignalHandle<'id>>,
@@ -26,6 +30,7 @@ impl PreparedShow {
     }
 
     /// Abort before packing the image if a retained application fails to compile.
+    #[cfg(feature = "builder")]
     pub fn try_build<E>(
         timing: SequenceTiming,
         build: impl for<'id> FnOnce(&mut ShowBuilder<'id>) -> Result<Option<SignalHandle<'id>>, E>,

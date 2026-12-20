@@ -2,9 +2,10 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use camino::Utf8PathBuf;
-use donder_compiler::{PreparedShow, Retain, compile_sequence};
-use donder_language::sample_time_from_frame;
+use donder_language::time::sample_time_from_frame;
+use donder_model::Retain;
 use donder_project_io::check_project;
+use donder_runtime::PreparedShow;
 
 struct CountingAllocator;
 
@@ -60,7 +61,14 @@ fn prepared_controller_sampling_does_not_allocate() {
         .reusable::<donder_model::Sequence>()
         .keys()
     {
-        let output = compile_sequence(session.project(), sequence_id, Retain::All)
+        let output = donder_compiler::Compiler::default()
+            .compile(
+                session
+                    .project()
+                    .show(donder_model::ShowId::Sequence(*sequence_id), Retain::All)
+                    .unwrap()
+                    .program(),
+            )
             .expect("starter output should prepare");
         let frames = [
             0,
@@ -80,12 +88,18 @@ fn prepared_controller_sampling_does_not_allocate() {
         let controller = controllers_store.get_index(0).unwrap().0;
         let first_output =
             session.project().reusable::<donder_model::Controller>()[controller].outputs()[0].0;
-        let mut selected = compile_sequence(
-            session.project(),
-            sequence_id,
-            Retain::Outputs(&[(*controller, first_output)]),
-        )
-        .unwrap();
+        let mut selected = donder_compiler::Compiler::default()
+            .compile(
+                session
+                    .project()
+                    .show(
+                        donder_model::ShowId::Sequence(*sequence_id),
+                        Retain::Outputs(&[(*controller, first_output)]),
+                    )
+                    .unwrap()
+                    .program(),
+            )
+            .unwrap();
         let encoded = selected.encode();
         selected = donder_runtime::PreparedShow::decode(&encoded).unwrap();
         assert_prepared_sampling_does_not_allocate(selected.clone(), &frames, "selected output");

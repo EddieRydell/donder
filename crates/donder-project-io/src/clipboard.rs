@@ -6,7 +6,7 @@ use crate::address::DocumentId;
 use crate::loader::Loader;
 use crate::{ExportProjectError, ProjectCheckCache, ProjectSession};
 use camino::Utf8PathBuf;
-use donder_language::Identifier;
+use donder_language::values::Identifier;
 use donder_model::{Sequence, SequenceId};
 
 /// The name the clipboard's sequence is declared under.
@@ -105,7 +105,7 @@ fn clipboard_document(session: &ProjectSession) -> DocumentId {
     let path = |stem: &str| {
         Utf8PathBuf::from(format!(
             "{stem}{}",
-            donder_language::data::DATA_DOCUMENT_SUFFIX
+            donder_frontend::data::DATA_DOCUMENT_SUFFIX
         ))
     };
     let stem = donder_language::unique_name(DECLARED, |stem| {

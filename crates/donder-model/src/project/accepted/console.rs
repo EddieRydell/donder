@@ -13,10 +13,10 @@ use crate::effect::{Clip, Effect};
 use crate::sequence::AutomationTarget;
 use crate::site::Member;
 use crate::validation::{AdmissionProblem, ProjectValidationError, ValidationProblem, at};
-use donder_language::script::ParamDecl;
+use donder_language::surface::ParamDecl;
 use donder_language::{
-    AutomationMapping, AutomationSource, Identifier, Marks, PreparedAutomation, SampleTime,
-    SequenceTiming, Value,
+    AutomationBinding, AutomationMapping, AutomationSource, SequenceTiming, time::SampleTime,
+    values::Identifier, values::Marks, values::Value,
 };
 use indexmap::IndexMap;
 use std::num::NonZeroU32;
@@ -24,7 +24,7 @@ use std::sync::Arc;
 
 /// What sets a live automation binding of a console clip.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum LiveBinding {
+pub(crate) enum LiveBinding {
     /// The console's `index`th set parameter, for every copy of the clip.
     Set(usize),
     /// The clip's `index`th played value, for the copy each press starts.
@@ -187,7 +187,7 @@ fn admit_clip(
                 .unwrap_or_else(|| unreachable!("validation resolves live mark collections"));
             // Playback reads the collection's marks in the value's place.
             values[index] = Value::Marks(Arc::new(Marks::live(collection as u16)));
-            automation.push(PreparedAutomation {
+            automation.push(AutomationBinding {
                 source: AutomationSource::Live(live.len() as u16),
                 mapping: AutomationMapping::LiveMarks,
                 param_index: param_index(index)?,
@@ -211,7 +211,7 @@ fn set_binding(
     params: &[ParamDecl],
     name: &Identifier,
     live: usize,
-) -> Result<PreparedAutomation, ValidationProblem> {
+) -> Result<AutomationBinding, ValidationProblem> {
     let index = params
         .iter()
         .position(|param| &param.name == name)
@@ -219,7 +219,7 @@ fn set_binding(
     let mapping = params[index]
         .automation_mapping()
         .unwrap_or_else(|| unreachable!("validation checks set parameters automate"));
-    Ok(PreparedAutomation {
+    Ok(AutomationBinding {
         source: AutomationSource::Live(live as u16),
         mapping,
         param_index: param_index(index)?,

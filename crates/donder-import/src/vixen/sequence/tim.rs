@@ -322,7 +322,7 @@ fn filter(type_id: &str, data: Option<&Element>) -> Result<Filter, BadValue> {
                 Some(data) if contract::field(data, "KeyColor").is_some() => {
                     values::drawing_color(data, "KeyColor")?
                 }
-                _ => donder_language::Color::from_bytes([0, 255, 0]),
+                _ => donder_language::values::Color::from_bytes([0, 255, 0]),
             };
             let (hue, saturation) = hue_saturation(key);
             let tolerance = number("HueTolerance", 5.0)?;
@@ -341,7 +341,7 @@ fn filter(type_id: &str, data: Option<&Element>) -> Result<Filter, BadValue> {
 
 /// A color's HSV hue in degrees and saturation, as .NET's `GetHue` and
 /// Vixen's HSV read them.
-fn hue_saturation(color: donder_language::Color) -> (f64, f64) {
+fn hue_saturation(color: donder_language::values::Color) -> (f64, f64) {
     let [r, g, b] = [color.red, color.green, color.blue].map(f64::from);
     let (max, min) = (r.max(g).max(b), r.min(g).min(b));
     let delta = max - min;

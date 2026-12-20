@@ -15,8 +15,8 @@ use std::collections::HashMap;
 
 use std::sync::Arc;
 
-use donder_compiler::elaborate::{script_completions, script_signature};
-use donder_language::analysis::{Completion, CompletionKind, SymbolKind};
+use donder_frontend::ScriptAnalysis;
+use donder_frontend::symbols::{Completion, CompletionKind, SymbolKind};
 use donder_project_io::{
     IoDiagnostic, IoDiagnosticCode, IoDiagnosticSeverity, IoFix, PROJECT_ROOT_FILE, dsl_diagnostic,
     include_document,
@@ -343,7 +343,7 @@ impl Server {
         Some((uri, document, offset))
     }
 
-    fn location(&self, uri: &str, span: donder_language::script::TextSpan) -> Option<Location> {
+    fn location(&self, uri: &str, span: donder_frontend::TextSpan) -> Option<Location> {
         let document = self.workspace.document(uri)?;
         Some(Location::new(self::uri(uri)?, document.range(span)))
     }
@@ -372,8 +372,7 @@ impl Server {
                                     .symbols
                                     .iter()
                                     .position(|symbol| symbol.span == span)?;
-                                analysis
-                                    .hover(donder_compiler::elaborate::ScriptTarget::Symbol(symbol))
+                                analysis.hover(donder_frontend::ScriptTarget::Symbol(symbol))
                             }
                             _ => data::describe(&target, span)?,
                         };
@@ -404,7 +403,7 @@ impl Server {
             return Ok(Value::Null);
         };
         let items = match document.kind() {
-            workspace::Kind::Script => script_completions(document.text(), offset),
+            workspace::Kind::Script => ScriptAnalysis::completions(document.text(), offset),
             workspace::Kind::Data => data::completions(&self.workspace, &uri, &document, offset),
             workspace::Kind::Other => Vec::new(),
         };
@@ -420,7 +419,7 @@ impl Server {
         if document.kind() != workspace::Kind::Script {
             return Ok(Value::Null);
         }
-        let Some(help) = script_signature(document.text(), document.script(), offset) else {
+        let Some(help) = document.script().signature(document.text(), offset) else {
             return Ok(Value::Null);
         };
         to_value(LspSignatureHelp {
@@ -672,14 +671,14 @@ impl Server {
             workspace::Kind::Script => {
                 let analysis = document.script();
                 fn build(
-                    analysis: &donder_compiler::elaborate::ScriptAnalysis,
+                    analysis: &donder_frontend::ScriptAnalysis,
                     parent: Option<usize>,
                     symbol: &dyn Fn(
                         String,
                         Option<String>,
                         Kind,
-                        donder_language::script::TextSpan,
-                        donder_language::script::TextSpan,
+                        donder_frontend::TextSpan,
+                        donder_frontend::TextSpan,
                         Vec<DocumentSymbol>,
                     ) -> DocumentSymbol,
                 ) -> Vec<DocumentSymbol> {
@@ -718,8 +717,8 @@ impl Server {
                         String,
                         Option<String>,
                         Kind,
-                        donder_language::script::TextSpan,
-                        donder_language::script::TextSpan,
+                        donder_frontend::TextSpan,
+                        donder_frontend::TextSpan,
                         Vec<DocumentSymbol>,
                     ) -> DocumentSymbol,
                 ) -> Vec<DocumentSymbol> {

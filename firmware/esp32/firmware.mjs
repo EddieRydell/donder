@@ -94,7 +94,7 @@ function main() {
   const [mode, ...args] = process.argv.slice(2);
   if (mode === 'storage-test' && args.length === 0) {
     // Device storage builds for the host, against native libclang.
-    const result = spawnSync('cargo', ['test', '--manifest-path', 'firmware/esp32/Cargo.toml', '-p', 'donder-device-storage', '--lib', '--locked'], {
+    const result = spawnSync('cargo', ['test', '--manifest-path', 'firmware/esp32/Cargo.toml', '-p', 'donder-device-storage', '-p', 'donder-esp32', '--lib', '--locked'], {
       cwd: root,
       stdio: 'inherit',
       env: { ...process.env, LIBCLANG_PATH: requiredPath('DONDER_HOST_LIBCLANG_PATH'), CARGO_TARGET_DIR: join(root, 'target/storage-host') },

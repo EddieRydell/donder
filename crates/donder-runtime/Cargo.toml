@@ -9,10 +9,11 @@ license = "MIT"
 [features]
 default = ["atomic", "host"]
 atomic = ["donder-language/atomic"]
-# Build show images and own them and their playback buffers.
+# Host playback and clip rasters. Image construction requires builder.
 host = []
+builder = ["host"]
 # Optional audit hooks. No counters or callback branches in normal playback.
-work-trace = ["host"]
+work-trace = []
 # Link the interpreter and graph evaluation into ESP32 instruction RAM.
 iram = []
 
@@ -23,7 +24,8 @@ bytemuck.workspace = true
 libm.workspace = true
 
 [dev-dependencies]
-donder-compiler.workspace = true
+donder-frontend.workspace = true
+donder-compiler = { workspace = true, features = ["tooling"] }
 donder-test-support.workspace = true
 donder-language = { workspace = true, features = ["surface", "ir"] }
 criterion.workspace = true

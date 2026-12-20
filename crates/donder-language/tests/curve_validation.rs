@@ -1,4 +1,4 @@
-use donder_language::{Curve, CurvePoint, CurveValidationError};
+use donder_language::{values::Curve, values::CurvePoint, values::CurveValidationError};
 
 #[test]
 fn unsorted_curves_are_rejected() {

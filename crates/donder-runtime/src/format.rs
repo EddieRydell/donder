@@ -8,7 +8,7 @@
 //! target. The format is trusted: preparation wrote it, so playback checks
 //! only its version.
 use bytemuck::{Pod, Zeroable};
-use donder_language::GradientSpace;
+use donder_language::values::GradientSpace;
 
 /// No index: an absent optional reference.
 pub(crate) const NONE: u32 = u32::MAX;
@@ -527,7 +527,7 @@ pub(crate) struct ConsoleClip {
 
 pub(crate) use donder_language::sampling::CrossingSegment;
 pub(crate) use donder_language::vm::InstructionWord;
-pub(crate) use donder_language::{Color, CurvePoint};
+pub(crate) use donder_language::{values::Color, values::CurvePoint};
 
 macro_rules! sections {
     ($($name:ident: $ty:ty,)+) => {
@@ -639,7 +639,7 @@ sections! {
     audio_tracks: AudioTrack,
     audio_samples: u8,
     fonts: Font,
-    glyphs: donder_language::Glyph,
+    glyphs: donder_language::values::Glyph,
     glyph_coverage: u8,
     images: Image,
     image_pixels: u8,

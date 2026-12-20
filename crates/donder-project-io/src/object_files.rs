@@ -1,7 +1,7 @@
 //! The files objects of their own are saved in: a folder per kind, and a
 //! file named after the one object it declares.
 use camino::{Utf8Path, Utf8PathBuf};
-use donder_language::Identifier;
+use donder_language::values::Identifier;
 use donder_model::{ObjectId, ObjectKind};
 
 use crate::{DocumentId, SourceProject};
@@ -29,7 +29,7 @@ pub fn object_document_path(kind: ObjectKind, name: &Identifier) -> Utf8PathBuf 
         "{}/{}{}",
         folder(kind).0,
         name.as_str(),
-        donder_language::data::DATA_DOCUMENT_SUFFIX
+        donder_frontend::data::DATA_DOCUMENT_SUFFIX
     ))
 }
 

@@ -159,7 +159,7 @@ impl DesktopState {
 
     pub(crate) fn audio_set_playback_rate(
         &self,
-        rate: donder_runtime::PlaybackRate,
+        rate: donder_language::time::PlaybackRate,
     ) -> AppSnapshot {
         let audio_transport = lock_unpoisoned(&self.audio).set_playback_rate(rate);
         self.follow_on_devices();

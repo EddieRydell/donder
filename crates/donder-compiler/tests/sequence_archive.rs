@@ -1,6 +1,7 @@
 use camino::Utf8PathBuf;
-use donder_compiler::{Retain, compile_sequence};
-use donder_language::sample_time_from_frame;
+use donder_model::Retain;
+
+use donder_language::time::sample_time_from_frame;
 use donder_runtime::LoadError;
 
 #[test]
@@ -15,8 +16,17 @@ fn selected_sequences_roundtrip_and_other_formats_are_rejected() {
     let controller = controllers_store.get_index(0).unwrap().0;
     let output = project.reusable::<donder_model::Controller>()[controller].outputs()[0].0;
     for id in project.reusable::<donder_model::Sequence>().keys() {
-        let prepared =
-            compile_sequence(project, id, Retain::Outputs(&[(*controller, output)])).unwrap();
+        let prepared = donder_compiler::Compiler::default()
+            .compile(
+                project
+                    .show(
+                        donder_model::ShowId::Sequence(*id),
+                        Retain::Outputs(&[(*controller, output)]),
+                    )
+                    .unwrap()
+                    .program(),
+            )
+            .unwrap();
         let original = prepared;
         let bytes = original.encode();
         let decoded = donder_runtime::PreparedShow::decode(&bytes).unwrap();

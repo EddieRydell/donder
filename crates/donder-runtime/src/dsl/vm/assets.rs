@@ -4,7 +4,7 @@
 use super::strip::{Handle, Machine, Sel, apply1, apply3, pick_color};
 use crate::sampling::{glyph_advance, glyph_coverage, image_color, mark_label_char};
 use donder_language::vm::{GlyphOp, ImageOp, Instruction};
-use donder_language::{FontView, ImageView};
+use donder_language::{values::FontView, values::ImageView};
 
 /// Run `instruction`, one of the asset instructions, on `machine`.
 #[inline(never)]

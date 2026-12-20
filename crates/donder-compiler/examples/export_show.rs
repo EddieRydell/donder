@@ -1,6 +1,7 @@
 use camino::Utf8PathBuf;
-use donder_compiler::{Retain, compile_sequence};
-use donder_language::{SampleTime, sample_time_from_frame};
+use donder_model::Retain;
+
+use donder_language::{time::SampleTime, time::sample_time_from_frame};
 
 fn main() {
     let args = std::env::args().skip(1).collect::<Vec<_>>();
@@ -42,7 +43,17 @@ fn main() {
         .take(4)
         .map(|(output, _)| (*controller, output))
         .collect::<Vec<_>>();
-    let prepared = compile_sequence(project, id, Retain::Outputs(&outputs)).unwrap();
+    let prepared = donder_compiler::Compiler::default()
+        .compile(
+            project
+                .show(
+                    donder_model::ShowId::Sequence(*id),
+                    Retain::Outputs(&outputs),
+                )
+                .unwrap()
+                .program(),
+        )
+        .unwrap();
     let bytes = prepared.encode();
     let decoded = donder_runtime::PreparedShow::decode(&bytes).unwrap();
     let mut checksums = String::new();

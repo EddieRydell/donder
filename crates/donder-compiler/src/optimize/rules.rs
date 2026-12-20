@@ -1,7 +1,8 @@
 //! Optional equalities. Every successful right-hand side is a typed IR witness.
 use super::saturate::LIMIT;
-use donder_language::ir::{Binary, Graph, Node, Op, Ternary, Unary};
-use donder_language::{Type, Value};
+use crate::semantics::Graph;
+use donder_language::ir::{Binary, Node, Op, Ternary, Unary};
+use donder_language::{values::Type, values::Value};
 
 use super::saturate::{Build, Space};
 use crate::show::Expr;
@@ -79,8 +80,8 @@ equations! {
 
 fn sum(g: &mut Graph, n: Node, op: Binary, x: Node, z: Node) -> Option<Node> {
     if *g.ty(n) == Type::Float
-        && g.interval(z).min == 0.0
-        && g.interval(z).max == 0.0
+        && g.annotation(z).min == 0.0
+        && g.annotation(z).max == 0.0
         && defined(g, z, x)
     {
         return Some(x);
@@ -145,9 +146,9 @@ fn at_edge(g: &mut Graph, n: Node, x: Node, side: Binary, bound: Node, depth: u8
                 } else {
                     bound == hi
                 }
-                && g.interval(lo).is_finite()
-                && g.interval(hi).is_finite()
-                && g.interval(lo).max <= g.interval(hi).min =>
+                && g.annotation(lo).is_finite()
+                && g.annotation(hi).is_finite()
+                && g.annotation(lo).max <= g.annotation(hi).min =>
         {
             Some(bound)
         }
@@ -164,8 +165,8 @@ fn at_edge(g: &mut Graph, n: Node, x: Node, side: Binary, bound: Node, depth: u8
 /// range {0} and can only be missing when x is missing too. In particular
 /// a collapsed clamp can discard a whole subexpression in this context.
 fn defined(g: &Graph, n: Node, given: Node) -> bool {
-    g.interval(n).is_finite()
-        || donder_language::ir::interval::assuming(g, n, [(given, g.interval(given).present())])
+    g.annotation(n).is_finite()
+        || crate::semantics::interval::assuming(g, n, [(given, g.annotation(given).present())])
             .is_finite()
 }
 
@@ -256,11 +257,11 @@ fn reassociate(g: &mut Graph, value: Node, k: Node) -> Option<Node> {
     let (x, t) = scale_pair(g, a, b)?;
     // Both intermediate products must be representable. Otherwise an
     // outer zero could conceal an overflow in one association only.
-    if !g.interval(value).is_finite() {
+    if !g.annotation(value).is_finite() {
         return None;
     }
     let factor = g.binary(Binary::Multiply, t, k);
-    g.interval(factor)
+    g.annotation(factor)
         .is_finite()
         .then(|| g.binary(Binary::Multiply, x, factor))
 }
@@ -295,11 +296,11 @@ fn combine(g: &mut Graph, op: Binary, a: Node, b: Node) -> Option<Node> {
             continue;
         };
         if g.ty(t) == g.ty(other) && matches!(g.ty(t), Type::Color | Type::Float) {
-            if !g.interval(a).is_finite() || !g.interval(b).is_finite() {
+            if !g.annotation(a).is_finite() || !g.annotation(b).is_finite() {
                 continue;
             }
             let sum = g.binary(op, t, other);
-            if !g.interval(sum).is_finite() {
+            if !g.annotation(sum).is_finite() {
                 continue;
             }
             if g.ty(common) == &Type::Float && g.ty(sum) == &Type::Color {

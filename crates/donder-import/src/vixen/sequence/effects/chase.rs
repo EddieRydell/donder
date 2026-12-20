@@ -12,7 +12,9 @@ use crate::vixen::sequence::report::Drop;
 use crate::vixen::sequence::targets::Targets;
 use crate::vixen::sequence::tim::EffectNode;
 use crate::vixen::sequence::values::{VixenCurve, WHITE, solid};
-use donder_language::{Color, Curve, CurvePoint, Gradient, GradientStop};
+use donder_language::{
+    values::Color, values::Curve, values::CurvePoint, values::Gradient, values::GradientStop,
+};
 use donder_model::FixtureId;
 use std::collections::HashSet;
 use std::time::Duration;

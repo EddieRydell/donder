@@ -5,7 +5,7 @@ use super::pool::{Item, resources::Set};
 use super::{Interner, ProgramDemand, ShowBuilder, ShowMemory, Target, TargetHandle};
 use crate::{format, workspace::Layout};
 use alloc::{collections::BTreeMap, vec, vec::Vec};
-use donder_language::{Color, TargetGeometry, TargetScope, Type, Value};
+use donder_language::{TargetGeometry, TargetScope, values::Color, values::Type, values::Value};
 
 /// Frozen part of a show. Only domain information and the sizes of external
 /// routing tables are needed. No handle into the writer escapes.

@@ -4,7 +4,10 @@
 
 use super::contract::{self, FieldError};
 use crate::xml::Element;
-use donder_language::{Color, Curve, CurvePoint, Gradient, GradientSpace, GradientStop};
+use donder_language::{
+    values::Color, values::Curve, values::CurvePoint, values::Gradient, values::GradientSpace,
+    values::GradientStop,
+};
 
 /// The curve library's module, whose type and instance ids are the same.
 pub(crate) const CURVE_LIBRARY: &str = "4e258de2-7a75-4f0f-aa43-c8182e7f3400";

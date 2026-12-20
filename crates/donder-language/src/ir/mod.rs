@@ -5,11 +5,18 @@
 //! Every node records its type, the domain it varies in and the reductions
 //! whose index it depends on. Elaboration interns Core exactly. Rebuilding
 //! applies either mandatory representation rules or optimizing rewrites.
-pub mod eval;
 
-pub mod interval;
-
-pub use eval::{Evaluator, Observation, evaluate, reduce_identity};
+/// Optional, bottom-up facts attached by the consumer of a graph.
+pub trait Analysis: Copy {
+    fn record(g: &Graph<Self>, op: &Op) -> Self;
+    fn max_span(self, end: Self) -> u32;
+}
+impl Analysis for () {
+    fn record(_: &Graph<Self>, _: &Op) {}
+    fn max_span(self, _: Self) -> u32 {
+        u32::MAX
+    }
+}
 
 use crate::Color;
 use crate::{Direction, Edges, SignalPixel};
@@ -35,321 +42,42 @@ impl LoopId {
     }
 }
 
-/// What a value varies with. Domains join by union; an empty domain is a
-/// compile-time constant.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct Domain(u8);
-
-impl Domain {
-    const CONSTANT: Self = Self(0);
-    /// Fixed for one instance: bound parameters, the clip duration.
-    pub const PARAM: Self = Self(1);
-    /// The query time: `time`, `progress`, automated parameters.
-    pub const TIME: Self = Self(2);
-    /// The target run: pixel count of mixed fixtures and target bounds.
-    pub const TARGET: Self = Self(4);
-    /// The current pixel.
-    pub const PIXEL: Self = Self(8);
-    /// An upstream signal sample, which only playback can provide.
-    pub const SIGNAL: Self = Self(16);
-    /// The set of pixels under observation. Bounds are uniform over this set.
-    pub const GROUP: Self = Self(32);
-    /// An opaque live input identity. It cannot be specialized as an integer.
-    pub const INPUT: Self = Self(64);
-
-    pub fn union(self, other: Self) -> Self {
-        Self(self.0 | other.0)
-    }
-
-    pub fn contains(self, other: Self) -> bool {
-        self.0 & other.0 == other.0
-    }
-
-    pub fn intersects(self, other: Self) -> bool {
-        self.0 & other.0 != 0
-    }
-
-    /// Fixed once an instance is bound: evaluable before playback.
-    pub fn is_instance_fixed(self) -> bool {
-        self.0 & !Self::PARAM.0 == 0
-    }
-
-    /// Varies by pixel.
-    pub fn per_pixel(self) -> bool {
-        self.intersects(Self::PIXEL.union(Self::SIGNAL))
-    }
-
-    /// Order from least to most variable. Fixed (0), once a
-    /// query (1), once a target run (2), per observed set (3), or per pixel (4).
-    pub fn stage(self) -> u8 {
-        if self.per_pixel() {
-            4
-        } else if self.intersects(Self::GROUP) {
-            3
-        } else if self.intersects(Self::TARGET) {
-            2
-        } else if self.intersects(Self::TIME.union(Self::INPUT)) {
-            1
-        } else {
-            0
-        }
-    }
-}
-
 /// The reductions whose index a value depends on. Reductions nest by
 /// creation order, so the innermost is the highest identifier.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct LoopSet(u64);
-
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct LoopSet(std::collections::BTreeSet<LoopId>);
 impl LoopSet {
-    pub const LIMIT: usize = 64;
-
     fn single(id: LoopId) -> Self {
-        Self(1 << id.0)
+        Self([id].into())
     }
-    fn union(self, other: Self) -> Self {
-        Self(self.0 | other.0)
+    fn union(&self, other: Self) -> Self {
+        Self(&self.0 | &other.0)
     }
-    fn without(self, id: LoopId) -> Self {
-        Self(self.0 & !(1 << id.0))
+    fn without(mut self, id: LoopId) -> Self {
+        self.0.remove(&id);
+        self
     }
-    pub fn contains(self, id: LoopId) -> bool {
-        self.0 & (1 << id.0) != 0
+    pub fn contains(&self, id: LoopId) -> bool {
+        self.0.contains(&id)
     }
-    /// Whether every reduction of `other` is one of these.
-    pub fn covers(self, other: Self) -> bool {
-        self.0 & other.0 == other.0
+    pub fn covers(&self, other: Self) -> bool {
+        self.0.is_superset(&other.0)
     }
-    pub fn is_empty(self) -> bool {
-        self.0 == 0
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
     }
-    /// Its loop, when it holds exactly one.
-    pub fn only(self) -> Option<LoopId> {
-        (self.0.count_ones() == 1).then(|| LoopId(self.0.trailing_zeros()))
+    pub fn only(&self) -> Option<LoopId> {
+        self.0.first().copied().filter(|_| self.0.len() == 1)
     }
-    pub fn innermost(self) -> Option<LoopId> {
-        (self.0 != 0).then(|| LoopId(63 - self.0.leading_zeros()))
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Ord, PartialOrd)]
-pub enum Context {
-    Time,
-    Duration,
-    FrameRate,
-    PixelIndex,
-    PixelX,
-    PixelY,
-    PixelZ,
-    PixelMember,
-    PixelStrand,
-    PixelAlong,
-    TargetCount,
-    TargetMinX,
-    TargetMinY,
-    TargetMaxX,
-    TargetMaxY,
-    TargetMinZ,
-    TargetMaxZ,
-    TargetMembers,
-    TargetStrands,
-    TargetStrandLength,
-    /// The show's seconds at which `time` is zero: an invocation's start.
-    /// Automation reads it; no script names it.
-    Origin,
-}
-
-impl Context {
-    fn ty(self) -> Type {
-        match self {
-            Self::PixelIndex
-            | Self::PixelMember
-            | Self::PixelStrand
-            | Self::PixelAlong
-            | Self::TargetCount
-            | Self::TargetMembers
-            | Self::TargetStrands
-            | Self::TargetStrandLength => Type::Int,
-            Self::Time
-            | Self::Duration
-            | Self::FrameRate
-            | Self::PixelX
-            | Self::PixelY
-            | Self::PixelZ
-            | Self::TargetMinX
-            | Self::TargetMinY
-            | Self::TargetMaxX
-            | Self::TargetMaxY
-            | Self::TargetMinZ
-            | Self::TargetMaxZ
-            | Self::Origin => Type::Float,
-        }
-    }
-
-    fn domain(self) -> Domain {
-        match self {
-            Self::Time | Self::Origin => Domain::TIME,
-            Self::Duration | Self::FrameRate => Domain::PARAM,
-            Self::PixelIndex
-            | Self::PixelX
-            | Self::PixelY
-            | Self::PixelZ
-            | Self::PixelMember
-            | Self::PixelStrand
-            | Self::PixelAlong => Domain::PIXEL,
-            Self::TargetCount
-            | Self::TargetMinX
-            | Self::TargetMinY
-            | Self::TargetMaxX
-            | Self::TargetMaxY
-            | Self::TargetMinZ
-            | Self::TargetMaxZ
-            | Self::TargetMembers
-            | Self::TargetStrands
-            | Self::TargetStrandLength => Domain::TARGET,
-        }
+    pub fn innermost(&self) -> Option<LoopId> {
+        self.0.last().copied()
     }
 }
 
-/// Operations of one operand. The operand's type chooses the semantics: `Negate`
-/// and `Abs` of an int wrap.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Ord, PartialOrd)]
-pub enum Unary {
-    Negate,
-    Not,
-    Sin,
-    Cos,
-    Tan,
-    Exp,
-    /// Natural logarithm; NaN below zero.
-    Log,
-    Abs,
-    Floor,
-    Ceil,
-    Round,
-    Sqrt,
-    IntToFloat,
-    FloatToInt,
-    /// Clamped cubic of an already normalized position.
-    Smoothstep,
-    Rand,
-    Hue,
-    Saturation,
-    Intensity,
-    Red,
-    Green,
-    Blue,
-    Invert,
-    Len,
-    /// A font's line height.
-    FontHeight,
-    /// An image's width, height and frames a second.
-    ImageWidth,
-    ImageHeight,
-    ImageRate,
-    ImageFrames,
-    /// Observe the live scalar named by an input parameter.
-    Live,
-    /// The least or greatest value over the observed pixels. A single-pixel observation is its own bound.
-    GroupMin,
-    GroupMax,
-}
-
-/// Operations of two operands. The operands' types choose the semantics:
-/// int arithmetic wraps, an int `Divide` is the floored quotient with
-/// division by zero giving zero, color arithmetic works per channel, and a
-/// color `Multiply` by a float scales it. `Power` raises a float to a float
-/// exponent.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Ord, PartialOrd)]
-pub enum Binary {
-    Add,
-    Subtract,
-    Multiply,
-    Divide,
-    Remainder,
-    Min,
-    Max,
-    ValueOr,
-    Atan2,
-    Less,
-    LessEqual,
-    Greater,
-    GreaterEqual,
-    /// Same-typed scalar equality; floats compare by IEEE rules.
-    Equal,
-    NotEqual,
-    CurveSample,
-    CurveIntegral,
-    GradientSample,
-    Index,
-    /// A table's entry at an index within its length.
-    Entry,
-    /// How far a character moves the pen in a font.
-    GlyphAdvance,
-    MarkAt,
-    MarkDuration,
-    MarkLastIndex,
-    Power,
-}
-
-impl Binary {
-    pub fn commutative(self) -> bool {
-        matches!(
-            self,
-            Self::Add | Self::Multiply | Self::Min | Self::Max | Self::Equal | Self::NotEqual
-        )
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Ord, PartialOrd)]
-pub enum Ternary {
-    Clamp,
-    /// Of floats, or of colors by a float.
-    Mix,
-    Rgb,
-    Hsv,
-    /// The first position at or after a position where a curve reaches a value.
-    CurveFirstCrossing,
-    CurveLastCrossing,
-    /// A track's channel at a time.
-    TrackAt,
-    /// A character of a mark's label.
-    MarkText,
-    /// How many of an ascending table's first entries are at most a value.
-    Partition,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Ord, PartialOrd)]
-pub enum Quaternary {
-    /// A character's coverage in a font at a point.
-    GlyphCoverage,
-    /// An image frame's color at a point.
-    ImageColor,
-}
-
-pub use crate::Reducer;
-/// A typed constant compared and hashed by bit pattern, so NaN and signed zero
-/// are distinct values. The type names an enum's options or an empty array's item.
-#[derive(Clone, Debug)]
-pub struct Constant {
-    pub value: Value,
-    pub ty: Type,
-}
-
-impl PartialEq for Constant {
-    fn eq(&self, other: &Self) -> bool {
-        self.ty == other.ty && self.value.same(&other.value)
-    }
-}
-
-impl Eq for Constant {}
-
-impl Hash for Constant {
-    fn hash<H: Hasher>(&self, state: &mut H) {
-        hash_value(&self.value, state);
-    }
-}
-
+use crate::scalar::{self, binary_type, ternary_type, unary_type, value_type};
+pub use crate::scalar::{
+    Binary, Constant, Context, Domain, Param, Quaternary, Reducer, Ternary, Unary,
+};
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Op {
     Unary(Unary, Node),
@@ -358,14 +86,6 @@ pub enum Op {
     Quaternary(Quaternary, Node, Node, Node, Node),
     Select(Node, Node, Node),
     Neighbor,
-    /// Explicit application in a lexical environment. Arguments share
-    /// caller nodes. Each result projects one component of the checked body
-    /// in that environment. Only demanded arguments affect its domain.
-    Call {
-        function: usize,
-        arguments: Box<[Node]>,
-        body: Node,
-    },
     Constant(Constant),
     Param(u32),
     /// A float parameter integrated over the definition's time. Instantiation
@@ -426,8 +146,7 @@ impl Op {
             | Self::Pick { .. }
             | Self::Unary(Unary::GroupMin | Unary::GroupMax | Unary::Live, _)
             | Self::Binary(Binary::Entry, ..) => false,
-            Self::Call { .. }
-            | Self::Read { .. }
+            Self::Read { .. }
             | Self::Neighbor
             | Self::Scan { .. }
             | Self::Items(_)
@@ -447,11 +166,8 @@ impl Op {
     }
 
     /// Congruence preserves every case position, including repeated arms.
-    pub fn children(&self, graph: &Graph) -> Vec<Node> {
+    pub fn children<A: Analysis>(&self, graph: &Graph<A>) -> Vec<Node> {
         match self {
-            Self::Call {
-                arguments, body, ..
-            } => arguments.iter().copied().chain([*body]).collect(),
             Self::Switch { index, arms } => std::iter::once(*index)
                 .chain(arms.iter().copied())
                 .collect(),
@@ -490,7 +206,6 @@ impl Op {
                 contribution,
                 ..
             } => vec![decay, contribution],
-            Self::Call { body, .. } => vec![body],
             Self::Unary(_, a) => vec![a],
             Self::Binary(_, a, b) => vec![a, b],
             Self::Ternary(_, a, b, c) | Self::Select(a, b, c) => vec![a, b, c],
@@ -538,7 +253,7 @@ pub struct Loop {
     /// on the index runs once per iteration rather than once per pixel.
     pub shared: bool,
     /// The neighborhood check alone cannot reject offset zero.
-    keeps_center: bool,
+    pub keeps_center: bool,
 }
 
 impl Loop {
@@ -551,51 +266,42 @@ impl Loop {
 }
 
 #[derive(Clone, Debug)]
-struct Data {
+struct Data<A> {
     op: Op,
     ty: Type,
     domain: Domain,
     loops: LoopSet,
-    interval: interval::Interval,
-}
-
-/// A parameter leaf: its type, the domain its value varies in, and the range
-/// its declaration promises every value lies in.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Param {
-    pub ty: Type,
-    pub domain: Domain,
-    pub range: Option<(f64, f64)>,
+    annotation: A,
 }
 
 #[derive(Clone, Debug)]
-pub struct Graph {
-    construction: Construction,
-    nodes: Vec<Data>,
+pub struct Graph<A = ()> {
+    construction: Construction<A>,
+    nodes: Vec<Data<A>>,
     interned: HashMap<Op, Node>,
     loops: Vec<Loop>,
     params: Vec<Param>,
     inputs: u32,
 }
 
-/// More than [`LoopSet::LIMIT`] reductions in one graph.
+/// Exhausted the graph identifier space.
 #[derive(Debug)]
 pub struct TooManyLoops;
 
 #[derive(Clone, Debug)]
-enum Construction {
+enum Construction<A> {
     Core,
-    Rebuild(fn(&mut Graph, &Op) -> Option<Node>),
+    Rebuild(fn(&mut Graph<A>, &Op) -> Option<Node>),
     Closed,
 }
 
-impl Graph {
+impl<A: Analysis> Graph<A> {
     /// Construct a graph with a client-supplied rule on each new expression.
     /// The rule sees interned operands and may return an equivalent node.
     pub fn with_rewrite(
         params: Vec<Param>,
         inputs: u32,
-        rule: fn(&mut Graph, &Op) -> Option<Node>,
+        rule: fn(&mut Graph<A>, &Op) -> Option<Node>,
     ) -> Self {
         Self {
             construction: Construction::Rebuild(rule),
@@ -654,8 +360,8 @@ impl Graph {
     }
 
     /// The range `node`'s value lies in, from the declared parameter ranges.
-    pub fn interval(&self, node: Node) -> interval::Interval {
-        self.nodes[node.index()].interval
+    pub fn annotation(&self, node: Node) -> A {
+        self.nodes[node.index()].annotation
     }
     pub fn ty(&self, node: Node) -> &Type {
         &self.nodes[node.index()].ty
@@ -664,7 +370,7 @@ impl Graph {
         self.nodes[node.index()].domain
     }
     pub fn loops_of(&self, node: Node) -> LoopSet {
-        self.nodes[node.index()].loops
+        self.nodes[node.index()].loops.clone()
     }
     /// Record a proof that a filtered sum includes its center sample.
     pub fn mark_center(&mut self, id: LoopId) {
@@ -677,7 +383,7 @@ impl Graph {
     pub fn loop_(&self, id: LoopId) -> &Loop {
         &self.loops[id.index()]
     }
-    fn loop_count(&self) -> usize {
+    pub fn loop_count(&self) -> usize {
         self.loops.len()
     }
     pub fn params(&self) -> &[Param] {
@@ -715,25 +421,12 @@ impl Graph {
         hasher.finish()
     }
     /// Every node, operands before their users.
-    pub fn nodes(&self) -> impl ExactSizeIterator<Item = Node> + DoubleEndedIterator + use<> {
+    pub fn nodes(&self) -> impl ExactSizeIterator<Item = Node> + DoubleEndedIterator + use<A> {
         (0..self.nodes.len() as u32).map(Node)
     }
 
-    /// Inspect the result through explicit applications without changing
-    /// the expression being checked (e.g. a scan's admissible weight).
-    pub fn result_op(&self, node: Node) -> &Op {
-        self.op(self.result_node(node))
-    }
-
-    pub fn result_node(&self, mut node: Node) -> Node {
-        while let Op::Call { body, .. } = self.op(node) {
-            node = *body;
-        }
-        node
-    }
-
     pub fn constant_value(&self, node: Node) -> Option<&Value> {
-        match self.result_op(node) {
+        match self.op(node) {
             Op::Constant(constant) => Some(&constant.value),
             _ => None,
         }
@@ -745,7 +438,7 @@ impl Graph {
     }
     pub fn typed_constant(&mut self, value: Value, ty: Type) -> Node {
         self.add(Op::Constant(Constant {
-            value: eval::numeric(value),
+            value: scalar::numeric(value),
             ty,
         }))
     }
@@ -842,14 +535,14 @@ impl Graph {
             domain = domain.union(self.domain(operand));
             loops = loops.union(self.loops_of(operand));
         }
-        let interval = interval::recorded(self, &op);
+        let annotation = A::record(self, &op);
         let node = Node(self.nodes.len() as u32);
         self.nodes.push(Data {
             op,
             ty,
             domain,
             loops,
-            interval,
+            annotation,
         });
         node
     }
@@ -858,7 +551,6 @@ impl Graph {
     fn describe(&self, op: &Op) -> (Type, Domain, LoopSet) {
         let none = (Domain::CONSTANT, LoopSet::default());
         let (ty, (domain, loops)) = match op {
-            Op::Call { body, .. } => (self.ty(*body).clone(), none),
             Op::Constant(constant) => (constant.ty.clone(), none),
             Op::Param(index) => {
                 let param = &self.params[*index as usize];
@@ -921,18 +613,11 @@ impl Graph {
         end: Node,
         shared: bool,
     ) -> Result<(LoopId, Node), TooManyLoops> {
-        if self.loops.len() >= LoopSet::LIMIT {
-            return Err(TooManyLoops);
-        }
-        let id = LoopId(self.loops.len() as u32);
+        let id = LoopId(u32::try_from(self.loops.len()).map_err(|_| TooManyLoops)?);
         // A placeholder until the body exists; only `finish_loop` reads it.
         self.loops.push(Loop {
             reducer: Reducer::Max,
-            max_span: self
-                .interval(start)
-                .iterations_to(self.interval(end))
-                .max
-                .ceil() as u32,
+            max_span: self.annotation(start).max_span(self.annotation(end)),
             start,
             end,
             index: start,
@@ -987,7 +672,7 @@ pub fn distinct(arms: &[Node]) -> Vec<Node> {
 }
 
 /// The arm of a switch on `index` that the enum option `value` takes.
-pub fn chosen(graph: &Graph, index: Node, arms: &[Node], value: &Value) -> Node {
+pub fn chosen<A: Analysis>(graph: &Graph<A>, index: Node, arms: &[Node], value: &Value) -> Node {
     let (Type::Enum(options), Value::Enum(name)) = (graph.ty(index), value) else {
         unreachable!("switches choose by an enum option")
     };
@@ -998,136 +683,8 @@ pub fn chosen(graph: &Graph, index: Node, arms: &[Node], value: &Value) -> Node 
     arms[option]
 }
 
-fn value_type(value: &Value) -> Type {
-    match value {
-        Value::Void => Type::Void,
-        Value::Int(_) => Type::Int,
-        Value::Float(_) => Type::Float,
-        Value::Bool(_) => Type::Bool,
-        Value::Color(_) => Type::Color,
-        Value::Marks(_) => Type::Marks,
-        Value::Track(_) => Type::Track,
-        Value::Font(_) => Type::Font,
-        Value::Image(_) => Type::Image,
-        Value::Curve(_) => Type::Curve,
-        Value::Gradient(_) => Type::Gradient,
-        Value::Array(items) => Type::array(items.first().map_or(Type::Void, value_type)),
-        Value::Enum(name) => Type::Enum(vec![name.clone()]),
-    }
-}
-
-fn unary_type(op: Unary, operand: &Type) -> Type {
-    match op {
-        Unary::Negate | Unary::Abs | Unary::GroupMin | Unary::GroupMax => operand.clone(),
-        Unary::FloatToInt | Unary::Len | Unary::ImageFrames => Type::Int,
-        Unary::Not => Type::Bool,
-        Unary::FontHeight | Unary::ImageWidth | Unary::ImageHeight | Unary::ImageRate => {
-            Type::Float
-        }
-        Unary::Invert => Type::Color,
-        Unary::Sin
-        | Unary::Cos
-        | Unary::Tan
-        | Unary::Exp
-        | Unary::Log
-        | Unary::Floor
-        | Unary::Ceil
-        | Unary::Round
-        | Unary::Sqrt
-        | Unary::IntToFloat
-        | Unary::Smoothstep
-        | Unary::Rand
-        | Unary::Hue
-        | Unary::Red
-        | Unary::Green
-        | Unary::Blue
-        | Unary::Saturation
-        | Unary::Intensity
-        | Unary::Live => Type::Float,
-    }
-}
-
-fn binary_type(op: Binary, left: &Type) -> Type {
-    match op {
-        Binary::Add
-        | Binary::Subtract
-        | Binary::Multiply
-        | Binary::Divide
-        | Binary::Remainder
-        | Binary::Min
-        | Binary::Max
-        | Binary::ValueOr => left.clone(),
-        Binary::Atan2
-        | Binary::CurveSample
-        | Binary::CurveIntegral
-        | Binary::MarkAt
-        | Binary::MarkDuration
-        | Binary::GlyphAdvance
-        | Binary::Power => Type::Float,
-        Binary::MarkLastIndex => Type::Int,
-        Binary::Less
-        | Binary::LessEqual
-        | Binary::Greater
-        | Binary::GreaterEqual
-        | Binary::Equal
-        | Binary::NotEqual => Type::Bool,
-        Binary::GradientSample => Type::Color,
-        Binary::Index | Binary::Entry => match left {
-            Type::Array(item) => item.as_ref().clone(),
-            Type::Text => Type::Int,
-            _ => Type::Void,
-        },
-    }
-}
-
-fn ternary_type(op: Ternary, first: &Type) -> Type {
-    match op {
-        Ternary::Mix => first.clone(),
-        Ternary::Clamp
-        | Ternary::CurveFirstCrossing
-        | Ternary::CurveLastCrossing
-        | Ternary::TrackAt => Type::Float,
-        Ternary::MarkText | Ternary::Partition => Type::Int,
-        Ternary::Rgb | Ternary::Hsv => Type::Color,
-    }
-}
-
-fn hash_value<H: Hasher>(value: &Value, state: &mut H) {
-    core::mem::discriminant(value).hash(state);
-    match value {
-        Value::Void => {}
-        Value::Int(value) => value.hash(state),
-        Value::Float(value) => value.to_bits().hash(state),
-        Value::Bool(value) => value.hash(state),
-        Value::Color(value) => value.hash(state),
-        Value::Enum(value) => value.hash(state),
-        Value::Marks(value) => value.hash(state),
-        Value::Track(value) => value.hash(state),
-        Value::Font(value) => value.hash(state),
-        Value::Image(value) => value.hash(state),
-        Value::Curve(value) => {
-            for point in &value.points {
-                point.position.to_bits().hash(state);
-                point.value.to_bits().hash(state);
-            }
-        }
-        Value::Gradient(value) => {
-            for stop in &value.stops {
-                stop.position.to_bits().hash(state);
-                stop.color.hash(state);
-            }
-        }
-        Value::Array(items) => {
-            items.len().hash(state);
-            for item in items.iter() {
-                hash_value(item, state);
-            }
-        }
-    }
-}
-
 /// Nodes reachable from `root`, through reductions, in node order.
-pub fn reachable(graph: &Graph, root: Node) -> Vec<Node> {
+pub fn reachable<A: Analysis>(graph: &Graph<A>, root: Node) -> Vec<Node> {
     let mut live = vec![false; graph.nodes().len()];
     live[root.index()] = true;
     let mut nodes = Vec::new();
@@ -1145,7 +702,7 @@ pub fn reachable(graph: &Graph, root: Node) -> Vec<Node> {
 
 /// A node's operands, including a reduction's bounds and parts and a loop
 /// index's bounds.
-pub fn structural_operands(graph: &Graph, node: Node) -> Vec<Node> {
+pub fn structural_operands<A: Analysis>(graph: &Graph<A>, node: Node) -> Vec<Node> {
     match graph.op(node) {
         Op::Reduce(id) => {
             let data = graph.loop_(*id);

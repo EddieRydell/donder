@@ -173,7 +173,7 @@ impl From<&donder_model::Member> for GuiMember {
 impl From<&donder_model::Field> for GuiField {
     fn from(field: &donder_model::Field) -> Self {
         use donder_model::Field;
-        let name = |name: &donder_language::Identifier| name.as_str().to_string();
+        let name = |name: &donder_language::values::Identifier| name.as_str().to_string();
         match field {
             Field::Name => Self::Name,
             Field::Description => Self::Description,

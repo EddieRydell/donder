@@ -9,7 +9,7 @@ use crate::vixen::contract;
 use crate::vixen::sequence::clip::{ClipSpec, Value};
 use crate::vixen::sequence::values::{self, VixenCurve};
 use camino::{Utf8Path, Utf8PathBuf};
-use donder_language::{Color, Gradient};
+use donder_language::{values::Color, values::Gradient};
 use std::collections::HashMap;
 use std::io::{Read, Seek, SeekFrom};
 use std::sync::OnceLock;
@@ -966,10 +966,10 @@ pub(super) fn map(cx: &mut Context<'_>) -> Outcome {
 /// Gradient stops Vixen's meters use, for the library's gradient type.
 pub(super) fn stops(points: &[(f64, Color)]) -> Gradient {
     Gradient {
-        space: donder_language::GradientSpace::LinearRgb,
+        space: donder_language::values::GradientSpace::LinearRgb,
         stops: points
             .iter()
-            .map(|(position, color)| donder_language::GradientStop {
+            .map(|(position, color)| donder_language::values::GradientStop {
                 position: *position as f32,
                 color: *color,
             })

@@ -244,7 +244,7 @@ mod tests {
     use super::{
         PreviewCommand, PreviewEvent, read_command, read_event, write_command, write_event,
     };
-    use donder_language::{ConsoleEvent, InputEvent, InputHappening, SampleTime};
+    use donder_language::{ConsoleEvent, InputEvent, InputHappening, time::SampleTime};
 
     #[test]
     fn content_round_trips_through_a_binary_frame() {

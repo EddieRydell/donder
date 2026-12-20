@@ -8,14 +8,14 @@ pub(crate) use crate::identity::ConsoleId;
 use crate::input_device::ControlRef;
 use crate::sequence::{AutomationTarget, Window};
 use donder_language::DonderDuration;
-use donder_language::{Identifier, InputHappening, PlayedSource};
+use donder_language::{InputHappening, PlayedSource, values::Identifier};
 
 /// The most copies of a clip that `Play` actions play at once.
 pub const MAX_COPIES: u8 = 16;
 
 /// A console session's length: the playback clock's range.
-pub(crate) const CONSOLE_SESSION: donder_language::SampleDuration =
-    donder_language::SampleDuration::from_ticks(u32::MAX);
+pub(crate) const CONSOLE_SESSION: donder_language::time::SampleDuration =
+    donder_language::time::SampleDuration::from_ticks(u32::MAX);
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Console {
@@ -132,7 +132,7 @@ pub enum LengthSource {
 impl PlayLength {
     /// A length every copy plays; `None` when each start sets its own.
     /// Admission checked that a fixed length fits the playback clock.
-    pub fn fixed(&self) -> Option<donder_language::SampleDuration> {
+    pub fn fixed(&self) -> Option<donder_language::time::SampleDuration> {
         match self {
             Self::Fixed(duration) => Some(crate::clock::sample_duration(duration)),
             Self::Scaled { .. } => None,

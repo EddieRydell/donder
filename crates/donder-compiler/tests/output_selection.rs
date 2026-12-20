@@ -1,9 +1,10 @@
 mod support;
 
 use camino::Utf8PathBuf;
-use donder_compiler::{Retain, compile_sequence};
-use donder_language::SampleTime;
-use donder_language::sample_time_from_frame;
+use donder_model::Retain;
+
+use donder_language::time::SampleTime;
+use donder_language::time::sample_time_from_frame;
 use donder_model::FixtureId;
 use donder_model::PixelSpan;
 use donder_model::SequenceId;
@@ -110,7 +111,14 @@ struct Reference {
 }
 
 fn prepare_reference(project: &DonderProject, id: &SequenceId) -> Reference {
-    let sequence = compile_sequence(project, id, Retain::All).unwrap();
+    let sequence = donder_compiler::Compiler::default()
+        .compile(
+            project
+                .show(donder_model::ShowId::Sequence(*id), Retain::All)
+                .unwrap()
+                .program(),
+        )
+        .unwrap();
     let mut times = [9504, 8450, 0, 8494, 8398, 7150, 7151, 2000, 15000]
         .map(|frame| sample_time_from_frame(frame, sequence.frame_rate()).unwrap())
         .to_vec();
@@ -148,7 +156,17 @@ fn compare(
     selected: &[(ControllerId, ControllerOutput)],
 ) -> PreparedShow {
     let full = &reference.sequence;
-    let fragment = compile_sequence(project, id, Retain::Outputs(selected)).unwrap();
+    let fragment = donder_compiler::Compiler::default()
+        .compile(
+            project
+                .show(
+                    donder_model::ShowId::Sequence(*id),
+                    Retain::Outputs(selected),
+                )
+                .unwrap()
+                .program(),
+        )
+        .unwrap();
     let mut workspace = fragment.clone().into_playback();
     let controllers_store = project.reusable::<donder_model::Controller>();
     let identity = |output: &donder_runtime::Output| {
@@ -259,10 +277,12 @@ fn split_fixture_keeps_original_context_and_compacts_disjoint_pixels() {
     // reads need the whole original fixture.
     for (query, expected_pixels) in [("source[target.count - 1 - pixel.index]", 113)] {
         let id = layer_test;
-        let compiled = donder_compiler::elaborate::check_script(&format!(
+        let compiled = donder_frontend::check_script(&format!(
             "operator Mirror {{ input source; sample {{ {query} }} }}"
         ))
         .unwrap()
+        .script
+        .into_definitions()
         .remove(0);
         support::append_operator(&mut project, &id, compiled);
         let reference = prepare_reference(&project, &id);
@@ -417,7 +437,14 @@ fn empty_selection_prepares_an_empty_sequence() {
         .get_index(0)
         .unwrap()
         .0;
-    let empty = compile_sequence(&project, id, Retain::Outputs(&[])).unwrap();
+    let empty = donder_compiler::Compiler::default()
+        .compile(
+            project
+                .show(donder_model::ShowId::Sequence(*id), Retain::Outputs(&[]))
+                .unwrap()
+                .program(),
+        )
+        .unwrap();
     assert!(empty.fixtures().is_empty());
     assert!(empty.clip_count() == 0);
     assert_eq!(empty.pixel_count(), 0);

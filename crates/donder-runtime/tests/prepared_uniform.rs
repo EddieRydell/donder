@@ -3,14 +3,15 @@
 //! is sampled once for its whole target. Playback must match each pixel
 //! sampled alone and the same programs run unstaged.
 use donder_language::AutomationMapping;
-use donder_language::{
-    Color, Curve, CurvePoint, Gradient, GradientStop, SampleDuration, SampleTime,
-};
+use donder_language::{AutomationBinding, SequenceTiming, TargetGeometry, TargetScope};
 use donder_language::{
     FloatUnary, vm::BytecodeProgram, vm::ContextRead, vm::Instruction, vm::STRIP, vm::instructions,
 };
-use donder_language::{PreparedAutomation, SequenceTiming, TargetGeometry, TargetScope};
-use donder_language::{Value, vm::BoundProgram};
+use donder_language::{
+    time::SampleDuration, time::SampleTime, values::Color, values::Curve, values::CurvePoint,
+    values::Gradient, values::GradientStop,
+};
+use donder_language::{values::Value, vm::BoundProgram};
 use donder_runtime::{PreparedShow, ShowPlayback};
 use donder_test_support::marks as mark_workload;
 use donder_test_support::playback::compile;
@@ -47,8 +48,8 @@ fn automation(
     param_index: u16,
     curve: Curve,
     mapping: AutomationMapping,
-) -> Box<[PreparedAutomation]> {
-    Box::new([PreparedAutomation {
+) -> Box<[AutomationBinding]> {
+    Box::new([AutomationBinding {
         source: donder_language::AutomationSource::Curve {
             start: SampleTime::from_ticks(0),
             duration: SampleDuration::from_ticks(8_000_000),
@@ -99,7 +100,7 @@ fn single_pixels(count: usize, invocation: &BoundProgram) -> PreparedShow {
 
 /// `invocation` lowered as [`workload::layered_show`] lowers it on `count`
 /// pixels: division by its fixed duration and pixel count is multiplication.
-fn staged(invocation: &donder_language::checked::Invocation, count: usize) -> BoundProgram {
+fn staged(invocation: &donder_language::surface::Invocation, count: usize) -> BoundProgram {
     workload::sample_fixture(
         invocation,
         count,
@@ -165,7 +166,7 @@ const UNIFORM_RESOURCES: &str = "effect UniformResources {
 
 fn uniform_gradient() -> Gradient {
     Gradient {
-        space: donder_language::GradientSpace::LinearRgb,
+        space: donder_language::values::GradientSpace::LinearRgb,
         stops: vec![
             GradientStop {
                 position: 0.0,
@@ -318,7 +319,7 @@ fn staged_upstream_matches_unstaged_execution_across_effects() {
         SampleTime::from_ticks(0),
         SampleDuration::from_ticks(8_000_000),
     );
-    assert!(in_query_block(&sample.program.program().bytecode, is_sin));
+    assert!(in_query_block(sample.program.program().bytecode(), is_sin));
     for (source, count) in [
         playback::IDENTITY_SOURCE,
         "operator Mix { input source; sample { max(source, source[pixel.index + 1]) } }",
@@ -374,7 +375,7 @@ fn staged_operators_match_unstaged_evaluation_with_nested_signals() {
         } }",
     ] {
         let operator = workload::operator_program(&compile(source));
-        assert!(in_query_block(&operator.program().bytecode, is_sin));
+        assert!(in_query_block(operator.program().bytecode(), is_sin));
         for depth in [1, 2] {
             let prepare = |staged| {
                 let operator = if staged {
@@ -410,7 +411,7 @@ fn staged_nested_operators_track_sibling_parameters_and_shifted_reads() {
     ));
     // The parameter's product with the query's progress runs once per query.
     let gain_program = workload::operator_program(&gain);
-    assert!(in_query_block(&gain_program.program().bytecode, |op| {
+    assert!(in_query_block(gain_program.program().bytecode(), |op| {
         matches!(
             op,
             Instruction::Context {
@@ -473,7 +474,7 @@ fn uniform_frames_match_single_pixels_when_seeking() {
         &[],
     );
     let invocation = playback::lower(&effect);
-    assert!(!invocation.program().bytecode.uses_pixel_context());
+    assert!(!invocation.program().bytecode().uses_pixel_context());
     let identity = compile(playback::IDENTITY_SOURCE);
     for (layers, wrapped) in [1, 16]
         .into_iter()
@@ -538,7 +539,7 @@ fn uniform_empty_gradient_samples_black_for_empty_and_nonempty_targets() {
             .invoke(
                 vec![Value::Gradient(
                     Gradient {
-                        space: donder_language::GradientSpace::LinearRgb,
+                        space: donder_language::values::GradientSpace::LinearRgb,
                         stops: vec![],
                     }
                     .into(),
@@ -547,7 +548,7 @@ fn uniform_empty_gradient_samples_black_for_empty_and_nonempty_targets() {
             )
             .unwrap(),
     );
-    assert!(!invocation.program().bytecode.uses_pixel_context());
+    assert!(!invocation.program().bytecode().uses_pixel_context());
     for empty in [false, true] {
         let show = playback::build(200, playback::timing(8_000_000), |builder, target| {
             let clip_target = if empty {
@@ -611,7 +612,7 @@ fn mixed_pixel_and_time_expressions_match_single_pixels() {
     ] {
         let effect = playback::invoke(&compile(source), &[]);
         let invocation = playback::lower(&effect);
-        let bytecode = &invocation.program().bytecode;
+        let bytecode = invocation.program().bytecode();
         assert!(bytecode.uses_pixel_context());
         // The pixel-independent work runs once per query, before the body.
         assert!(in_query_block(bytecode, is_sin), "{source}");
