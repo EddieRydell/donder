@@ -1,140 +1,142 @@
 use super::*;
-use alloc::vec;
+use alloc::vec::Vec;
 
-#[derive(Clone)]
 struct Flash {
     bytes: Vec<u8>,
-    writes: usize,
-    fail_at: Option<usize>,
+    offline: bool,
+    writes_left: usize,
 }
-
 impl Flash {
-    fn blank() -> Self {
+    fn new() -> Self {
         Self {
-            bytes: vec![0xff; 256 * 1024],
-            writes: 0,
-            fail_at: None,
+            bytes: vec![0xff; Self::BLOCK_SIZE * Self::BLOCK_COUNT],
+            offline: false,
+            writes_left: usize::MAX,
         }
     }
-
-    fn interrupted(&mut self) -> bool {
-        self.writes += 1;
-        self.fail_at.is_some_and(|limit| self.writes >= limit)
+    fn program(&mut self) -> Result<()> {
+        self.writes_left = self.writes_left.checked_sub(1).ok_or(Error::IO)?;
+        Ok(())
     }
 }
-
 impl Storage for Flash {
     const READ_SIZE: usize = 4;
     const WRITE_SIZE: usize = 4;
     const BLOCK_SIZE: usize = 4096;
     const BLOCK_COUNT: usize = 64;
-    const BLOCK_CYCLES: isize = 500;
-    type CACHE_SIZE = U256;
+    type CACHE_SIZE = U128;
     type LOOKAHEAD_SIZE = U1;
-
-    fn read(&mut self, off: usize, buf: &mut [u8]) -> Result<usize, Error> {
+    fn read(&mut self, off: usize, buf: &mut [u8]) -> Result<usize> {
+        assert!(off.is_multiple_of(Self::READ_SIZE));
+        assert!(buf.len().is_multiple_of(Self::READ_SIZE));
+        if self.offline {
+            return Err(Error::IO);
+        }
         buf.copy_from_slice(&self.bytes[off..off + buf.len()]);
         Ok(buf.len())
     }
-
-    fn write(&mut self, off: usize, data: &[u8]) -> Result<usize, Error> {
-        let interrupted = self.interrupted();
-        let length = if interrupted {
-            data.len() / 2
-        } else {
-            data.len()
-        };
-        for (target, &source) in self.bytes[off..off + length].iter_mut().zip(data) {
-            assert_eq!(*target & source, source);
-            *target = source;
+    fn write(&mut self, off: usize, data: &[u8]) -> Result<usize> {
+        assert!(off.is_multiple_of(Self::WRITE_SIZE));
+        assert!(data.len().is_multiple_of(Self::WRITE_SIZE));
+        self.program()?;
+        for (target, byte) in self.bytes[off..off + data.len()].iter_mut().zip(data) {
+            *target &= *byte;
         }
-        if interrupted {
-            Err(Error::IO)
-        } else {
-            Ok(data.len())
-        }
+        Ok(data.len())
     }
-
-    fn erase(&mut self, off: usize, len: usize) -> Result<usize, Error> {
-        let interrupted = self.interrupted();
-        let length = if interrupted { len / 2 } else { len };
-        self.bytes[off..off + length].fill(0xff);
-        if interrupted { Err(Error::IO) } else { Ok(len) }
+    fn erase(&mut self, off: usize, len: usize) -> Result<usize> {
+        assert!(off.is_multiple_of(Self::BLOCK_SIZE));
+        assert!(len.is_multiple_of(Self::BLOCK_SIZE));
+        self.program()?;
+        self.bytes[off..off + len].fill(0xff);
+        Ok(len)
     }
 }
 
 #[test]
-fn records_survive_remount() {
-    let mut flash = Flash::blank();
-    initialize(&mut flash).unwrap();
-    assert!(read(&mut flash).unwrap().is_none());
-    let record = vec![0x42; 1024];
-    write(&mut flash, &record).unwrap();
-    initialize(&mut flash).unwrap();
-    assert_eq!(read(&mut flash).unwrap().unwrap(), record);
-}
-
-#[test]
-fn torn_replacement_keeps_a_complete_old_or_new_record() {
-    let mut saved = Flash::blank();
-    initialize(&mut saved).unwrap();
-    let old = vec![0x35; 1024];
-    let new = vec![0x72; 1024];
-    write(&mut saved, &old).unwrap();
-    saved.writes = 0;
-    let mut complete = saved.clone();
-    write(&mut complete, &new).unwrap();
-    for failure in 1..=complete.writes {
-        let mut flash = saved.clone();
-        flash.fail_at = Some(failure);
-        let _ = write(&mut flash, &new);
-        flash.fail_at = None;
-        initialize(&mut flash).unwrap();
-        let recovered = read(&mut flash).unwrap().unwrap();
-        assert!(recovered == old || recovered == new, "failure at {failure}");
-    }
-}
-
-#[test]
-fn damaged_partition_is_formatted() {
-    let mut flash = Flash::blank();
-    flash.bytes[8000] = 0;
-    initialize(&mut flash).unwrap();
-    assert!(read(&mut flash).unwrap().is_none());
-}
-
-#[test]
-fn device_config_roundtrip() {
-    use device_config::{DeviceConfig, network_from_json};
-    use donder_device_protocol::NetworkCredentials as Network;
-    let mut flash = Flash::blank();
-    initialize(&mut flash).unwrap();
-    assert!(DeviceConfig::load(&mut flash).unwrap().is_none());
-    let config = DeviceConfig {
-        name: "Porch \u{e9}".into(),
-        network: Some(Network {
-            ssid: "caf\u{e9}".into(),
-            password: "long-\"password\\with\nescapes".into(),
-        }),
-    };
+fn blank_boot_then_rename_join_and_forget_persist_across_mounts() {
+    let mut flash = Flash::new();
+    let mut config = Settings::load(&mut flash, "Donder-0001").unwrap();
+    assert_eq!(config.name, "Donder-0001");
+    assert!(config.station.is_none());
+    config.name = "ø".repeat(16);
+    config.station = Some(NetworkRequest {
+        ssid: "a\"b\\c".into(),
+        password: "x".repeat(63),
+    });
     config.save(&mut flash).unwrap();
-    let loaded = DeviceConfig::load(&mut flash).unwrap().unwrap();
-    assert_eq!(loaded.name, config.name);
-    let network = loaded.network.unwrap();
-    assert_eq!(network.ssid, "caf\u{e9}");
-    assert_eq!(network.password, "long-\"password\\with\nescapes");
-    let fresh = DeviceConfig {
-        name: "Donder-3f2a".into(),
-        network: None,
-    };
-    fresh.save(&mut flash).unwrap();
-    let loaded = DeviceConfig::load(&mut flash).unwrap().unwrap();
-    assert!(loaded.network.is_none());
+    let mut saved = Settings::load(&mut flash, "other").unwrap();
+    assert_eq!(saved.name, config.name);
+    let station = saved.station.take().unwrap();
+    assert_eq!(station.ssid, "a\"b\\c");
+    assert_eq!(station.password, "x".repeat(63));
+    saved.save(&mut flash).unwrap();
+    let final_state = Settings::load(&mut flash, "other").unwrap();
+    assert_eq!(final_state.name, config.name);
+    assert!(final_state.station.is_none());
+}
+
+#[test]
+fn malformed_record_is_replaced_without_formatting_other_files() {
+    let mut flash = Flash::new();
+    let _ = Settings::load(&mut flash, "initial").unwrap();
+    for data in [
+        b"{".as_slice(),
+        br#"{"name":"","station":null}"#,
+        br#"{"name":"x","station":null}x"#,
+        br#"{"name":"bad","station":{"ssid":"a","password":"short"}}"#,
+        &[0; MAX_RECORD + 1],
+    ] {
+        Filesystem::mount_and_then(&mut flash, |fs| {
+            fs.write(path!("keep"), b"keep")?;
+            fs.write(RECORD, data)
+        })
+        .unwrap();
+        assert_eq!(Settings::load(&mut flash, "reset").unwrap().name, "reset");
+        assert_eq!(Settings::load(&mut flash, "ignored").unwrap().name, "reset");
+        Filesystem::mount_and_then(&mut flash, |fs| {
+            assert_eq!(fs.read::<4>(path!("keep"))?.as_slice(), b"keep");
+            Ok(())
+        })
+        .unwrap();
+    }
+}
+
+#[test]
+fn partially_erased_filesystem_reboots_with_a_usable_configuration() {
+    let mut flash = Flash::new();
+    let _ = Settings::load(&mut flash, "original").unwrap();
+    flash.bytes[..2 * Flash::BLOCK_SIZE].fill(0x41);
+    let mut restored = Settings::load(&mut flash, "restored").unwrap();
+    assert_eq!(restored.name, "restored");
+    assert!(restored.station.is_none());
+    restored.name = "renamed".into();
+    restored.save(&mut flash).unwrap();
     assert_eq!(
-        network_from_json(br#"{"ssid":"home","password":"12345678"}"#)
-            .unwrap()
-            .ssid,
-        "home"
+        Settings::load(&mut flash, "unused").unwrap().name,
+        "renamed"
     );
-    assert!(network_from_json(br#"{"ssid":"home","password":"short"}"#).is_err());
+}
+
+#[test]
+fn unsuccessful_writes_and_transient_read_failures_keep_prior_settings() {
+    let mut flash = Flash::new();
+    let mut config = Settings::load(&mut flash, "known").unwrap();
+    config.name.clear();
+    assert_eq!(config.save(&mut flash), Err(Error::INVALID));
+    config.name = "replacement".into();
+    flash.writes_left = 1;
+    assert!(config.save(&mut flash).is_err());
+    flash.writes_left = usize::MAX;
+    flash.offline = true;
+    let before = flash.bytes.clone();
+    assert!(Settings::load(&mut flash, "other").is_err());
+    assert_eq!(flash.bytes, before);
+    flash.offline = false;
+    assert_eq!(Settings::load(&mut flash, "other").unwrap().name, "known");
+    config.save(&mut flash).unwrap();
+    assert_eq!(
+        Settings::load(&mut flash, "other").unwrap().name,
+        "replacement"
+    );
 }

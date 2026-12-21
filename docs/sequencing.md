@@ -4,7 +4,7 @@ Use the recording, the display and the author's references to decide what to
 make. You can work entirely in Donder files, edit the open sequence through
 the CLI, or switch between them. The examples assume the current Donder CLI.
 Run `donder --help` to see what is installed. In the Donder repository,
-`cargo run --release -p donder-cli --` can stand in for `donder`. Run file
+`cargo run --release -p donder-cli --bin donder --` can stand in for `donder`. Run file
 commands in the project folder, or put `--path <folder>` before the command.
 
 ## Start with a passage
@@ -298,15 +298,16 @@ donder render answer --at 1.8s --target all_outputs
 
 The PNG and MP4 show the front view at 1920×1080. Video includes the linked
 song when available. Omit both endpoints for the full sequence. Times are
-absolute seconds, with the end excluded. Use 1–120 fps. In **File → Export**
+absolute seconds, with the end excluded. Video defaults to 30 fps. Use 1–120 fps. In **File → Export**
 the still time starts at the playhead and the video range starts with the
 playback range when set. Disk renders and FSEQ exports load requested large
 sequence bodies and prepare the assets those shows need. Finish with
 `donder check` for every reachable sequence and read its warnings. An
 unimported file is outside the active show.
 
-Use `donder render` for fixture colors in wiring order when troubleshooting.
-It accepts repeated `--at` times, or `--from`, `--to` and `--step` together.
+Use `donder render` for logical fixture colors in wiring order before
+output encoding. It reports the authored frame containing the requested
+time. Use `preview` to sample a PNG at an exact time. `render` accepts repeated `--at` times, or `--from`, `--to` and `--step` together.
 For a requested FPP export on a configured project, use
 `donder export-fseq answer answer.fseq --step-ms 10` for 100 fps. That
 writes a local file. Playback, device output and deployment are separate

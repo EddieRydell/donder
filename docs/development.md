@@ -1,21 +1,54 @@
 # Development
 
-## Repository layout
+## Get started
 
-```text
-crates/                         The workspace crates; each one's job is in the architecture crate table
-apps/desktop/                   Tauri desktop app: Rust service and React frontend
-firmware/esp32/                 ESP32 controller firmware (separate Cargo workspace)
-examples/                       The starter project, the Stanford room show and the Rydell house show
-docs/                           User guides and reference
+The main Cargo workspace contains the host libraries in [crates](../crates/),
+the CLI and the [Tauri desktop application](../apps/desktop/). The React
+frontend lives in [apps/desktop/frontend](../apps/desktop/frontend/).
+[Firmware](../firmware/esp32/README.md) has its own workspace, toolchain and
+lockfile. See [architecture](architecture.md) to find the owner of a change.
+
+Use the toolchain in [rust-toolchain.toml](../rust-toolchain.toml) and the
+Node.js and pnpm versions in [package.json](../package.json). Install the
+[Tauri prerequisites](https://tauri.app/start/prerequisites/) for your host.
+From the root, install dependencies and check a project.
+
+```sh
+pnpm install
+cargo install cargo-hakari --locked
+cargo run --locked -p donder-cli --bin donder -- --path examples/starter check
 ```
+
+Use `pnpm tauri dev` for interactive development. Let it start the frontend
+server. Use the [built desktop checks](testing.md#windows-desktop-interaction-checks) for
+repeatable application tests. Keep scratch projects, output and captures
+under `target/`, outside the [example projects](../examples/).
 
 ## Checks
 
-The gate, `cargo fmt` then `pnpm check`, is described in
-[testing](testing.md#the-gate). Its device-storage tests need a host C compiler
-and native libclang. Set `DONDER_HOST_LIBCLANG_PATH` to the library file or its
-directory:
+For a focused Rust change, choose the packages that own the behavior.
+
+```sh
+cargo test --locked -p donder-values -p donder-reference
+cargo test --locked -p donder-compiler -p donder-machine -p donder-runtime
+cargo test --locked -p donder-model -p donder-project-io -p donder-editor
+```
+
+Compile `donder-compiler` with the `tooling` feature to inspect
+`Compiler::evidence()` after a run. It includes selected rules, execution
+scopes, storage layout, search counts and emission count.
+
+`pnpm check:core` covers Rust formatting, Hakari freshness, the dependency
+boundaries, strict Clippy and workspace tests. `pnpm rust:boundaries` checks
+normal and build dependencies in both workspaces under unified and isolated
+features. It checks each main-workspace package in isolation, tests the
+checker against synthetic workspaces and exercises the firmware audit parsers.
+Only the [board builds](#firmware-runtime-constraints) check linked firmware.
+
+For the [full gate](testing.md#the-gate), run `cargo fmt` and `pnpm check`.
+This adds frontend lint, unused-code checks, production build, frontend tests
+and host firmware tests. Host storage tests require a C compiler and native
+libclang. Set `DONDER_HOST_LIBCLANG_PATH` to the library file or its directory.
 
 | Platform | Install | Path |
 | --- | --- | --- |
@@ -23,84 +56,68 @@ directory:
 | macOS | `brew install llvm` | The `lib` directory under `brew --prefix llvm` |
 | Debian/Ubuntu | `apt install libclang-dev` | The LLVM `lib` directory containing `libclang.so` |
 
-`apps/desktop/frontend/src/generated/bindings.ts` and `apps/desktop/gen/schemas/`
-are generated: use `pnpm generate:bindings` and the Tauri tooling, not hand
-edits. Benchmarks use Criterion (`pnpm bench:effect-vm:quick`, or
-`pnpm bench:effect-vm` for the full set). Firmware builds need the ESP Rust
-toolchain; see the [firmware README](../firmware/esp32/README.md).
+## Generated files
 
-openh264 compiles its x86 assembly only when `nasm` is on `PATH`; without it
-the build still succeeds but video export encodes several times slower.
-`pnpm firmware:build` and `pnpm firmware:cargo` select ESP tools in child
-processes using `DONDER_ESP_LIBCLANG_PATH` and `DONDER_ESP_TOOLCHAIN_BIN`.
+Regenerate the artifacts affected by a change and verify the results before
+submitting. The command definitions live in [package.json](../package.json).
+
+| Source | Command | Result |
+| --- | --- | --- |
+| Effect builtin catalog | `pnpm generate:builtins` | [Builtin reference](effect_builtins.md) |
+| Typed data definitions | `pnpm generate:schema` | [Field inventory](spec/schema.md) |
+| Desktop commands and DTOs | `pnpm generate:bindings` | [TypeScript bindings](../apps/desktop/frontend/src/generated/bindings.ts) |
+| Application capabilities | Tauri build tooling | `apps/desktop/gen/schemas/` |
 
 ## Errors
 
-Every error a person reads says what failed and where. There are three
-channels, chosen by what the error is about:
-
-- **Project problems** are `IoDiagnostic`s: a document path, a text range
-  where one exists, a severity, a code and a message. Loading, syntax,
-  scripts, project rules and referenced assets all report this way, and the
-  Problems view, the language server and the CLI read the same records. A
-  diagnostic about something a document references, such as a missing asset
-  warning, sits at the referencing field, not at the referenced file.
-  Positions count UTF-16 code units, as LSP and Monaco do.
-- **Refused GUI edits** are `GuiProblem`s, at the field of the open editor
-  the model's problem site names. They are built from typed state; an edit
-  never prints document text to locate its problem.
-- **Activity failures** (export, output, device, audio playback, preview,
-  render) are messages shown at the control that ran them. Their error types
-  implement `Display` with a plain sentence that names the file, controller
-  or device; never show an error's `Debug` form.
-
-States validation excludes are not errors. Code that holds a validated
-project or a `View` never reports a missing reference or an impossible value:
-the view or accessor that relies on the invariant states it once, as
-`unreachable!("<the invariant that proves it>")`, and call sites use its
-infallible result. Only input from outside, such as an id in a request, is
-checked, where it enters.
-
-Filesystem calls go through `fs_err`, whose errors name the path and the
-operation; the root `clippy.toml` bans the `std::fs`, `Path` and `camino`
-calls it replaces.
+- Project IO reports diagnostics with a path, code, severity, message and
+  source positions. A missing asset warning belongs at the document that
+  references the asset. Source columns use UTF-16 code units for LSP and Monaco.
+- Model edit errors identify the affected object, member and field. Map the
+  site to its GUI control without printing or reparsing the document.
+- For activity failures, name the action and the relevant file, controller
+  or device. Preserve the reason through to the UI.
+- Keep filesystem operations in their owning IO layer. Use `fs_err` for
+  path-aware errors and see [clippy.toml](../clippy.toml) for restricted calls.
 
 ## Firmware runtime constraints
 
-The runtime is 32-bit. `donder-runtime` and the shared values and VM in
-`donder-language` never use
-`u64`, `i64`, `u128`, `i128` or `f64` (their `clippy.toml` bans them), and
-`pnpm firmware:build` fails if runtime code calls 64-bit integer or
-double-precision routines. The ESP32 release profile builds `donder-runtime`
-with `opt-level = "s"` to fit instruction RAM. Firmware places the strip interpreter and graph
-evaluation in IRAM: every function in `dsl/vm/strip.rs` and `evaluation.rs`
-carries `#[iram]` (`donder-runtime-iram`; on an impl it covers every
-function), which links it into `.rwtext` under the `iram` feature, except the
-once-per-frame or once-per-clip code in `evaluation::frames`, which stays in
-flash. `pnpm firmware:build` fails if any other function lands in flash.
-Closures cannot carry the attribute: when the check reports an outlined
-closure, move its body into a named `#[inline(never)]` method.
+`donder-values`, `donder-machine` and `donder-runtime` are 32-bit
+`no_std` libraries. The portable Clippy checks ban wide numeric types. The
+firmware audit checks for wide arithmetic helpers in the linked instructions
+of all three libraries. It also checks instruction RAM placement, the show
+and DMA regions, heap and stacks, and RTC buffers. See
+[machine resources](spec/machine.md) for capacity accounting.
+
+Follow the [firmware setup](../firmware/esp32/README.md#toolchain) for the
+pinned SDK and its environment variables. These commands run from the
+repository root and do not flash a device.
+
+```sh
+cargo fmt --manifest-path firmware/esp32/Cargo.toml --check
+pnpm firmware:cargo clippy --release --bin loader --locked -- -D warnings
+pnpm firmware:cargo clippy --release --features dig-quad --bin loader --locked -- -D warnings
+pnpm firmware:build
+pnpm firmware:build --board dig-quad
+```
+
+Both board builds write `target/firmware/donder-esp32.bin`. The last one
+determines its pin mapping. Report physical output, timing and DMA completion
+separately from linked checks.
 
 ## Builds
 
-Every host Cargo command shares one build per profile: the tests, `pnpm tauri
-dev`, `pnpm generate:bindings` and `cargo run -p donder-cli` reuse each
-other's workspace crates. Two things keep it that way:
+[Cargo Hakari](../.config/hakari.toml) unifies dependencies for host crates
+through `donder-workspace-hack`. It excludes `donder-values`,
+`donder-machine`, `donder-runtime` and `donder-device-protocol` to keep
+host-only features out of firmware. After changing dependencies or features,
+run `cargo hakari generate` and `cargo hakari manage-deps` and review the
+changes. Different profiles, compiler wrappers or `RUSTFLAGS` can require
+separate builds.
 
-- `donder-workspace-hack` makes every workspace crate see the same dependency
-  features, so building one package resolves the same feature set as the whole
-  workspace. After changing a dependency or its features, run
-  `cargo hakari generate` and `cargo hakari manage-deps` (install with
-  `cargo install cargo-hakari --locked`); `pnpm check` fails while either has
-  work to do. The firmware's `no_std` crates (`donder-runtime`,
-  `donder-language`, `donder-device-protocol`) do not depend on it, per
-  `.config/hakari.toml`.
-- Clippy runs as `cargo clippy`, which only checks, rather than as the compiler
-  of the test build. A compiler wrapper or `RUSTFLAGS` set for one command
-  gives it a separate build that no other command reuses.
-
-Cargo never removes the outputs of superseded builds; run `cargo clean` when
-`target/` grows large.
+For benchmarks use Criterion through `pnpm bench:effect-vm:quick` or
+`pnpm bench:effect-vm`. Keep raw results under `target/`. See
+[performance](performance.md) for recorded conditions.
 
 ## Dependency maintenance
 

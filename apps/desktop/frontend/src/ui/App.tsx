@@ -43,7 +43,8 @@ export function App() {
     }
     let disposeEvents: (() => void) | undefined;
     void subscribeToSnapshots().then((dispose) => {
-      disposeEvents = dispose;
+      if (disposed) dispose();
+      else disposeEvents = dispose;
     });
     return () => {
       disposed = true;

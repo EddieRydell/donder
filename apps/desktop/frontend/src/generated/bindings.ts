@@ -5,220 +5,143 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 
 /** Commands */
 export const commands = {
-	getSnapshot: () => __TAURI_INVOKE<AppSnapshot>("get_snapshot").then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
-	updateAppSettings: (settings: AppSettings) => __TAURI_INVOKE<AppSnapshot>("update_app_settings", { settings }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
-	searchProject: (request: ProjectSearchRequest) => typedError<ProjectSearchResponse, string>(__TAURI_INVOKE("search_project", { request })),
-	planWorkspacePathChange: (request: WorkspacePathChangeRequest) => typedError<WorkspacePathChangePlan, string>(__TAURI_INVOKE("plan_workspace_path_change", { request })),
-	applyWorkspacePathChange: (request: WorkspacePathChangeRequest) => typedError<AppSnapshot, string>(__TAURI_INVOKE("apply_workspace_path_change", { request })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	getRestoredViewState: () => __TAURI_INVOKE<ProjectRestoreState>("get_restored_view_state").then((v) => (({...v,editorStates:Object.fromEntries(Object.entries(v.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})])),graphViews:Object.fromEntries(Object.entries(v.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})]))}) as typeof v)),
-	openProjectDialog: () => __TAURI_INVOKE<string | null>("open_project_dialog"),
+	current: () => __TAURI_INVOKE<AppSnapshot>("current").then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	openFile: (path: string) => __TAURI_INVOKE<AppSnapshot>("open_file", { path }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	openObject: (source: Reference) => __TAURI_INVOKE<AppSnapshot>("open_object", { source }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	moveTab: (path: string, to: number) => __TAURI_INVOKE<AppSnapshot>("move_tab", { path, to }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	documentText: (epoch: string, path: string) => __TAURI_INVOKE<DocumentText>("document_text", { epoch, path }),
+	updateDocument: (epoch: string, path: string, documentRevision: string, text: string) => __TAURI_INVOKE<AppSnapshot>("update_document", { epoch, path, documentRevision, text }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	applyDocumentEdits: (epoch: string, edits: DocumentEdit[]) => __TAURI_INVOKE<AppSnapshot>("apply_document_edits", { epoch, edits }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	saveAll: () => __TAURI_INVOKE<AppSnapshot>("save_all").then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	reconcileExternalFiles: () => __TAURI_INVOKE<AppSnapshot>("reconcile_external_files").then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	resolveExternalConflict: (epoch: string, path: string, documentRevision: string, resolution: ConflictResolution) => __TAURI_INVOKE<AppSnapshot>("resolve_external_conflict", { epoch, path, documentRevision, resolution }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	includeDocument: (epoch: string, path: string) => __TAURI_INVOKE<AppSnapshot>("include_document", { epoch, path }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
 	chooseNewProjectParentDirectory: () => __TAURI_INVOKE<string | null>("choose_new_project_parent_directory"),
-	/**  The folder of an xLights or Vixen profile. */
 	chooseProfileDirectory: () => __TAURI_INVOKE<string | null>("choose_profile_directory"),
-	openFile: (path: string) => __TAURI_INVOKE<AppSnapshot>("open_file", { path }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
-	moveTab: (path: string, index: number) => __TAURI_INVOKE<AppSnapshot>("move_tab", { path, index }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
-	resolveGuiSource: (path: string, objectKey: string) => typedError<GuiDocumentRequest, string>(__TAURI_INVOKE("resolve_gui_source", { path, objectKey })),
-	updateDocument: (update: DocumentUpdate) => typedError<AppSnapshot, string>(__TAURI_INVOKE("update_document", { update })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	/**  An open document's working text and revision. */
-	documentText: (projectEpoch: number, path: string) => typedError<DocumentText, string>(__TAURI_INVOKE("document_text", { projectEpoch, path })),
-	/**
-	 *  Send one JSON-RPC message to the language server; replies arrive as
-	 *  [`LanguageServerMessage`](crate::events::LanguageServerMessage) events.
-	 */
-	languageServerSend: (message: string) => typedError<null, string>(__TAURI_INVOKE("language_server_send", { message })),
-	/**  Apply language-server edits, such as a rename, to project documents. */
-	applyTextEdits: (projectEpoch: number, edits: DocumentTextEdits[]) => typedError<AppSnapshot, string>(__TAURI_INVOKE("apply_text_edits", { projectEpoch, edits })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	/**  Import an unreferenced document from the project root. */
-	includeDocument: (projectEpoch: number, inclusion: Inclusion) => typedError<AppSnapshot, string>(__TAURI_INVOKE("include_document", { projectEpoch, inclusion })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	saveAll: () => typedError<AppSnapshot, string>(__TAURI_INVOKE("save_all")).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	requestTransition: (request: TransitionRequest) => typedError<TransitionResult, string>(__TAURI_INVOKE("request_transition", { request })),
-	completeClose: (epoch: number, revision: number) => typedError<null, string>(__TAURI_INVOKE("complete_close", { epoch, revision })),
-	reconcileExternalFiles: () => typedError<AppSnapshot, string>(__TAURI_INVOKE("reconcile_external_files")).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	resolveExternalConflict: (epoch: number, path: string, revision: number, decision: ExternalConflictDecision) => typedError<AppSnapshot, string>(__TAURI_INVOKE("resolve_external_conflict", { epoch, path, revision, decision })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	setEditorViewMode: (mode: EditorViewMode) => __TAURI_INVOKE<AppSnapshot>("set_editor_view_mode", { mode }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
-	saveViewState: (update: ViewStateUpdate) => __TAURI_INVOKE<AppSnapshot>("save_view_state", { update }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
-	undoActiveEdit: () => __TAURI_INVOKE<AppSnapshot>("undo_active_edit").then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
-	redoActiveEdit: () => __TAURI_INVOKE<AppSnapshot>("redo_active_edit").then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
-	getGuiDocument: (request: GuiDocumentRequest) => __TAURI_INVOKE<GuiDocumentResult>("get_gui_document", { request }),
-	getSequenceClipDetails: (request: GuiDocumentRequest, clipIds: number[]) => typedError<SequenceClipDetailsResult, string>(__TAURI_INVOKE("get_sequence_clip_details", { request, clipIds })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,details:v.data.details.map(i=>({...i,params:i.params.map(i=>({...i,range:i.range==null?i.range:i.range,newItem:i.newItem==null?i.newItem:i.newItem}))}))}) } : v) as typeof v)),
-	matchSequenceClips: (request: GuiDocumentRequest, query: SequenceClipMatchRequest) => typedError<SequenceSelection, string>(__TAURI_INVOKE("match_sequence_clips", { request, query: ({...query,params:query.params.map(i=>i)}) })),
-	sequenceExportOptions: (request: GuiDocumentRequest) => typedError<SequenceExportOptions, string>(__TAURI_INVOKE("sequence_export_options", { request })),
-	exportShowFile: (request: GuiDocumentRequest, outputs: number[]) => typedError<string | null, string>(__TAURI_INVOKE("export_show_file", { request, outputs })),
-	exportFseqFile: (request: GuiDocumentRequest, outputs: number[], stepMillis: number, progress: Channel<ExportProgress>) => typedError<string | null, string>(__TAURI_INVOKE("export_fseq_file", { request, outputs, stepMillis, progress })),
-	exportPreviewFile: (request: GuiDocumentRequest, appearance: PreviewAppearance, options: PreviewExport, progress: Channel<ExportProgress>) => typedError<string | null, string>(__TAURI_INVOKE("export_preview_file", { request, appearance, options, progress })),
-	/**
-	 *  A view that lists Donder controllers opened (`true`) or closed (`false`);
-	 *  discovery runs while one is open.
-	 */
-	watchDevices: (watching: boolean) => __TAURI_INVOKE<void>("watch_devices", { watching }),
-	renameDevice: (id: string, name: string) => typedError<AppSnapshot, string>(__TAURI_INVOKE("rename_device", { id, name })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	setDeviceNetwork: (id: string, network: {
-	ssid: string,
-	password: string,
-} | null) => typedError<AppSnapshot, string>(__TAURI_INVOKE("set_device_network", { id, network })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	requestSequenceClipRasters: (request: SequenceClipRasterRequest) => __TAURI_INVOKE<SequenceClipRasterResponse>("request_sequence_clip_rasters", { request }),
-	takeSequenceClipRasterResults: (request: GuiDocumentRequest, sinceRevision: number) => __TAURI_INVOKE<SequenceClipRasterResultBatch>("take_sequence_clip_raster_results", { request, sinceRevision }),
-	applyGuiBatch: (epoch: number, request: GuiDocumentRequest, edits: GuiEdit[]) => __TAURI_INVOKE<GuiEditUpdate>("apply_gui_batch", { epoch, request, edits }).then((v) => (({...v,snapshot:({...v.snapshot,audioTransport:({...v.snapshot.audioTransport,range:v.snapshot.audioTransport.range==null?v.snapshot.audioTransport.range:v.snapshot.audioTransport.range})})}) as typeof v)),
-	authoringReply: (id: string, result: string | null, error: string | null) => __TAURI_INVOKE<void>("authoring_reply", { id, result, error }),
-	applyGuiEdit: (request: GuiDocumentRequest, edit: GuiEdit) => __TAURI_INVOKE<GuiEditUpdate>("apply_gui_edit", { request, edit }).then((v) => (({...v,snapshot:({...v.snapshot,audioTransport:({...v.snapshot.audioTransport,range:v.snapshot.audioTransport.range==null?v.snapshot.audioTransport.range:v.snapshot.audioTransport.range})})}) as typeof v)),
-	/**
-	 *  Apply the edit that waits for the person to confirm its changes to other
-	 *  objects.
-	 */
-	confirmGuiEdit: (request: GuiDocumentRequest) => __TAURI_INVOKE<GuiEditUpdate>("confirm_gui_edit", { request }).then((v) => (({...v,snapshot:({...v.snapshot,audioTransport:({...v.snapshot.audioTransport,range:v.snapshot.audioTransport.range==null?v.snapshot.audioTransport.range:v.snapshot.audioTransport.range})})}) as typeof v)),
-	/**
-	 *  What would refuse `edit` of the open object, a draft form's edit; none
-	 *  when it would be accepted. Nothing changes.
-	 */
+	chooseProjectDirectory: () => __TAURI_INVOKE<string | null>("choose_project_directory"),
+	transition: (request: WorkspaceTransition, epoch: string, revision: string, discard: boolean) => __TAURI_INVOKE<AppSnapshot>("transition", { request, epoch, revision, discard }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	updateAppSettings: (settings: AppSettings) => __TAURI_INVOKE<AppSnapshot>("update_app_settings", { settings }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	setEditorViewMode: (mode: EditorViewMode) => __TAURI_INVOKE<AppSnapshot>("set_editor_view_mode", { mode }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	toggleProjectTree: () => __TAURI_INVOKE<AppSnapshot>("toggle_project_tree").then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	saveViewState: (change: ViewStateChange) => __TAURI_INVOKE<AppSnapshot>("save_view_state", { change }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	searchProject: (request: ProjectSearchRequest) => __TAURI_INVOKE<ProjectSearchResponse>("search_project", { request }),
+	createFile: (parent: string, name: string) => __TAURI_INVOKE<AppSnapshot>("create_file", { parent, name }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	createDirectory: (parent: string, name: string) => __TAURI_INVOKE<AppSnapshot>("create_directory", { parent, name }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	planDeletePath: (path: string) => __TAURI_INVOKE<string[]>("plan_delete_path", { path }),
+	deletePath: (path: string, revision: string) => __TAURI_INVOKE<AppSnapshot>("delete_path", { path, revision }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	planWorkspacePathChange: (request: WorkspacePathChange) => __TAURI_INVOKE<WorkspacePathChangePlan>("plan_workspace_path_change", { request }),
+	applyWorkspacePathChange: (request: WorkspacePathChange) => __TAURI_INVOKE<AppSnapshot>("apply_workspace_path_change", { request }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	getGuiDocument: (request: GuiDocumentRequest) => __TAURI_INVOKE<GuiView>("get_gui_document", { request }),
+	getSequenceClipDetails: (request: GuiDocumentRequest, ids: number[]) => __TAURI_INVOKE<ClipDetails>("get_sequence_clip_details", { request, ids }).then((v) => (({...v,details:v.details.map(i=>({...i,params:i.params.map(i=>({...i,range:i.range==null?i.range:i.range,newItem:i.newItem==null?i.newItem:i.newItem}))}))}) as typeof v)),
+	matchSequenceClips: (request: GuiDocumentRequest, query: SequenceClipMatchRequest) => __TAURI_INVOKE<SequenceSelection>("match_sequence_clips", { request, query: ({...query,params:query.params.map(i=>i)}) }),
 	checkGuiEdit: (request: GuiDocumentRequest, edit: GuiEdit) => __TAURI_INVOKE<{
-	message: string,
 	site: GuiSite | null,
+	message: string,
 } | null>("check_gui_edit", { request, edit }),
-	finishCompositionGraphEditing: () => __TAURI_INVOKE<AppSnapshot>("finish_composition_graph_editing").then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
-	copySequenceSelection: (request: GuiDocumentRequest, selection: SequenceSelection) => __TAURI_INVOKE<GuiEditUpdate>("copy_sequence_selection", { request, selection }).then((v) => (({...v,snapshot:({...v.snapshot,audioTransport:({...v.snapshot.audioTransport,range:v.snapshot.audioTransport.range==null?v.snapshot.audioTransport.range:v.snapshot.audioTransport.range})})}) as typeof v)),
-	/**  Copy a sequence selection to the system clipboard and remove it. */
-	cutSequenceSelection: (request: GuiDocumentRequest, selection: SequenceSelection) => __TAURI_INVOKE<GuiEditUpdate>("cut_sequence_selection", { request, selection }).then((v) => (({...v,snapshot:({...v.snapshot,audioTransport:({...v.snapshot.audioTransport,range:v.snapshot.audioTransport.range==null?v.snapshot.audioTransport.range:v.snapshot.audioTransport.range})})}) as typeof v)),
-	/**
-	 *  Paste the system clipboard into the open sequence; the pasted items become
-	 *  the selection. A clipboard without Donder clips or marks pastes nothing.
-	 */
-	pasteSequence: (request: GuiDocumentRequest, anchor: SequencePasteAnchor) => __TAURI_INVOKE<GuiEditUpdate>("paste_sequence", { request, anchor }).then((v) => (({...v,snapshot:({...v.snapshot,audioTransport:({...v.snapshot.audioTransport,range:v.snapshot.audioTransport.range==null?v.snapshot.audioTransport.range:v.snapshot.audioTransport.range})})}) as typeof v)),
-	chooseSequenceAudio: (request: GuiDocumentRequest) => __TAURI_INVOKE<GuiEditUpdate>("choose_sequence_audio", { request }).then((v) => (({...v,snapshot:({...v.snapshot,audioTransport:({...v.snapshot.audioTransport,range:v.snapshot.audioTransport.range==null?v.snapshot.audioTransport.range:v.snapshot.audioTransport.range})})}) as typeof v)),
-	/**
-	 *  A font file the user chooses, by its project-relative path, copied into
-	 *  the project's `fonts` directory when it is outside the project; `None`
-	 *  when the user cancels.
-	 */
-	chooseFontFile: () => typedError<string | null, string>(__TAURI_INVOKE("choose_font_file")),
-	/**
-	 *  An image file the user chooses, by its project-relative path, copied
-	 *  into the project's `images` directory when it is outside the project;
-	 *  `None` when the user cancels.
-	 */
-	chooseImageFile: () => typedError<string | null, string>(__TAURI_INVOKE("choose_image_file")),
-	createFile: (parent: string, name: string) => typedError<AppSnapshot, string>(__TAURI_INVOKE("create_file", { parent, name })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	createDirectory: (parent: string, name: string) => typedError<AppSnapshot, string>(__TAURI_INVOKE("create_directory", { parent, name })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	deletePath: (path: string) => __TAURI_INVOKE<AppSnapshot>("delete_path", { path }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
-	/**
-	 *  What deleting `path` also changes in the documents that stay, to confirm
-	 *  first; why it cannot be deleted.
-	 */
-	planDeletePath: (path: string) => typedError<string[], string>(__TAURI_INVOKE("plan_delete_path", { path })),
-	toggleProjectTree: () => __TAURI_INVOKE<AppSnapshot>("toggle_project_tree").then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
-	loadSequenceAudio: (request: GuiDocumentRequest) => __TAURI_INVOKE<AppSnapshot>("load_sequence_audio", { request }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
-	unloadAudio: () => __TAURI_INVOKE<AppSnapshot>("unload_audio").then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
-	detectSequenceBeats: (request: GuiDocumentRequest) => typedError<SequenceBeatDetection, string>(__TAURI_INVOKE("detect_sequence_beats", { request })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,beatsSeconds:v.data.beatsSeconds.map(i=>i),downbeatsSeconds:v.data.downbeatsSeconds.map(i=>i)}) } : v) as typeof v)),
-	previewAudioCurve: (request: GuiDocumentRequest, settings: AudioCurveSettings, clip: number | null) => typedError<SequenceCurvePoint[], string>(__TAURI_INVOKE("preview_audio_curve", { request, settings: ({...settings,response:settings.response.map(i=>i)}), clip })).then((v) => ((v.status === "ok" ? { ...v, data: v.data.map(i=>i) } : v) as typeof v)),
-	audioPlay: () => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_play")).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	audioPause: () => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_pause")).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	audioStop: () => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_stop")).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	audioRewindToZero: () => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_rewind_to_zero")).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	audioSeek: (positionSeconds: number) => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_seek", { positionSeconds })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	audioSetPlaybackSpeed: (speed: PlaybackSpeed) => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_set_playback_speed", { speed })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	applyGuiEdit: (request: GuiDocumentRequest, edit: GuiEdit) => __TAURI_INVOKE<GuiEditResult>("apply_gui_edit", { request, edit }),
+	confirmEdit: (token: string, approve: boolean) => __TAURI_INVOKE<GuiEditResult>("confirm_edit", { token, approve }),
+	undoActiveEdit: () => __TAURI_INVOKE<AppSnapshot>("undo_active_edit").then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	redoActiveEdit: () => __TAURI_INVOKE<AppSnapshot>("redo_active_edit").then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	copySequenceSelection: (request: GuiDocumentRequest, selection: SequenceSelection) => __TAURI_INVOKE<GuiEditResult>("copy_sequence_selection", { request, selection }),
+	cutSequenceSelection: (request: GuiDocumentRequest, selection: SequenceSelection) => __TAURI_INVOKE<GuiEditResult>("cut_sequence_selection", { request, selection }),
+	pasteSequence: (request: GuiDocumentRequest, at: PasteAt) => __TAURI_INVOKE<GuiEditResult>("paste_sequence", { request, at }),
+	chooseImageFile: () => __TAURI_INVOKE<string | null>("choose_image_file"),
+	chooseFontFile: () => __TAURI_INVOKE<string | null>("choose_font_file"),
+	chooseSequenceAudio: (request: GuiDocumentRequest) => __TAURI_INVOKE<GuiEditResult>("choose_sequence_audio", { request }),
+	syncAuthoring: (request: GuiDocumentRequest, ids: number[], visible: [number, number] | null) => __TAURI_INVOKE<AppSnapshot>("sync_authoring", { request, ids, visible: visible==null?visible:visible.map(i=>i) }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	languageMessage: (epoch: string, message: string) => __TAURI_INVOKE<string[]>("language_message", { epoch, message }),
+	sequenceClipRasters: (request: GuiDocumentRequest, clips: RasterRequest[]) => __TAURI_INVOKE<ClipRaster[]>("sequence_clip_rasters", { request, clips }),
+	sequenceExportOptions: (request: GuiDocumentRequest) => __TAURI_INVOKE<SequenceExportOptions>("sequence_export_options", { request }),
+	exportShowFile: (request: GuiDocumentRequest, selected: number[]) => __TAURI_INVOKE<string | null>("export_show_file", { request, selected }),
+	exportFseqFile: (request: GuiDocumentRequest, selected: number[], step: number, progress: Channel<ExportProgress>) => __TAURI_INVOKE<string | null>("export_fseq_file", { request, selected, step, progress }),
+	setPreviewWindowOpen: (open: boolean, appearance: PreviewAppearance) => __TAURI_INVOKE<AppSnapshot>("set_preview_window_open", { open, appearance }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	exportPreviewFile: (request: GuiDocumentRequest, appearance: PreviewAppearance, format: PreviewExport, progress: Channel<ExportProgress>) => __TAURI_INVOKE<string | null>("export_preview_file", { request, appearance, format, progress }),
+	loadSequenceAudio: (request: GuiDocumentRequest) => __TAURI_INVOKE<AppSnapshot>("load_sequence_audio", { request }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	unloadAudio: () => __TAURI_INVOKE<AppSnapshot>("unload_audio").then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	audioPlay: () => __TAURI_INVOKE<AppSnapshot>("audio_play").then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	audioPause: () => __TAURI_INVOKE<AppSnapshot>("audio_pause").then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	audioStop: () => __TAURI_INVOKE<AppSnapshot>("audio_stop").then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	audioSeek: (positionSeconds: number) => __TAURI_INVOKE<AppSnapshot>("audio_seek", { positionSeconds }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
 	audioSetRange: (range: {
 	startSeconds: number,
 	endSeconds: number,
-} | null) => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_set_range", { range: range==null?range:range })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	audioSetLooping: (looping: boolean) => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_set_looping", { looping })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	setPreviewAppearance: (appearance: PreviewAppearance) => typedError<AppSnapshot, string>(__TAURI_INVOKE("set_preview_appearance", { appearance })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	setLiveOutputActive: (active: boolean) => __TAURI_INVOKE<AppSnapshot>("set_live_output_active", { active }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
-	startOutputTest: (request: GuiDocumentRequest, target: OutputTestTarget, pattern: OutputTestPattern, reversed: boolean) => typedError<AppSnapshot, string>(__TAURI_INVOKE("start_output_test", { request, target, pattern, reversed })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	startFixtureCapture: (request: GuiDocumentRequest, controller: GuiObjectRef, startChannel: number, pixels: number) => typedError<AppSnapshot, string>(__TAURI_INVOKE("start_fixture_capture", { request, controller, startChannel, pixels })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	/**  A phone video of the capture pattern; `None` when the user cancels. */
-	chooseCaptureVideo: () => __TAURI_INVOKE<string | null>("choose_capture_video"),
-	captureFixture: (request: GuiDocumentRequest, path: string, pixels: number) => typedError<GuiFixtureCapture, string>(__TAURI_INVOKE("capture_fixture", { request, path, pixels })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,elements:v.data.elements.map(i=>i)}) } : v) as typeof v)),
-	setPreviewWindowOpen: (enabled: boolean) => __TAURI_INVOKE<AppSnapshot>("set_preview_window_open", { enabled }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
-	getPerformSnapshot: () => __TAURI_INVOKE<PerformSnapshot>("get_perform_snapshot").then((v) => (({...v,session:v.session==null?v.session:v.session}) as typeof v)),
-	startPerforming: (projectRevision: number, console: number) => typedError<PerformSnapshot, string>(__TAURI_INVOKE("start_performing", { projectRevision, console })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,session:v.data.session==null?v.data.session:v.data.session}) } : v) as typeof v)),
-	stopPerforming: () => __TAURI_INVOKE<PerformSnapshot>("stop_performing").then((v) => (({...v,session:v.session==null?v.session:v.session}) as typeof v)),
-	performKey: (code: string, pressed: boolean) => __TAURI_INVOKE<PerformSnapshot>("perform_key", { code, pressed }).then((v) => (({...v,session:v.session==null?v.session:v.session}) as typeof v)),
-	performReleaseAll: () => __TAURI_INVOKE<PerformSnapshot>("perform_release_all").then((v) => (({...v,session:v.session==null?v.session:v.session}) as typeof v)),
-	/**
-	 *  Wait for the next note, knob or OSC message `driver` sends and return the input it reads;
-	 *  `None` when learning is cancelled or replaced. `token` names this request for
-	 *  `cancel_input_learn`.
-	 */
-	learnInput: (token: number, driver: GuiInputDriver) => typedError<{
+} | null) => __TAURI_INVOKE<AppSnapshot>("audio_set_range", { range: range==null?range:range }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	audioSetLooping: (looping: boolean) => __TAURI_INVOKE<AppSnapshot>("audio_set_looping", { looping }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	audioRewindToZero: () => __TAURI_INVOKE<AppSnapshot>("audio_rewind_to_zero").then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	audioSetPlaybackSpeed: (speed: PlaybackSpeed) => __TAURI_INVOKE<AppSnapshot>("audio_set_playback_speed", { speed }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	detectSequenceBeats: (request: GuiDocumentRequest) => __TAURI_INVOKE<BeatDetection>("detect_sequence_beats", { request }).then((v) => (({...v,beatsSeconds:v.beatsSeconds.map(i=>i),downbeatsSeconds:v.downbeatsSeconds.map(i=>i)}) as typeof v)),
+	previewAudioCurve: (request: GuiDocumentRequest, settings: AudioCurveSettings, id: number | null) => __TAURI_INVOKE<SequenceCurvePoint[]>("preview_audio_curve", { request, settings: ({...settings,response:settings.response.map(i=>i)}), id }).then((v) => (v.map(i=>i) as typeof v)),
+	performSnapshot: () => __TAURI_INVOKE<PerformSnapshot>("perform_snapshot").then((v) => (({...v,session:v.session==null?v.session:v.session}) as typeof v)),
+	startPerforming: (index: number) => __TAURI_INVOKE<AppSnapshot>("start_performing", { index }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	stopPerforming: () => __TAURI_INVOKE<AppSnapshot>("stop_performing").then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	performKey: (generation: number, code: string, down: boolean) => __TAURI_INVOKE<null>("perform_key", { generation, code, down }),
+	releasePerformKeys: (generation: number) => __TAURI_INVOKE<null>("release_perform_keys", { generation }),
+	setLiveOutputActive: (active: boolean) => __TAURI_INVOKE<AppSnapshot>("set_live_output_active", { active }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	startOutputTest: (request: GuiDocumentRequest, target: OutputTestTarget, pattern: OutputTestPattern, reversed: boolean) => __TAURI_INVOKE<AppSnapshot>("start_output_test", { request, target, pattern, reversed }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	learnInput: (token: number, driver: GuiInputDriver) => __TAURI_INVOKE<{
 	kind: GuiInputControlKind,
 	input: GuiControlInput,
-} | null, string>(__TAURI_INVOKE("learn_input", { token, driver })),
-	cancelInputLearn: (token: number) => __TAURI_INVOKE<void>("cancel_input_learn", { token }),
+} | null>("learn_input", { token, driver }),
+	cancelInputLearn: (token: number) => __TAURI_INVOKE<null>("cancel_input_learn", { token }),
+	watchDevices: (active: boolean) => __TAURI_INVOKE<null>("watch_devices", { active }),
+	renameDevice: (id: string, name: string) => __TAURI_INVOKE<AppSnapshot>("rename_device", { id, name }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
+	setDeviceNetwork: (id: string, network: {
+	ssid: string,
+	password: string,
+} | null) => __TAURI_INVOKE<AppSnapshot>("set_device_network", { id, network }).then((v) => (({...({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}),...({...v,restoreState:({...v.restoreState,editorStates:Object.fromEntries(Object.entries(v.restoreState.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.restoreState.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),graphViews:Object.fromEntries(Object.entries(v.restoreState.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.restoreState.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})]))})})}) as typeof v)),
 };
 
 /** Events */
 export const events = {
-	appSnapshotChanged: makeEvent<AppSnapshotChanged>("app-snapshot-changed", (v) => ({...v,snapshot:({...v.snapshot,audioTransport:({...v.snapshot.audioTransport,range:v.snapshot.audioTransport.range==null?v.snapshot.audioTransport.range:v.snapshot.audioTransport.range})})}), (v) => ({...v,snapshot:({...v.snapshot,audioTransport:({...v.snapshot.audioTransport,range:v.snapshot.audioTransport.range==null?v.snapshot.audioTransport.range:v.snapshot.audioTransport.range})})})),
-	audioTransportChanged: makeEvent<AudioTransportChanged>("audio-transport-changed", (v) => ({...v,transport:({...v.transport,range:v.transport.range==null?v.transport.range:v.transport.range})}), (v) => ({...v,transport:({...v.transport,range:v.transport.range==null?v.transport.range:v.transport.range})})),
-	authoringRequested: makeEvent<AuthoringRequested>("authoring-requested"),
+	appChanged: makeEvent<AppChanged>("app-changed"),
 	closeRequested: makeEvent<CloseRequested>("close-requested"),
-	languageServerMessage: makeEvent<LanguageServerMessage>("language-server-message"),
-	liveOutputChanged: makeEvent<LiveOutputChanged>("live-output-changed"),
-	performChanged: makeEvent<PerformChanged>("perform-changed", (v) => ({...v,perform:({...v.perform,session:v.perform.session==null?v.perform.session:v.perform.session})}), (v) => ({...v,perform:({...v.perform,session:v.perform.session==null?v.perform.session:v.perform.session})})),
 	previewSpacePressed: makeEvent<PreviewSpacePressed>("preview-space-pressed"),
-	previewWindowChanged: makeEvent<PreviewWindowChanged>("preview-window-changed"),
+	transportChanged: makeEvent<TransportChanged>("transport-changed", (v) => ({...v,transport:({...v.transport,range:v.transport.range==null?v.transport.range:v.transport.range})}), (v) => ({...v,transport:({...v.transport,range:v.transport.range==null?v.transport.range:v.transport.range})})),
 };
 
 /* Constants */
 export const ACCESS_POINT_PASSWORD = "12345678" as const;
 
 /* Types */
-/**  Commands the workbench runs, whatever editor is open. */
-export type AppCommandId = "file.newProject" | "file.importProject" | "file.openProject" | "file.save" | "file.reloadFromDisk" | "file.export" | "file.closeEditor" | "file.closeWindow" | "file.settings" | "edit.undo" | "edit.redo" | "view.toggleGuiMode" | "view.toggleSpectrogram" | "view.toggleMarksLaneOnly" | "view.openLayerGraph" | "view.toggleProjectTree" | "view.focusExplorer" | "view.focusSearch" | "view.focusProblems" | "workbench.commandPalette" | "project.reload" | "perform.stop";
+export type AppChanged = null;
 
 export type AppSettings = {
-	reopenLastProject: boolean,
 	editorViewMode: EditorViewMode,
+	reopenLastProject: boolean,
 	reopenPreviewWindow: boolean,
 	autosaveProjectEdits: boolean,
-	/**  Opt in to handing focus to the Preview during sequence playback. */
-	sequenceFocusPreview?: boolean,
+	sequenceFocusPreview: boolean,
 	sequenceInitialZoomMode: SequenceInitialZoomMode,
-	sequenceFollowMode: SequenceFollowMode,
-	/**  Timeline drags snap to marks and clip edges; holding Alt inverts this for the gesture. */
-	sequenceSnap: boolean,
-	sequenceClipMatch: SequenceClipMatch,
 	sequenceInitialPxPerSecond: number,
 	sequenceInitialLaneHeightPx: number,
-	sequenceSpectrogramEnabled: boolean,
-	sequenceSpectrogramTimeResolutionMs: number,
-	sequenceSpectrogramFftSize: number,
-	/**  Marks draw only in the Marks lane instead of also across the waveform and lanes. */
+	sequenceFollowMode: SequenceFollowMode,
+	sequenceSnap: boolean,
 	sequenceMarksLaneOnly: boolean,
+	sequenceSpectrogramEnabled: boolean,
+	sequenceSpectrogramFftSize: number,
+	sequenceSpectrogramTimeResolutionMs: number,
+	sequenceClipMatch: SequenceClipMatch,
 	clipRaster: ClipRasterSettings,
 	spatialSnap: SpatialSnapSettings,
-	/**  Commands whose keys differ from their defaults. */
 	keybindings: KeyBinding[],
 };
 
 export type AppSnapshot = {
-	stateRevision: number,
-	projectEpoch: number,
-	settings: AppSettings,
-	workspaceLayout: WorkspaceLayoutState,
-	workspaceExplorer: WorkspaceExplorerState,
-	projectRoot: string | null,
-	projectHealth: ProjectHealth,
-	projectRevision: number,
-	projectEntries: WorkspaceEntry[],
-	tabs: EditorTab[],
-	pendingSaves: DocumentSaveStatus[],
-	activeFile: string | null,
-	activeBuffer: EditorTab | null,
+	serial: number,
 	activeDocumentDescriptor: DocumentDescriptor | null,
-	diagnostics: IoDiagnostic[],
-	status: string,
+	guiRequest: GuiDocumentRequest | null,
+	selectedClips: number[],
+	audioTransport: AudioTransport,
+	liveOutput: LiveOutputSnapshot,
+	devices: DonderDeviceStatus[],
+	deviceError: string | null,
 	renderError: string | null,
 	previewError: string | null,
 	previewOpen: boolean,
-	audioTransport: AudioTransportSnapshot,
-	liveOutput: LiveOutputSnapshot,
-	devices: DonderDeviceStatus[],
-	history: EditHistoryState,
-};
-
-export type AppSnapshotChanged = {
-	snapshot: AppSnapshot,
-};
+	preparing: boolean,
+	undoCount: number,
+	redoCount: number,
+} & ProjectSnapshot;
 
 export type AudioCurveSettings = {
 	low: number,
@@ -235,138 +158,88 @@ export type AudioCurveSettings = {
 
 export type AudioNormalization = "song" | "clip" | "none";
 
-export type AudioTransportChanged = {
-	transport: AudioTransportSnapshot,
-};
-
-export type AudioTransportSnapshot = {
+export type AudioTransport = {
 	state: AudioTransportState,
-	audio: SequenceAudio | null,
-	generation: number,
-	positionSeconds: number,
-	homeSeconds: number,
 	durationSeconds: number,
-	playbackSpeed: PlaybackSpeed,
+	homeSeconds: number,
+	positionSeconds: number,
 	range: PlaybackRange | null,
+	playbackSpeed: PlaybackSpeed,
 	looping: boolean,
 	lastError: string | null,
 };
 
-export type AudioTransportState = "unloaded" | "playing" | "paused" | "stopped" | "ended" | "error";
+export type AudioTransportState = "unloaded" | "stopped" | "paused" | "playing" | "error";
 
-export type AuthoringAction = { type: "context"; range: PlaybackRange | null; effects: boolean; graph: boolean } | { type: "select"; revision: string; ids: number[] } | { type: "move"; revision: string; seconds: number } | { type: "set"; revision: string; name: string; value: SequenceParamValue } | { type: "edit"; revision: string; edits: GuiEdit[] } | { type: "preview"; export: PreviewExport | null };
-
-/**  The main webview owns selection and focus. Sample them on demand. */
-export type AuthoringRequested = {
-	id: string,
-	action: AuthoringAction,
+export type BeatDetection = {
+	beatsSeconds: number[],
+	downbeatsSeconds: number[],
 };
 
-export type BufferExternalState = "current" | "changedOnDisk" | "deletedOnDisk";
+export type ClipDetails = {
+	details: SequenceClipDetails[],
+};
+
+export type ClipRaster = {
+	id: number,
+	width: number,
+	height: number,
+	rgba: number[],
+};
 
 export type ClipRasterSettings = {
 	maxRows: number,
 };
 
-/**
- *  The window, the Preview or the OS asked to quit; the window confirms
- *  unsaved changes first.
- */
 export type CloseRequested = null;
 
-export type CommandId = AppCommandId | EditorCommandId;
+export type Composition = {
+	sourceRef: Reference,
+	name: string,
+	description: string | null,
+	frameRate: number,
+	layers: SequenceLayer[],
+	markCollections: SequenceMarkCollection[],
+	targets: SequenceLane[],
+	clips: GuiClip[],
+	effectDefinitions: SequenceEffectDefinition[],
+	compositionGraph: CompositionGraph,
+	curveLibrary: SequenceCurveLibraryItem[],
+	gradientLibrary: SequenceGradientLibraryItem[],
+};
 
-/**  Edits to the layers and composition graph that sequences and consoles share. */
-export type CompositionGuiEdit = 
-/**
- *  Each name becomes a unique `snake_case` name; the edit reports the
- *  names made, in order. A console's collections start empty.
- */
-{ type: "addMarkCollections"; collections: NewMarkCollection[] } | { type: "createLayer"; name: string; color: string } | { type: "createLayerAt"; name: string; color: string; x: number; y: number } | { type: "setLayerEnabled"; id: number; enabled: boolean } | { type: "addGraphOperatorNode"; initialColor: string; operator: SequenceGraphOperator; x: number; y: number } | { type: "moveGraphNodes"; positions: SequenceGraphNodePosition[] } | { type: "deleteGraphItems"; nodeIds: number[]; layerIds: number[]; edges: SequenceGraphEdge[] } | { type: "connectGraphNodes"; connection: SequenceGraphEdge } | { type: "reconnectGraphEdge"; previous: SequenceGraphEdge; connection: SequenceGraphEdge };
+export type CompositionGraph = {
+	nodes: SequenceGraphNode[],
+	edges: GraphConnection[],
+	operatorCatalog: SequenceGraphOperatorDefinition[],
+};
 
-export type ConsoleAction = 
-/**  Play a copy of a clip for its length, on top of the copies playing. */
-{ type: "play"; clipId: number; copies: number; length: ConsolePlayLength } | 
-/**
- *  Play one copy of a clip until it is stopped, repeating every
- *  `length_seconds`.
- */
-{ type: "start"; clipId: number; lengthSeconds: number } | { type: "stop"; clipId: number } | { type: "toggle"; clipId: number; lengthSeconds: number } | 
-/**  Add a mark to the live mark collection `into`, by id. */
-{ type: "mark"; into: number } | 
-/**
- *  Write the event's value into a parameter: an axis's position, a
- *  press's velocity, or 0 for a release.
- */
-{ type: "set"; target: SequenceAutomationTarget; window: GuiWindow };
+export type CompositionGuiEdit = { type: "createLayer"; name: string; color: string } | { type: "setLayerEnabled"; id: number; enabled: boolean } | { type: "addMarkCollections"; collections: NewMarkCollection[] } | { type: "addGraphOperatorNode"; operator: Reference; initialColor: string; x: number; y: number } | { type: "moveGraphNodes"; positions: GraphPosition[] } | { type: "createLayerAt"; name: string; color: string; x: number; y: number } | { type: "connectGraphNodes"; connection: GraphConnection } | { type: "reconnectGraphEdge"; previous: GraphConnection; connection: GraphConnection } | { type: "deleteGraphItems"; moveToLayer: number | null; nodeIds: number[]; layerIds: number[]; edges: GraphConnection[] };
+
+export type ConflictResolution = "reload" | "keepWorkingCopy";
+
+export type Connection = { state: "disconnected" } | { state: "connecting" } | { state: "connected"; clockUncertaintyMicros: number | null } | { state: "failed"; error: string };
+
+export type ConsoleAction = { type: "play"; clipId: number; copies: number; length: ConsolePlayLength } | { type: "start"; clipId: number; lengthSeconds: number } | { type: "stop"; clipId: number } | { type: "toggle"; clipId: number; lengthSeconds: number } | { type: "mark"; into: number } | { type: "set"; target: SequenceAutomationTarget; window: GuiWindow };
 
 export type ConsoleControlRef = {
-	device: GuiObjectRef,
+	device: Reference,
 	control: number,
 };
 
-export type ConsoleEventKind = 
-/**  A button pressed. */
-"press" | "release" | 
-/**  An axis moved. */
-"move";
+export type ConsoleEventKind = "press" | "release" | "move";
 
 export type ConsoleGuiDocument = {
-	/**  The open object's description, edited with a description `GuiEdit::Put`. */
-	description: string | null,
-	sourceRef: GuiObjectRef,
-	/**  The declared name. */
-	name: string,
-	/**
-	 *  The console's position among the project's consoles, which Perform
-	 *  starts it by.
-	 */
 	performIndex: number,
-	frameRate: number,
-	/**  Each starts empty every session; `Mark` actions add to it. */
-	markCollections: SequenceMarkCollection[],
-	layers: SequenceLayer[],
-	compositionGraph: SequenceCompositionGraph,
-	clips: GuiClip[],
-	/**  The clips that play for the whole session, by id. */
 	always: number[],
 	events: ConsoleOn[],
-	/**  The active layout's fixtures and groups, each once, depth-first. */
-	targets: SequenceLane[],
-	effectDefinitions: SequenceEffectDefinition[],
-	curveLibrary: SequenceCurveLibraryItem[],
-	gradientLibrary: SequenceGradientLibraryItem[],
-	/**  The project's input devices, which the console's events choose from. */
 	inputDevices: ConsoleInputDevice[],
-	/**  The most copies of a clip `Play` actions play at once. */
-	maxCopies: number,
-	/**  The length a clip newly played from the session's start repeats every. */
 	heldLengthSeconds: number,
-};
+	maxCopies: number,
+} & Composition;
 
-export type ConsoleGuiEdit = 
-/**
- *  A new effect and the actions that play it from a control. A press or
- *  release plays it for a second or toggles it, and `Held` starts it on the
- *  press and stops it on the release.
- */
-{ type: "addEffectAction"; control: ConsoleControlRef; event: ConsoleEventKind; mode: ConsolePlayMode; initialColor: string; effect: SequenceEffectReference; target: FixtureTarget } | 
-/**  A new effect that plays for the whole session. */
-{ type: "addAlwaysEffect"; initialColor: string; effect: SequenceEffectReference; target: FixtureTarget } | 
-/**  An action added to what a control does on an event. */
-{ type: "addAction"; control: ConsoleControlRef; event: ConsoleEventKind; action: ConsoleAction } | 
-/**
- *  Link a parameter to what sets it live, or to nothing; whatever set it
- *  before lets go. The value reaches the parameter through `window`.
- */
-{ type: "controlParam"; target: SequenceAutomationTarget; source: ConsoleParamSource | null; window: GuiWindow } | { type: "composition"; edit: CompositionGuiEdit } | 
-/**
- *  A new clip on the first layer over the whole target, named after its
- *  effect.
- */
-{ type: "addClip"; initialColor: string; effect: SequenceEffectReference; target: FixtureTarget };
+export type ConsoleGuiEdit = { type: "composition"; edit: CompositionGuiEdit } | { type: "addEffectAction"; control: ConsoleControlRef; event: ConsoleEventKind; mode: ConsolePlayMode; initialColor: string; effect: Reference; target: SequenceTarget } | { type: "addAlwaysEffect"; initialColor: string; effect: Reference; target: SequenceTarget } | { type: "addAction"; control: ConsoleControlRef; event: ConsoleEventKind; action: ConsoleAction } | { type: "controlParam"; target: SequenceAutomationTarget; source: ConsoleParamSource | null; window: GuiWindow };
 
-/**  A control an event reads, with the names the console's text uses. */
 export type ConsoleInput = {
 	control: ConsoleControlRef,
 	controlName: string,
@@ -375,66 +248,34 @@ export type ConsoleInput = {
 export type ConsoleInputControl = {
 	control: number,
 	name: string,
-	/**  Whether it plays notes, as values played from a note need. */
 	notes: boolean,
-	/**  What the control reads. */
 	input: GuiControlInput,
 };
 
 export type ConsoleInputDevice = {
-	device: GuiObjectRef,
+	device: Reference,
 	name: string,
 	buttons: ConsoleInputControl[],
 	axes: ConsoleInputControl[],
 };
 
-export type ConsoleLengthSource = 
-/**  The press's velocity; a computer key presses at 1. */
-{ type: "velocity" } | 
-/**  An axis's position; an axis not yet moved reads 0. */
-{ type: "axis"; control: ConsoleControlRef };
+export type ConsoleLengthSource = { type: "velocity" } | { type: "axis"; control: ConsoleControlRef };
 
-/**  What an input event does. */
 export type ConsoleOn = {
 	id: number,
-	event: ConsoleEventKind,
 	input: ConsoleInput,
+	event: ConsoleEventKind,
 	actions: ConsoleAction[],
 };
 
-/**  What sets a parameter live. */
-export type ConsoleParamSource = 
-/**
- *  An axis when moved, or a button by the press's velocity and 0 on the
- *  release.
- */
-{ type: "control"; control: ConsoleControlRef } | 
-/**
- *  How the press that started each copy of the clip was played; only a
- *  clip's parameter.
- */
-{ type: "played"; from: ConsolePlayedQuantity };
+export type ConsoleParamSource = { type: "played"; from: ConsolePlayedQuantity } | { type: "control"; control: ConsoleControlRef };
 
-export type ConsolePlayLength = { type: "fixed"; durationSeconds: number } | 
-/**  From `shortest_seconds` at 0 to `longest_seconds` at 1 of `by`. */
-{ type: "scaled"; by: ConsoleLengthSource; shortestSeconds: number; longestSeconds: number };
+export type ConsolePlayLength = { type: "fixed"; durationSeconds: number } | { type: "scaled"; by: ConsoleLengthSource; shortestSeconds: number; longestSeconds: number };
 
-/**  How a control plays a new effect. */
-export type ConsolePlayMode = 
-/**  A copy that plays for a second. */
-"forTime" | 
-/**  One copy from the press to the release. */
-"held" | 
-/**  Start it, or stop it when it plays. */
-"toggle";
+export type ConsolePlayMode = "forTime" | "held" | "toggle";
 
-export type ConsolePlayedQuantity = 
-/**  How hard the note was struck; a computer key or pedal plays at 1. */
-"velocity" | 
-/**  The note's name, C to B up the chromatic scale. */
-"pitchClass";
+export type ConsolePlayedQuantity = "velocity" | "pitchClass";
 
-/**  A parameter a copy takes from how the press that started it was played. */
 export type ConsolePlayedValue = {
 	param: string,
 	from: ConsolePlayedQuantity,
@@ -442,168 +283,100 @@ export type ConsolePlayedValue = {
 };
 
 export type ControllerGuiDocument = {
-	/**  The open object's description, edited with a description `GuiEdit::Put`. */
 	description: string | null,
-	path: string,
-	objectKey: string,
 	controller: SetupController,
 };
 
+export type ControllerStatus = {
+	name: string,
+	lastError: string | null,
+};
+
 export type CurveGuiDocument = {
-	/**  The open object's description, edited with a description `GuiEdit::Put`. */
-	description: string | null,
 	path: string,
 	objectKey: string,
+	description: string | null,
 	points: SequenceCurvePoint[],
 };
 
-/**  Where the analysis of a sequence's audio its effects read stands. */
-export type DerivedDataStatus = 
-/**  No effect of the sequence reads its audio, a font or an image. */
-{ type: "unused" } | 
-/**
- *  The audio is being analyzed, fonts rasterized or images decoded;
- *  effects read silence, blank text and black images until then.
- */
-{ type: "reading" } | { type: "ready" } | { type: "failed"; 
-/**  The asset's project-relative path. */
-file: string; reason: string };
+export type DeviceNetwork = "accessPoint" | "station";
 
 export type DocumentDescriptor = {
+	guiObjects: GuiObject[],
+};
+
+export type DocumentEdit = {
 	path: string,
-	objects: DocumentObjectDescriptor[],
-	/**  The objects a GUI editor opens, in the order the editor offers them. */
-	guiObjects: DocumentObjectDescriptor[],
+	documentRevision: string,
+	text: string,
 };
 
-export type DocumentObjectDescriptor = {
-	key: string,
-	kind: ObjectKind,
-};
-
-export type DocumentSaveState = { type: "saved" } | { type: "dirty" } | { type: "saving" } | { type: "failed"; message: string } | { type: "conflict" };
-
-export type DocumentSaveStatus = {
-	path: string,
-	state: DocumentSaveState,
-};
-
-/**  A document's working text and the revision it is. */
 export type DocumentText = {
-	documentRevision: number,
 	text: string,
+	documentRevision: string,
 };
-
-/**  A range replaced with text; positions count UTF-16 code units. */
-export type DocumentTextEdit = {
-	range: TextRange,
-	text: string,
-};
-
-/**
- *  Language-server edits to one document, which may not be open: a rename
- *  that reaches other files.
- */
-export type DocumentTextEdits = {
-	/**  The document's `file:` URI. */
-	uri: string,
-	edits: DocumentTextEdit[],
-};
-
-export type DocumentUpdate = {
-	projectEpoch: number,
-	path: string,
-	expectedDocumentRevision: number,
-	/**
-	 *  The edits made since that revision, in order; each batch's ranges
-	 *  refer to the text the batches before it produced.
-	 */
-	changes: DocumentTextEdit[][],
-};
-
-export type DonderDeviceConnection = 
-/**
- *  Not connected: no controller in the project uses this device, or
- *  live output is off.
- */
-{ state: "unused" } | 
-/**  Live output is connecting to this device. */
-{ state: "connecting" } | 
-/**  Live output drives this device. */
-{ state: "connected"; clockUncertaintyMicros: number | null } | { state: "failed"; error: string };
-
-export type DonderDeviceNetwork = "accessPoint" | "station";
 
 export type DonderDeviceNetworkRequest = {
 	ssid: string,
 	password: string,
 };
 
-/**
- *  A Donder controller seen on the network, merged with this editor's
- *  live-output connection.
- */
 export type DonderDeviceStatus = {
 	id: string,
 	name: string,
 	address: string,
-	network: DonderDeviceNetwork,
-	/**  False when the controller's sequence format differs from this editor's. */
+	network: DeviceNetwork,
 	firmwareCurrent: boolean,
-	connection: DonderDeviceConnection,
+	connection: Connection,
 };
 
-/**  Whether the GUI edit history has a step to undo or redo. */
-export type EditHistoryState = {
-	canUndo: boolean,
-	canRedo: boolean,
+export type EditorBuffer = {
+	path: string,
+	documentRevision: string,
+	externalState: ExternalState,
+	syntax: TextDocumentSyntax,
+	dirty: boolean,
 };
 
-/**  Commands the focused editor surface implements. */
-export type EditorCommandId = "edit.cut" | "edit.copy" | "edit.paste" | "edit.selectAll" | "edit.duplicate" | "edit.delete" | "edit.confirm" | "edit.cancel" | "edit.moveLeft" | "edit.moveRight" | "edit.moveUp" | "edit.moveDown" | "view.reset" | "view.zoomIn" | "view.zoomOut" | "transport.togglePlayback" | "transport.stop" | "transport.toggleLooping" | "transport.cycleFollowMode" | "transport.tapMark" | "transport.rewind" | "transport.previousMark" | "transport.nextMark" | "transport.setRangeIn" | "transport.setRangeOut" | "sequence.toggleSliceTool" | "sequence.findLane" | "sequence.selectMatching";
+export type EditorStateChange = {
+	path: string,
+	state: PersistedEditorViewState,
+};
 
-/**  An open document as the tab bar and editor see it, without its text. */
 export type EditorTab = {
 	path: string,
 	name: string,
-	syntax: TextDocumentSyntax,
 	dirty: boolean,
-	documentRevision: number,
-	savedRevision: number,
-	saveState: DocumentSaveState,
-	externalState: BufferExternalState,
+	externalState: ExternalState,
 };
 
-export type EditorViewMode = "text" | "gui";
+export type EditorViewMode = "gui" | "text";
 
-/**  Progress of a sequence's FSEQ or video export, sent while it runs. */
-export type ExportProgress = 
-/**  Preparing the show for the selected outputs. */
-{ stage: "preparing" } | { stage: "preparingAudio" } | { stage: "rendering"; completed: number; total: number } | { stage: "saving" };
+export type ExportPort = {
+	index: number,
+	label: string,
+	channels: number,
+	fseqChannel: number | null,
+};
 
-export type ExternalConflictDecision = "reload" | "keepWorkingCopy";
+export type ExportProgress = { stage: "preparing" } | { stage: "preparingAudio" } | { stage: "rendering"; completed: number; total: number } | { stage: "saving" };
+
+export type ExternalState = "current" | "changedOnDisk" | "deletedOnDisk";
 
 export type FixtureGuiDocument = {
-	/**  The open object's description, edited with a description `GuiEdit::Put`. */
-	description: string | null,
+	sourceRef: Reference,
 	name: string,
-	path: string,
-	sourceRef: GuiObjectRef,
-	objectKey: string,
+	description: string | null,
 	elements: GuiFixtureElement[],
 	handles: GuiFixtureHandle[],
 	renderPlan: SpatialRenderPlan,
-	/**
-	 *  The project's E1.31 and Art-Net controllers, which can play the
-	 *  capture pattern.
-	 */
-	captureControllers: GuiCaptureController[],
 };
 
-export type FixtureGuiEdit = { type: "setElements"; elements: GuiFixtureElement[] } | { type: "moveHandle"; id: number; index: number; position: Point3Meters } | { type: "convertToPixels"; id: number };
+export type FixtureGuiEdit = { type: "setElements"; elements: GuiFixtureElement[] } | { type: "convertToPixels"; id: number } | { type: "moveHandle"; id: number; index: number; position: Point3Meters };
 
-export type FixtureTarget = {
-	fixture: number,
+export type FontValue = {
+	file: string,
+	height: number,
 };
 
 export type GeometryRenderBounds = {
@@ -614,144 +387,79 @@ export type GeometryRenderBounds = {
 };
 
 export type GradientGuiDocument = {
-	/**  The open object's description, edited with a description `GuiEdit::Put`. */
-	description: string | null,
 	path: string,
 	objectKey: string,
+	description: string | null,
 	gradient: SequenceGradient,
 };
 
-export type GuiCaptureController = {
-	label: string,
-	sourceRef: GuiObjectRef,
-	/**  Channels across all its universes. */
-	channelCount: number,
+export type GraphConnection = {
+	fromNode: number,
+	toNode: number,
+	input: string | null,
 };
 
-/**  Where a route's channels land, as people count, from 1. */
-export type GuiChannelPlace = { type: "universes"; firstUniverse: number; firstChannel: number; lastUniverse: number; lastChannel: number } | { type: "port"; port: string; first: number; last: number };
+export type GraphNodeSize = {
+	width: number,
+	height: number,
+};
+
+export type GraphPosition = {
+	nodeId: number,
+	x: number,
+	y: number,
+};
+
+export type GraphViewport = {
+	x: number,
+	y: number,
+	zoom: number,
+};
+
+export type GuiChange = { type: "document"; document: GuiDocument } | { type: "unchanged" };
 
 export type GuiClip = {
 	id: number,
-	/**  The clip's name, which automations and actions use. */
 	name: string,
 	description: string | null,
-	/**  The fixture or group this clip belongs to. */
-	target: FixtureTarget,
-	targetLabel: string,
+	target: SequenceTarget,
 	placement: GuiPlacement,
-	content: GuiClipContent,
-	/**
-	 *  The length a console clip repeats every when it plays from the
-	 *  session's start.
-	 */
+	content: GuiContent,
 	alwaysLengthSeconds: number | null,
 };
 
-/**  What a clip plays: an effect on a layer, or an automation. */
-export type GuiClipContent = { type: "effect"; layerId: number; scope: SequenceClipScope; effect: SequenceEffectReference; effectName: string } | { type: "automation"; curve: SequenceCurvePoint[]; audio: AudioCurveSettings | null; bindings: SequenceAutomationBinding[] };
+export type GuiContent = { type: "effect"; effect: Reference; effectName: string; layerId: number; scope: SequenceClipScope } | { type: "automation"; curve: SequenceCurvePoint[]; audio: AudioCurveSettings | null; bindings: SequenceBinding[] };
 
-/**
- *  What a control reads. A keyboard reads keys; MIDI buttons read a range of
- *  notes or a control change, and MIDI axes a control change or pitch bend.
- *  OSC buttons read an address, and OSC axes an address and the range its
- *  value runs over. A MIDI input reads its `channel`, from 1 to 16, or every
- *  channel when it is `None`.
- */
-export type GuiControlInput = 
-/**  A keyboard key by its `KeyboardEvent.code` name. */
-{ type: "key"; code: string } | 
-/**
- *  MIDI notes from `low` through `high`, each its own press; one note
- *  when `low` is `high`. A full piano is 21 to 108 and middle C is 60.
- */
-{ type: "notes"; low: number; high: number; channel: number | null } | 
-/**  A MIDI control change number, 0 to 119; the sustain pedal is 64. */
-{ type: "controlChange"; number: number; channel: number | null } | { type: "pitchBend"; channel: number | null } | 
-/**
- *  An OSC address, such as `/chord/change`, and which of its arguments
- *  the button reads, from 0.
- */
-{ type: "address"; path: string; argument: number } | 
-/**  An OSC address's argument, from 0, running from `low` to `high`. */
-{ type: "addressRange"; path: string; argument: number; low: number; high: number };
+export type GuiControlInput = { type: "key"; code: string } | { type: "notes"; low: number; high: number; channel: number | null } | { type: "controlChange"; number: number; channel: number | null } | { type: "pitchBend"; channel: number | null } | { type: "address"; path: string; argument: number } | { type: "addressRange"; path: string; argument: number; low: number; high: number };
 
-export type GuiDocument = { type: "project"; document: ProjectGuiDocument } | { type: "sequence"; document: SequenceGuiDocument } | { type: "layout"; document: LayoutGuiDocument } | { type: "fixture"; document: FixtureGuiDocument } | { type: "curve"; document: CurveGuiDocument } | { type: "gradient"; document: GradientGuiDocument } | { type: "controller"; document: ControllerGuiDocument } | { type: "inputDevice"; document: InputDeviceGuiDocument } | { type: "console"; document: ConsoleGuiDocument } | { type: "blocked"; reason: string; diagnostics: IoDiagnostic[] };
+export type GuiDocument = { type: "project"; document: ProjectGuiDocument } | { type: "controller"; document: ControllerGuiDocument } | { type: "inputDevice"; document: InputDeviceGuiDocument } | { type: "layout"; document: LayoutGuiDocument } | { type: "fixture"; document: FixtureGuiDocument } | { type: "console"; document: ConsoleGuiDocument } | { type: "sequence"; document: SequenceGuiDocument } | { type: "curve"; document: CurveGuiDocument } | { type: "gradient"; document: GradientGuiDocument } | { type: "blocked"; reason: string; diagnostics: IoDiagnostic[] };
 
-/**
- *  How an edit changed the open GUI document, relative to the document at the
- *  request's project revision.
- */
-export type GuiDocumentChange = 
-/**  The whole document. */
-{ type: "document"; document: GuiDocument } | 
-/**
- *  A sequence whose clips mostly did not change. `document` holds every
- *  field, but its `clips` only the changed and added clips; `clip_ids`
- *  lists every clip in order.
- */
-{ type: "sequenceClips"; document: SequenceGuiDocument; clipIds: number[] } | 
-/**  The edit was refused and the document did not change. */
-{ type: "refused"; problem: GuiProblem } | 
-/**
- *  The edit also changes objects it left alone, which the person confirms
- *  first; until then the document does not change. `changes` says what
- *  changes, a sentence each.
- */
-{ type: "needsConfirmation"; changes: string[] };
-
-/**  An object a GUI editor opens. The object's kind picks the editor. */
 export type GuiDocumentRequest = {
-	projectRevision: number,
+	projectRevision: string,
 	path: string,
 	objectKey: string,
 };
 
-export type GuiDocumentResult = {
-	request: GuiDocumentRequest,
-	projectRevision: number,
-	document: GuiDocument,
-};
+export type GuiEdit = { type: "console"; edit: ConsoleGuiEdit } | { type: "layout"; edit: LayoutGuiEdit } | { type: "fixture"; edit: FixtureGuiEdit } | { type: "project"; edit: ProjectGuiEdit } | { type: "put"; sites: GuiSite[]; value: GuiValue } | { type: "remove"; sites: GuiSite[] } | { type: "sequence"; edit: SequenceGuiEdit };
 
-export type GuiEdit = 
-/**
- *  Write `value` at each of `sites`: one field of several members edits
- *  them together.
- */
-{ type: "put"; sites: GuiSite[]; value: GuiValue } | 
-/**
- *  Remove the object or member at `site`, or the part of a member its
- *  field names; what named it gives way.
- */
-{ type: "remove"; site: GuiSite } | { type: "sequence"; edit: SequenceGuiEdit } | { type: "layout"; edit: LayoutGuiEdit } | { type: "fixture"; edit: FixtureGuiEdit } | { type: "console"; edit: ConsoleGuiEdit } | { type: "project"; edit: ProjectGuiEdit };
+export type GuiEditResult = { type: "applied"; update: GuiEditUpdate } | { type: "confirm"; token: string; changes: string[] } | { type: "refused"; problem: GuiProblem } | { type: "canceled" };
 
 export type GuiEditUpdate = {
 	snapshot: AppSnapshot,
-	change: GuiDocumentChange,
-	/**  The sequence selection a selection edit leaves; `None` clears it. */
+	change: GuiChange,
 	selection: SequenceSelection | null,
-	/**  The names or keys of the items the edit created, in order. */
 	created: string[],
 };
 
-/**  A field of a member or of the open object; see [`donder_model::Field`]. */
-export type GuiField = { type: "name" } | { type: "description" } | { type: "color" } | { type: "start" } | { type: "duration" } | { type: "frameRate" } | { type: "layer" } | { type: "target" } | { type: "scope" } | { type: "definition" } | { type: "param"; name: string } | { type: "played"; name: string } | { type: "binding"; target: SequenceAutomationTarget } | { type: "set"; name: string } | { type: "always" } | { type: "input" } | { type: "copies" } | { type: "length" } | { type: "pixels" } | { type: "firstChannel" } | { type: "colorOrder" } | { type: "gamma" } | { type: "brightness" } | { type: "destination" } | { type: "interface" } | { type: "senderName" } | { type: "priority" } | { type: "universeStart" } | { type: "universeCount" } | { type: "universeChannels" } | { type: "fseqChannel" } | { type: "device" } | { type: "channels" } | { type: "placement" } | { type: "points" } | { type: "controller" } | { type: "port" } | { type: "audio" };
-
-/**  Shapes measured from a video of a fixture's pixels. */
-export type GuiFixtureCapture = {
-	elements: GuiFixtureElement[],
-	/**  Pixels seen in the video; the rest were placed between their neighbors. */
-	found: number,
-	pixels: number,
-};
+export type GuiField = { type: "port" } | { type: "input" } | { type: "channels" } | { type: "output" } | { type: "universeStart" } | { type: "universeCount" } | { type: "universeChannels" } | { type: "fseqChannel" } | { type: "destination" } | { type: "interface" } | { type: "senderName" } | { type: "priority" } | { type: "device" } | { type: "pixels" } | { type: "controller" } | { type: "firstChannel" } | { type: "colorOrder" } | { type: "gamma" } | { type: "brightness" } | { type: "always" } | { type: "frameRate" } | { type: "length" } | { type: "copies" } | { type: "binding"; target: SequenceAutomationTarget } | { type: "points" } | { type: "whole" } | { type: "name" } | { type: "description" } | { type: "start" } | { type: "duration" } | { type: "layer" } | { type: "target" } | { type: "definition" } | { type: "placement" } | { type: "scope" } | { type: "param"; name: string } | { type: "color" } | { type: "enabled" };
 
 export type GuiFixtureElement = {
 	id: number,
 	name: string,
+	shape: GuiFixtureShape,
 	transform: Transform,
 	diameterMeters: number,
 	reverse: boolean,
-	shape: GuiFixtureShape,
 };
 
 export type GuiFixtureHandle = {
@@ -760,47 +468,30 @@ export type GuiFixtureHandle = {
 	position: Point3Meters,
 };
 
-export type GuiFixtureShape = { type: "pixel" } | { type: "line"; length: number; count: number } | { type: "polyline"; points: Point3Meters[]; count: number } | { type: "arc"; radius: number; startDegrees: number; sweepDegrees: number; count: number; closed: boolean } | { type: "grid"; columns: number; rows: number; width: number; height: number; axis: GuiGridAxis; corner: GuiGridCorner; serpentine: boolean };
+export type GuiFixtureShape = { type: "pixel" } | { type: "line"; length: number; count: number } | { type: "polyline"; points: Point3Meters[]; count: number } | { type: "arc"; radius: number; startDegrees: number; sweepDegrees: number; count: number; closed: boolean } | { type: "grid"; width: number; height: number; columns: number; rows: number; axis: GuiGridAxis; corner: GuiGridCorner; serpentine: boolean };
 
 export type GuiGridAxis = "rows" | "columns";
 
 export type GuiGridCorner = "bottomLeft" | "bottomRight" | "topLeft" | "topRight";
 
-/**  A group member: a layout item by id, or a run of a placed fixture's pixels. */
 export type GuiGroupMember = { type: "item"; id: number } | { type: "slice"; fixture: number; start: number; count: number };
 
 export type GuiInputControl = {
-	/**  Kept across edits; a new control has an id no other control uses. */
 	id: number,
-	/**  Unique within the device; consoles refer to it. */
 	name: string,
 	description: string | null,
 	kind: GuiInputControlKind,
 	input: GuiControlInput,
 };
 
-export type GuiInputControlKind = 
-/**
- *  Pressed or released; a button reading a range of notes is pressed by
- *  each of them.
- */
-"button" | 
-/**  A position from 0 to 1. */
-"axis";
+export type GuiInputControlKind = "button" | "axis";
 
-export type GuiInputDriver = { type: "keyboard" } | 
-/**  MIDI input ports whose name contains `port`, or every port. */
-{ type: "midi"; port: string | null } | 
-/**  OSC messages sent to `port` over UDP, on every network interface. */
-{ type: "osc"; port: number };
+export type GuiInputDriver = { type: "keyboard" } | { type: "midi"; port: string | null } | { type: "osc"; port: number };
 
-/**  The highest MIDI inputs and OSC argument a control can read. */
 export type GuiInputLimits = {
-	maxNote: number,
-	maxControlChange: number,
-	/**  Channels run from 1 to this. */
 	maxChannel: number,
-	/**  OSC arguments are numbered from 0 to this. */
+	maxControlChange: number,
+	maxNote: number,
 	maxOscArgument: number,
 };
 
@@ -808,53 +499,33 @@ export type GuiLayoutFixture = {
 	id: number,
 	name: string,
 	description: string | null,
-	kind: GuiLayoutFixtureKind,
+	kind: GuiLayoutKind,
 };
 
-export type GuiLayoutFixtureKind = { type: "fixture"; definition: GuiObjectRef; transform: Transform } | 
-/**  Members may belong to several groups. */
-{ type: "group"; members: GuiGroupMember[] };
+export type GuiLayoutKind = { type: "fixture"; definition: Reference; transform: Transform } | { type: "group"; members: GuiGroupMember[] };
 
-/**
- *  A mark of a collection; a zero duration is instantaneous and a blank
- *  label none.
- */
 export type GuiMark = {
 	timeSeconds: number,
 	durationSeconds: number,
 	label: string | null,
 };
 
-/**
- *  A member of the open object, by id. A sequence's and a console's clips
- *  are both `Clip`: the open object tells them apart.
- */
-export type GuiMember = { type: "layer"; id: number } | { type: "clip"; id: number } | 
-/**  A sequence's mark collection, or a console's live marks. */
-{ type: "marks"; id: number } | { type: "node"; id: number } | { type: "event"; id: number } | { type: "control"; id: number } | { type: "port"; id: number } | { type: "route"; id: number } | { type: "layoutItem"; id: number } | { type: "shape"; id: number };
+export type GuiMember = { type: "layoutItem"; id: number } | { type: "shape"; id: number } | { type: "port"; id: number } | { type: "control"; id: number } | { type: "route"; id: number } | { type: "event"; id: number } | { type: "clip"; id: number } | { type: "layer"; id: number } | { type: "node"; id: number } | { type: "edge"; id: number } | { type: "marks"; id: number } | { type: "mark"; collection: number; index: number } | { type: "binding"; clip: number; index: number };
 
-export type GuiObjectRef = {
-	path: string,
-	objectKey: string,
+export type GuiObject = {
+	key: string,
 	kind: ObjectKind,
 };
 
-export type GuiPixelEncoding = { type: "rgb"; order: [number, number, number] } | { type: "rgbw"; order: [number, number, number, number] } | 
-/**  One channel per color, each a `#rrggbb` color it lights. */
-{ type: "channels"; colors: string[] };
-
 export type GuiPixelRoute = {
 	id: number,
-	/**  A fixture of the project's layout. */
 	fixture: number,
 	pixels: GuiPixelSpan | null,
-	/**  Sends the pixels last first. */
 	reverse: boolean,
-	controller: GuiObjectRef,
-	/**  One of the controller's ports, by id. */
+	controller: Reference,
 	port: number,
 	start: GuiRouteStart,
-	encoding: GuiPixelEncoding,
+	encoding: GuiRouteEncoding,
 	gamma: number,
 	brightness: number,
 	dither: boolean,
@@ -865,222 +536,131 @@ export type GuiPixelSpan = {
 	count: number,
 };
 
-/**
- *  When a clip plays: at a time, or when a console's actions play it, each
- *  copy taking `values` from the press that started it.
- */
 export type GuiPlacement = { type: "timed"; startSeconds: number; durationSeconds: number } | { type: "played"; values: ConsolePlayedValue[] };
 
-/**
- *  Why an edit, or a draft of one, of the open object is refused: the plain
- *  message, and the site it concerns when the editor shows one.
- */
 export type GuiProblem = {
-	message: string,
 	site: GuiSite | null,
+	message: string,
 };
 
-export type GuiRoutePlacement = {
-	route: number,
-	place: GuiChannelPlace,
-};
+export type GuiRouteEncoding = { type: "rgb"; order: [number, number, number] } | { type: "rgbw"; order: [number, number, number, number] } | { type: "channels"; colors: string[] };
 
-/**  Where a route's channels begin. */
-export type GuiRouteStart = 
-/**  Right after the route before it on its port. */
-{ type: "next" } | 
-/**
- *  From 0: across an E1.31 or Art-Net controller's universes, or in the
- *  Donder port.
- */
-{ type: "channel"; channel: number };
+export type GuiRouteStart = { type: "next" } | { type: "channel"; channel: number };
 
-/**
- *  A place in a project: the model's [`donder_model::Site`]. No object is the
- *  open object, no member the object itself, and no field the member or
- *  object as a whole.
- */
 export type GuiSite = {
-	object: GuiObjectRef | null,
+	object: Reference | null,
 	member: GuiMember | null,
-	field: GuiField | null,
+	field: GuiField,
 };
 
-/**  An E1.31 or Art-Net controller's consecutive universes. */
-export type GuiUniverses = {
-	/**  An E1.31 universe, or an Art-Net 15-bit port-address. */
-	start: number,
-	count: number,
-	/**  Channels per universe. */
-	channels: number,
+export type GuiValue = { type: "gradient"; gradient: SequenceGradient } | { type: "actions"; actions: ConsoleAction[] } | { type: "optionalSeconds"; seconds: number | null } | { type: "count"; count: number } | { type: "routes"; routes: GuiPixelRoute[] } | { type: "controller"; config: SetupControllerConfig; ports: SetupControllerPort[] } | { type: "inputDevice"; driver: GuiInputDriver; controls: GuiInputControl[] } | { type: "text"; text: string } | { type: "window"; window: GuiWindow } | { type: "marks"; marks: GuiMark[] } | { type: "curve"; points: SequenceCurvePoint[] } | { type: "audioCurve"; settings: AudioCurveSettings } | { type: "description"; description: string | null } | { type: "id"; id: number } | { type: "param"; value: SequenceParamValue } | { type: "target"; target: SequenceTarget } | { type: "seconds"; seconds: number } | { type: "scope"; scope: SequenceClipScope } | { type: "effect"; initialColor: string; effect: Reference } | { type: "color"; color: string } | { type: "bool"; value: boolean };
+
+export type GuiView = {
+	projectRevision: string,
+	request: GuiDocumentRequest,
+	document: GuiDocument,
 };
 
-/**  A value a [`GuiEdit::Put`] writes; the site's field says what it is. */
-export type GuiValue = 
-/**  A name, which becomes a `snake_case` name the edit reports, or a color. */
-{ type: "text"; text: string } | 
-/**  A description, where empty text is none, or a sequence's audio file. */
-{ type: "optionalText"; text: string | null } | { type: "seconds"; seconds: number } | 
-/**
- *  How long a console clip that plays for the whole session repeats;
- *  none when it does not.
- */
-{ type: "optionalSeconds"; seconds: number | null } | 
-/**  A frame rate. */
-{ type: "count"; count: number } | 
-/**  A clip's layer. */
-{ type: "id"; id: number } | { type: "target"; target: FixtureTarget } | { type: "scope"; scope: SequenceClipScope } | 
-/**
- *  The effect a clip plays; its required parameters start from
- *  `initial_color`.
- */
-{ type: "effect"; initialColor: string; effect: SequenceEffectReference } | { type: "param"; value: SequenceParamValue } | 
-/**  The part of an automation a binding uses. */
-{ type: "window"; window: GuiWindow } | { type: "audioCurve"; settings: AudioCurveSettings } | { type: "curve"; points: SequenceCurvePoint[] } | { type: "gradient"; gradient: SequenceGradient } | { type: "marks"; marks: GuiMark[] } | 
-/**  An event's actions. */
-{ type: "actions"; actions: ConsoleAction[] } | { type: "controller"; config: SetupControllerConfig; ports: SetupControllerPort[] } | { type: "inputDevice"; driver: GuiInputDriver; controls: GuiInputControl[] } | 
-/**  The project's routes from fixtures to controllers. */
-{ type: "routes"; routes: GuiPixelRoute[] };
-
-/**
- *  The part of a normalized `0..1` value a binding uses, as fractions: 0 lands
- *  on `low` and 1 on `high`.
- */
 export type GuiWindow = {
 	low: number,
 	high: number,
 };
 
-/**  Bringing an unreferenced document into the project from the root document. */
-export type Inclusion = {
-	document: string,
-	/**
-	 *  The root import that takes the document: an existing alias it extends
-	 *  without a name clash, or a new one.
-	 */
-	alias: string,
+export type GuideAxis = "x" | "y";
+
+export type Held = {
+	device: string,
+	control: string,
+};
+
+export type ImageValue = {
+	file: string,
+	size: number,
 };
 
 export type InputDeviceGuiDocument = {
-	/**  The open object's description, edited with a description `GuiEdit::Put`. */
 	description: string | null,
-	path: string,
-	objectKey: string,
 	device: SetupInputDevice,
-	/**
-	 *  Every key a control can read, by its `KeyboardEvent.code` name, in the
-	 *  language's order.
-	 */
 	keyCodes: string[],
 	inputLimits: GuiInputLimits,
 };
 
-/**  A problem in a project document, as every editor shows it. */
 export type IoDiagnostic = {
 	path: string,
-	range: TextRange | null,
-	severity: IoDiagnosticSeverity,
-	code: IoDiagnosticCode,
+	range: IoRange | null,
+	severity: Severity,
+	code: string,
 	message: string,
-	detail: string | null,
-	fix: IoFix | null,
-	related: IoRelatedLocation[],
+	fix: string | null,
+	related: IoRelated[],
 };
 
-/**  What kind of problem a diagnostic reports, spelled as editors show it. */
-export type IoDiagnosticCode = "donder.load" | "donder.reference" | "data.syntax" | "script.compile" | "io.read" | "donder.unreferenced";
+export type IoPosition = {
+	line: number,
+	character: number,
+};
 
-export type IoDiagnosticSeverity = "error" | "warning";
+export type IoRange = {
+	start: IoPosition,
+	end: IoPosition,
+};
 
-/**  How to fix a diagnostic. */
-export type IoFix = 
-/**  Text that replaces the diagnostic's range. */
-({ replace: string }) & { include?: never } | 
-/**  Import the unreferenced document from the project root. */
-({ include: Inclusion }) & { replace?: never };
-
-export type IoRelatedLocation = {
+export type IoRelated = {
 	path: string,
-	range: TextRange | null,
-	message: string,
+	position: IoPosition,
 };
 
-/**  Keys chosen for a command in place of its defaults; an empty list leaves it unbound. */
 export type KeyBinding = {
-	command: CommandId,
+	command: string,
 	shortcuts: Shortcut[],
 };
 
-/**  A JSON-RPC reply or notification from the language server. */
-export type LanguageServerMessage = {
-	message: string,
-};
+export type LaneKind = "fixture" | "group";
 
 export type LayoutGuiDocument = {
-	/**  The open object's description, edited with a description `GuiEdit::Put`. */
+	sourceRef: Reference,
+	name: string,
 	description: string | null,
-	path: string,
-	sourceRef: GuiObjectRef,
-	objectKey: string,
-	/**  Every fixture and group once; fixture order is placement order. */
 	fixtures: GuiLayoutFixture[],
-	/**  Top-level members in display order. */
 	root: number[],
-	availableFixtures: GuiObjectRef[],
+	availableFixtures: Reference[],
+	targetPixelCounts: number[],
 	renderPlan: SpatialRenderPlan,
 };
 
-export type LayoutGuiEdit = 
-/**  Move a member between groups; `None` is the root. Same group reorders. */
-{ type: "moveMember"; id: number; from: number | null; to: number | null; before: number | null } | 
-/**  List an item in another group as well. */
-{ type: "addMember"; id: number; to: number | null; before: number | null } | { type: "removeMember"; id: number; from: number | null } | 
-/**  Delete fixtures and groups everywhere. */
-{ type: "removeItems"; ids: number[] } | { type: "repeatFixtures"; ids: number[]; offsets: Point3Meters[] } | { type: "addDefinition"; name: string; parent: number | null; transform: Transform } | { type: "setFixtures"; fixtures: GuiLayoutFixture[]; root: number[] };
+export type LayoutGuiEdit = { type: "setFixtures"; fixtures: GuiLayoutFixture[]; root: number[] } | { type: "removeItems"; ids: number[] } | { type: "repeatFixtures"; ids: number[]; offsets: Point3Meters[] } | { type: "addDefinition"; name: string; parent: number | null; transform: Transform } | { type: "addMember"; id: number; to: number | null; before: number | null } | { type: "moveMember"; id: number; from: number | null; to: number | null; before: number | null } | { type: "removeMember"; id: number; from: number | null };
 
-/**
- *  What a device sent while an input was being learned: the kind of control it
- *  suits, and the input it reads. A MIDI input carries the channel it came on.
- */
 export type LearnedInput = {
 	kind: GuiInputControlKind,
 	input: GuiControlInput,
 };
 
-export type LiveOutputChanged = {
-	output: LiveOutputSnapshot,
-};
-
-export type LiveOutputControllerSnapshot = {
-	id: string,
-	state: LiveOutputControllerState,
-	lastError: string | null,
-};
-
-export type LiveOutputControllerState = "opening" | "active" | "error";
-
 export type LiveOutputSnapshot = {
-	/**
-	 *  Whether the user turned live output on. It stays on across sequences,
-	 *  performances and restarts; `state` is what the output does now.
-	 */
 	enabled: boolean,
 	state: LiveOutputState,
-	generation: number,
 	activeControllerCount: number,
-	activeUniverseCount: number,
-	controllers: LiveOutputControllerSnapshot[],
+	controllers: ControllerStatus[],
 	lastError: string | null,
 };
 
-export type LiveOutputState = "disabled" | "preparing" | "holding" | "streaming" | "testing" | "stopping" | "error";
+export type LiveOutputState = "disabled" | "ready" | "streaming" | "testing" | "error";
 
-/**  What a new clip plays. */
-export type NewClipContent = 
-/**  An effect on the first layer, named after it. */
-{ type: "effect"; initialColor: string; effect: SequenceEffectReference; scope: SequenceClipScope } | 
-/**  An automation that binds nothing yet. */
-{ type: "automation" };
+export type Match = {
+	kind: MatchKind,
+	path: string,
+	line: number,
+	column: number,
+	preview: string,
+};
+
+export type MatchKind = "filename" | "content";
+
+export type MidiStatus = {
+	ports: string[],
+	error: string | null,
+};
+
+export type NewClipContent = { type: "effect"; initialColor: string; effect: Reference; scope: SequenceClipScope } | { type: "automation" };
 
 export type NewMarkCollection = {
 	name: string,
@@ -1088,82 +668,79 @@ export type NewMarkCollection = {
 	marksSeconds: number[],
 };
 
-export type ObjectKind = "project" | "controller" | "inputDevice" | "layout" | "fixture" | "sequence" | "console" | "curve" | "gradient" | "script";
+export type NodeKind = { type: "layer"; layerId: number; layerName: string; layerColor: string; enabled: boolean } | { type: "operator"; name: string; operator: Reference; params: SequenceClipParam[] } | { type: "root" };
 
-export type OutputTestPattern = { type: "solid"; red: number; green: number; blue: number } | { type: "count" } | { type: "order" } | { type: "chase" } | { type: "rise" };
+export type ObjectKind = "project" | "layout" | "fixture" | "controller" | "inputDevice" | "console" | "sequence" | "curve" | "gradient";
 
-/**  What an output test lights, in the open document. */
-export type OutputTestTarget = 
-/**  The open controller's channels, from 0 across all its universes. */
-{ type: "channels"; startChannel: number; channelCount: number } | 
-/**  The open layout's fixture, or a group's fixtures. */
-{ type: "layoutItem"; item: number } | 
-/**  One of the project's routes. */
-{ type: "route"; route: number };
+export type OptionField = {
+	name: string,
+	value: SequenceParamValue,
+};
 
-export type PatchFixtureTarget = {
+export type OscStatus = {
+	ports: number[],
+	error: string | null,
+};
+
+export type OutputTestPattern = { type: "count" } | { type: "order" } | { type: "chase" } | { type: "rise" } | { type: "solid"; red: number; green: number; blue: number };
+
+export type OutputTestTarget = { type: "channels"; startChannel: number; channelCount: number } | { type: "route"; route: number } | { type: "layoutItem"; item: number };
+
+export type ParamAutomation = {
+	clipId: number,
+	window: GuiWindow,
+};
+
+export type ParamKind = { type: "int" } | { type: "float" } | { type: "bool" } | { type: "text" } | { type: "enum" } | { type: "color" } | { type: "curve" } | { type: "gradient" } | { type: "image" } | { type: "font" } | { type: "marks" } | { type: "array"; element: ParamKind };
+
+export type PasteAt = {
+	lane: number | null,
+	timeSeconds: number,
+};
+
+export type PatchFixture = {
 	id: number,
 	name: string,
 	pixelCount: number,
 };
 
 export type PatchGuiDocument = {
-	routes: GuiPixelRoute[],
-	/**  Where each valid route's channels land. */
-	placements: GuiRoutePlacement[],
-	/**  The fixtures of the project's layout, which routes target. */
-	fixtures: PatchFixtureTarget[],
 	controllers: SetupController[],
+	fixtures: PatchFixture[],
+	routes: GuiPixelRoute[],
+	placements: RoutePlacement[],
 };
 
-export type PerformButton = {
-	device: string,
-	control: string,
+export type PathImpact = {
+	documents: string[],
+	imports: string[],
+	assets: string[],
+	openFiles: string[],
+	persistedState: string[],
 };
 
-export type PerformChanged = {
-	perform: PerformSnapshot,
-};
-
-/**  A console of the project, by its position in the project's consoles. */
-export type PerformConsole = {
-	index: number,
-	name: string,
-	/**  The document that declares it. */
+export type PendingSave = {
 	path: string,
+	state: SaveState,
 };
 
-export type PerformMidi = {
-	/**  The ports connected now. */
-	ports: string[],
-	/**  Why the last look for ports failed to list or connect one. */
-	error: string | null,
-};
-
-export type PerformOsc = {
-	/**  The UDP ports listening now. */
-	ports: number[],
-	/**  Why a port that is not listening failed to bind. */
-	error: string | null,
+export type PerformConsole = {
+	path: string,
+	name: string,
+	index: number,
 };
 
 export type PerformSession = {
+	generation: number,
 	console: PerformConsole,
 	elapsedSeconds: number,
-	/**  The buttons held down. */
-	held: PerformButton[],
-	/**  The `KeyboardEvent.code` of every key the console plays from. */
+	held: Held[],
 	keys: string[],
-	/**  The console's MIDI connections, when it plays from MIDI. */
-	midi: PerformMidi | null,
-	/**  The console's OSC listeners, when it plays from OSC. */
-	osc: PerformOsc | null,
+	midi: MidiStatus | null,
+	osc: OscStatus | null,
 };
 
-/**  Perform mode: the consoles the project can perform and the performance in progress. */
 export type PerformSnapshot = {
-	/**  Increases with every change, so a client keeps the latest of several. */
-	revision: number,
 	consoles: PerformConsole[],
 	session: PerformSession | null,
 };
@@ -1174,38 +751,16 @@ export type PersistedEditorViewState = {
 	scrollTop: number,
 };
 
-export type PersistedEditorViewStateUpdate = {
-	path: string,
-	state: PersistedEditorViewState,
-};
-
-export type PersistedGraphNodeSize = {
-	width: number,
-	height: number,
-};
-
 export type PersistedGraphViewState = {
-	viewport: PersistedGraphViewport | null,
-	nodeSizes: { [key in string]: PersistedGraphNodeSize },
-};
-
-export type PersistedGraphViewStateUpdate = {
-	path: string,
-	objectKey: string,
-	state: PersistedGraphViewState,
-};
-
-export type PersistedGraphViewport = {
-	x: number,
-	y: number,
-	zoom: number,
+	viewport: GraphViewport | null,
+	nodeSizes: { [key in string]: GraphNodeSize },
 };
 
 export type PersistedSequenceViewportState = {
 	pxPerSecond: number,
 	leftGutterWidthPx: number,
-	audioStripHeightPx?: number,
-	markRulerHeightPx?: number,
+	audioStripHeightPx: number,
+	markRulerHeightPx: number,
 	rowHeights: { [key in string]: number },
 	scrollXSeconds: number,
 	scrollY: number,
@@ -1213,31 +768,17 @@ export type PersistedSequenceViewportState = {
 	visibleMarkCollectionKeys: string[],
 };
 
-export type PersistedSequenceViewportStateUpdate = {
-	path: string,
-	objectKey: string,
-	state: PersistedSequenceViewportState,
-};
-
 export type PersistedSpatialViewState = {
 	guides: SpatialGuide[],
 };
 
-export type PersistedSpatialViewStateUpdate = {
-	path: string,
-	objectKey: string,
-	state: PersistedSpatialViewState,
-};
-
 export type PlaybackFrameTiming = "scaled" | "constant";
 
-/**  A span of the sequence that playback stops at the end of, or loops when looping. */
 export type PlaybackRange = {
 	startSeconds: number,
 	endSeconds: number,
 };
 
-/**  Show microseconds per wall second; 1_000_000 is normal speed. */
 export type PlaybackSpeed = {
 	showMicrosPerSecond: number,
 	frameTiming: PlaybackFrameTiming,
@@ -1260,78 +801,31 @@ export type PreviewAppearance = {
 	minimumRadiusPixels: number,
 };
 
-/**  Seconds are on the absolute sequence clock. A video ends before the end tick. */
 export type PreviewExport = { type: "frame"; atSeconds: number } | { type: "video"; framesPerSecond: number; range: PlaybackRange | null };
 
-/**  Space was pressed in the native Preview window. */
 export type PreviewSpacePressed = null;
 
-/**  Whether the Preview window is open. */
-export type PreviewWindowChanged = {
-	open: boolean,
-};
-
 export type ProjectGuiDocument = {
-	/**  The open object's description, edited with a description `GuiEdit::Put`. */
-	description: string | null,
 	path: string,
 	objectKey: string,
-	sequences: GuiObjectRef[],
-	consoles: GuiObjectRef[],
-	/**  The names a new sequence and console are offered. */
-	newSequenceName: string,
-	newConsoleName: string,
-	layoutRef: GuiObjectRef,
-	/**  How the layout's fixtures are wired to the controllers. */
-	outputs: PatchGuiDocument,
+	description: string | null,
+	layoutRef: Reference,
 	controllers: SetupController[],
 	inputDevices: SetupInputDevice[],
-	/**  Every key a new input device's control can read, in the language's order. */
-	keyCodes: string[],
-	inputLimits: GuiInputLimits,
-	/**  The names a new controller and input device are offered. */
+	outputs: PatchGuiDocument,
+	consoles: Reference[],
+	sequences: Reference[],
+	newConsoleName: string,
 	newControllerName: string,
 	newInputDeviceName: string,
+	newSequenceName: string,
+	keyCodes: string[],
+	inputLimits: GuiInputLimits,
 };
 
-export type ProjectGuiEdit = 
-/**
- *  A new sequence of the project in a file of its own named `name`, with
- *  the default layer drawn to the output.
- */
-{ type: "addSequence"; initialColor: string; name: string } | 
-/**
- *  A new console of the project in a file of its own named `name`, with
- *  the default layer drawn to the output.
- */
-{ type: "addConsole"; initialColor: string; name: string } | { type: "addController"; config: SetupControllerConfig; ports: SetupControllerPort[]; 
-/**  The name of the controller and of its file. */
-name: string } | { type: "addInputDevice"; driver: GuiInputDriver; controls: GuiInputControl[]; 
-/**  The name of the device and of its file. */
-name: string };
+export type ProjectGuiEdit = { type: "addSequence"; name: string; initialColor: string } | { type: "addConsole"; name: string; initialColor: string } | { type: "addController"; name: string; config: SetupControllerConfig; ports: SetupControllerPort[] } | { type: "addInputDevice"; name: string; driver: GuiInputDriver; controls: GuiInputControl[] };
 
-export type ProjectHealth = "closed" | "ready" | "checking" | "invalid";
-
-export type ProjectRestoreState = {
-	editorStates: { [key in string]: PersistedEditorViewState },
-	sequenceViewports: { [key in string]: PersistedSequenceViewportState },
-	spatialViews: { [key in string]: PersistedSpatialViewState },
-	graphViews: { [key in string]: PersistedGraphViewState },
-	/**  Collapsed group occurrences shared across sequences, each a root-to-group fixture path. */
-	collapsedGroupPaths: number[][],
-	/**  Open state of project overview sections and sequence folders. */
-	projectSections: { [key in string]: boolean },
-};
-
-export type ProjectSearchMatch = {
-	path: string,
-	line: number,
-	column: number,
-	preview: string,
-	kind: ProjectSearchMatchKind,
-};
-
-export type ProjectSearchMatchKind = "filename" | "content";
+export type ProjectHealth = "closed" | "ready" | "invalid" | "checking";
 
 export type ProjectSearchRequest = {
 	requestId: number,
@@ -1341,215 +835,133 @@ export type ProjectSearchRequest = {
 
 export type ProjectSearchResponse = {
 	requestId: number,
-	matches: ProjectSearchMatch[],
+	matches: Match[],
+	truncated: boolean,
 	skippedBinary: number,
 	skippedOversized: number,
-	truncated: boolean,
 };
 
-export type Rotation3Degrees = {
+export type ProjectSnapshot = {
+	projectEpoch: string,
+	projectRevision: string,
+	projectRoot: string | null,
+	projectHealth: ProjectHealth,
+	activeFile: string | null,
+	activeBuffer: EditorBuffer | null,
+	tabs: EditorTab[],
+	diagnostics: IoDiagnostic[],
+	projectEntries: WorkspaceEntry[],
+	pendingSaves: PendingSave[],
+	workspaceLayout: WorkspaceLayoutState,
+	workspaceExplorer: WorkspaceExplorerState,
+	settings: AppSettings,
+	restoreState: RestoreState,
+	status: string,
+};
+
+export type RasterRequest = {
+	id: number,
+	width: number,
+	height: number,
+};
+
+export type Reference = {
+	path: string,
+	objectKey: string,
+};
+
+export type ResizeEdge = "left" | "right";
+
+export type RestoreState = {
+	editorStates: { [key in string]: PersistedEditorViewState },
+	sequenceViewports: { [key in string]: PersistedSequenceViewportState },
+	graphViews: { [key in string]: PersistedGraphViewState },
+	spatialViews: { [key in string]: PersistedSpatialViewState },
+	projectSections: { [key in string]: boolean },
+	collapsedGroupPaths: number[][],
+};
+
+export type Rotation = {
 	xDegrees: number,
 	yDegrees: number,
 	zDegrees: number,
 };
 
-export type Scale3 = {
+export type RoutePlace = { type: "universes"; firstUniverse: number; firstChannel: number; lastUniverse: number; lastChannel: number } | { type: "port"; port: string; first: number; last: number };
+
+export type RoutePlacement = {
+	route: number,
+	place: RoutePlace,
+};
+
+export type SaveState = { type: "dirty" } | { type: "saving" } | { type: "failed"; message: string } | { type: "conflict" };
+
+export type Scale = {
 	x: number,
 	y: number,
 	z: number,
 };
 
 export type SequenceAudio = {
-	import: string,
+	path: string,
 	resolvedPath: string,
 	exists: boolean,
 };
 
-export type SequenceAutomationBinding = {
+export type SequenceAutomationResize = "crop" | "stretch";
+
+export type SequenceAutomationTarget = { type: "clipParam"; clipId: number; param: string } | { type: "compositionNodeParam"; nodeId: number; param: string };
+
+export type SequenceBinding = {
 	target: SequenceAutomationTarget,
 	window: GuiWindow,
 };
 
-/**  How a resize treats an automation's curve. */
-export type SequenceAutomationResize = 
-/**  The edge moves over fixed content. */
-"crop" | 
-/**  The content scales with the clip. */
-"stretch";
+export type SequenceClipArrangement = { type: "alignStarts"; reference: number } | { type: "alignEnds"; reference: number } | { type: "alignBoth"; reference: number } | { type: "moveStarts"; reference: number } | { type: "moveEnds"; reference: number } | { type: "alignCenters"; reference: number } | { type: "matchDuration"; reference: number } | { type: "startAfter"; reference: number } | { type: "endBefore"; reference: number } | { type: "fillGaps" } | { type: "buttTogether" } | { type: "distributeEvenly" } | { type: "equalizeDurations" } | { type: "cascade"; stepSeconds: number; reverse: boolean } | { type: "quantizeToMarks"; markCollections: number[] } | { type: "stretchToMarks"; markCollections: number[] };
 
-export type SequenceAutomationTarget = { type: "clipParam"; clipId: number; param: string } | { type: "compositionNodeParam"; nodeId: number; param: string };
-
-/**  Beats and downbeats detected in a sequence's audio, in ascending seconds. */
-export type SequenceBeatDetection = {
-	beatsSeconds: number[],
-	downbeatsSeconds: number[],
-};
-
-/**
- *  How "Align" and "Arrange" retime selected clips. A reference clip keeps
- *  its timing; resized automations crop their curves. A row is one lane's
- *  effect clips or one lane's automations.
- */
-export type SequenceClipArrangement = 
-/**  Starts move to the reference's start; ends stay. */
-{ type: "alignStarts"; reference: number } | 
-/**  Ends move to the reference's end; starts stay. */
-{ type: "alignEnds"; reference: number } | 
-/**  Clips move, keeping their length, to start with the reference. */
-{ type: "moveStarts"; reference: number } | 
-/**  Clips move, keeping their length, to end with the reference. */
-{ type: "moveEnds"; reference: number } | 
-/**  Clips take the reference's start and end. */
-{ type: "alignBoth"; reference: number } | 
-/**  Clips move, keeping their length, to share the reference's midpoint. */
-{ type: "alignCenters"; reference: number } | 
-/**  Clips keep their start and take the reference's length. */
-{ type: "matchDuration"; reference: number } | 
-/**  Clips move, keeping their length, to start where the reference ends. */
-{ type: "startAfter"; reference: number } | 
-/**  Clips move, keeping their length, to end where the reference starts. */
-{ type: "endBefore"; reference: number } | 
-/**
- *  Each start moves to the nearest mark of `mark_collections` and each end
- *  to the nearest later one; with no later mark, the clip keeps its length.
- */
-{ type: "quantizeToMarks"; markCollections: number[] } | 
-/**
- *  Each start moves back and each end forward to the nearest mark of
- *  `mark_collections`; an edge with no mark beyond it stays.
- */
-{ type: "stretchToMarks"; markCollections: number[] } | 
-/**  Each end extends to the next clip's start in its row. */
-{ type: "fillGaps" } | 
-/**
- *  In each row, clips move, keeping their length, so each starts where
- *  the one before it ends.
- */
-{ type: "buttTogether" } | 
-/**
- *  In each row, the first and last clips stay and the clips between move
- *  so the gaps between them are equal.
- */
-{ type: "distributeEvenly" } | 
-/**
- *  Each lane's clips move by `step_seconds` more than the lane above's,
- *  or the lane below's when `reverse`.
- */
-{ type: "cascade"; stepSeconds: number; reverse: boolean } | 
-/**  Clips keep their start and take the average length. */
-{ type: "equalizeDurations" };
-
-/**
- *  What the inspector edits on one clip, fetched for the selected clips only:
- *  a sequence document carries every clip's summary but no parameters.
- */
 export type SequenceClipDetails = {
 	id: number,
-	effectReference: SequenceEffectReference,
 	params: SequenceClipParam[],
 };
 
-export type SequenceClipDetailsResult = {
-	projectRevision: number,
-	details: SequenceClipDetails[],
-};
-
-/**
- *  Which properties "Select Matching" compares between each seed clip and the
- *  other clips. Effect type applies only between clips.
- */
 export type SequenceClipMatch = {
 	effectType: boolean,
+	sameLane: boolean,
+	automations: boolean,
 	start: SequenceClipTimeMatch,
 	end: SequenceClipTimeMatch,
 	duration: SequenceClipTimeMatch,
-	sameLane: boolean,
-	automations: boolean,
 };
 
-/**
- *  "Select Matching": the clips matching any seed clip under `criteria` and
- *  every `params` entry the seed clip has.
- */
 export type SequenceClipMatchRequest = {
-	/**  The seed clips. */
 	ids: number[],
 	criteria: SequenceClipMatch,
 	params: SequenceClipParamMatch[],
 };
 
 export type SequenceClipParam = {
-	supportsAutomation: boolean,
 	name: string,
-	/**  The script's description of the parameter. */
 	description: string | null,
-	kind: SequenceParamKind,
-	/**  An enum parameter's options, in order. */
-	options: SequenceParamOption[],
-	range: SequenceParamRange | null,
-	editable: boolean,
+	kind: ParamKind,
 	value: SequenceParamValue,
-	automation: SequenceParamAutomation | null,
-	/**  The value a new item of an array parameter starts with. */
+	editable: boolean,
+	range: SequenceParamRange | null,
+	options: SequenceParamOption[],
 	newItem: SequenceParamValue | null,
+	supportsAutomation: boolean,
+	automations: ParamAutomation[],
 };
 
-/**
- *  A parameter matches when its value equals the seed's, with numbers within
- *  `tolerance` of the seed's.
- */
 export type SequenceClipParamMatch = {
 	name: string,
 	tolerance: number,
 };
 
-/**
- *  A clip's raster: one column per sampled time across the clip, one row per
- *  sampled pixel. A raster is rendered once at this resolution and scaled to
- *  the clip's on-screen size.
- */
-export type SequenceClipRaster = {
-	clipId: number,
-	/**  Changes whenever the clip's raster is rendered again. */
-	revision: number,
-	columns: number,
-	rows: number,
-	pixelsRgbaToken: string,
-};
-
-/**
- *  The clips the editor shows, in the order their rasters should render.
- *  Every clip of the sequence gets a raster; visible clips render first.
- */
-export type SequenceClipRasterRequest = {
-	visibleClipIds: number[],
-} & GuiDocumentRequest;
-
-export type SequenceClipRasterResponse = {
-	/**  Clips whose rasters are not rendered yet. */
-	pending: number,
-};
-
-/**  The rasters that changed after `since` in a results request. */
-export type SequenceClipRasterResultBatch = {
-	/**  The newest raster revision; the next request asks for later ones. */
-	revision: number,
-	rasters: SequenceClipRaster[],
-	pending: number,
-};
-
 export type SequenceClipScope = "perFixture" | "wholeTarget";
 
-/**  A time property matches within `tolerance_seconds` of the seed's. */
 export type SequenceClipTimeMatch = {
 	enabled: boolean,
 	toleranceSeconds: number,
-};
-
-export type SequenceCompositionGraph = {
-	operatorCatalog: SequenceGraphOperatorDefinition[],
-	nodes: SequenceGraphNode[],
-	edges: SequenceGraphEdge[],
 };
 
 export type SequenceCurveLibraryItem = {
@@ -1571,60 +983,18 @@ export type SequenceCurveValue = {
 
 export type SequenceEffectDefinition = {
 	name: string,
-	/**  The script's description of the effect. */
 	description: string | null,
-	effect: SequenceEffectReference,
-	params: SequenceEffectDefinitionParam[],
-};
-
-export type SequenceEffectDefinitionParam = {
-	supportsAutomation: boolean,
-	name: string,
-	/**  The script's description of the parameter. */
-	description: string | null,
-	kind: SequenceParamKind,
-};
-
-export type SequenceEffectReference = {
-	path: string,
-	effectName: string,
+	effect: Reference,
 };
 
 export type SequenceExportOptions = {
-	ports: SequenceExportPort[],
-	/**  The whole-millisecond FSEQ step closest to the authored frame rate. */
+	ports: ExportPort[],
 	fseqStepMillis: number,
-	/**  The longest FSEQ step that plays as smoothly as live output. */
 	fseqSmoothStepMillis: number,
 };
 
-export type SequenceExportPort = {
-	index: number,
-	label: string,
-	channels: number,
-	/**  Where FSEQ files place its first channel, from 1; none leaves it out. */
-	fseqChannel: number | null,
-};
+export type SequenceFollowMode = "off" | "page" | "continuous";
 
-/**  How the sequence view tracks the playhead during playback. */
-export type SequenceFollowMode = 
-/**  The view never moves on its own. */
-"off" | 
-/**  The view pages forward near the edge and jumps when the playhead leaves it. */
-"page" | 
-/**  The playhead holds a fixed screen position while the timeline scrolls under it. */
-"continuous";
-
-/**
- *  A font file, by its project-relative path, drawn at a line height in
- *  pixels.
- */
-export type SequenceFont = {
-	file: string,
-	height: number,
-};
-
-/**  A gradient's value: the color space it interpolates in and its stops. */
 export type SequenceGradient = {
 	space: SequenceGradientSpace,
 	stops: SequenceGradientStop[],
@@ -1649,109 +1019,36 @@ export type SequenceGradientValue = {
 	link: SequenceLibraryLink,
 };
 
-export type SequenceGraphEdge = {
-	fromNode: number,
-	toNode: number,
-	/**  The operator input the edge feeds; `None` for the root's one input. */
-	input: string | null,
-};
-
 export type SequenceGraphNode = {
 	id: number,
 	x: number,
 	y: number,
-	kind: SequenceGraphNodeKind,
-};
-
-export type SequenceGraphNodeKind = { type: "layer"; layerId: number; layerName: string; layerColor: string; enabled: boolean } | { type: "operator"; 
-/**  The node's name, which edges and automation bindings use. */
-name: string; operator: SequenceGraphOperator; params: SequenceClipParam[] } | { type: "root" };
-
-export type SequenceGraphNodePosition = {
-	nodeId: number,
-	x: number,
-	y: number,
-};
-
-export type SequenceGraphOperator = {
-	path: string,
-	objectKey: string,
+	kind: NodeKind,
 };
 
 export type SequenceGraphOperatorDefinition = {
-	operator: SequenceGraphOperator,
+	operator: Reference,
 	displayName: string,
-	/**  The script's description of the operator. */
 	description: string | null,
-	/**  The operator's inputs, in declaration order. */
 	inputs: string[],
-	params: SequenceEffectDefinitionParam[],
 };
 
 export type SequenceGuiDocument = {
-	/**  The open object's description, edited with a description `GuiEdit::Put`. */
-	description: string | null,
-	sourceRef: GuiObjectRef,
 	durationSeconds: number,
-	frameRate: number,
 	audio: SequenceAudio | null,
-	markCollections: SequenceMarkCollection[],
-	/**  Whether the audio its effects read is analyzed. */
-	derivedData: DerivedDataStatus,
-	targets: SequenceLane[],
-	effectDefinitions: SequenceEffectDefinition[],
-	curveLibrary: SequenceCurveLibraryItem[],
-	gradientLibrary: SequenceGradientLibraryItem[],
-	layers: SequenceLayer[],
-	clips: GuiClip[],
-	compositionGraph: SequenceCompositionGraph,
-};
+} & Composition;
 
-export type SequenceGuiEdit = { type: "composition"; edit: CompositionGuiEdit } | { type: "addClip"; target: FixtureTarget; startSeconds: number; durationSeconds: number; content: NewClipContent } | 
-/**
- *  Cut each clip at `time_seconds` into two back-to-back clips. An
- *  automation's curve is cut; the right half of an effect clip shares the
- *  left half's automations, so they continue across the cut.
- */
-{ type: "splitClips"; ids: number[]; timeSeconds: number } | 
-/**  A new automation over `target`'s clip or the whole sequence, bound to it. */
-{ type: "addAutomationFor"; target: SequenceAutomationTarget } | 
-/**  Automation `clip` also drives `target`. */
-{ type: "bind"; clip: number; target: SequenceAutomationTarget } | { type: "addMarks"; collectionId: number; timesSeconds: number[] } | { type: "reassignMarkCollection"; collectionId: number; index: number; targetCollectionId: number } | { type: "deleteSelection"; selection: SequenceSelection } | { type: "moveClips"; ids: number[]; timeDeltaSeconds: number; 
-/**
- *  The lane the move started on. Each clip moves from the lane of its
- *  target nearest this one.
- */
-anchorLane: number; laneDelta: number } | { type: "resizeClips"; ids: number[]; edge: SequenceResizeEdge; automation: SequenceAutomationResize; timeDeltaSeconds: number } | 
-/**  Retime the clips together; the selection stays the same. */
-{ type: "arrangeClips"; ids: number[]; arrangement: SequenceClipArrangement } | { type: "moveMarks"; marks: SequenceMarkRef[]; timeDeltaSeconds: number };
-
-/**
- *  An image file, by its project-relative path, scaled so its longer side
- *  is at most `size` pixels.
- */
-export type SequenceImage = {
-	file: string,
-	size: number,
-};
+export type SequenceGuiEdit = { type: "addClip"; target: SequenceTarget; startSeconds: number; durationSeconds: number; content: NewClipContent } | { type: "moveClips"; ids: number[]; timeDeltaSeconds: number; anchorLane: number; laneDelta: number } | { type: "resizeClips"; ids: number[]; edge: ResizeEdge; automation: SequenceAutomationResize; timeDeltaSeconds: number } | { type: "arrangeClips"; ids: number[]; arrangement: SequenceClipArrangement } | { type: "splitClips"; ids: number[]; timeSeconds: number } | { type: "addMarks"; collectionId: number; timesSeconds: number[] } | { type: "moveMarks"; marks: SequenceMarkRef[]; timeDeltaSeconds: number } | { type: "reassignMarkCollection"; collectionId: number; index: number; targetCollectionId: number } | { type: "deleteSelection"; selection: SequenceSelection } | { type: "addAutomationFor"; target: SequenceAutomationTarget } | { type: "bind"; clip: number; target: SequenceAutomationTarget } | { type: "composition"; edit: CompositionGuiEdit };
 
 export type SequenceInitialZoomMode = "fitToWidth" | "fixedPxPerSecond";
 
 export type SequenceLane = {
-	target: FixtureTarget,
 	label: string,
-	kind: SequenceLaneKind,
-	/**  Nesting depth below the layout root; top-level fixtures and groups are 0.  */
+	target: SequenceTarget,
+	kind: LaneKind,
 	depth: number,
-	/**  How many lanes show this target. Every copy shows the same clips.  */
 	occurrences: number,
 };
-
-/**
- *  Lanes walk the layout root depth-first; a group lane precedes its members, and
- *  * a member of several groups has a lane under each. 
- */
-export type SequenceLaneKind = "fixture" | "group";
 
 export type SequenceLayer = {
 	id: number,
@@ -1764,18 +1061,12 @@ export type SequenceLayer = {
 export type SequenceLibraryLink = { type: "inline" } | { type: "library"; path: string; objectKey: string; displayName: string };
 
 export type SequenceMarkCollection = {
-	/**  The collection's id, which clip parameters and marks refer to. */
 	id: number,
 	name: string,
 	description: string | null,
 	color: string,
 	marksSeconds: number[],
-	/**
-	 *  Each mark's duration, in the same order as `marks_seconds`; zero for an
-	 *  instantaneous mark.
-	 */
 	markDurationsSeconds: number[],
-	/**  Each mark's label, in the same order as `marks_seconds`. */
 	markLabels: (string | null)[],
 };
 
@@ -1784,103 +1075,61 @@ export type SequenceMarkRef = {
 	index: number,
 };
 
-export type SequenceParamAutomation = {
-	/**  The automation that drives it. */
-	clipId: number,
-	/**  The part of the clip's `0..1` the binding uses. */
-	window: GuiWindow,
-};
-
-/**  An enum option's field and its value. */
-export type SequenceParamField = {
-	name: string,
-	value: SequenceParamValue,
-};
-
-export type SequenceParamKind = { type: "int" } | { type: "float" } | { type: "bool" } | { type: "color" } | { type: "enum" } | { type: "curve" } | { type: "gradient" } | { type: "array"; element: SequenceParamKind } | { type: "marks" } | { type: "text" } | { type: "font" } | { type: "image" };
-
-/**  An enum option and the fields it carries, each valued at its default. */
 export type SequenceParamOption = {
 	name: string,
 	fields: SequenceClipParam[],
 };
 
-/**  Inclusive declared range of an `int`, `float`, or `curve` param. */
 export type SequenceParamRange = {
 	min: number,
 	max: number,
 };
 
-export type SequenceParamValue = { type: "int"; value: number } | { type: "float"; value: number } | { type: "bool"; value: boolean } | { type: "color"; value: string } | 
-/**  An option and, in order, every field it carries. */
-{ type: "enum"; value: string; fields: SequenceParamField[] } | { type: "audioCurve"; settings: AudioCurveSettings } | { type: "curve"; value: SequenceCurveValue } | { type: "gradient"; value: SequenceGradientValue } | 
-/**  Each item valued as the array's element kind. */
-{ type: "array"; values: SequenceParamValue[] } | 
-/**
- *  A mark collection by id; `None` is no collection: the parameter has no
- *  marks.
- */
-{ type: "marks"; id: number | null } | { type: "text"; value: string } | 
-/**  `None` is no font: every character is blank. */
-{ type: "font"; value: SequenceFont | null } | 
-/**  `None` is no image: every point is black. */
-{ type: "image"; value: SequenceImage | null };
-
-export type SequencePasteAnchor = {
-	/**  The timeline lane to paste at; a target may have several lanes. */
-	lane: number | null,
-	timeSeconds: number,
-};
-
-export type SequenceResizeEdge = "left" | "right";
+export type SequenceParamValue = { type: "int"; value: number } | { type: "float"; value: number } | { type: "bool"; value: boolean } | { type: "color"; value: string } | { type: "text"; value: string } | { type: "enum"; value: string; fields: OptionField[] } | { type: "array"; values: SequenceParamValue[] } | { type: "marks"; id: number | null } | { type: "font"; value: FontValue | null } | { type: "image"; value: ImageValue | null } | { type: "curve"; value: SequenceCurveValue } | { type: "gradient"; value: SequenceGradientValue } | { type: "audioCurve"; settings: AudioCurveSettings };
 
 export type SequenceSelection = { type: "clips"; ids: number[] } | { type: "marks"; marks: SequenceMarkRef[] };
 
+export type SequenceTarget = {
+	fixture: number,
+};
+
 export type SetupController = {
+	sourceRef: Reference,
 	label: string,
-	sourceRef: GuiObjectRef,
 	config: SetupControllerConfig,
 	ports: SetupControllerPort[],
 };
 
-export type SetupControllerConfig = { type: "e131"; senderName: string; bindAddress: string; priority: number; destination: string | null; universes: GuiUniverses; 
-/**  From 1; none leaves the controller out of FSEQ files. */
-fseqChannel: number | null } | { type: "artNet"; bindAddress: string; destination: string; broadcast: boolean; universes: GuiUniverses; 
-/**  From 1; none leaves the controller out of FSEQ files. */
-fseqChannel: number | null } | { type: "donder"; device: string };
+export type SetupControllerConfig = { type: "e131"; senderName: string; bindAddress: string; priority: number; destination: string | null; universes: SetupUniverses; fseqChannel: number | null } | { type: "artNet"; bindAddress: string; destination: string; broadcast: boolean; universes: SetupUniverses; fseqChannel: number | null } | { type: "donder"; device: string };
 
 export type SetupControllerPort = {
 	id: number,
-	/**  Free text, unique within the controller; routes refer to it. */
 	name: string,
-	/**  Empty text means none. */
 	description: string | null,
-	/**
-	 *  A Donder controller's port's physical output; none on an E1.31 or
-	 *  Art-Net controller.
-	 */
 	donder: SetupDonderOutput | null,
 };
 
-/**  The physical output a Donder controller's port drives. */
 export type SetupDonderOutput = {
-	/**  From 1. */
 	output: number,
 	slotCount: number,
 };
 
-/**  An input device as the project lists it and its editor edits it. */
 export type SetupInputDevice = {
-	/**  The declared name, or the name the device is stored under. */
+	sourceRef: Reference,
 	name: string,
-	sourceRef: GuiObjectRef,
 	driver: GuiInputDriver,
 	controls: GuiInputControl[],
 };
 
-/**  A key with the modifiers it needs. `primary` is Command on macOS and Control elsewhere. */
+export type SetupUniverses = {
+	start: number,
+	count: number,
+	channels: number,
+};
+
+export type Severity = "error" | "warning";
+
 export type Shortcut = {
-	/**  The key as the browser names it: a lowercase character or a named key such as `ArrowLeft`. */
 	key: string,
 	primary: boolean,
 	shift: boolean,
@@ -1890,14 +1139,11 @@ export type Shortcut = {
 export type SidebarView = "explorer" | "search" | "problems";
 
 export type SpatialGuide = {
-	axis: SpatialGuideAxis,
+	axis: GuideAxis,
 	positionMeters: number,
 };
 
-export type SpatialGuideAxis = "x" | "y";
-
 export type SpatialRenderPixel = {
-	/**  Pixel ID in a fixture editor; instance ID in a layout editor. */
 	owner: number,
 	index: number,
 	position: Point3Meters,
@@ -1917,65 +1163,34 @@ export type SpatialSnapSettings = {
 
 export type SpatialUnit = "meters" | "centimeters" | "millimeters" | "inches" | "feet";
 
-export type TextDocumentSyntax = 
-/**  A `*.data.donder` document. */
-"data" | 
-/**  A `*.donder` script. */
-"script" | "plain";
-
-/**
- *  A zero-based line and the UTF-16 code units before the position on it,
- *  as LSP and Monaco count them.
- */
-export type TextPosition = {
-	line: number,
-	character: number,
-};
-
-export type TextRange = {
-	start: TextPosition,
-	end: TextPosition,
-};
+export type TextDocumentSyntax = "data" | "script" | "plain";
 
 export type Transform = {
 	position: Point3Meters,
-	rotation: Rotation3Degrees,
-	scale: Scale3,
+	rotation: Rotation,
+	scale: Scale,
 };
 
-export type TransitionDecision = "saveAll" | "discard" | "cancel";
-
-export type TransitionRequest = {
-	transition: WorkspaceTransition,
-	projectEpoch: number,
-	projectRevision: number,
-	decision: TransitionDecision | null,
+export type TransportChanged = {
+	serial: number,
+	transport: AudioTransport,
 };
 
-export type TransitionResult = { type: "applied"; snapshot: AppSnapshot; closeApplication: boolean } | { type: "needsDecision"; snapshot: AppSnapshot; dirtyPaths: string[] } | { type: "cancelled"; snapshot: AppSnapshot };
-
-/**  One piece of view state the workbench or an editor keeps between sessions. */
-export type ViewStateUpdate = { type: "workspaceLayout"; state: WorkspaceLayoutState } | { type: "workspaceExplorer"; state: WorkspaceExplorerState } | { type: "editor"; state: PersistedEditorViewStateUpdate } | { type: "sequenceViewport"; state: PersistedSequenceViewportStateUpdate } | { type: "graph"; state: PersistedGraphViewStateUpdate } | { type: "spatial"; state: PersistedSpatialViewStateUpdate } | { type: "collapsedGroupPaths"; state: number[][] } | { type: "projectSections"; state: { [key in string]: boolean } };
+export type ViewStateChange = { type: "workspaceLayout"; state: WorkspaceLayoutState } | { type: "workspaceExplorer"; state: WorkspaceExplorerState } | { type: "editor"; state: EditorStateChange } | { type: "sequenceViewport"; source: Reference; state: PersistedSequenceViewportState } | { type: "spatial"; source: Reference; state: PersistedSpatialViewState } | { type: "graph"; source: Reference; state: PersistedGraphViewState } | { type: "projectSection"; section: string; open: boolean } | { type: "collapsedGroupPaths"; paths: number[][] };
 
 export type WorkspaceEntry = {
 	path: string,
-	kind: WorkspaceEntryKind,
-	name: string,
 	parent: string,
+	name: string,
+	kind: WorkspaceEntryKind,
 	role: WorkspaceEntryRole,
 	operations: WorkspaceOperation[],
 	operationExplanation: string | null,
 };
 
-export type WorkspaceEntryKind = "directory" | "file";
+export type WorkspaceEntryKind = "file" | "directory";
 
-export type WorkspaceEntryPlainRole = "directory" | "entrypoint" | "audio" | "file";
-
-/**
- *  What an explorer entry is: an object's document, by the kind of its first
- *  object, or a plain entry.
- */
-export type WorkspaceEntryRole = ObjectKind | WorkspaceEntryPlainRole;
+export type WorkspaceEntryRole = "directory" | "audio" | "file" | "entrypoint" | "project" | "controller" | "inputDevice" | "layout" | "fixture" | "curve" | "gradient" | "script" | "sequence" | "console";
 
 export type WorkspaceExplorerState = {
 	expandedPaths: string[],
@@ -1983,51 +1198,29 @@ export type WorkspaceExplorerState = {
 
 export type WorkspaceLayoutState = {
 	sidebarWidthPx: number,
-	inspectorWidthPx: number,
 	sidebarCollapsed: boolean,
-	inspectorCollapsed: boolean,
 	activeSidebarView: SidebarView,
+	inspectorWidthPx: number,
+	inspectorCollapsed: boolean,
 };
 
-export type WorkspaceOperation = "open" | "create" | "rename" | "delete" | "move";
+export type WorkspaceOperation = "move" | "delete" | "rename" | "create";
 
-export type WorkspacePathChangeImpact = {
-	documents: string[],
-	imports: string[],
-	assets: string[],
-	openFiles: string[],
-	persistedState: string[],
+export type WorkspacePathChange = {
+	source: string,
+	destination: string,
+	projectRevision: string,
 };
 
 export type WorkspacePathChangePlan = {
-	request: WorkspacePathChangeRequest,
+	request: WorkspacePathChange,
 	structural: boolean,
-	impact: WorkspacePathChangeImpact,
+	impact: PathImpact,
 };
 
-export type WorkspacePathChangeRequest = {
-	source: string,
-	destination: string,
-	projectRevision: number,
-};
-
-export type WorkspaceTransition = { type: "closeFile"; path: string } | { type: "reloadFile"; path: string } | { type: "reloadProject" } | { type: "openProject"; path: string } | { type: "createProject"; parentPath: string; directoryName: string; initialColor: string } | 
-/**
- *  A new project holding the layout, controllers and routes of the
- *  xLights or Vixen profile in `profile_path`.
- */
-{ type: "importProject"; parentPath: string; directoryName: string; initialColor: string; profilePath: string } | { type: "closeApplication" };
+export type WorkspaceTransition = { type: "openProject"; path: string } | { type: "createProject"; parentPath: string; directoryName: string; initialColor: string } | { type: "importProject"; parentPath: string; directoryName: string; initialColor: string; profilePath: string } | { type: "copyProject"; parentPath: string; directoryName: string } | { type: "reloadProject" } | { type: "reloadFile"; path: string } | { type: "closeFile"; path: string } | { type: "closeApplication" };
 
 /* Tauri Specta runtime */
-async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {
-    try {
-        return { status: "ok", data: await result };
-    } catch (e) {
-        if (e instanceof Error) throw e;
-        return { status: "error", error: e as any };
-    }
-}
-
 type EventEmit<T> = [T] extends [null] ? () => Promise<void> : (payload: T) => Promise<void>;
 
 function makeEvent<T>(name: string, serialize?: (payload: T) => unknown, deserialize?: (payload: any) => T) {

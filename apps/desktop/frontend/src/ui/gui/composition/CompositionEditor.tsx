@@ -16,7 +16,7 @@ import { Copy, FolderInput, FolderMinus, Pencil, Plus, Trash2 } from "lucide-rea
 import { Button, ContextMenuArea, Dialog, Field, IconButton, MenuButton, Problem, Section, TextField, type MenuEntry } from "../../kit";
 import { OBJECT, useFieldProblem } from "../problems";
 import { outputTestEntries, useOutputTesting } from "../outputTest";
-import { descendants, layoutIndex, membersOf, membershipCount, nextLayoutId, ownedPixelCounts, withMember } from "./layoutGraph";
+import { descendants, layoutIndex, membersOf, membershipCount, nextLayoutId, withMember } from "./layoutGraph";
 
 type Document = Extract<GuiDocument, { type: "fixture" | "layout" }>;
 const identityTransform = (position: Point3Meters = { xMeters: 0, yMeters: 0, zMeters: 0 }): Transform => ({ position, rotation: { xDegrees: 0, yDegrees: 0, zDegrees: 0 }, scale: { x: 1, y: 1, z: 1 } });
@@ -47,6 +47,7 @@ function LayoutEditor({ gui }: { gui: Extract<Document, { type: "layout" }> }) {
   const ready = request !== null && revision === request.projectRevision;
   const editable = ready && !pending;
   const { fixtures: layoutFixtures, root } = gui.document;
+  const pixelCounts = new Map(gui.document.targetPixelCounts.map((count, index) => [index + 1, count]));
   const layout = layoutIndex(layoutFixtures);
   const target = menuTarget !== null ? layout.get(menuTarget.id) ?? null : null;
   const targetParent = menuTarget?.parent ?? null;
@@ -167,13 +168,13 @@ function LayoutEditor({ gui }: { gui: Extract<Document, { type: "layout" }> }) {
         if (id !== null && !selection.includes(id)) setSelected(id);
       }}>
         <div className="composition-header">
-          {!inline && <h2 className="composition-title">{gui.document.objectKey}</h2>}
+          {!inline && <h2 className="composition-title">{gui.document.sourceRef.objectKey}</h2>}
           {root.length > 0 && <MenuButton entries={addEntries(null)} align="end"><IconButton icon={Plus} label="Add" disabled={!editable} /></MenuButton>}
         </div>
         <fieldset className="composition-controls" disabled={!editable}>
-          <LayoutTree fixtures={layoutFixtures} root={root} pixels={gui.document.renderPlan.pixels} selected={selection} onSelect={(id, additive = false) => { setSelection(selectionClick(selection, id, additive)); }} onOpen={openFixture} enabled={editable} request={request} addEntries={addEntries(null)} />
+          <LayoutTree fixtures={layoutFixtures} root={root} pixelCounts={pixelCounts} selected={selection} onSelect={(id, additive = false) => { setSelection(selectionClick(selection, id, additive)); }} onOpen={openFixture} enabled={editable} request={request} addEntries={addEntries(null)} />
           <SpatialSelectionControls items={chosen} disabled={!editable} onMove={(moves) => { void moveSelection(moves); }} onRepeat={repeat} onDuplicate={duplicate} onDelete={remove} />
-          {instance !== null && <ItemFields key={instance.id} instance={instance} fixtures={layoutFixtures} pixels={gui.document.renderPlan.pixels} editable={editable} changeItem={changeItem} changeTransform={changeTransform} />}
+          {instance !== null && <ItemFields key={instance.id} instance={instance} fixtures={layoutFixtures} pixelCounts={pixelCounts} editable={editable} changeItem={changeItem} changeTransform={changeTransform} />}
         </fieldset>
       </aside>
     </ContextMenuArea>
@@ -207,10 +208,10 @@ function NewFixtureName({ name, disabled, onChange }: { name: string; disabled: 
 }
 
 /** The selected item's name, description, and a fixture's placement or a group's slices. */
-function ItemFields({ instance, fixtures, pixels, editable, changeItem, changeTransform }: {
+function ItemFields({ instance, fixtures, pixelCounts, editable, changeItem, changeTransform }: {
   instance: GuiLayoutFixture;
   fixtures: GuiLayoutFixture[];
-  pixels: { owner: number }[];
+  pixelCounts: ReadonlyMap<number, number>;
   editable: boolean;
   changeItem: (id: number, update: (item: GuiLayoutFixture) => GuiLayoutFixture) => void;
   changeTransform: (transform: Transform) => void;
@@ -229,7 +230,7 @@ function ItemFields({ instance, fixtures, pixels, editable, changeItem, changeTr
       </Problem>
     </Section>
     {instance.kind.type === "fixture" && <Placement value={instance.kind.transform} disabled={!editable} problem={placementProblem} onChange={changeTransform} />}
-    {instance.kind.type === "group" && <GroupSlices group={instance} fixtures={fixtures} pixelCounts={ownedPixelCounts(pixels)} editable={editable}
+    {instance.kind.type === "group" && <GroupSlices group={instance} fixtures={fixtures} pixelCounts={pixelCounts} editable={editable}
       onChange={(members) => { changeItem(instance.id, (item) => item.kind.type === "group" ? { ...item, kind: { type: "group", members } } : item); }} />}
   </div>;
 }

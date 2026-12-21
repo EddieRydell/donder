@@ -1,188 +1,143 @@
-//! An XML document read into elements: whole, as xLights writes its show
-//! files, or only the elements a reader keeps, for files as large as a Vixen
-//! profile's module store. Element names are local names, without their
-//! namespace prefix; attribute names keep theirs.
+//! XML transport shared by both readers. Preserve child order and text,
+//! decode standard references and use local names for DataContract prefixes.
+use crate::Error;
+use quick_xml::{Reader, XmlVersion, events::Event};
+use std::{collections::BTreeMap, path::Path};
 
-use crate::setup::ImportError;
-use camino::Utf8Path;
-use quick_xml::escape::resolve_predefined_entity;
-use quick_xml::events::{BytesStart, Event};
-use quick_xml::{Reader, XmlVersion};
-
-fn read_text(path: &Utf8Path) -> Result<String, ImportError> {
-    let bytes = fs_err::read(path).map_err(|error| ImportError::Read {
-        path: path.to_owned(),
-        message: error.to_string(),
-    })?;
-    let mut text = String::from_utf8(bytes).map_err(|error| ImportError::Xml {
-        path: path.to_owned(),
-        message: error.to_string(),
-    })?;
-    // .NET writes its files with a byte order mark.
-    if text.starts_with('\u{feff}') {
-        text.drain(..'\u{feff}'.len_utf8());
-    }
-    Ok(text)
+#[derive(Debug, Default, Clone)]
+pub(crate) struct Node {
+    pub name: String,
+    pub text: String,
+    pub attrs: BTreeMap<String, String>,
+    pub children: Vec<Node>,
 }
 
-pub(crate) fn read_file(path: &Utf8Path) -> Result<Element, ImportError> {
-    let text = read_text(path)?;
-    parse(&text).map_err(|message| ImportError::Xml {
-        path: path.to_owned(),
-        message,
-    })
-}
-
-/// The outermost elements of the file at `path` that `keep` keeps, each
-/// with everything inside it; `keep` sees each element before its children.
-pub(crate) fn read_kept(
-    path: &Utf8Path,
-    keep: impl FnMut(&Element) -> bool,
-) -> Result<Vec<Element>, ImportError> {
-    let text = read_text(path)?;
-    parse_kept(&text, keep).map_err(|message| ImportError::Xml {
-        path: path.to_owned(),
-        message,
-    })
-}
-
-pub(crate) struct Element {
-    pub(crate) name: String,
-    pub(crate) attributes: Vec<(String, String)>,
-    pub(crate) children: Vec<Element>,
-    /// The text directly inside the element, its references resolved.
-    pub(crate) text: String,
-}
-
-impl Element {
-    pub(crate) fn attribute(&self, name: &str) -> Option<&str> {
-        self.attributes
-            .iter()
-            .find(|(key, _)| key == name)
-            .map(|(_, value)| value.as_str())
+impl Node {
+    pub(crate) fn attr(&self, key: &str) -> Option<&str> {
+        self.attrs.get(key).map(String::as_str)
     }
-
-    pub(crate) fn attribute_names(&self) -> impl Iterator<Item = &str> {
-        self.attributes.iter().map(|(key, _)| key.as_str())
+    pub(crate) fn child(&self, name: &str) -> Option<&Self> {
+        self.children.iter().find(|c| c.name == name)
     }
-
-    pub(crate) fn child(&self, name: &str) -> Option<&Element> {
-        self.children.iter().find(|child| child.name == name)
+    pub(crate) fn value(&self, name: &str) -> Option<&str> {
+        self.child(name).map(|v| v.text.trim())
     }
-
-    pub(crate) fn children<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a Element> {
-        self.children.iter().filter(move |child| child.name == name)
+    pub(crate) fn descendants(&self) -> impl Iterator<Item = &Self> {
+        let mut nodes = self.children.iter().rev().collect::<Vec<_>>();
+        std::iter::from_fn(move || {
+            let node = nodes.pop()?;
+            nodes.extend(node.children.iter().rev());
+            Some(node)
+        })
     }
 }
-
-pub(crate) fn parse(text: &str) -> Result<Element, String> {
-    let mut root = None;
-    let kept = parse_kept(text, |_| true)?;
-    for element in kept {
-        if root.replace(element).is_some() {
-            return Err("the file has two root elements".to_string());
+pub(crate) fn read(path: &Path) -> Result<Node, Error> {
+    let bytes = fs_err::read(path)?;
+    let source = if let Some(raw) = bytes
+        .strip_prefix(&[0xff, 0xfe])
+        .or_else(|| bytes.strip_prefix(&[0xfe, 0xff]))
+    {
+        let (pairs, tail) = raw.as_chunks::<2>();
+        if !tail.is_empty() {
+            return Err(Error(format!("Truncated UTF-16 in {}", path.display())));
         }
-    }
-    root.ok_or_else(|| "the file has no elements".to_string())
+        let decode = if bytes[0] == 0xff {
+            u16::from_le_bytes
+        } else {
+            u16::from_be_bytes
+        };
+        String::from_utf16(&pairs.iter().copied().map(decode).collect::<Vec<_>>()).map_err(err)?
+    } else {
+        String::from_utf8(bytes).map_err(err)?
+    };
+    parse(&source).map_err(|e| Error(format!("{}: {e}", path.display())))
+}
+fn err(e: impl std::fmt::Display) -> Error {
+    Error(e.to_string())
 }
 
-fn parse_kept(text: &str, mut keep: impl FnMut(&Element) -> bool) -> Result<Vec<Element>, String> {
-    let mut reader = Reader::from_str(text);
-    // The elements being built, outermost first, inside a kept element.
-    let mut open: Vec<Element> = Vec::new();
-    // How deep the reader is in elements that are not kept.
-    let mut skipped = 0_usize;
-    let mut kept = Vec::new();
+pub(crate) fn parse(source: &str) -> Result<Node, Error> {
+    let mut reader = Reader::from_str(source.trim_start_matches('\u{feff}'));
+    reader.config_mut().expand_empty_elements = true;
+    let mut stack = vec![Node::default()];
     loop {
-        let event = reader
-            .read_event()
-            .map_err(|error| format!("{error} at byte {}", reader.buffer_position()))?;
-        match event {
-            Event::Start(start) => {
-                let element = element(&start)?;
-                if open.is_empty() && !keep(&element) {
-                    skipped += 1;
-                } else {
-                    open.push(element);
+        let current = stack.last_mut().expect("document root");
+        match reader.read_event().map_err(err)? {
+            Event::Start(tag) => {
+                if stack.len() > 512 {
+                    return Err(err("XML nesting exceeds 512 levels"));
                 }
-            }
-            Event::Empty(start) => {
-                let element = element(&start)?;
-                match open.last_mut() {
-                    Some(parent) => parent.children.push(element),
-                    None if keep(&element) => kept.push(element),
-                    None => {}
-                }
-            }
-            Event::End(_) => match open.pop() {
-                Some(element) => match open.last_mut() {
-                    Some(parent) => parent.children.push(element),
-                    None => kept.push(element),
-                },
-                None => {
-                    skipped = skipped.checked_sub(1).ok_or("an end tag closes nothing")?;
-                }
-            },
-            Event::Text(text) => {
-                // Indentation between elements is not text of theirs.
-                let text = text.xml_content(XmlVersion::Implicit1_0);
-                if let Some(element) = open.last_mut()
-                    && !text.trim().is_empty()
-                {
-                    element.text.push_str(&text);
-                }
-            }
-            Event::CData(text) => {
-                if let Some(element) = open.last_mut() {
-                    element
-                        .text
-                        .push_str(&text.xml_content(XmlVersion::Implicit1_0));
-                }
-            }
-            Event::GeneralRef(reference) => {
-                if let Some(element) = open.last_mut() {
-                    match reference
-                        .resolve_char_ref()
-                        .map_err(|error| error.to_string())?
-                    {
-                        Some(character) => element.text.push(character),
-                        None => {
-                            let name = reference.xml_content(XmlVersion::Implicit1_0);
-                            let resolved = resolve_predefined_entity(&name)
-                                .ok_or_else(|| format!("the entity `&{name};` is not defined"))?;
-                            element.text.push_str(resolved);
-                        }
+                let name = tag.local_name().as_ref().to_owned();
+                let mut node = Node {
+                    name,
+                    ..Default::default()
+                };
+                for attr in tag.attributes() {
+                    let a = attr.map_err(err)?;
+                    if a.key.as_ref() == "xmlns" || a.key.as_ref().starts_with("xmlns:") {
+                        continue;
+                    }
+                    let key = a.key.local_name().as_ref().to_owned();
+                    let value = a
+                        .normalized_value(XmlVersion::Implicit1_0)
+                        .map_err(err)?
+                        .into_owned();
+                    if node.attrs.insert(key, value).is_some() {
+                        return Err(err("Ambiguous XML attribute"));
                     }
                 }
+                stack.push(node);
             }
+            Event::Text(t) => current.text.push_str(&t.xml10_content()),
+            Event::CData(t) => current.text.push_str(&t.xml10_content()),
+            Event::GeneralRef(r) => {
+                if let Some(c) = r.resolve_char_ref().map_err(err)? {
+                    current.text.push(c);
+                } else {
+                    let name = r.xml10_content();
+                    current.text.push_str(
+                        quick_xml::escape::resolve_predefined_entity(&name)
+                            .ok_or_else(|| err(format!("Unknown XML reference &{name};")))?,
+                    );
+                }
+            }
+            Event::End(_) => {
+                if stack.len() < 2 {
+                    return Err(err("Unexpected XML closing tag"));
+                }
+                let node = stack.pop().unwrap();
+                stack.last_mut().unwrap().children.push(node);
+            }
+            Event::DocType(_) => {
+                return Err(err(
+                    "Document type declarations are not allowed in profile data",
+                ));
+            }
+            Event::Empty(_) => return Err(err("Expected expanded XML element")),
+            Event::Decl(_) | Event::PI(_) | Event::Comment(_) => {}
             Event::Eof => break,
-            _ => {}
         }
     }
-    if !open.is_empty() || skipped != 0 {
-        return Err("the file ends inside an element".to_string());
+    if stack.len() != 1 || stack[0].children.len() != 1 || !stack[0].text.trim().is_empty() {
+        return Err(err("Expected a single, complete XML document"));
     }
-    Ok(kept)
+    Ok(stack.pop().unwrap().children.pop().unwrap())
 }
 
-fn element(start: &BytesStart) -> Result<Element, String> {
-    let name = start.local_name().as_ref().to_string();
-    let attributes = start
-        .attributes()
-        .map(|attribute| {
-            let attribute = attribute.map_err(|error| error.to_string())?;
-            let key = attribute.key.as_ref().to_string();
-            let value = attribute
-                .normalized_value(XmlVersion::Implicit1_0)
-                .map_err(|error| error.to_string())?
-                .into_owned();
-            Ok((key, value))
-        })
-        .collect::<Result<_, String>>()?;
-    Ok(Element {
-        name,
-        attributes,
-        children: Vec::new(),
-        text: String::new(),
-    })
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn local_names_preserve_order_and_reject_malformed_input() {
+        let n = parse(
+            "<a xmlns:b='test' b:t='&gt;other:1'><b:x>abc &amp; &#x39;!</b:x><y><z/></y></a>",
+        )
+        .unwrap();
+        assert_eq!(n.attr("t"), Some(">other:1"));
+        assert_eq!(n.value("x"), Some("abc & 9!"));
+        assert!(n.descendants().map(|x| x.name.as_str()).eq(["x", "y", "z"]));
+        for invalid in ["<a>", "<a/><b/>", "<a>&unknown;</a>", "<!DOCTYPE a><a/>"] {
+            assert!(parse(invalid).is_err());
+        }
+    }
 }

@@ -4,6 +4,10 @@ import "@xyflow/react/dist/style.css";
 import "./styles.css";
 import { App } from "./ui/App";
 import { isMac } from "./platform";
+import { configureMonaco } from "./ui/source/monaco";
+import EditorWorker from "monaco-editor/editor/editor.worker.js?worker";
+
+configureMonaco(() => new EditorWorker());
 
 // Platform-specific style tokens key off this attribute in styles.css.
 if (isMac) document.documentElement.setAttribute("data-platform", "mac");

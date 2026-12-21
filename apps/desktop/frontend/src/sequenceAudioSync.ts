@@ -1,32 +1,43 @@
-import type { GuiDocumentRequest, GuiObjectRef, SequenceAudio } from "./types";
+import type { GuiDocumentRequest } from "./types";
 
-import { guiObjectKey } from "./workspace/guiIdentity";
+type Target = { key: string; request: GuiDocumentRequest };
 
-export function sequenceAudioKey(projectEpoch: number, source: GuiObjectRef, audio: SequenceAudio | null, durationSeconds: number): string {
-  const identity = guiObjectKey(source);
-  if (audio === null) return JSON.stringify({ projectEpoch, identity, durationSeconds });
-  return JSON.stringify({ projectEpoch, identity, importPath: audio.import, resolvedPath: audio.resolvedPath, exists: audio.exists });
+export function sequenceAudioKey(
+  epoch: string,
+  source: { path: string; objectKey: string },
+  audio: { resolvedPath: string; exists: boolean } | null,
+  duration: number,
+  frameRate: number
+): string {
+  return JSON.stringify([epoch, source.path, source.objectKey, audio?.resolvedPath, audio?.exists, duration, frameRate]);
 }
 
-type AudioTarget = { key: string; request: GuiDocumentRequest };
-
-/** Owns native audio transitions across editor effects and remounts. */
+/** Serialize transport changes. Unrelated document edits keep the same recording and playhead. */
 export class SequenceAudioSync {
-  private desired: AudioTarget | null = null;
-  private loaded: { key: string | null } | null = { key: null };
+  private current: string | null = null;
+  private latest: Target | null = null;
   private pending: Promise<void> = Promise.resolve();
+  private readonly apply: (request: GuiDocumentRequest | null) => Promise<boolean>;
 
-  constructor(private readonly apply: (request: GuiDocumentRequest | null) => Promise<boolean>) {}
+  constructor(apply: (request: GuiDocumentRequest | null) => Promise<boolean>) {
+    this.apply = apply;
+  }
 
-  synchronize(target: AudioTarget | null): Promise<void> {
-    this.desired = target;
-    const operation = this.pending.then(async () => {
-      if (this.desired !== target || this.loaded?.key === (target?.key ?? null)) return;
-      this.loaded = null;
-      if (await this.apply(target?.request ?? null)) this.loaded = { key: target?.key ?? null };
+  synchronize(target: Target | null, unloaded = false): Promise<void> {
+    // The host unloads on show changes even if a rapid switch back prevents
+    // the intervening tab's projection from reaching this component.
+    if (unloaded) this.current = null;
+    this.latest = target;
+    const next = this.pending.then(async () => {
+      if (target !== this.latest) throw new Error("Sequence changed");
+      const key = target?.key ?? null;
+      if (this.current !== key) {
+        if (!await this.apply(target?.request ?? null)) throw new Error("Sequence revision changed");
+        this.current = key;
+      }
+      if (target !== this.latest) throw new Error("Sequence changed");
     });
-    // Each caller receives its error; a rejected operation must not block later navigation.
-    this.pending = operation.catch(() => {});
-    return operation;
+    this.pending = next.catch(() => {});
+    return next;
   }
 }

@@ -1,5 +1,26 @@
 [workspace]
-members = ["apps/desktop", "apps/desktop/src/preview", "crates/donder-runtime", "crates/donder-runtime-iram", "crates/donder-language", "crates/donder-device-protocol", "crates/donder-model", "crates/donder-data-derive", "crates/donder-frontend", "crates/donder-compiler", "crates/donder-editor", "crates/donder-output", "crates/donder-project-io", "crates/donder-language-server", "crates/donder-cli", "crates/donder-test-support", "crates/donder-audio-analysis", "crates/donder-import", "crates/donder-fixture-capture", "crates/donder-workspace-hack"]
+members = [
+    "crates/donder-workspace-hack",
+    "crates/donder-values",
+    "crates/donder-ir",
+    "crates/donder-reference",
+    "crates/donder-machine",
+    "crates/donder-runtime",
+    "crates/donder-compiler",
+    "crates/donder-frontend",
+    "crates/donder-model",
+    "crates/donder-data-derive",
+    "crates/donder-audio-analysis",
+    "crates/donder-project-io",
+    "crates/donder-language-server",
+    "crates/donder-editor",
+    "crates/donder-cli",
+    "crates/donder-import",
+    "crates/donder-output",
+    "crates/donder-preview",
+    "crates/donder-device-protocol",
+    "apps/desktop",
+]
 exclude = ["firmware/esp32"]
 resolver = "2"
 
@@ -14,36 +35,35 @@ unnameable_types = "warn"
 unreachable_pub = "warn"
 
 [workspace.dependencies]
+donder-device-protocol = { path = "crates/donder-device-protocol" }
+donder-import = { path = "crates/donder-import" }
+donder-output = { path = "crates/donder-output" }
+donder-preview = { path = "crates/donder-preview" }
+donder-editor = { path = "crates/donder-editor" }
+donder-compiler = { path = "crates/donder-compiler" }
+donder-language-server = { path = "crates/donder-language-server" }
+donder-model = { path = "crates/donder-model" }
+donder-data-derive = { path = "crates/donder-data-derive" }
+donder-audio-analysis = { path = "crates/donder-audio-analysis" }
+donder-project-io = { path = "crates/donder-project-io" }
+donder-frontend = { path = "crates/donder-frontend" }
+donder-machine = { path = "crates/donder-machine" }
+donder-runtime = { path = "crates/donder-runtime" }
+donder-reference = { path = "crates/donder-reference" }
+donder-ir = { path = "crates/donder-ir" }
+donder-workspace-hack = { path = "crates/donder-workspace-hack" }
+donder-values = { path = "crates/donder-values" }
 ab_glyph = "0.2.32"
 image = { version = "0.25.10", default-features = false, features = ["bmp", "gif", "jpeg", "png", "webp"] }
 crc32fast = { version = "1.5.1", default-features = false }
 bytemuck = { version = "1.25.2", features = ["derive"] }
 mimalloc = "0.1.52"
 artnet_protocol = "0.4.4"
-camino = "1.2.5"
 url = "2.5.8"
 clap = { version = "4.6.6", features = ["derive"] }
 criterion = "0.8.2"
 egg = "0.11.0"
-donder-frontend = { path = "crates/donder-frontend" }
-donder-compiler = { path = "crates/donder-compiler" }
-donder-audio-analysis = { path = "crates/donder-audio-analysis" }
-donder-data-derive = { path = "crates/donder-data-derive" }
-donder-device-protocol = { path = "crates/donder-device-protocol" }
 futures-executor = "0.3.34"
-donder-preview = { path = "apps/desktop/src/preview" }
-donder-editor = { path = "crates/donder-editor" }
-donder-language = { path = "crates/donder-language", default-features = false }
-donder-language-server = { path = "crates/donder-language-server" }
-donder-model = { path = "crates/donder-model" }
-donder-output = { path = "crates/donder-output" }
-donder-project-io = { path = "crates/donder-project-io" }
-donder-runtime = { path = "crates/donder-runtime" }
-donder-runtime-iram = { path = "crates/donder-runtime-iram" }
-donder-test-support = { path = "crates/donder-test-support" }
-donder-import = { path = "crates/donder-import" }
-donder-fixture-capture = { path = "crates/donder-fixture-capture" }
-donder-workspace-hack = { path = "crates/donder-workspace-hack" }
 fs-err = "3.3.2"
 glam = "0.33.7"
 fdk-aac = "0.8.0"
@@ -55,17 +75,13 @@ kira = "0.12.4"
 libm = "0.2.16"
 mdns-sd = { version = "0.21.4", default-features = false }
 midir = "0.11.1"
-# Exactly 2.1.0: `sampling::row::cos` repeats its arithmetic bit for bit, and 2.2.0 changes `floor` for large values.
+# Script trigonometry feeds seeded patterns. 2.2.0 changes the reduction of large angles.
 micromath = { version = "=2.1.0", default-features = false }
-notify = "8.2.1"
 openh264 = "0.9.8"
-power-guard = "0.1.0"
 quick-xml = "0.42.0"
 proc-macro2 = "1.0.107"
 realfft = "3.5.0"
 rubato = "5.0.1"
-rust_h264 = "0.6.1"
-rust_h265 = "0.4.1"
 quote = "1.0.47"
 rayon = "1.12.0"
 reqwest = { version = "0.13.4", default-features = false, features = ["blocking", "json", "rustls"] }
@@ -100,8 +116,3 @@ debug = false
 
 [profile.dev.package."*"]
 opt-level = 2
-
-# The editor evaluates every strip through the VM. Optimize the hot loops
-# while retaining the dev profile's debug assertions and overflow checks.
-[profile.dev.package.donder-runtime]
-opt-level = 3

@@ -1,76 +1,84 @@
 import { create } from "zustand";
-import { commands, events, errorMessage } from "./api";
+import { commands, errorMessage } from "./api";
 import { editTarget } from "./platform";
-import { useAppStore } from "./store";
-import type { PerformSnapshot } from "./types";
+import { PerformKeys } from "./performKeys";
+import { runSnapshotCommand, useAppStore } from "./store";
 
-type PerformStore = {
-  perform: PerformSnapshot | null;
-  setPerform: (perform: PerformSnapshot) => void;
-};
-
-/** Perform mode as the backend reports it; the latest revision wins. */
-export const usePerformStore = create<PerformStore>((set) => ({
-  perform: null,
-  setPerform: (perform) => {
-    set((current) => current.perform !== null && perform.revision < current.perform.revision ? current : { perform });
-  }
-}));
-
-async function runPerformCommand(command: () => Promise<PerformSnapshot>) {
-  try {
-    usePerformStore.getState().setPerform(await command());
-    useAppStore.getState().reportFailure("command", null);
-  } catch (error) {
-    useAppStore.getState().reportFailure("command", errorMessage(error));
-  }
-}
-
-export function startPerforming(console: number) {
-  const projectRevision = useAppStore.getState().snapshot?.projectRevision;
-  if (projectRevision === undefined) return;
-  void runPerformCommand(() => commands.startPerforming(projectRevision, console));
-}
-
-export function stopPerforming() {
-  void runPerformCommand(commands.stopPerforming);
-}
+type Performance = Awaited<ReturnType<typeof commands.performSnapshot>>;
+export const usePerformStore = create<{ perform: Performance | null }>(() => ({ perform: null }));
 
 export function isPerforming(): boolean {
   return (usePerformStore.getState().perform?.session ?? null) !== null;
 }
 
-/** Refreshes the project's consoles whenever the project changes. */
-export function refreshPerform() {
-  void runPerformCommand(commands.getPerformSnapshot);
+function report(error: unknown) {
+  useAppStore.getState().reportFailure("command", errorMessage(error));
 }
 
-/**
- * While performing, the console's keys play it instead of reaching editor shortcuts, except in text
- * entry and the code editor. Losing focus releases every held key.
- */
+// Refresh only the performance status while the clock runs. Older status
+// reads must not resurrect a session that has just been stopped.
+let revision = 0;
+let reading = false;
+export function refreshPerform() {
+  const current = ++revision;
+  reading = true;
+  void commands.performSnapshot().then((perform) => {
+    if (current === revision) usePerformStore.setState({ perform });
+  }).catch((error: unknown) => {
+    if (current === revision) report(error);
+  }).finally(() => { if (current === revision) reading = false; });
+}
+
+// The input editor can learn keys that are already bound in a running console.
+let learning: { key: (event: KeyboardEvent) => void; cancel: () => void } | null = null;
+export function listenForKey(key: (event: KeyboardEvent) => void, cancel: () => void) {
+  learning = { key, cancel };
+  return () => { if (learning?.key === key) learning = null; };
+}
+
+export function startPerforming(index: number) {
+  void runSnapshotCommand(() => commands.startPerforming(index)).then(() => {
+    learning?.cancel();
+    refreshPerform();
+  }).catch(() => undefined);
+}
+
+export function stopPerforming() {
+  void runSnapshotCommand(() => commands.stopPerforming()).then(refreshPerform).catch(() => undefined);
+}
+
 export function installPerformKeys() {
-  const onKey = (event: KeyboardEvent) => {
-    const keys = usePerformStore.getState().perform?.session?.keys;
-    if (keys === undefined || !keys.includes(event.code) || editTarget(event.target) !== "app") return;
+  const keys = new PerformKeys(commands, report);
+  const down = (event: KeyboardEvent) => {
+    learning?.key(event);
+    if (event.defaultPrevented) return;
+    const session = usePerformStore.getState().perform?.session ?? null;
+    if (session === null || event.isComposing || editTarget(event.target) !== "app" || !session.keys.includes(event.code)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (event.repeat) return;
-    void runPerformCommand(() => commands.performKey(event.code, event.type === "keydown"));
+    if (!event.repeat) keys.press(session.generation, event.code);
   };
-  const onBlur = () => {
-    if (isPerforming()) void runPerformCommand(commands.performReleaseAll);
+  const up = (event: KeyboardEvent) => {
+    if (!keys.release(event.code)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
   };
-  const changed = events.performChanged.listen((event) => {
-    usePerformStore.getState().setPerform(event.payload.perform);
-  });
-  window.addEventListener("keydown", onKey, { capture: true });
-  window.addEventListener("keyup", onKey, { capture: true });
-  window.addEventListener("blur", onBlur);
+  const blur = () => {
+    keys.blur(usePerformStore.getState().perform?.session?.generation);
+  };
+  window.addEventListener("keydown", down, true);
+  window.addEventListener("keyup", up, true);
+  window.addEventListener("blur", blur);
+  const timer = window.setInterval(() => {
+    if (isPerforming() && !reading) refreshPerform();
+  }, 100);
   return () => {
-    window.removeEventListener("keydown", onKey, { capture: true });
-    window.removeEventListener("keyup", onKey, { capture: true });
-    window.removeEventListener("blur", onBlur);
-    void changed.then((unlisten) => { unlisten(); });
+    window.removeEventListener("keydown", down, true);
+    window.removeEventListener("keyup", up, true);
+    window.removeEventListener("blur", blur);
+    window.clearInterval(timer);
+    blur();
+    revision++;
+    reading = false;
   };
 }

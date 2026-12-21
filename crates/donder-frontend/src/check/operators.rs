@@ -1,479 +1,286 @@
-//! Overloads, equality, matches and projections.
 use super::*;
+use syntax::Binary as B;
 
-impl Checker {
-    pub(super) fn binary(
-        &mut self,
-        op: BinaryOp,
-        left: &Expr,
-        right: &Expr,
-        span: TextSpan,
-    ) -> Checked<Val> {
-        if matches!(op, BinaryOp::Equal | BinaryOp::NotEqual) {
-            return self
-                .equality(op == BinaryOp::Equal, left, right, span)
-                .map(Val::One);
-        }
-        let a = self.item(left);
-        let b = self.item(right);
-        let (a, b) = (a?, b?);
-        let arithmetic = matches!(
-            op,
-            BinaryOp::Add
-                | BinaryOp::Subtract
-                | BinaryOp::Multiply
-                | BinaryOp::Power
-                | BinaryOp::Divide
-                | BinaryOp::FloorDivide
-                | BinaryOp::Remainder
-        );
-        if !arithmetic && (matches!(a, Val::Tuple(_)) || matches!(b, Val::Tuple(_))) {
-            let message = format!("`{}` does not apply to tuples", operator_text(op));
-            self.error(span, message);
-            return None;
-        }
-        // Tuples combine item by item.
-        let spans = [left.span, right.span];
-        self.zip_with(&[a, b], span, &mut |checker, nodes| {
-            checker.binary_nodes(op, nodes[0], nodes[1], spans, span)
-        })
+pub(super) fn common(a: &Type, b: &Type, span: Span) -> Result<Type> {
+    if a == b {
+        return Ok(a.clone());
     }
-
-    pub(super) fn binary_nodes(
-        &mut self,
-        op: BinaryOp,
-        a: Node,
-        b: Node,
-        spans: [TextSpan; 2],
-        span: TextSpan,
-    ) -> Checked<Node> {
-        if op == BinaryOp::Power {
-            let pow = builtin("pow").unwrap_or_else(|| unreachable!("`pow` is a builtin"));
-            self.call_span = span;
-            return self.apply(pow, &[a, b], &spans);
+    match (a, b) {
+        (Type::Opt(x), Type::Opt(y)) => Ok(Type::Opt(Box::new(common(x, y, span)?))),
+        (&INT, &FLOAT) | (&FLOAT, &INT) => Ok(FLOAT),
+        (Type::Product(x), Type::Product(y)) if x.len() == y.len() => Ok(Type::Product(
+            x.iter()
+                .zip(y)
+                .map(|(s, t)| common(s, t, span))
+                .collect::<Result<_>>()?,
+        )),
+        _ => Err(error(
+            span,
+            format!("Incompatible branches {a:?} and {b:?}"),
+        )),
+    }
+}
+impl Checker<'_> {
+    pub(super) fn convert(&mut self, e: E, wanted: &Type, span: Span) -> Result<E> {
+        if self.ty(e) == wanted {
+            return Ok(e);
         }
-        let (left_ty, right_ty) = (self.ty(a).clone(), self.ty(b).clone());
-        let numeric = |ty: &Type| matches!(ty, Type::Int | Type::Float);
-        let ints = left_ty == Type::Int && right_ty == Type::Int;
-        let graph = &mut self.graph;
-        let floats = |graph: &mut Expressions| {
-            let a = if left_ty == Type::Int {
-                graph.unary(Unary::IntToFloat, a)
-            } else {
-                a
-            };
-            let b = if right_ty == Type::Int {
-                graph.unary(Unary::IntToFloat, b)
-            } else {
-                b
-            };
-            (a, b)
-        };
-        let node = match op {
-            BinaryOp::And | BinaryOp::Or if left_ty == Type::Bool && right_ty == Type::Bool => {
-                if op == BinaryOp::And {
-                    graph.and(a, b)
-                } else {
-                    graph.or(a, b)
+        match (self.ty(e), wanted) {
+            (Type::Opt(x), Type::Opt(y)) => {
+                let (b, v) = self.variable(*x.clone())?;
+                let val = self.convert(v, y, span)?;
+                let some = self.node(Op::Keep, [val])?;
+                let none = self.node(Op::Skip(*y.clone()), [])?;
+                self.node(Op::CaseOpt(b), [e, none, some])
+            }
+            (&INT, &FLOAT) => self.prim(P::Float, [e]),
+            (&FLOAT, &INT) => {
+                self.require(e, Requirement::Present, span)?;
+                let v = self.prim(P::Floor, [e])?;
+                self.prim(P::Int, [v])
+            }
+            (Type::Product(a), Type::Product(b)) if a.len() == b.len() => {
+                let mut items = vec![];
+                for (i, t) in b.iter().enumerate() {
+                    let x = self.project(e, i)?;
+                    items.push(self.convert(x, t, span)?)
                 }
+                self.node(Op::Tuple, items)
             }
-            BinaryOp::Add | BinaryOp::Subtract | BinaryOp::Multiply
-                if left_ty == Type::Color && right_ty == Type::Color =>
-            {
-                let op = match op {
-                    BinaryOp::Add => Binary::Add,
-                    BinaryOp::Subtract => Binary::Subtract,
-                    _ => Binary::Multiply,
-                };
-                graph.binary(op, a, b)
-            }
-            // A color scaled by a number, the color first.
-            BinaryOp::Multiply | BinaryOp::Divide
-                if left_ty == Type::Color && numeric(&right_ty) =>
-            {
-                let (_, scale) = floats(graph);
-                let op = if op == BinaryOp::Multiply {
-                    Binary::Multiply
-                } else {
-                    Binary::Divide
-                };
-                graph.binary(op, a, scale)
-            }
-            BinaryOp::Multiply if numeric(&left_ty) && right_ty == Type::Color => {
-                let (scale, _) = floats(graph);
-                graph.binary(Binary::Multiply, b, scale)
-            }
-            BinaryOp::FloorDivide if !ints && numeric(&left_ty) && numeric(&right_ty) => {
-                let (a, b) = floats(graph);
-                let quotient = graph.binary(Binary::Divide, a, b);
-                graph.unary(Unary::Floor, quotient)
-            }
-            // Ints keep their type, so `//` of ints is the floored quotient;
-            // `/` divides floats.
-            BinaryOp::Add
-            | BinaryOp::Subtract
-            | BinaryOp::Multiply
-            | BinaryOp::Divide
-            | BinaryOp::FloorDivide
-            | BinaryOp::Remainder
-            | BinaryOp::Less
-            | BinaryOp::LessEqual
-            | BinaryOp::Greater
-            | BinaryOp::GreaterEqual
-                if numeric(&left_ty) && numeric(&right_ty) =>
-            {
-                let (a, b) = if ints && op != BinaryOp::Divide {
-                    (a, b)
-                } else {
-                    floats(graph)
-                };
-                let op = match op {
-                    BinaryOp::Add => Binary::Add,
-                    BinaryOp::Subtract => Binary::Subtract,
-                    BinaryOp::Multiply => Binary::Multiply,
-                    BinaryOp::Divide | BinaryOp::FloorDivide => Binary::Divide,
-                    BinaryOp::Remainder => Binary::Remainder,
-                    BinaryOp::Less => Binary::Less,
-                    BinaryOp::LessEqual => Binary::LessEqual,
-                    BinaryOp::Greater => Binary::Greater,
-                    _ => Binary::GreaterEqual,
-                };
-                graph.binary(op, a, b)
-            }
-            _ => {
-                let message = format!(
-                    "`{}` does not apply to {} and {}",
-                    operator_text(op),
-                    describe(&left_ty),
-                    describe(&right_ty)
-                );
-                self.error(span, message);
-                return None;
-            }
-        };
-        Some(node)
+            (from, _) => Err(error(span, format!("Expected {wanted:?}, found {from:?}"))),
+        }
     }
-
-    pub(super) fn equality(
-        &mut self,
-        equal: bool,
-        left: &Expr,
-        right: &Expr,
-        span: TextSpan,
-    ) -> Checked<Node> {
-        let a = self.operand(left);
-        let b = self.operand(right);
-        let (a, b) = (a?, b?);
-        let (a, b) = match (a, b) {
-            (Operand::Value(Val::One(a)), Operand::Value(Val::One(b))) => (a, b),
-            // Tuples are equal when every item is.
-            (Operand::Value(a), Operand::Value(b)) => {
-                let pairs = self.zip_with(&[a, b], span, &mut |checker, nodes| {
-                    checker.equal_nodes(equal, nodes[0], nodes[1], span)
-                })?;
-                let mut leaves = pairs.leaves().into_iter();
-                let first = leaves
-                    .next()
-                    .unwrap_or_else(|| unreachable!("a tuple has items"));
-                return Some(leaves.fold(first, |all, leaf| {
-                    if equal {
-                        self.graph.and(all, leaf)
-                    } else {
-                        self.graph.or(all, leaf)
-                    }
-                }));
-            }
-            (Operand::Value(Val::One(node)), Operand::Option(name, option_span))
-            | (Operand::Option(name, option_span), Operand::Value(Val::One(node))) => {
-                let option = self.option(node, name, option_span)?;
-                (node, option)
-            }
-            (Operand::Value(_), Operand::Option(name, span))
-            | (Operand::Option(name, span), Operand::Value(_)) => {
-                self.error(span, format!("unknown name `{}`", name.as_str()));
-                return None;
-            }
-            (Operand::Option(name, span), Operand::Option(..)) => {
-                self.error(span, format!("unknown name `{}`", name.as_str()));
-                return None;
-            }
-        };
-        self.equal_nodes(equal, a, b, span)
-    }
-
-    pub(super) fn equal_nodes(
-        &mut self,
-        equal: bool,
-        a: Node,
-        b: Node,
-        span: TextSpan,
-    ) -> Checked<Node> {
-        let op = if equal {
-            Binary::Equal
-        } else {
-            Binary::NotEqual
-        };
-        let (left_ty, right_ty) = (self.ty(a).clone(), self.ty(b).clone());
-        let (a, b) = match (&left_ty, &right_ty) {
-            (Type::Int, Type::Float) | (Type::Float, Type::Int) => self.unify(a, b, span)?,
-            (Type::Int | Type::Float | Type::Bool | Type::Color, _) if left_ty == right_ty => {
-                (a, b)
-            }
-            (Type::Enum(_), Type::Enum(_)) => (a, b),
-            _ => {
-                let message = format!(
-                    "{} and {} cannot be compared",
-                    describe(&left_ty),
-                    describe(&right_ty)
-                );
-                self.error(span, message);
-                return None;
-            }
-        };
-        Some(self.graph.binary(op, a, b))
-    }
-
-    /// `match`: each arm's value where the matched value is its option. An
-    /// arm binds its option's fields only when the match names an enum
-    /// parameter itself, whose fields are parameters too.
-    pub(super) fn match_arms(
-        &mut self,
-        matched: &Match,
-        span: TextSpan,
-        mode: Mode,
-    ) -> Checked<Outcome> {
-        let param = match &matched.value.kind {
-            ExprKind::Name(name)
-                if self.frames.is_empty()
-                    && !self.scopes.iter().any(|(bound, ..)| bound == name) =>
-            {
-                self.params
+    pub(super) fn zero(&mut self, t: &Type) -> Result<E> {
+        match t {
+            Type::Opt(t) => self.node(Op::Skip(*t.clone()), []),
+            &INT => self.int(0),
+            &FLOAT => self.float(0.),
+            &BOOL => self.boolean(false),
+            &COLOR => self.scalar(Scalar::Color(Color::BLACK)),
+            Type::Text => self.node(Op::Literal(Literal::Text(String::new())), []),
+            Type::Product(items) => {
+                let values = items
                     .iter()
-                    .position(|param| &param.value.name == name)
+                    .map(|t| self.zero(t))
+                    .collect::<Result<Vec<_>>>()?;
+                self.node(Op::Tuple, values)
             }
-            _ => None,
-        };
-        let value = self.value(&matched.value)?;
-        let Type::Enum(options) = self.ty(value).clone() else {
-            let message = format!("`match` needs an enum, found {}", describe(self.ty(value)));
-            self.error(matched.value.span, message);
-            return None;
-        };
-        let mut arms = vec![None; options.len()];
-        let mut wildcard = None;
-        let mut failed = false;
-        for arm in &matched.arms {
-            let Some(option) = &arm.option else {
-                if wildcard.is_some() {
-                    self.error(arm.pattern, "a match has one `_` arm");
-                    failed = true;
-                }
-                wildcard = Some(arm);
-                continue;
-            };
-            let name = option.name.as_str();
-            match options
-                .iter()
-                .position(|candidate| candidate == &option.name)
-            {
-                None => {
-                    self.error(
-                        option.span,
-                        format!("`{name}` is not an option of this enum"),
-                    );
-                    failed = true;
-                }
-                Some(index) if arms[index].is_some() => {
-                    self.error(option.span, format!("`{name}` has two arms"));
-                    failed = true;
-                }
-                Some(index) => {
-                    let symbol = self
-                        .options
-                        .iter()
-                        .find(|(candidate, _)| candidate == &option.name)
-                        .map(|(_, symbol)| *symbol);
-                    self.refer_symbol(option.span, symbol);
-                    arms[index] = Some(arm);
-                }
+            Type::Enum(id) => self.variant(*id, 0),
+            Type::Resource(kind) => {
+                let id = self.b.resource(*kind);
+                self.node(Op::Literal(Literal::Resource(id)), [])
             }
+            _ => Err(error(self.span, "This type has no default value")),
         }
-        let missing = options
-            .iter()
-            .zip(&arms)
-            .filter(|(_, arm)| arm.is_none())
-            .map(|(option, _)| format!("`{}`", option.as_str()))
-            .collect::<Vec<_>>();
-        match wildcard {
-            None if !missing.is_empty() => {
-                self.error(
-                    span,
-                    format!("the match has no arm for {}", missing.join(", ")),
-                );
-                failed = true;
+    }
+    pub(super) fn variant(&mut self, id: EnumId, k: usize) -> Result<E> {
+        let mut args = vec![];
+        for field in self.variants[&id][k].fields.clone() {
+            args.push(match field.default {
+                Some(DefaultValue::Scalar(v)) => self.scalar(v)?,
+                Some(DefaultValue::Option(i)) => {
+                    let Type::Enum(tag) = field.ty else {
+                        unreachable!()
+                    };
+                    self.variant(tag, i)?
+                }
+                _ => return Err(error(field.name.span, "Missing field default")),
+            })
+        }
+        self.node(Op::Variant(id, k), args)
+    }
+    fn tag(&mut self, e: E, id: EnumId) -> Result<E> {
+        let mut result = self.int(0)?;
+        for i in 1..self.variants[&id].len() {
+            let payload = self.node(Op::Payload(i), [e])?;
+            let Type::Opt(t) = self.ty(payload).clone() else {
+                unreachable!()
+            };
+            let b = self.binder(*t)?;
+            let v = self.int(i as i32)?;
+            result = self.node(Op::CaseOpt(b), [payload, result, v])?;
+        }
+        Ok(result)
+    }
+    pub(super) fn unary(&mut self, op: P, e: E, span: Span) -> Result<E> {
+        if let Type::Product(items) = self.ty(e) {
+            let mut out = vec![];
+            for i in 0..items.len() {
+                let x = self.project(e, i)?;
+                out.push(self.unary(op, x, span)?)
             }
-            Some(arm) if missing.is_empty() => {
-                self.error(
-                    arm.pattern,
-                    "every option has an arm, so `_` matches nothing",
-                );
-                failed = true;
+            return self.node(Op::Tuple, out);
+        }
+        self.prim(op, [e])
+            .map_err(|_| error(span, "Invalid unary operand"))
+    }
+    pub(super) fn binary(&mut self, op: B, mut a: E, mut b: E, span: Span) -> Result<E> {
+        if op == B::NotEqual {
+            let eq = self.binary(B::Equal, a, b, span)?;
+            return self.prim(P::Not, [eq]);
+        }
+        let (x, y) = (self.ty(a).clone(), self.ty(b).clone());
+        let arity = |ty: &Type| {
+            if let Type::Product(v) = ty {
+                Some(v.len())
+            } else {
+                None
+            }
+        };
+        let (left, right) = (arity(&x), arity(&y));
+        if let Some(n) = left.or(right) {
+            if matches!(
+                op,
+                B::And | B::Or | B::Less | B::Greater | B::LessEqual | B::GreaterEqual
+            ) || left.is_some() && right.is_some() && left != right
+                || op == B::Equal && left != right
+                || array_item(&x).is_some()
+                || array_item(&y).is_some()
+            {
+                return Err(error(span, "Incompatible tuple operation"));
+            }
+            let mut items = vec![];
+            for i in 0..n {
+                let u = if left.is_some() {
+                    self.project(a, i)?
+                } else {
+                    a
+                };
+                let v = if right.is_some() {
+                    self.project(b, i)?
+                } else {
+                    b
+                };
+                items.push(self.binary(op, u, v, span)?);
+            }
+            if op == B::Equal {
+                let mut all = self.boolean(true)?;
+                let no = self.boolean(false)?;
+                for x in items {
+                    all = self.node(Op::If, [all, x, no])?
+                }
+                return Ok(all);
+            }
+            return self.node(Op::Tuple, items);
+        }
+        if let Type::Enum(id) = x
+            && y == x
+            && op == B::Equal
+        {
+            let l = self.tag(a, id)?;
+            let r = self.tag(b, id)?;
+            return self.prim(P::Equal, [l, r]);
+        }
+        if matches!(op, B::And | B::Or) {
+            self.convert(a, &BOOL, span)?;
+            self.convert(b, &BOOL, span)?;
+            let literal = self.boolean(op == B::Or)?;
+            return self.node(
+                Op::If,
+                if op == B::Or {
+                    [a, literal, b]
+                } else {
+                    [a, b, literal]
+                },
+            );
+        }
+        if x == INT && (y == FLOAT || y == COLOR || matches!(op, B::Div | B::Pow)) {
+            a = self.convert(a, &FLOAT, span)?
+        }
+        if y == INT && (x == FLOAT || x == COLOR || matches!(op, B::Div | B::Pow)) {
+            b = self.convert(b, &FLOAT, span)?
+        }
+        if matches!(op, B::Greater | B::GreaterEqual) || op == B::Mul && y == COLOR && x != COLOR {
+            std::mem::swap(&mut a, &mut b)
+        }
+        let p = match op {
+            B::Add => P::Add,
+            B::Sub => P::Sub,
+            B::Mul => P::Mul,
+            B::Div => P::Div,
+            B::FloorDiv => P::FloorDiv,
+            B::Rem => P::Rem,
+            B::Pow => P::Pow,
+            B::Equal => P::Equal,
+            B::Less | B::Greater => P::Less,
+            B::LessEqual | B::GreaterEqual => P::LessEqual,
+            _ => unreachable!(),
+        };
+        self.prim(p, [a, b])
+            .map_err(|_| error(span, format!("Cannot apply {op:?} to {x:?} and {y:?}")))
+    }
+    pub(super) fn require(&mut self, e: E, req: Requirement, span: Span) -> Result<()> {
+        let f = &self.facts[&e];
+        match req {
+            Requirement::TableInput if f.pixel || f.signal || f.index || f.reduction || f.light => {
+                return Err(error(
+                    span,
+                    "A table cannot depend on pixels, inputs or other reductions",
+                ));
+            }
+            Requirement::Uniform if f.pixel || f.signal || f.index || f.light => {
+                return Err(error(span, "Expected a value independent of the pixel"));
+            }
+            Requirement::Present if self.scope.present.contains(&self.origin(e)) => return Ok(()),
+            Requirement::Present if f.missing => {
+                return Err(error(
+                    span,
+                    "Possibly missing number. Guard with is_present or use value_or",
+                ));
+            }
+            Requirement::FixedAudioSetting | Requirement::Bands | Requirement::NonNegative => {
+                if let Some(v) = f.constant {
+                    if req == Requirement::Bands && !matches!(v, Scalar::Int(1..=128)) {
+                        return Err(error(span, "Expected 1 to 128 bands"));
+                    }
+                    if req == Requirement::NonNegative
+                        && !matches!(v,Scalar::Float(n) if n.get().is_some_and(|x|x>=0.))
+                    {
+                        return Err(error(span, "Expected a nonnegative audio time"));
+                    }
+                } else if let Some(parameter) = f.parameter {
+                    self.scope.obligations.push(Obligation {
+                        parameter,
+                        requirement: req,
+                        span,
+                    })
+                } else {
+                    return Err(error(
+                        span,
+                        "Audio settings must be numbers or fixed parameters",
+                    ));
+                }
+                return Ok(());
             }
             _ => {}
         }
-        if failed {
-            return None;
+        let inputs = if req == Requirement::Present {
+            &f.presence_inputs
+        } else {
+            &f.formals
+        };
+        for &parameter in inputs {
+            self.scope.obligations.push(Obligation {
+                parameter,
+                requirement: req.clone(),
+                span,
+            });
         }
-        // The explicit arms in option order, then `_`.
-        let mut chosen: Vec<(Option<usize>, &Arm)> = arms
-            .into_iter()
-            .enumerate()
-            .filter_map(|(index, arm)| Some((Some(index), arm?)))
-            .collect();
-        chosen.extend(wildcard.map(|arm| (None, arm)));
-        let mut outcomes = Vec::new();
-        for &(index, arm) in &chosen {
-            let depth = self.scopes.len();
-            let bound = arm
-                .fields
-                .iter()
-                .map(|field| {
-                    let index = index.unwrap_or_else(|| unreachable!("`_` binds no fields"));
-                    self.bind_field(param, &options[index], index, field)
-                })
-                .collect::<Vec<_>>();
-            let outcome = if bound.iter().all(|bound| *bound) {
-                self.tail(&arm.result, mode)
-            } else {
-                None
-            };
-            self.scopes.truncate(depth);
-            outcomes.push(outcome);
-        }
-        let outcomes = outcomes.into_iter().collect::<Option<Vec<_>>>()?;
-        // Each option's arm: its own, or `_`, the last.
-        let taken = (0..options.len())
-            .map(|option| {
-                chosen
-                    .iter()
-                    .position(|(index, _)| *index == Some(option))
-                    .unwrap_or(chosen.len() - 1)
-            })
-            .collect::<Vec<_>>();
-        self.switch(value, outcomes, &taken, span)
+        Ok(())
     }
-
-    /// A choice among `outcomes` by the enum `value`: option `k` takes
-    /// outcome `taken[k]`. An arm that skips its block takes any other's
-    /// value, which only its validity reads.
-    pub(super) fn switch(
-        &mut self,
-        value: Node,
-        outcomes: Vec<Outcome>,
-        taken: &[usize],
-        span: TextSpan,
-    ) -> Checked<Outcome> {
-        let valid = taken.iter().map(|&arm| outcomes[arm].valid).collect();
-        let valid = self.graph.switch(value, valid);
-        let Some(any) = outcomes.iter().find_map(|outcome| outcome.value.clone()) else {
-            return Some(Outcome { valid, value: None });
-        };
-        let mut values = outcomes
-            .into_iter()
-            .map(|outcome| outcome.value.unwrap_or_else(|| any.clone()))
-            .collect::<Vec<_>>();
-        // Every arm widens to the widest, so a second pass meets it.
-        for _ in 0..2 {
-            for arm in 1..values.len() {
-                let (first, other) =
-                    self.unify_val(values[0].clone(), values[arm].clone(), span)?;
-                values[0] = first;
-                values[arm] = other;
-            }
-        }
-        let arms = taken.iter().map(|&arm| &values[arm]).collect::<Vec<_>>();
-        let value = self.switch_val(value, &arms);
-        Some(Outcome {
-            valid,
-            value: Some(value),
-        })
+    pub(super) fn uniform(&mut self, e: E, span: Span) -> Result<()> {
+        self.require(e, Requirement::Uniform, span)
     }
-
-    /// Bring field `field` of option `option` (the `index`th) of the matched
-    /// parameter, if the match names one, into scope.
-    pub(super) fn bind_field(
-        &mut self,
-        param: Option<usize>,
-        option: &Identifier,
-        index: usize,
-        field: &Name,
-    ) -> bool {
-        let Some(param) = param else {
-            self.error(
-                field.span,
-                "only a match on an enum parameter itself binds its fields",
-            );
-            return false;
+    pub(super) fn audio_settings(&mut self, op: Observation, args: &[E], span: Span) -> Result<()> {
+        use Requirement::{Bands, FixedAudioSetting as Fixed, NonNegative as Positive};
+        let checks: &[(usize, Requirement)] = match op {
+            Observation::AudioLevel => &[(1, Fixed), (2, Fixed), (3, Positive), (4, Positive)],
+            Observation::AudioBand => &[(1, Bands), (3, Positive), (4, Positive)],
+            _ => &[],
         };
-        let declared = &self.params[param].value;
-        let Some(declaration) = declared.option_fields[index]
-            .iter()
-            .find(|declaration| declaration.name == field.name)
-        else {
-            let message = format!(
-                "`{}` has no field `{}`",
-                option.as_str(),
-                field.name.as_str()
-            );
-            self.error(field.span, message);
-            return false;
-        };
-        let slot = program_params(self.params.iter().map(|param| &param.value))
-            .position(|candidate| std::ptr::eq(candidate, declaration))
-            .unwrap_or_else(|| unreachable!("every field is a program parameter"));
-        let name = FieldName {
-            param: declared.name.clone(),
-            option: option.clone(),
-            field: field.name.clone(),
-        };
-        let symbol = self
-            .fields
-            .iter()
-            .find(|(candidate, _)| *candidate == name)
-            .map(|(_, symbol)| *symbol);
-        self.refer_symbol(field.span, symbol);
-        let node = self.graph.add(Op::Param(slot as u32));
-        self.scopes
-            .push((field.name.clone(), Some(Val::One(node)), symbol));
-        true
-    }
-
-    /// An enum option named in a comparison with a value of that enum.
-    pub(super) fn option(&mut self, node: Node, name: Identifier, span: TextSpan) -> Checked<Node> {
-        match self.ty(node).clone() {
-            Type::Enum(options) if options.contains(&name) => {
-                let symbol = self
-                    .options
-                    .iter()
-                    .find(|(option, _)| option == &name)
-                    .map(|(_, symbol)| *symbol);
-                self.refer_symbol(span, symbol);
-                Some(
-                    self.graph
-                        .typed_constant(Value::Enum(name), Type::Enum(options)),
-                )
-            }
-            Type::Enum(_) => {
-                self.error(
-                    span,
-                    format!("`{}` is not an option of this enum", name.as_str()),
-                );
-                None
-            }
-            _ => {
-                self.error(span, format!("unknown name `{}`", name.as_str()));
-                None
-            }
+        for (i, req) in checks {
+            self.require(args[*i], req.clone(), span)?
         }
+        Ok(())
     }
 }

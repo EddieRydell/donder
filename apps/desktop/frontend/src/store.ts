@@ -1,407 +1,244 @@
 import { create } from "zustand";
-import { useShallow } from "zustand/react/shallow";
-import { commands, events, errorMessage } from "./api";
-import { effectiveEditorViewMode } from "./editorViewMode";
-import { DocumentSync } from "./documentSync";
-import { PREVIEW_APPEARANCE } from "./previewAppearance";
-import { applyGuiDocumentChange, isNewerSnapshot, reconcileGuiRequest, sameGuiDocument } from "./snapshotState";
-import type { AppSnapshot, AudioTransportSnapshot, GuiDocument, GuiDocumentRequest, GuiEditUpdate, GuiProblem, LiveOutputSnapshot, ProjectRestoreState } from "./types";
+import { commands, errorMessage, events } from "./api";
+import type { AppSnapshot, GuiDocument, GuiDocumentRequest, GuiEditResult, GuiEditUpdate, GuiProblem, RestoreState } from "./types";
+import { sameGuiDocument } from "./snapshotState";
+import { setDocumentUi } from "./ui/gui/documentUi";
 
-type SnapshotApplySource = "event" | "command" | "hydrate";
-
-type GuiParent = { request: GuiDocumentRequest; document: GuiDocument; revision: number };
-
-export type AppStaticSnapshot = Omit<AppSnapshot, "audioTransport" | "liveOutput">;
-
-/** What can fail outside an edit; each shows in the status bar's failure icon until it next succeeds. */
-export type SystemFailure = "command" | "documentSync" | "viewState" | "menu" | "languageServer";
-
+export type AppStaticSnapshot = AppSnapshot;
+type Failure = "command" | "menu" | "language" | "sync";
+type Parent = { request: GuiDocumentRequest };
+type PendingText = { epoch: string; path: string; text: string };
 type AppStore = {
   snapshot: AppSnapshot | null;
-  restoreState: ProjectRestoreState | null;
-  guiRequest: GuiDocumentRequest | null;
+  staticSnapshot: AppStaticSnapshot | null;
+  transportSerial: number;
   guiDocument: GuiDocument | null;
-  guiDocumentRevision: number | null;
+  guiDocumentRevision: string | null;
+  guiRequest: GuiDocumentRequest | null;
+  guiParents: Parent[];
   guiEditPending: boolean;
-  guiParents: GuiParent[];
-  guiResetRevision: number;
-  /** Bumped by each GUI undo or redo, which replaces the document. */
   guiHistoryRevision: number;
-  /** The failures that have not succeeded since, by what failed. */
-  failures: Partial<Record<SystemFailure, string>>;
-  /** Why the last GUI edit was refused, until the project or the open object changes. */
+  guiResetRevision: number;
   refusedEdit: GuiProblem | null;
-  /** How many fields show the refused edit; the status bar shows it when none does. */
   refusedEditClaims: number;
-  /** The changes to other objects the pending GUI edit waits to have confirmed, and the answer. */
-  editConfirmation: { changes: string[]; decide: (confirmed: boolean) => void } | null;
-  failedDocumentSync: { epoch: number; path: string } | null;
-  /** Whether a text editor has edits the backend has not acknowledged. */
+  editConfirmation: { changes: string[]; decide: (approve: boolean) => void } | null;
+  restoreState: RestoreState | null;
   documentEditsPending: boolean;
-  /** Bumped when text editors must reload their documents' backend text. */
+  failedDocumentSync: PendingText | null;
   textReload: number;
-  setSnapshot: (snapshot: AppSnapshot, source?: SnapshotApplySource) => void;
-  setAudioTransport: (transport: AudioTransportSnapshot) => void;
-  setLiveOutput: (liveOutput: LiveOutputSnapshot) => void;
-  setPreviewOpen: (previewOpen: boolean) => void;
-  setRestoreState: (restoreState: ProjectRestoreState | null) => void;
+  failures: Partial<Record<Failure, string>>;
+  setSnapshot: (snapshot: AppSnapshot, parents?: Parent[]) => void;
   setGuiDocument: (document: GuiDocument | null) => void;
-  resetGuiLocalState: () => void;
-  bumpGuiHistory: () => void;
-  applyGuiEditResult: (request: GuiDocumentRequest, result: GuiEditUpdate) => boolean;
-  /** Report that `source` failed with `message`, or succeeded with null. */
-  reportFailure: (source: SystemFailure, message: string | null) => void;
+  reportFailure: (kind: Failure, message: string | null) => void;
   hydrate: () => Promise<void>;
+  bumpGuiHistory: () => void;
+  resetGuiLocalState: () => void;
 };
 
 export const useAppStore = create<AppStore>((set) => ({
-  snapshot: null,
-  restoreState: null,
-  guiRequest: null,
-  guiDocument: null,
-  guiDocumentRevision: null,
-  guiEditPending: false,
-  guiParents: [],
-  guiResetRevision: 0,
-  guiHistoryRevision: 0,
-  failures: {},
-  refusedEdit: null,
-  refusedEditClaims: 0,
-  editConfirmation: null,
-  failedDocumentSync: null,
-  documentEditsPending: false,
-  textReload: 0,
-  setSnapshot: (snapshot, source = "command") => {
-    set((current) => snapshotUpdate(current, snapshot, source));
+  snapshot: null, staticSnapshot: null, transportSerial: -1, guiRequest: null, guiDocument: null, guiDocumentRevision: null,
+  guiEditPending: false, guiParents: [], guiResetRevision: 0, guiHistoryRevision: 0,
+  restoreState: null, refusedEdit: null, refusedEditClaims: 0, editConfirmation: null,
+  documentEditsPending: false, failedDocumentSync: null, textReload: 0, failures: {},
+  async hydrate() {
+    try { await runSnapshotCommand(commands.current); } catch { /* displayed in the app */ }
   },
-  setAudioTransport: (audioTransport) => {
-    set((current) => current.snapshot === null ? current : {
-      snapshot: {
-        ...current.snapshot,
-        audioTransport: mergeTransport(current.snapshot.audioTransport, audioTransport, "event")
-      }
-    });
-  },
-  setLiveOutput: (liveOutput) => {
-    set((current) => current.snapshot === null ? current : {
-      snapshot: {
-        ...current.snapshot,
-        liveOutput: mergeTransport(current.snapshot.liveOutput, liveOutput, "event")
-      }
-    });
-  },
-  setPreviewOpen: (previewOpen) => {
-    set((current) => current.snapshot === null
-      ? current
-      : {
-          snapshot: {
-            ...current.snapshot,
-            previewOpen
-          }
-        });
-  },
-  setRestoreState: (restoreState) => {
-    set({ restoreState });
-  },
-  setGuiDocument: (guiDocument) => {
-    set((current) => ({ guiDocument, guiDocumentRevision: guiDocument === null ? null : current.guiRequest?.projectRevision ?? null }));
-  },
-  resetGuiLocalState: () => {
-    set((current) => ({ guiResetRevision: current.guiResetRevision + 1 }));
-  },
-  bumpGuiHistory: () => {
-    set((current) => ({ guiHistoryRevision: current.guiHistoryRevision + 1 }));
-  },
-  applyGuiEditResult: (request, result) => {
-    let applied = false;
-    set((current) => {
-      if (
-        !sameGuiDocument(current.guiRequest, request)
-        || current.snapshot?.projectEpoch !== result.snapshot.projectEpoch
-        || current.snapshot.projectRoot !== result.snapshot.projectRoot
-        || result.snapshot.projectRevision < current.snapshot.projectRevision
-      ) return current;
-      const update = snapshotUpdate(current, result.snapshot, "command");
-      const nextRequest = update.guiRequest === undefined ? current.guiRequest : update.guiRequest;
-      if (!sameGuiDocument(nextRequest, request) || nextRequest?.projectRevision !== result.snapshot.projectRevision) return current;
-      applied = true;
-      const base = current.guiDocumentRevision === request.projectRevision ? current.guiDocument : null;
-      const document = applyGuiDocumentChange(base, result.change);
-      // A change that does not apply leaves the document stale, so it is fetched whole.
-      return document === null
-        ? { ...update, guiDocument: current.guiDocument, guiDocumentRevision: current.guiDocumentRevision }
-        : { ...update, guiDocument: document, guiDocumentRevision: result.snapshot.projectRevision };
-    });
-    return applied;
-  },
-  reportFailure: (source, message) => {
-    set((current) => {
-      if ((current.failures[source] ?? null) === message) return current;
-      const failures = Object.fromEntries(Object.entries(current.failures).filter(([key]) => key !== source));
-      return { failures: message === null ? failures : { ...failures, [source]: message } };
-    });
-  },
-  hydrate: async () => {
-    await commands.setPreviewAppearance(PREVIEW_APPEARANCE);
-    const snapshot = await commands.getSnapshot();
-    useAppStore.getState().setSnapshot(snapshot, "hydrate");
-    const restoreState = await commands.getRestoredViewState();
-    useAppStore.getState().setRestoreState(restoreState);
-  }
+  reportFailure: (kind, message) => { set((state) => {
+    const failures = { ...state.failures };
+    if (message === null) Reflect.deleteProperty(failures, kind);
+    else failures[kind] = message;
+    return { failures };
+  }); },
+  setSnapshot: (snapshot, parents) => { set((state) => {
+    if (state.snapshot !== null && snapshot.serial <= state.snapshot.serial) return state;
+    const switched = state.snapshot?.projectEpoch !== snapshot.projectEpoch;
+    const same = !switched && sameGuiDocument(snapshot.guiRequest, state.guiRequest);
+    const guiRequest = same && snapshot.guiRequest?.projectRevision === state.guiRequest?.projectRevision
+      ? state.guiRequest : snapshot.guiRequest;
+    return {
+      snapshot: state.snapshot !== null && snapshot.serial < state.transportSerial
+        ? { ...snapshot, audioTransport: state.snapshot.audioTransport } : snapshot,
+      staticSnapshot: snapshot, guiRequest,
+      transportSerial: Math.max(snapshot.serial, state.transportSerial),
+      guiParents: switched ? [] : parents ?? (same ? state.guiParents : []),
+      restoreState: switched ? snapshot.restoreState : state.restoreState,
+      ...(same ? {} : {
+        guiDocument: null, guiDocumentRevision: null, refusedEdit: null,
+        guiResetRevision: state.guiResetRevision + 1
+      })
+    };
+  }); },
+  setGuiDocument: (guiDocument) => { set((state) => ({
+    guiDocument, guiDocumentRevision: guiDocument === null ? null : state.guiRequest?.projectRevision ?? null
+  })); },
+  resetGuiLocalState: () => { set((s) => ({ guiResetRevision: s.guiResetRevision + 1, refusedEdit: null })); },
+  bumpGuiHistory: () => { set((s) => ({ guiHistoryRevision: s.guiHistoryRevision + 1, refusedEdit: null })); }
 }));
 
-export const documentSync = new DocumentSync(
-  commands.updateDocument,
-  (snapshot) => { useAppStore.getState().setSnapshot(snapshot); },
-  (error, epoch, path) => {
-    useAppStore.setState({ failedDocumentSync: { epoch, path } });
-    useAppStore.getState().reportFailure("documentSync", errorMessage(error));
-  },
-  (pending) => { useAppStore.setState({ documentEditsPending: pending }); }
-);
+const app = useAppStore.getState;
+export const useStaticAppSnapshot = () => useAppStore((s) => s.staticSnapshot);
+export const showRefusedEdit = (refusedEdit: GuiProblem) => { useAppStore.setState({ refusedEdit }); };
 
-export const flushDocumentSync = () => documentSync.flush();
-
-export async function resolveDocumentSyncFailure(keepText: boolean) {
-  const failed = useAppStore.getState().failedDocumentSync;
-  if (failed === null) return;
-  try {
-    let snapshot = await commands.getSnapshot();
-    const buffer = snapshot.tabs.find((tab) => tab.path === failed.path);
-    if (keepText && (snapshot.projectEpoch !== failed.epoch || buffer === undefined)) {
-      throw new Error("The edited file is no longer open. Copy your text before discarding the pending edit.");
-    }
-    if (snapshot.projectEpoch === failed.epoch && buffer !== undefined && buffer.externalState !== "current") {
-      snapshot = await commands.resolveExternalConflict(failed.epoch, failed.path, buffer.documentRevision, keepText ? "keepWorkingCopy" : "reload");
-    }
-    const revision = snapshot.tabs.find((tab) => tab.path === failed.path)?.documentRevision ?? null;
-    documentSync.resolveFailure(failed.epoch, failed.path, keepText ? revision : null);
-    useAppStore.getState().setSnapshot(snapshot);
-    useAppStore.setState({ failedDocumentSync: null });
-    useAppStore.getState().reportFailure("documentSync", null);
-    if (keepText) await flushDocumentSync();
-    else useAppStore.setState((store) => ({ textReload: store.textReload + 1 }));
-  } catch (error) {
-    useAppStore.getState().reportFailure("documentSync", errorMessage(error));
-  }
-}
-
-export function subscribeToSnapshots(): Promise<() => void> {
-  return Promise.all([
-    events.appSnapshotChanged.listen((event) => {
-      useAppStore.getState().setSnapshot(event.payload.snapshot, "event");
-    }),
-    events.audioTransportChanged.listen((event) => {
-      useAppStore.getState().setAudioTransport(event.payload.transport);
-    }),
-    events.previewWindowChanged.listen((event) => {
-      useAppStore.getState().setPreviewOpen(event.payload.open);
-    }),
-    events.liveOutputChanged.listen((event) => {
-      useAppStore.getState().setLiveOutput(event.payload.output);
-    })
-  ]).then((unsubscribes) => () => {
-    for (const unsubscribe of unsubscribes) {
-      unsubscribe();
-    }
+export async function subscribeToSnapshots() {
+  const offState = await events.appChanged.listen(() => {
+    void commands.current().then((snapshot) => { app().setSnapshot(snapshot); })
+      .catch((error: unknown) => { app().reportFailure("command", errorMessage(error)); });
   });
+  const offAudio = await events.transportChanged.listen(({ payload: { serial, transport } }) => {
+    useAppStore.setState((state) => state.snapshot === null || serial <= state.transportSerial ? state : { transportSerial: serial, snapshot: { ...state.snapshot, audioTransport: transport } });
+  });
+  return () => { offAudio(); offState(); };
 }
 
-export function useStaticAppSnapshot(): AppStaticSnapshot | null {
-  return useAppStore(useShallow((store) => {
-    if (store.snapshot === null) return null;
-    const { audioTransport, liveOutput, ...snapshot } = store.snapshot;
-    return snapshot;
-  }));
-}
-
-export async function runSnapshotCommand(command: () => Promise<AppSnapshot>) {
+export async function runSnapshotCommand(command: () => Promise<AppSnapshot>, options?: { nested?: boolean; depth?: number }) {
   try {
-    await flushDocumentSync();
-    const previousRoot = useAppStore.getState().snapshot?.projectRoot ?? null;
+    const { guiParents, guiRequest } = app();
     const snapshot = await command();
-    useAppStore.getState().setSnapshot(snapshot, "command");
-    if (snapshot.projectRoot !== previousRoot) {
-      const restoreState = await commands.getRestoredViewState();
-      useAppStore.getState().setRestoreState(restoreState);
-    }
-    useAppStore.getState().reportFailure("command", null);
+    const parents = options?.depth !== undefined ? guiParents.slice(0, options.depth) :
+      options?.nested === true && guiRequest !== null && !sameGuiDocument(guiRequest, snapshot.guiRequest)
+        ? [...guiParents, { request: guiRequest }] : undefined;
+    app().setSnapshot(snapshot, parents);
+    app().reportFailure("command", null);
     return snapshot;
   } catch (error) {
-    useAppStore.getState().reportFailure("command", errorMessage(error));
+    app().reportFailure("command", errorMessage(error));
     throw error;
   }
 }
 
-/** An edit that was not applied because it raced the open document; nothing for a person to read. */
-function editNotApplied(reason: string): null {
-  console.error(`GUI edit not applied: ${reason}`);
-  return null;
+export function openGuiParent(depth: number) {
+  const parent = app().guiParents[depth];
+  if (parent !== undefined) void runSnapshotCommand(() => commands.openObject(parent.request), { depth });
 }
 
-/**
- * Apply one edit of the open GUI document, as `origin` showed it when one is given. Resolves to the
- * update, or null when the edit was not applied: refused, with its problem in `refusedEdit`, or
- * racing another edit or a newer document.
- */
-export async function runGuiEditCommand(command: (request: GuiDocumentRequest) => Promise<GuiEditUpdate>, origin?: GuiDocumentRequest | null): Promise<GuiEditUpdate | null> {
-  const { guiRequest: request, guiDocumentRevision, guiEditPending } = useAppStore.getState();
-  if (request === null) return editNotApplied("no GUI document is open");
-  if (guiDocumentRevision !== request.projectRevision) return editNotApplied("the GUI document is still loading");
-  if (guiEditPending) return editNotApplied("another GUI edit is pending");
-  if (origin !== undefined && origin !== request) return editNotApplied("the GUI document changed during the gesture");
+// Selection, cut/paste and data changes share the order in which the user
+// issued them. An operation must still refer to the same document on dequeue.
+let ordered = Promise.resolve();
+export function orderAuthoring<T>(work: () => Promise<T>): Promise<T> {
+  const result = ordered.then(work);
+  ordered = result.then(() => undefined, () => undefined);
+  return result;
+}
+let pending = 0;
+
+// A selection changes the attachment token, never the meaning of document-local ids.
+const selectionRevisions = new Set<string>();
+export function acceptSelection(snapshot: AppSnapshot, request: GuiDocumentRequest) {
+  const state = app();
+  if (state.guiRequest !== request || !sameGuiDocument(snapshot.guiRequest, request)) return;
+  if (snapshot.projectRevision !== request.projectRevision) selectionRevisions.add(request.projectRevision);
+  state.setSnapshot(snapshot);
+  if (state.guiDocument !== null && app().snapshot?.projectRevision === snapshot.projectRevision) state.setGuiDocument(state.guiDocument);
+}
+useAppStore.subscribe((state, previous) => {
+  const old = previous.guiRequest;
+  if (old !== null && old !== state.guiRequest && !selectionRevisions.has(old.projectRevision)) selectionRevisions.clear();
+});
+
+export function runGuiEditCommand(command: (request: GuiDocumentRequest) => Promise<GuiEditResult>,
+  origin = app().guiRequest): Promise<GuiEditUpdate | null> {
+  const epoch = app().snapshot?.projectEpoch;
+  pending++;
   useAppStore.setState({ guiEditPending: true, refusedEdit: null });
-  try {
-    let result = await command(request);
-    if (result.change.type === "needsConfirmation") {
-      if (!await confirmEdit(result.change.changes)) return null;
-      result = await commands.confirmGuiEdit(request);
-    }
-    if (result.change.type === "needsConfirmation") return editNotApplied("the confirmed edit asked again");
-    if (result.change.type === "refused") {
-      if (useAppStore.getState().guiRequest === request) showRefusedEdit(result.change.problem);
-      return null;
-    }
-    if (!useAppStore.getState().applyGuiEditResult(request, result)) return editNotApplied("the GUI document changed before the edit completed");
-    useAppStore.getState().reportFailure("command", null);
-    return result;
-  } catch (error) {
-    useAppStore.getState().reportFailure("command", errorMessage(error));
-    return null;
-  } finally {
-    useAppStore.setState({ guiEditPending: false });
-  }
-}
-
-/** Ask the person to confirm an edit's `changes` to other objects; resolves with the answer. */
-function confirmEdit(changes: string[]): Promise<boolean> {
-  return new Promise((resolve) => {
-    useAppStore.setState({
-      editConfirmation: {
-        changes,
-        decide: (confirmed) => {
-          useAppStore.setState({ editConfirmation: null });
-          resolve(confirmed);
-        }
+  return orderAuthoring(async () => {
+    try {
+      const request = app().guiRequest;
+      if (request === null || origin === null || (origin.projectRevision !== request.projectRevision && !selectionRevisions.has(origin.projectRevision)) || !sameGuiDocument(request, origin) || epoch !== app().snapshot?.projectEpoch) {
+        throw new Error("The document changed before the edit could be applied.");
       }
-    });
-  });
-}
-
-/** Show why an edit was refused, at its field or in the status bar; null clears it. */
-export function showRefusedEdit(problem: GuiProblem | null) {
-  useAppStore.setState({ refusedEdit: problem });
-}
-
-function mergeTransport<T extends { generation: number }>(
-  current: T | null,
-  incoming: T,
-  source: SnapshotApplySource
-): T {
-  if (current === null) return incoming;
-  if (incoming.generation < current.generation) return current;
-  if (source === "command" && incoming.generation === current.generation) return current;
-  return incoming;
-}
-
-function snapshotUpdate(current: AppStore, incoming: AppSnapshot, source: SnapshotApplySource): Partial<AppStore> {
-  const previous = current.snapshot;
-  if (!isNewerSnapshot(previous, incoming)) return {};
-  const snapshot = {
-    ...incoming,
-    audioTransport: mergeTransport(previous?.audioTransport ?? null, incoming.audioTransport, source),
-    liveOutput: mergeTransport(previous?.liveOutput ?? null, incoming.liveOutput, source)
-  };
-  const nextRequest = guiRequestForSnapshot(snapshot, current.guiRequest);
-  const { request, retainDocument } = reconcileGuiRequest(current.guiRequest, nextRequest,
-    previous?.projectEpoch === snapshot.projectEpoch && previous.projectRoot === snapshot.projectRoot);
-  const update: Partial<AppStore> = {
-    snapshot,
-    guiRequest: request
-  };
-  // A refused edit's problem belongs to the project revision and object it was refused in.
-  if (previous?.projectRevision !== snapshot.projectRevision || !sameGuiDocument(current.guiRequest, request)) {
-    update.refusedEdit = null;
-  }
-  if (request === null || previous?.projectEpoch !== snapshot.projectEpoch || previous.projectRoot !== snapshot.projectRoot || previous.activeFile !== snapshot.activeFile) {
-    update.guiParents = [];
-  }
-  if (!retainDocument) {
-    update.guiDocument = null;
-    update.guiDocumentRevision = null;
-  }
-  return update;
-}
-
-function guiRequestForSnapshot(
-  snapshot: AppSnapshot,
-  preferred: GuiDocumentRequest | null
-): GuiDocumentRequest | null {
-  const descriptor = snapshot.activeDocumentDescriptor;
-  const activePath = snapshot.activeFile;
-  if (descriptor === null || activePath === null || effectiveEditorViewMode(snapshot) !== "gui") return null;
-  const preferredObject = preferred?.path === activePath
-    ? descriptor.guiObjects.find((item) => item.key === preferred.objectKey)
-    : undefined;
-  if (preferredObject !== undefined) {
-    return {
-      path: activePath,
-      objectKey: preferredObject.key,
-      projectRevision: snapshot.projectRevision
-    };
-  }
-  const defaultObject = descriptor.guiObjects[0];
-  if (defaultObject === undefined) return null;
-  return { path: activePath, objectKey: defaultObject.key, projectRevision: snapshot.projectRevision };
-}
-
-/** Opens `request`, an object of the active document, full size in the editor. A `nested` open keeps the open
- * object as a parent the breadcrumb returns to; opening one of those parents returns to it. */
-export function selectGuiObject(request: Pick<GuiDocumentRequest, "path" | "objectKey">, placement: "root" | "nested" = "root"): void {
-  const current = useAppStore.getState();
-  const snapshot = current.snapshot;
-  if (snapshot === null || snapshot.activeFile !== request.path) {
-    throw new Error("The requested GUI object is not in the active document.");
-  }
-  const target = snapshot.activeDocumentDescriptor?.guiObjects.find(
-    (item) => item.key === request.objectKey
-  );
-  if (target === undefined) throw new Error("The requested GUI object is unavailable.");
-  const requested = { ...request, projectRevision: snapshot.projectRevision };
-  if (current.guiRequest !== null && sameGuiDocument(current.guiRequest, requested)) return;
-  const ancestor = placement === "nested" ? current.guiParents.findIndex((parent) => sameGuiDocument(parent.request, requested)) : -1;
-  if (ancestor >= 0) {
-    openGuiParent(ancestor);
-    return;
-  }
-  const parents = placement === "nested" ? current.guiParents.slice() : [];
-  if (placement === "nested") {
-    if (current.guiRequest === null || current.guiDocument === null || current.guiDocumentRevision !== current.guiRequest.projectRevision || current.guiEditPending) {
-      throw new Error("The current resource is still loading or saving.");
+      let result = await command(request);
+      while (result.type === "confirm") {
+        const { token, changes } = result;
+        const approve = await new Promise<boolean>((decide) => { useAppStore.setState({ editConfirmation: { changes, decide } }); });
+        useAppStore.setState({ editConfirmation: null });
+        result = await commands.confirmEdit(token, approve);
+      }
+      if (result.type === "refused") { showRefusedEdit(result.problem); return null; }
+      if (result.type === "canceled") return null;
+      const { snapshot, change, selection } = result.update;
+      app().setSnapshot(snapshot);
+      if (app().snapshot?.projectRevision === snapshot.projectRevision && sameGuiDocument(app().guiRequest, snapshot.guiRequest)) {
+        if (change.type === "document") app().setGuiDocument(change.document);
+        if (selection !== null) setDocumentUi({ selection });
+      }
+      return result.update;
+    } catch (error) {
+      showRefusedEdit({ site: null, message: errorMessage(error) });
+      return null;
+    } finally {
+      pending--;
+      useAppStore.setState({ guiEditPending: pending !== 0 });
     }
-    parents.push({ request: current.guiRequest, document: current.guiDocument, revision: current.guiDocumentRevision });
-  }
-  useAppStore.setState({
-    guiParents: parents,
-    guiRequest: requested,
-    guiDocument: null,
-    guiDocumentRevision: null,
-    refusedEdit: null
   });
 }
 
-/** Returns to the open object's parent at `depth`, dropping the parents after it. */
-export function openGuiParent(depth: number): void {
-  const current = useAppStore.getState();
-  const parent = current.guiParents[depth];
-  if (parent === undefined || current.snapshot === null || current.guiEditPending) return;
-  useAppStore.setState({
-    guiParents: current.guiParents.slice(0, depth),
-    guiRequest: parent.request.projectRevision === current.snapshot.projectRevision
-      ? parent.request
-      : { ...parent.request, projectRevision: current.snapshot.projectRevision },
-    guiDocument: parent.document,
-    guiDocumentRevision: parent.revision,
-    refusedEdit: null
-  });
+const revisions = new Map<string, string>();
+const buffered = new Map<string, PendingText>();
+const key = (epoch: string, path: string) => JSON.stringify([epoch, path]);
+let writing: Promise<void> | null = null;
+
+async function drainText() {
+  while (buffered.size > 0) {
+    const entry = buffered.entries().next().value;
+    if (entry === undefined) break;
+    const [id, value] = entry;
+    const { epoch, path, text } = value;
+    try {
+      const revision = revisions.get(id);
+      if (revision === undefined) throw new Error("Load the document before editing.");
+      const snapshot = await commands.updateDocument(epoch, path, revision, text);
+      const active = snapshot.activeBuffer;
+      const version = active?.path === path ? active.documentRevision : (await commands.documentText(epoch, path)).documentRevision;
+      revisions.set(id, version);
+      if (buffered.get(id) === value) buffered.delete(id);
+      app().setSnapshot(snapshot);
+      app().reportFailure("sync", null);
+    } catch (error) {
+      app().reportFailure("sync", errorMessage(error));
+      useAppStore.setState({ failedDocumentSync: buffered.get(id) ?? value });
+      break;
+    }
+  }
+}
+function writeText() {
+  if (writing === null && app().failedDocumentSync === null) {
+    writing = drainText().finally(() => {
+      writing = null;
+      useAppStore.setState({ documentEditsPending: buffered.size !== 0 });
+      if (buffered.size !== 0 && app().failedDocumentSync === null) writeText();
+    });
+  }
+}
+export const documentSync = {
+  revision: (epoch: string, path: string) => revisions.get(key(epoch, path)) ?? null,
+  loaded(epoch: string, path: string, revision: string) { revisions.set(key(epoch, path), revision); },
+  pending: (epoch: string, path: string) => buffered.has(key(epoch, path)),
+  queue(epoch: string, path: string, text: string) {
+    buffered.set(key(epoch, path), { epoch, path, text });
+    useAppStore.setState({ documentEditsPending: true });
+    writeText();
+  },
+  async flush() {
+    while (writing !== null) await writing;
+    if (buffered.size !== 0) throw new Error("Resolve the unsaved document before continuing.");
+  }
+};
+
+export async function resolveDocumentSyncFailure(keep: boolean) {
+  const failed = app().failedDocumentSync;
+  if (failed === null) return;
+  const { epoch, path } = failed;
+  try {
+    const id = key(epoch, path);
+    const current = await commands.documentText(epoch, path);
+    if (keep) revisions.set(id, current.documentRevision);
+    else {
+      buffered.delete(id);
+      revisions.set(id, "discarded");
+      app().setSnapshot(await commands.current());
+    }
+    app().reportFailure("sync", null);
+    useAppStore.setState((s) => ({ failedDocumentSync: null, textReload: s.textReload + 1 }));
+    writeText();
+  } catch (error) { app().reportFailure("sync", errorMessage(error)); }
 }

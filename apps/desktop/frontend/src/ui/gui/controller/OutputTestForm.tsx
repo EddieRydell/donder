@@ -11,11 +11,14 @@ type Universes = Extract<SetupController["config"], { type: "e131" | "artNet" }>
 export function OutputTestForm({ universes }: { universes: Universes }) {
   const [channel, setChannel] = useState(1);
   const [count, setCount] = useState(universes.count * universes.channels);
-  const output = useAppStore((state) => state.snapshot?.liveOutput);
   const guiPending = useAppStore((state) => state.guiEditPending);
   const testing = useOutputTesting();
   const channels = universes.count * universes.channels;
-  const stopping = output?.state === "stopping";
+  const [stopping, setStopping] = useState(false);
+  const stop = () => {
+    setStopping(true);
+    void stopOutputTest().finally(() => { setStopping(false); });
+  };
   const disabled = guiPending || stopping;
 
   return <Section title="Test outputs" defaultOpen={false}>
@@ -24,6 +27,6 @@ export function OutputTestForm({ universes }: { universes: Universes }) {
     <MenuButton entries={patternEntries({ type: "channels", startChannel: channel - 1, channelCount: Math.min(count, channels - channel + 1) }, disabled)}>
       <Button disabled={disabled} tip="Lights these channels as RGB pixels and zero the rest of the controller, in place of live output until stopped">Test</Button>
     </MenuButton>
-    {testing && <Button disabled={stopping} onClick={stopOutputTest}>{stopping ? "Stopping…" : "Stop test"}</Button>}
+    {testing && <Button disabled={stopping} onClick={stop}>{stopping ? "Stopping…" : "Stop test"}</Button>}
   </Section>;
 }

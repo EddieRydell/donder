@@ -132,8 +132,10 @@ A console has the same layers and operator graph as a sequence, plus what plays
 live:
 
 - **Mark collections** (`MarkCollection`, with no `times`): start empty each
-  session and gain a mark each time a `Mark` action runs. Any effect with a marks parameter can
-  read one, so effects such as MarkPulse react to the beat you tap.
+  session and gain a mark each time a `Mark` action runs. Each collection
+  keeps the latest 1,024 marks. When the oldest drops out, the next mark
+  becomes index 0. An effect with a marks parameter can read this history,
+  so effects such as MarkPulse react to the beat you tap.
 - **Clips** (`Clip`): played (`placement: Played { values }`), or timed on
   the session clock (`Timed { start, duration }`): a name, a layer, a fixture or group, a scope, an effect and its parameters,
   and the parameters each copy takes from how it was played (see
@@ -229,6 +231,13 @@ plays `PitchClass` only when every control that starts it reads notes. A
 parameter a `Set` writes cannot also be played. Played from a range of notes,
 `Play` is polyphonic: each note takes a copy and plays it with its own values.
 
+For a `curve` parameter, a played value supplies a flat curve at the mapped
+value for that copy. A `Set` instead gives every copy the same flat curve
+and updates them together. The curve starts at the mapped low end of the
+`Set` window before the first event. Any position reads the current value,
+and integrating to 0.5 gives half that value. A flat curve reaches its own
+value once, at position zero.
+
 ### The starter's jam console
 
 The starter project includes `consoles/jam.data.donder`, played from
@@ -241,10 +250,10 @@ release, lengthening the background's pulses while it is held.
 
 Effects a console plays are prepared when you start performing, once, with a
 pool of copies for each clip: as many as its largest `copies`, or one for a clip
-that is started, toggled or always playing. An effect that loops over the marks
-of a collection it reads cannot read a live collection, because a live
-collection's length is not known in advance; Donder reports this when it checks
-the project.
+that is started, toggled or always playing. Each copy reads the same mark
+history on its own clock. For example, a mark from 0.2 seconds before a
+copy started has time `-0.2` in that copy. A repeating clip starts its
+clock again on each repetition.
 
 ## Performing
 

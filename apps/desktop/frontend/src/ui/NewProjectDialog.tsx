@@ -9,10 +9,11 @@ import { listenUiEvent } from "./uiEvents";
 
 const DEFAULT_DIRECTORY_NAME = "New Project";
 
-type Mode = "createProject" | "importProject";
+type Mode = "createProject" | "importProject" | "copyProject";
 
-const TITLES: Record<Mode, string> = { createProject: "New Project", importProject: "Import Project" };
-const ACTIONS: Record<Mode, string> = { createProject: "Create", importProject: "Import" };
+const TITLES: Record<Mode, string> = { createProject: "New Project", importProject: "Import Project", copyProject: "Copy Project" };
+const BUSY: Record<Mode, string> = { createProject: "Creating…", importProject: "Importing…", copyProject: "Copying…" };
+const ACTIONS: Record<Mode, string> = { createProject: "Create", importProject: "Import", copyProject: "Copy" };
 
 export function NewProjectDialog() {
   const [mode, setMode] = useState<Mode>("createProject");
@@ -26,15 +27,17 @@ export function NewProjectDialog() {
   useEffect(() => {
     const opener = (next: Mode) => () => {
       setMode(next);
-      setDirectoryName(DEFAULT_DIRECTORY_NAME);
       // Beside the open project unless a location was already chosen.
       const root = useAppStore.getState().snapshot?.projectRoot ?? null;
+      const name = root?.split(/[\\/]/).pop();
+      setDirectoryName(next === "copyProject" && name !== undefined && name !== "" ? name + " Copy" : DEFAULT_DIRECTORY_NAME);
       if (root !== null) setParentPath((current) => current === "" ? parentDirectory(root) : current);
       setError(null);
       setOpen(true);
     };
     const stops = [
       listenUiEvent("newProject", opener("createProject")),
+      listenUiEvent("copyProject", opener("copyProject")),
       listenUiEvent("importProject", opener("importProject"))
     ];
     return () => { for (const stop of stops) stop(); };
@@ -74,9 +77,11 @@ export function NewProjectDialog() {
     setCreating(true);
     setError(null);
     try {
-      const applied = await runWorkspaceTransition(mode === "createProject"
-        ? { type: mode, parentPath, directoryName, initialColor: THEME_COLORS.defaultSequenceColor }
-        : { type: mode, parentPath, directoryName, initialColor: THEME_COLORS.defaultSequenceColor, profilePath });
+      const applied = await runWorkspaceTransition(mode === "copyProject"
+        ? { type: mode, parentPath, directoryName }
+        : mode === "createProject"
+          ? { type: mode, parentPath, directoryName, initialColor: THEME_COLORS.defaultSequenceColor }
+          : { type: mode, parentPath, directoryName, initialColor: THEME_COLORS.defaultSequenceColor, profilePath });
       if (!applied) {
         setError(useAppStore.getState().failures.command ?? null);
         return;
@@ -98,7 +103,7 @@ export function NewProjectDialog() {
     actions={<>
       <Button disabled={creating} onClick={() => { setOpen(false); }}>Cancel</Button>
       <Button variant="primary" disabled={createDisabled} onClick={() => void createProject()}>
-        {creating ? "Creating…" : ACTIONS[mode]}
+        {creating ? BUSY[mode] : ACTIONS[mode]}
       </Button>
     </>}
   >

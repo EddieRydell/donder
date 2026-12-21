@@ -20,7 +20,7 @@ function same(left: unknown, right: unknown): boolean {
 
 /** Whether `site` is `field` of one of `members`; a null field is the member as a whole. */
 function at(site: GuiSite, members: SiteMember[], field: GuiField | null): boolean {
-  return members.some((member) => same(site.member, member)) && same(site.field, field);
+  return members.some((member) => same(site.member, member)) && same(site.field, field ?? { type: "whole" });
 }
 
 /** A draft form's checked problem; inside one, fields show it instead of a refused edit's. */

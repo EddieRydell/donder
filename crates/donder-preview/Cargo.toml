@@ -1,0 +1,23 @@
+[package]
+name = "donder-preview"
+edition.workspace = true
+version.workspace = true
+description = "Donder shared GPU preview, still images and synchronized video"
+authors = ["Donder"]
+license = "MIT"
+
+[dependencies]
+donder-values.workspace = true
+wgpu.workspace = true
+bytemuck.workspace = true
+glam.workspace = true
+fs-err.workspace = true
+futures-executor.workspace = true
+image.workspace = true
+openh264.workspace = true
+fdk-aac.workspace = true
+shiguredo_mp4.workspace = true
+donder-workspace-hack.workspace = true
+
+[lints]
+workspace = true

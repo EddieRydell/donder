@@ -8,7 +8,7 @@ import { useAppStore, type AppStaticSnapshot } from "../store";
 import { displayedProjectHealth, severityCounts } from "../workspace/helpers";
 import { countOf } from "./count";
 import { useUnplacedRefusal } from "./gui/problems";
-import { useDocumentUi } from "./gui/documentUi";
+import { outputFailures } from "./LiveOutputButton";
 
 export function StatusBar({ snapshot }: { snapshot: AppStaticSnapshot }) {
   const editsPending = useAppStore((store) => store.documentEditsPending);
@@ -72,16 +72,16 @@ export function StatusBar({ snapshot }: { snapshot: AppStaticSnapshot }) {
   );
 }
 
-/** What failed outside an edit and has not succeeded since: commands, saves, rendering and the preview. */
+/** Keep failures visible even when their console or transport bar is hidden. */
 function useSystemFailures(snapshot: AppStaticSnapshot): string[] {
   const failures = useAppStore((store) => store.failures);
-  // The layer graph editor shows its own graph while it edits; the render follows once it closes.
-  const graphEditing = useDocumentUi((ui) => ui.graphOpen);
-  return [
+  return [...new Set([
     ...Object.values(failures),
-    ...(!graphEditing && snapshot.renderError !== null && snapshot.renderError !== "" ? [snapshot.renderError] : []),
+    ...outputFailures(snapshot.liveOutput),
+    ...(snapshot.deviceError === null ? [] : [snapshot.deviceError]),
+    ...(snapshot.renderError !== null && snapshot.renderError !== "" ? [snapshot.renderError] : []),
     ...(snapshot.previewError !== null && snapshot.previewError !== "" ? [snapshot.previewError] : [])
-  ];
+  ])];
 }
 
 function projectHealthTooltip(health: AppStaticSnapshot["projectHealth"], projectRoot: string | null): string {

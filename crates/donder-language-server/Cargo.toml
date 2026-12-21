@@ -8,13 +8,10 @@ license = "MIT"
 
 [dependencies]
 donder-frontend.workspace = true
-fs-err.workspace = true
-camino.workspace = true
-donder-language = { workspace = true, features = ["surface"] }
+donder-model.workspace = true
 donder-project-io.workspace = true
-indexmap.workspace = true
+fs-err.workspace = true
 lsp-types.workspace = true
-serde = { workspace = true, features = ["std"] }
 serde_json.workspace = true
 url.workspace = true
 donder-workspace-hack.workspace = true

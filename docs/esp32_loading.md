@@ -1,10 +1,8 @@
 # ESP32 controllers
 
-An ESP32 running the Donder loader plays what the desktop editor plays, in
-sync with it. The loader runs `donder-runtime`, the
-same engine as the preview, not a second interpreter. The host does all loading,
-checking and preparation and sends a `.dondershow` show prepared for that
-controller's output ports.
+A Donder controller receives a compiled show for its own outputs. It runs
+the same player as Preview and evaluates frames locally. The desktop
+sends transport commands, changes to the show and live console events.
 
 Supported hardware is a classic ESP32 with 4 MB flash and a 40 MHz crystal,
 dual core and rated for 240 MHz, without flash encryption or secure boot.
@@ -44,23 +42,19 @@ the project that runs a matching format.
 
 ## Storage and shows
 
-The configuration record (name and optional station network) lives
-in LittleFS in the `donder` partition. The partition is formatted at boot when
-it holds no usable filesystem, and a damaged device record is replaced by
-defaults, so damaged storage never stops a controller from starting.
+The controller stores its name and optional station network in LittleFS
+in the `donder` partition. Boot recovery can format an unusable filesystem or
+replace a damaged settings record with defaults.
 
-Shows live only in RAM: a controller boots with none, and the editor sends the
-show it plays whenever the controller lacks it. A show and its playback buffer
-share the show region, the 64 KiB of RAM the bootloader used
-(`donder_device_protocol::SHOW_REGION_BYTES`): the show's bytes first, then the buffer, whose size is
-exact, from the show's layout. Nothing else allocates there, so the heap's
-fragmentation never limits a show; the 62 KiB heap is the network's, plus a
-console's routing state. Receiving a show (`PUT /show`):
-1. stops the current show and takes back its region;
-2. receives the show into the region;
-3. opens it and checks it against the controller, and replies `LOADED`.
+Shows live only in RAM. A controller boots without a show. Its image and
+exact playback workspace share a 64 KiB region reclaimed from the bootloader.
+The workspace includes console state. The network and temporary admission
+allocations use a separate 62 KiB heap.
 
-A failed or interrupted show leaves none loaded. One show is received at a time.
+For a full upload (`PUT /show`), the controller stops playback, receives one
+image into the reclaimed region, validates it and replies `LOADED`. It sends
+black while receiving the transfer. A failed or interrupted full upload
+leaves no active show.
 
 A delta (`PUT /show/delta`, `donder_device_protocol::delta`) turns the show the
 controller holds into another in place, between two frames, and the show keeps
@@ -73,88 +67,80 @@ then those moving toward the end, so no run is overwritten before it moves. A
 delta that fails after applying leaves no show loaded, and the editor sends
 the whole show instead.
 
-The show is trusted: the editor built it, so the loader checks only its
-format version and length. It rejects a show
-- of another format version ("prepared for another firmware format");
-- that, with its playback buffer, does not fit in the show region; the reason
-  names the memory the show needs and the region's size;
-- with more than 4 outputs, an output wider than 200 pixels (or not a whole
-  number of pixels), or a higher frame rate than the outputs carry; the reason
-  names those limits.
+### Capacity and validation
 
-Before sending a show, the editor checks that it and its playback buffer fit
-the show region (`PreparedShow::size` breaks both down by part). A show too
-large is not sent; the controller's reason names the total, the region's size
-and the three largest parts, each with what shrinks it: for example the
-frames playback holds for the layers, operators and scans lit at once, the
-clips, or the pixels' positions. The controller's own check stays.
+The editor checks each selected image before sending it. A capacity
+diagnostic names the required and available storage, the largest contributors
+and ways to reduce them. For example, trimming image resources can help
+when effect data dominates. Shortening pixel ranges can help when pixel
+colors or scan buffers dominate. See [output selection](output_selection.md)
+for why an operator may still need pixels outside a selected route.
 
-A panic prints `LOADER PANIC` and its message on the serial port (not on a
-Dig-Quad, whose UART pins drive LEDs) and restarts the controller. Playback allocates nothing after the show loads.
+The loader checks both whole and patched images. It validates the format,
+length, checksum, instructions, control flow, resources, routing and workspace.
+The show must fit in 65,536 bytes including its workspace. A controller has
+at most four outputs, each containing whole RGB pixels up to 200 per lane.
+The longest lane sets the physical frame-rate limit.
 
-A rejected show is answered with HTTP 422 and the reason. The
-editor releases that controller and reports the reason in the live-output
-status; the next transport change reconnects and sends the show again.
+The device returns HTTP 422 for a rejected image. A wrong delta base
+returns 409 before any bytes change. A failure to allocate temporary
+storage for a delta returns 503. An unavailable controller or a rejected show
+appears in the live-output status. Other controllers continue independently.
 
-The protocol's messages, paths and clock packets are defined once in
-`crates/donder-device-protocol`, which the editor and the firmware both use.
+A panic restarts the controller. The reference board prints `LOADER PANIC`
+and the message on the serial port. On a Dig-Quad, UART pins drive LEDs.
 
-HTTP endpoints, none authenticated: anyone on the controller's network can
-control it, so the access point's password is the only access control.
-- `PUT /show`, `PUT /show/delta` and `POST /frame`;
-- `PUT /name` with a 1-32 byte UTF-8 name, and `PUT /network` with
-  `{"ssid": ..., "password": ...}` or an empty body for the access point;
-- `GET /transport` for the loaded show's playback, and `POST
-  /transport/stop`, which stops it when the editor releases the controller;
-- JSON `POST /control` for clock sync and scheduling.
+### Protocol
 
-TCP sockets disable Nagle.
+The [shared protocol](../crates/donder-device-protocol/src/lib.rs) defines
+the messages and paths. Anyone who can reach the device on the network can
+use the HTTP endpoints. Use a trusted network. The controller listens on
+port 80 and disables Nagle's algorithm for stream sockets.
+
+| Request | Purpose |
+| --- | --- |
+| `PUT /show`, `PUT /show/delta` | Upload or update a show |
+| `POST /frame` | Evaluate a tick for a [checksum comparison](../firmware/esp32/README.md#uploading-and-measuring) |
+| `PUT /name` | Change the display name using 1 to 32 bytes of UTF-8 |
+| `PUT /network` | Send `{"ssid":"...","password":"..."}` or an empty body to restore access point mode |
+| `GET /transport`, `POST /transport/stop` | Read transport state or stop playback |
+| `POST /control` | Submit JSON clock or scheduling commands |
 
 ## Editor playback
 
-A project's Donder controller names its device ID and numbers its ports as outputs
-1..n, which map in order onto the controller's physical outputs. Donder
-controllers follow live output, like E1.31 and Art-Net controllers: with live
-output off, Play only plays the Preview and the editor connects to no
-controller. Turning live output on starts discovery; the editor then connects
-to each controller as it appears on the network, whenever the open project
-changes and with every transport change. Connecting stops whatever the
-controller plays and synchronizes its clock. Turning live output off, opening
-another sequence or project, or stopping a performance stops and releases every
-controller; opening another sequence while performing does not.
+In the project, select a controller by device ID and number its physical
+outputs consecutively from 1. Live output starts off when the editor opens
+or changes projects. Enable the antenna button to send shows to controllers.
+Disabling it releases the controllers and stops active streams.
 
-Transport commands (play, pause, stop, seek, speed, range and loop) act on
-the editor's audio and Preview at once. While live output is on, each one
-then has the controllers follow the editor's transport on a background task
-that always takes the latest request:
-1. it connects any controller that is not yet connected, and prepares each
-   connected controller's show;
-2. it rebuilds the show for a later project revision and sends it unless the
-   controller holds it: as a delta of the show the controller holds when that
-   is less than half the show, so an edit applies while the show plays, or
-   whole otherwise, when the controller goes dark until it loads;
-3. it schedules every controller to take up the transport's place a lead time
-   from now (see Scheduling below), so each joins in sync a few frames after
-   the editor;
-4. while playing, it schedules the wrap or stop at the next loop or range end
-   on the controllers' clock, and the playback poll schedules the one after
-   once it passes.
+Playback controls take effect in the editor immediately. In the background
+the editor connects to each available controller, stops any previous show
+on connection and synchronizes the clock. It prepares an image for the
+selected outputs and checks whether the controller already holds it. A
+delta is eligible if the editor has the matching base and the delta is
+smaller than half the new image. A full upload can briefly darken the
+controller.
 
-A controller that is missing, on other firmware, or fails to connect, take
-its show or accept a schedule never holds up the editor: it is released and
-named with the reason in the live-output status and the controller's
-settings, and the next transport change tries it again.
+The editor schedules playback on the device clock, accounting for the
+position that playback will have reached at the shared deadline. It
+schedules the next loop or range boundary after the previous command
+has taken effect. Pause holds the current position. Seek pauses at the
+new position. Stop returns home and blacks out the lights. Opening another
+sequence while performing leaves the performance running.
 
-Each controller evaluates its own frames, and no per-frame pixels cross the
-network. Edits apply as you make them. Pause holds the position the
-editor paused at, seek pauses at the new position, Stop returns home and blacks
-out, and playback ends at the sequence duration. Each schedule carries the editor's
-playback speed (show microseconds per wall second) and frame timing. Scaled
-timing holds each show-time frame for longer when slowed down; constant
-timing evaluates the exact show time at every output latch. Controllers send
-frames at the sequence's frame rate; a show faster than the outputs can carry
-(158 fps for 200 pixels a lane) is rejected at upload. With no show loaded the
-controller sends black at 30 fps.
+### Frame timing
+
+A schedule carries a speed in show microseconds per wall second. In scaled
+mode, the output rate follows that speed. In constant mode the output
+rate stays at the authored frame rate while show time runs slower or faster.
+Both modes sample elapsed show time and respect the longest lane's physical
+limit. At 200 pixels a lane the wire needs 6 ms for data and 0.3 ms to
+reset, giving a maximum of 158 whole frames per second. This is a wire
+limit. A controller can miss deadlines on a computationally expensive show.
+
+A stopped or unloaded controller sends black at 30 fps. Frame pacing
+retains fractional microseconds between latches. A pending command or
+sequence end can interrupt a long frame interval at slow speeds.
 
 ## Performing
 
@@ -162,11 +148,12 @@ While a performance plays with live output on, the editor connects each Donder
 controller as it does for a sequence, then plays the console on it: it
 prepares the controller's part of the console, uploads it unless the
 controller holds it, and schedules every connected controller to play from the
-session clock's position at a shared deadline. A controller that has not yet
-joined this console then opens a TCP connection to port 81
-(`donder_device_protocol::console`) and receives the performance's inputs:
-13-byte messages, each a kind and an encoded `ConsoleEvent` (time in ticks,
-control, happening, note or 255, value). Each connection plays the loaded
+session clock's position at a shared deadline. The editor opens one TCP
+connection to port 81 on each joining controller.
+The controller acknowledges each 13-byte message after accepting it.
+`Reset` starts an ordered replay, and `Ready` lets the controller render
+once it has the entire prefix. An event carries its kind, time in ticks,
+control, happening, note or 255, and value. Each connection plays the loaded
 console from its start; `Replayed` inputs apply at their times, and `Live`
 inputs at the show time they arrive, never earlier than the input before.
 Routing runs on the controller, like on the editor. An edit arms the console
@@ -175,7 +162,8 @@ changed. When a connection ends, or stops answering keepalives for 6 s, the
 controller releases every held control; the editor reconnects each second and
 replays every input so far.
 
-Clock synchronization:
+## Clock synchronization
+
 - **Exchanges.** Eight UDP four-timestamp exchanges, sent to the
   controller's own address on its HTTP port, keep the
   smallest round trip, after subtracting the controller's reply processing
@@ -198,8 +186,9 @@ Clock synchronization:
 - **Command checks.** Boot identity, clock-master identity, command order and
   the show's id and size are checked before a scheduled command is accepted,
   and its start must be at least `SCHEDULE_LEAD_MICROS` ahead. A clock estimate is accepted when
-  its boot identity matches. The id is the hash the editor writes into the show
-  header; the controller only reports and compares it.
+  its boot identity matches. The id is the CRC32 in the show header.
+  The controller verifies it on admission and checks both id and size before
+  applying a delta.
 - **Playback timing.** Frames follow elapsed show time, so a late evaluation
   skips frames rather than drifting.
 
@@ -208,11 +197,12 @@ multi-controller alignment and speaker latency have not been measured.
 
 ## Output
 
-Sequence evaluation, encoding and DMA run on core 1; Wi-Fi, HTTP, DHCP, mDNS and
-flash storage on core 0. Core 1 starts before the network, so joining a missing
+Sequence evaluation, encoding and DMA run on core 1. Core 0 handles Wi-Fi,
+HTTP, DHCP, mDNS and flash storage. Core 1 starts before the network, so joining a missing
 network never delays output. The UDP buffers for DHCP and mDNS live in
 the 8 KiB RTC fast memory, which only core 0 can address, leaving main DRAM to
 the core 0 stack and the network heap.
+
 Four WS281x outputs of up to 200 RGB pixels each are driven by I2S1 in 8-bit
 parallel mode at 2.4 MHz. Each bit is three samples (`100` for zero, `110` for
 one), and two DMA buffers let the next frame be encoded while the current one

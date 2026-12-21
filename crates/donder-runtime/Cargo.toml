@@ -7,32 +7,11 @@ authors = ["Donder"]
 license = "MIT"
 
 [features]
-default = ["atomic", "host"]
-atomic = ["donder-language/atomic"]
-# Host playback and clip rasters. Image construction requires builder.
-host = []
-builder = ["host"]
-# Optional audit hooks. No counters or callback branches in normal playback.
-work-trace = []
-# Link the interpreter and graph evaluation into ESP32 instruction RAM.
-iram = []
+tooling = []
 
 [dependencies]
-donder-language = { workspace = true, features = ["vm"] }
-donder-runtime-iram.workspace = true
-bytemuck.workspace = true
-libm.workspace = true
-
-[dev-dependencies]
-donder-frontend.workspace = true
-donder-compiler = { workspace = true, features = ["tooling"] }
-donder-test-support.workspace = true
-donder-language = { workspace = true, features = ["surface", "ir"] }
-criterion.workspace = true
-
-[[bench]]
-name = "prepared_playback_bench"
-harness = false
+donder-values.workspace = true
+donder-machine.workspace = true
 
 [lints]
 workspace = true

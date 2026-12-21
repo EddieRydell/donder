@@ -1,20 +1,28 @@
-# Repository Guidelines
+# Repository guidelines for the Donder rewrite
 
-## Project Structure
+## Start here
 
-The Rust workspace map is in `docs/architecture.md`. `donder-language` owns shared values, the checked surface language, semantic IR and the VM language. Keep its three features independently buildable. Parsing, checking and editor analysis live in `donder-frontend`, domain validation and show selection in `donder-model`, project IO and optional asset derivation in `donder-project-io`, lowering and VM compilation in `donder-compiler`, and playback in `donder-runtime`. Desktop projection code must not reimplement any of them. Firmware lives in `firmware/esp32`, a separate Cargo workspace; keep embedded-only dependencies out of the root workspace.
+Read `docs/spec/README.md`, the approved plan, `docs/spec/acceptance.md` and the contracts for the milestone in progress. The implementation is being rebuilt from an approved clean source reset. Preserve current project and script syntax, author workflows, the React interactions, brand, examples and assets. Video-based fixture capture and its pattern were removed. Rebuild tests for the new architecture. Do not recover old implementation source or tests from Git, another checkout, generated docs, caches, prior sessions or agent memory. The prior CLI and data under `target/rewrite-oracle/` are for black-box behavioral comparisons only. Never link or ship them.
 
-`examples/starter` is the maintained example; `examples/stanford_room` is the representative performance workload; `examples/rydell_house` is a house display converted from Vixen. The examples' `AGENTS.md` files guide an assistant authoring a show in the Donder language, not work on this codebase; the starter's ships with every new project, so keep them about authoring. Do not add scratch projects under `examples/`.
+The checkpoint and removed implementation are not a design reference. Treat surviving manifests as dependency/version inventories until their packages are rebuilt. Retained UI callers are interaction requirements. Reconnect them to the new generated contract. Old module names, app wiring and machine limits mentioned in guides do not require preserving those internals.
 
-Every document is written in the Donder project language (`docs/project_language.md`): data documents are `*.data.donder` (root `project.data.donder`), scripts are `*.donder`. The typed `DonderProject` is authoritative after loading; saving prints data documents from typed state with the canonical printer. Do not add a synchronization or typed-to-text mutation phase, per-token provenance, or comment preservation. Data documents and editor states correspond exactly: every field is explicit and canonical, documents have no comments (objects have a `description` field), every name and description the text holds is shown and editable in the GUI, and saving a loaded project rewrites no byte of a canonical document. When adding a field, add it to the document types (`crates/donder-project-io/src/document/types.rs`), the encoder and resolver, and the GUI together.
+Run the approved milestones in order and advance automatically on passing evidence. Resolve local choices within the contract. Pause for significant behavioral discrepancies, an unclear architectural decision, changes to representation or ownership, or new external dependencies. Report incomplete gates honestly. Do not replace a failed gate with a stub, fallback, disabled check or second path.
 
-Every crate's public API is listed in its `lib.rs` and its declared public module roots (including the three language definitions, frontend data APIs and host-only runtime builder); no glob re-exports and no reaching into another crate's modules. Both workspaces enable `unreachable_pub` and `unnameable_types`. Import identity and path remapping belong to project loading and editing, never per-frame evaluation. Mutual document imports are valid: the loader indexes a document's local objects before following imports, so do not reject an in-progress document as a cycle.
+## Structure
 
-Desktop state is split by workflow under `apps/desktop/src/desktop_state`; keep new behavior with its owning workflow instead of growing module roots. Source object kind conversion to `ObjectKind` belongs in the DTO boundary only.
+- Follow the production graph in `docs/spec/README.md`. Independent crates are `donder-values`, `donder-ir`, `donder-machine` and `donder-runtime`. Keep shared and playback code portable. Firmware lives in its separate `firmware/esp32` workspace.
+- The frontend elaborates directly into checked IR. The model constructs the whole closed program in that language. Keep one expression vocabulary. The core cannot name a machine, e-class or backend implementation. The reference evaluator depends only on IR and values.
+- From the first working slice, every optional optimization and implementation alternative is an egg rewrite with an explicit equality and premises. Extraction chooses a scheduled derivation per target. Allocation and encoding only realize that decision. Exact resource checks, cheap aggregate speed estimates, one winning emission. No symbolic cost interpreter or separate baseline compiler.
+- The machine owns instruction and image definitions. Preview, export, desktop outputs and firmware share one player. Keep rendering and input processing allocation-free. Define the spec in code through typed constructors, exhaustive rules, direct semantics and tests. Keep Markdown for explanation.
+- Each public API is listed in its crate root or declared public module roots. No glob re-exports or reaching through private modules. Keep `unreachable_pub` and `unnameable_types` in both workspaces.
 
-## Testing
+## Authoring and testing
 
-Do not add or modify tests unless specifically requested. Prefer `examples/starter` fixtures for realistic flows and temporary directories for invalid or synthetic documents. The gate, test layout and benchmark workflow are in `docs/testing.md`. Prioritize representative playback performance (ESP32 frame times, missed deadlines, memory) over microbenchmarks; do not chase tiny isolated regressions or add complexity to recover a microbenchmark score. Benchmarks use Criterion only. Do not commit Criterion output.
+Preserve `examples/starter`, `examples/stanford_room` and `examples/rydell_house` including local media. Their AGENTS files guide show authors. The starter guide ships with new projects. Use temporary directories for synthetic cases. Never put scratch projects under examples.
+
+Follow `docs/project_language.md` and `docs/spec/projects.md`. The admitted typed project is authoritative. Preserve document ownership, mutual imports, every explicit data field, GUI visibility, editable names and descriptions, and canonical round trips. Save by printing typed data, preserving verbatim scripts. No comment preservation, per-token provenance or typed-to-text mutation phase. Keep editing state split by workflow and object-kind conversion at the DTO boundary.
+
+Tests are explicitly authorized for this rewrite. Build new behavioral and architectural checks with each milestone. Use Criterion only for benchmarks. Report performance separately. Desktop is the primary development target. Classic ESP32 capacity, portable widths and firmware build checks are required. No claim of physical verification without a device.
 
 ## Agent-Specific Instructions
 
@@ -31,7 +39,7 @@ Donder is pre-release with no users or compatibility obligations; the current pr
 - All static frontend styling values (colors, typography, spacing, dimensions, shape, motion, breakpoints, and so on) are defined in `apps/desktop/frontend/src/styles.css` and reach runtime code through `theme.ts`. TypeScript and JSX use only CSS-backed or genuinely runtime/data-dependent values. Reuse existing classes and tokens; add a semantic one when none fits.
 - `apps/desktop/frontend/src/generated/bindings.ts` and `apps/desktop/gen/schemas/` are generated; regenerate with `pnpm generate:bindings` and the Tauri tooling, never hand-edit.
 - Never step frames. Motion is always smooth at the playback rate: a source authored on coarser frames (a Vixen effect on 50 ms frames) is interpolated, never held frame to frame. Effect semantics are independent of frame rate; only scripts that read the `frame` or `frame_rate` builtins depend on it.
-- The runtime is 32-bit. `donder-runtime` and the shared and VM portions of `donder-language` never use `u64`, `i64`, `u128`, `i128` or `f64` (clippy bans them; `pnpm firmware:build` checks the binary). Details: `docs/development.md`.
+- The runtime is 32-bit. `donder-runtime`, `donder-values` and `donder-machine` never use `u64`, `i64`, `u128`, `i128` or `f64` (clippy bans them; `pnpm firmware:build` checks the binary). Details: `docs/development.md`.
 - `DesktopState` owns GUI edit transactionality and history. Snapshots are immutable `Arc<ProjectSession>`; an edit makes one candidate clone and shares the accepted snapshot. Mutate clips through `Arc::make_mut` only when they change; mutation helpers edit the candidate they receive and do not clone the session again.
 - Background save/render scheduling uses the single latest-request scheduler in `state_tasks/`; do not add another channel scheduler. Preview frames and MP4 export are drawn only by the Preview's wgpu renderer (`apps/desktop/src/preview/`).
 - Keep waveform decoding, caching and drawing in `sequence/sequenceWaveform.tsx`, not `SequenceCanvas.tsx`; pass palette values in rather than duplicating colors.
@@ -43,5 +51,5 @@ Donder is pre-release with no users or compatibility obligations; the current pr
 - Avoid unrelated edits to lockfiles, IDE files and generated assets.
 - Do not start or leave a frontend dev server running; the user needs `pnpm tauri dev` to own the port.
 - Do not jump to editing when the conversation is diagnosing or discussing design. When planning, ask relevant questions and list the files the plan affects.
-- After implementing a plan, run `cargo fmt` then `pnpm check` and fix regressions. Not needed for docs, example projects or other changes the checks do not cover.
+- Run focused checks during reconstruction. Once restored, run `cargo fmt`, `pnpm check` and `pnpm firmware:build` and fix regressions. Not needed for docs, example projects or other changes the checks do not cover.
 - Do not switch to a git branch other than `main` unless the user specifically asks for it

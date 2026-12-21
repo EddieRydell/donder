@@ -2,16 +2,16 @@
 
 Effects and operators are written in Donder's effect language, stored in
 script documents (`*.donder`, as opposed to `*.data.donder` data documents;
-see [project language](project_language.md)), and compiled by
-`donder-language` (see [effect compiler](effect_compiler.md)). The bundled
+see [project language](project_language.md)), and elaborated into
+[typed IR](spec/ir.md) by the [frontend](spec/elaboration.md). The bundled
 libraries are ordinary project files; `examples/starter` contains every bundled
 effect and operator.
 
 The language is pure: a definition computes the current pixel's color from
 time, its parameters, its pixel and target, and (for operators) its input
-signals. Nothing is mutable and nothing carries from one frame to the next, so
-every frame is a function of its time alone, and every value can be computed
-wherever and as rarely as its dependencies allow.
+signals. A sample has no mutable variables carried from the previous frame.
+For a console, the input events up to the sampled time determine which
+voices, live marks and control values the script sees.
 
 New to the language? Start with the [tutorial](effect_tutorial.md). Every builtin
 function and context value is described in the generated [builtin
@@ -129,6 +129,17 @@ options in order, or a bool's false and true halves. `integral(speed)` integrate
 a float parameter over time, so a speed or rate used as `integral(speed)` rather
 than `time * speed` keeps its place when automation changes it.
 
+A curve parameter normally uses the position you supply. With an
+[automation clip binding](project_language.md), its position zero moves
+with the playhead. If the automation spans `span` seconds starting at
+`start`, then `level[x]` reads the merged automation at
+`(show_time - start) / span + x`. Here `show_time` means elapsed show
+seconds. The clip's own progress is independent of that offset.
+`curve_integral(level, x)` integrates from the moving origin to position
+`x` in those normalized units. Crossing queries give positions relative to
+that same origin. The first crossing is the earliest one at or after zero.
+The last crossing may be negative, and a future crossing may exceed one.
+
 ## Expressions
 
 A `sample` block, like every block, is a list of statements followed by the
@@ -221,8 +232,8 @@ effect Ripple {
   `floor(point)`, `mix(a, b, t)`, `clamp(point)`. `length`, `distance`,
   `dot`, `normalize` and `rotate` treat a tuple of numbers as a point.
 - `if` and `match` branches may produce tuples of one shape.
-- A tuple is never a value at playback: each item is computed as if it were
-  written on its own, so a tuple costs nothing.
+- A tuple groups values of known types. Each item keeps its own type and can
+  be used independently, such as the position and color in `(x, tint)`.
 
 ## Numbers
 
@@ -234,6 +245,11 @@ effect Ripple {
 - A present float rounds down in an int argument, annotated `let` or
   reduction bound. For a possibly missing number, guard with
   `is_present(x)` or choose a fallback such as `value_or(x, 0)`.
+  This includes a channel read from an operator input, a sum with a
+  possibly missing contribution, or a square root whose argument might
+  be negative. For example, `let n: int = value_or(sqrt(time - 1.0), 0);`
+  gives zero before the first second. A presence guard on a local value
+  also covers an exact alias of it within the guarded branch.
   Clamped array and text indices round down and use index zero for missing.
   An int parameter's range and default may be written `1.0`.
 - `/` is always real division: `7 / 2` is 3.5.
@@ -269,10 +285,9 @@ Arguments and the result have explicit types, which may be [tuples](#tuples);
 numbers convert as they do everywhere. The body is an ordinary block, except that a `guard` needs an `else`.
 A function sees its arguments and the context values (`time`, `pixel`, `target`,
 ...), which belong to whichever effect or operator calls it. It cannot read the
-caller's parameters or inputs, so pass them as arguments. Calls are expanded
-where they appear, so a function costs nothing at playback and a reduction in it
-is bounded by the arguments of each call. Functions cannot recurse or reuse a
-builtin's name, and a function nobody calls is still checked.
+caller's parameters or inputs, so pass them as arguments. The compiler
+resolves function calls before playback. Functions cannot recurse or reuse a builtin's name. A function
+nobody calls is still checked.
 
 ## Reductions
 
@@ -293,8 +308,7 @@ A `guard` in the body skips an iteration. For colors, `first` and `last`
 default to black without an `else`. Only they take an `else`, so in
 `guard all for i in 0..n { c } else value;` the `else` belongs to the guard.
 
-A body may produce a [tuple](#tuples). Each item then reduces in a loop of its
-own, so it costs what that many reductions do. `max` and `min` compare the
+A body may produce a [tuple](#tuples). `max` and `min` compare the
 first item and take the other items from the first index where it is reached:
 `max for i in 0..n { (score(i), i) }` is the best score and where it is.
 `any`, `all` and `around` reductions produce one value.
@@ -307,9 +321,7 @@ target), `pixel.strand` (which strand: a shape of a fixture, or a row or
 column of a grid as wired) and `pixel.along` (its place along that strand).
 `target.members`, `target.strands` and `target.strand_length` (the longest
 strand's pixels) size them. A whole target numbers its members' strands in
-member order; per fixture, each fixture numbers its own. A program that reads
-depth or structure costs the playback buffer four more rows, and its targets
-a few words per pixel.
+member order. In per-fixture scope, each fixture numbers its own strands.
 
 Other sequencers' render styles are a choice of coordinates:
 
@@ -341,7 +353,7 @@ call names an analysis by its settings, numbers or parameters, so each clip
 fixes them; preparation analyzes the audio once per distinct analysis, on the
 host, and the program reads the samples, so the device never decodes audio.
 A parameter that sets an analysis cannot be automated, and a function's
-settings are checked where it is inlined. Until the analysis arrives, without
+settings are checked at each call. Until the analysis arrives, without
 audio and in a console, the audio reads as silence.
 
 ```text
@@ -351,14 +363,15 @@ effect Bass {
 }
 ```
 
-Levels and bands are sampled 50 times a second and waveforms 2000 times, a
-byte each, so an analysis costs show memory: 50 bytes a second for a level,
-50 per band for a spectrum, 2000 for a waveform.
+Levels and bands use 50 samples per second. Waveforms use 2,000.
+Each stored sample takes four bytes, so an analysis contributes 200 bytes
+per second per level or band and 8,000 per second for a waveform, plus
+its record header.
 
 ### Tables
 
-A table is an array computed once per frame, before any pixel, and then read
-by every pixel at an index of its own:
+A table is an array whose contents are independent of the current pixel.
+Each pixel can look up a different entry.
 
 ```text
 let heights = table for i in 0..bars { levels[i / bars] };
@@ -376,9 +389,8 @@ heights[pixel.index % bars]
 - Entries are ints, floats, bools or colors (running sums: ints, floats or
   colors), or tuples of them: `table for k in 0..n { (x, y) }` is a table of
   each item, indexed together as `points[k].0`.
-- For strip bytecode a table must fit 128 entries including the seed of a
-  running sum. The compiler can prove this from parameter ranges or the
-  actual arguments of a use. Open definitions can have wider ranges.
+- A materialized table needs storage for its entries. A running sum also
+  needs its initial value. The available space depends on the target.
 - Tables are indexed and measured like arrays: `t[k]` clamps `k` to the
   entries, an empty table reads the type's default, and `len(t)` counts the
   entries.
@@ -411,11 +423,10 @@ effect Scroll {
 }
 ```
 
-A text computed during playback, such as the current mark's label, is a
-table of the frame, so changing it costs nothing more than drawing it. Until
-the font is rasterized, with no font and for a file that cannot be read,
-every character is blank and takes no space. A font costs show memory: about
-its height squared in bytes for each character it draws.
+A label read at playback can change from one mark to the next. With no
+font or a missing font file, characters are blank and take no space.
+Preparation rasterizes the characters the show uses. Larger glyphs and
+larger character sets require more image space.
 
 ### Images
 
@@ -460,9 +471,7 @@ let glow = sum for offset in -radius..=radius around input as neighbor {
 ```
 
 - The body observes the shifted sample and offset. Ordinary reduction
-  and guard rules apply. A simple sum or maximum can use a fast stencil
-  when its scale depends on the neighbor, the offset, or neither. More
-  general expressions retain their authored order and masks.
+  and guard rules apply.
 - Past a fixture's ends a neighbor is missing and contributes nothing.
   `around extended input` reads the end pixel there instead, and `around
   mirrored input` the pixels reflected about it (the end pixel is not
@@ -470,7 +479,6 @@ let glow = sum for offset in -radius..=radius around input as neighbor {
 - A body that does not use the neighbor runs only for the offsets that have
   one, so `sum for offset in -r..=r around input { weight(offset) }` totals the
   weights a pixel near a fixture end actually receives.
-- The fast stencil handles up to 128 offsets and reaches up to 64 pixels each way for extended or mirrored reads.
 
 ### Scans
 
@@ -495,9 +503,8 @@ let tail = scan forward input decay d as light {
   can depend on the sample, parameters and time alone.
 - Each running channel is independently optional. It can exceed one or
   go negative. Missing channels propagate through the recurrence.
-- A scan's whole frame is computed once per frame, so its cost does not depend
-  on how far the light travels. `max` or `+` of a forward and a backward scan
-  spreads light both ways. A definition runs at most 256 scans.
+- Combining a forward and backward scan with `max` or `+` spreads light in
+  both directions. Each fixture restarts the recurrence at its own edge.
 
 Syntax nests at most 128 levels deep. Expressions, blocks and each operator
 of a chain such as `a + b + c` are levels.
@@ -517,8 +524,8 @@ accepts.
 
 The context names (`time`, `duration`, `progress`, `frame`, `frame_rate`,
 `pixel`, `target`, `PI`, `TAU`) are reserved, and a function cannot take a builtin's name. In an effect,
-time is measured over the clip; in an
-operator, over the sequence. Spatial values use layout-space meters, after
+`time` runs from the beginning of the clip. In an operator it runs from the
+beginning of the sequence. Spatial values use layout-space meters, after
 fixture transforms.
 
 **Colors** are three 32-bit floats, red, green and blue, where 0 is off and 1
@@ -535,6 +542,8 @@ fixture transforms.
 
 ## Operator inputs
 
+Each layer combines independent lights by taking the brightest present value in each channel, starting at black. Played copies and multiple wires feeding one port use the same rule. An unconnected input reads black. A single wire carries the exact signal, including missing channels and negative numbers. Within an expression, `max` propagates missing channels.
+
 An operator reads its input signals in the current frame:
 
 - `source` used as a color reads the current pixel.
@@ -542,8 +551,7 @@ An operator reads its input signals in the current frame:
   fixture instance. Local coordinates never wrap across fixtures. To read neighbors,
   use an `around` reduction.
 
-Out-of-range pixels return black. Every input's whole frame is computed before
-the operator runs, so a read at any pixel is one load. A signal is read only
+Out-of-range pixels return black. An input may be materialized or computed at the requested coordinate. A signal is read only
 at the current frame. A spatial read keeps the pixels it needs when a controller
 fragment is prepared, even if they are patched elsewhere; see
 [output selection](output_selection.md).
@@ -552,8 +560,9 @@ fragment is prepared, even if they are patched elsewhere; see
 
 - Each float is a finite value or `missing`. Each color has three independently
   optional channels. Empty curves, unavailable marks, empty float extrema,
-  undefined arithmetic and overflow yield missing. Infinity cannot be observed.
-  Check presence with `is_present(x)`. The VM encodes missing as NaN.
+  mathematically undefined arithmetic and unrepresentable final results yield missing.
+  Intermediate rounding or overflow may change under [real-number optimization](spec/values.md). Infinity cannot be observed.
+  Check presence with `is_present(x)`. The player encodes missing as NaN.
   Missing propagates through float arithmetic, `min`, `max`, `clamp` and
   `rand`. Ordered comparisons and equality with NaN are false. Inequality
   is true, including `NaN != NaN`. `clamp` applies the lower bound first, so
@@ -573,7 +582,9 @@ fragment is prepared, even if they are patched elsewhere; see
   bound under a pixel position), multiplies by its reciprocal; sums and scales
   of a pixel's values regroup into one coefficient per value; and a square root
   compared with a bound compares squares.
-- Curves are piecewise linear with strictly increasing positions in `[0, 1]`.
+- Curves are piecewise linear with ordered positions in `[0, 1]`.
+  At a step in a merged automation curve, the later value takes effect at
+  the shared position.
   Sampling outside the authored range holds the end values, so a pulse shape must
   end at zero to stay dark. Sequence automation uses the same curve sampling.
 - Gradients with no stops return black.
@@ -582,7 +593,10 @@ fragment is prepared, even if they are patched elsewhere; see
 ## Events
 
 Event queries take explicit coordinates and return the event's coordinate, not
-elapsed time. Curve positions are normalized; mark times are seconds.
+elapsed time. Curve positions are normalized. Mark times are seconds on the
+same clock as `time`. A mark before the clip has a negative time and keeps its
+original index. In a repeating voice, the clock starts again at the beginning
+of each repetition.
 
 | Query | Result |
 | --- | --- |
@@ -601,16 +615,16 @@ reaches the color and the pixel is black; each new mark restarts a pulse.
 
 ## Limits
 
-- A sequence has at most 250,000 prepared frames.
-- Checking an open definition does not require generating a program.
-- A request for bytecode must have a feasible implementation. Each emitted
-  program can hold up to 192 bytes of per-pixel values at once, nest up to
-  16 per-pixel choices and reductions, and use up to 256 scans. A specific
-  call can fit these limits even if the standalone definition would exceed
-  them. Unused definitions do not consume VM workspace.
+A sequence's duration in seconds multiplied by its frame rate must be at
+most 250,000. Show time uses a 32-bit microsecond clock. The [project
+rules](project_language.md#validity) describe the duration and rate limits.
 
-Preparation and playback never report errors at frame time. Programs are
-checked once when they compile; a show is trusted when it loads.
+An open definition is checked before a clip supplies actual arguments.
+Compiling a show also requires an implementation that fits its target.
+The [resource breakdown](spec/machine.md) accounts for instructions, effect
+data, geometry, routing, live state, pixel colors and temporary storage.
+For [classic ESP32](esp32_loading.md), the complete selected image and
+workspace share 64 KiB. The desktop has a separate capacity.
 
 ## Standard library
 
@@ -631,6 +645,7 @@ checked once when they compile; a show is trusted when it loads.
   plus the overlap, so a slowing chase lengthens its pulses; `hold_before` and
   `hold_after` keep an item at its pulse's first or last level outside the
   pulse, and `group_size` lights that many consecutive pixels as one item.
+  An item the chase never reaches stays dark even with both holds enabled.
 - **Spin** sends pulses around a ring of items an equal share of a turn apart,
   starting over `revolutions` turns (fractional allowed), the last pulse ending
   with the clip; `group_size` groups pixels into items as in Chase.
@@ -657,6 +672,9 @@ checked once when they compile; a show is trusted when it loads.
   mark or gradient collections produce black. With `overlap_marks` on, a new
   mark no longer cuts off earlier pulses: every pulse still running stays lit,
   up to the 32 latest, and where pulses overlap the brighter color wins.
+  In MarkWipe and MarkFieldWipe, each pulse contributes only after its
+  trajectory reaches the pixel. A pulse with no crossing yet leaves older
+  overlapping pulses visible. An empty trajectory reaches no pixels.
 
 `operators/standard.donder`:
 

@@ -1,1 +1,37 @@
-export type * from "./generated/bindings";
+export type {
+  AppSettings, AppSnapshot, AudioCurveSettings, AudioTransportState, CompositionGuiEdit,
+  ConsoleAction, ConsoleControlRef, ConsoleEventKind, ConsoleGuiDocument, ConsoleGuiEdit,
+  ConsoleInputControl, ConsoleInputDevice, ConsoleOn, ConsoleParamSource, ConsolePlayLength,
+  ConsolePlayMode, ConsolePlayedQuantity, ConsolePlayedValue, DocumentDescriptor,
+  DonderDeviceNetworkRequest, DonderDeviceStatus, EditorTab, EditorViewMode, ExportProgress,
+  FixtureGuiDocument, FixtureGuiEdit, GeometryRenderBounds, GuiClip, GuiControlInput,
+  GuiDocument, GuiDocumentRequest, GuiEdit, GuiEditResult, GuiEditUpdate, GuiField,
+  GuiFixtureElement, GuiFixtureHandle, GuiFixtureShape, GuiGridAxis, GuiGridCorner,
+  GuiGroupMember, GuiInputControl, GuiInputControlKind, GuiInputDriver, GuiInputLimits,
+  GuiLayoutFixture, GuiMember, GuiPixelRoute, GuiPlacement, GuiProblem, GuiSite, GuiValue,
+  GuiWindow, InputDeviceGuiDocument, IoDiagnostic, KeyBinding, LearnedInput, LiveOutputSnapshot,
+  NewMarkCollection, ObjectKind, OutputTestPattern, OutputTestTarget, PatchGuiDocument,
+  PersistedEditorViewState, PersistedGraphViewState, PersistedSequenceViewportState,
+  PersistedSpatialViewState, PlaybackFrameTiming, PlaybackRange, PlaybackSpeed, Point3Meters,
+  PreviewAppearance, ProjectGuiDocument, ProjectGuiEdit, ProjectSearchResponse, RestoreState,
+  SequenceAudio, SequenceAutomationResize, SequenceAutomationTarget, SequenceClipArrangement,
+  SequenceClipDetails, SequenceClipMatch, SequenceClipMatchRequest, SequenceClipParam,
+  SequenceClipParamMatch, SequenceClipScope, SequenceClipTimeMatch, SequenceCurveLibraryItem,
+  SequenceCurvePoint, SequenceCurveValue, SequenceEffectDefinition, SequenceExportOptions,
+  SequenceFollowMode, SequenceGradientLibraryItem, SequenceGradientSpace, SequenceGradientStop,
+  SequenceGradientValue, SequenceGraphNode, SequenceGraphOperatorDefinition,
+  SequenceGuiDocument, SequenceGuiEdit, SequenceInitialZoomMode, SequenceLane, SequenceLayer,
+  SequenceLibraryLink, SequenceMarkCollection, SequenceMarkRef, SequenceParamRange,
+  SequenceParamValue, SequenceSelection, SetupController, SetupControllerConfig,
+  SetupControllerPort, SetupInputDevice, Shortcut, SidebarView, SpatialGuide,
+  SpatialRenderPixel, SpatialRenderPlan, SpatialSnapSettings, SpatialUnit, TextDocumentSyntax,
+  Transform, ViewStateChange, WorkspaceEntry, WorkspaceEntryKind, WorkspaceEntryRole,
+  WorkspaceExplorerState, WorkspaceLayoutState, WorkspaceOperation, WorkspacePathChangePlan,
+  WorkspaceTransition,
+} from "./generated/bindings";
+export type {
+  Reference as GuiObjectRef, Reference as SequenceEffectReference, Reference as SequenceGraphOperator,
+  SequenceTarget as FixtureTarget, CompositionGraph as SequenceCompositionGraph,
+  GraphConnection as SequenceGraphEdge, ParamKind as SequenceParamKind, IoRange as TextRange
+} from "./generated/bindings";
+export type { AppCommandId, EditorCommandId, CommandId } from "./commandRegistry";

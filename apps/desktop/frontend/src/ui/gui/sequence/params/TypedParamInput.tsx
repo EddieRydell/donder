@@ -19,6 +19,8 @@ import { useFieldProblem } from "../../problems";
 import { automationTargetsEqual, clamp } from "../../shared";
 import { setDocumentUi, useDocumentUi } from "../../documentUi";
 import { WindowFields } from "../../WindowFields";
+import { automationWindows } from "./automationWindows";
+import { fromCurveAxis, toCurveAxis } from "./curveEditing";
 
 /** The select value for a marks parameter with no collection; collection keys are never empty. */
 const NO_MARK_COLLECTION = "";
@@ -127,7 +129,7 @@ function TypedParamValue({
     return commitParam(param.name, value);
   };
   const audio = useContext(AudioWindow);
-  const automated = linked || param.automation !== null;
+  const automated = linked || param.automations.length > 0;
   const tip = paramTip(param);
 
   if (!param.editable && !automated) {
@@ -384,11 +386,15 @@ function NumberParam({ name, value, step, integer, range, commit }: {
  * timeline, behind the layer graph, or a new one. */
 function AutomationBinding({ controls: { target, automations, canCreate }, param }: { controls: AutomationBindingControls; param: SequenceClipParam }) {
   const choosing = useDocumentUi((ui) => ui.bindingChooser !== null && automationTargetsEqual(ui.bindingChooser.target, target));
-  if (param.automation !== null) {
-    const { clipId, window: bounds } = param.automation;
-    return (
+  const [selected, setSelected] = useState<string | null>(null);
+  if (param.automations.length > 0) {
+    const { active, options } = automationWindows(param.automations, automations, selected);
+    if (active === undefined) return null;
+    const { clipId, window: bounds } = active;
+    const fields = (
       <>
         <WindowFields
+          key={active.value}
           value={bounds}
           range={param.range}
           onChange={(next) =>
@@ -404,6 +410,12 @@ function AutomationBinding({ controls: { target, automations, canCreate }, param
         />
       </>
     );
+    if (options.length === 1) return fields;
+    return <div className="effect-param-group">
+      <Select name={`${param.name} automation`} options={options}
+        value={active.value} onChange={setSelected} />
+      <div className="kit-field-control">{fields}</div>
+    </div>;
   }
   return (
     <>
@@ -450,7 +462,7 @@ function ArrayParam({ param, values, tip, curveLibrary, gradientLibrary, markCol
     newValue={() => values[values.length - 1] ?? initial}
     commit={commit}
     render={(value, index) => <TypedParamValue
-      param={{ ...param, name: `${param.name} ${index + 1}`, description: null, kind: element, value, automation: null, newItem: null, supportsAutomation: false, editable: true }}
+      param={{ ...param, name: `${param.name} ${index + 1}`, description: null, kind: element, value, automations: [], newItem: null, supportsAutomation: false, editable: true }}
       commitParam={(_, next) => commit(replaceAt(values, index, next))}
       curveLibrary={curveLibrary} gradientLibrary={gradientLibrary} markCollections={markCollections}
       automation={null} automationControl={null} linked={false} />} />;
@@ -516,12 +528,12 @@ function CurveValueEditor({ followAudio, name, tip, value, declarations, range, 
     points={points} commit={(points) => commit({ points: fromCurveAxis(points, range), link: { type: "inline" } })}
     disabled={disabled} actions={actions}
     link={(curve) => commit({ points: curve.points, link: { type: "library", path: curve.path, objectKey: curve.objectKey, displayName: curve.displayName } })}
-    unlink={() => commit({ points: fromCurveAxis(points, range), link: { type: "inline" } })}
+    unlink={() => commit({ points: value.points, link: { type: "inline" } })}
     flipVerticalPoints={(current) => {
       const axis = curveAxis(current, range);
-      return current.map((point) => ({ ...point, value: roundCurveValue(axis.min + axis.max - point.value) }));
+      return current.map((point) => ({ ...point, value: axis.min + (axis.max - point.value) }));
     }}
-    render={(props) => <CurveParam name={name} range={range} {...props} />} />;
+    render={(props) => <CurveParam name={name} range={range?.min === range?.max ? null : range} {...props} />} />;
 }
 
 function GradientValueEditor({ name, tip, value, declarations, commit }: {
@@ -627,7 +639,7 @@ function LibraryValueShell<T extends { time: number }, S extends LibraryItem>({
             <IconButton
               icon={FlipHorizontal2}
               label="Flip horizontal"
-              onClick={() => void commit(sortCurvePoints(points.map((point) => ({ ...point, time: roundCurveValue(1 - point.time) }))))}
+              onClick={() => void commit(sortCurvePoints(points.map((point) => ({ ...point, time: 1 - point.time }))))}
             />
             {flipVerticalPoints !== undefined && <IconButton icon={FlipVertical2} label="Flip vertical" onClick={() => void commit(flipVerticalPoints(points))} />}
           </>}
@@ -1045,17 +1057,6 @@ function sortCurvePoints<T extends { time: number }>(points: T[]) {
   return [...points].sort((left, right) => left.time - right.time);
 }
 
-/** Stored points (values in 0..1) as shown on a param's range, and back. */
-function toCurveAxis<T extends { value: number }>(points: T[], range: SequenceParamRange | null): T[] {
-  if (range === null) return points;
-  return points.map((point) => ({ ...point, value: roundCurveValue(range.min + point.value * (range.max - range.min)) }));
-}
-
-function fromCurveAxis<T extends { value: number }>(points: T[], range: SequenceParamRange | null): T[] {
-  if (range === null || range.max <= range.min) return points;
-  return points.map((point) => ({ ...point, value: (point.value - range.min) / (range.max - range.min) }));
-}
-
 function curveAxis(points: EditedSequenceCurvePoint[], range: SequenceParamRange | null) {
   if (range !== null && range.max > range.min) return range;
   const values = points.map((point) => point.value).filter(Number.isFinite);
@@ -1067,7 +1068,7 @@ function curveAxis(points: EditedSequenceCurvePoint[], range: SequenceParamRange
 
 /** One twentieth of the axis, as 0.05 is of a unit axis. */
 function curveValueStep(axis: { min: number; max: number }) {
-  return roundCurveValue((axis.max - axis.min) / CURVE_EDITOR.valueSteps);
+  return (axis.max - axis.min) / CURVE_EDITOR.valueSteps;
 }
 
 function curveSvgPath(points: EditedSequenceCurvePoint[], range: { min: number; max: number }) {

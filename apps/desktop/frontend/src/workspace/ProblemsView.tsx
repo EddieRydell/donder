@@ -64,7 +64,7 @@ export function ProblemsView({ snapshot }: { snapshot: AppStaticSnapshot }) {
                     <Icon size={THEME_METRICS.iconSizeSmall} />
                     <span>
                       {diagnostic.message}
-                      {diagnostic.detail !== null && <em>{diagnostic.detail}</em>}
+
                       <small>
                         {diagnostic.code}
                         {diagnostic.range !== null
@@ -73,16 +73,15 @@ export function ProblemsView({ snapshot }: { snapshot: AppStaticSnapshot }) {
                       </small>
                     </span>
                   </button>
-                  {diagnostic.fix !== null && "include" in diagnostic.fix && (
+                  {diagnostic.code === "UnreachableDocument" && diagnostic.related.length > 0 && (
                     <Button
                       variant="ghost"
                       icon={FileInput}
                       className="problem-fix"
                       tip="Import this document from the project root"
                       onClick={() => {
-                        const fix = diagnostic.fix;
-                        if (fix === null || !("include" in fix)) return;
-                        const inclusion = fix.include;
+                        const inclusion = diagnostic.related[0]?.path;
+                        if (inclusion === undefined) return;
                         void runSnapshotCommand(() => commands.includeDocument(snapshot.projectEpoch, inclusion));
                       }}
                     >
@@ -94,12 +93,10 @@ export function ProblemsView({ snapshot }: { snapshot: AppStaticSnapshot }) {
                       type="button"
                       className="problem-related-location"
                       key={`${related.path}:${relatedIndex}`}
-                      onClick={() => void navigateToText(related.path, related.range)}
+                      onClick={() => void navigateToText(related.path, { start: related.position, end: related.position })}
                     >
-                      {related.message} · {related.path}
-                      {related.range !== null
-                        ? `:${related.range.start.line + 1}:${related.range.start.character + 1}`
-                        : ""}
+                      {related.path}
+                      {":"}{related.position.line + 1}{":"}{related.position.character + 1}
                     </button>
                   ))}
                 </div>

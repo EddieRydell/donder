@@ -5,6 +5,7 @@ import { useAppStore } from "../../../../store";
 import { THEME_METRICS } from "../../../../theme";
 import type { AudioCurveSettings, GuiClip, SequenceCurveLibraryItem, SequenceCurvePoint, SequenceParamRange } from "../../../../types";
 import { Button, Field, IconButton, NumberField, Section, Select, Toggle } from "../../../kit";
+import { audioPreview, type AudioPreview } from "./curveEditing";
 
 /** Sequence clip, full-sequence operator (null), or outside a song (undefined). */
 export const AudioWindow = createContext<GuiClip | null | undefined>(undefined);
@@ -64,14 +65,14 @@ export function AudioCurveEditor({ name, settings, range, commit, bake, hold, de
   const request = useAppStore((s) => s.guiRequest);
   const song = useAppStore((s) => s.guiDocument?.type === "sequence" ? s.guiDocument.document : null);
   const [draft, setDraft] = useState<Settings | null>(null);
-  const [result, setResult] = useState<{ key: string; points: Point[]; error: string | null } | null>(null);
+  const [result, setResult] = useState<AudioPreview | null>(null);
   const placement = clip?.placement.type === "timed" ? clip.placement : null;
   const start = placement?.startSeconds ?? 0;
   const duration = placement?.durationSeconds ?? song?.durationSeconds ?? 0;
   const id = clip?.id ?? null;
   const shown = draft ?? settings;
   const key = JSON.stringify([request, id, shown]);
-  const available = song?.audio?.exists === true && clip !== undefined;
+  const available = request !== null && song?.audio?.exists === true && clip !== undefined;
   const changingBand = shown.low !== settings.low || shown.high !== settings.high;
 
   useEffect(() => {
@@ -88,8 +89,8 @@ export function AudioCurveEditor({ name, settings, range, commit, bake, hold, de
   }, [request, available, id, key, shown, changingBand]);
 
   const error = !available ? "Choose an available song for this sequence." : result?.key === key ? result.error : null;
-  const ready = available && result?.key === key && result.points.length > 0 && draft === null;
-  const points = result?.points ?? [];
+  const { points, level } = audioPreview(result, key, available, draft !== null);
+  const ready = level !== undefined;
   const defaults = defaultAudioCurve();
   const number = (field: Keys, label: string, unit: string, step: number, scale = 1, min: number | undefined = 0, max?: number) =>
     <NumberField name={label} label={label} unit={unit} step={step} value={settings[field] * scale} defaultValue={defaults[field] * scale}
@@ -107,10 +108,11 @@ export function AudioCurveEditor({ name, settings, range, commit, bake, hold, de
         const declaration = declarations[Number(value)];
         if (declaration) void link?.(declaration);
       }} />
-      {hold && <IconButton icon={Minus} label="Hold one value" onClick={() => void hold(points[0]?.value ?? 0)} />}
+      {hold && <IconButton icon={Minus} label="Hold one value" disabled={!ready}
+        onClick={() => { if (ready) void hold(level); }} />}
     </Field>
     <div className="audio-envelope">
-      <Envelope points={error === null ? points : []} start={start} duration={duration} range={range ?? { min: 0, max: 1 }} />
+      <Envelope points={points} start={start} duration={duration} range={range ?? { min: 0, max: 1 }} />
       {(error !== null || result?.key !== key) && <span className="audio-envelope-status">{error !== null ? "Audio unavailable" : "Analyzing..."}</span>}
     </div>
     <div className="audio-curve-pair">{number("low", "Low", "Hz", 1, 1, 0, settings.high - 0.01)}{number("high", "High", "Hz", 1, 1, settings.low + 0.01, 24000)}</div>
@@ -125,6 +127,6 @@ export function AudioCurveEditor({ name, settings, range, commit, bake, hold, de
       <Field label="Invert"><Toggle name="Invert" checked={settings.invert} onChange={(invert) => void commit({ ...settings, invert })} /></Field>
       <Response name="Response" range={{ min: 0, max: 1 }} points={settings.response} commit={(response) => commit({ ...settings, response })} />
     </Section>
-    <Button disabled={!ready} tip={error ?? "Replace the audio settings with editable points"} onClick={() => void bake(points)}>Bake to Custom</Button>
+    <Button disabled={!ready} tip={error ?? "Replace the audio settings with editable points"} onClick={() => { if (ready) void bake(points); }}>Bake to Custom</Button>
   </div>;
 }

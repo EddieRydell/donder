@@ -1,283 +1,276 @@
-//! FSEQ v2 sequence files, the format Falcon Player (FPP) schedules and plays.
-//!
-//! Frames are rendered at whole-millisecond steps of show time, each prepared
-//! output's bytes at its controller's FSEQ channel and unused channels zero,
-//! and compressed with zstd in blocks.
+use super::*;
+use std::{
+    io::{Seek, SeekFrom, Write},
+    ops::Range,
+    time::{SystemTime, UNIX_EPOCH},
+};
 
-use core::fmt;
-use core::num::{NonZeroU8, NonZeroU32};
-
-use donder_language::time::SampleTime;
-use donder_model::DonderProject;
-use donder_runtime::{Output, PreparedShow};
-use rayon::iter::{IndexedParallelIterator, IntoParallelIterator, ParallelIterator};
-
-const HEADER_BYTES: usize = 32;
-const BLOCK_INDEX_ENTRY_BYTES: usize = 8;
-const MAJOR_VERSION: u8 = 2;
-const MINOR_VERSION: u8 = 0;
-const COMPRESSION_ZSTD: u8 = 1;
-/// The block count is one header byte in FSEQ 2.0.
-const MAX_BLOCKS: u32 = 255;
-/// zstd's default level.
-const ZSTD_LEVEL: i32 = 0;
-const MICROS_PER_MILLI: u32 = 1_000;
-const MILLIS_PER_SECOND: u32 = 1_000;
-const PRODUCER: &str = concat!("Donder ", env!("CARGO_PKG_VERSION"));
-
-/// The time between FSEQ frames, in whole milliseconds.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct FseqStep(NonZeroU8);
-
-impl FseqStep {
-    /// The longest step that plays as smoothly as live output: longer steps
-    /// show motion in visible jumps and flicker on dithered routes.
-    pub const SMOOTH_MILLIS: u8 = 10;
-
-    pub fn from_millis(millis: u8) -> Option<Self> {
-        NonZeroU8::new(millis).map(Self)
-    }
-
-    /// The whole-millisecond step closest to an authored frame rate.
-    pub fn nearest(frame_rate: u32) -> Self {
-        let millis = (MILLIS_PER_SECOND + frame_rate / 2) / frame_rate.max(1);
-        let Some(millis) = NonZeroU8::new(millis.clamp(1, u32::from(u8::MAX)) as u8) else {
-            unreachable!("the step is clamped to 1..=255 ms")
-        };
-        Self(millis)
-    }
-
-    pub fn millis(self) -> u8 {
-        self.0.get()
-    }
-
-    pub fn is_smooth(self) -> bool {
-        self.millis() <= Self::SMOOTH_MILLIS
-    }
+struct Plan {
+    channels: u32,
+    frames: u32,
+    step_ms: u8,
+    spans: Vec<Option<Range<usize>>>,
 }
-
-#[derive(Debug)]
-pub enum FseqError {
-    /// The output at this index has no FSEQ channel.
-    Unplaced(usize),
-    /// The outputs at these indices take some of the same channels.
-    Overlap(usize, usize),
-    TooManyChannels,
-    TooManyFrames,
-    HeaderTooLong,
-    Compression(std::io::Error),
-    /// The export's worker threads could not start.
-    Workers(rayon::ThreadPoolBuildError),
-}
-
-impl FseqError {
-    /// This error as the user reads it, naming each output by `label` of its
-    /// index in the prepared show's outputs.
-    pub fn describe<L: fmt::Display>(&self, label: impl Fn(usize) -> L) -> impl fmt::Display {
-        fmt::from_fn(move |formatter| match self {
-            Self::Unplaced(index) => write!(formatter, "{} has no FSEQ channel.", label(*index)),
-            Self::Overlap(first, second) => write!(
-                formatter,
-                "{} and {} take some of the same FSEQ channels.",
-                label(*first),
-                label(*second)
-            ),
-            Self::TooManyChannels => {
-                formatter.write_str("The selected outputs have too many channels for FSEQ.")
+impl Plan {
+    fn new(
+        project: &Project,
+        outputs: &[Output],
+        duration: Duration,
+        step_ms: u8,
+    ) -> io::Result<Self> {
+        if step_ms == 0 || duration.micros() == 0 || duration.micros() > u64::from(u32::MAX) {
+            return Err(invalid("Expected a positive sequence duration and step"));
+        }
+        let frames = duration.micros().div_ceil(u64::from(step_ms) * 1000) as u32;
+        let mut channels = 0;
+        let mut spans = Vec::new();
+        for &output in outputs {
+            let (Protocol::E131 {
+                fseq_channel: Some(first),
+                channels: size,
+                universes,
+                ..
             }
-            Self::TooManyFrames => {
-                formatter.write_str("The sequence has too many frames for FSEQ.")
-            }
-            Self::HeaderTooLong => {
-                formatter.write_str("The media file name is too long for an FSEQ header.")
-            }
-            Self::Workers(error) => {
-                write!(
-                    formatter,
-                    "Could not start the FSEQ render threads: {error}"
-                )
-            }
-            Self::Compression(error) => {
-                write!(formatter, "Could not compress FSEQ frames: {error}")
-            }
+            | Protocol::ArtNet {
+                fseq_channel: Some(first),
+                channels: size,
+                universes,
+                ..
+            }) = controller(project, output)?
+            else {
+                spans.push(None);
+                continue;
+            };
+            let start = first
+                .checked_sub(1)
+                .and_then(|v| usize::try_from(v).ok())
+                .ok_or_else(|| invalid("Invalid FSEQ channel"))?;
+            let len = size
+                .checked_mul(*universes)
+                .and_then(|v| usize::try_from(v).ok())
+                .ok_or_else(|| invalid("Invalid controller capacity"))?;
+            let end = start
+                .checked_add(len)
+                .ok_or_else(|| invalid("FSEQ channel overflow"))?;
+            channels = channels.max(end);
+            spans.push(Some(start..end));
+        }
+        if channels == 0 {
+            return Err(invalid("No selected controller has an FSEQ start channel"));
+        }
+        let mut ranges = spans.iter().flatten().collect::<Vec<_>>();
+        ranges.sort_unstable_by_key(|r| r.start);
+        if ranges.windows(2).any(|pair| pair[0].end > pair[1].start) {
+            return Err(invalid("FSEQ ranges overlap"));
+        }
+        let channels = u32::try_from(channels).map_err(|_| invalid("FSEQ channel overflow"))?;
+        Ok(Self {
+            channels,
+            frames,
+            step_ms,
+            spans,
         })
     }
-}
-
-/// Render every frame of `sequence` into an FSEQ v2 file, each output at its
-/// FSEQ channel from 1. `media_file` names the audio FPP plays with the
-/// sequence. `progress` hears the frames rendered and the total, before the
-/// first and after each block.
-pub fn encode_fseq(
-    sequence: PreparedShow,
-    fseq_channel: impl Fn(&Output) -> Option<NonZeroU32>,
-    step: FseqStep,
-    media_file: Option<&str>,
-    mut progress: impl FnMut(u32, u32),
-) -> Result<Vec<u8>, FseqError> {
-    // Without it, Windows runs a render that has no foreground window as
-    // background work on efficiency cores, about four times as slowly.
-    let _full_speed = power_guard::PowerGuard::no_throttling();
-    let mut places = Vec::with_capacity(sequence.outputs().len());
-    for (index, output) in sequence.outputs().iter().enumerate() {
-        let start = fseq_channel(output)
-            .ok_or(FseqError::Unplaced(index))?
-            .get()
-            - 1;
-        let end = start
-            .checked_add(output.width)
-            .ok_or(FseqError::TooManyChannels)?;
-        places.push((index, start..end));
-    }
-    places.sort_by_key(|(_, range)| range.start);
-    for pair in places.windows(2) {
-        if pair[1].1.start < pair[0].1.end {
-            return Err(FseqError::Overlap(pair[0].0, pair[1].0));
+    // FSEQ v2 records the exact channel span. Only the *header* is
+    // aligned to four bytes. The block count uses 12 bits.
+    fn write(
+        &self,
+        mut writer: impl Write + Seek,
+        mut render: impl FnMut(u32, &mut [u8]) -> io::Result<()>,
+        mut progress: impl FnMut(u32, u32),
+    ) -> io::Result<()> {
+        let per_block = (1000 / u32::from(self.step_ms)).max(self.frames.div_ceil(4095));
+        let blocks = self.frames.div_ceil(per_block);
+        let fixed = 32 + 8 * blocks as usize;
+        let producer = concat!("Donder ", env!("CARGO_PKG_VERSION"), "\0");
+        let length = 4 + producer.len();
+        let offset = (fixed + length).next_multiple_of(4);
+        let mut header = vec![0; offset];
+        header[..4].copy_from_slice(b"PSEQ");
+        header[4..6].copy_from_slice(&(offset as u16).to_le_bytes());
+        header[7] = 2;
+        header[8..10].copy_from_slice(&(fixed as u16).to_le_bytes());
+        header[10..14].copy_from_slice(&self.channels.to_le_bytes());
+        header[14..18].copy_from_slice(&self.frames.to_le_bytes());
+        header[18] = self.step_ms;
+        header[20] = 1 | ((blocks >> 8) as u8) << 4;
+        header[21] = blocks as u8;
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(io::Error::other)?
+            .as_micros() as u64;
+        header[24..32].copy_from_slice(&stamp.to_le_bytes());
+        header[fixed..fixed + 2].copy_from_slice(&(length as u16).to_le_bytes());
+        header[fixed + 2..fixed + 4].copy_from_slice(b"sp");
+        header[fixed + 4..fixed + length].copy_from_slice(producer.as_bytes());
+        let mut row = Vec::new();
+        row.try_reserve_exact(self.channels as usize)
+            .map_err(io::Error::other)?;
+        row.resize(self.channels as usize, 0);
+        let origin = writer.stream_position()?;
+        writer.write_all(&header)?;
+        let mut position = writer.stream_position()?;
+        for (i, index) in header[32..fixed]
+            .as_chunks_mut::<8>()
+            .0
+            .iter_mut()
+            .enumerate()
+        {
+            let first = i as u32 * per_block;
+            let end = (first + per_block).min(self.frames);
+            let mut encoder = zstd::stream::write::Encoder::new(&mut writer, 1)?;
+            for frame in first..end {
+                render(frame, &mut row)?;
+                encoder.write_all(&row)?;
+            }
+            encoder.finish()?;
+            let after = writer.stream_position()?;
+            let size =
+                u32::try_from(after - position).map_err(|_| invalid("FSEQ block too large"))?;
+            index[..4].copy_from_slice(&first.to_le_bytes());
+            index[4..].copy_from_slice(&size.to_le_bytes());
+            position = after;
+            progress(end, self.frames);
         }
+        writer.seek(SeekFrom::Start(origin))?;
+        writer.write_all(&header)?;
+        writer.seek(SeekFrom::Start(position))?;
+        writer.flush()
     }
-    places.sort_by_key(|(index, _)| *index);
-    let channel_count = places.iter().map(|(_, range)| range.end).max().unwrap_or(0);
-    let channels = channel_count as usize;
-    let step_micros = u32::from(step.millis()) * MICROS_PER_MILLI;
-    let frame_count = sequence.duration().as_ticks().div_ceil(step_micros);
-    let frames_per_block = frame_count.div_ceil(MAX_BLOCKS).max(1);
-
-    // Frames depend only on their time, so each worker plays its own copy of
-    // the show, restarted at each block so the result does not depend on which
-    // blocks a worker rendered before, and renders and compresses whole
-    // blocks; the indexed collect keeps them in order and stops at the first
-    // failure. The export has its own pool, so admissions on rayon's global
-    // pool, such as the desktop's edits, do not wait behind its blocks.
-    let block_count = frame_count.div_ceil(frames_per_block);
-    let render_block = |playback: &mut donder_runtime::ShowPlayback,
-                        raw: &mut Vec<u8>,
-                        first: u32|
-     -> Result<Vec<u8>, FseqError> {
-        playback.restart();
-        raw.clear();
-        for frame in first..frame_count.min(first + frames_per_block) {
-            // Below the duration: `frame_count` steps cover it.
-            let rendered = playback.evaluate(SampleTime::from_ticks(frame * step_micros));
-            let offset = raw.len();
-            raw.resize(offset + channels, 0);
-            for (output, (_, range)) in rendered.outputs().zip(&places) {
-                raw[offset + range.start as usize..offset + range.end as usize]
-                    .copy_from_slice(output.bytes);
+    fn place(
+        &self,
+        row: &mut [u8],
+        ports: impl Iterator<Item = impl ExactSizeIterator<Item = u8>>,
+    ) -> io::Result<()> {
+        let mut ports = ports;
+        for span in &self.spans {
+            let data = ports
+                .next()
+                .ok_or_else(|| invalid("Missing output in player"))?;
+            let Some(range) = span else { continue };
+            if range.len() != data.len() {
+                return Err(invalid("Player output size differs from controller"));
+            }
+            for (slot, value) in row[range.clone()].iter_mut().zip(data) {
+                *slot = value
             }
         }
-        zstd::bulk::compress(raw, ZSTD_LEVEL).map_err(FseqError::Compression)
-    };
-    // A short export has fewer blocks than the machine has cores.
-    let workers = std::thread::available_parallelism()
-        .map_or(1, core::num::NonZero::get)
-        .min(block_count.max(1) as usize);
-    let pool = rayon::ThreadPoolBuilder::new()
-        .num_threads(workers)
-        .thread_name(|index| format!("fseq render {index}"))
-        .build()
-        .map_err(FseqError::Workers)?;
-    // Each job sets up its own playback, so a job takes a few blocks.
-    let blocks_per_job = (block_count / (pool.current_num_threads() as u32 * 4)).max(1);
-    progress(0, frame_count);
-    let (finished, frames_finished) = std::sync::mpsc::channel::<u32>();
-    let blocks = std::thread::scope(|scope| {
-        let rendering = scope.spawn(move || {
-            pool.install(|| {
-                (0..block_count)
-                    .into_par_iter()
-                    .with_min_len(blocks_per_job as usize)
-                    .map_init(
-                        || {
-                            let playback = sequence.clone().into_playback();
-                            (
-                                playback,
-                                Vec::with_capacity(frames_per_block as usize * channels),
-                            )
-                        },
-                        |(playback, raw), block| {
-                            let first = block * frames_per_block;
-                            let compressed = render_block(playback, raw, first).map_err(Some)?;
-                            // A closed channel means the caller unwound out of its
-                            // progress loop: stop rendering.
-                            finished
-                                .send(frame_count.min(first + frames_per_block) - first)
-                                .map_err(|_| None)?;
-                            Ok((first, compressed))
-                        },
-                    )
-                    .collect::<Result<Vec<_>, Option<FseqError>>>()
-            })
-        });
-        // The caller hears progress on its own thread as blocks finish; the
-        // channel closes when the rendering thread drops its sender.
-        let mut rendered = 0;
-        for frames in frames_finished {
-            rendered += frames;
-            progress(rendered, frame_count);
+        if ports.next().is_some() {
+            return Err(invalid("Unexpected output in player"));
         }
-        rendering
-            .join()
-            .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
-    })
-    .map_err(|error| {
-        error.unwrap_or_else(|| unreachable!("the caller is still receiving progress"))
-    })?;
-
-    let mut variables = Vec::new();
-    push_variable(&mut variables, *b"sp", PRODUCER)?;
-    if let Some(media) = media_file {
-        push_variable(&mut variables, *b"mf", media)?;
+        Ok(())
     }
-    let variables_start = HEADER_BYTES + blocks.len() * BLOCK_INDEX_ENTRY_BYTES;
-    let data_start = (variables_start + variables.len()).next_multiple_of(4);
-
-    let compressed_bytes: usize = blocks.iter().map(|(_, block)| block.len()).sum();
-    let mut file = Vec::with_capacity(data_start + compressed_bytes);
-    file.extend_from_slice(b"PSEQ");
-    file.extend_from_slice(&header_u16(data_start)?.to_le_bytes());
-    file.extend_from_slice(&[MINOR_VERSION, MAJOR_VERSION]);
-    file.extend_from_slice(&header_u16(variables_start)?.to_le_bytes());
-    file.extend_from_slice(&channel_count.to_le_bytes());
-    file.extend_from_slice(&frame_count.to_le_bytes());
-    // Step, flags, compression, block count, sparse range count, reserved.
-    file.extend_from_slice(&[step.millis(), 0, COMPRESSION_ZSTD, blocks.len() as u8, 0, 0]);
-    // FPP treats the unique ID as the file's creation time in microseconds.
-    let created = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |elapsed| elapsed.as_micros() as u64);
-    file.extend_from_slice(&created.to_le_bytes());
-    for (first, block) in &blocks {
-        let length = u32::try_from(block.len()).map_err(|_| FseqError::TooManyFrames)?;
-        file.extend_from_slice(&first.to_le_bytes());
-        file.extend_from_slice(&length.to_le_bytes());
-    }
-    file.extend_from_slice(&variables);
-    file.resize(data_start, 0);
-    for (_, block) in &blocks {
-        file.extend_from_slice(block);
-    }
-    Ok(file)
 }
 
-/// Each output's FSEQ channel from 1, of a show prepared on `project`'s
-/// project: its controller's, for an E1.31 or Art-Net controller's
-/// universes.
-pub fn setup_fseq_channel(project: &DonderProject) -> impl Fn(&Output) -> Option<NonZeroU32> + '_ {
-    let controllers = project.controllers().collect::<Vec<_>>();
-    move |output| controllers[output.controller_index as usize].fseq_channel()
+/// Export the selected streams in their authored FSEQ channel ranges.
+/// Render each step from an exact tick, including a final partial interval.
+pub fn export_fseq<B: AsRef<[u8]>, S: AsMut<[u32]>>(
+    writer: impl Write + Seek,
+    project: &Project,
+    outputs: &[Output],
+    player: &mut Player<B, S>,
+    duration: Duration,
+    step_ms: u8,
+    progress: impl FnMut(u32, u32),
+) -> io::Result<u32> {
+    let plan = Plan::new(project, outputs, duration, step_ms)?;
+    plan.write(
+        writer,
+        |i, row| {
+            let frame = player.render(Tick(i * u32::from(step_ms) * 1000));
+            plan.place(row, frame.ports())
+        },
+        progress,
+    )?;
+    Ok(plan.frames)
 }
 
-/// A variable header: its length including this prefix, a two-letter code and
-/// a NUL-terminated value.
-fn push_variable(out: &mut Vec<u8>, code: [u8; 2], value: &str) -> Result<(), FseqError> {
-    let length = header_u16(4 + value.len() + 1)?;
-    out.extend_from_slice(&length.to_le_bytes());
-    out.extend_from_slice(&code);
-    out.extend_from_slice(value.as_bytes());
-    out.push(0);
-    Ok(())
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Arc;
 
-fn header_u16(value: usize) -> Result<u16, FseqError> {
-    u16::try_from(value).map_err(|_| FseqError::HeaderTooLong)
+    #[test]
+    fn independently_decodable_blocks_and_partial_final_interval() {
+        let plan = Plan {
+            channels: 3,
+            frames: 1025,
+            step_ms: 250,
+            spans: vec![],
+        };
+        let mut file = io::Cursor::new(Vec::new());
+        let mut progress = vec![];
+        plan.write(
+            &mut file,
+            |i, row| {
+                row.copy_from_slice(&[i as u8, (i >> 8) as u8, 42]);
+                Ok(())
+            },
+            |n, total| progress.push((n, total)),
+        )
+        .unwrap();
+        assert_eq!(progress.last(), Some(&(1025, 1025)));
+        let bytes = file.into_inner();
+        assert_eq!(&bytes[..4], b"PSEQ");
+        assert_eq!(&bytes[18..22], &[250, 0, 17, 1]);
+        let mut position = u16::from_le_bytes(bytes[4..6].try_into().unwrap()) as usize;
+        for i in 0..257 {
+            let at = 32 + 8 * i;
+            let first = u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());
+            let len = u32::from_le_bytes(bytes[at + 4..at + 8].try_into().unwrap()) as usize;
+            assert_eq!(first, 4 * i as u32);
+            let rows = zstd::decode_all(&bytes[position..position + len]).unwrap();
+            let expected = (first..(first + 4).min(1025))
+                .flat_map(|f| [f as u8, (f >> 8) as u8, 42])
+                .collect::<Vec<_>>();
+            assert_eq!(rows, expected);
+            position += len;
+        }
+        assert_eq!(position, bytes.len());
+    }
+    #[test]
+    fn dense_v2_retains_holes_and_orders_by_channel() {
+        let mut project = Project::new(Id(0));
+        for (id, start) in [(1, Some(7)), (2, None), (3, Some(2))] {
+            project.objects.insert(
+                Id(id),
+                Arc::new(Declaration::Controller(Controller {
+                    description: None,
+                    protocol: Protocol::ArtNet {
+                        ports: vec![],
+                        bind_address: "0.0.0.0:0".into(),
+                        destination: "127.0.0.1:6454".into(),
+                        mode: ArtNetMode::Unicast,
+                        start_universe: 0,
+                        universes: 1,
+                        channels: 3,
+                        fseq_channel: start,
+                    },
+                })),
+            );
+        }
+        let outputs = [1, 2, 3].map(|id| Output {
+            controller: Id(id),
+            port: 0,
+        });
+        let duration = Duration(20_001_000);
+        let plan = Plan::new(&project, &outputs, duration, 10).unwrap();
+        assert_eq!(plan.frames, 3);
+        assert_eq!(plan.channels, 9);
+        let mut row = [0; 9];
+        plan.place(
+            &mut row,
+            [[4, 5, 6], [7, 8, 9], [1, 2, 3]]
+                .into_iter()
+                .map(IntoIterator::into_iter),
+        )
+        .unwrap();
+        assert_eq!(row, [0, 1, 2, 3, 0, 0, 4, 5, 6]);
+        assert!(
+            plan.place(&mut row, std::iter::once([0; 4].into_iter()))
+                .is_err()
+        );
+        assert!(Plan::new(&project, &outputs, duration, 0).is_err());
+        assert!(Plan::new(&project, &[outputs[1]], duration, 10).is_err());
+    }
 }

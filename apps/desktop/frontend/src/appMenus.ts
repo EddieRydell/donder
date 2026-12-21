@@ -14,6 +14,7 @@ export const FILE_MENU: AppMenuEntry[] = [
   item("file.importProject"),
   separator,
   item("file.openProject"),
+  item("file.copyProject"),
   separator,
   item("file.save"),
   item("file.reloadFromDisk"),

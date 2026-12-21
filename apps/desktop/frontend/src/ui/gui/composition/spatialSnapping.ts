@@ -10,7 +10,7 @@ const directions = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1],
 const clean = (value: number) => Number(value.toPrecision(12));
 
 /** A Shift constraint takes precedence over the absolute grid for off-grid anchors. */
-export function constrainPoint(point: Point3Meters, settings: SpatialSnapSettings, modifiers: Modifiers, anchor?: Point3Meters, square = false): Point3Meters {
+function constrainPoint(point: Point3Meters, settings: SpatialSnapSettings, modifiers: Modifiers, anchor?: Point3Meters, square = false): Point3Meters {
   const snap = settings.enabled && !modifiers.altKey;
   const step = settings.spacingMeters;
   if (!Number.isFinite(step) || step <= 0) throw new Error("Snap distance must be positive and finite.");
@@ -27,9 +27,10 @@ export function constrainPoint(point: Point3Meters, settings: SpatialSnapSetting
   return { xMeters: round(point.xMeters), yMeters: round(point.yMeters), zMeters: point.zMeters };
 }
 
-export function constrainedMove(origin: Point3Meters, delta: Point3Meters, settings: SpatialSnapSettings, modifiers: Modifiers): Point3Meters {
+/** Snap the selection's anchor once so all of its members move together. */
+export function constrainedMove(origin: Point3Meters, delta: Point3Meters, settings: SpatialSnapSettings, modifiers: Modifiers, targets: SnapTarget[], guides: SpatialGuide[], radius: number): Point3Meters {
   if (delta.xMeters === 0 && delta.yMeters === 0) return delta;
-  const point = constrainPoint({ xMeters: origin.xMeters + delta.xMeters, yMeters: origin.yMeters + delta.yMeters, zMeters: origin.zMeters }, settings, modifiers, origin);
+  const point = snapPoint({ xMeters: origin.xMeters + delta.xMeters, yMeters: origin.yMeters + delta.yMeters, zMeters: origin.zMeters }, settings, modifiers, targets, guides, radius, origin);
   return { xMeters: clean(point.xMeters - origin.xMeters), yMeters: clean(point.yMeters - origin.yMeters), zMeters: 0 };
 }
 

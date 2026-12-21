@@ -5,8 +5,6 @@ import { runSnapshotCommand, useAppStore } from "../../../store";
 import type { DonderDeviceNetworkRequest, DonderDeviceStatus } from "../../../types";
 import { Badge, Button, Field, Section, TextField } from "../../kit";
 
-const MAX_DEVICE_NAME = 32;
-
 /** Live status and settings for the Donder controller a controller of the project targets. */
 export function DonderDevicePanel({ deviceId }: { deviceId: string }) {
   useDeviceWatch(true);
@@ -40,7 +38,7 @@ function DeviceSettings({ device }: { device: DonderDeviceStatus }) {
     <Field label="Name" error={error?.on === "name" ? error.message : null}>
       <TextField name="Controller name" value={device.name} disabled={pending} invalid={error?.on === "name"} onCommit={(text) => {
         const name = text.trim();
-        if (name !== "" && name.length <= MAX_DEVICE_NAME && name !== device.name) run("name", () => runSnapshotCommand(() => commands.renameDevice(device.id, name)));
+        if (name !== device.name) run("name", () => runSnapshotCommand(() => commands.renameDevice(device.id, name)));
       }} />
     </Field>
     <Section title="Wi-Fi">
@@ -61,7 +59,9 @@ function DeviceSettings({ device }: { device: DonderDeviceStatus }) {
 export function useDeviceWatch(active: boolean) {
   useEffect(() => {
     if (!active) return;
-    void commands.watchDevices(true);
-    return () => { void commands.watchDevices(false); };
+    const report = (error: unknown) => { useAppStore.getState().reportFailure("command", errorMessage(error)); };
+    const start = commands.watchDevices(true);
+    void start.catch(report);
+    return () => { void start.then(() => commands.watchDevices(false), () => undefined).catch(report); };
   }, [active]);
 }

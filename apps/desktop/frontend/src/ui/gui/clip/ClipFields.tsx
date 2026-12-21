@@ -53,7 +53,7 @@ function common<T>(clips: GuiClip[], read: (clip: GuiClip) => T): T | null {
  * target, scope, timing and parameters, a field the clips differ in showing "Multiple". */
 export function ClipFields({ clips, details, adapter }: { clips: GuiClip[]; details: Map<number, SequenceClipDetails> | null; adapter: ClipFieldsAdapter }) {
   const { document } = adapter;
-  const members: GuiMember[] = clips.map((clip) => ({ type: "clip", id: clip.id }));
+  const members: Extract<GuiMember, { type: "clip" }>[] = clips.map((clip) => ({ type: "clip", id: clip.id }));
   const problems = {
     effect: useFieldProblem(members, { type: "definition" }),
     layer: useFieldProblem(members, { type: "layer" }),
@@ -89,7 +89,11 @@ export function ClipFields({ clips, details, adapter }: { clips: GuiClip[]; deta
       <DescriptionField description={single.description} member={item} onCommit={(description) => describe(item, description)} />
       <Field label="Effect" error={problems.effect} {...(effectTip === null ? {} : { tip: effectTip })}>
         <EffectDefinitionPicker definitions={document.effectDefinitions} label={definition?.name ?? effect.effectName}
-          onSelect={(next) => void putClips(clips, { type: "definition" }, { type: "effect", initialColor: THEME_COLORS.white, effect: next.effect })} />
+          onSelect={(next) => {
+            if (!effectReferencesEqual(next.effect, effect.effect)) {
+              void putClips(clips, { type: "definition" }, { type: "effect", initialColor: THEME_COLORS.white, effect: next.effect });
+            }
+          }} />
       </Field>
     </>}
     <Field label="Layer" error={problems.layer}>

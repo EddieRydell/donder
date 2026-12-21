@@ -62,7 +62,7 @@ export function definitionTree<T>(items: readonly T[], path: (item: T) => string
 
 export function effectReferencesEqual(left: SequenceEffectReference, right: SequenceEffectReference) {
   return left.path === right.path
-    && left.effectName === right.effectName;
+    && left.objectKey === right.objectKey;
 }
 
 /** The folders as nested submenu entries; an empty tree is one disabled `empty` line. */

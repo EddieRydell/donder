@@ -7,7 +7,6 @@ authors = ["Donder"]
 license = "MIT"
 
 [dependencies]
-donder-language = { path = "../donder-language", default-features = false }
 serde = { workspace = true, features = ["alloc"] }
 similar = { workspace = true, optional = true }
 

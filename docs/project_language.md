@@ -5,7 +5,7 @@ documents describe what the editor edits: the project, controllers, input
 devices, the layout, fixtures, sequences, consoles, curves and gradients. Script documents
 hold effects and operators in the [effect language](effect_language.md). Both
 kinds share one lexer and one set of literal rules. Project IO loads the
-documents into the typed `DonderProject`, which is authoritative from then on.
+documents into a session whose typed project is authoritative for editing.
 
 ## Goals
 
@@ -18,10 +18,9 @@ documents into the typed `DonderProject`, which is authoritative from then on.
    the only freedom, and saving normalizes them: `1` in a float field saves as
    `1.0`, `0.60` as `0.6`, `1.50s` as `1.5s`. Saving never changes anything else
    you wrote: not the order of fields, not an explicit value.
-3. **One schema.** The Rust document types in
-   `crates/donder-project-io/src/document/types.rs` are the schema. Their
-   `#[derive(Data)]` (`crates/donder-data-derive`) generates decoding, encoding
-   and a shape description from the same field lists.
+3. **One schema.** The [field inventory](spec/schema.md) fixes the ordered document
+   shapes. Derive encoding, decoding, inspection and field descriptions from one
+   set of typed definitions.
 
 ## Documents
 
@@ -361,7 +360,7 @@ InputDevice keyboard {
   `Period`, `Slash`, `Backquote`, `Numpad0` to `Numpad9`, `NumpadAdd`,
   `NumpadSubtract`, `NumpadMultiply`, `NumpadDivide`, `NumpadDecimal`,
   `NumpadEnter`, `Insert`, `Delete`, `Home`, `End`, `PageUp`, `PageDown` and
-  `CapsLock`. `donder_model::KeyCode` is the one list of key names; the schema
+  `CapsLock`. `donder_model::data::KeyCode` is the one list of key names; the schema
   reads it.
 - A MIDI button's `input` is `Notes { low, high, channel }`, note numbers from
   0 to 127 with `low` at most `high`, each note its own press held from note on
@@ -572,13 +571,15 @@ Sequence layer_test {
 
 - `Sequence`: `description`, `duration`, `frame_rate`, `audio` (a path or
   `none`), `marks`, `layers`, `clips`, `graph`.
-- `MarkCollection`: `name`, `description`, `color`, `times`, in time order. A mark is its time and
+- `MarkCollection`: `name`, `description`, `color`, `times`. Saving keeps the authored order.
+  Playback reads marks chronologically, preserving authored order for marks at
+  the same time. A mark is its time and
   duration, `(4s, 0s)`, or those and a one-line label, `(4s, 2.5s, "chorus")`, for lyric words, singers or
   section names. A beat lasts zero; a mark must end by the sequence's end. The timeline draws a lasting mark's
   span, and the marks inspector edits each mark's time, duration and label.
 - `Layer`: `name`, `description`, `color`, `enabled`. The first layer is the
   default layer, which new clips use and which cannot be deleted. Deleting
-  another layer deletes its clips.
+  another layer lists its dependent clips for confirmation. You can move them to a surviving layer before deletion.
 - `Clip`: `name`, `description`, `target`, `placement`, `content`. The target is
   one fixture or group. An effect plays over that target. An automation uses
   it for its timeline row and can bind several parameters.
@@ -627,9 +628,10 @@ parameters has a window for each.
 
 Layers produce signals, operators combine and transform them, and the single
 root node is what plays. Nodes not connected to the root are kept but not
-prepared. An input with no edge, the root's included, is black. Any input may
-have several edges: they combine by their channel-wise maximum, as the clips
-of a layer do.
+prepared. An input with no edge, including the root's input, is black. A
+single edge carries the original signal, including any missing channels.
+Several edges combine like the clips of a layer. For each channel, take
+the brightest present contribution starting from black.
 
 Every fixture or group has one row of effect clips and one row of automation clips. A
 member of several groups shows its rows under each, and every copy holds the
@@ -645,10 +647,22 @@ Deleting a bound clip or operator forgets its bindings; an edit that leaves a
 binding's parameter missing or unable to follow an automation clip removes the
 binding, after asking.
 
-A parameter an automation clip can drive may instead follow a curve of its
-own: its value is a curve literal or reference,
-`speed: Curve { points: [(0.0, 0.2), (1.0, 0.8)] }`, in place of one number,
-bool or option. The curve runs over the clip's own time (an operator node's
+When the destination itself has type `curve`, the binding supplies the curve
+in place of its authored points or library reference. The first automation
+clip's start is position 0 and the last one's end is position 1. Each clip
+contributes its points in that interval, with its own binding window. A gap
+holds the previous endpoint until the next clip starts, even if the value
+jumps there.
+
+The script reads this curve relative to the playhead. With a ramp from 1 s
+to 3 s and the show at 1.5 s, `level[0.0]` reads a quarter of the way up
+the ramp and `level[0.5]` reads three quarters of the way up. These positions
+use show time even when the effect starts partway through the ramp.
+
+An automatable number, bool or enum may instead follow a curve of its own.
+Assign a curve literal or reference in place of one value, for example
+`speed: Curve { points: [(0.0, 0.2), (1.0, 0.8)] }`.
+The curve runs over the clip's own time (an operator node's
 over its sequence or console session) and maps onto the parameter as an
 automation clip's does. A parameter that follows its own curve takes no
 automation clip binding, `Set` or played value. Resizing a clip stretches its
@@ -695,7 +709,7 @@ In the editor:
   affect sampling.
 - In the graph, operator names, parameters and automation controls live inside
   each node, and layer controls inside layer nodes. Right-click to add or delete;
-  deleting a layer asks where its clips should move. The default layer and the
+  deleting a layer lets you move its clips or confirm their removal. The default layer and the
   output cannot be deleted.
 - Row heights, node sizes, graph pan and zoom and guides are workspace
   preferences, not project data, and are outside undo history.
@@ -960,14 +974,16 @@ with data:
 
 ## Validity
 
-`donder_model::validate_sequence` and `donder_model::validate_console` are the
-single sequence and console validators, and they share the layer and graph rules.
-Project loading and checked GUI edits run them before accepting state;
-preparation does not repeat them.
+The [model](../crates/donder-model/src/validate.rs) checks sequences and
+consoles using shared layer and graph rules. Opening a project can defer
+a sequence body until it is needed. Run `donder check` to validate all
+reachable documents, including deferred sequences.
 
 - Duration is positive. Frame rate is positive, and duration × frame rate is at
   most 250,000 frames. All times fit the portable 32-bit microsecond clock, and
-  positive durations cannot round to zero.
+  positive durations cannot round to zero. Playback rounds each start and end to the
+  nearest microsecond, with exact half ticks rounded up. Adjacent clips share
+  the same boundary.
 - Names are `snake_case` and unique where the table above says. Timed objects
   fit within the sequence.
 - Clips reference an existing layer, a fixture or group of the layout and an
@@ -1002,41 +1018,24 @@ preparation does not repeat them.
 
 ## Saving
 
-Saving prints every project-owned data document from typed state with the
-canonical printer: two-space indent; a record, list or map stays on one line
-when it fits in 100 columns and otherwise puts each item on its own line; long
-lists of numbers and tuples (curves, mark times) wrap densely. Because every
-field is explicit, saving a loaded project rewrites no byte of a canonical
-document, and changes only whitespace and number spellings in any other valid
-one. Script text is kept exactly and never regenerated. Audio, fonts and
+Saving prints changed data documents from typed state. The canonical
+printer uses two-space indentation. Records, lists and maps that fit in
+100 columns stay on one line. Longer collections can span lines. Script
+text is kept exactly and never regenerated.
+
+Audio, fonts and
 images are project-relative paths; copying a sequence keeps the paths and does not copy
 the files. A missing asset produces a warning while remaining in typed state;
 playback and rendering substitute silence for audio, blank text for fonts and
 black pixels for images.
 
-Each file is written through `donder_project_io::atomic_write`, which replaces
-it with a complete synced temporary file. That keeps any one file from being
-truncated, but a multi-file save is not a crash-atomic transaction. Saving
-refuses, before writing anything, a typed object with no source document, a
-missing source object, or a cross-document reference with no import; it never
-invents an alias or flattens a definition. All declarations in loaded documents
-are typed, including unused ones. Unreferenced files are left alone.
+Save together any documents linked by a structural change, such as a
+file move and its import updates. Donder checks ownership, imports and
+external changes before writing. If an edited file has also changed
+outside Donder, resolve the conflict before saving it. New paths are
+written first, followed by updated references and removal of retired paths.
 
-`crates/donder-project-io/tests/project_io/exact_round_trip.rs`, `roundtrip.rs`
-and `path_refactor.rs` cover byte-exact save after load, whitespace
-normalization, typed edits with save and reload, list order, ownership, imports,
-assets, retained script text, refusal of inconsistent saves, and import-path
-moves. `schema_strictness.rs` and `diagnostics.rs` cover unknown and misplaced
-fields, value types, references and diagnostic ranges.
-
-## Implementation
-
-- `donder_language::data` holds the syntax tree, the error-tolerant parser, the
-  canonical printer and literal rules, and the schema traits (`Data`, `Record`,
-  `Reference`, `Name`, `Params`, `Meters`, `Path`).
-- `donder_project_io::document` declares the document types, decodes declarations
-  and encodes typed state; `loader` resolves declarations into the typed project.
-  Domain validation stays with the domain types, which both loading and the
-  GUI's edits call, so the text and the GUI accept exactly the same states.
-- `donder-language-server` provides editor features for both document kinds;
-  see [Text editing](architecture.md#text-editing).
+Each write uses a synced temporary file in the destination directory.
+A multi-file save can finish some files before a later operation fails.
+Unfinished work remains pending. See [project invariants](spec/projects.md)
+and [acceptance](spec/acceptance.md) for the round-trip rules.

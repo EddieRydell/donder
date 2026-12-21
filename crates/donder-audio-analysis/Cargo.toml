@@ -7,7 +7,6 @@ authors = ["Donder"]
 license = "MIT"
 
 [dependencies]
-fs-err.workspace = true
 realfft.workspace = true
 rubato.workspace = true
 symphonia.workspace = true

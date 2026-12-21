@@ -11,7 +11,6 @@ import type { FixtureGuiDocument, FixtureGuiEdit, GuiFixtureElement, GuiFixtureS
 import { fixtureMenuEntries, fixtureTools, type FixtureTool } from "./FixtureContextMenu";
 import { Placement } from "./FixtureFields";
 import { AddRow, Button, ContextMenuArea, Field, FieldGroup, IconButton, NumberField, TextField, Toggle } from "../../kit";
-import { FixtureCapture } from "./FixtureCapture";
 import { FixtureShapeFields } from "./FixtureShapeFields";
 import { SpatialCanvas } from "./SpatialCanvas";
 import { spatialUnits } from "./spatialSnapping";
@@ -47,10 +46,19 @@ export function FixtureEditor({ document }: { document: FixtureGuiDocument }) {
     if (from < 0 || to < 0 || to >= elements.length || from === to) return;
     const next = [...elements];
     const item = next.splice(from, 1)[0];
-    if (item !== undefined) { next.splice(to, 0, item); change(next); }
+    if (item === undefined) return;
+    next.splice(to, 0, item);
+    // The next accepted revision renumbers elements in output order.
+    void edit({ type: "setElements", elements: next }).then((accepted) => {
+      if (accepted) setSelection((current) => next.flatMap((shape, ordinal) => current.includes(shape.id) ? [ordinal + 1] : []));
+    });
   };
   const nextId = () => elements.reduce((highest, element) => Math.max(highest, element.id), 0) + 1;
-  const remove = () => { change(elements.filter((item) => !selection.includes(item.id))); setSelection([]); };
+  const remove = () => {
+    void edit({ type: "setElements", elements: elements.filter((item) => !selection.includes(item.id)) }).then((accepted) => {
+      if (accepted) setSelection([]);
+    });
+  };
   const moveSelection = (moves: SpatialMove[]) => edit({ type: "setElements", elements: elements.map((element) => {
     const delta = moves.find((move) => move.id === element.id)?.delta;
     return delta === undefined ? element : { ...element, transform: { ...element.transform, position: plus(element.transform.position, delta) } };
@@ -131,7 +139,6 @@ export function FixtureEditor({ document }: { document: FixtureGuiDocument }) {
           {element.shape.type !== "pixel" && <Button icon={Grip} tip="Replace the shape with its individual pixels" onClick={() => { void edit({ type: "convertToPixels", id: element.id }).then((applied) => { if (applied) setSelected(null); }); }}>To pixels</Button>}
         </div>}
       </fieldset>
-      <FixtureCapture document={document} disabled={!editable} />
       <Toggle name="Show pixel order" label="Pixel order" checked={showOrder} onChange={setShowOrder} />
     </aside></ContextMenuArea>
     <SpatialCanvas reference={document.sourceRef} plan={document.renderPlan} documentKey={guiObjectKey(document.sourceRef)} selection={selection} items={items} onSelect={setSelection} onDelete={remove} onDuplicate={duplicate}
@@ -147,7 +154,7 @@ export function FixtureEditor({ document }: { document: FixtureGuiDocument }) {
 
 /** A shape's name with its order buttons; a refused edit of the shape marks it. */
 function ShapeName({ name, id, onCommit, children }: { name: string; id: number; onCommit: (name: string) => void; children: ReactNode }) {
-  const problem = useFieldProblem({ type: "shape", id }, null);
+  const problem = useFieldProblem({ type: "shape", id }, { type: "name" });
   return <Field label="Name" error={problem}>
     <TextField name="Shape name" value={name} invalid={problem !== null} onCommit={(value) => { const next = value.trim(); if (next !== "" && next !== name) onCommit(next); }} />
     {children}

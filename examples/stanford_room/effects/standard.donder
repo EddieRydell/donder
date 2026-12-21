@@ -252,6 +252,7 @@ effect MarkWipe {
       let position = if span > 0.0 { clamp((projection - projection_min) / span, 0.0, 1.0) } else { 0.0 };
       let query_position = if travel_end > 0.0 { child_progress / travel_end } else { 1.0 };
       let hit = travel_end * curve_last_crossing(wipe_position, position, query_position);
+      guard is_present(hit);
       let pulse_progress = (child_progress - hit) / pulse_width;
       let level = if pulse_progress >= 0.0 && pulse_progress <= 1.0 { pulse_shape[pulse_progress] } else { 0.0 };
       let gradient_position =
@@ -395,6 +396,7 @@ effect MarkFieldWipe {
       let position = field_position(origin_x, origin_y, scale, angle_cos, angle_sin, linear, saddle, radial);
       let query_position = if travel_end > 0.0 { child_progress / travel_end } else { 1.0 };
       let hit = travel_end * curve_last_crossing(wipe_position, position, query_position);
+      guard is_present(hit);
       let pulse_progress = (child_progress - hit) / pulse_width;
       let level = if pulse_progress >= 0.0 && pulse_progress <= 1.0 { pulse_shape[pulse_progress] } else { 0.0 };
       let gradient_position =
@@ -748,8 +750,9 @@ effect Butterfly {
   sample {
     let w = frame_w();
     let h = frame_h();
-    let x = frame_x(scale_x);
-    let y = h - 1.0 - frame_y(scale_y);
+    -- Measure from the edges at unit scale so the origin stays exactly (0, 0).
+    let x = if scale_x == 1.0 { (pixel.x - target.min_x) / frame_unit() } else { frame_x(scale_x) };
+    let y = if scale_y == 1.0 { (target.max_y - pixel.y) / frame_unit() } else { h - 1.0 - frame_y(scale_y) };
     let repetitions: float =
       if butterfly_type == Type4 { repeat * 6.0 }
       else if butterfly_type == Type1 || butterfly_type == Type5 { repeat * 3.0 }

@@ -1,106 +1,380 @@
-//! One document's text and what the server derives from it. Each derivation is
-//! computed the first time a request needs it and kept until the text changes,
-//! so requests on a large document do not lex or parse it again.
-use std::sync::OnceLock;
+use donder_frontend::{
+    analyze,
+    syntax::{self as sx, Decl, Diagnostic, Name, Span, Token},
+};
+use donder_model::data::Target;
+use donder_project_io::analysis;
+use lsp_types::{Position, Range, TextDocumentContentChangeEvent};
+use std::collections::BTreeMap;
 
-use donder_frontend::ScriptAnalysis;
-use donder_frontend::data::DataDocument;
-use donder_frontend::symbols::{DataToken, SemanticToken, data_token_stream, data_tokens};
-use donder_frontend::{Diagnostic, TextSpan};
-
-use lsp_types::{Position, Range};
-
-use crate::text::LineIndex;
-use crate::workspace::Kind;
-
-pub(crate) struct Document {
-    kind: Kind,
-    text: String,
-    lines: OnceLock<LineIndex>,
-    tree: OnceLock<(DataDocument, Vec<Diagnostic>)>,
-    stream: OnceLock<Vec<DataToken>>,
-    tokens: OnceLock<Vec<SemanticToken>>,
-    script: OnceLock<ScriptAnalysis>,
+#[derive(PartialEq, Eq, Debug, Clone, Copy)]
+pub(crate) enum Role {
+    Declaration(Target),
+    Member(Target),
+    Alias,
+    Function,
+    Enum,
+    Variant,
+    Parameter,
+    Input,
+    Local,
 }
-
-impl Document {
-    pub(crate) fn new(kind: Kind, text: String) -> Self {
-        Self {
-            kind,
-            text,
-            lines: OnceLock::new(),
-            tree: OnceLock::new(),
-            stream: OnceLock::new(),
-            tokens: OnceLock::new(),
-            script: OnceLock::new(),
+impl Role {
+    pub(crate) fn symbol_kind(self) -> u8 {
+        match self {
+            Self::Alias => 3,
+            Self::Function => 12,
+            Self::Enum => 10,
+            Self::Variant => 22,
+            Self::Declaration(_) => 5,
+            Self::Member(_) => 8,
+            Self::Local => 13,
+            Self::Input | Self::Parameter => 7,
         }
     }
-
-    pub(crate) fn kind(&self) -> Kind {
-        self.kind
+    pub(crate) fn token(self) -> &'static str {
+        match self {
+            Self::Alias => "namespace",
+            Self::Function => "function",
+            Self::Enum | Self::Declaration(_) => "type",
+            Self::Variant => "enumMember",
+            Self::Member(_) => "property",
+            Self::Parameter | Self::Input => "parameter",
+            Self::Local => "variable",
+        }
     }
+}
 
-    pub(crate) fn text(&self) -> &str {
-        &self.text
+pub(crate) struct Symbol {
+    pub name: Name,
+    pub role: Role,
+    pub extent: Span,
+    pub owner: Option<Span>,
+    pub detail: String,
+    pub description: String,
+    pub parameters: Vec<String>,
+    pub resource: Option<Target>,
+}
+
+pub(crate) struct Buffer {
+    pub text: String,
+    pub version: Option<i32>,
+    lines: Lines,
+    pub tokens: Vec<Token>,
+    pub data: Option<analysis::Source>,
+    pub symbols: BTreeMap<Span, Symbol>,
+    pub names: BTreeMap<String, Vec<Span>>,
+    pub local: BTreeMap<Span, Span>,
+    pub types: BTreeMap<Span, String>,
+    pub diagnostics: Vec<Diagnostic>,
+    pub deferred: bool,
+}
+
+struct Lines(Vec<usize>);
+impl Lines {
+    fn new(text: &str) -> Self {
+        Self(
+            std::iter::once(0)
+                .chain(text.match_indices('\n').map(|(i, _)| i + 1))
+                .collect(),
+        )
     }
-
-    pub(crate) fn lines(&self) -> &LineIndex {
-        self.lines.get_or_init(|| LineIndex::new(&self.text))
+    fn byte(&self, text: &str, p: Position) -> Option<usize> {
+        let start = *self.0.get(p.line as usize)?;
+        let mut units = 0;
+        for (i, ch) in text[start..].char_indices() {
+            if units == p.character {
+                return Some(start + i);
+            }
+            if ch == '\r' || ch == '\n' || units > p.character {
+                return None;
+            }
+            units += ch.len_utf16() as u32;
+        }
+        (units == p.character).then_some(text.len())
     }
-
-    pub(crate) fn position(&self, offset: usize) -> Position {
-        self.lines().position(&self.text, offset)
+    fn position(&self, text: &str, at: usize) -> Position {
+        let line = self.0.partition_point(|&i| i <= at) - 1;
+        Position::new(
+            line as u32,
+            text[self.0[line]..at].encode_utf16().count() as u32,
+        )
     }
+}
 
-    pub(crate) fn offset(&self, position: Position) -> usize {
-        self.lines().offset(&self.text, position)
+impl Buffer {
+    pub(crate) fn byte(&self, p: Position) -> Option<usize> {
+        self.lines.byte(&self.text, p)
     }
-
-    pub(crate) fn range(&self, span: TextSpan) -> Range {
-        self.lines().range(&self.text, span)
+    pub(crate) fn range(&self, s: Span) -> Range {
+        Range::new(
+            self.lines.position(&self.text, s.start),
+            self.lines.position(&self.text, s.end),
+        )
     }
-
-    /// The data syntax tree and its syntax errors.
-    pub(crate) fn parsed(&self) -> &(DataDocument, Vec<Diagnostic>) {
-        self.tree
-            .get_or_init(|| donder_frontend::data::parse(&self.text))
+    pub(crate) fn token(&self, at: usize) -> Option<(usize, &Token)> {
+        let i = self.tokens.partition_point(|t| t.span.end < at);
+        let t = self.tokens.get(i)?;
+        let j = if t.span.end == at
+            && self
+                .tokens
+                .get(i + 1)
+                .is_some_and(|next| next.span.start == at && next.kind == sx::TokenKind::Word)
+        {
+            i + 1
+        } else {
+            i
+        };
+        let token = &self.tokens[j];
+        (token.span.start <= at).then_some((j, token))
     }
-
-    pub(crate) fn tree(&self) -> &DataDocument {
-        &self.parsed().0
+    pub(crate) fn word(&self, i: usize) -> &str {
+        self.tokens.get(i).map_or("", |t| t.text(&self.text))
     }
-
-    /// The data tokens, without trivia.
-    pub(crate) fn stream(&self) -> &[DataToken] {
-        self.stream.get_or_init(|| data_token_stream(&self.text))
+    pub(crate) fn changes(&self, changes: Vec<TextDocumentContentChangeEvent>) -> Option<String> {
+        let mut text = self.text.clone();
+        for edit in changes {
+            if let Some(range) = edit.range {
+                let lines = Lines::new(&text);
+                let start = lines.byte(&text, range.start)?;
+                let end = lines.byte(&text, range.end)?;
+                let removed = text.get(start..end)?;
+                if edit
+                    .range_length
+                    .is_some_and(|n| n as usize != removed.encode_utf16().count())
+                {
+                    return None;
+                }
+                text.replace_range(start..end, &edit.text);
+            } else {
+                text = edit.text
+            }
+        }
+        Some(text)
     }
-
-    pub(crate) fn script(&self) -> &ScriptAnalysis {
-        self.script
-            .get_or_init(|| donder_frontend::analyze_script(&self.text))
-    }
-
-    /// The semantic tokens, in source order.
-    pub(crate) fn tokens(&self) -> &[SemanticToken] {
-        self.tokens.get_or_init(|| {
-            let mut tokens = match self.kind {
-                Kind::Data => data_tokens(&self.text),
-                Kind::Script => self.script().tokens.clone(),
-                Kind::Other => Vec::new(),
+    pub(crate) fn new(text: String, version: Option<i32>, data: bool, lazy: bool) -> Self {
+        let mut out = Self {
+            text,
+            version,
+            lines: Lines(vec![]),
+            tokens: vec![],
+            data: None,
+            symbols: BTreeMap::new(),
+            names: BTreeMap::new(),
+            local: BTreeMap::new(),
+            types: BTreeMap::new(),
+            diagnostics: vec![],
+            deferred: false,
+        };
+        if data {
+            let mut facts = if lazy && let Some(head) = analysis::header(&out.text) {
+                out.deferred = true;
+                head
+            } else {
+                analysis::inspect(&out.text)
             };
-            tokens.sort_by_key(|token| token.span.start);
-            tokens
-        })
+            out.tokens = std::mem::take(&mut facts.tokens);
+            out.diagnostics = std::mem::take(&mut facts.diagnostics);
+            for i in &facts.imports {
+                out.symbol(&i.alias, Role::Alias, i.alias.span, None, "import".into());
+            }
+            for s in &facts.symbols {
+                let role = if s.owner.is_some() {
+                    Role::Member(s.kind)
+                } else {
+                    Role::Declaration(s.kind)
+                };
+                out.symbol(&s.name, role, s.extent, s.owner, format!("{:?}", s.kind));
+            }
+            out.data = Some(facts);
+        } else {
+            out.script()
+        }
+        for (&span, symbol) in &out.symbols {
+            let entries = out.names.entry(symbol.name.text.clone()).or_default();
+            if data
+                && entries.iter().any(|s| {
+                    let other = &out.symbols[s];
+                    other.owner == symbol.owner
+                        && (other.role == symbol.role
+                            || matches!(
+                                (symbol.role, other.role),
+                                (Role::Declaration(_), Role::Declaration(_))
+                            ))
+                })
+            {
+                out.diagnostics.push(Diagnostic {
+                    span,
+                    message: format!("Duplicate name '{}'", symbol.name.text),
+                    fix: None,
+                });
+            }
+            entries.push(span);
+        }
+        out.lines = Lines::new(&out.text);
+        out
     }
+    fn symbol(
+        &mut self,
+        name: &Name,
+        role: Role,
+        extent: Span,
+        owner: Option<Span>,
+        detail: String,
+    ) {
+        self.symbols.insert(
+            name.span,
+            Symbol {
+                name: name.clone(),
+                role,
+                extent,
+                owner,
+                detail,
+                description: String::new(),
+                parameters: vec![],
+                resource: None,
+            },
+        );
+    }
+    fn variants(&mut self, variants: &[sx::Variant], owner: Span) {
+        for v in variants {
+            self.symbol(
+                &v.name,
+                Role::Variant,
+                v.name.span,
+                Some(owner),
+                "enum variant".into(),
+            );
+            for f in &v.fields {
+                self.symbol(
+                    &f.name,
+                    Role::Parameter,
+                    f.name.span,
+                    Some(v.name.span),
+                    ty(&f.ty),
+                );
+            }
+        }
+    }
+    fn script(&mut self) {
+        let parsed = sx::parse(&self.text);
+        let checked = analyze(&parsed);
+        self.tokens = sx::lex(&self.text, sx::Mode::Script).tokens;
+        self.local = checked.references;
+        self.types = checked.types;
+        self.diagnostics = checked.diagnostics;
+        for d in parsed.declarations {
+            let parent = d.name.span;
+            let mut params = vec![];
+            let (role, detail) = match d.kind {
+                Decl::Function { args, result, .. } => {
+                    for arg in args {
+                        let t = ty(&arg.ty);
+                        params.push(format!("{}: {t}", arg.name.text));
+                        self.symbol(&arg.name, Role::Parameter, arg.name.span, Some(parent), t);
+                    }
+                    (
+                        Role::Function,
+                        format!("{}({}) -> {}", d.name.text, params.join(", "), ty(&result)),
+                    )
+                }
+                Decl::Sample {
+                    operator,
+                    inputs,
+                    params: ps,
+                    ..
+                } => {
+                    for n in inputs {
+                        self.symbol(&n, Role::Input, n.span, Some(parent), "signal".into())
+                    }
+                    for p in ps {
+                        self.symbol(
+                            &p.name,
+                            Role::Parameter,
+                            p.name.span,
+                            Some(parent),
+                            ty(&p.ty),
+                        );
+                        let symbol = self.symbols.get_mut(&p.name.span).unwrap();
+                        symbol.description = p.description.unwrap_or_default();
+                        let mut t = &p.ty;
+                        while let sx::Type::Array(inner) = t {
+                            t = inner
+                        }
+                        if let sx::Type::Named(n) = t {
+                            symbol.resource = match n.text.as_str() {
+                                "gradient" => Some(Target::Gradient),
+                                "marks" => Some(Target::Marks),
+                                "curve" | "float" | "int" => Some(Target::Curve),
+                                _ => None,
+                            };
+                        }
+                        if let sx::Type::Enum(vs) = p.ty {
+                            self.variants(&vs, p.name.span)
+                        }
+                    }
+                    let target = if operator {
+                        Target::Operator
+                    } else {
+                        Target::Effect
+                    };
+                    (
+                        Role::Declaration(target),
+                        format!("{target:?} {}", d.name.text),
+                    )
+                }
+                Decl::Enum(vs) => {
+                    self.variants(&vs, parent);
+                    (Role::Enum, format!("enum {}", d.name.text))
+                }
+            };
+            self.symbol(&d.name, role, d.span, None, detail);
+            let sym = self.symbols.get_mut(&parent).unwrap();
+            sym.parameters = params;
+            sym.description = d.description.unwrap_or_default();
+        }
+        for def in checked.bindings {
+            if self.symbols.contains_key(&def) {
+                continue;
+            }
+            let name = Name {
+                text: self.text[def.start..def.end].to_owned(),
+                span: def,
+            };
+            let owner = self
+                .symbols
+                .range(..def)
+                .rev()
+                .find(|(_, s)| s.owner.is_none() && s.extent.end >= def.end)
+                .map(|(&s, _)| s);
+            self.symbols.insert(
+                def,
+                Symbol {
+                    name,
+                    role: Role::Local,
+                    extent: def,
+                    owner,
+                    detail: self.types.get(&def).cloned().unwrap_or_default(),
+                    description: String::new(),
+                    parameters: vec![],
+                    resource: None,
+                },
+            );
+        }
+    }
+}
 
-    /// The semantic token covering `offset`.
-    pub(crate) fn token_at(&self, offset: usize) -> Option<&SemanticToken> {
-        let tokens = self.tokens();
-        let after = tokens.partition_point(|token| token.span.start <= offset);
-        tokens[..after]
-            .iter()
-            .rev()
-            .take_while(|token| token.span.end >= offset)
-            .last()
+fn ty(t: &sx::Type) -> String {
+    match t {
+        sx::Type::Named(n) => n.text.clone(),
+        sx::Type::Tuple(xs) => format!("({})", xs.iter().map(ty).collect::<Vec<_>>().join(", ")),
+        sx::Type::Array(v) => format!("array<{}>", ty(v)),
+        sx::Type::Enum(v) => format!(
+            "enum {{ {} }}",
+            v.iter()
+                .map(|x| x.name.text.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
     }
 }

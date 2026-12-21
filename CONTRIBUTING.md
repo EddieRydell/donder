@@ -66,7 +66,7 @@ dependencies can't do the job.
 ## Runtime and embedded
 
 The goal is for a whole show to play live on a classic ESP32. When you work on
-`donder-runtime`, `donder-language` or the firmware, keep embedded
+`donder-runtime`, `donder-machine`, `donder-values` or the firmware, keep embedded
 constraints in mind: frame time, data types, memory use, IRAM and DRAM, and `no_std`.
 Measure representative playback with the benchmarks in
 [testing](docs/testing.md) rather than chasing microbenchmark percentages.

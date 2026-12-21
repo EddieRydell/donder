@@ -8,28 +8,25 @@ license = "MIT"
 
 [features]
 tooling = []
-work-trace = ["tooling", "donder-runtime/work-trace"]
 
 [dependencies]
-donder-language = { workspace = true, features = ["surface", "ir", "vm"] }
-donder-runtime = { workspace = true, features = ["builder"] }
 egg.workspace = true
-indexmap.workspace = true
+donder-values.workspace = true
+donder-ir.workspace = true
+donder-machine.workspace = true
 donder-workspace-hack.workspace = true
 
 [dev-dependencies]
-donder-model.workspace = true
-donder-frontend.workspace = true
-fs-err.workspace = true
-donder-test-support.workspace = true
-crc32fast.workspace = true
-camino.workspace = true
 criterion.workspace = true
+crc32fast.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+fs-err.workspace = true
+donder-model.workspace = true
 donder-project-io.workspace = true
-
-[[example]]
-name = "explain_work"
-required-features = ["work-trace"]
+donder-frontend.workspace = true
+donder-reference.workspace = true
+donder-runtime = { workspace = true, features = ["tooling"] }
 
 [[bench]]
 name = "render_bench"

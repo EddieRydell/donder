@@ -197,8 +197,7 @@ function clipFromDraft(
   return {
     ...clip,
     placement: { type: "timed", startSeconds: draft.startSeconds, durationSeconds: draft.durationSeconds },
-    target: lane.target,
-    targetLabel: lane.label
+    target: lane.target
   };
 }
 

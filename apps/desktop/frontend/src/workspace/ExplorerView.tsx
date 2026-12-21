@@ -1,4 +1,4 @@
-import { runWorkspaceTransition } from "../workspaceTransitions";
+import { applyPathChange, runWorkspaceTransition } from "../workspaceTransitions";
 import {
   ChevronDown,
   ChevronRight,
@@ -297,6 +297,8 @@ function CreateEntryDialog({ entry, onClose, onCreated }: {
 
 /** Deleting from disk cannot be undone, so it asks first, listing what the documents that stay lose. */
 async function deletePath(node: WorkspaceTreeNode, confirm: Confirm) {
+  const revision = useAppStore.getState().snapshot?.projectRevision;
+  if (revision === undefined) return;
   let changes: string[];
   try {
     changes = await commands.planDeletePath(node.path);
@@ -311,7 +313,7 @@ async function deletePath(node: WorkspaceTreeNode, confirm: Confirm) {
     confirmLabel: "Delete",
     danger: true
   });
-  if (confirmed) await runSnapshotCommand(() => commands.deletePath(node.path));
+  if (confirmed) await applyPathChange(() => commands.deletePath(node.path, revision));
 }
 
 function hasOperation(node: WorkspaceTreeNode, operation: WorkspaceOperation): boolean {

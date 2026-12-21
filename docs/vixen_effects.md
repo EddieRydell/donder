@@ -13,11 +13,12 @@ effect and its settings onto a library effect.
 adds a Vixen timed sequence to a project whose setup was imported from the same
 profile ([profile import](profile_import.md); `--preview` names the preview
 when the profile has several). The importer is
-`crates/donder-import/src/vixen/sequence`.
+[the Vixen sequence reader](../crates/donder-import/src/vixen/sequence.rs).
 
-- It reads sequence files of every format version Vixen 3 saves (2 to 9) and
-  applies Vixen's own migrations, including the Nutcracker effects Vixen 3.10
-  deletes.
+- It accepts file versions 2 through 9 and converts version-specific settings
+  such as older Wipe parameters. Of the removed Nutcracker effects, it
+  recognizes Color Wash. The importer has been tested with synthetic timed
+  sequences. Review the report and preview the result before performing.
 - Each effect becomes clips of its library likeness on the fixture or group of
   the setup import that holds exactly its target element's elements. An effect
   on a single element, or on a group whose elements no imported fixture holds,
@@ -37,10 +38,8 @@ when the profile has several). The importer is
 - Mark collections become the sequence's mark collections, labels kept. The
   song, fonts and pictures an effect uses are copied into the project's
   `audio`, `fonts` and `images` folders.
-- It prints a report: effects played, effects dropped and why, settings played
-  only approximately, and values it could not read, which play their defaults.
-  Every setting of every Vixen effect is read; one Donder does not express
-  exactly is reported, never left out silently.
+- The report identifies dropped effects, approximate settings and values
+  the importer could not use. Check the corresponding clips and defaults.
 
 ## Effects
 
@@ -63,9 +62,7 @@ when the profile has several). The importer is
 Each definition's comment lists the Vixen modes it covers. Some modes become
 several clips instead: Strobe's Advanced timing and mark sources a Pulse clip
 per flash, and Chase and Spin items that are fixtures or groups of unequal
-size a Pulse clip per pulse. A missing Vixen effect or mode is added the same
-way: a reasonable likeness of the effect that is cheap enough to play on the
-controller.
+size a Pulse clip per pulse.
 
 ## Settings
 

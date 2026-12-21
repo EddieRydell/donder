@@ -1,263 +1,193 @@
-//! `#[derive(Data)]` for Donder project-language document types.
-//!
-//! - A struct with named fields is a record: `Name { field: value, ... }`,
-//!   every field written, in declaration order. It also implements `Record`,
-//!   so it can be a declaration's body.
-//! - An enum is a choice of variants: a unit variant is its bare name, and a
-//!   variant with named fields is written like a record. It also implements
-//!   `Choice`, which names it.
-//!
-//! The Rust names are the language names, so a type's definition is its
-//! schema. `#[data(name = "Gradient")]` on a record names it otherwise, for a
-//! declaration's fields without its description, written in place.
-use proc_macro::TokenStream;
-use proc_macro2::TokenStream as Tokens;
-use quote::quote;
-use syn::{Data, DeriveInput, Fields, FieldsNamed, Ident, parse_macro_input};
+//! Expand the model's declaration list into codecs and inspection metadata.
+//! Rust syntax is consumed at build time. The reader never parses a schema.
+#![forbid(unsafe_code)]
 
-#[proc_macro_derive(Data, attributes(refers, data))]
-pub fn derive_data(input: TokenStream) -> TokenStream {
-    let input = parse_macro_input!(input as DeriveInput);
-    let output = match &input.data {
-        Data::Struct(data) => match &data.fields {
-            Fields::Named(fields) => match language_name(&input) {
-                Ok(name) => record(&input.ident, &name, fields),
-                Err(error) => error.to_compile_error(),
-            },
-            _ => error(&input.ident, "a record needs named fields"),
-        },
-        Data::Enum(data) => {
-            let mut variants = Vec::new();
-            for variant in &data.variants {
-                match &variant.fields {
-                    Fields::Unit => variants.push((&variant.ident, None)),
-                    Fields::Named(fields) => variants.push((&variant.ident, Some(fields))),
-                    Fields::Unnamed(_) => {
-                        return error(&variant.ident, "a variant is bare or has named fields")
-                            .into();
+use proc_macro2::{Ident, TokenStream};
+use quote::{format_ident, quote};
+use syn::{
+    Data, DeriveInput, Error, Fields, Result, Type,
+    parse::{Parse, ParseStream},
+    parse_macro_input,
+};
+
+struct Declarations(Vec<DeriveInput>);
+impl Parse for Declarations {
+    fn parse(input: ParseStream<'_>) -> Result<Self> {
+        let mut items = vec![];
+        while !input.is_empty() {
+            items.push(input.parse()?);
+        }
+        Ok(Self(items))
+    }
+}
+
+#[proc_macro]
+pub fn codec(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
+    let items = parse_macro_input!(input as Declarations);
+    expand(items)
+        .unwrap_or_else(Error::into_compile_error)
+        .into()
+}
+
+fn expand(items: Declarations) -> Result<TokenStream> {
+    let mut entries = vec![];
+    let mut codecs = vec![];
+    let mut top = vec![];
+    for item in items.0 {
+        let ty = &item.ident;
+        let mut spelling = ty.clone();
+        let mut role = quote!(Role::Nested);
+        for attr in &item.attrs {
+            if attr.path().is_ident("declaration") {
+                top.push(ty.clone());
+                role = quote!(Role::Declaration(Target::#ty));
+            } else if attr.path().is_ident("inline") {
+                spelling = attr.parse_args()?;
+                role = quote!(Role::Inline);
+            } else {
+                return Err(Error::new_spanned(attr, "unexpected schema attribute"));
+            }
+        }
+        let is_enum = matches!(item.data, Data::Enum(_));
+        let cases: Vec<_> = match &item.data {
+            Data::Struct(s) => vec![(&spelling, &s.fields, quote!(Self))],
+            Data::Enum(e) => e
+                .variants
+                .iter()
+                .map(|v| {
+                    let name = &v.ident;
+                    (name, &v.fields, quote!(Self::#name))
+                })
+                .collect(),
+            _ => return Err(Error::new_spanned(ty, "expected struct or enum")),
+        };
+        let mut variants = vec![];
+        let mut read = vec![];
+        let mut write = vec![];
+        for (index, (tag, fields, constructor)) in cases.into_iter().enumerate() {
+            let mut metadata = vec![];
+            let mut decode = vec![];
+            let mut encode = vec![];
+            let mut bindings = vec![];
+            let mut definition = None;
+            for (i, f) in fields.iter().enumerate() {
+                let Some(key) = &f.ident else {
+                    return Err(Error::new_spanned(f, "records require named fields"));
+                };
+                let field_type = &f.ty;
+                let var = format_ident!("__f{}", i);
+                let value = quote!(&__fields[#i].1);
+                let (shape, reader, writer) = if let Some(target) = reference(field_type) {
+                    definition = Some(var.clone());
+                    (
+                        quote!(FieldType::Reference(Target::#target)),
+                        quote!(link(__cx, Target::#target,#value)),
+                        quote!(reference(__cx,Target::#target,#var)),
+                    )
+                } else if matches!(field_type,Type::Path(t) if t.path.is_ident("Params")) {
+                    let link = definition.as_ref().ok_or_else(|| {
+                        Error::new_spanned(f, "parameters must follow a definition reference")
+                    })?;
+                    (
+                        quote!(FieldType::Params),
+                        quote!(__cx.params(&#link,#value)),
+                        quote!(__cx.write_params(#var)),
+                    )
+                } else {
+                    let ty = qualify(field_type)?;
+                    (
+                        quote!(<#ty as Codec>::FIELD),
+                        quote!(Codec::read(__cx,#value)),
+                        quote!(Codec::write(#var,__cx)),
+                    )
+                };
+                metadata.push(quote!(Field {name:stringify!(#key),ty:#shape}));
+                decode.push(quote!(let #var=#reader?;));
+                encode.push(quote!((stringify!(#key).to_owned(),#writer?)));
+                bindings.push(quote!(#key:#var));
+            }
+            let braced = matches!(fields, Fields::Named(_));
+            let form = if braced {
+                quote!(#constructor{#(#bindings),*})
+            } else {
+                constructor
+            };
+            variants.push(quote!(Variant{name:stringify!(#tag), fields:&[#(#metadata),*]}));
+            read.push(quote!(stringify!(#tag)=>{
+                validate(__value,__fields,Self::SCHEMA.variants[#index].fields)?;
+                #(#decode)*
+                Ok(#form)
+            }));
+            write.push(quote!(#form=>Ok(record(stringify!(#tag),vec![#(#encode),*]))));
+        }
+        entries.push(quote!(<model::#ty as Record>::SCHEMA));
+        codecs.push(quote!(
+            impl Record for model::#ty {
+                const SCHEMA:Schema=Schema{name:stringify!(#spelling),role:#role,is_enum:#is_enum,variants:&[#(#variants),*]};
+            }
+            impl Codec for model::#ty {
+                const FIELD:FieldType=FieldType::Record(&Self::SCHEMA);
+                fn read(__cx:&mut impl Context,__value:&Value)->Result<Self,Diagnostic>{
+                    let (__tag,__fields)=unpack(__value)?;
+                    match __tag {
+                        #(#read,)*
+                        _=>Err(invalid(__value,format!("Expected {}, found {}",stringify!(#spelling),__tag)))
                     }
                 }
+                fn write(&self,__cx:&impl Context)->Result<Value,String>{
+                    match self {#(#write),*}
+                }
             }
-            choice(&input.ident, &variants)
-        }
-        Data::Union(_) => error(&input.ident, "unions are not data"),
-    };
-    output.into()
-}
-
-/// The record's language name: its Rust name unless `#[data(name = "...")]`.
-fn language_name(input: &DeriveInput) -> syn::Result<String> {
-    let mut name = input.ident.to_string();
-    for attr in input
-        .attrs
-        .iter()
-        .filter(|attr| attr.path().is_ident("data"))
-    {
-        attr.parse_nested_meta(|meta| {
-            if meta.path.is_ident("name") {
-                name = meta.value()?.parse::<syn::LitStr>()?.value();
-                Ok(())
-            } else {
-                Err(meta.error("expected `name = \"...\"`"))
-            }
-        })?;
+        ));
     }
-    Ok(name)
+    Ok(quote!(
+        #(#codecs)*
+        pub static SCHEMA:&[Schema]=&[#(#entries),*];
+
+        pub(crate) fn decode(cx:&mut impl Context,value:&Value)->Result<model::Declaration,Diagnostic>{
+            match unpack(value)?.0 {
+                #(stringify!(#top)=>model::#top::read(cx,value).map(model::Declaration::#top),)*
+                other=>Err(invalid(value,format!("Unknown declaration '{other}'")))
+            }
+        }
+        pub(crate) fn encode(cx:&impl Context,declaration:&model::Declaration)->Result<Value,String>{
+            match declaration {#(model::Declaration::#top(item)=>item.write(cx)),*}
+        }
+    ))
 }
 
-fn error(ident: &Ident, message: &str) -> Tokens {
-    syn::Error::new(ident.span(), message).to_compile_error()
+fn reference(ty: &Type) -> Option<Ident> {
+    let Type::Path(t) = ty else { return None };
+    let id = t.path.get_ident()?;
+    id.to_string()
+        .strip_prefix("To")
+        .map(|name| Ident::new(name, id.span()))
 }
 
-fn schema() -> Tokens {
-    quote!(::donder_frontend::data)
-}
-
-/// Statements reading each field from `reader`, then the struct-literal body.
-fn read_fields(fields: &FieldsNamed) -> (Tokens, Tokens) {
-    let names: Vec<_> = fields
-        .named
-        .iter()
-        .map(|field| field.ident.clone().unwrap_or_else(|| unreachable!("named")))
-        .collect();
-    let types: Vec<_> = fields.named.iter().map(|field| &field.ty).collect();
-    let texts: Vec<_> = names.iter().map(|name| name.to_string()).collect();
-    let reads = quote! {
-        #(let #names = reader.field::<#types>(#texts, decoder);)*
-    };
-    let build = quote! { #(#names: #names?,)* };
-    (reads, build)
-}
-
-fn write_fields(fields: &FieldsNamed, access: impl Fn(&Ident) -> Tokens) -> Tokens {
-    let schema = schema();
-    let writes = fields.named.iter().map(|field| {
-        let name = field.ident.clone().unwrap_or_else(|| unreachable!("named"));
-        let text = name.to_string();
-        let value = access(&name);
-        quote!(#schema::field(#text, #schema::Data::encode(#value)))
-    });
-    quote!(vec![#(#writes),*])
-}
-
-fn field_shapes(fields: &FieldsNamed) -> Tokens {
-    let schema = schema();
-    let shapes = fields.named.iter().map(|field| {
-        let text = field
-            .ident
-            .as_ref()
-            .unwrap_or_else(|| unreachable!("named"))
-            .to_string();
-        let ty = &field.ty;
-        // `#[refers(Layer)]`: the field references what `Refers::Layer` names,
-        // or, on a `Vec`, lists such references.
-        let list = matches!(ty, syn::Type::Path(path)
-            if path.path.segments.last().is_some_and(|segment| segment.ident == "Vec"));
-        match field
-            .attrs
-            .iter()
-            .find(|attr| attr.path().is_ident("refers"))
-        {
-            Some(attr) => {
-                let target = attr
-                    .parse_args::<Tokens>()
-                    .unwrap_or_else(|error| error.to_compile_error());
-                let reference = quote!(#schema::Shape::Reference(#schema::Refers::#target));
-                if list {
-                    quote!((#text, #schema::Shape::List(::std::boxed::Box::new(#reference))))
-                } else {
-                    quote!((#text, #reference))
+// Resolve names in the model namespace. Standard containers carry the
+// field metadata of their parameter, including nested Arc and tuple types.
+fn qualify(ty: &Type) -> Result<TokenStream> {
+    match ty {
+        Type::Tuple(t) => {
+            let types = t.elems.iter().map(qualify).collect::<Result<Vec<_>>>()?;
+            Ok(quote!((#(#types,)*)))
+        }
+        Type::Path(t) if t.path.segments.len() == 1 => {
+            let segment = &t.path.segments[0];
+            let id = &segment.ident;
+            match &segment.arguments {
+                syn::PathArguments::None if id == "String" => Ok(quote!(String)),
+                syn::PathArguments::None => Ok(quote!(model::#id)),
+                syn::PathArguments::AngleBracketed(args) if args.args.len() == 1 => {
+                    let syn::GenericArgument::Type(inner) = &args.args[0] else {
+                        return Err(Error::new_spanned(ty, "expected a type argument"));
+                    };
+                    let inner = qualify(inner)?;
+                    Ok(quote!(#id<#inner>))
                 }
-            }
-            None => quote!((#text, <#ty as #schema::Data>::shape(schema))),
-        }
-    });
-    quote!(vec![#(#shapes),*])
-}
-
-fn record(ident: &Ident, text: &str, fields: &FieldsNamed) -> Tokens {
-    let schema = schema();
-    let (reads, build) = read_fields(fields);
-    let writes = write_fields(fields, |name| quote!(&self.#name));
-    let shapes = field_shapes(fields);
-    quote! {
-        impl #schema::Record for #ident {
-            const TYPE: &'static str = #text;
-            fn decode_fields(
-                fields: &::donder_frontend::data::Spanned<
-                    ::std::vec::Vec<::donder_frontend::data::DataField>,
-                >,
-                decoder: &mut #schema::Decoder,
-            ) -> ::core::option::Option<Self> {
-                let mut reader = #schema::FieldReader::new(#text, fields);
-                #reads
-                reader.finish(decoder)?;
-                ::core::option::Option::Some(Self { #build })
-            }
-            fn encode_fields(&self) -> ::std::vec::Vec<::donder_frontend::data::DataField> {
-                #writes
+                _ => Err(Error::new_spanned(ty, "unsupported field container")),
             }
         }
-        impl #schema::Data for #ident {
-            fn decode(
-                value: &::donder_frontend::data::Spanned<::donder_frontend::data::DataValue>,
-                decoder: &mut #schema::Decoder,
-            ) -> ::core::option::Option<Self> {
-                #schema::decode_record(value, decoder)
-            }
-            fn encode(&self) -> ::donder_frontend::data::DataValue {
-                #schema::record(#text, #schema::Record::encode_fields(self))
-            }
-            fn shape(schema: &mut #schema::Schema) -> #schema::Shape {
-                schema.named(#text, |schema| #schema::Definition::Record(#shapes))
-            }
-        }
-    }
-}
-
-fn choice(ident: &Ident, variants: &[(&Ident, Option<&FieldsNamed>)]) -> Tokens {
-    let schema = schema();
-    let text = ident.to_string();
-    let expected = variants
-        .iter()
-        .map(|(name, fields)| match fields {
-            None => format!("`{name}`"),
-            Some(_) => format!("`{name} {{ ... }}`"),
-        })
-        .collect::<Vec<_>>()
-        .join(", ");
-    let expected = format!("one of {expected}");
-    let bare = variants
-        .iter()
-        .filter(|(_, fields)| fields.is_none())
-        .map(|(name, _)| {
-            let text = name.to_string();
-            quote!(#text => ::core::option::Option::Some(Self::#name))
-        });
-    let records = variants.iter().filter_map(|(name, fields)| {
-        let fields = (*fields)?;
-        let text = name.to_string();
-        let (reads, build) = read_fields(fields);
-        Some(quote! {
-            #text => {
-                let mut reader = #schema::FieldReader::new(#text, fields);
-                #reads
-                reader.finish(decoder)?;
-                ::core::option::Option::Some(Self::#name { #build })
-            }
-        })
-    });
-    let encodes = variants.iter().map(|(name, fields)| {
-        let text = name.to_string();
-        match fields {
-            None => quote!(Self::#name => #schema::variant(#text)),
-            Some(fields) => {
-                let bindings = fields.named.iter().map(|field| &field.ident);
-                let writes = write_fields(fields, |name| quote!(#name));
-                quote!(Self::#name { #(#bindings),* } => #schema::record(#text, #writes))
-            }
-        }
-    });
-    let shapes = variants.iter().map(|(name, fields)| {
-        let text = name.to_string();
-        match fields {
-            None => quote!((#text, ::core::option::Option::None)),
-            Some(fields) => {
-                let shapes = field_shapes(fields);
-                quote!((#text, ::core::option::Option::Some(#shapes)))
-            }
-        }
-    });
-    quote! {
-        impl #schema::Choice for #ident {
-            const TYPE: &'static str = #text;
-        }
-        impl #schema::Data for #ident {
-            fn decode(
-                value: &::donder_frontend::data::Spanned<::donder_frontend::data::DataValue>,
-                decoder: &mut #schema::Decoder,
-            ) -> ::core::option::Option<Self> {
-                use ::donder_frontend::data::DataValue;
-                match &value.value {
-                    DataValue::Variant(name) => match name.value.as_str() {
-                        #(#bare,)*
-                        _ => decoder.mismatch(value, #expected),
-                    },
-                    DataValue::Record(ty, fields) => match ty.value.as_str() {
-                        #(#records)*
-                        _ => decoder.mismatch(value, #expected),
-                    },
-                    _ => decoder.mismatch(value, #expected),
-                }
-            }
-            fn encode(&self) -> ::donder_frontend::data::DataValue {
-                match self {
-                    #(#encodes,)*
-                }
-            }
-            fn shape(schema: &mut #schema::Schema) -> #schema::Shape {
-                schema.named(#text, |schema| #schema::Definition::Variants(vec![#(#shapes),*]))
-            }
-        }
+        _ => Err(Error::new_spanned(ty, "unsupported field type")),
     }
 }

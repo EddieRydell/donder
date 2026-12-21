@@ -1,82 +1,59 @@
-// The desktop's language server session: the server runs in the app process
-// behind a Tauri command and event, one session per open project.
-import EditorWorker from "monaco-editor/editor/editor.worker.js?worker";
-import { commands, events, errorMessage } from "../api";
-import { runSnapshotCommand, useAppStore } from "../store";
-import { LanguageClient, type LanguageTransport } from "../ui/source/languageClient";
-import { configureMonaco, monaco } from "../ui/source/monaco";
-import { navigateToText } from "../workspace/navigation";
+import { commands, errorMessage } from "../api";
+import { documentSync, useAppStore } from "../store";
+import { LanguageClient } from "../ui/source/languageClient";
+import { applyTextEdits } from "./textEdits";
+import { monaco } from "../ui/source/monaco";
 
-configureMonaco(() => new EditorWorker());
+let active: { epoch: string; client: LanguageClient; dispose: () => void } | null = null;
 
-const transport: LanguageTransport = {
-  send: (message) => {
-    void commands.languageServerSend(message).then(
-      () => { useAppStore.getState().reportFailure("languageServer", null); },
-      (error: unknown) => { useAppStore.getState().reportFailure("languageServer", errorMessage(error)); }
-    );
-  },
-  listen: (listener) => {
-    const stop = events.languageServerMessage.listen((event) => { listener(event.payload.message); });
-    return () => { void stop.then((unlisten) => { unlisten(); }); };
-  }
-};
-
-let session: { root: string; client: LanguageClient } | null = null;
-
-/** The language client of the open project, started on first use. */
-export function desktopLanguageClient(root: string | null): LanguageClient | null {
-  if (session !== null && session.root === root) return session.client;
-  session?.client.dispose();
-  session = null;
-  if (root === null) return null;
-  const client = new LanguageClient(transport, {
-    rootUri: monaco.Uri.file(root).toString(),
-    diagnostics: true,
-    applyExternalEdits: async (edits) => {
-      const epoch = useAppStore.getState().snapshot?.projectEpoch;
-      if (epoch === undefined) throw new Error("No project is loaded.");
-      await runSnapshotCommand(() => commands.applyTextEdits(epoch, edits.map((edit) => ({
-        uri: edit.uri,
-        edits: edit.edits.map((change) => ({ range: change.range, text: change.newText }))
-      }))));
+export function desktopLanguageClient(root: string) {
+  const epoch = useAppStore.getState().snapshot?.projectEpoch;
+  if (epoch === undefined) return null;
+  if (active?.epoch === epoch) return active.client;
+  active?.dispose();
+  const folder = monaco.Uri.file(root);
+  const prefix = folder.path.replace(/\/$/, "") + "/";
+  let receive: ((message: string) => void) | null = null;
+  const recipient = () => receive;
+  let pending = Promise.resolve();
+  const client = new LanguageClient({
+    send(message) {
+      pending = pending.then(async () => {
+        if (receive === null) return;
+        const results = await commands.languageMessage(epoch, message);
+        const listener = recipient();
+        if (listener === null) return;
+        for (const result of results) listener(result);
+        useAppStore.getState().reportFailure("language", null);
+      }).catch((error: unknown) => {
+        if (receive === null) return;
+        const { id } = JSON.parse(message) as { id?: number };
+        if (id !== undefined) receive(JSON.stringify({ jsonrpc: "2.0", id, error: { code: -32603, message: errorMessage(error) } }));
+        useAppStore.getState().reportFailure("language", errorMessage(error));
+      });
+    },
+    listen(listener) { receive = listener; return () => { receive = null; }; }
+  }, {
+    rootUri: folder.toString(), diagnostics: true, batchWorkspaceEdits: true,
+    onError(error) { useAppStore.getState().reportFailure("language", errorMessage(error)); },
+    async applyExternalEdits(files) {
+      await documentSync.flush();
+      const batch = await Promise.all(files.map(async ({ uri, edits, version }) => {
+        const resource = monaco.Uri.parse(uri);
+        if (resource.scheme !== "file" || !resource.path.startsWith(prefix)) throw new Error("This edit is outside the project.");
+        const path = resource.path.slice(prefix.length);
+        const { documentRevision, text } = await commands.documentText(epoch, path);
+        const model = monaco.editor.getModel(resource);
+        if (version !== undefined && model?.getVersionId() !== version) throw new Error("The document has changed.");
+        return { path, documentRevision, text: applyTextEdits(text, edits) };
+      }));
+      useAppStore.getState().setSnapshot(await commands.applyDocumentEdits(epoch, batch));
     }
   });
-  session = { root, client };
+  const stop = useAppStore.subscribe((state, previous) => {
+    if (state.snapshot?.projectEpoch !== epoch) active?.dispose();
+    else if (state.snapshot.projectRevision !== previous.snapshot?.projectRevision && !state.documentEditsPending) client.filesChanged();
+  });
+  active = { epoch, client, dispose() { stop(); client.dispose(); active = null; } };
   return client;
 }
-
-// Saves, GUI edits and external changes reach the server as file changes.
-let revision: number | null = null;
-useAppStore.subscribe((state) => {
-  const next = state.snapshot?.projectRevision ?? null;
-  if (next === revision) return;
-  revision = next;
-  session?.client.filesChanged();
-});
-
-/** The project path of a document URI, or null outside the project. */
-export function projectPath(uri: monaco.Uri): string | null {
-  const root = session?.root;
-  if (root === undefined) return null;
-  const prefix = monaco.Uri.file(root).toString();
-  const text = uri.toString();
-  if (!text.startsWith(`${prefix}/`)) return null;
-  return decodeURIComponent(text.slice(prefix.length + 1));
-}
-
-// Go to definition in another document opens it in the editor.
-monaco.editor.registerEditorOpener({
-  openCodeEditor: (_source, resource, selection) => {
-    const path = projectPath(resource);
-    if (path === null) return false;
-    const range = selection === undefined ? null : monaco.Range.isIRange(selection)
-      ? selection
-      : { startLineNumber: selection.lineNumber, startColumn: selection.column, endLineNumber: selection.lineNumber, endColumn: selection.column };
-    void navigateToText(path, range === null ? null : {
-      start: { line: range.startLineNumber - 1, character: range.startColumn - 1 },
-      end: { line: range.endLineNumber - 1, character: range.endColumn - 1 }
-    });
-    return true;
-  }
-});

@@ -1,101 +1,124 @@
 # Testing and benchmarks
 
-`pnpm rust:boundaries` checks the shared, surface, IR and VM configurations independently and builds playback without default features. It inspects each production dependency tree separately, including build dependencies. `pnpm check` runs this before the workspace tests.
-
-## Checking feature boundaries
-
-A workspace build unifies features across packages. Check the language on
-its own with `cargo check --locked -p donder-language --no-default-features`.
-Repeat with each of `--features surface`, `--features ir` and `--features vm`
-separately. Check playback with
-`cargo check --locked -p donder-runtime --no-default-features` and model
-validation with `cargo check --locked -p donder-model`. The firmware build
-also verifies the linked interpreter's width and instruction RAM placement.
+The [acceptance contract](spec/acceptance.md) lists the workloads, sampling conventions, review thresholds and approved numerical differences.
 
 ## The gate
 
-```bash
-cargo fmt
-pnpm check
+Run `cargo fmt` and `pnpm check` in the repository root. The host
+gate covers formatting, dependency isolation, hakari freshness, Clippy with
+warnings denied, Rust tests, TypeScript bindings, frontend lint, unused
+exports, production build, frontend tests and host device-storage tests.
+Review generated diffs. Keep hardware-dependent results distinct from host
+verification. See [development](development.md) for prerequisites.
+
+Regenerate the public files with `pnpm generate:builtins`, `pnpm generate:schema` and `pnpm generate:bindings`. Building the app regenerates the Tauri schemas. Run the gate again to verify freshness.
+
+The compiler tests use the five portable workloads in every checkout. The same tests compare full frames when the local binary recordings are present under `target/rewrite-oracle/`. Keep those recordings unchanged. Inspect the reports under `target/rebuild/` to distinguish the coverage of a local run from a portable run.
+
+## Windows desktop interaction checks
+
+Build the frontend and embed it in the desktop binary before running the checks.
+The playback scenario also exercises the attached CLI.
+
+```powershell
+pnpm frontend:build
+cargo build --locked -p donder-desktop --features custom-protocol
+cargo build --locked -p donder-cli --bin donder
+node apps/desktop/tests/desktop.mjs
+node apps/desktop/tests/playback.mjs
 ```
 
-`pnpm check` runs, in order:
-1. `cargo fmt --check`, the workspace-hack freshness check, `cargo clippy` of
-   every target with every warning denied, then the workspace Rust tests; the
-   desktop's `generated_bindings` test writes the committed TypeScript bindings;
-2. frontend typechecking, lint, unused-export analysis, tests and production build;
-3. the firmware-owned device-storage tests on the host (`pnpm storage:test`).
+Run these scenarios one at a time on a Windows desktop with WebView2. They open
+real application windows and use the system save dialog. Each run uses a new
+directory under `target/rebuild` for its project, preferences, local session
+registry, WebView profile and exports. The driver connects only to that
+profile. It leaves a screenshot and visible text there on interaction failure.
+Keep live output off. No frontend server is involved.
 
-The storage tests need a host C compiler and `DONDER_HOST_LIBCLANG_PATH`; see
-[development](development.md#checks). They build in
-`target/storage-host`. Firmware code outside device storage is checked with the
-commands in the [firmware README](../firmware/esp32/README.md#validation).
+The first scenario draws a fixture, reuses it, patches both instances, edits a
+sequence, cancels a close, discards pending text, reopens and copies the show.
+The second exercises transport, the Preview process, four export dialogs,
+FSEQ channel placement, attached edits and undo, curve binding and the layer
+graph. Renderer tests independently decode saved media to check frame timing
+and audio alignment.
 
-Documentation and example-only changes do not need the gate.
+## Checking feature boundaries
 
-The tests share their build with `pnpm tauri dev` and the CLI; see
-[development](development.md#builds). The `iram` feature is linted by
-`pnpm firmware:build`, which compiles it.
+Check isolated normal and build dependency trees, including for the independent
+reference evaluator, and portable crates with default features disabled.
+Build each firmware dependency without desktop features. Use the allowed
+[dependency graph](spec/README.md#dependency-contract).
 
-The dev profile compiles workspace crates at opt-level 1 and dependencies at
-opt-level 2. Tests load and compile whole projects, and unoptimized builds made
-them many times slower.
+Use `node .config/source-size.mjs` for nonblank Rust line counts by responsibility, including show construction in the model. Source includes comments, attributes, build scripts, tooling and helpers in ordinary modules. Dedicated tests, inline test modules, examples and benchmarks have their own column. The reference evaluator is a development-only comparison point.
 
-## Where tests live
+The 2026-12-20 count through encoding was 17,718 lines, compared with
+31,504 in the previous language, frontend and compiler. The new count
+includes all of the machine, even its independent admission checks.
 
-- Integration tests are in `crates/*/tests`, unit tests beside their modules, and
-  desktop service tests beside the desktop workflows. `donder-project-io`'s
-  integration tests form one binary, `tests/project_io`, around their shared
-  helpers.
-- `examples/starter` is the fixture for realistic project flows. Invalid or
-  synthetic projects are written to temporary directories in the test that needs
-  them.
-- Shared playback workloads are in the dev-only `donder-test-support` crate,
-  used by the runtime integration tests and both benchmarks. Runtime unit tests
-  use it only for helpers whose values are language types; a test that builds
-  a prepared sequence with it belongs under `crates/donder-runtime/tests`.
+| Responsibility | Nonblank Rust lines |
+| --- | ---: |
+| Values and checked IR | 1,802 |
+| Frontend and builtin declarations | 4,001 |
+| Model show construction, including assets, routing and live input | 1,318 |
+| Compiler, including saturation, extraction and layout | 6,820 |
+| Machine, including encoding and validation | 3,777 |
 
-Key contracts and their tests:
+The shared player adds 1,405 lines. Including the 1,369-line independent
+evaluator as well brings the total to 20,492. Neither enters the compiler.
 
-| Contract | Tests |
-| --- | --- |
-| Save and reload preserve meaning | `donder-project-io` `exact_round_trip`, `roundtrip`, `path_refactor` |
-| Strict parsing with exact locations | `donder-project-io` `schema_strictness`, `diagnostics` |
-| Controller fragments match full playback | `donder-compiler` `output_selection` |
-| Show round trips and version rejection | `donder-compiler` `sequence_archive`, `clip_sampling` |
-| Any source compiles or reports diagnostics, without panics or stack overflow | `donder-compiler` `compiler_totality` |
-| Language semantics and diagnostics | `donder-runtime` `dsl`, `arrays`, `event_queries`, `hsv_intrinsics` |
-| Preparation folds, slots and stages the right work | `donder-runtime` `optimization` |
-| Playback does not allocate | `donder-runtime` `playback_allocations`, `donder-compiler` `controller_allocations` |
-| A strip computes every pixel as that pixel alone | `donder-runtime` `strips` |
-| Staged and fused execution match plain sampling | `donder-runtime` `prepared_uniform`, `staged_execution`, `fusion`, `spatial_signal` |
-| Black inputs fold away during preparation | `donder-compiler` `standard_operators` |
-| GUI edits, history and save | desktop `authoring_acceptance`, `working_copy`, `sequence_rows_acceptance` |
-| Starter frame checksums | `donder-compiler` `starter_sequence_behavioral_checksums...`, `led_output` |
+## Firmware
 
-Checksum and active-effect-count changes are behavior changes. Update the expected
-values only for an intentional renderer or language change, and say why.
+Run these checks with the [ESP tools](../firmware/esp32/README.md) configured. Each build replaces `target/firmware/donder-esp32.bin` and audits the linked image. The builds run without a board.
+
+```powershell
+cargo fmt --manifest-path firmware/esp32/Cargo.toml --check
+pnpm firmware:cargo clippy --release --bin loader --locked -- -D warnings
+pnpm firmware:cargo clippy --release --features dig-quad --bin loader --locked -- -D warnings
+pnpm firmware:build
+pnpm firmware:build --board dig-quad
+```
 
 ## Benchmarks
 
-Benchmarks use Criterion only; output goes to `target/criterion`.
+Run the Criterion suite from the repository root. Windows pins the benchmark
+process to its first permitted logical CPU. On other platforms pin the command
+with the host's affinity tool. Use the same machine, power settings and
+session for comparisons. Close competing workloads when possible.
 
-```bash
-pnpm bench:effect-vm:quick     # smoke pass
-pnpm bench:effect-vm:save      # baseline before optimization work
-pnpm bench:effect-vm:compare   # compare against that baseline
-pnpm bench:effect-vm           # full set
+```powershell
+pnpm bench:effect-vm:quick
+pnpm bench:effect-vm
+pnpm bench:effect-vm:save
+pnpm bench:effect-vm:compare
+cargo bench --locked -p donder-compiler --bench render_bench -- --quick 'hero/(render|pack)'
 ```
 
-- **`prepared_playback_bench`** (`donder-runtime`): the library's Pulse, Chase,
-  Twinkle and Butterfly on four 512-pixel sequences, timed through
-  `ShowPlayback::evaluate`. That includes scheduling, VM execution,
-  composition and output encoding.
-  Focused run: `cargo bench -p donder-runtime --bench prepared_playback_bench -- prepared_effect_suite_4x512_pixels`.
-- **`render_bench`** (`donder-compiler`): preparation of the starter project,
-  then representative frames 8398, 8450, 8494, 8530, 9270, 9504 and 9650, plus
-  layered, operator and mark workloads. Render-only cases drop output routes but
-  keep fixtures. These benches assert frame checksums and active effect counts.
-  Focused run: `cargo bench -p donder-compiler --bench render_bench -- controller_output_dense_60_frames`.
+Quick mode is a smoke measurement. For a comparison, save the full baseline
+before making the change and run the compare command afterward. Criterion
+stores the `effect-vm` baseline and reports under `target/criterion/`.
 
-Timings are advisory. Device frame times decide; see [performance](performance.md).
+The [five recording cases](spec/acceptance.md) use desktop compilation, all
+outputs and no optional asset derivation. The stages have separate timers.
+
+- `cold` starts from an opened project snapshot, before demanding the selected
+  show. Each sample gets a fresh session clone and compiler. Opening the
+  project and cloning this snapshot stay outside the timer.
+- `warm` repeats the same selection, checked program construction and compilation
+  on an already demanded session with the same compiler. Both preparation
+  cases end with an admitted show. The harness checks their image bytes agree.
+- `edit` clones the accepted session once, edits the first clip and validates
+  the candidate. Sequences shorten the clip by 1 ms. The console changes its
+  description. No edit touches files or invokes the compiler.
+- `render` evaluates the logical raster at every tick in the portable
+  observations. `pack` repeats just the physical routing and packing of those
+  rasters. Each tick has a separate prepared workspace. Jam gets its ordered
+  input prefix before measurement. Setup compares both stages to ordinary
+  player output. Criterion reports a batch time and the throughput in frames
+  per second.
+
+An extra untimed pass reports the peak increase in live Rust heap bytes
+for each preparation and edit. It counts requested allocation sizes, including
+resizes and frees, above the live bytes at the start of the pass. Process
+working set, allocator overhead, native libraries and thread stacks are
+separate. Keep raw data in `target/` and summarize the conditions and results
+in [performance](performance.md).

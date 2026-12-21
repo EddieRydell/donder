@@ -1,0 +1,13 @@
+[package]
+name = "donder-ir"
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+license = "MIT"
+
+[dependencies]
+donder-values.workspace = true
+donder-workspace-hack.workspace = true
+
+[lints]
+workspace = true

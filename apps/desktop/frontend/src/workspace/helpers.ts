@@ -56,12 +56,6 @@ export function matchesCommand(
   return terms.every((term) => haystack.includes(term));
 }
 
-export function remapWorkspacePath(path: string, source: string, destination: string): string {
-  if (path === source) return destination;
-  if (path.startsWith(`${source}/`)) return `${destination}${path.slice(source.length)}`;
-  return path;
-}
-
 /** How many of `diagnostics` are errors and how many warnings. */
 export function severityCounts(diagnostics: readonly IoDiagnostic[]): { errorCount: number; warningCount: number } {
   const errorCount = diagnostics.filter((diagnostic) => diagnostic.severity === "error").length;

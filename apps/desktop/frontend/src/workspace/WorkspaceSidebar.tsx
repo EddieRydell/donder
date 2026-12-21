@@ -2,7 +2,8 @@ import { AlertTriangle, Files, Search } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { commands, errorMessage } from "../api";
 import { listenUiEvent } from "../ui/uiEvents";
-import { runSnapshotCommand, useAppStore, type AppStaticSnapshot } from "../store";
+import { useAppStore, type AppStaticSnapshot } from "../store";
+import { applyPathChange } from "../workspaceTransitions";
 import type {
   CommandId,
   SidebarView,
@@ -48,7 +49,7 @@ export function WorkspaceSidebar({
       const plan = await commands.planWorkspacePathChange(request);
       reportFailure("command", null);
       if (plan.structural) setPendingPlan(plan);
-      else await runSnapshotCommand(() => commands.applyWorkspacePathChange(request));
+      else await applyPathChange(() => commands.applyWorkspacePathChange(request));
     } catch (error) {
       reportFailure("command", errorMessage(error));
       throw error;
@@ -94,7 +95,7 @@ export function WorkspaceSidebar({
           if (pendingPlan === null) return;
           const request = pendingPlan.request;
           setPendingPlan(null);
-          void runSnapshotCommand(() => commands.applyWorkspacePathChange(request));
+          void applyPathChange(() => commands.applyWorkspacePathChange(request));
         }}
       />
     </>

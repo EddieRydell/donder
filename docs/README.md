@@ -1,52 +1,25 @@
-# Documentation
+# Donder documentation
 
-These pages are for people working on Donder and for anyone who wants a quick
-picture of how it works. They describe current behavior; plans, journals and
-superseded measurements don't belong here.
+## Make a show
 
-The pages a show's author needs are also published at
-[donder.eddierydell.com/docs](https://donder.eddierydell.com/docs), rendered from
-this directory; the website's `src/features/docs/pages.json` lists them. Links
-between published pages stay on the site and other links open GitHub, so link
-pages with relative paths.
+- [Create your first LED show](first_show.md) takes two pixels from a new project to playback.
+- [Fixture authoring](fixture_authoring.md) covers shapes, groups, placement and patching.
+- [Sequencing](sequencing.md) covers musical timing, automation, layer graphs, CLI rendering and attached edits.
+- [Live input](live_input.md) maps keyboard, MIDI and OSC controls to a console.
+- [ESP32 controllers](esp32_loading.md) explains setup, discovery, synchronization and wiring.
+- [Profile import](profile_import.md) describes xLights and Vixen setup import. [Vixen effects](vixen_effects.md) covers timed sequences and effect settings.
 
-**Writing a show**
+## Edit documents and scripts
 
-- [Sequencing with Donder](sequencing.md) covers musical phrasing, color,
-  compositing, automation, audio curves and the disk and attached CLI workflows.
+- [Project language](project_language.md) explains data declarations, ownership, imports and saving.
+- [Write an effect](effect_tutorial.md) introduces scripts through an example.
+- [Effect language](effect_language.md) covers effects, operators, types and evaluation. The [builtin reference](effect_builtins.md) lists functions and examples.
+- [Output selection](output_selection.md) explains how controller-specific shows preserve spatial effects.
 
-**How it fits together**
-- [Architecture](architecture.md): the pipeline from documents to LED frames,
-  crate ownership, editing and playback.
-- [Project language](project_language.md): data documents, imports, names and
-  references, ownership, the schema of every object and the exact GUI
-  correspondence.
-- [Effect language](effect_language.md): declarations, builtins, numeric rules,
-  limits and the standard effect and operator libraries.
-- [Effect compiler](effect_compiler.md): source to dataflow IR, the global
-  signal graph, scheduling and bytecode.
-- [Effect calculus](effect_calculus.md) covers index abstraction, observations and lowering rules.
-- [Output selection](output_selection.md): preparing a sequence for chosen
-  controllers and ports.
+## Develop Donder
 
-**Hardware and performance**
-- [ESP32 controllers](esp32_loading.md): install, loading, editor
-  playback, clock sync and output pins.
-- [Performance](performance.md): compiler, preparation and interpreter design,
-  timings and memory placement.
-
-**Working on it**
-- [Development](development.md): repository layout and the checks to run.
-- [Testing and benchmarks](testing.md): the gate, where tests live, key contracts
-  and Criterion workflows.
-- [Firmware](../firmware/esp32/README.md): toolchain, builds, flashing and device
-  measurement.
-
-**Authoring references**
-- [Create your first LED show](first_show.md): a two-pixel project from scratch.
-- [Fixture authoring](fixture_authoring.md): shapes, layouts, groups and routing.
-- [Live input](live_input.md): input devices, consoles and performing live.
-- [Vixen effects](vixen_effects.md): Vixen sequence import, and how Vixen effects and their settings map
-  onto the effect library.
-- [Profile import](profile_import.md): a new project from an xLights or Vixen
-  profile's layout, controllers and routes.
+- [Architecture](architecture.md) maps the authoring, compilation and playback code to its owners.
+- [Development](development.md) lists prerequisites, build commands and dependency practices.
+- [Testing and benchmarks](testing.md) covers verification. [Performance](performance.md) records measurements and their conditions.
+- [Firmware](../firmware/esp32/README.md) describes the ESP toolchain, board variants and flashing.
+- [Design contracts](spec/README.md) give the formal rules and acceptance cases. The [generated data schema](spec/schema.md) gives the field inventory.

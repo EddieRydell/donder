@@ -1,11 +1,14 @@
 import { CircleDot, GripVertical, X } from "lucide-react";
 import { type FocusEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { commands, errorMessage } from "../../../api";
+import { listenForKey } from "../../../perform";
 import { runGuiEditCommand, useAppStore } from "../../../store";
 import type { GuiControlInput, GuiEdit, GuiField, GuiInputControl, GuiInputControlKind, GuiInputDriver, GuiInputLimits, LearnedInput, SetupInputDevice } from "../../../types";
 import { AddRow, Button, Field, IconButton, NumberField, Select, TextField, Tip } from "../../kit";
 import { DescriptionText } from "../DescriptionField";
 import { DraftProblem, OBJECT, useDraftCheck, useFieldProblem } from "../problems";
+
+import { channelsRead, inputKeys, isFree, learnAccepts, learnControl, type LearnPart } from "./learning";
 
 const MIDDLE_C = 60;
 /** The UDP port a new OSC device listens on, and the highest there is. */
@@ -14,39 +17,8 @@ const MAX_UDP_PORT = 65535;
 
 type DriverType = GuiInputDriver["type"];
 
-/** What is being learned from the controller: a whole input, one note of a range, or a control change number. */
-type LearnPart = "input" | "low" | "high" | "number";
-
 /** Names each learning request, so a late cancel cannot end a newer one. */
 let learnRequests = 0;
-
-/** Whether what a device sent is what `part` listens for. */
-function learnAccepts(input: GuiControlInput, part: LearnPart): boolean {
-  switch (part) {
-    case "input": return true;
-    case "low":
-    case "high": return input.type === "notes";
-    case "number": return input.type === "controlChange";
-  }
-}
-
-/** A control with what it learned. A whole input also sets the kind; a MIDI input reads any channel unless another control already reads that input there. */
-function learnControl(control: GuiInputControl, part: LearnPart, learned: LearnedInput, others: Set<string>, limits: GuiInputLimits): GuiInputControl {
-  const { input } = control;
-  const heard = learned.input;
-  if (part === "low" && input.type === "notes" && heard.type === "notes") return { ...control, input: { ...input, low: heard.low, high: Math.max(input.high, heard.low) } };
-  if (part === "high" && input.type === "notes" && heard.type === "notes") return { ...control, input: { ...input, high: heard.low, low: Math.min(input.low, heard.low) } };
-  if (part === "number" && input.type === "controlChange" && heard.type === "controlChange") return { ...control, input: { ...input, number: heard.number } };
-  if (part !== "input") return control;
-  if (heard.type === "notes" || heard.type === "controlChange" || heard.type === "pitchBend") {
-    const anyChannel = { ...heard, channel: null };
-    return { ...control, kind: learned.kind, input: isFree(anyChannel, others, limits) ? anyChannel : heard };
-  }
-  // A rebound address keeps the argument it read, and a rebound axis the range it had.
-  if (heard.type === "addressRange" && input.type === "addressRange") return { ...control, kind: learned.kind, input: { ...heard, argument: input.argument, low: input.low, high: input.high } };
-  if ((heard.type === "address" || heard.type === "addressRange") && (input.type === "address" || input.type === "addressRange")) return { ...control, kind: learned.kind, input: { ...heard, argument: input.argument } };
-  return { ...control, kind: learned.kind, input: heard };
-}
 
 const DRIVERS: { type: DriverType; label: string }[] = [
   { type: "keyboard", label: "Keyboard" },
@@ -106,31 +78,6 @@ function freshControlName(controls: GuiInputControl[]): string {
     const name = `control_${index}`;
     if (!used.has(name)) return name;
   }
-}
-
-/** The channels a MIDI input reads: its own, or every channel when it has none. */
-function channelsRead(channel: number | null, limits: GuiInputLimits): number[] {
-  return channel === null ? Array.from({ length: limits.maxChannel }, (_, index) => index + 1) : [channel];
-}
-
-/** What an input reads, one entry per note of a range and per channel it
- * reads, so two controls never read the same input on a channel both read. */
-function inputKeys(input: GuiControlInput, limits: GuiInputLimits): string[] {
-  const onChannels = (reads: string[], channel: number | null) =>
-    channelsRead(channel, limits).flatMap((read) => reads.map((key) => `${key} channel ${read}`));
-  switch (input.type) {
-    case "key": return [`key ${input.code}`];
-    case "notes": return onChannels(Array.from({ length: Math.max(0, input.high - input.low + 1) }, (_, offset) => `note ${input.low + offset}`), input.channel);
-    case "controlChange": return onChannels([`cc ${input.number}`], input.channel);
-    case "pitchBend": return onChannels(["pitch bend"], input.channel);
-    case "address":
-    case "addressRange": return [`address ${input.path.trim()} argument ${input.argument}`];
-  }
-}
-
-/** Whether `input` reads nothing in `used`. */
-function isFree(input: GuiControlInput, used: Set<string>, limits: GuiInputLimits): boolean {
-  return inputKeys(input, limits).every((key) => !used.has(key));
 }
 
 /** The first input of `type` the device does not read yet, from `start`; a
@@ -256,14 +203,15 @@ export function InputDeviceForm({ device, keyCodes, limits, edit, onApplied }: {
       event.stopImmediatePropagation();
       finish(event.code === "Escape" ? null : { kind: "button", input: { type: "key", code: event.code } });
     };
-    window.addEventListener("keydown", onKey, { capture: true });
+    const stopKeys = listenForKey(onKey, () => { finish(null); });
     if (driver.type !== "keyboard") {
       void (async () => {
         try {
           // A message the part cannot use is skipped, and the device is listened to again.
           while (!ended()) {
             const learned = await commands.learnInput(token, driver);
-            if (ended() || learned === null) return;
+            if (ended()) return;
+            if (learned === null) { finish(null); return; }
             if (learnAccepts(learned.input, learningPart)) {
               finish(learned);
               return;
@@ -277,8 +225,10 @@ export function InputDeviceForm({ device, keyCodes, limits, edit, onApplied }: {
     }
     return () => {
       active = false;
-      window.removeEventListener("keydown", onKey, { capture: true });
-      if (driver.type !== "keyboard") void commands.cancelInputLearn(token);
+      stopKeys();
+      if (driver.type !== "keyboard") void commands.cancelInputLearn(token).catch((error: unknown) => {
+        useAppStore.getState().reportFailure("command", errorMessage(error));
+      });
     };
   }, [learningId, learningPart, driver, keyCodes, limits]);
   const learnProps = (control: GuiInputControl) => ({

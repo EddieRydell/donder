@@ -1,26 +1,47 @@
-#![deny(unsafe_code)]
-#![cfg_attr(
-    not(test),
-    deny(
-        clippy::expect_used,
-        clippy::panic,
-        clippy::todo,
-        clippy::unimplemented,
-        clippy::unwrap_used
-    )
-)]
+//! Authoring workflows shared by the desktop and the explicitly attached CLI.
+#![forbid(unsafe_code)]
+
+mod workspace;
+pub use workspace::{Focus, Proposal, Save, Saved, Workspace};
 
 pub mod dto;
-mod gui;
-mod source_documents;
 
-pub use gui::model::curve_points as audio_curve_points;
-pub use gui::model::{new_object_name, object_id_from_gui, source_identity_from_gui};
-pub use gui::{
-    DeletedMember, GuiEditOutcome, GuiMutationError, ResolvedGuiObject, affected_paths, apply_edit,
-    blocked, check_edit, copy_selection, cut_selection, gui_editor_order, gui_element,
-    matching_sequence_clips, open_fixture_definition, paste, project_gui_document,
-    project_gui_document_change, refusal, renamed_file, repair_changes, resolve_request,
-    sequence_clip_details,
-};
-pub use source_documents::document_for_editor_path;
+mod show;
+
+mod command;
+pub use command::{Command, Context, Preview, PreviewRange, Response};
+
+pub mod attach;
+
+pub(crate) fn fresh(base: &str, used: impl Fn(&str) -> bool) -> String {
+    let mut stem = String::new();
+    for c in base
+        .chars()
+        .filter(char::is_ascii)
+        .map(|c| c.to_ascii_lowercase())
+    {
+        if stem.is_empty() && !c.is_ascii_lowercase() {
+            continue;
+        }
+        stem.push(if c.is_ascii_alphanumeric() { c } else { '_' });
+    }
+    if stem.is_empty() {
+        stem.push_str("item");
+    }
+    if !used(&stem) {
+        return stem;
+    }
+    let mut i = 2;
+    while used(&format!("{stem}_{i}")) {
+        i += 1;
+    }
+    format!("{stem}_{i}")
+}
+
+pub mod spatial;
+
+pub mod console;
+mod gui;
+pub mod matching;
+pub mod projection;
+pub mod setup;

@@ -5,6 +5,7 @@ import type { TextNavigation } from "../workspace/navigation";
 type UiEvents = {
   newProject: undefined;
   importProject: undefined;
+  copyProject: undefined;
   settings: undefined;
   openCommandPalette: undefined;
   focusSidebar: SidebarView;

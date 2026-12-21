@@ -1,98 +1,86 @@
 import { useCallback } from "react";
 import { commands, errorMessage } from "./api";
-import type { GuiObjectRef, PersistedGraphViewState, PersistedSequenceViewportState, PersistedSpatialViewState, ProjectRestoreState, ViewStateUpdate } from "./types";
-import { objectViewKey } from "./workspace/guiIdentity";
 import { useAppStore } from "./store";
 import { THEME_METRICS } from "./theme";
+import type { GuiObjectRef, PersistedSequenceViewportState, PersistedGraphViewState, PersistedSpatialViewState, RestoreState, ViewStateChange } from "./types";
+import { objectViewKey } from "./workspace/guiIdentity";
 
-const pending = new Map<string, () => Promise<unknown>>();
-let timer: number | undefined;
-let saving: Promise<unknown> = Promise.resolve();
+type Save = () => Promise<unknown>;
+const queued = new Map<string, { timer: number; run: Save }>();
+const active = new Set<Promise<void>>();
 
-/** Save view state under `key` soon, or at once; a failed save shows in the status bar until a save succeeds. */
-export function scheduleViewStateSave(key: string, save: () => Promise<unknown>, immediate = false) {
-  pending.set(key, save);
-  window.clearTimeout(timer);
-  const flush = () => {
-    void flushViewStateSaves().then(
-      () => { useAppStore.getState().reportFailure("viewState", null); },
-      (error: unknown) => { useAppStore.getState().reportFailure("viewState", errorMessage(error)); }
-    );
+function send(key: string): Promise<void> {
+  const task = queued.get(key);
+  if (task === undefined) return Promise.resolve();
+  queued.delete(key);
+  window.clearTimeout(task.timer);
+  const done = Promise.resolve().then(task.run).then(() => {}).finally(() => { active.delete(done); });
+  active.add(done);
+  return done;
+}
+function report(error: unknown) {
+  useAppStore.getState().reportFailure("command", errorMessage(error));
+}
+
+export function scheduleViewStateSave(key: string, run: Save, immediate = false): void {
+  const prior = queued.get(key);
+  if (prior !== undefined) window.clearTimeout(prior.timer);
+  const epoch = useAppStore.getState().snapshot?.projectEpoch;
+  const save = async () => {
+    if (epoch === useAppStore.getState().snapshot?.projectEpoch) await run();
   };
-  if (immediate) flush();
-  else timer = window.setTimeout(flush, THEME_METRICS.workspaceLayoutSaveDelay);
+  const fire = () => { void send(key).catch(report); };
+  queued.set(key, { timer: window.setTimeout(fire, THEME_METRICS.workspaceLayoutSaveDelay), run: save });
+  if (immediate) fire();
 }
 
-export async function flushViewStateSaves(): Promise<void> {
-  window.clearTimeout(timer);
-  const saves = [...pending.entries()];
-  pending.clear();
-  const previous = saving;
-  const job = (async () => {
-    await previous;
-    for (const [index, [, save]] of saves.entries()) {
-      try {
-        await save();
-      } catch (error) {
-        for (const [key, save] of saves.slice(index)) {
-          if (!pending.has(key)) pending.set(key, save);
-        }
-        throw error;
-      }
-    }
-  })();
-  // Callers receive the failure; a later flush can retry the retained writes.
-  saving = job.catch(() => undefined);
-  await job;
+export async function flushViewState(): Promise<void> {
+  await Promise.all([...active, ...[...queued.keys()].map(send)]);
 }
 
-const EMPTY_RESTORE_STATE: ProjectRestoreState = { editorStates: {}, sequenceViewports: {}, spatialViews: {}, graphViews: {}, collapsedGroupPaths: [], projectSections: {} };
-
-type ObjectViews = { spatial: PersistedSpatialViewState; graph: PersistedGraphViewState; sequenceViewport: PersistedSequenceViewportState };
-/** Where the restore state keeps each kind of object view. */
-const RESTORED = { spatial: "spatialViews", graph: "graphViews", sequenceViewport: "sequenceViewports" } as const satisfies Record<keyof ObjectViews, keyof ProjectRestoreState>;
-
-/** A GUI object's saved view of `kind`, and how to save another: at once for this session, soon to disk. */
-export function useObjectViewState<K extends keyof ObjectViews>(kind: K, reference: GuiObjectRef): [ObjectViews[K] | undefined, (state: ObjectViews[K]) => void] {
-  const key = objectViewKey(reference);
-  const { path, objectKey } = reference;
-  const restored = useAppStore((store) => store.restoreState?.[RESTORED[kind]][key]) as ObjectViews[K] | undefined;
-  const save = useCallback((state: ObjectViews[K]) => {
-    const restore = useAppStore.getState().restoreState ?? EMPTY_RESTORE_STATE;
-    useAppStore.getState().setRestoreState({ ...restore, [RESTORED[kind]]: { ...restore[RESTORED[kind]], [key]: state } });
-    scheduleViewStateSave(JSON.stringify([kind, key]), async () => {
-      const snapshot = await commands.saveViewState({ type: kind, state: { path, objectKey, state } } as ViewStateUpdate);
-      useAppStore.getState().setSnapshot(snapshot, "command");
-    });
-  }, [key, kind, objectKey, path]);
-  return [restored, save];
-}
-
-function saveProjectView(update: Extract<ViewStateUpdate, { type: "collapsedGroupPaths" | "projectSections" }>) {
-  const store = useAppStore.getState();
-  store.setRestoreState({ ...(store.restoreState ?? EMPTY_RESTORE_STATE), [update.type]: update.state });
-  scheduleViewStateSave(update.type, async () => {
-    const snapshot = await commands.saveViewState(update);
-    useAppStore.getState().setSnapshot(snapshot, "command");
+function commit(key: string, change: ViewStateChange, update: (state: RestoreState) => RestoreState) {
+  const state = useAppStore.getState().restoreState;
+  if (state !== null) useAppStore.setState({ restoreState: update(state) });
+  scheduleViewStateSave(key, async () => {
+    const snapshot = await commands.saveViewState(change);
+    useAppStore.getState().setSnapshot(snapshot);
   });
 }
 
-/** Group occurrences are shared across the project's sequences, including after a reorder. */
-export function useCollapsedGroupPaths(): [number[][], (paths: number[][]) => void] {
-  const paths = useAppStore((store) => (store.restoreState ?? EMPTY_RESTORE_STATE).collapsedGroupPaths);
-  const save = useCallback((state: number[][]) => {
-    saveProjectView({ type: "collapsedGroupPaths", state });
-  }, []);
-  return [paths, save];
+type Views = {
+  spatial: PersistedSpatialViewState;
+  graph: PersistedGraphViewState;
+  sequenceViewport: PersistedSequenceViewportState;
+};
+
+export function useObjectViewState<K extends keyof Views>(kind: K, source: GuiObjectRef): readonly [Views[K] | undefined, (state: Views[K]) => void] {
+  const { path, objectKey } = source;
+  const key = objectViewKey(source);
+  const map = kind === "spatial" ? "spatialViews" : kind === "graph" ? "graphViews" : "sequenceViewports";
+  const current = useAppStore((s) => s.restoreState?.[map][key]) as Views[K] | undefined;
+  const save = useCallback((state: Views[K]) => {
+    const address = { path, objectKey };
+    const change = { type: kind, source: address, state } as ViewStateChange;
+    commit(JSON.stringify([kind, key]), change, (views) => ({ ...views, [map]: { ...views[map], [key]: state } }));
+  }, [kind, path, objectKey, key, map]);
+  return [current, save];
 }
 
-/** A section's key stays the same as rows are added, removed or filtered. */
-export function useProjectSection(key: string, defaultOpen: boolean): [boolean, (open: boolean) => void] {
-  const open = useAppStore((store) => store.restoreState?.projectSections[key] ?? defaultOpen);
-  const save = useCallback((next: boolean) => {
-    const sections = useAppStore.getState().restoreState?.projectSections;
-    if ((sections?.[key] ?? defaultOpen) === next) return;
-    saveProjectView({ type: "projectSections", state: { ...sections, [key]: next } });
-  }, [key, defaultOpen]);
-  return [open, save];
+export function useProjectSection(section: string, initial: boolean) {
+  const open = useAppStore((s) => s.restoreState?.projectSections[section] ?? initial);
+  const save = useCallback((value: boolean) => {
+    commit(JSON.stringify(["section", section]), { type: "projectSection", section, open: value }, (state) => ({
+      ...state, projectSections: { ...state.projectSections, [section]: value }
+    }));
+  }, [section]);
+  return [open, save] as const;
+}
+
+const empty: number[][] = [];
+export function useCollapsedGroupPaths() {
+  const current = useAppStore((s) => s.restoreState?.collapsedGroupPaths ?? empty);
+  const save = useCallback((paths: number[][]) => {
+    commit("collapsedGroups", { type: "collapsedGroupPaths", paths }, (state) => ({ ...state, collapsedGroupPaths: paths }));
+  }, []);
+  return [current, save] as const;
 }

@@ -1,8 +1,11 @@
 # Create your first LED show
 
-Create a project with **File > New Project**. Donder starts with an empty layout,
-no outputs, and a sequence, stored inside `project.data.donder`. Open Layout,
-Outputs and the sequence from the project overview.
+Create a project with **File > New Project**. Donder starts with an empty layout
+in `layouts/layout.data.donder`, a sequence in `sequences/sequence.data.donder`
+and no outputs. The root file `project.data.donder` imports both documents and
+the editable effect and operator libraries. The project folder also includes
+`AGENTS.md` and `SEQUENCING.md`. Open Layout, Outputs and the sequence from the
+project overview.
 Every open object has a description bar at the top for notes about it.
 
 ## Define and place pixels
@@ -56,10 +59,10 @@ effects persist. GUI edits support undo and redo.
 
 ## Use a controller
 
-Play always plays the Preview; light controllers follow only while live output
-is on (the toolbar's antenna button). Live output is one switch for every
-sequence, performance and project: it stays on until you turn it off, including
-across restarts. Each sequence reopens with its playhead where you left it.
+Use Preview to check your work before enabling live output. The antenna
+button in the toolbar switches live output for the open project. It starts
+off when you launch the editor or switch projects. Enable it only when the
+configured receivers should follow playback.
 
 For live E1.31 output, configure the real receiver's address, universe, channels,
 and pixel order, then enable live output and play. The controller's channel test sends a

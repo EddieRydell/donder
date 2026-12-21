@@ -7,28 +7,27 @@ authors = ["Donder"]
 license = "MIT"
 default-run = "donder-desktop"
 
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+
 [dependencies]
+donder-device-protocol = { workspace = true, features = ["diff"] }
+donder-compiler.workspace = true
+donder-machine.workspace = true
+donder-runtime.workspace = true
+donder-values.workspace = true
+donder-model.workspace = true
+donder-editor.workspace = true
+donder-language-server.workspace = true
+donder-project-io.workspace = true
+donder-output.workspace = true
+donder-preview.workspace = true
+donder-import.workspace = true
+donder-workspace-hack.workspace = true
 tempfile.workspace = true
 uuid.workspace = true
 fs-err.workspace = true
-donder-preview.workspace = true
-camino.workspace = true
-donder-project-io = { workspace = true, features = ["assets"] }
-donder-frontend.workspace = true
-donder-language-server.workspace = true
-lsp-types.workspace = true
-donder-editor.workspace = true
-donder-language = { workspace = true, features = ["surface"] }
-donder-model.workspace = true
-donder-output.workspace = true
-donder-audio-analysis.workspace = true
-donder-fixture-capture.workspace = true
-donder-device-protocol = { workspace = true, features = ["diff"] }
-donder-compiler.workspace = true
-donder-runtime.workspace = true
-donder-import.workspace = true
 ignore.workspace = true
-notify.workspace = true
 kira.workspace = true
 mimalloc.workspace = true
 reqwest.workspace = true
@@ -43,13 +42,10 @@ specta-typescript.workspace = true
 tauri.workspace = true
 tauri-plugin-clipboard-manager.workspace = true
 tauri-specta.workspace = true
-wgpu.workspace = true
 winit.workspace = true
-donder-workspace-hack.workspace = true
 
 [build-dependencies]
 tauri-build.workspace = true
-
 
 [[bin]]
 name = "donder-desktop"

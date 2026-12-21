@@ -24,7 +24,7 @@ export function startOutputTest(target: OutputTestTarget, pattern: OutputTestPat
 }
 
 export function stopOutputTest() {
-  void runSnapshotCommand(() => commands.setLiveOutputActive(false)).catch(() => undefined);
+  return runSnapshotCommand(() => commands.setLiveOutputActive(false)).catch(() => undefined);
 }
 
 export const useOutputTesting = () => useAppStore((state) => state.snapshot?.liveOutput.state === "testing");
@@ -38,6 +38,6 @@ export function outputTestEntries(target: OutputTestTarget, disabled: boolean, t
   return [
     { type: "submenu", label: "Test", icon: Lightbulb, disabled, entries: patternEntries(target, disabled) },
     { type: "submenu", label: "Test reversed", icon: Repeat, disabled, entries: patternEntries(target, disabled, true) },
-    ...(testing ? [{ type: "action", label: "Stop test", icon: Square, onSelect: stopOutputTest }] satisfies MenuEntry[] : [])
+    ...(testing ? [{ type: "action", label: "Stop test", icon: Square, onSelect: () => { void stopOutputTest(); } }] satisfies MenuEntry[] : [])
   ];
 }

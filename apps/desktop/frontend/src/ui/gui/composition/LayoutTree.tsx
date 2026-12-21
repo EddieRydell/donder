@@ -5,7 +5,7 @@ import { commands } from "../../../api";
 import { runGuiEditCommand } from "../../../store";
 import { THEME_METRICS } from "../../../theme";
 import type { GuiDocumentRequest, GuiGroupMember, GuiLayoutFixture } from "../../../types";
-import { descendants, layoutIndex, memberFixtures, memberPixelCount, membersOf, membershipCount, ownedPixelCounts, type GroupSlice, type LayoutItems } from "./layoutGraph";
+import { descendants, layoutIndex, memberFixtures, membersOf, membershipCount, type GroupSlice, type LayoutItems } from "./layoutGraph";
 import { AddRow, Badge, type MenuEntry } from "../../kit";
 
 type Location = { parent: number | null; before: number | null; row: number | null; position: "before" | "after" | "inside" | "root" };
@@ -27,8 +27,8 @@ type TreeContext = { items: LayoutItems; pixelCounts: ReadonlyMap<number, number
  * each; every row is the same item. Dragging moves a row out of its group;
  * Alt-dragging adds the item to another group as well.
  */
-export function LayoutTree({ fixtures, root, pixels, selected, onSelect, onOpen, enabled, request, addEntries }: TreeProps & {
-  fixtures: GuiLayoutFixture[]; root: number[]; pixels: { owner: number }[]; enabled: boolean; request: GuiDocumentRequest | null; addEntries: MenuEntry[];
+export function LayoutTree({ fixtures, root, pixelCounts, selected, onSelect, onOpen, enabled, request, addEntries }: TreeProps & {
+  fixtures: GuiLayoutFixture[]; root: number[]; pixelCounts: ReadonlyMap<number, number>; enabled: boolean; request: GuiDocumentRequest | null; addEntries: MenuEntry[];
 }) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const [hover, setHover] = useState<Location | null>(null);
@@ -72,7 +72,6 @@ export function LayoutTree({ fixtures, root, pixels, selected, onSelect, onOpen,
     },
     end
   };
-  const pixelCounts = ownedPixelCounts(pixels);
   const context: TreeContext = { items, pixelCounts, shared: (id) => membershipCount(fixtures, root, id), controls };
   const top: Location = { parent: null, before: null, row: null, position: "root" };
   return <div className="composition-tree" data-dragging={drag !== null}
@@ -112,7 +111,8 @@ function LayoutTreeItem({ item, parent, next, context, selected, onSelect, onOpe
   const isGroup = item.kind.type === "group";
   const [open, setOpen] = useState(isGroup);
   const fixtures = memberFixtures(context.items, item.id);
-  const pixelCount = memberPixelCount(context.items, item.id, context.pixelCounts);
+  const pixelCount = context.pixelCounts.get(item.id);
+  if (pixelCount === undefined) throw new Error("Missing layout target count");
   const shared = context.shared(item.id);
   const metadata = item.kind.type === "group" ? `${fixtures.length} fixtures · ${pixelCount} px` : `${pixelCount} px`;
   const location = (event: DragEvent<HTMLElement>): Location => {

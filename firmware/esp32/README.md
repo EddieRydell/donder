@@ -2,7 +2,7 @@
 
 This separate Cargo workspace builds the controller loader for the classic ESP32:
 Wi-Fi control, configuration storage, and four-output WS281x playback. It
-consumes `donder-runtime` and `donder-language` with default features off;
+consumes `donder-runtime`, `donder-machine` and `donder-values` with default features off;
 parsing, imports, target resolution and output selection stay on the host. The
 local `crates/donder-device-storage` crate owns the LittleFS configuration record
 (name and station network). How the controller behaves is described in
@@ -63,13 +63,23 @@ The editor sends each controller its show when Play is pressed (see
 against the host, export a fragment with checksums:
 
 ```powershell
-cargo run -p donder-compiler --example export_show -- examples/starter firmware/esp32/target/loaded.dondershow
+cargo run -p donder-compiler --example export_show -- examples/stanford_room hero dig_quad target/firmware/hero.dondershow
 ```
 
 `PUT /show` loads the exported show, and `POST /frame` with a frame's tick
 as a 4-byte little-endian body replies `FRAME tick crc32 micros`, the CRC of
-the frame's output bytes and its evaluation time; each tick and CRC must match
-a row of the `.checksums` file.
+the frame's output bytes and its evaluation time. Each tick and CRC must match
+a row of the generated `target/firmware/hero.checksums` file.
+
+To check that image against the firmware receiver on the host without a
+device, run this command from the repository root.
+
+```powershell
+cargo run --manifest-path firmware/esp32/Cargo.toml --locked --target-dir target/storage-host -p donder-esp32 --example check_frames -- target/firmware/hero.dondershow
+```
+
+This exercises image admission and the same packed-frame CRC calculation
+as the controller. The temporary allocation peak refers to the host.
 
 To measure a runtime change, upload a representative show such as
 `examples/stanford_room` and compare its `POST /frame` times. Keep captures
@@ -81,13 +91,13 @@ under `target/` and summarize durable results in
 - Neither core may run from or read flash while it is read, written or erased,
   so every storage access first pauses the rendering core: between frames it
   waits in a RAM loop, taking no interrupts, until the access ends
-  (`src/storage.rs`).
-- Keep large buffers off the core-0 startup and network stack; it is shared
+  (`src/flash_pause.rs`).
+- Keep large buffers off the core-0 startup and network stack shared
   with filesystem and SDK calls.
-- The runtime `atomic` feature lets the active show and its workspace cross
-  cores.
-- The runtime's `iram` feature places the interpreter and graph evaluation in
-  instruction RAM; see
+- Core 1 takes the playback mutex between frames. The DMA buffers occupy
+  their own 30,240 bytes of reclaimed DRAM, separate from the show region.
+- The SDK linker hook in `rwtext_hook.x` places the interpreter in
+  instruction RAM. The build checks linked symbols as described in
   [development](../../docs/development.md#firmware-runtime-constraints).
 
 ## Validation

@@ -90,14 +90,26 @@ export function ControllerForm({ controller, edit, onApplied }: {
   const devices = useAppStore((state) => state.snapshot?.devices ?? []);
   const request = useAppStore((state) => state.guiRequest);
   const [draft, setDraft] = useState<{ config: ControllerConfig; ports: ControllerPorts }>(() => ({ config: defaultConfig("e131", ""), ports: [newPort("e131", [])] }));
-  const { config, ports } = controller ?? draft;
+  // A persisted controller cannot have an empty device ID. Keep the protocol
+  // switch local while the device picker discovers its first controller.
+  const [choosingDevice, setChoosingDevice] = useState(false);
+  const { config, ports } = choosingDevice ? draft : controller ?? draft;
   useDeviceWatch(config.type === "donder");
   const added = useMemo(() => controller === undefined ? edit(draft.config, draft.ports) : null, [controller, edit, draft]);
   const { checking, problem } = useDraftCheck(request, added);
   const change = (next: { config?: ControllerConfig; ports?: ControllerPorts }) => {
     const value = { config: next.config ?? config, ports: next.ports ?? ports };
     if (controller === undefined) setDraft(value);
-    else void applyEdit(edit(value.config, value.ports));
+    else if (value.config.type === "donder" && value.config.device === "") {
+      setDraft(value);
+      setChoosingDevice(true);
+    } else if (choosingDevice && controller.config.type === value.config.type) {
+      setChoosingDevice(false);
+    } else {
+      void applyEdit(edit(value.config, value.ports)).then((result) => {
+        if (result !== null) setChoosingDevice(false);
+      });
+    }
   };
   const setConfig = (next: ControllerConfig) => { change({ config: next }); };
   const setPorts = (next: ControllerPorts) => { change({ ports: next }); };

@@ -5,7 +5,6 @@ import { desktopLanguageClient } from "../editor/desktopLanguage";
 import { documentSync, useAppStore } from "../store";
 import type { PersistedEditorViewState, TextDocumentSyntax } from "../types";
 import type { TextNavigation } from "../workspace/navigation";
-import { contentEdits } from "./source/languageClient";
 import { editorOptions, languageForSyntax, monaco } from "./source/monaco";
 
 /**
@@ -26,10 +25,10 @@ export function TextEditor({
   onViewState
 }: {
   root: string;
-  epoch: number;
+  epoch: string;
   path: string;
   /** The backend revision of the document. */
-  revision: number;
+  revision: string;
   /** Documents with tabs; models of closed ones are released. */
   openPaths: string[];
   syntax: TextDocumentSyntax;
@@ -87,8 +86,8 @@ export function TextEditor({
         });
       };
       subscriptions.push(
-        model.onDidChangeContent((event) => {
-          if (!applying.current) documentSync.queue(epoch, path, contentEdits(event), () => model.getValue());
+        model.onDidChangeContent(() => {
+          if (!applying.current) documentSync.queue(epoch, path, model.getValue());
         }),
         current.onDidChangeCursorSelection(save),
         current.onDidScrollChange(save)

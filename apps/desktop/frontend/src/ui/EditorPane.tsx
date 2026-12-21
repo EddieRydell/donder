@@ -1,6 +1,7 @@
 import { AlertTriangle, FileText, FolderOpen, ListX, RefreshCw, Save, Undo2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { commands, errorMessage } from "../api";
+import { PREVIEW_APPEARANCE } from "../previewAppearance";
 import { SequenceAudioSync, sequenceAudioKey } from "../sequenceAudioSync";
 import type { PersistedEditorViewState, WorkspaceLayoutState } from "../types";
 import { runCommand } from "../commandRegistry";
@@ -23,7 +24,8 @@ import { GuiBreadcrumb } from "./GuiBreadcrumb";
 
 const sequenceAudioSync = new SequenceAudioSync(async (request) => {
   const snapshot = await runSnapshotCommand(() => request === null ? commands.unloadAudio() : commands.loadSequenceAudio(request));
-  return request === null || snapshot.projectRevision === request.projectRevision;
+  return request === null || (snapshot.projectRevision === request.projectRevision
+    && sameGuiDocument(request, snapshot.guiRequest) && snapshot.audioTransport.state !== "unloaded");
 });
 
 export function EditorPane({
@@ -43,7 +45,18 @@ export function EditorPane({
   const activeGuiRequest = useAppStore((store) => store.guiRequest);
   const guiDocumentRevision = useAppStore((store) => store.guiDocumentRevision);
   const guiEditPending = useAppStore((store) => store.guiEditPending);
+  const previewProject = useRef<string | null>(null);
+
+  // Reopening applies once on project entry. A later close is intentional.
+  useEffect(() => {
+    if (snapshot.projectRoot === null || previewProject.current === snapshot.projectEpoch) return;
+    previewProject.current = snapshot.projectEpoch;
+    if (snapshot.settings.reopenPreviewWindow && !snapshot.previewOpen) {
+      void runSnapshotCommand(() => commands.setPreviewWindowOpen(true, PREVIEW_APPEARANCE));
+    }
+  }, [snapshot.projectEpoch, snapshot.projectRoot, snapshot.settings.reopenPreviewWindow, snapshot.previewOpen]);
   const projectionPending = activeGuiRequest !== null && guiDocumentRevision !== activeGuiRequest.projectRevision;
+  const audioUnloaded = snapshot.audioTransport.state === "unloaded";
   const interactionPending = projectionPending || guiEditPending;
   const [pendingTextNavigation, setPendingTextNavigation] = useState<TextNavigation | null>(null);
   const activeBuffer = snapshot.activeBuffer;
@@ -61,7 +74,7 @@ export function EditorPane({
   const activeSequenceAudio = activeSequenceDocument?.audio ?? null;
   const activeSequenceAudioKey =
     nextGuiPath !== null && nextGuiView === "sequence" && activeSequenceDocument !== null
-      ? sequenceAudioKey(snapshot.projectEpoch, activeSequenceDocument.sourceRef, activeSequenceAudio, activeSequenceDocument.durationSeconds)
+      ? sequenceAudioKey(snapshot.projectEpoch, activeSequenceDocument.sourceRef, activeSequenceAudio, activeSequenceDocument.durationSeconds, activeSequenceDocument.frameRate)
       : null;
 
   useEffect(() => listenUiEvent("navigateToText", setPendingTextNavigation), []);
@@ -103,10 +116,10 @@ export function EditorPane({
       void sequenceAudioSync.synchronize(null).catch(() => {});
       return;
     }
-    void sequenceAudioSync.synchronize({ key: activeSequenceAudioKey, request: activeGuiRequest }).then(() => {
+    void sequenceAudioSync.synchronize({ key: activeSequenceAudioKey, request: activeGuiRequest }, audioUnloaded).then(() => {
       if (takePendingPlayback(activeGuiRequest)) void runSnapshotCommand(commands.audioPlay);
     }).catch(() => {});
-  }, [activeGuiRequest, activeSequenceAudioKey, nextGuiObjectKey, nextGuiPath, nextGuiView, projectionPending, viewMode]);
+  }, [activeGuiRequest, activeSequenceAudioKey, audioUnloaded, nextGuiObjectKey, nextGuiPath, nextGuiView, projectionPending, viewMode]);
 
   useEffect(() => {
     return () => {
@@ -180,16 +193,16 @@ export function EditorPane({
         </div>
       ) : (
         <div className={`resource-editor-frame ${activeConflicted ? "conflicted" : ""}`}>
-          {activePath !== null && snapshot.projectRoot !== null && (
+          {activeBuffer !== null && snapshot.projectRoot !== null && (
             <TextEditor
               root={snapshot.projectRoot}
               epoch={snapshot.projectEpoch}
-              path={activePath}
-              revision={activeBuffer?.documentRevision ?? 0}
+              path={activeBuffer.path}
+              revision={activeBuffer.documentRevision}
               openPaths={snapshot.tabs.map((tab) => tab.path)}
               syntax={activeSyntax}
               readOnly={activeConflicted}
-              restore={restoreState?.editorStates[activePath]}
+              restore={restoreState?.editorStates[activeBuffer.path]}
               navigation={pendingTextNavigation}
               onViewState={scheduleEditorViewStateSave}
             />

@@ -11,8 +11,5 @@ serde = { version = "1.0.229", default-features = false, features = ["alloc", "d
 serde-json-core = { version = "0.6.0", default-features = false }
 donder-device-protocol = { path = "../../../../crates/donder-device-protocol" }
 
-[dev-dependencies]
-donder-language = { path = "../../../../crates/donder-language", default-features = false }
-
 [lints]
 workspace = true

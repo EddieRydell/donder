@@ -73,7 +73,7 @@ export function useGraphDeletion(composition: CompositionEditing, onDeleted?: ()
       ...nodes.flatMap((node) => node.kind.type === "layer" ? [node.kind.layerId] : [])
     ])];
     if (nodes.length === 0 && edges.length === 0 && layerIds.length === 0) return;
-    void composition.apply({ type: "deleteGraphItems", nodeIds: nodes.map((node) => node.id), layerIds, edges }, origin).then((result) => {
+    void composition.apply({ type: "deleteGraphItems", moveToLayer: null, nodeIds: nodes.map((node) => node.id), layerIds, edges }, origin).then((result) => {
       if (result !== null) onDeleted?.();
     });
   }, [composition, document, editable, onDeleted]);

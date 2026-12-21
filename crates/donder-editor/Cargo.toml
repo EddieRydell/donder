@@ -6,15 +6,20 @@ description = "Shared typed project editing and editor projection for Donder hos
 license = "MIT"
 
 [dependencies]
-camino.workspace = true
-donder-language = { workspace = true, features = ["surface"] }
+fs-err.workspace = true
+glam.workspace = true
+donder-values.workspace = true
 donder-model.workspace = true
 donder-project-io.workspace = true
-indexmap.workspace = true
+# Editing an unrelated field must preserve exact coordinates on a JSON round trip.
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+uuid.workspace = true
 serde = { workspace = true, features = ["std", "rc"] }
 specta.workspace = true
-glam.workspace = true
 donder-workspace-hack.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true

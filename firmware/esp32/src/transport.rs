@@ -1,232 +1,136 @@
-//! Show time follows a clock, never the number of completed render iterations.
+//! Device deadlines use the monotonic clock on the network and output cores.
+//! Each accepted command replaces just the next pending transition.
+use crate::Rejection;
+use donder_device_protocol::{
+    Control, Image, Mode, SCHEDULE_LEAD_MICROS, Schedule, Transport, clock,
+};
 
-use core::num::NonZeroU32;
-pub(crate) use donder_device_protocol::Mode;
-use donder_language::time::PlaybackRate;
-
-#[derive(Clone, Copy)]
-pub(crate) struct Clock {
-    /// The editor clock this estimate follows; `None` before the first sync.
-    pub id: Option<NonZeroU32>,
-    pub local_anchor: u64,
-    pub master_anchor: u64,
-    pub rate_ppb: i32,
-    pub valid_until: u64,
+#[derive(Default)]
+pub(super) struct Timeline {
+    master: Option<(u32, u64)>,
+    serial: Option<u32>,
+    pub(super) generation: u32,
+    active: Option<Schedule>,
+    pending: Option<Schedule>,
 }
 
-impl Clock {
-    pub(crate) const fn new() -> Self {
-        Self {
-            id: None,
-            local_anchor: 0,
-            master_anchor: 0,
-            rate_ppb: 0,
-            valid_until: 0,
-        }
-    }
-    pub(crate) fn master_at(&self, local: u64) -> u64 {
-        let elapsed = i128::from(local) - i128::from(self.local_anchor);
-        (i128::from(self.master_anchor)
-            + elapsed
-            + elapsed * i128::from(self.rate_ppb) / 1_000_000_000)
-            .clamp(0, i128::from(u64::MAX)) as u64
-    }
-    pub(crate) fn local_at(&self, master: u64) -> u64 {
-        let elapsed = (i128::from(master) - i128::from(self.master_anchor)) * 1_000_000_000
-            / (1_000_000_000 + i128::from(self.rate_ppb));
-        (i128::from(self.local_anchor) + elapsed).clamp(0, i128::from(u64::MAX)) as u64
-    }
-    pub(crate) fn usable(&self, id: NonZeroU32, local: u64) -> bool {
-        self.id == Some(id) && local < self.valid_until
-    }
-}
-
-#[derive(Clone, Copy)]
-pub(crate) struct Scheduled {
-    pub id: u32,
-    pub at: u64,
-    pub mode: Mode,
-    pub position: u32,
-    pub rate: PlaybackRate,
-}
-
-#[derive(Clone, Copy)]
-pub(crate) struct Transport {
-    pub mode: Mode,
-    anchor_time: u64,
-    anchor_position: u32,
-    rate: PlaybackRate,
-    pub pending: Option<Scheduled>,
-    pub command_id: u32,
-    pub generation: u32,
-}
-
-impl Transport {
-    pub(crate) const fn new() -> Self {
-        Self {
-            mode: Mode::Stopped,
-            anchor_time: 0,
-            anchor_position: 0,
-            rate: PlaybackRate::NORMAL,
-            pending: None,
-            command_id: 0,
-            generation: 0,
-        }
-    }
-    pub(crate) fn apply(&mut self, mode: Mode, position: u32, now: u64, rate: PlaybackRate) {
-        self.generation = self.generation.wrapping_add(1);
-        self.mode = mode;
-        self.anchor_time = now;
-        self.anchor_position = position;
-        self.rate = rate;
+impl Timeline {
+    pub(super) fn stop(&mut self) {
+        self.invalidate();
         self.pending = None;
+        self.active = None;
     }
-    pub(crate) fn schedule(&mut self, command: Scheduled) -> bool {
-        if command.id <= self.command_id {
-            return false;
+    pub(super) fn accept(
+        &mut self,
+        boot: u32,
+        show: Option<Image>,
+        request: Control,
+        now: u64,
+    ) -> Result<(), Rejection> {
+        match request {
+            Control::SyncClock(sync) => {
+                if sync.boot != boot {
+                    return Err(Rejection::Clock);
+                }
+                if self.master.map(|(m, _)| m) != Some(sync.master) {
+                    self.serial = None;
+                    self.pending = None;
+                }
+                self.master = Some((sync.master, now));
+            }
+            Control::Schedule(next) => {
+                if Some(next.show) != show {
+                    return Err(Rejection::Conflict);
+                }
+                let (master, refreshed) = self.master.ok_or(Rejection::Clock)?;
+                if next.boot != boot
+                    || master != next.master
+                    || now.saturating_sub(refreshed) > clock::EXPIRY
+                    || next.at.saturating_sub(now) < SCHEDULE_LEAD_MICROS
+                    || self
+                        .serial
+                        .is_some_and(|s| (next.serial.wrapping_sub(s) as i32) <= 0)
+                {
+                    return Err(Rejection::Clock);
+                }
+                if next.position > next.end
+                    || (next.mode == Mode::Playing
+                        && (next.speed == 0 || next.position == next.end))
+                {
+                    return Err(Rejection::Range);
+                }
+                self.advance(now);
+                self.serial = Some(next.serial);
+                self.pending = Some(next);
+            }
         }
-        self.command_id = command.id;
-        self.generation = self.generation.wrapping_add(1);
-        self.pending = Some(command);
-        true
+        Ok(())
     }
-    /// The rate in effect at `now`, after any due pending command.
-    pub(crate) fn rate(&self, now: u64) -> PlaybackRate {
-        self.at(now).rate
-    }
-    fn at(&self, now: u64) -> Self {
-        let mut current = *self;
-        current.apply_due(now);
-        current
-    }
-    fn apply_due(&mut self, now: u64) {
-        if let Some(pending) = self.pending
-            && now >= pending.at
-        {
-            self.apply(pending.mode, pending.position, pending.at, pending.rate);
+    fn advance(&mut self, now: u64) {
+        if self.pending.is_some_and(|p| now >= p.at) {
+            self.active = self.pending.take();
+            self.invalidate();
         }
     }
-    pub(crate) fn sample(&self, now: u64, duration: u32) -> (Mode, u32) {
-        let current = self.at(now);
-        if current.mode != Mode::Playing {
-            return (current.mode, current.anchor_position);
-        }
-        let wall = u32::try_from(now.saturating_sub(current.anchor_time)).unwrap_or(u32::MAX);
-        let position =
-            u64::from(current.anchor_position) + u64::from(current.rate.show_elapsed(wall));
-        if position >= u64::from(duration) {
-            (Mode::Ended, duration)
-        } else {
-            (Mode::Playing, position as u32)
-        }
-    }
-    pub(crate) fn refresh(&mut self, now: u64, duration: u32) {
-        self.apply_due(now);
-        let (mode, position) = self.sample(now, duration);
-        if mode == Mode::Ended && self.mode != Mode::Ended {
-            self.apply(mode, position, now, self.rate);
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn missed_frames_follow_elapsed_time_and_scheduled_start() {
-        let mut transport = Transport::new();
-        assert!(transport.schedule(Scheduled {
-            id: 1,
-            at: 1_000_000,
-            mode: Mode::Playing,
-            position: 0,
-            rate: PlaybackRate::NORMAL,
-        }));
-        assert_eq!(transport.sample(999_999, 8_000_000), (Mode::Stopped, 0));
-        assert_eq!(
-            transport.sample(1_100_000, 8_000_000),
-            (Mode::Playing, 100_000)
-        );
-        assert_eq!(
-            transport.sample(9_000_000, 8_000_000),
-            (Mode::Ended, 8_000_000)
-        );
-    }
-    #[test]
-    fn a_scheduled_rate_takes_effect_at_its_start() {
-        let half = PlaybackRate::new(
-            core::num::NonZeroU32::new(500_000).unwrap(),
-            donder_language::time::FrameTiming::Constant,
-        );
-        let mut transport = Transport::new();
-        transport.apply(Mode::Playing, 0, 0, PlaybackRate::NORMAL);
-        transport.schedule(Scheduled {
-            id: 1,
-            at: 1_000_000,
-            mode: Mode::Playing,
-            position: 1_000_000,
-            rate: half,
-        });
-        assert_eq!(transport.rate(999_999), PlaybackRate::NORMAL);
-        assert_eq!(transport.rate(1_000_000), half);
-        assert_eq!(
-            transport.sample(3_000_000, 8_000_000),
-            (Mode::Playing, 2_000_000)
-        );
-    }
-    #[test]
-    fn pause_seek_stop_and_replaced_schedules() {
-        let mut transport = Transport::new();
-        transport.apply(Mode::Playing, 0, 1_000_000, PlaybackRate::NORMAL);
-        transport.schedule(Scheduled {
-            id: 2,
-            at: 1_100_000,
-            mode: Mode::Paused,
-            position: 100_000,
-            rate: PlaybackRate::NORMAL,
-        });
-        assert_eq!(
-            transport.sample(1_099_999, 8_000_000),
-            (Mode::Playing, 99_999)
-        );
-        assert_eq!(
-            transport.sample(2_000_000, 8_000_000),
-            (Mode::Paused, 100_000)
-        );
-        assert!(!transport.schedule(Scheduled {
-            id: 1,
-            at: 3_000_000,
-            mode: Mode::Playing,
-            position: 0,
-            rate: PlaybackRate::NORMAL,
-        }));
-        transport.apply(Mode::Paused, 7_000_000, 2_000_000, PlaybackRate::NORMAL);
-        assert_eq!(
-            transport.sample(3_000_000, 8_000_000),
-            (Mode::Paused, 7_000_000)
-        );
-        transport.apply(Mode::Stopped, 0, 3_000_000, PlaybackRate::NORMAL);
-        assert_eq!(transport.sample(4_000_000, 8_000_000), (Mode::Stopped, 0));
-    }
-    #[test]
-    fn clock_offset_drift_and_freshness() {
-        let id = |id| NonZeroU32::new(id).unwrap();
-        assert!(!Clock::new().usable(id(1), 0));
-        let clock = Clock {
-            id: Some(id(1)),
-            local_anchor: 100_000,
-            master_anchor: 200_000,
-            rate_ppb: 100_000,
-            valid_until: 10_100_000,
+    pub(super) fn status(&mut self, show: Option<Image>, now: u64) -> Transport {
+        self.advance(now);
+        let Some(active) = self.active else {
+            return Transport {
+                show,
+                mode: Mode::Stopped,
+                position: 0,
+            };
         };
-        assert_eq!(clock.master_at(10_100_000), 10_201_000);
-        assert_eq!(clock.local_at(10_201_000), 10_100_000);
-        assert!(clock.usable(id(1), 100_000));
-        assert!(!clock.usable(id(2), 100_000));
-        assert!(!clock.usable(id(1), 10_100_000));
-        let mut transport = Transport::new();
-        transport.apply(Mode::Playing, 0, 0, PlaybackRate::NORMAL);
-        transport.refresh(8_000_000, 8_000_000);
-        assert_eq!(transport.mode, Mode::Ended);
+        let mut mode = active.mode;
+        let mut position = active.position;
+        if mode == Mode::Playing {
+            let elapsed = now
+                .saturating_sub(active.at)
+                .saturating_mul(u64::from(active.speed))
+                / 1_000_000;
+            if elapsed >= u64::from(active.end - position) {
+                mode = Mode::Stopped;
+                position = active.end;
+                self.active = Some(Schedule {
+                    mode,
+                    position,
+                    ..active
+                });
+                self.invalidate();
+            } else {
+                position += elapsed as u32;
+            }
+        }
+        Transport {
+            show,
+            mode,
+            position,
+        }
+    }
+    pub(super) fn invalidate(&mut self) {
+        self.generation = self.generation.wrapping_add(1);
+    }
+    pub(super) fn deadline(&self) -> Option<u64> {
+        let pending = self.pending.map(|s| s.at);
+        if let Some(s) = self.active
+            && s.mode == Mode::Playing
+        {
+            let remaining = u64::from(s.end - s.position) * 1_000_000;
+            let end = s.at.saturating_add(remaining.div_ceil(u64::from(s.speed)));
+            return Some(pending.map_or(end, |t| t.min(end)));
+        }
+        pending
+    }
+    pub(super) fn cadence(&self, rate: u32, minimum: u32) -> (u64, u64) {
+        let Some(s) = self.active.filter(|s| s.mode == Mode::Playing) else {
+            return (1_000_000, 30);
+        };
+        let scale = if s.constant { 1_000_000 } else { s.speed };
+        let hz = u64::from(rate) * u64::from(scale);
+        if 1_000_000_000_000 / hz < u64::from(minimum) {
+            (u64::from(minimum), 1)
+        } else {
+            (1_000_000_000_000, hz)
+        }
     }
 }

@@ -4,7 +4,7 @@ import { effectiveEditorViewMode } from "./editorViewMode";
 import { openProjectDialog, runWorkspaceTransition, useTransitionStore } from "./workspaceTransitions";
 import { navigateToText } from "./workspace/navigation";
 import { runSnapshotCommand, useAppStore } from "./store";
-import type { AppCommandId, CommandId, EditorCommandId, KeyBinding, Shortcut, SidebarView } from "./types";
+import type { KeyBinding, Shortcut, SidebarView } from "./types";
 import { editTarget, formatShortcut, isMac, matchesShortcut, sameShortcut, shortcut } from "./platform";
 import { activeEditorCommand, editorSurfaceRoot } from "./shortcuts";
 import { dispatchUiEvent, focusSidebar } from "./ui/uiEvents";
@@ -42,7 +42,7 @@ function guiHistoryChanged() {
   useAppStore.getState().bumpGuiHistory();
 }
 
-const appCommands: Record<AppCommandId, CommandDefinition> = {
+const appCommands = {
   "file.newProject": command("New Project...", "File", ["create"], () => {
     dispatchUiEvent("newProject");
   }),
@@ -52,6 +52,9 @@ const appCommands: Record<AppCommandId, CommandDefinition> = {
   "file.openProject": command("Open Project...", "File", ["folder", "workspace"], async () => {
     await openProjectDialog();
   }, always, [shortcut("o", { primary: true })]),
+  "file.copyProject": command("Copy Project...", "File", ["duplicate", "folder"], () => {
+    dispatchUiEvent("copyProject");
+  }, hasProject),
   "file.save": command("Save All", "File", ["write"], async () => {
     await runSnapshotCommand(commands.saveAll);
   }, hasProject, [shortcut("s", { primary: true })]),
@@ -75,12 +78,12 @@ const appCommands: Record<AppCommandId, CommandDefinition> = {
     if (effectiveEditorViewMode(useAppStore.getState().snapshot) !== "gui") return;
     await runSnapshotCommand(commands.undoActiveEdit);
     guiHistoryChanged();
-  }, hasProject, [shortcut("z", { primary: true })]),
+  }, () => (useAppStore.getState().snapshot?.undoCount ?? 0) > 0, [shortcut("z", { primary: true })]),
   "edit.redo": command("Redo", "Edit", ["history"], async () => {
     if (effectiveEditorViewMode(useAppStore.getState().snapshot) !== "gui") return;
     await runSnapshotCommand(commands.redoActiveEdit);
     guiHistoryChanged();
-  }, hasProject, isMac ? [shortcut("z", { primary: true, shift: true })] : [shortcut("z", { primary: true, shift: true }), shortcut("y", { primary: true })]),
+  }, () => (useAppStore.getState().snapshot?.redoCount ?? 0) > 0, isMac ? [shortcut("z", { primary: true, shift: true })] : [shortcut("z", { primary: true, shift: true }), shortcut("y", { primary: true })]),
   "view.toggleGuiMode": {
     ...command("Toggle GUI / Text Mode", "View", ["editor"], async () => {
       const mode = (settings()?.editorViewMode ?? "gui") === "gui" ? "text" : "gui";
@@ -132,48 +135,58 @@ const appCommands: Record<AppCommandId, CommandDefinition> = {
 };
 
 /** Commands the topmost editor surface implements; they are enabled while it does. */
-const editorCommands: Record<EditorCommandId, CommandDefinition> = {
-  "edit.cut": editorCommand("edit.cut", "Cut", "Edit", ["clipboard"], [shortcut("x", { primary: true })]),
-  "edit.copy": editorCommand("edit.copy", "Copy", "Edit", ["clipboard"], [shortcut("c", { primary: true })]),
-  "edit.paste": editorCommand("edit.paste", "Paste", "Edit", ["clipboard"], [shortcut("v", { primary: true })]),
-  "edit.selectAll": editorCommand("edit.selectAll", "Select All", "Edit", ["selection"], [shortcut("a", { primary: true })]),
-  "edit.duplicate": editorCommand("edit.duplicate", "Duplicate", "Edit", ["copy", "clone"], [shortcut("d", { primary: true })]),
-  "edit.delete": editorCommand("edit.delete", "Delete", "Edit", ["remove"], [shortcut("Delete"), shortcut("Backspace")]),
-  "edit.confirm": editorCommand("edit.confirm", "Confirm", "Edit", ["accept", "apply"], [shortcut("Enter")]),
-  "edit.cancel": editorCommand("edit.cancel", "Cancel", "Edit", ["escape", "dismiss"], [shortcut("Escape")]),
-  "edit.moveLeft": { ...editorCommand("edit.moveLeft", "Move Left", "Edit", ["nudge", "arrow"], [shortcut("ArrowLeft")]), shiftArgument: true },
-  "edit.moveRight": { ...editorCommand("edit.moveRight", "Move Right", "Edit", ["nudge", "arrow"], [shortcut("ArrowRight")]), shiftArgument: true },
-  "edit.moveUp": { ...editorCommand("edit.moveUp", "Move Up", "Edit", ["nudge", "arrow"], [shortcut("ArrowUp")]), shiftArgument: true },
-  "edit.moveDown": { ...editorCommand("edit.moveDown", "Move Down", "Edit", ["nudge", "arrow"], [shortcut("ArrowDown")]), shiftArgument: true },
-  "view.reset": editorCommand("view.reset", "Reset View", "View", ["zoom", "fit"], [shortcut("Home")]),
-  "view.zoomIn": editorCommand("view.zoomIn", "Zoom In", "View", ["magnify", "timeline"], [shortcut("=")]),
-  "view.zoomOut": editorCommand("view.zoomOut", "Zoom Out", "View", ["timeline"], [shortcut("-")]),
-  "transport.togglePlayback": editorCommand("transport.togglePlayback", "Play / Stop", "Transport", ["audio", "start"], [shortcut(" ")]),
-  "transport.stop": editorCommand("transport.stop", "Stop", "Transport", ["audio", "playback"], [shortcut("s")]),
-  "transport.toggleLooping": editorCommand("transport.toggleLooping", "Toggle Looping", "Transport", ["loop", "repeat", "range"], [shortcut("l")]),
-  "transport.cycleFollowMode": editorCommand("transport.cycleFollowMode", "Cycle Follow Mode", "Transport", ["playhead", "scroll"], [shortcut("f")]),
-  "transport.tapMark": editorCommand("transport.tapMark", "Tap Mark", "Transport", ["beat", "marks"], [shortcut("m")]),
+const editorCommands = {
+  "edit.cut": editorCommand("Cut", "Edit", ["clipboard"], [shortcut("x", { primary: true })]),
+  "edit.copy": editorCommand("Copy", "Edit", ["clipboard"], [shortcut("c", { primary: true })]),
+  "edit.paste": editorCommand("Paste", "Edit", ["clipboard"], [shortcut("v", { primary: true })]),
+  "edit.selectAll": editorCommand("Select All", "Edit", ["selection"], [shortcut("a", { primary: true })]),
+  "edit.duplicate": editorCommand("Duplicate", "Edit", ["copy", "clone"], [shortcut("d", { primary: true })]),
+  "edit.delete": editorCommand("Delete", "Edit", ["remove"], [shortcut("Delete"), shortcut("Backspace")]),
+  "edit.confirm": editorCommand("Confirm", "Edit", ["accept", "apply"], [shortcut("Enter")]),
+  "edit.cancel": editorCommand("Cancel", "Edit", ["escape", "dismiss"], [shortcut("Escape")]),
+  "edit.moveLeft": { ...editorCommand("Move Left", "Edit", ["nudge", "arrow"], [shortcut("ArrowLeft")]), shiftArgument: true },
+  "edit.moveRight": { ...editorCommand("Move Right", "Edit", ["nudge", "arrow"], [shortcut("ArrowRight")]), shiftArgument: true },
+  "edit.moveUp": { ...editorCommand("Move Up", "Edit", ["nudge", "arrow"], [shortcut("ArrowUp")]), shiftArgument: true },
+  "edit.moveDown": { ...editorCommand("Move Down", "Edit", ["nudge", "arrow"], [shortcut("ArrowDown")]), shiftArgument: true },
+  "view.reset": editorCommand("Reset View", "View", ["zoom", "fit"], [shortcut("Home")]),
+  "view.zoomIn": editorCommand("Zoom In", "View", ["magnify", "timeline"], [shortcut("=")]),
+  "view.zoomOut": editorCommand("Zoom Out", "View", ["timeline"], [shortcut("-")]),
+  "transport.togglePlayback": editorCommand("Play / Stop", "Transport", ["audio", "start"], [shortcut(" ")]),
+  "transport.stop": editorCommand("Stop", "Transport", ["audio", "playback"], [shortcut("s")]),
+  "transport.toggleLooping": editorCommand("Toggle Looping", "Transport", ["loop", "repeat", "range"], [shortcut("l")]),
+  "transport.cycleFollowMode": editorCommand("Cycle Follow Mode", "Transport", ["playhead", "scroll"], [shortcut("f")]),
+  "transport.tapMark": editorCommand("Tap Mark", "Transport", ["beat", "marks"], [shortcut("m")]),
   // Mac keyboards have no Home key; Command-Left Arrow is the platform's line-start gesture.
-  "transport.rewind": editorCommand("transport.rewind", "Rewind to Start", "Transport", ["beginning", "home"], isMac ? [shortcut("Home"), shortcut("ArrowLeft", { primary: true })] : [shortcut("Home")]),
-  "transport.previousMark": editorCommand("transport.previousMark", "Previous Mark", "Transport", ["jump", "beat", "seek"], [shortcut("ArrowLeft", { alt: true })]),
-  "transport.nextMark": editorCommand("transport.nextMark", "Next Mark", "Transport", ["jump", "beat", "seek"], [shortcut("ArrowRight", { alt: true })]),
-  "transport.setRangeIn": editorCommand("transport.setRangeIn", "Set Range Start", "Transport", ["loop", "in point"], [shortcut("i")]),
-  "transport.setRangeOut": editorCommand("transport.setRangeOut", "Set Range End", "Transport", ["loop", "out point"], [shortcut("o")]),
-  "sequence.toggleSliceTool": editorCommand("sequence.toggleSliceTool", "Toggle Slice Tool", "Sequence", ["cut", "split", "razor"], [shortcut("c")]),
+  "transport.rewind": editorCommand("Rewind to Start", "Transport", ["beginning", "home"], isMac ? [shortcut("Home"), shortcut("ArrowLeft", { primary: true })] : [shortcut("Home")]),
+  "transport.previousMark": editorCommand("Previous Mark", "Transport", ["jump", "beat", "seek"], [shortcut("ArrowLeft", { alt: true })]),
+  "transport.nextMark": editorCommand("Next Mark", "Transport", ["jump", "beat", "seek"], [shortcut("ArrowRight", { alt: true })]),
+  "transport.setRangeIn": editorCommand("Set Range Start", "Transport", ["loop", "in point"], [shortcut("i")]),
+  "transport.setRangeOut": editorCommand("Set Range End", "Transport", ["loop", "out point"], [shortcut("o")]),
+  "sequence.toggleSliceTool": editorCommand("Toggle Slice Tool", "Sequence", ["cut", "split", "razor"], [shortcut("c")]),
   "sequence.findLane": {
-    ...editorCommand("sequence.findLane", "Find Fixture or Group", "Sequence", ["search", "lane", "jump"], [shortcut("f", { primary: true }), shortcut("/")]),
+    ...editorCommand("Find Fixture or Group", "Sequence", ["search", "lane", "jump"], [shortcut("f", { primary: true }), shortcut("/")]),
     shortcutOnly: true
   },
-  "sequence.selectMatching": editorCommand("sequence.selectMatching", "Select Matching", "Sequence", ["similar", "selection"], [shortcut("s", { shift: true })])
+  "sequence.selectMatching": editorCommand("Select Matching", "Sequence", ["similar", "selection"], [shortcut("s", { shift: true })])
 };
 
-export const commandRegistry: Record<CommandId, CommandDefinition> = { ...appCommands, ...editorCommands };
+export type AppCommandId = keyof typeof appCommands;
+export type EditorCommandId = keyof typeof editorCommands;
+export type CommandId = AppCommandId | EditorCommandId;
+
 
 const APP_COMMAND_IDS = Object.keys(appCommands) as AppCommandId[];
 // In key-matching order: where two commands share a key, the first the surface implements runs.
 const EDITOR_COMMAND_IDS = Object.keys(editorCommands) as EditorCommandId[];
 
-const bindingLookups = new WeakMap<KeyBinding[], Map<CommandId, Shortcut[]>>();
+const boundEditorCommands = Object.fromEntries(EDITOR_COMMAND_IDS.map((id) => [id, {
+  ...editorCommands[id],
+  enabled: () => activeEditorCommand(id) !== undefined,
+  run: () => { activeEditorCommand(id)?.run({ shift: false, repeat: false }); }
+}])) as Record<EditorCommandId, CommandDefinition>;
+export const commandRegistry: Record<CommandId, CommandDefinition> = { ...appCommands, ...boundEditorCommands };
+
+const bindingLookups = new WeakMap<KeyBinding[], Map<string, Shortcut[]>>();
 
 /** The command's keys in the settings' current bindings. */
 export function commandShortcuts(id: CommandId): Shortcut[] {
@@ -229,7 +242,7 @@ function dispatchEditorShortcut(event: KeyboardEvent): boolean {
   const root = editorSurfaceRoot();
   if (root === undefined || event.defaultPrevented || editTarget(event.target) !== "app") return false;
   for (const id of EDITOR_COMMAND_IDS) {
-    const pressed = commandShortcuts(id).find((candidate) => matchesShortcut(event, candidate, editorCommands[id].shiftArgument));
+    const pressed = commandShortcuts(id).find((candidate) => matchesShortcut(event, candidate, commandRegistry[id].shiftArgument));
     if (pressed === undefined || widgetOwnsKey(event.target, root, pressed)) continue;
     // Plain Space was already considered during capture, including any reason to leave it alone.
     if (id === "transport.togglePlayback" && sameShortcut(pressed, SPACE)) continue;
@@ -288,6 +301,6 @@ function command(
 }
 
 /** Menus and the palette run an editor command as its key does, without Shift. */
-function editorCommand(id: EditorCommandId, label: string, category: CommandDefinition["category"], keywords: string[], defaultShortcuts: Shortcut[]): CommandDefinition {
-  return command(label, category, keywords, () => { activeEditorCommand(id)?.run({ shift: false, repeat: false }); }, () => activeEditorCommand(id) !== undefined, defaultShortcuts);
+function editorCommand(label: string, category: CommandDefinition["category"], keywords: string[], defaultShortcuts: Shortcut[]) {
+  return { label, category, keywords, defaultShortcuts };
 }

@@ -19,11 +19,14 @@ type MarkupContent = { kind: string; value: string } | string;
 type DocumentSymbol = { name: string; detail?: string; kind: number; range: Range; selectionRange: Range; children?: DocumentSymbol[] };
 
 /** Edits to one document Monaco has no model for, such as a rename's. */
-export type ExternalEdits = { uri: string; edits: TextEdit[] };
+export type ExternalEdits = { version?: number; uri: string; edits: TextEdit[] };
 
 export type LanguageClientOptions = {
   /** The project root, the session's one workspace folder. */
   rootUri: string;
+  /** The desktop commits multi-document refactors in one revision. */
+  batchWorkspaceEdits?: boolean;
+  onError: (error: unknown) => void;
   /** Apply edits to documents without a Monaco model. */
   applyExternalEdits: (edits: ExternalEdits[]) => Promise<void>;
   /** Show the server's diagnostics as markers; hosts with their own diagnostics turn this off. */
@@ -84,6 +87,8 @@ const COMPLETION_KINDS: Record<number, monaco.languages.CompletionItemKind> = {
 };
 
 export class LanguageClient {
+  private static counter = 0;
+  private readonly applyCommand = "donder.applyExternalEdits." + String(++LanguageClient.counter);
   private nextId = 1;
   private readonly pending = new Map<number, { resolve: (result: unknown) => void; reject: (error: Error) => void }>();
   private readonly diagnostics = new Map<string, Diagnostic[]>();
@@ -93,6 +98,8 @@ export class LanguageClient {
   private readonly ready: Promise<void>;
 
   constructor(private readonly transport: LanguageTransport, private readonly options: LanguageClientOptions) {
+    this.providers.push(monaco.editor.registerCommand(this.applyCommand,
+      (_accessor, edits: ExternalEdits[]) => { void this.options.applyExternalEdits(edits).catch((error: unknown) => { this.options.onError(error); }); }));
     this.stopListening = transport.listen((text) => { this.receive(text); });
     this.ready = this.initialize();
   }
@@ -202,24 +209,26 @@ export class LanguageClient {
     for (const language of LANGUAGES) this.register(language, legend);
   }
 
-  /** Apply a workspace edit: open documents in Monaco, the rest through the host. */
-  private async workspaceEdits(changes: Record<string, TextEdit[]>): Promise<monaco.languages.IWorkspaceTextEdit[]> {
+  /** Listing a code action must never submit an edit to the host. */
+  private splitEdits(changes: Record<string, TextEdit[]>) {
     const local: monaco.languages.IWorkspaceTextEdit[] = [];
     const external: ExternalEdits[] = [];
+    const batch = this.options.batchWorkspaceEdits === true && Object.keys(changes).length > 1;
     for (const [uri, edits] of Object.entries(changes)) {
       const resource = monaco.Uri.parse(uri);
-      if (monaco.editor.getModel(resource) !== null) {
-        for (const edit of edits) local.push({ resource, textEdit: { range: toRange(edit.range), text: edit.newText }, versionId: undefined });
+      const model = monaco.editor.getModel(resource);
+      if (model !== null && !batch) {
+        const versionId = model.getVersionId();
+        for (const edit of edits) local.push({ resource, textEdit: { range: toRange(edit.range), text: edit.newText }, versionId });
       } else {
-        external.push({ uri, edits });
+        external.push({ uri, edits, ...(model === null ? {} : { version: model.getVersionId() }) });
       }
     }
-    if (external.length > 0) await this.options.applyExternalEdits(external);
-    return local;
+    return { local, external };
   }
 
   private register(language: string, legend: monaco.languages.SemanticTokensLegend) {
-    const document = (model: monaco.editor.ITextModel) => ({ uri: model.uri.toString() });
+    const document = (model: monaco.editor.ITextModel) => ({ uri: model.uri.toString(), version: model.getVersionId() });
     const at = (model: monaco.editor.ITextModel, position: monaco.Position) => ({ textDocument: document(model), position: fromPosition(position) });
     const languages = monaco.languages;
     this.providers.push(
@@ -295,7 +304,9 @@ export class LanguageClient {
         },
         provideRenameEdits: async (model, position, newName) => {
           const edit = await this.request<{ changes?: Record<string, TextEdit[]> } | null>("textDocument/rename", { ...at(model, position), newName });
-          return { edits: await this.workspaceEdits(edit?.changes ?? {}) };
+          const { local, external } = this.splitEdits(edit?.changes ?? {});
+          if (external.length > 0) await this.options.applyExternalEdits(external);
+          return { edits: local };
         }
       }),
       languages.registerDocumentFormattingEditProvider(language, {
@@ -313,14 +324,18 @@ export class LanguageClient {
           const diagnostics = (this.diagnostics.get(uri) ?? []).filter((diagnostic) =>
             monaco.Range.areIntersectingOrTouching(toRange(diagnostic.range), range));
           const actions = await this.request<{ title: string; kind?: string; isPreferred?: boolean; edit?: { changes?: Record<string, TextEdit[]> } }[] | null>(
-            "textDocument/codeAction", { textDocument: { uri }, range: fromRange(range), context: { diagnostics } });
+            "textDocument/codeAction", { textDocument: document(model), range: fromRange(range), context: { diagnostics } });
           const result: monaco.languages.CodeAction[] = [];
           for (const action of actions ?? []) {
+            const { local, external } = this.splitEdits(action.edit?.changes ?? {});
             result.push({
               title: action.title,
               ...(action.kind === undefined ? {} : { kind: action.kind }),
               ...(action.isPreferred === undefined ? {} : { isPreferred: action.isPreferred }),
-              edit: { edits: await this.workspaceEdits(action.edit?.changes ?? {}) }
+              edit: { edits: local },
+              ...(external.length === 0 ? {} : {
+                command: { id: this.applyCommand, title: action.title, arguments: [external] }
+              })
             });
           }
           return { actions: result, dispose: () => {} };

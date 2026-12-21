@@ -1,559 +1,513 @@
-//! Values, names, control flow, products and indexing.
+use super::operators::common;
 use super::*;
-
-impl Checker {
-    /// A checked block. In `Tail` mode, guards without `else` may skip it.
-    pub(super) fn tail_block(&mut self, block: &Block, mode: Mode) -> Checked<Outcome> {
-        let depth = self.scopes.len();
-        let facts = self.present.len();
-        let mut guards = Vec::new();
-        let mut failed = false;
-        for statement in &block.statements {
+use syntax::{Kind as K, Pattern, Statement};
+impl Checker<'_> {
+    fn read(&mut self, n: &Name, hint: Option<&Type>) -> Result<E> {
+        if let Some(&(span, value)) = self.scope.locals.get(&n.text) {
+            self.references.insert(n.span, span);
+            return Ok(value);
+        }
+        if let Some(signal) = self.input(n) {
+            let i = self.node(Op::Observe(Observation::Index), [])?;
+            return self.sample_input(signal, i);
+        }
+        if let Some(c) = builtins::context(&n.text) {
+            return match c.value {
+                builtins::ContextValue::Observe(o) => self.node(Op::Observe(o), []),
+                builtins::ContextValue::Constant(x) => self.scalar(Scalar::Float(x)),
+            };
+        }
+        if let Some(Type::Enum(id)) = hint {
+            let option = self.option(*id, n)?;
+            return self.variant(*id, option);
+        }
+        Err(error(n.span, format!("Unknown name '{}'", n.text)))
+    }
+    pub(super) fn input(&mut self, n: &Name) -> Option<E> {
+        if self.scope.locals.contains_key(&n.text) {
+            return None;
+        }
+        let &(span, value) = self.scope.inputs.get(&n.text)?;
+        self.references.insert(n.span, span);
+        Some(value)
+    }
+    pub(super) fn sample_input(&mut self, signal: E, i: E) -> Result<E> {
+        let value = self.node(Op::At, [signal, i])?;
+        self.facts.get_mut(&value).unwrap().signal = true;
+        Ok(value)
+    }
+    fn pattern(&mut self, p: &Pattern, e: E, span: Span) -> Result<()> {
+        match p {
+            Pattern::Name(n) if n.text == "_" => Ok(()),
+            Pattern::Name(n) => self.bind(n, e),
+            Pattern::Tuple(items) => {
+                if !matches!(self.ty(e),Type::Product(parts) if parts.len()==items.len()&&array_item(self.ty(e)).is_none())
+                {
+                    return Err(error(span, "Tuple pattern does not match its value"));
+                }
+                for (i, p) in items.iter().enumerate() {
+                    let x = self.project(e, i)?;
+                    self.pattern(p, x, span)?
+                }
+                Ok(())
+            }
+        }
+    }
+    fn refine(&mut self, e: &Expr, positive: bool) {
+        match &e.kind {
+            K::Call(n, args)
+                if (positive && n.text == "is_present" || !positive && n.text == "is_nan")
+                    && args.len() == 1 =>
+            {
+                if let Some(&x) = self.expressions.get(&args[0].span) {
+                    self.scope.present.insert(self.origin(x));
+                }
+            }
+            K::Unary(syntax::Unary::Not, x) => self.refine(x, !positive),
+            K::Binary(syntax::Binary::And, a, b) if positive => {
+                self.refine(a, true);
+                self.refine(b, true)
+            }
+            _ => {}
+        }
+    }
+    pub(super) fn block(&mut self, b: &Block, exit: Exit, hint: Option<&Type>) -> Result<E> {
+        // Only the tail and explicit exits determine the result type. Keep
+        // the checked operands in statement order until that type is known.
+        enum Prefix {
+            Let(donder_ir::Binder, E),
+            Guard(E, Option<E>),
+        }
+        let locals = self.scope.locals.clone();
+        let present = self.scope.present.clone();
+        let mut prefix = Vec::with_capacity(b.statements.len());
+        for statement in &b.statements {
             match statement {
-                Statement::Let { pattern, ty, value } => {
-                    let named = pattern_names(pattern)
-                        .into_iter()
-                        .filter_map(|name| name_diagnostic(NameKind::Value, name))
-                        .collect::<Vec<_>>();
-                    if !named.is_empty() {
-                        self.diagnostics.extend(named);
-                        self.bind_pattern(pattern, None);
-                        failed = true;
-                        continue;
+                Statement::Let {
+                    pattern,
+                    annotation,
+                    value,
+                } => {
+                    let t = annotation
+                        .as_ref()
+                        .map(|t| self.source_type(t, value.span, false))
+                        .transpose()?;
+                    let mut e = self.expr(value, t.as_ref())?;
+                    if let Some(ty) = t {
+                        e = self.convert(e, &ty, value.span)?
                     }
-                    if let Some(ty) = ty
-                        && self.records()
-                    {
-                        self.names
-                            .references
-                            .extend(type_reference(ty, &self.enums));
-                    }
-                    let checked = match ty {
-                        Some(ty) => match resolve_shape(ty, &self.enums) {
-                            Ok(ty) => self.typed(value, &ty),
-                            Err(diagnostic) => {
-                                self.diagnostics.push(diagnostic);
-                                None
-                            }
-                        },
-                        None => self.item(value),
-                    };
-                    if !self.bind_pattern(pattern, checked) {
-                        failed = true;
-                    }
+                    // Destructuring projects one bound product. Check the
+                    // complete RHS before a shadowing name enters scope.
+                    let (binder, var) = self.variable(self.ty(e).clone())?;
+                    self.facts.insert(var, self.alias(e));
+                    self.pattern(pattern, var, value.span)?;
+                    prefix.push(Prefix::Let(binder, e));
                 }
                 Statement::Guard {
                     condition,
                     otherwise,
-                    span,
                 } => {
-                    let condition = self.boolean(condition);
-                    let otherwise = match otherwise {
-                        Some(otherwise) => self.tail(otherwise, mode).map(Some),
-                        None if mode == Mode::Value => {
-                            self.error(
-                                *span,
-                                "a guard without `else` can only skip a sample block or a reduction body",
-                            );
-                            None
+                    let c = self.expr(condition, Some(&BOOL))?;
+                    self.convert(c, &BOOL, condition.span)?;
+                    let alt = match otherwise {
+                        Some(x) => Some(self.expr(x, hint)?),
+                        None if exit == Exit::Sample => Some(self.zero(&COLOR)?),
+                        None if exit == Exit::Reduction => None,
+                        None => {
+                            return Err(error(condition.span, "This guard requires an else value"));
                         }
-                        None => Some(None),
                     };
-                    match (condition, otherwise) {
-                        (Some(condition), Some(otherwise)) => {
-                            self.assume_presence(condition, true);
-                            guards.push((condition, otherwise, *span))
+                    prefix.push(Prefix::Guard(c, alt));
+                    self.refine(condition, true);
+                }
+            }
+        }
+        let mut result = self.tail(&b.result, exit, hint)?;
+        let mut t = match self.ty(result) {
+            Type::Opt(inner) if exit == Exit::Reduction => *inner.clone(),
+            ty => ty.clone(),
+        };
+        for statement in &prefix {
+            if let Prefix::Guard(_, Some(e)) = statement {
+                t = common(&t, self.ty(*e), b.span)?
+            }
+        }
+        let ty = if exit == Exit::Reduction {
+            Type::Opt(Box::new(t.clone()))
+        } else {
+            t.clone()
+        };
+        result = self.convert(result, &ty, b.result.span)?;
+        for statement in prefix.into_iter().rev() {
+            result = match statement {
+                Prefix::Let(binder, rhs) => self.node(Op::Let(binder), [rhs, result])?,
+                Prefix::Guard(test, other) => {
+                    let alternative = if let Some(e) = other {
+                        let y = self.convert(e, &t, b.span)?;
+                        if exit == Exit::Reduction {
+                            self.node(Op::Keep, [y])?
+                        } else {
+                            y
                         }
-                        _ => failed = true,
-                    }
+                    } else {
+                        self.node(Op::Skip(t.clone()), [])?
+                    };
+                    self.node(Op::If, [test, result, alternative])?
                 }
-            }
-        }
-        let result = if failed {
-            None
-        } else {
-            self.tail(&block.result, mode)
-        };
-        self.scopes.truncate(depth);
-        self.present.truncate(facts);
-        let mut result = result?;
-        for (condition, otherwise, span) in guards.into_iter().rev() {
-            let otherwise = match otherwise {
-                Some(otherwise) => otherwise,
-                None => Outcome {
-                    valid: self.graph.bool(false),
-                    value: None,
-                },
             };
-            result = self.choose(condition, result, otherwise, span)?;
         }
-        Some(result)
+        self.scope.locals = locals;
+        self.scope.present = present;
+        Ok(result)
     }
-
-    pub(super) fn choose(
-        &mut self,
-        condition: Node,
-        yes: Outcome,
-        no: Outcome,
-        span: TextSpan,
-    ) -> Checked<Outcome> {
-        let value = match (yes.value, no.value) {
-            (Some(yes), Some(no)) => {
-                let (yes, no) = self.unify_val(yes, no, span)?;
-                Some(self.select_val(condition, &yes, &no))
+    pub(super) fn expr(&mut self, e: &Expr, hint: Option<&Type>) -> Result<E> {
+        self.span = e.span;
+        let result = self.expression(e, hint)?;
+        self.expressions.insert(e.span, result);
+        self.span = e.span;
+        Ok(result)
+    }
+    fn expression(&mut self, e: &Expr, hint: Option<&Type>) -> Result<E> {
+        let span = e.span;
+        match &e.kind {
+            K::Error => Err(error(span, "Expected an expression")),
+            K::Name(n) => self.read(n, hint),
+            K::Member(base, member) => {
+                let K::Name(n) = &base.kind else {
+                    return Err(error(span, "Expected a context name"));
+                };
+                self.read(
+                    &Name {
+                        text: format!("{}.{}", n.text, member.text),
+                        span,
+                    },
+                    hint,
+                )
             }
-            (value, None) | (None, value) => value,
-        };
-        Some(Outcome {
-            valid: if yes.valid == no.valid {
-                yes.valid
-            } else {
-                self.graph.select(condition, yes.valid, no.valid)
-            },
-            value,
-        })
-    }
-
-    /// An expression in a position whose block may be skipped.
-    pub(super) fn tail(&mut self, expr: &Expr, mode: Mode) -> Checked<Outcome> {
-        match &expr.kind {
-            ExprKind::Block(block) => self.tail_block(block, mode),
-            ExprKind::If(condition, yes, no) => {
-                let condition = self.boolean(condition);
-                let facts = self.present.len();
-                if let Some(c) = condition {
-                    self.assume_presence(c, true);
+            K::Int(i) => self.int(*i),
+            K::Bool(x) => self.boolean(*x),
+            K::Float(x) => self.float(*x),
+            K::Color(c) => self.scalar(Scalar::Color(Color(
+                c.map(|x| Number::new(x as f32 / 255.)),
+            ))),
+            K::Text(t) => self.node(Op::Literal(Literal::Text(t.clone())), []),
+            K::Block(b) => self.block(b, Exit::Value, hint),
+            K::Tuple(items) => {
+                let mut operands = vec![];
+                for (i, item) in items.iter().enumerate() {
+                    let t = if let Some(Type::Product(ts)) = hint {
+                        ts.get(i)
+                    } else {
+                        None
+                    };
+                    operands.push(self.expr(item, t)?)
                 }
-                let yes = self.tail_block(yes, mode);
-                self.present.truncate(facts);
-                if let Some(c) = condition {
-                    self.assume_presence(c, false);
+                self.node(Op::Tuple, operands)
+            }
+            K::Array(items) => self.literal_array(items, hint.and_then(array_item), span),
+            K::Index(x, j) => self.index(x, j, span),
+            K::Project(x, i) => {
+                let v = self.expr(x, None)?;
+                if array_item(self.ty(v)).is_some() {
+                    return Err(error(span, "Index an array with brackets"));
                 }
-                let no = self.tail(no, mode);
-                self.present.truncate(facts);
-                let (condition, yes, no) = (condition?, yes?, no?);
-                self.choose(condition, yes, no, expr.span)
+                self.project(v, *i)
+                    .map_err(|_| error(span, "Tuple projection out of bounds"))
             }
-            ExprKind::Match(matched) => self.match_arms(matched, expr.span, mode),
-            _ => {
-                let value = self.item(expr)?;
-                let valid = self.graph.bool(true);
-                Some(Outcome {
-                    valid,
-                    value: Some(value),
-                })
-            }
-        }
-    }
-
-    /// Two values of one type: equal types, or an int widened to float.
-    pub(super) fn unify(&mut self, a: Node, b: Node, span: TextSpan) -> Checked<(Node, Node)> {
-        match (self.ty(a).clone(), self.ty(b).clone()) {
-            (left, right) if left == right => Some((a, b)),
-            (Type::Int, Type::Float) => Some((self.graph.unary(Unary::IntToFloat, a), b)),
-            (Type::Float, Type::Int) => Some((a, self.graph.unary(Unary::IntToFloat, b))),
-            (left, right) => {
-                self.error(
+            K::Call(n, args) => self.call(n, args),
+            K::Unary(op, x) => {
+                let v = self.expr(x, None)?;
+                self.unary(
+                    match op {
+                        syntax::Unary::Neg => P::Neg,
+                        syntax::Unary::Not => P::Not,
+                    },
+                    v,
                     span,
-                    format!(
-                        "the branches produce {} and {}",
-                        describe(&left),
-                        describe(&right)
-                    ),
-                );
-                None
+                )
             }
-        }
-    }
-
-    /// A value that is not a tuple.
-    pub(super) fn value(&mut self, expr: &Expr) -> Checked<Node> {
-        let value = self.item(expr)?;
-        self.one(value, expr.span)
-    }
-
-    /// A value, which may be a tuple.
-    pub(super) fn item(&mut self, expr: &Expr) -> Checked<Val> {
-        match self.operand(expr)? {
-            Operand::Value(value) => Some(value),
-            Operand::Option(name, span) => {
-                let hint = if self.frames.is_empty() {
-                    ""
+            K::Binary(op, x, y) => {
+                let (a, b) = if matches!(&x.kind,K::Name(n) if n.text.starts_with(char::is_uppercase) && builtins::context(&n.text).is_none())
+                {
+                    let b = self.expr(y, None)?;
+                    let t = self.ty(b).clone();
+                    (self.expr(x, Some(&t))?, b)
                 } else {
-                    "; a function sees only its arguments and context values"
+                    let a = self.expr(x, None)?;
+                    let t = self.ty(a).clone();
+                    let present = self.scope.present.clone();
+                    if *op == syntax::Binary::And {
+                        self.refine(x, true)
+                    }
+                    let b = self.expr(y, Some(&t))?;
+                    self.scope.present = present;
+                    (a, b)
                 };
-                self.error(span, format!("unknown name `{}`{hint}", name.as_str()));
-                None
+                self.binary(*op, a, b, span)
             }
+            K::If(..) | K::Match(..) => self.tail(e, Exit::Value, hint),
+            K::Reduce(r) => self.reduce(r, span),
+            K::Scan(s) => self.scan(s, span),
         }
     }
-
-    pub(super) fn operand(&mut self, expr: &Expr) -> Checked<Operand> {
-        let one = |node: Option<Node>| node.map(|node| Operand::Value(Val::One(node)));
-        let value = match &expr.kind {
-            ExprKind::Literal(literal) => return one(self.literal(literal, expr.span)),
-            ExprKind::Name(name) => return self.name(name, expr.span),
-            ExprKind::Field(target, field) => return one(self.field(target, field)),
-            ExprKind::Call(name, args) => self.call(name, args, expr.span)?,
-            ExprKind::Index(target, index) => self.index(target, index)?,
-            ExprKind::Unary(UnaryOp::Negate, operand) => {
-                let value = self.item(operand)?;
-                self.negate(value, expr.span)?
+    // Only a tail block inherits the exit of the enclosing sample or
+    // reduction. A guarded reduction arm returns Skip all the way to its fold.
+    fn tail(&mut self, e: &Expr, exit: Exit, hint: Option<&Type>) -> Result<E> {
+        let span = e.span;
+        let value = match &e.kind {
+            K::Block(b) => self.block(b, exit, hint),
+            K::If(cond, yes, no) => {
+                let c = self.expr(cond, Some(&BOOL))?;
+                self.convert(c, &BOOL, cond.span)?;
+                let saved = self.scope.present.clone();
+                self.refine(cond, true);
+                let a = self.block(yes, exit, hint)?;
+                self.scope.present = saved.clone();
+                self.refine(cond, false);
+                let t = self.ty(a).clone();
+                let b = self.tail(no, exit, hint.or(Some(&t)))?;
+                self.scope.present = saved;
+                let ty = common(&t, self.ty(b), span)?;
+                let left = self.convert(a, &ty, yes.span)?;
+                let right = self.convert(b, &ty, no.span)?;
+                self.node(Op::If, [c, left, right])
             }
-            ExprKind::Unary(UnaryOp::Not, operand) => {
-                let value = self.value(operand)?;
-                if *self.ty(value) != Type::Bool {
-                    let message = format!("`!` needs a bool, found {}", describe(self.ty(value)));
-                    self.error(expr.span, message);
-                    return None;
-                }
-                Val::One(self.graph.unary(Unary::Not, value))
-            }
-            ExprKind::Binary(op, left, right) => self.binary(*op, left, right, expr.span)?,
-            ExprKind::Array(items) => return one(self.array(items, expr.span)),
-            ExprKind::Tuple(items) => self.tuple(items)?,
-            ExprKind::Item(target, index, span) => self.tuple_item(target, *index, *span)?,
-            ExprKind::If(..) | ExprKind::Block(_) | ExprKind::Match(_) => {
-                let outcome = self.tail(expr, Mode::Value)?;
-                outcome.value?
-            }
-            ExprKind::Reduce(reduction) => {
-                self.reduction(reduction, expr.span, Projection::Whole)?
-            }
-            ExprKind::Scan(scan) => return one(self.scan(scan)),
-        };
-        Some(Operand::Value(value))
-    }
+            K::Match(v, arms) => self.match_value(v, arms, hint, exit),
 
-    pub(super) fn literal(&mut self, literal: &LiteralKind, span: TextSpan) -> Checked<Node> {
-        Some(match literal {
-            LiteralKind::Int(value) => match i32::try_from(*value) {
-                Ok(value) => self.graph.int(value),
-                Err(_) => {
-                    self.error(span, "integer literal is out of range");
-                    return None;
-                }
-            },
-            LiteralKind::Float(value) => self.graph.float(*value),
-            LiteralKind::Bool(value) => self.graph.bool(*value),
-            LiteralKind::Color(value) => self.graph.color(*value),
-            LiteralKind::Name(name) => {
-                return self.value(&Expr {
-                    kind: ExprKind::Name(name.clone()),
-                    span,
-                });
-            }
-            LiteralKind::String(text) => match text_value(text) {
-                Some(value) => self.graph.typed_constant(value, Type::Text),
-                None => {
-                    self.error(span, TEXT_ERROR);
-                    return None;
-                }
-            },
-        })
-    }
-
-    /// A table of `len` entries: the body at each index, or with
-    /// [`Reducer::RunningSum`] its running sums.
-    pub(crate) fn tabulated(
-        &mut self,
-        reducer: Reducer,
-        len: i32,
-        body: impl FnOnce(&mut Self, Node) -> Node,
-    ) -> Node {
-        let (start, end) = (self.graph.int(0), self.graph.int(len));
-        let (id, index) = self.graph.begin_loop(start, end);
-        let value = body(self, index);
-        self.graph.finish_loop(id, reducer, value, None, None)
-    }
-
-    /// `text` as a table of its character codes, 0 past its end.
-    pub(crate) fn characters(&mut self, text: Node) -> Node {
-        if *self.ty(text) != Type::Text {
-            return text;
-        }
-        self.tabulated(
-            Reducer::Table,
-            donder_language::TEXT_LENGTH as i32,
-            |checker, index| {
-                let graph = &mut checker.graph;
-                let length = graph.unary(Unary::Len, text);
-                let within = graph.binary(Binary::Less, index, length);
-                let code = graph.binary(Binary::Index, text, index);
-                let zero = graph.int(0);
-                graph.select(within, code, zero)
-            },
-        )
-    }
-
-    pub(super) fn name(&mut self, name: &Identifier, span: TextSpan) -> Checked<Operand> {
-        if let Some((_, value, symbol)) = self.scopes.iter().rev().find(|(bound, ..)| bound == name)
-        {
-            let (value, symbol) = (value.clone(), *symbol);
-            self.refer_symbol(span, symbol);
-            return value.map(Operand::Value);
-        }
-        let in_function = !self.frames.is_empty();
-        if let Some(index) = self
-            .params
-            .iter()
-            .position(|param| &param.value.name == name)
-            && !in_function
-        {
-            self.refer_symbol(span, self.params[index].symbol);
-            let node = self.graph.add(Op::Param(index as u32));
-            return Some(Operand::Value(Val::One(node)));
-        }
-        if let Some(input) = self.inputs.iter().position(|input| &input.value == name)
-            && !in_function
-        {
-            self.refer_symbol(span, self.inputs[input].symbol);
-            // A signal used as a color reads the current pixel.
-            let node = self.graph.add(Op::Read {
-                input: input as u32,
-                pixel: SignalPixel::Current,
-            });
-            return Some(Operand::Value(Val::One(node)));
-        }
-        if let Some(value) = context_value(name.as_str()) {
-            self.refer(span, ScriptTarget::Context(value));
-            let node = self.read(value.read);
-            return Some(Operand::Value(Val::One(node)));
-        }
-        if is_context_scope(name.as_str()) {
-            let example = builtins::CONTEXT
-                .iter()
-                .find(|value| {
-                    value
-                        .field()
-                        .is_some_and(|(scope, _)| scope == name.as_str())
-                })
-                .map_or("", |value| value.name);
-            self.error(
-                span,
-                format!("use a field of `{}`, like `{example}`", name.as_str()),
-            );
-            return None;
-        }
-        Some(Operand::Option(name.clone(), span))
-    }
-
-    /// The node a context value reads.
-    pub(super) fn read(&mut self, read: Read) -> Node {
-        match read {
-            Read::Context(context) => self.graph.add(Op::Context(context)),
-            Read::Constant(value) => self.graph.float(value),
-            Read::Expand(expand) => expand(self),
-        }
-    }
-
-    pub(super) fn field(&mut self, target: &Expr, field: &Name) -> Checked<Node> {
-        let scopes = || {
-            let mut scopes = Vec::new();
-            for (scope, _) in builtins::CONTEXT.iter().filter_map(|value| value.field()) {
-                if !scopes.contains(&scope) {
-                    scopes.push(scope);
-                }
-            }
-            let scopes = scopes
-                .iter()
-                .map(|scope| format!("`{scope}`"))
-                .collect::<Vec<_>>();
-            format!("only {} have fields", scopes.join(" and "))
-        };
-        let ExprKind::Name(scope) = &target.kind else {
-            self.error(field.span, scopes());
-            return None;
-        };
-        let Some(value) = context_field(scope.as_str(), field.name.as_str()) else {
-            let message = if is_context_scope(scope.as_str()) {
-                format!(
-                    "`{}` has no field `{}`",
-                    scope.as_str(),
-                    field.name.as_str()
-                )
-            } else {
-                scopes()
-            };
-            self.error(field.span, message);
-            return None;
-        };
-        self.refer(target.span, ScriptTarget::Context(value));
-        self.refer(field.span, ScriptTarget::Context(value));
-        Some(self.read(value.read))
-    }
-
-    /// The operator input `name` reads. Not inside a function, where inputs
-    /// are out of scope.
-    pub(super) fn signal(&mut self, name: &Name) -> Option<u32> {
-        if !self.frames.is_empty() || self.scopes.iter().any(|(known, ..)| known == &name.name) {
-            return None;
-        }
-        let index = self
-            .inputs
-            .iter()
-            .position(|input| input.value == name.name)?;
-        self.refer_symbol(name.span, self.inputs[index].symbol);
-        Some(index as u32)
-    }
-
-    /// An array literal of one item type; ints widen when any item is a float.
-    pub(super) fn array(&mut self, items: &[Expr], span: TextSpan) -> Checked<Node> {
-        let operands = items
-            .iter()
-            .map(|item| self.operand(item))
-            .collect::<Vec<_>>();
-        let operands = operands.into_iter().collect::<Option<Vec<_>>>()?;
-        if operands
-            .iter()
-            .any(|operand| matches!(operand, Operand::Option(..)))
-        {
-            return self.option_array(operands, span);
-        }
-        let nodes = operands
-            .into_iter()
-            .zip(items)
-            .map(|(operand, item)| match operand {
-                Operand::Value(value) => self.one(value, item.span),
-                Operand::Option(..) => unreachable!("arrays of options are checked apart"),
-            })
-            .collect::<Vec<_>>();
-        let mut nodes = nodes.into_iter().collect::<Option<Vec<_>>>()?;
-        let float = nodes.iter().any(|&node| *self.ty(node) == Type::Float);
-        let ty = if float {
-            Type::Float
-        } else {
-            self.ty(nodes[0]).clone()
-        };
-        if !matches!(ty, Type::Int | Type::Float | Type::Bool | Type::Color) {
-            self.error(span, "array literals hold numbers, bools or colors");
-            return None;
-        }
-        for (node, item) in nodes.iter_mut().zip(items) {
-            *node = self.require(*node, &ty, item.span)?;
-        }
-        Some(self.graph.add(Op::Items(nodes.into())))
-    }
-
-    /// An array literal of bare options, of the one named enum that has
-    /// every one of them.
-    pub(super) fn option_array(&mut self, operands: Vec<Operand>, span: TextSpan) -> Checked<Node> {
-        let mixed = operands
-            .iter()
-            .any(|operand| matches!(operand, Operand::Value(_)));
-        let names = operands
-            .into_iter()
-            .filter_map(|operand| match operand {
-                Operand::Option(name, span) => Some((name, span)),
-                Operand::Value(_) => None,
-            })
-            .collect::<Vec<_>>();
-        let enums = self.enums.clone();
-        let holding = enums
-            .iter()
-            .filter(|declared| {
-                names.iter().all(|(name, _)| {
-                    declared
-                        .declaration
-                        .options
-                        .iter()
-                        .any(|option| &option.name.name == name)
-                })
-            })
-            .collect::<Vec<_>>();
-        let declared = match holding[..] {
-            [declared] if !mixed => declared,
-            [_, _, ..] if !mixed => {
-                self.error(span, "several named enums have every one of these options");
-                return None;
-            }
-            // Names that are not options, or options among values.
             _ => {
-                for (name, span) in names {
-                    self.error(span, format!("unknown name `{}`", name.as_str()));
+                let value = self.expr(e, hint)?;
+                if exit == Exit::Reduction {
+                    self.node(Op::Keep, [value])
+                } else {
+                    Ok(value)
                 }
-                return None;
             }
-        };
-        let ty = enum_type(&declared.declaration.options).ok()?;
-        let mut nodes = Vec::new();
-        for (name, span) in names {
-            let option = declared
-                .declaration
-                .options
-                .iter()
-                .position(|option| option.name.name == name)
-                .unwrap_or_else(|| unreachable!("the enum has every option"));
-            self.refer_symbol(span, declared.options[option]);
-            nodes.push(self.graph.typed_constant(Value::Enum(name), ty.clone()));
-        }
-        Some(self.graph.add(Op::Items(nodes.into())))
+        }?;
+        self.expressions.insert(span, value);
+        Ok(value)
     }
-
-    pub(super) fn index(&mut self, target: &Expr, index: &Expr) -> Checked<Val> {
-        // An operator input at another pixel of this fixture, at this frame.
-        if let ExprKind::Name(name) = &target.kind
-            && let Some(input) = self.signal(&Name {
-                name: name.clone(),
-                span: target.span,
-            })
+    fn call(&mut self, n: &Name, args: &[Expr]) -> Result<E> {
+        if builtins::lookup(&n.text)
+            .is_some_and(|b| b.signatures[0].lowering == builtins::Lowering::Integral)
         {
-            let pixel = SignalPixel::Local(self.int(index)?);
-            return Some(Val::One(self.graph.add(Op::Read { input, pixel })));
-        }
-        // A tuple of tables is indexed item by item.
-        let collection = self.item(target)?;
-        if let Val::Tuple(_) = collection {
-            let position = self.value(index)?;
-            let leaves = collection.leaves();
-            let mut entries = Vec::new();
-            for leaf in leaves {
-                entries.push(self.index_node(leaf, position, target.span, index.span)?);
+            if let [arg] = args
+                && let K::Name(x) = &arg.kind
+                && let Some(&(j, integral)) = self.scope.integrals.get(&x.text)
+                && let Some(&(site, e)) = self.scope.locals.get(&x.text)
+                && self.facts[&e].parameter == Some(j)
+            {
+                self.references.insert(x.span, site);
+                return Ok(integral);
             }
-            return Some(collection.rebuilt(&mut entries.into_iter()));
+            return Err(error(n.span, "integral expects a float parameter"));
         }
-        let collection = self.one(collection, target.span)?;
-        let position = self.value(index)?;
-        self.index_node(collection, position, target.span, index.span)
-            .map(Val::One)
+        if let Some(&i) = self.names.get(&n.text) {
+            let h = self.helper(i, n)?;
+            self.references
+                .insert(n.span, self.doc.declarations[i].name.span);
+            if args.len() != h.arguments.len() {
+                return Err(error(
+                    n.span,
+                    format!("Expected {} arguments", h.arguments.len()),
+                ));
+            }
+            let mut values = vec![];
+            for (arg, ty) in args.iter().zip(&h.arguments) {
+                let e = self.expr(arg, Some(ty))?;
+                values.push(self.convert(e, ty, arg.span)?)
+            }
+            for obligation in h.obligations {
+                let j = obligation.parameter;
+                self.require(values[j], obligation.requirement, args[j].span)?;
+            }
+            let mut f = h.result;
+            f.instantiate(&values, &self.facts);
+            let tuple = self.node(Op::Tuple, values)?;
+            let value = self.node(Op::Apply, [h.root, tuple])?;
+            self.facts.insert(value, f);
+            return Ok(value);
+        }
+        let values = args
+            .iter()
+            .map(|x| self.expr(x, None))
+            .collect::<Result<_>>()?;
+        self.builtin(n, values)
     }
+}
 
-    /// `collection[position]`.
-    pub(super) fn index_node(
+impl Checker<'_> {
+    fn index(&mut self, x: &Expr, j: &Expr, span: Span) -> Result<E> {
+        let signal = if let K::Name(n) = &x.kind {
+            self.input(n)
+        } else {
+            None
+        };
+        let mut k = self.expr(j, None)?;
+        if let Some(s) = signal {
+            let coord = self.convert(k, &INT, j.span)?;
+            return self.sample_input(s, coord);
+        }
+        let object = self.expr(x, None)?;
+        let ty = self.ty(object).clone();
+        if matches!(
+            ty,
+            Type::Resource(ResourceKind::Curve | ResourceKind::Gradient)
+        ) {
+            k = self.convert(k, &FLOAT, j.span)?;
+            let o = if ty == Type::Resource(ResourceKind::Curve) {
+                Observation::CurveAt
+            } else {
+                Observation::GradientAt
+            };
+            return self.node(Op::Observe(o), [object, k]);
+        }
+        if self.ty(k) == &FLOAT {
+            let f = self.prim(P::Floor, [k])?;
+            k = self.prim(P::Int, [f])?;
+        } else {
+            self.convert(k, &INT, j.span)?;
+        }
+        if ty == Type::Text {
+            return self.node(Op::Observe(Observation::TextAt), [object, k]);
+        }
+        let t = array_item(&ty)
+            .ok_or_else(|| error(span, "Expected an array, text, curve, gradient or signal"))?;
+        let field = self.project(object, 0)?;
+        let empty = self.zero(t)?;
+        self.node(Op::At, [field, k, empty])
+    }
+    fn literal_array(&mut self, items: &[Expr], hint: Option<&Type>, span: Span) -> Result<E> {
+        let Some(first) = items.first() else {
+            return Err(error(span, "An array literal requires an item"));
+        };
+        let mut target = hint.cloned();
+        if target.is_none()
+            && matches!(&first.kind,K::Name(n) if n.text.starts_with(char::is_uppercase)&&builtins::context(&n.text).is_none())
+        {
+            let names:Vec<_>=self.doc.declarations.iter().filter(|d|matches!(&d.kind,Decl::Enum(v) if items.iter().all(|e|matches!(&e.kind,K::Name(n) if v.iter().any(|case|case.name.text==n.text&&case.fields.is_empty()))))).map(|d|&d.name).collect();
+            let [n] = names.as_slice() else {
+                return Err(error(
+                    span,
+                    "Array options must identify exactly one named enum",
+                ));
+            };
+            target = Some(Type::Enum(self.named_enum(n)?))
+        }
+        let mut values = vec![];
+        for e in items {
+            let value = self.expr(e, target.as_ref())?;
+            let ty = self.ty(value);
+            if !matches!(ty, Type::Scalar(_) | Type::Enum(_)) {
+                return Err(error(e.span, "Expected a scalar array item"));
+            }
+            target = Some(if let Some(t) = target {
+                common(&t, ty, e.span)?
+            } else {
+                ty.clone()
+            });
+            values.push(value)
+        }
+        let t = target.unwrap();
+        let zero = self.int(0)?;
+        let count = self.int(items.len() as i32)?;
+        let (index, i) = self.variable(INT)?;
+        let mut select = self.convert(values.pop().unwrap(), &t, span)?;
+        for (k, value) in values.into_iter().enumerate().rev() {
+            let at = self.int(k as i32)?;
+            let test = self.prim(P::Equal, [i, at])?;
+            let arm = self.convert(value, &t, items[k].span)?;
+            select = self.node(Op::If, [test, arm, select])?;
+        }
+        let field = self.node(Op::Tabulate(Domain::Range, index), [zero, count, select])?;
+        self.node(Op::Tuple, [field, count])
+    }
+    fn match_value(
         &mut self,
-        collection: Node,
-        position: Node,
-        target: TextSpan,
-        index: TextSpan,
-    ) -> Checked<Node> {
-        match self.ty(collection).clone() {
-            Type::Array(_) | Type::Text => {
-                // A float index floors; clamping makes truncation agree below zero.
-                let position = match self.ty(position) {
-                    Type::Float => self.graph.unary(Unary::FloatToInt, position),
-                    _ => self.require(position, &Type::Int, index)?,
-                };
-                Some(self.graph.binary(Binary::Index, collection, position))
-            }
-            Type::Curve => {
-                let position = self.require(position, &Type::Float, index)?;
-                Some(self.graph.binary(Binary::CurveSample, collection, position))
-            }
-            Type::Gradient => {
-                let position = self.require(position, &Type::Float, index)?;
-                Some(
-                    self.graph
-                        .binary(Binary::GradientSample, collection, position),
-                )
-            }
-            ty => {
-                let message = format!(
-                    "only arrays, texts, curves, gradients and operator inputs can be indexed, not {}",
-                    describe(&ty)
-                );
-                self.error(target, message);
+        v: &Expr,
+        arms: &[syntax::Arm],
+        hint: Option<&Type>,
+        exit: Exit,
+    ) -> Result<E> {
+        let e = self.expr(v, None)?;
+        let Type::Enum(id) = *self.ty(e) else {
+            return Err(error(v.span, "Expected an enum to match"));
+        };
+        let direct = matches!(&v.kind,K::Name(n) if self.scope.locals.get(&n.text).is_some_and(|(span,_)|self.scope.parameters.contains(span)));
+        let mut seen = BTreeSet::new();
+        let mut cases = vec![];
+        let mut otherwise = None;
+        let mut result: Option<Type> = None;
+        for arm in arms {
+            let name = &arm.option;
+            let saved = self.scope.locals.clone();
+            let case = if name.text == "_" {
+                if otherwise.is_some() || !arm.fields.is_empty() {
+                    return Err(error(name.span, "Invalid or duplicate wildcard"));
+                }
                 None
+            } else {
+                let tag = self.option(id, name)?;
+                if !seen.insert(tag) {
+                    return Err(error(name.span, "Duplicate match arm"));
+                }
+                let fields = self.variants[&id][tag].fields.clone();
+                let payload = self.node(Op::Payload(tag), [e])?;
+                let (binder, tuple) =
+                    self.variable(Type::Product(fields.iter().map(|p| p.ty.clone()).collect()))?;
+                let mut bindings = BTreeSet::new();
+                for field in &arm.fields {
+                    if !direct {
+                        return Err(error(
+                            field.span,
+                            "Fields require a match on the original parameter",
+                        ));
+                    }
+                    let i = fields
+                        .iter()
+                        .position(|f| f.name.text == field.text)
+                        .ok_or_else(|| error(field.span, "Unknown option field"))?;
+                    if !bindings.insert(i) {
+                        return Err(error(field.span, "Duplicate field binding"));
+                    }
+                    let x = self.project(tuple, i)?;
+                    self.bind(field, x)?;
+                    self.references.insert(field.span, fields[i].name.span);
+                }
+                Some((payload, binder))
+            };
+            let x = self.tail(&arm.value, exit, hint.or(result.as_ref()))?;
+            self.scope.locals = saved;
+            let ty = self.ty(x);
+            result = Some(if let Some(t) = result {
+                common(&t, ty, arm.value.span)?
+            } else {
+                ty.clone()
+            });
+            if let Some((p, b)) = case {
+                cases.push((p, b, x))
+            } else {
+                otherwise = Some((name.span, x))
             }
         }
+        let complete = seen.len() == self.variants[&id].len();
+        if let Some((span, _)) = otherwise
+            && complete
+        {
+            return Err(error(span, "Wildcard covers no options"));
+        }
+        if !complete && otherwise.is_none() {
+            return Err(error(v.span, "Missing option in match"));
+        }
+        let t = result.ok_or_else(|| error(v.span, "Empty match"))?;
+        let mut value = if let Some((_, x)) = otherwise {
+            self.convert(x, &t, v.span)?
+        } else {
+            self.zero(&t)?
+        };
+        for (payload, binder, x) in cases.into_iter().rev() {
+            let arm = self.convert(x, &t, v.span)?;
+            value = self.node(Op::CaseOpt(binder), [payload, value, arm])?;
+        }
+        Ok(value)
     }
 }

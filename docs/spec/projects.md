@@ -1,0 +1,32 @@
+# Projects, documents and edits
+
+The public inputs are the existing [project language](../project_language.md), [field inventory](schema.md), authored scripts, resource files and editor operations. Preserve document format 10. There is one current version and no compatibility path. An authored program is independent of the compiled image format.
+
+## Project judgment
+
+`D ⊢ (P,S) valid` means D is the reachable document graph, P the admitted typed project and S the inventory of document ownership, paths, import bindings, raw scripts and asset references. For every loaded declaration exactly one local identity and source address correspond. References resolve to the correct kind and the referenced member exists. Import aliases are scoped to each document. Preserve declaration and list order. Application arms, layout, timing, graph arity, control sources and routes pass their domain rules. Keep original logical geometry and references. Reject cycles in signal wiring, helper calls or layout containment. Document import cycles are valid.
+
+- Capture accessible texts without mutating them. Index local declarations and reserve opaque session IDs **before** following imports. Link by document, alias, kind, name and member only after indexing. Keep the file system and source paths out of the model. Address persisted UI preferences by document and name, then resolve per session.
+- One typed Rust field description generates decoding, encoding, ordered field names, variants, reference targets and inspector metadata. Distinguish the unresolved name and typed reference phases without copying complete record definitions. Resolve numeric units once. Let the model own validation shared by text and GUI. Keep origin ranges external to the accepted data. Describe inline values separately from top-level declarations of the same spelling.
+- Validate all reachable documents on CLI check, including unused definitions. Support lazy indexing of standalone large sequences at 64 KiB and above. Check captured bodies on first use, before editing, compiling or saving those bodies. Resolve all deferred bodies before structural refactors. A failed demand keeps the buffer available for repair. Never print an unloaded body. Cache unchanged per-document analysis and compiled work by complete input identity. Use simple invalidation by changed source, dependencies, resources and settings. Avoid a general incremental database.
+- Report diagnostics by stable code, severity, path, UTF-16 range and related sites, with fixes where available. Attribute a missing asset to the referring field. Never replace malformed input with a guessed value.
+
+## Geometry
+
+One shared model operation expands accepted shapes for editors and program construction. Compose scale, XYZ Euler rotation in degrees and translation in meters per shape, then apply the fixture transform. Preserve authored order and original ordinal, along-strand and member coordinates through reversal, grouping, slicing and device projection. Sample ordered lines and polylines along path length, omit the duplicated endpoint for a closed circle, and honor grid axis, corner and serpentine wiring. Use the same transform for handles and pixels. Validate finite extents. Keep named fixture definition references explicit.
+
+## Editing judgment
+
+`edit(P, batch) → (P′, changes, repairs) | rejection`. A single accepted batch is one history step. Preserve declaration identities through edits. A typed site identifies an object, optionally a member, and its field. Include project, routes, sequence clips and automation, layers, edges, nodes, events, console actions, controls, fixtures and library members. Build one authoritative listing of each reference and use it for resolution, validation, removal, rename, moves and clipboard import.
+
+DesktopState holds an immutable Arc of an accepted ProjectSession, pending buffers and undo/redo. One candidate clone per transaction, sharing unchanged stores and clips. Copy-on-write only touched members. GUI helpers mutate the candidate, never its text. Validate touched relationships once on the candidate. For conflicts, only an untouched dependent may give way by removal, shrinking, reset or forgetting a reference. Each repair must decrease the outstanding dependency or conflict. Reject unsatisfied or conflicting explicit edits atomically. Show destructive repairs for approval before publishing. Forgetting a dangling link alone is automatic. Invalid text stays independently editable. External changes, stale attached commands and canceled repairs cannot overwrite a newer accepted snapshot.
+
+## Persistence laws
+
+`load(save(P,S)) ≅ (P,S)` up to fresh local identities. For a canonical document `save(load(D)) = D` byte for byte. The typed state is authoritative. Generate canonical data from it, preserve scripts verbatim, and preflight complete ownership and reference visibility before writing. Multi-file saves replace each file through a complete synced temporary. Avoid claiming crash atomicity of the full batch. Keep failed writes dirty, retain errors, and save only the requested dirty documents. No perpetual text synchronization pass.
+
+Print two-space indent and LF, with explicit optional fields, declaration and field order, import spelling and grouping. Use 100 UTF-8 bytes per line when testing flat forms, accounting for indentation, key and suffix. Wrap lists of numeric, boolean, color, duration, distance and dense tuple values greedily with trailing commas. Other expanded forms use one item per line. Floats have shortest round-tripping decimal with a decimal point, durations seconds with up to nine trimmed decimals and distances meters with up to six. Validate canonical examples and invalid inline and declaration shapes.
+
+## Assets
+
+Derive audio features, rasterized fonts and decoded images on the host. Key reusable work by file content and settings. Bind hidden resources to applications without changing authored equality. Analyze audio once per setting, 50 Hz RMS for audio-following curves, smooth over the song, select the window and simplify within 1/255 at original samples. Preview, baking and playback agree. While an asset is unavailable follow the documented silence, blank glyph or black image rule and surface the diagnostic. Distinguish missing files from failed conversions. Targeted CLI operations derive only selected assets. Desktop installation of current derived work updates revision with no dirty documents or history. Never decode assets inside a frame.

@@ -68,10 +68,11 @@ export function TitleBar() {
 
 /** Undo and Redo, enabled while the GUI history has a step. */
 function HistoryButtons() {
-  const history = useAppStore((store) => store.snapshot?.history);
+  const undo = useAppStore((s) => s.snapshot?.undoCount ?? 0);
+  const redo = useAppStore((s) => s.snapshot?.redoCount ?? 0);
   return <div className="titlebar-history">
-    <IconButton icon={Undo2} label="Undo" command="edit.undo" disabled={history?.canUndo !== true} onClick={() => { runCommand("edit.undo"); }} />
-    <IconButton icon={Redo2} label="Redo" command="edit.redo" disabled={history?.canRedo !== true} onClick={() => { runCommand("edit.redo"); }} />
+    <IconButton icon={Undo2} label="Undo" command="edit.undo" disabled={undo === 0} onClick={() => { runCommand("edit.undo"); }} />
+    <IconButton icon={Redo2} label="Redo" command="edit.redo" disabled={redo === 0} onClick={() => { runCommand("edit.redo"); }} />
   </div>;
 }
 

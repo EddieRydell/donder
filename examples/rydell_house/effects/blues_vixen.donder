@@ -155,6 +155,7 @@ effect Chase {
         let (travel_start, travel_end) = travel(width, extend_to_start, extend_to_end);
         (mix(travel_start, travel_end, value_or(curve_first_crossing(chase_position, chase_value), chase_value)), width)
       };
+    guard is_present(hit);
     let pulse_progress = (progress - hit) / pulse_duration;
     gradient[gradient_position(gradient_mode, progress, position, pulse_progress)] * clamp(held_level(pulse_shape, pulse_progress, hold_before, hold_after))
   }
@@ -311,6 +312,7 @@ effect MarkWipe {
       let position = position_along(360 * direction_angle[hit_time / duration]);
       let query_position = if travel_end > 0 { child_progress / travel_end } else { 1 };
       let hit = travel_end * curve_last_crossing(wipe_position, position, query_position);
+      guard is_present(hit);
       let pulse_progress = (child_progress - hit) / pulse_width;
       selected_gradient[gradient_position(gradient_mode, child_progress, position, pulse_progress)] * clamp(pulse_level(pulse_shape, pulse_progress))
     }
@@ -441,6 +443,7 @@ effect MarkFieldWipe {
       let wipe_position = wipe_positions[mark % len(wipe_positions)];
       let query_position = if travel_end > 0 { child_progress / travel_end } else { 1 };
       let hit = travel_end * curve_last_crossing(wipe_position, position, query_position);
+      guard is_present(hit);
       let pulse_progress = (child_progress - hit) / pulse_width;
       selected_gradient[gradient_position(gradient_mode, child_progress, position, pulse_progress)] * clamp(pulse_level(pulse_shape, pulse_progress))
     }
@@ -842,7 +845,14 @@ effect Butterfly {
   sample {
     let (w, h, x, y) = match positioning {
       Strings { orientation, string_count, string_length } => strings_cell(orientation, string_count, string_length),
-      Locations => { let (w, h) = frame_size(); let (x, y) = frame_point(scale_x, scale_y); (w, h, x, y) },
+      Locations => {
+        let (w, h) = frame_size();
+        let (cx, cy) = frame_point(scale_x, scale_y);
+        -- Measure from the edges at unit scale so the origin stays exactly (0, 0).
+        let x = if scale_x == 1 { (pixel.x - target.min_x) / frame_unit() } else { cx };
+        let y = if scale_y == 1 { (pixel.y - target.min_y) / frame_unit() } else { cy };
+        (w, h, x, y)
+      },
     };
     let repetitions =
       if butterfly_type == Type4 { repeat * 6 }

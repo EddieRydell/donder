@@ -1,79 +1,138 @@
-//! Song decoding, the audio analyses effects read, and beat and downbeat detection, entirely
-//! in-process.
-//!
-//! Audio is decoded, mixed to mono and resampled, turned into the log-mel
-//! spectrogram the model was trained on, and run through the small Beat This!
-//! model (Foscarin, Schlüter and Widmer, ISMIR 2024; MIT licensed, see
-//! `models/LICENSE`). Peaks in its framewise predictions are the beats and
-//! downbeats.
-#![deny(unsafe_code)]
-#![cfg_attr(
-    not(test),
-    deny(
-        clippy::expect_used,
-        clippy::panic,
-        clippy::todo,
-        clippy::unimplemented,
-        clippy::unwrap_used
-    )
-)]
+//! Decode recordings once, then derive time-aligned, mono features on the host.
+#![forbid(unsafe_code)]
 
-mod decode;
-mod features;
-mod model;
-mod peaks;
-mod spectrogram;
+mod beats;
+mod spectrum;
+pub use beats::Beats;
+pub use spectrum::FEATURE_RATE;
 
-use std::fmt;
-use std::path::Path;
-
-pub use decode::{DecodedAudio, decode_audio};
-pub use features::{
-    AudioFeature, AudioTrack, LEVEL_RATE, MAX_BANDS, SPECTRUM_HIGH, SPECTRUM_LOW, WAVE_RATE,
-    analyze_audio, band_levels,
+use rubato::{Fft, FixedSync, Resampler, audioadapter_buffers::direct::InterleavedSlice};
+use std::{fmt, io::Cursor, sync::Arc};
+use symphonia::core::{
+    formats::{TrackType, probe::Hint},
+    io::MediaSourceStream,
 };
 
-/// Beat and downbeat times in seconds, ascending. Every downbeat is also a beat.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct BeatTimes {
-    pub beats: Vec<f64>,
-    pub downbeats: Vec<f64>,
-}
-
 #[derive(Debug)]
-pub enum AnalysisError {
-    Open(std::io::Error),
-    NoAudioTrack,
-    UnsupportedLayout,
+pub enum Error {
     Decode(String),
+    Settings,
     Resample(String),
-    Spectrogram(String),
     Model(String),
 }
 
-impl fmt::Display for AnalysisError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Open(error) => error.fmt(formatter),
-            Self::NoAudioTrack => formatter.write_str("The file has no audio track."),
-            Self::UnsupportedLayout => formatter.write_str(
-                "The audio has no channels, or changes its channel count or sample rate.",
-            ),
-            Self::Decode(message) => write!(formatter, "Could not decode the audio: {message}"),
-            Self::Resample(message) => write!(formatter, "Could not resample the audio: {message}"),
-            Self::Spectrogram(message) => {
-                write!(formatter, "Could not analyze the audio: {message}")
-            }
-            Self::Model(message) => write!(formatter, "Beat detection failed: {message}"),
+            Self::Decode(msg) => write!(f, "could not decode recording ({msg})"),
+            Self::Settings => f.write_str("invalid audio analysis settings"),
+            Self::Resample(msg) => write!(f, "could not resample recording ({msg})"),
+            Self::Model(msg) => write!(f, "beat detection failed ({msg})"),
         }
     }
 }
+impl std::error::Error for Error {}
+impl From<symphonia::core::errors::Error> for Error {
+    fn from(value: symphonia::core::errors::Error) -> Self {
+        Self::Decode(value.to_string())
+    }
+}
 
-/// Detect the beats and downbeats of an audio file.
-pub fn detect_beats(path: &Path) -> Result<BeatTimes, AnalysisError> {
-    let audio = decode_audio(path)?;
-    let signal = spectrogram::resample(&audio.mono(), audio.sample_rate)?;
-    let spectrogram = spectrogram::log_mel(&signal)?;
-    let (beat, downbeat) = model::predict(&spectrogram)?;
-    Ok(peaks::beat_times(&beat, &downbeat))
+pub const WAVE_RATE: u32 = 2000;
+pub struct Song {
+    rate: u32,
+    mono: Vec<f32>,
+}
+impl Song {
+    pub fn decode(bytes: Arc<[u8]>) -> Result<Self, Error> {
+        let source = MediaSourceStream::new(Box::new(Cursor::new(bytes)), Default::default());
+        let mut stream = symphonia::default::get_probe().probe(
+            &Hint::new(),
+            source,
+            Default::default(),
+            Default::default(),
+        )?;
+        let track = stream
+            .default_track(TrackType::Audio)
+            .ok_or_else(|| Error::Decode("no audio track".into()))?;
+        let id = track.id;
+        let params = track
+            .codec_params
+            .as_ref()
+            .and_then(|p| p.audio())
+            .ok_or_else(|| Error::Decode("missing codec".into()))?;
+        let mut decoder =
+            symphonia::default::get_codecs().make_audio_decoder(params, &Default::default())?;
+        let mut mono = Vec::new();
+        let mut block = Vec::new();
+        let mut rate = 0;
+        while let Some(packet) = stream.next_packet()? {
+            if packet.track_id != id {
+                continue;
+            }
+            let audio = decoder.decode(&packet)?;
+            let spec = audio.spec();
+            let channels = spec.channels().count();
+            if channels == 0
+                || !(1..=768_000).contains(&spec.rate())
+                || rate != 0 && rate != spec.rate()
+            {
+                return Err(Error::Decode("invalid or changing sample format".into()));
+            }
+            rate = spec.rate();
+            block.resize(audio.samples_interleaved(), 0f32);
+            audio.copy_to_slice_interleaved(&mut block);
+            mono.extend(
+                block
+                    .chunks_exact(channels)
+                    .map(|s| s.iter().sum::<f32>() / channels as f32),
+            );
+        }
+        if mono.is_empty() || mono.iter().any(|x| !x.is_finite()) {
+            return Err(Error::Decode("empty or non-finite audio".into()));
+        }
+        Ok(Self { rate, mono })
+    }
+
+    pub fn samples(&self) -> &[f32] {
+        &self.mono
+    }
+    pub fn sample_rate(&self) -> u32 {
+        self.rate
+    }
+    pub fn seconds(&self) -> f64 {
+        self.mono.len() as f64 / self.rate as f64
+    }
+
+    fn resample(&self, target: u32) -> Result<Vec<f32>, Error> {
+        if self.rate == target {
+            return Ok(self.mono.clone());
+        }
+        let input = InterleavedSlice::new(&self.mono, 1, self.mono.len())
+            .map_err(|e| Error::Resample(e.to_string()))?;
+        let mut converter = Fft::<f32>::new(
+            self.rate as usize,
+            target as usize,
+            1024,
+            1,
+            FixedSync::Both,
+        )
+        .map_err(|e| Error::Resample(e.to_string()))?;
+        let output = converter
+            .process_all(&input, self.mono.len(), None)
+            .map_err(|e| Error::Resample(e.to_string()))?;
+        Ok(output.take_data())
+    }
+
+    /// Band-limited, signed waveform for playback queries.
+    pub fn wave(&self) -> Result<Vec<f32>, Error> {
+        let mut wave = self.resample(WAVE_RATE)?;
+        let peak = wave.iter().map(|v| v.abs()).fold(0., f32::max);
+        if peak > 0. {
+            for value in &mut wave {
+                *value /= peak
+            }
+        }
+        Ok(wave)
+    }
 }

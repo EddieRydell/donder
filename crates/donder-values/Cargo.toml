@@ -1,0 +1,12 @@
+[package]
+name = "donder-values"
+edition.workspace = true
+version.workspace = true
+license = "MIT"
+
+[dependencies]
+libm.workspace = true
+micromath.workspace = true
+
+[lints]
+workspace = true

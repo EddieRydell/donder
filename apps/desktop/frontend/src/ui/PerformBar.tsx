@@ -1,13 +1,14 @@
 import { useEffect } from "react";
 import { Monitor, Play, Square } from "lucide-react";
 import { commands } from "../api";
+import { PREVIEW_APPEARANCE } from "../previewAppearance";
 import { installPerformKeys, refreshPerform, startPerforming, stopPerforming, usePerformStore } from "../perform";
 import { runSnapshotCommand, useAppStore } from "../store";
 import { Button, IconButton, Tip } from "./kit";
 import { LiveOutputButton } from "./LiveOutputButton";
 
 /** The performance in progress: its console, clock and held buttons. */
-export function PerformBar({ projectEpoch, projectRevision }: { projectEpoch: number; projectRevision: number }) {
+export function PerformBar({ projectEpoch, projectRevision }: { projectEpoch: string; projectRevision: string }) {
   const session = usePerformStore((store) => store.perform?.session ?? null);
   const liveOutput = useAppStore((store) => store.snapshot?.liveOutput ?? null);
   const previewOpen = useAppStore((store) => store.snapshot?.previewOpen ?? false);
@@ -36,7 +37,7 @@ export function PerformBar({ projectEpoch, projectRevision }: { projectEpoch: nu
         icon={Monitor}
         label="Preview"
         pressed={previewOpen}
-        onClick={() => void runSnapshotCommand(() => commands.setPreviewWindowOpen(!previewOpen))}
+        onClick={() => void runSnapshotCommand(() => commands.setPreviewWindowOpen(!previewOpen, PREVIEW_APPEARANCE))}
       />
       <Button variant="ghost" icon={Square} tip="Stop performing" command="perform.stop" onClick={stopPerforming}>Stop</Button>
     </section>

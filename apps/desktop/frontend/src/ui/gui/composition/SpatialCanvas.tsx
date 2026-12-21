@@ -4,7 +4,7 @@ import { useEditorCommands } from "../../../shortcuts";
 import { boxSelection, selectedItems, selectionClick, unionBounds, type Box, type SpatialItem } from "./spatialSelection";
 import { useAppStore } from "../../../store";
 import { SpatialSnapControls } from "./SpatialSnapControls";
-import { snapPoint, formatDistance, type Modifiers } from "./spatialSnapping";
+import { constrainedMove, snapPoint, formatDistance, type Modifiers } from "./spatialSnapping";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createStore, useStore, type StoreApi } from "zustand";
 import * as ContextMenu from "@radix-ui/react-context-menu";
@@ -144,10 +144,9 @@ export function SpatialCanvas({ plan, reference, documentKey, selection, items, 
   const moveDelta = (active: Extract<Gesture, { type: "move" }>, pointer: { clientX: number; clientY: number }, modifiers: Modifiers) => {
     const x = pointer.clientX - active.x; const y = pointer.clientY - active.y;
     const raw = Math.hypot(x, y) < THEME_METRICS.spatialPanThreshold ? { xMeters: 0, yMeters: 0, zMeters: 0 } : { xMeters: x / active.scale, yMeters: -y / active.scale, zMeters: 0 };
-    if (raw.xMeters === 0 && raw.yMeters === 0) return raw;
-    const origin = active.commit.origin;
-    const point = snapPoint({ xMeters: origin.xMeters + raw.xMeters, yMeters: origin.yMeters + raw.yMeters, zMeters: origin.zMeters }, snapping, modifiers, targets.filter((target) => !active.commit.owners.includes(target.owner)), guides.guides, THEME_METRICS.spatialHitRadius / active.scale, origin);
-    return { xMeters: point.xMeters - origin.xMeters, yMeters: point.yMeters - origin.yMeters, zMeters: 0 };
+    return constrainedMove(active.commit.origin, raw, snapping, modifiers,
+      targets.filter((target) => !active.commit.owners.includes(target.owner)),
+      guides.guides, THEME_METRICS.spatialHitRadius / active.scale);
   };
   const refreshModifiers = (modifiers: Modifiers) => {
     const active = gesture.current;

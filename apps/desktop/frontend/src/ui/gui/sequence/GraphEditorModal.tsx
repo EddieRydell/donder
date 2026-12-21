@@ -1,6 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { commands } from "../../../api";
-import { runSnapshotCommand } from "../../../store";
+import { useCallback, useRef, useState } from "react";
 import { setDocumentUi } from "../documentUi";
 import { OverlayPortal } from "../../OverlayPortal";
 import { Dialog } from "../../kit";
@@ -9,7 +7,7 @@ import { GraphCanvas } from "./GraphCanvas";
 import { useGraphDeletion } from "./sequenceLayers";
 import { useUnplacedRefusal } from "../problems";
 
-/** Closing the graph clears what it focused; the render follows the graph once it closes. */
+/** Closing the graph clears the focused graph item. Each accepted graph edit updates playback. */
 function closeGraph() {
   setDocumentUi({ graphOpen: false, focus: null });
 }
@@ -19,7 +17,6 @@ export function GraphEditorModal({ composition, description }: {
   /** What the graph composes: the dialog's title. */
   description: string;
 }) {
-  useEffect(() => () => { void runSnapshotCommand(commands.finishCompositionGraphEditing); }, []);
 
   const content = useRef<HTMLDivElement>(null);
   const [portal, setPortal] = useState<HTMLDivElement | null>(null);

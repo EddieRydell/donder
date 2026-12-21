@@ -123,20 +123,6 @@ name = "bytemuck"
 version = "1.25.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "95832e849adfb21180ccb6826a99da14e5d266ae5c2e668e1602cf234f153797"
-dependencies = [
- "bytemuck_derive",
-]
-
-[[package]]
-name = "bytemuck_derive"
-version = "1.12.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fc0e56a716f1e132ff6bf4bdac1c944a3fcdc1cae65f70a4a2a1ac3b401d2d1f"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 3.0.5",
-]
 
 [[package]]
 name = "byteorder"
@@ -475,8 +461,8 @@ dependencies = [
 name = "donder-device-protocol"
 version = "0.2.4"
 dependencies = [
- "donder-language",
  "serde",
+ "similar",
 ]
 
 [[package]]
@@ -484,7 +470,6 @@ name = "donder-device-storage"
 version = "0.1.0"
 dependencies = [
  "donder-device-protocol",
- "donder-language",
  "littlefs2",
  "serde",
  "serde-json-core",
@@ -497,8 +482,9 @@ dependencies = [
  "crc32fast",
  "donder-device-protocol",
  "donder-device-storage",
- "donder-language",
+ "donder-machine",
  "donder-runtime",
+ "donder-values",
  "edge-dhcp",
  "edge-mdns",
  "edge-nal",
@@ -508,6 +494,7 @@ dependencies = [
  "embassy-sync 0.8.0",
  "embassy-time",
  "embedded-io-async 0.7.0",
+ "embedded-storage",
  "esp-alloc",
  "esp-bootloader-esp-idf",
  "esp-hal",
@@ -515,34 +502,37 @@ dependencies = [
  "esp-radio",
  "esp-rtos",
  "esp-storage",
+ "fs-err",
  "heapless 0.9.3",
  "picoserve",
+ "serde-json-core",
  "static_cell",
  "tinyrlibc",
 ]
 
 [[package]]
-name = "donder-language"
+name = "donder-machine"
 version = "0.2.4"
 dependencies = [
- "bytemuck",
- "libm",
- "micromath",
+ "crc32fast",
+ "donder-values",
 ]
 
 [[package]]
 name = "donder-runtime"
 version = "0.2.4"
 dependencies = [
- "bytemuck",
- "donder-language",
- "donder-runtime-iram",
- "libm",
+ "donder-machine",
+ "donder-values",
 ]
 
 [[package]]
-name = "donder-runtime-iram"
+name = "donder-values"
 version = "0.2.4"
+dependencies = [
+ "libm",
+ "micromath",
+]
 
 [[package]]
 name = "edge-dhcp"
@@ -1141,6 +1131,7 @@ version = "0.10.0"
 source = "git+https://github.com/EddieRydell/esp-hal?rev=01dc1ee5066fda0750342561376bb3852aa6df78#01dc1ee5066fda0750342561376bb3852aa6df78"
 dependencies = [
  "document-features",
+ "embedded-storage",
  "esp-hal",
  "esp-hal-procmacros",
  "esp-metadata-generated",
@@ -1269,6 +1260,15 @@ name = "fnv"
 version = "1.0.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
+
+[[package]]
+name = "fs-err"
+version = "3.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b5c95b673b8f6f7235229ae11c5642d81b04c2e64c1e2fb417bc0cf73ca45f29"
+dependencies = [
+ "autocfg",
+]
 
 [[package]]
 name = "fugit"
@@ -2078,6 +2078,12 @@ name = "shlex"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+
+[[package]]
+name = "similar"
+version = "3.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d2f8bec09ae8fae0f4f265a4559a9334be3929d8504e9b536df0a41302bd1733"
 
 [[package]]
 name = "smallvec"

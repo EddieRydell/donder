@@ -1,1 +1,2 @@
-//! Dependency feature unification; see `.config/hakari.toml`.
+//! Cargo feature unification only. No public Rust API.
+#![no_std]

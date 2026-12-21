@@ -1,11 +1,16 @@
 # Profile import
 
 **File > Import Project** creates a new project from the layout, controllers
-and routes of an xLights or Vixen profile. `donder -p <new project>
-import <folder>` does the same into a project whose layout, controllers and routes are still empty;
-the folder's contents say which program it is from. Sequences, effects and
-preview backgrounds are not imported; a Vixen profile's curve and gradient
-libraries are.
+and routes of an xLights or Vixen profile. For the CLI, first create an
+empty Donder project. Run `donder -p <project> import <folder>` with
+that project as the destination and the profile folder as the source.
+The importer detects the format from the contents. The destination's
+layout, controllers and routes must be empty.
+
+Setup import includes a Vixen profile's curve and gradient libraries.
+It leaves out sequences, effects and preview backgrounds. To bring a
+Vixen sequence into the imported layout, use
+[Importing a Vixen sequence](vixen_effects.md#sequence-import).
 
 The importer is `crates/donder-import`. Each source has a reader that
 reproduces what that program loads, and one builder makes the result the
@@ -48,7 +53,10 @@ importer does not know refuses the model.
   submodel naming nodes the model does not have.
 - E1.31 and Art-Net controllers become a controller for each run of
   consecutive universes of one width; a shorter last universe sends its
-  unused channels as zero. Universes that do not follow on, or follow a
+  unused channels as zero. If that padding would overlap the next active
+  output in FSEQ, the short universe gets its own controller at its
+  original width. The import report identifies each split and its FSEQ
+  address. Universes that do not follow on, or follow a
   shorter one, start another controller, and so do universes whose
   absolute channels do not follow on. Each controller's `fseq_channel` is
   its first universe's absolute channel. Each has one port, `"1"`: profiles

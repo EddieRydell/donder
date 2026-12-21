@@ -1,0 +1,12 @@
+[package]
+name = "donder-machine"
+edition.workspace = true
+version.workspace = true
+license = "MIT"
+
+[dependencies]
+donder-values.workspace = true
+crc32fast.workspace = true
+
+[lints]
+workspace = true
