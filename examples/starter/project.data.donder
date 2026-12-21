@@ -1,5 +1,5 @@
-import effects from <effects/standard.donder>;
-import operators from <operators/standard.donder>;
+import effects from <effects/standard.donder>, <effects/space.donder>;
+import operators from <operators/standard.donder>, <operators/space.donder>;
 import layouts from <layouts/outputs.data.donder>;
 import devices from <input_devices/keyboard.data.donder>;
 import controllers from <controllers/controllers.data.donder>;

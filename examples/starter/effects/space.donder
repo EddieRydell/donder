@@ -1,0 +1,899 @@
+-- Effects made for lights that hang at different depths: each one is a solid
+-- thing in the space around the display, and a light shows where it touches.
+-- `space` chooses the units. Target measures from the middle of the clip's
+-- target, 1 being half its longest side, so an effect fits any prop. House
+-- uses the layout's own meters, so clips on different props share one place.
+-- x runs right, y up and z toward the street.
+enum Space { Target, House }
+
+fn target_unit() -> float {
+  let half = max(target.max_x - target.min_x, target.max_y - target.min_y, target.max_z - target.min_z) / 2;
+  if half <= 0 { 1 } else { half }
+}
+fn space_middle() -> (float, float, float) {
+  ((target.min_x, target.min_y, target.min_z) + (target.max_x, target.max_y, target.max_z)) / 2
+}
+-- Where the light is, and half the target's size on each axis, in Target units.
+fn in_target() -> (float, float, float) { ((pixel.x, pixel.y, pixel.z) - space_middle()) / target_unit() }
+fn target_half() -> (float, float, float) {
+  ((target.max_x, target.max_y, target.max_z) - (target.min_x, target.min_y, target.min_z)) / (2 * target_unit())
+}
+-- Where the light is.
+fn here(space: Space) -> (float, float, float) {
+  if space == House { (pixel.x, pixel.y, pixel.z) } else { in_target() }
+}
+-- The target's middle and half its size on each axis, in the same units.
+fn room_middle(space: Space) -> (float, float, float) {
+  if space == House { space_middle() } else { (0, 0, 0) * 1.0 }
+}
+fn room_half(space: Space) -> (float, float, float) {
+  if space == House { target_half() * target_unit() } else { target_half() }
+}
+
+-- A point turned about the upright axis, then tipped, then rolled, in degrees.
+fn turned(p: (float, float, float), heading: float, tip: float, roll: float) -> (float, float, float) {
+  let (x, z) = rotate((p.0, p.2), radians(heading));
+  let (y, z) = rotate((p.1, z), radians(tip));
+  let (x, y) = rotate((x, y), radians(roll));
+  (x, y, z)
+}
+-- The direction that `heading` and `rise` point: heading 0 goes toward the
+-- house, 90 to the right; rise 90 goes straight up.
+fn pointing(heading: float, rise: float) -> (float, float, float) {
+  let (h, r) = (radians(heading), radians(rise));
+  (sin(h) * cos(r), sin(r), -cos(h) * cos(r))
+}
+
+fn noise_corner(i: float, j: float, k: float, seed: float) -> float { rand(seed, i, j, k) }
+-- Smooth noise through space, 0 to 1.
+fn noise(p: (float, float, float), seed: float) -> float {
+  let (i, j, k) = floor(p);
+  let f = fract(p);
+  let (u, v, w) = f * f * (3 - 2 * f);
+  let low = mix(
+    mix(noise_corner(i, j, k, seed), noise_corner(i + 1, j, k, seed), u),
+    mix(noise_corner(i, j + 1, k, seed), noise_corner(i + 1, j + 1, k, seed), u),
+    v
+  );
+  let high = mix(
+    mix(noise_corner(i, j, k + 1, seed), noise_corner(i + 1, j, k + 1, seed), u),
+    mix(noise_corner(i, j + 1, k + 1, seed), noise_corner(i + 1, j + 1, k + 1, seed), u),
+    v
+  );
+  mix(low, high, w)
+}
+
+enum Solid { Sphere, Cube, Cylinder, Cone, Pyramid, Diamond, Ring, Star, Heart, Tree }
+
+-- How far a point is outside a shape that reaches about 1 from its middle:
+-- negative inside, zero on the surface.
+fn outside(shape: Solid, p: (float, float, float)) -> float {
+  let (x, y, z) = p;
+  let around = length((x, z));
+  match shape {
+    Sphere => length((x, y, z)) - 1,
+    Cube => max(abs(x), abs(y), abs(z)) - 0.8,
+    Cylinder => max(around - 0.7, abs(y) - 1),
+    Cone => max((around - (1 - y) / 2) * 0.9, -1 - y),
+    Pyramid => max((max(abs(x), abs(z)) - (1 - y) / 2) * 0.9, -1 - y),
+    Diamond => (abs(x) + abs(y) + abs(z) - 1) * 0.58,
+    Ring => length((around - 0.75, y)) - 0.25,
+    Star => {
+      let along = abs(fract(atan2(x, y) / TAU * 5 + 0.5) - 0.5) * 2;
+      max((length((x, y)) - mix(1, 0.42, along)) * 0.7, abs(z) - 0.3)
+    },
+    Heart => {
+      let (hx, hy) = (abs(x) * 0.6, y * 0.6 + 0.55);
+      let low = max(hx + hy, 0) / 2;
+      let flat =
+        if hx + hy > 1 { length((hx - 0.25, hy - 0.75)) - 0.3535534 }
+        else { min(length((hx, hy - 1)), length((hx - low, hy - low))) * (if hx > hy { 1 } else { -1 }) };
+      max(flat / 0.6, abs(z) - 0.35)
+    },
+    Tree => {
+      -- Three skirts of branches, each narrower than the one below.
+      let skirt = fract((y + 1) * 1.5);
+      let tier = floor((y + 1) * 1.5);
+      max((around - (0.78 - tier * 0.2) * (1 - skirt * 0.75)) * 0.8, abs(y) - 1)
+    },
+  }
+}
+
+enum Fill { Solid, Shell, Glow }
+-- How bright a light `gap` outside a surface is, its edges `soft` wide.
+fn fill_level(fill: Fill, gap: float, thickness: float, soft: float) -> float {
+  match fill {
+    Solid => clamp(0.5 - gap / soft),
+    Shell => clamp((thickness / 2 - abs(gap)) / soft + 0.5),
+    Glow => if gap <= 0 { 1 } else { exp(-gap * 2.3 / thickness) },
+  }
+}
+
+effect Shape3D "A solid shape that flies through the display and lights whatever it touches." {
+  param shape: Solid = Sphere;
+  param gradient: gradient;
+  param color_mode: enum { ThroughClip, FromSurface, UpShape, ByCopy } = ThroughClip "What the gradient follows: the clip, the depth inside the shape, its height, or one color for each copy.";
+  param fill: Fill = Solid;
+  param space: Space = Target;
+  param size: float in 0.01..60 = 0.4 "From the middle to the edge.";
+  param stretch_y: float in 0.05..20 = 1;
+  param thickness: float in 0.005..30 = 0.1 "How thick a shell is, or how far a glow reaches.";
+  param softness: float in 0.001..10 = 0.05;
+  param from_x: float in -100..100 = -1;
+  param from_y: float in -100..100 = 0;
+  param from_z: float in -100..100 = 0;
+  param to_x: float in -100..100 = 1;
+  param to_y: float in -100..100 = 0;
+  param to_z: float in -100..100 = 0;
+  param travel: curve in 0..1 "How far along the path it is through the clip.";
+  param grow: curve in 0..1 "Its size through the clip, as a share of size.";
+  param level: curve in 0..1;
+  param heading: float in -360..360 = 0;
+  param tip: float in -360..360 = 0;
+  param spin_turns: float in -50..50 = 0 "Turns about its upright axis over the clip.";
+  param tumble_turns: float in -50..50 = 0 "Turns head over heels over the clip.";
+  param copies: int in 1..12 = 1;
+  param formation: enum { Trail, Orbit, Scatter } = Trail "Copies follow each other along the path, circle it, or scatter around it.";
+  param spacing: float in 0..60 = 0.5 "Between copies in a trail, or the orbit's radius, or how far they scatter.";
+  param orbit_turns: float in -50..50 = 1;
+  param background: color = #000000 "What the lights outside the shape show.";
+  param random_seed: float in 0..1000000 = 0;
+
+  sample {
+    let p = here(space);
+    let start = (from_x, from_y, from_z);
+    let way = (to_x, to_y, to_z) - start;
+    let far = length(way);
+    let step = if far > 0 { way / far } else { (1, 0, 0) * 1.0 };
+    let lead = start + way * value_or(travel[progress], progress);
+    let place = table for k in 0..12 {
+      let at = match formation {
+        Trail => lead - step * spacing * k,
+        Orbit => lead + (cos(TAU * (k / copies + orbit_turns * progress)), 0.0, sin(TAU * (k / copies + orbit_turns * progress))) * spacing,
+        Scatter => lead + ((rand(random_seed, k, 1), rand(random_seed, k, 2), rand(random_seed, k, 3)) * 2 - 1) * spacing,
+      };
+      at
+    };
+    let now = max(size * value_or(grow[progress], 1), 0.0001);
+    let (best, inside, up, copy) = max for k in 0..copies {
+      let q = turned(p - place[k], heading + 360 * spin_turns * progress, tip + 360 * tumble_turns * progress, 0) / now;
+      let q = (q.0, q.1 / stretch_y, q.2);
+      let gap = outside(shape, q) * now;
+      (fill_level(fill, gap, thickness, softness), clamp(-gap / now), clamp(q.1 / 2 + 0.5), k)
+    };
+    guard best > 0.002 else background;
+    let at = match color_mode {
+      ThroughClip => progress,
+      FromSurface => inside,
+      UpShape => up,
+      ByCopy => copy / max(copies - 1, 1),
+    };
+    mix(background, gradient[at], best * value_or(level[progress], 1))
+  }
+}
+
+effect Wipe3D "A wall of light that sweeps through the display in any direction, once or in a row of waves." {
+  param gradient: gradient;
+  param color_mode: enum { AcrossWave, ThroughClip, ByWave } = AcrossWave;
+  param heading: float in -360..360 = 0 "0 goes from the street to the house, 90 to the right, 180 back to the street.";
+  param rise: float in -90..90 = 0 "90 goes straight up.";
+  param position: curve in 0..1;
+  param width: float in 0.01..4 = 0.4 "Of each wave, where the target is 2 long.";
+  param waves: int in 1..12 = 1;
+  param gap: float in 0..4 = 0.4 "Between waves.";
+  param shape: curve in 0..1 "Each wave's level from its front to its back.";
+  param stay_on: bool = false "Lights stay on once the last wave has passed.";
+
+  sample {
+    let direction = pointing(heading, rise);
+    let half = dot(abs(direction), target_half());
+    let along = dot(in_target(), direction) + half;
+    let pitch = width + gap;
+    let run = 2 * half + (waves - 1) * pitch + width;
+    let behind = value_or(position[progress], progress) * run - along;
+    guard behind >= 0;
+    let wave = min(floor(behind / pitch), waves - 1);
+    let inside = (behind - wave * pitch) / width;
+    guard inside <= 1 || stay_on && wave == waves - 1;
+    let inside = min(inside, 1);
+    let at = match color_mode { AcrossWave => inside, ThroughClip => progress, ByWave => wave / max(waves - 1, 1) };
+    gradient[at] * (if stay_on && wave == waves - 1 { 1 } else { value_or(shape[inside], 1 - inside) })
+  }
+}
+
+effect Ripples3D "Bubbles of light that grow through space, one from each beat or at a steady rate, each from its own place." {
+  param gradient: gradient;
+  param source: enum { Steady, Beats } = Steady;
+  param beats: marks;
+  param per_second: float in 0.05..20 = 1;
+  param origin: enum { OnePlace, Anywhere, LeftRight } = Anywhere;
+  param x: float in -100..100 = 0;
+  param y: float in -100..100 = 0;
+  param z: float in -100..100 = 0;
+  param space: Space = Target;
+  param form: enum { Sphere, Cube, Diamond, Column } = Sphere;
+  param speed: float in 0.01..200 = 1.2 "How fast it grows, each second.";
+  param width: float in 0.005..60 = 0.25;
+  param life: float in 0.05..20 = 1.6 "Seconds until it has faded.";
+  param color_mode: enum { ByAge, ByRipple } = ByRipple;
+  param random_seed: float in 0..1000000 = 0;
+
+  sample {
+    let p = here(space);
+    let latest = if source == Beats { mark_last_index(beats, time) } else { floor(time * per_second) };
+    let middle = room_middle(space);
+    let room = room_half(space);
+    -- The newest ones: where each began, and how long ago. When more than that
+    -- would be alive, each lives only as long as it is still counted.
+    let kept = if source == Steady { min(life, 24 / per_second) } else { life };
+    let ripples = table for j in 0..24 {
+      let n = latest - j;
+      let began = if source == Beats { mark_at(beats, n) } else { n / per_second };
+      let start = match origin {
+        OnePlace => (x, y, z),
+        Anywhere => middle + room * ((rand(random_seed, n, 1), rand(random_seed, n, 2), rand(random_seed, n, 3)) * 2 - 1),
+        LeftRight => middle + room * (if n % 2 == 0 { -1.0 } else { 1.0 }, 0.0, 0.0) + (x, y, z),
+      };
+      (start.0, start.1, start.2, if n >= 0 { time - began } else { -1 }, rand(random_seed, n, 4))
+    };
+    max for j in 0..24 {
+      let (sx, sy, sz, age, pick) = ripples[j];
+      guard age >= 0 && age < kept;
+      let d = p - (sx, sy, sz);
+      let away = match form {
+        Sphere => length(d),
+        Cube => max(abs(d.0), abs(d.1), abs(d.2)),
+        Diamond => abs(d.0) + abs(d.1) + abs(d.2),
+        Column => length((d.0, d.2)),
+      };
+      let behind = (age * speed - away) / width;
+      guard behind >= 0 && behind <= 1;
+      gradient[if color_mode == ByAge { age / kept } else { pick }] * ((1 - behind) * (1 - (age / kept) ** 2))
+    }
+  }
+}
+
+effect Plasma3D "Slow clouds of color that fill the whole space and drift through it." {
+  param gradient: gradient;
+  param space: Space = Target;
+  param scale: float in 0.01..60 = 0.5 "How big the clouds are.";
+  param drift_heading: float in -360..360 = 0;
+  param drift_rise: float in -90..90 = 0;
+  param speed: float in 0..60 = 0.3 "How fast they drift, each second.";
+  param churn: float in 0..10 = 0.4 "How much they fold into each other as they go.";
+  param bands: float in 0.2..10 = 1.5 "How often the gradient repeats.";
+  param contrast: float in 0..1 = 0.3 "How dark the gaps between clouds get.";
+  param random_seed: float in 0..1000000 = 0;
+
+  sample {
+    let p = here(space) / scale - pointing(drift_heading, drift_rise) * integral(speed) / scale;
+    let seed = rand(random_seed) * 4096;
+    let fold = noise(p * 0.7 + (0.0, 0.0, time * churn * 0.3), seed);
+    let v = noise(p + (fold, fold * 0.7, -fold) * churn * 2, seed + 7) * 0.7 + noise(p * 2.1 + fold * churn, seed + 11) * 0.3;
+    let dark = 1 - contrast + contrast * smoothstep(0.3, 0.6, v);
+    gradient[1 - abs(1 - fract((v + time * 0.03) * bands) * 2)] * dark
+  }
+}
+
+effect Fire3D "Flames with depth: each prop burns with its own part of one fire, and the wind blows through all of them." {
+  param gradient: gradient "From the hottest part to the tips.";
+  param space: Space = Target;
+  param base: float in -100..100 = -1 "Where the fire stands.";
+  param height: float in 0.01..100 = 1.2;
+  param flames: float in 0.01..20 = 0.18 "How wide a flame is.";
+  param speed: float in 0..60 = 1.2;
+  param wind_x: float in -10..10 = 0;
+  param wind_z: float in -10..10 = 0;
+  param random_seed: float in 0..1000000 = 0;
+
+  sample {
+    let (x, y, z) = here(space);
+    let up = (y - base) / height;
+    guard up >= -0.05 && up < 1.3;
+    let lean = max(up, 0) * height;
+    let q = (x - wind_x * lean, (y - integral(speed)) * 0.55, z - wind_z * lean) / flames;
+    let seed = rand(random_seed) * 4096;
+    let n = noise(q, seed) * 0.65 + noise(q * 2.3, seed + 5) * 0.35;
+    let heat = (1.05 - up) - (1 - n) * (0.35 + up * 1.1);
+    guard heat > 0;
+    gradient[1 - clamp(heat * 1.7)] * min(heat * 4, 1)
+  }
+}
+
+effect Snow3D "Snow falling through the yard: near flakes and far flakes, carried by the wind." {
+  param color: color = #ffffff;
+  param space: Space = Target;
+  param flake: float in 0.005..5 = 0.05 "A flake's radius, at most half its spread.";
+  param spread: float in 0.02..30 = 0.3 "The space each flake has to itself.";
+  param density: float in 0..1 = 0.6;
+  param fall: float in 0..60 = 0.35 "How fast it falls, each second.";
+  param wind_x: float in -30..30 = 0.05;
+  param wind_z: float in -30..30 = 0;
+  param sway: float in 0..1 = 0.3;
+  param random_seed: float in 0..1000000 = 0;
+
+  sample {
+    let p = here(space);
+    let fallen = integral(fall);
+    let blown = (integral(wind_x), 0.0, integral(wind_z));
+    let radius = min(flake / spread, 0.5);
+    max for layer in 0..3 {
+      let q = (p - blown * (1 + layer * 0.25) + layer * spread * 0.37) / spread;
+      let q = q + (sin(time * 1.1 + layer * 2.1 + q.1) * sway * 0.4, 0.0, cos(time * 0.9 + layer * 1.3 + q.1) * sway * 0.4);
+      let (cx, cz) = floor((q.0, q.2));
+      let down = q.1 + fallen / spread * (0.8 + 0.4 * rand(random_seed, layer, cx, cz)) + rand(random_seed, layer, cx, cz, 9) * 7;
+      let cy = floor(down);
+      guard rand(random_seed, layer, cx, cz, cy) < density;
+      let jitter = (rand(random_seed, cx, cz, cy, layer + 0.1), rand(random_seed, cx, cz, cy, layer + 0.2), rand(random_seed, cx, cz, cy, layer + 0.3)) * (1 - 2 * radius) + radius;
+      let away = length((q.0 - cx, down - cy, q.2 - cz) - jitter) / radius;
+      guard away < 1;
+      color * ((1 - away * away) * (1 - layer * 0.2))
+    }
+  }
+}
+
+effect Meteors3D "Streaks that fly through the yard in one direction, some in front of the house and some behind." {
+  param gradient: gradient;
+  param space: Space = Target;
+  param heading: float in -360..360 = 40;
+  param rise: float in -90..90 = -30;
+  param count: int in 1..24 = 10;
+  param speed: float in 0.01..200 = 1.6;
+  param tail: float in 0.01..60 = 0.8;
+  param width: float in 0.005..20 = 0.1;
+  param scatter: float in 0..45 = 6 "Degrees each one may stray from the others.";
+  param random_seed: float in 0..1000000 = 0;
+
+  sample {
+    let p = here(space);
+    let middle = room_middle(space);
+    let room = room_half(space);
+    let reach = length(room) + tail;
+    let fly = table for k in 0..24 {
+      let pace = speed * (0.7 + 0.6 * rand(random_seed, k, 1));
+      let t = integral(speed) * pace / speed / (2 * reach) + rand(random_seed, k, 2);
+      let n = floor(t);
+      let d = pointing(heading + (rand(random_seed, k, n, 3) * 2 - 1) * scatter, rise + (rand(random_seed, k, n, 4) * 2 - 1) * scatter);
+      let through = middle + room * ((rand(random_seed, k, n, 5), rand(random_seed, k, n, 6), rand(random_seed, k, n, 7)) * 2 - 1);
+      let head = through + d * ((t - n) * 2 - 1) * reach;
+      (head.0, head.1, head.2, d.0, d.1, d.2, rand(random_seed, k, n, 8))
+    };
+    max for k in 0..count {
+      let (hx, hy, hz, dx, dy, dz, pick) = fly[k];
+      let from_head = p - (hx, hy, hz);
+      let behind = -dot(from_head, (dx, dy, dz));
+      guard behind > -width && behind < tail;
+      let off = length(from_head + (dx, dy, dz) * behind) / width;
+      guard off < 1;
+      gradient[pick] * ((1 - off * off) * (1 - max(behind, 0) / tail))
+    }
+  }
+}
+
+effect Fireworks3D "Shells that climb from the yard and burst into balls of sparks, near and far." {
+  param gradient: gradient;
+  param source: enum { Steady, Beats } = Steady "Burst at a steady rate, or exactly on each beat.";
+  param beats: marks;
+  param per_second: float in 0.05..10 = 1.2;
+  param space: Space = Target;
+  param reach: float in 0.01..60 = 0.6 "How big a burst gets.";
+  param life: float in 0.1..10 = 1.8;
+  param sparks: int in 4..40 = 16 "Round the middle of a burst.";
+  param density: float in 0..1 = 0.65 "The share of a burst's sky that holds a spark.";
+  param trail: float in 0.005..60 = 0.25;
+  param gravity: float in 0..60 = 0.12;
+  param lowest: float in -1..1 = -0.1 "The lowest a shell bursts, from the bottom to the top of the target.";
+  param rockets: bool = true;
+  param random_seed: float in 0..1000000 = 0;
+
+  sample {
+    let p = here(space);
+    let climb = 0.7;
+    -- Shells still climbing burst later, so look a climb ahead.
+    let latest = if source == Beats { mark_last_index(beats, time + climb) } else { floor((time + climb) * per_second) };
+    let middle = room_middle(space);
+    let room = room_half(space);
+    let kept = if source == Steady { min(life, 24 / per_second - climb) } else { life };
+    let shells = table for j in 0..24 {
+      let n = latest - j;
+      let when = if source == Beats { mark_at(beats, n) } else { n / per_second };
+      let place = middle + room * (rand(random_seed, n, 1) * 1.7 - 0.85, mix(lowest, 0.9, rand(random_seed, n, 2)), rand(random_seed, n, 3) * 1.6 - 0.8);
+      (place.0, place.1, place.2, if n >= 0 { time - when } else { -99 }, rand(random_seed, n, 4), n)
+    };
+    let ground = middle.1 - room.1;
+    max for j in 0..24 {
+      let (cx, cy, cz, age, pick, n) = shells[j];
+      guard age > -climb && age < kept;
+      if age < 0 {
+        guard rockets;
+        let head = mix(cy, ground, (age / climb) ** 2);
+        let below = (head - p.1) / (trail * 1.5);
+        let off = length((p.0 - cx, p.2 - cz)) / (trail * 0.4);
+        guard below >= 0 && below < 1 && off < 1;
+        #ffcf90 * ((1 - below) * (1 - off))
+      } else {
+        let a = age / kept;
+        let d = p - (cx, cy - gravity * age * age, cz);
+        let r = length(d);
+        let front = reach * (1 - (1 - a) ** 3);
+        let behind = (front - r) / trail;
+        guard behind > -0.15 && behind < 1;
+        -- Sparks leave in evenly spread directions; each has a cell of the sky.
+        let band = floor((asin_share(d.1 / max(r, 0.0001))) * sparks / 2);
+        let turn = floor((atan2(d.0, d.2) / TAU + 0.5) * sparks);
+        let spark = rand(random_seed, n, band, turn);
+        let flash = max(0, 1 - age * 7) * max(0, 1 - r / (reach * 0.5));
+        let ember = if spark < density { (1 - max(behind, 0) ** 2) * (1 - a * a) } else { 0 };
+        let crackle = if a > 0.55 { 0.4 + 0.9 * rand(n, band, turn, floor(time * 18)) } else { 1 };
+        gradient[pick] * (ember * crackle) + #ffffff * flash
+      }
+    }
+  }
+}
+-- 0 straight down to 1 straight up, evenly by angle, from the sine of the rise.
+fn asin_share(s: float) -> float { atan2(s, sqrt(max(0, 1 - s * s))) / PI + 0.5 }
+
+effect Helix3D "Ribbons that wind around the whole display like the stripes of a candy cane." {
+  param gradient: gradient;
+  param space: Space = Target;
+  param x: float in -100..100 = 0;
+  param z: float in -100..100 = 0;
+  param ribbons: int in 1..12 = 2;
+  param twist: float in -20..20 = 1 "Turns for each unit of height.";
+  param speed: float in -20..20 = 0.25 "Turns each second.";
+  param width: float in 0.01..1 = 0.35 "The share of the space between ribbons that is lit.";
+  param softness: float in 0.001..1 = 0.15;
+  param color_mode: enum { ByRibbon, UpHeight, Around } = ByRibbon;
+
+  sample {
+    let (px, py, pz) = here(space);
+    let angle = atan2(px - x, pz - z) / TAU + py * twist - integral(speed);
+    let phase = fract(angle * ribbons);
+    let from_middle = abs(phase - 0.5) * 2;
+    let level = clamp((width - from_middle) / softness + 0.5);
+    guard level > 0;
+    let at = match color_mode {
+      ByRibbon => floor(angle * ribbons) % ribbons / max(ribbons - 1, 1),
+      UpHeight => (pixel.y - target.min_y) / max(target.max_y - target.min_y, 0.001),
+      Around => fract(angle),
+    };
+    gradient[at] * level
+  }
+}
+
+effect Aurora3D "Curtains of light that hang in the air and fold through the display." {
+  param gradient: gradient "From the bottom of a curtain to its top.";
+  param curtains: int in 1..6 = 3;
+  param thickness: float in 0.02..4 = 0.28;
+  param fold: float in 0..2 = 0.35;
+  param speed: float in 0..5 = 0.25;
+  param rays: float in 0..1 = 0.6;
+  param random_seed: float in 0..1000000 = 0;
+
+  sample {
+    let (x, y, z) = in_target();
+    let room = target_half();
+    let t = integral(speed);
+    let high = clamp((y + room.1) / (2 * room.1));
+    let light = sum for k in 0..curtains {
+      let own = rand(random_seed, k) * 40;
+      let deep = mix(-room.2, room.2, (k + 0.5) / curtains);
+      let bend = fold * (sin(x * 2.3 + t * 1.7 + own) * 0.6 + sin(x * 4.9 - t * 1.1 + own * 2) * 0.3 + sin(y * 1.7 + t + own) * 0.25);
+      let off = abs(z - deep - bend) / thickness;
+      guard off < 1;
+      let ray = 1 - rays * noise((x * 7 + own, t * 1.5, k * 3.0), random_seed);
+      (1 - off) * ray
+    };
+    guard light > 0;
+    gradient[high] * min(light, 1.2)
+  }
+}
+
+effect Lava3D "Blobs that rise, melt together and part again." {
+  param gradient: gradient "From a blob's skin to its heart.";
+  param space: Space = Target;
+  param blobs: int in 1..12 = 7;
+  param size: float in 0.01..60 = 0.3;
+  param speed: float in 0..10 = 0.35;
+  param softness: float in 0.01..2 = 0.35;
+  param random_seed: float in 0..1000000 = 0;
+
+  sample {
+    let p = here(space);
+    let middle = room_middle(space);
+    let room = room_half(space);
+    let t = integral(speed);
+    let at = table for k in 0..12 {
+      let a = TAU * (t * (0.25 + 0.3 * rand(random_seed, k, 1)) + rand(random_seed, k, 2));
+      let b = TAU * (t * (0.15 + 0.25 * rand(random_seed, k, 3)) + rand(random_seed, k, 4));
+      middle + room * (sin(b) * 0.85, sin(a) * 0.9, cos(b * 1.3 + a * 0.5) * 0.8)
+    };
+    let field = sum for k in 0..blobs {
+      let d = p - at[k];
+      let r = size * (0.7 + 0.6 * rand(random_seed, k, 5));
+      r * r / max(dot(d, d), r * r * 0.05)
+    };
+    guard field > 1;
+    gradient[clamp((field - 1) / 4)] * clamp((field - 1) / softness)
+  }
+}
+
+effect Water3D "Water that fills the yard, with waves that roll from the street to the house." {
+  param deep: color = #0020ff;
+  param shallow: color = #00c8ff;
+  param foam: color = #ffffff;
+  param level: curve in 0..1 "How high the water stands, from the bottom to the top of the target.";
+  param waves: float in 0..1 = 0.12;
+  param wave_length: float in 0.05..10 = 0.9;
+  param heading: float in -360..360 = 20;
+  param speed: float in 0..10 = 0.5;
+  param glitter: float in 0..1 = 0.4;
+
+  sample {
+    let (x, y, z) = in_target();
+    let room = target_half();
+    let way = pointing(heading, 0);
+    let along = (x * way.0 + z * way.2) / wave_length;
+    let across = (x * way.2 - z * way.0) / wave_length;
+    let t = integral(speed);
+    let stands = mix(-room.1 - waves * 2, room.1 + waves * 2, value_or(level[progress], 0.5));
+    let surface = stands + waves * (sin(TAU * (along - t)) + 0.4 * sin(TAU * (along * 1.9 + across * 0.7 - t * 1.4)));
+    let under = surface - y;
+    guard under > 0;
+    let crest = max(0, 1 - under / 0.06);
+    let light = noise((x * 5, z * 5 + y * 3, t * 5), 3);
+    let body = mix(deep, shallow, exp(-under * 2.5)) * (1 - glitter + glitter * 1.8 * light);
+    mix(body, foam, crest)
+  }
+}
+
+-- Where the light falls on a flat board that stands at a place in space and
+-- faces some way: across it, up it, and in front of it.
+fn on_board(space: Space, center: (float, float, float), heading: float, tip: float, roll: float) -> (float, float, float) {
+  turned(here(space) - center, heading, tip, roll)
+}
+
+effect Text3D "Words on a board that can face any way, spin, and fly from the street through the house." {
+  param message: text = "JOY";
+  param font: font;
+  param gradient: gradient "Across the words.";
+  param space: Space = Target;
+  param x: float in -100..100 = 0;
+  param y: float in -100..100 = 0;
+  param from_z: float in -100..100 = 0;
+  param to_z: float in -100..100 = 0;
+  param travel: curve in 0..1;
+  param size: float in 0.01..60 = 0.8 "The height of the letters.";
+  param grow: curve in 0..1;
+  param heading: float in -360..360 = 0 "0 reads from the street, 90 from the right.";
+  param tip: float in -360..360 = 0;
+  param roll: float in -360..360 = 0;
+  param spin_turns: float in -50..50 = 0;
+  param depth: float in 0..100 = 0 "How thick the letters are; 0 lights everything in front of and behind them.";
+  param softness: float in 0.001..10 = 0.1;
+  param level: curve in 0..1;
+
+  sample {
+    let moved = value_or(travel[progress], progress);
+    let (u, v, w) = on_board(space, (x, y, mix(from_z, to_z, moved)), heading + 360 * spin_turns * progress, tip, roll);
+    let near = if depth <= 0 { 1 } else { clamp((depth / 2 - abs(w)) / softness + 0.5) };
+    guard near > 0;
+    let line = font_height(font);
+    let scale = line / max(size * value_or(grow[progress], 1), 0.0001);
+    let wide = text_width(font, message);
+    let tx = u * scale + wide / 2;
+    let ink = glyph_coverage(font, message, tx, v * scale + line / 2);
+    guard ink > 0;
+    gradient[clamp(tx / wide)] * (ink * near * value_or(level[progress], 1))
+  }
+}
+
+effect Picture3D "A picture or animation on a board that can face any way, spin, and fly through the house." {
+  param picture: image;
+  param space: Space = Target;
+  param x: float in -100..100 = 0;
+  param y: float in -100..100 = 0;
+  param from_z: float in -100..100 = 0;
+  param to_z: float in -100..100 = 0;
+  param travel: curve in 0..1;
+  param size: float in 0.01..60 = 1.5 "The height of the picture.";
+  param heading: float in -360..360 = 0;
+  param tip: float in -360..360 = 0;
+  param roll: float in -360..360 = 0;
+  param spin_turns: float in -50..50 = 0;
+  param depth: float in 0..100 = 0 "How thick the picture is; 0 lights everything in front of and behind it.";
+  param softness: float in 0.001..10 = 0.1;
+  param level: curve in 0..1;
+
+  sample {
+    let moved = value_or(travel[progress], progress);
+    let (u, v, w) = on_board(space, (x, y, mix(from_z, to_z, moved)), heading + 360 * spin_turns * progress, tip, roll);
+    let near = if depth <= 0 { 1 } else { clamp((depth / 2 - abs(w)) / softness + 0.5) };
+    guard near > 0;
+    let scale = image_height(picture) / size;
+    image_color(picture, int(time * image_rate(picture)), u * scale + image_width(picture) / 2, v * scale + image_height(picture) / 2)
+      * (near * value_or(level[progress], 1))
+  }
+}
+
+-- A direction and two more at right angles to it, to measure around a line
+-- that points anywhere.
+fn along_axis(p: (float, float, float), heading: float, rise: float) -> (float, float, float) {
+  let (h, r) = (radians(heading), radians(rise));
+  let forward = pointing(heading, rise);
+  let side = (cos(h), 0.0, sin(h));
+  let up = (-sin(h) * sin(r), cos(r), cos(h) * sin(r));
+  (dot(p, side), dot(p, up), dot(p, forward))
+}
+
+effect Butterfly3D "Folding wings of color that open and close through the whole space." {
+  param gradient: gradient;
+  param form: enum { Wings, Petals, Crystal } = Wings;
+  param speed: float in -20..20 = 0.4 "Folds each second; negative runs backward.";
+  param repeat: float in 0.1..20 = 1.5 "How many times the gradient runs across a wing.";
+  param spread: float in 0..20 = 2 "How much the wings twist through space.";
+  param heading: float in -360..360 = 0;
+  param tip: float in -360..360 = 0;
+  param turn_speed: float in -10..10 = 0 "Turns of the whole pattern each second.";
+  param contrast: float in 0..1 = 0.5 "How dark the folds get.";
+
+  sample {
+    let (x, y, z) = turned(in_target(), heading + 360 * integral(turn_speed), tip, 0);
+    let t = TAU * integral(speed);
+    let r2 = max(x * x + y * y + z * z, 0.0001);
+    let v = match form {
+      Wings => abs((x * x - y * y + 1.4 * x * z) / r2 * sin(t * 0.5 + (x + y + z) * spread)),
+      Petals => abs(sin(3 * atan2(y, x) + spread * z + t * 0.3) * cos(2 * atan2(z, x) + spread * y - t * 0.2)),
+      Crystal => abs(sin(x * spread * 2 + t * 0.5) + sin(y * spread * 2 - t * 0.35) + sin(z * spread * 2 + t * 0.25)) / 3,
+    };
+    gradient[1 - abs(1 - fract(v * repeat / 2 + integral(speed) * 0.1) * 2)] * (1 - contrast + contrast * smoothstep(0, 0.35, v))
+  }
+}
+
+effect Pinwheel3D "Arms of light that turn around a line through the display, twisting as they go back." {
+  param gradient: gradient;
+  param color_mode: enum { ByArm, AcrossArm, Outward } = ByArm;
+  param space: Space = Target;
+  param x: float in -100..100 = 0;
+  param y: float in -100..100 = 0;
+  param z: float in -100..100 = 0;
+  param heading: float in -360..360 = 0 "Where the line points: 0 to the house, 90 to the right.";
+  param rise: float in -90..90 = 0 "90 stands the line up, so the arms sweep the yard like a lighthouse.";
+  param arms: int in 1..12 = 4;
+  param speed: float in -20..20 = 0.25 "Turns each second.";
+  param width: float in 0.01..1 = 0.5 "The share of the space between arms that is lit.";
+  param softness: float in 0.001..1 = 0.1;
+  param curl: float in -10..10 = 0.2 "Turns an arm bends for each unit outward.";
+  param twist: float in -10..10 = 0.1 "Turns it bends for each unit along the line.";
+
+  sample {
+    let (a, b, c) = along_axis(here(space) - (x, y, z), heading, rise);
+    let out = length((a, b));
+    let turn = (atan2(b, a) / TAU + out * curl + c * twist - integral(speed)) * arms;
+    let from_middle = abs(fract(turn) - 0.5) * 2;
+    let level = clamp((width - from_middle) / softness + 0.5);
+    guard level > 0;
+    let at = match color_mode {
+      ByArm => floor(turn) % arms / max(arms - 1, 1),
+      AcrossArm => clamp((fract(turn) - 0.5) / width + 0.5),
+      Outward => clamp(out / (if space == House { target_unit() } else { 1 })),
+    };
+    gradient[at] * level
+  }
+}
+
+effect Bars3D "Slabs, boxes or balls of color, one inside or behind the next, that march through the display." {
+  param colors: array<gradient> "One for each bar, in turn, from its front to its back.";
+  param form: enum { Walls, Boxes, Balls, Columns } = Walls;
+  param heading: float in -360..360 = 0;
+  param rise: float in -90..90 = 0;
+  param bar: float in 0.02..10 = 0.3 "How thick a bar is, where the target is 2 long.";
+  param gap: float in 0..10 = 0 "Dark space between bars.";
+  param speed: float in -20..20 = 0.4 "How far they move each second; negative moves the other way.";
+  param softness: float in 0.001..1 = 0.05;
+
+  sample {
+    let p = in_target();
+    let along = match form {
+      Walls => dot(p, pointing(heading, rise)),
+      Boxes => max(abs(p.0), abs(p.1), abs(p.2)),
+      Balls => length(p),
+      Columns => length((p.0, p.2)),
+    };
+    let pitch = bar + gap;
+    let run = (integral(speed) - along) / pitch;
+    let bar_number = floor(run);
+    let inside = (run - bar_number) * pitch / bar;
+    let edge = min(inside, 1 - inside) * bar / softness;
+    let level = if gap <= 0 { 1 } else { clamp(edge + 0.5) * (if inside <= 1 { 1 } else { 0 }) };
+    guard level > 0;
+    colors[bar_number % len(colors)][clamp(inside)] * level
+  }
+}
+
+effect Colorwash3D "One slow wash of color that reaches near and far lights at different moments." {
+  param gradient: gradient;
+  param cycles: float in 0.01..100 = 2 "How many times the gradient runs over the clip.";
+  param delay: float in -10..10 = 0.5 "How far behind the last light runs, as a share of the gradient.";
+  param heading: float in -360..360 = 0;
+  param rise: float in -90..90 = 0;
+  param from_middle: bool = false "Spread outward from the middle instead of in a direction.";
+  param pulse: float in 0..1 = 0 "How deeply the light breathes along with the color.";
+
+  sample {
+    let p = in_target();
+    let half = target_half();
+    let direction = pointing(heading, rise);
+    let place =
+      if from_middle { length(p) / max(length(half), 0.001) }
+      else { dot(p, direction) / max(2 * dot(abs(direction), half), 0.001) + 0.5 };
+    let at = progress * cycles - place * delay;
+    gradient[fract(at)] * (1 - pulse * (0.5 + 0.5 * cos(TAU * at)))
+  }
+}
+
+effect Whirlpool3D "A funnel that swallows the light around it: arms spin inward and down." {
+  param gradient: gradient "From the rim to the bottom.";
+  param space: Space = Target;
+  param x: float in -100..100 = 0;
+  param y: float in -100..100 = 0;
+  param z: float in -100..100 = 0;
+  param heading: float in -360..360 = 0 "Where the bottom of the funnel points.";
+  param rise: float in -90..90 = -90;
+  param reach: float in 0.05..100 = 1.1 "From the middle to the rim.";
+  param arms: int in 1..12 = 2;
+  param curl: float in -10..10 = 0.5 "Turns an arm makes from the rim to the middle.";
+  param speed: float in -20..20 = 0.5 "Turns each second.";
+  param pull: float in 0..10 = 0.8 "How fast rings of light are drawn in, each second.";
+  param contrast: float in 0..1 = 0.95;
+
+  sample {
+    let (a, b, c) = along_axis(here(space) - (x, y, z), heading, rise);
+    let out = length((a, b)) / reach;
+    -- Farther down the funnel counts as nearer its middle.
+    let depth = clamp(out - 0.35 * c / reach, 0.02, 1.4);
+    guard depth < 1.4;
+    let swirl = atan2(b, a) / TAU * arms + curl * arms * log2_of(depth) - integral(speed) * arms;
+    let arm = 0.5 + 0.5 * cos(TAU * swirl);
+    let ring = 0.5 + 0.5 * cos(TAU * (depth * 3 + integral(pull)));
+    let light = 1 - contrast * (1 - arm * arm * (0.7 + 0.3 * ring));
+    gradient[clamp(1 - depth)] * (light * smoothstep(1.4, 1.1, depth))
+  }
+}
+-- How many halvings from 1 down to `v`.
+fn log2_of(v: float) -> float { log(v) / log(2) }
+
+effect Wave3D "Rippling sheets of light, like flags or the surface of the sea, hanging in the air." {
+  param gradient: gradient "From the lowest sheet to the highest.";
+  param sheets: int in 1..8 = 3;
+  param thickness: float in 0.01..1 = 0.55 "The share of the space between sheets that is lit.";
+  param height: float in 0..4 = 0.2 "How far a sheet swings from its rest.";
+  param wave_length: float in 0.05..20 = 1.2;
+  param heading: float in -360..360 = 30 "Where the waves roll.";
+  param speed: float in -20..20 = 0.6 "Waves each second.";
+  param climb: float in -20..20 = 0 "How fast the sheets rise, in sheets each second.";
+  param upright: bool = false "Stand the sheets up like curtains, one behind the other.";
+
+  sample {
+    let p = in_target();
+    let half = target_half();
+    let way = pointing(heading, 0);
+    let along = if upright { p.0 + p.1 * 0.5 } else { p.0 * way.0 + p.2 * way.2 };
+    let t = integral(speed);
+    let swing = height * (sin(TAU * (along / wave_length - t)) * 0.75 + sin(TAU * (along / wave_length * 2.3 - t * 1.7)) * 0.25);
+    let (place, room) = if upright { (p.2, half.2) } else { (p.1, half.1) };
+    let pitch = 2 * max(room, 0.001) / sheets;
+    let rest = (place - swing + room) / pitch - integral(climb);
+    let off = abs(fract(rest) - 0.5) * 2 / thickness;
+    guard off < 1;
+    gradient[clamp((place - swing + room) / (2 * max(room, 0.001)))] * (1 - off * off)
+  }
+}
+
+effect Circles3D "Hollow balls, tubes or rings, one inside the other, that grow out of a point or fall back into it." {
+  param gradient: gradient;
+  param form: enum { Balls, Tubes, Diamonds } = Balls;
+  param color_mode: enum { Outward, ByCircle } = ByCircle;
+  param space: Space = Target;
+  param x: float in -100..100 = 0;
+  param y: float in -100..100 = 0;
+  param z: float in -100..100 = 0;
+  param spacing: float in 0.02..100 = 0.4;
+  param width: float in 0.01..1 = 0.5 "The share of the spacing that is lit.";
+  param softness: float in 0.001..1 = 0.15;
+  param speed: float in -100..100 = 0.4 "How fast they grow each second; negative shrinks.";
+  param colors_used: int in 1..12 = 3 "How many colors the circles take from the gradient, in turn.";
+
+  sample {
+    let d = here(space) - (x, y, z);
+    let out = match form {
+      Balls => length(d),
+      Tubes => length((d.0, d.1)),
+      Diamonds => abs(d.0) + abs(d.1) + abs(d.2),
+    };
+    let run = (integral(speed) - out) / spacing;
+    let level = clamp((width - abs(fract(run) - 0.5) * 2) / softness + 0.5);
+    guard level > 0;
+    let at = match color_mode {
+      Outward => clamp(out / (if space == House { target_unit() } else { 1 })),
+      ByCircle => floor(run) % colors_used / max(colors_used - 1, 1),
+    };
+    gradient[at] * level
+  }
+}
+
+effect MarkWipe3D "Every beat sends a wall of light through the display, each from another direction." {
+  param beats: marks;
+  param colors: array<gradient> "One for each beat, in turn, from the front of its wall to the back.";
+  param directions: enum { Fixed, FrontAndBack, AllSides, Random } = AllSides;
+  param heading: float in -360..360 = 0;
+  param rise: float in -90..90 = 0;
+  param crossing: float in 0.05..20 = 0.8 "Seconds a wall takes to cross.";
+  param width: float in 0.01..4 = 0.5;
+  param shape: curve in 0..1 "The level from the front of a wall to its back.";
+  param random_seed: float in 0..1000000 = 0;
+
+  sample {
+    let p = in_target();
+    let half = target_half();
+    let latest = mark_last_index(beats, time);
+    let walls = table for j in 0..24 {
+      let n = latest - j;
+      let (h, r) = match directions {
+        Fixed => (heading, rise),
+        FrontAndBack => (heading + 180 * (n % 2), rise),
+        -- House, right, street, left, up, down.
+        AllSides => (if n % 6 < 4 { heading + 90.0 * (n % 6) } else { heading }, if n % 6 == 4 { 90.0 } else if n % 6 == 5 { -90.0 } else { rise }),
+        Random => (360 * rand(random_seed, n, 1), 60 * (rand(random_seed, n, 2) * 2 - 1)),
+      };
+      let d = pointing(h, r);
+      (d.0, d.1, d.2, if n >= 0 { time - mark_at(beats, n) } else { -1 }, n)
+    };
+    max for j in 0..24 {
+      let (dx, dy, dz, age, n) = walls[j];
+      guard age >= 0;
+      let reach = dot((abs(dx), abs(dy), abs(dz)), half);
+      let behind = age / crossing * (2 * reach + width) - (dot(p, (dx, dy, dz)) + reach);
+      let inside = behind / width;
+      guard inside >= 0 && inside <= 1;
+      let k: int = n % max(len(colors), 1);
+      colors[k][inside] * value_or(shape[inside], 1 - inside)
+    }
+  }
+}
+
+effect MarkField3D "Every beat ripples through a field of arrival times: straight, curved, folded or outward, in all three directions." {
+  param beats: marks;
+  param colors: array<gradient> "One for each beat, in turn, over a light's own pulse.";
+  param across: float in -4..4 = 0 "How much later the right side comes than the left.";
+  param up: float in -4..4 = 0;
+  param back: float in -4..4 = 1 "How much later the house comes than the street.";
+  param outward: float in -4..4 = 0 "How much later the edges come than the middle.";
+  param fold: float in -4..4 = 0 "Bends the field like a saddle: the sides one way, front and back the other.";
+  param turn: float in -360..360 = 0 "Degrees the field turns with each beat.";
+  param travel: float in 0.01..20 = 0.7 "Seconds from the first light to one a whole step later.";
+  param pulse: float in 0.02..20 = 0.5 "Seconds each light glows.";
+  param shape: curve in 0..1;
+
+  sample {
+    let half = target_half();
+    let (px, py, pz) = in_target();
+    let latest = mark_last_index(beats, time);
+    let recent = table for j in 0..24 {
+      let n = latest - j;
+      (if n >= 0 { time - mark_at(beats, n) } else { -1 }, n)
+    };
+    max for j in 0..24 {
+      let (age, n) = recent[j];
+      guard age >= 0;
+      let (x, z) = rotate((px, pz), radians(turn * n));
+      let r = sqrt(px * px + py * py + pz * pz);
+      let delay = across * x / 2 + up * py / 2 - back * z / 2 + outward * r + fold * (x * x - z * z)
+        + (abs(across) + abs(up) + abs(back)) / 2 + abs(fold) + max(-outward, 0) * length(half);
+      let at = (age - delay * travel) / pulse;
+      guard at >= 0 && at < 1;
+      let k: int = n % max(len(colors), 1);
+      colors[k][at] * value_or(shape[at], 1 - at)
+    }
+  }
+}
