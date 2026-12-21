@@ -4,6 +4,7 @@ import { THEME_COLORS } from "../../../theme";
 import type { GuiClip, GuiField, GuiMember, GuiValue, SequenceClipDetails, SequenceClipParam, SequenceClipScope, SequenceGuiDocument, SequenceMarkCollection } from "../../../types";
 import { Button, Field, IconButton, NumberField, Section, Select, type SelectOption } from "../../kit";
 import { DescriptionField } from "../DescriptionField";
+import { DefinitionButton } from "../DefinitionButton";
 import { Readout } from "../InspectorScrollArea";
 import { describe, put, rename, site } from "../edits";
 import { useFieldProblem } from "../problems";
@@ -90,6 +91,7 @@ export function ClipFields({ clips, details, adapter }: { clips: GuiClip[]; deta
       <Field label="Effect" error={problems.effect} {...(effectTip === null ? {} : { tip: effectTip })}>
         <EffectDefinitionPicker definitions={document.effectDefinitions} label={definition?.name ?? effect.effectName}
           onSelect={(next) => void putClips(clips, { type: "definition" }, { type: "effect", initialColor: THEME_COLORS.white, effect: next.effect })} />
+        <DefinitionButton path={effect.effect.path} name={effect.effect.effectName} />
       </Field>
     </>}
     <Field label="Layer" error={problems.layer}>

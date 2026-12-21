@@ -135,6 +135,11 @@ export class LanguageClient {
     });
   }
 
+  async documentSymbols(model: monaco.editor.ITextModel) {
+    await this.ready;
+    return this.request<DocumentSymbol[] | null>("textDocument/documentSymbol", { textDocument: { uri: model.uri.toString() } });
+  }
+
   detach(uri: string) {
     this.attached.get(uri)?.dispose();
     this.attached.delete(uri);
@@ -328,7 +333,7 @@ export class LanguageClient {
       }),
       languages.registerDocumentSymbolProvider(language, {
         provideDocumentSymbols: async (model) => {
-          const symbols = await this.request<DocumentSymbol[] | null>("textDocument/documentSymbol", { textDocument: document(model) });
+          const symbols = await this.documentSymbols(model);
           const convert = (symbol: DocumentSymbol): monaco.languages.DocumentSymbol => ({
             name: symbol.name,
             detail: symbol.detail ?? "",

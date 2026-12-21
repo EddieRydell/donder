@@ -1,0 +1,588 @@
+-- Diamond Mine / The Canary Christmas Special
+-- Twelve by ten tiles. A dot is an unlit pixel. The little lawn
+-- can show every square, while the garage reads the same chart at ten rows.
+fn u() -> float { (pixel.x-target.min_x)/(target.max_x-target.min_x) }
+fn v() -> float { (pixel.y-target.min_y)/(target.max_y-target.min_y) }
+fn line(x: float, w: float) -> float { 1-smoothstep(0.38*w,w,abs(x)) }
+fn ridge(x: float, w: float) -> float { line(fract(x+0.5)-0.5,w) }
+fn beat() -> float { time/0.54282 }
+fn box(x: float, y: float, a: float, b: float) -> bool { abs(x)<a && abs(y)<b }
+fn fade() -> float { smoothstep(0,0.044,time)*smoothstep(0,0.068,duration-time) }
+enum Tile { Jewel, Mic, Broken, Pick, Bell, Parcel, Ore, Block, Torch, Lamp, Wings, Cactus, Creeper, Cabin, Pine, Cart, Love, Coal, Key, Snow, Boot, Speaker, Warning, Note, Helmet, Chest, Hammer, Flame, Fuse, Cross, Cat, Crown, Dust, RedTorch }
+fn lamp_ink(i: float, y: float) -> float { if y<5 { ".nhhonnohhn..hqyohhoyqh..hWWyhhyWWh..oywqooqwyo..nhhoYYohhn."[i] } else { ".nhhoYYohhn..oywqooqwyo..hWWyhhyWWh..hqyohhoyqh..nhhonnohhn."[i] } }
+fn paint_lamp(x: float, y: float) -> color {
+  guard x>=0 && x<12 && y>=0 && y<10 else #000000;
+  pigment(lamp_ink(floor(x)+12*(floor(y)%5),y))
+}
+fn block_ink(i: float, y: float) -> float { if y<5 { ".lgllggmlgl..gmgkglggmg..mgmmgmkmgk..omhomkohoh..hohohhnhho."[i] } else { ".hnhjhohhoh..ohhoihohnh..hhnhohonhh..ohhohinhho..nhhnhhhnhn."[i] } }
+fn paint_block(x: float, y: float) -> color {
+  guard x>=0 && x<12 && y>=0 && y<10 else #000000;
+  pigment(block_ink(floor(x)+12*(floor(y)%5),y))
+}
+fn cactus_ink(i: float, y: float) -> float { if y<5 { "..lggllggm....gmglmgmg...lgmglmggkg...ggglggmk....mmgglgmg.."[i] } else { "..gmggggmk....glgmgmmkm...gmglggmg....gmglggmk....mmgmmkmk.."[i] } }
+fn paint_cactus(x: float, y: float) -> color {
+  guard x>=0 && x<12 && y>=0 && y<10 else #000000;
+  pigment(cactus_ink(floor(x)+12*(floor(y)%5),y))
+}
+fn ore_ink(i: float, y: float) -> float { if y<5 { ".ijiiivjiii..iivccijbvi..vibaivvebi..bcjiivjaiv..ivijbiiiji."[i] } else { ".ijibecviiv..viijaiiaci..iceviivbei..ibajiviivi..vivvvivviv."[i] } }
+fn paint_ore(x: float, y: float) -> color {
+  guard x>=0 && x<12 && y>=0 && y<10 else #000000;
+  pigment(ore_ink(floor(x)+12*(floor(y)%5),y))
+}
+fn tile(art: Tile, x: float, y: float) -> color {
+  guard x>=0 && x<12 && y>=0 && y<10 else #000000;
+  let i = floor(x)+12*(floor(y)%5);
+  let code = match art {
+    Jewel => if y<5 { "....dddd.......deccbd.....deWcbabd...dcWcccbabd..dccbccbbad."[i] } else { ".dbacbbbaad..dabbbbbadd...daaaaddd.....ddddd................"[i] },
+    Mic => if y<5 { "....WWWW.......WCCTTB......WBBBCB......WCCCTB....B.WBBBCB.B."[i] } else { ".C.WCCTTB.C...C.BBBB.C.....CCWWCC........WW........WWCCWW..."[i] },
+    Broken => if y<5 { ".W....O...W...O..OO.R.......YORR.....R.RRYROO.R...W.YOOOR..."[i] } else { "...VBBBB..W..V..VVV..V....VVVVVVV........V.........VVVVV...."[i] },
+    Pick => if y<5 { "...dddd.......deccbd..o.....dabbdoh.......dcbd........ohccd."[i] } else { ".....oh.dbd.....oh..dad....oh....d....oh.........hn........."[i] },
+    Bell => if y<5 { ".....RR.........RYYR.......OYWYYO......OWYYYOO....OYWYYYOO.."[i] } else { "..OWYYYYOO....OYYYYOOO...OYYYYYYYOO.OOOOOOOOOOOO.....YY....."[i] },
+    Parcel => if y<5 { "...Y..Y.......YYY.YYY...RRRRRYYRRRRRRPPPRYYRRRORRRRRRYYRRRRR"[i] } else { ".RRRRYYRRRR..RRPRYYRROR..RRPRYYRROR..RRRRYYRROR..OOOOYYOOOO."[i] },
+    Ore => ore_ink(i,y),
+    Block => block_ink(i,y),
+    Torch => if y<5 { ".....W..........YWY........OYYYR........ORR..........YY....."[i] } else { ".....OU..........YU..........OU..........OU..........UU....."[i] },
+    Lamp => lamp_ink(i,y),
+    Wings => if y<5 { "............WW........WWWCW......WCW.TWC....CWT..CTWC..CWTC."[i] } else { "..CTWYYWTC.....BTYYTB.....BT.YY.TB....C..RR..C.......RR....."[i] },
+    Cactus => cactus_ink(i,y),
+    Creeper => if y<5 { "mgmgmmgmggmggmgkmggggkgggggggggggggmmgg..gg..gkgmgg..gg..ggm"[i] } else { "ggggg..ggggggmgg....ggmgggmg....ggkmgmkg.gg.ggggggggggggggmg"[i] },
+    Cabin => if y<5 { "........OR.......WW.RR......WRRWOO.....WRRRRWU....WRRRRRRW.."[i] } else { ".WRRRRRRRRW...OUUUUUUO....OYYO.YYO....OYYO.YYO..WWOOOO.OOOWW"[i] },
+    Pine => if y<5 { ".....YY.........YYYY.........LL.........LRHL.......LHHYHL..."[i] } else { "....HLRH......HLBHLHHL.....HHLYHH....HHLRHHHBLH......OO....."[i] },
+    Cart => if y<5 { "....CCCC......CCWCYCC....WCTCYYWTT..WWWWWWWWWWWW.GGGGGGGGGG."[i] } else { "..BBBBBBBB....VGGGGGGV.....VVVVVV......WW..WW......GG..GG..."[i] },
+    Love => if y<5 { "..RRR..RRR...RWWRRRRRPR.RWPPRRRRRRRPRPRRRRRRRRRPRRRRRRRRRRRP"[i] } else { ".PRRRRRRRRP...PRRRRRRP.....PRRRRP.......PRRP.........PP....."[i] },
+    Coal => if y<5 { "................VVVV......VVGGGGVV...VGWWWGGGGV..VGWGGGBBGV."[i] } else { ".VGGGBBGBGV..VGGBGBBBGV..VGBBGBBBGV...VGGGGGGV.....VVVVVV..."[i] },
+    Key => if y<5 { "...............WWWWWW.....WCCCCCCW...WCBBCBBCBW..WCBBCCCCBW."[i] } else { ".WCCCCCCCCW..WCBCCCCBCW...WBBBBBBW.....WWWWWW..............."[i] },
+    Snow => if y<5 { ".....CC......C.C.CC.C.C...C.CCCC.C.....C.CC.C...C.C.CWWC.C.C"[i] } else { "C.C.CWWC.C.C...C.CC.C.....C.CCCC.C...C.C.CC.C.C......CC....."[i] },
+    Boot => if y<5 { "..WWWWWW......WWWWWW.......RRRR........RPRR........RRRR....."[i] } else { "...RPRRYYY.....RRRRRRYW...YRPRRRRYW...YRRRRRRYW....YYYYYYY.."[i] },
+    Speaker => if y<5 { ".....W....C.....WW..C..C...WWW...C.CWWWWWW.C.C.CWCCCCC.C.C.C"[i] } else { "WCCCCC.C.C.CWWWWWW.C.C.C...WWW...C.C....WW..C..C.....W....C."[i] },
+    Warning => if y<5 { ".....YY..........YY.........Y..Y.......Y.WW.Y......Y.WW.Y..."[i] } else { "..Y..WW..Y....Y......Y...Y...WW...Y.Y..........YYYYYYYYYYYYY"[i] },
+    Note => if y<5 { "...............PPPPPPPP....PWWWWWWP....PPPPPPPP....P.....P.."[i] } else { "...P.....P.....P.....P....PP....PP...PWP...PWP...PPP...PPP.."[i] },
+    Helmet => if y<5 { "....YYYY......YYYWWYYY...OYYWCCWYOO..OYYWCCWYOO.OOOYYYYYYOOO"[i] } else { ".YYYYYYYYYY...W..YY..W....YYYYYYYY.....OOOOOO.......RRRR...."[i] },
+    Chest => if y<5 { ".nhhhhhhhhn..hyyyyyyyyh..hooooooooh..hoooWWoooh..nnnnjjnnnn."[i] } else { ".hyoojjooyh..hyoohhooyh..hyooooooyh..hhhhhhhhhh..nnnnnnnnnn."[i] },
+    Hammer => if y<5 { ".OOOOOOOO...OWWWWWWWOO..OGGGGGGGGO...OOOOYOOOO.......YU....."[i] } else { ".....YU..........YU..........YU..........YU..........OO....."[i] },
+    Flame => if y<5 { "......R..........RR.......R..ROR......RRROOR.R....ROOOOROR.."[i] } else { ".ROOYOYOORR..ROYYYYYOOR..ROYYWWYYOR...OOYWWYOO.....OYYYYO..."[i] },
+    Fuse => if y<5 { "......Y.O.......WWWYOY......U.O.Y....RRRRRRRRRR..RORORORORR."[i] } else { ".WWWWWWWWWW..WW.WW.WWWW..RORORORORR..RORORORORR..RRRRRRRRRR."[i] },
+    Cross => if y<5 { "..RR....RR...RRRR..RRRR...RRRRRRRR.....RRRRRR.......RRRR...."[i] } else { "....RRRR.......RRRRRR.....RRRRRRRR...RRRR..RRRR...RR....RR.."[i] },
+    Cat => if y<5 { ".WW......WW..WPW....WPW..WWWWWWWWWW.WWWWWWWWWWWWW..WWWWWW..W"[i] } else { "W..WWPPWW..WWWWWWPPPWWWW.WW.W..W.WW...WWWWWWWW.....RRYYRR..."[i] },
+    Dust => if y<5 { ".......rt.......rs.rf.......tftr......r.sufts.....trfffftr.."[i] } else { "..stfufssts..rtftsstrfr.stssftrssrrr.rrstsr.r......rr....rt."[i] },
+    RedTorch => if y<5 { "...t....s........tt......t..tfut..r.....tuft......r..st..t.."[i] } else { ".....yh..........oh..........yh..........oh..........hn....."[i] },
+    Crown => if y<5 { ".................YY.....Y....YY....YYY..YWWY..YYYY.YYYYYY.YY"[i] } else { "YRYYYCCYYYRYYYYYYYYYYYYY.OOOOOOOOOO..YYYRYYRYYY..OOOOOOOOOO."[i] },
+  };
+  pigment(code)
+}
+fn pigment(code: float) -> color {
+  guard code>=65 && code<=121 else #000000;
+  [#000000, #193efa, #21ffff, #000000, #000000, #000000, #798698, #00a445, #000000, #000000, #000000, #90ff1c, #000000, #000000, #f67708, #fe2795, #000000, #ff1220, #000000, #08a9e4, #863415, #6020b9, #fff9f0, #000000, #ffe522, #000000, #000000, #000000, #000000, #000000, #000000, #000000, #0d787a, #12d5c1, #68fff2, #073c39, #c7ffff, #ff5544, #54dd0b, #6c3217, #565e62, #8f9796, #0d5808, #7bea20, #238609, #311510, #af5b20, #000000, #ffd355, #87051a, #cd0911, #fa1a14, #ffb092, #393e48, #ffeb86, #000000, #ffab32][code-65]
+}
+fn letter(message: text, x: float, y: float) -> bool {
+  guard x>=0 && x<text_length(message)*4 && x%4<3 && y>=0 && y<5 else false;
+  let glyph = message[x/4];
+  let value = [0, 9346, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1488, 0, 448, 2, 4772, 31599, 11415, 29671, 29647, 23497, 31183, 31215, 29266, 31727, 31689, 1040, 0, 0, 0, 0, 25218, 0, 11245, 27566, 14627, 27502, 31143, 31140, 14699, 23533, 29847, 4714, 23469, 18727, 24557, 24573, 31599, 31716, 31611, 31661, 30927, 29842, 23407, 23402, 23549, 23213, 23186, 29351][glyph-32];
+  (value // (2 ** (14-3*floor(y)-floor(x%4)))) % 2 == 1
+}
+
+effect Badge "A block-print portrait on a panel or in the wide part of the tree." {
+  param picture: Tile;
+  param surface: enum { Curtain, Mat, Fir };
+  param motion: enum { Bob, Whack, Shout, Gleam, Tremble, Spin, Drop, Stamp };
+  param level: curve in 0..1;
+  sample {
+    let wave = sin(TAU*beat());
+    let thump = 1-smoothstep(0,0.44,fract(beat()));
+    let tree = surface == Fir;
+    let face = picture == Creeper;
+    let lamp = picture == Lamp;
+    let grid = face || lamp || picture == Dust || picture == RedTorch || picture == Ore || picture == Block || picture == Chest || picture == Cactus || picture == Jewel;
+    let x0 = if tree { (u()-0.5+0.018*v())*29 } else if surface == Mat { (u()-0.5)*13.6 } else { (pixel.member-7.5)*0.9 };
+    let y0 = if tree { (0.321-v())*50 } else if surface == Mat { (0.5-v())*13.3 } else { 4.5-pixel.along };
+    let size = if motion == Shout { 1+0.145*thump }
+      else if motion == Stamp { 0.3+0.7*smoothstep(0,0.14,time)+0.12*line(time-0.154,0.11) }
+      else if motion == Spin { 0.25+0.76*abs(cos(beat()*1.57)) } else { 1 };
+    let y = y0 + (if motion == Drop { 16*(1-smoothstep(0,0.35,progress))-1.1*line(progress-0.42,0.11) }
+      else if surface == Curtain { 0 } else { 0.53*wave });
+    let x = x0 + (if motion == Tremble { 0.64*sin(time*36) } else { 0 });
+    let angle = if motion == Whack { 0.87*thump-0.23 } else if surface == Curtain { 0 } else { 0.062*wave };
+    let (a,b) = rotate((x/size,y),angle);
+    -- Lock square tiles to the garage grid. On the cone allow extra rows
+    -- for the artwork and pull the graphic down into the wider strands.
+    let width = if face { 1.5 } else { 1.56 };
+    let fit = if tree { width } else if surface == Mat { 1.1 } else { 0.9 };
+    let bounce = if motion == Tremble && surface != Curtain { 0.31*sin(22*time) } else { 0 };
+    let zoom = if surface == Curtain { 1 } else if motion == Shout { 1+0.048*thump } else { size };
+    let ix = 6+(if grid { (x0+bounce)/(fit*zoom) } else { a });
+    let iy = 5+(if grid && tree { y/(if face { 1.57 } else { 1.72 }) } else if grid && surface == Mat { y/1.18 }
+      else if grid { y } else if tree { b/1.92 } else if motion == Shout { b/size } else { b });
+    let c = tile(picture,ix,iy);
+    let shine = line(x+0.54*y+11-22*fract(beat()*0.5),1.96);
+    let hot = if motion == Gleam { shine*0.83 } else if motion == Whack { thump*0.33 } else { 0 };
+    let ray = if tree { #188fff*ridge(atan2(y,x)*9/TAU+beat()*0.51,0.125)*line(length((x,y*0.55))-9,3.8) } else { #000000 };
+    let fuse = if face && motion == Tremble { 0.69*line(fract(beat()*1.5)-0.4,0.19) } else { 0 };
+    let on = if lamp { 0.23+1.12*smoothstep(0.01,0.13,time)+0.26*thump } else { 1 };
+    let image = if intensity(c)>0 { mix(c,#ffffff,max(fuse,hot))*on }
+      else if face && abs(ix-6)<6 && abs(iy-5)<5 { #000000 }
+      else if face { #76ff19*intensity(ray)*0.56 } else if lamp { #ff1e04*intensity(ray) } else { ray };
+    image*level[progress]
+  }
+}
+
+effect Marquee "Short hand-lettered captions and a pair of traveling border lights." {
+  param title: text;
+  param ink: color;
+  param corners: color;
+  param entrance: enum { Sing, Slide, Ring, Fall };
+  sample {
+    let x = u();
+    let y = 1-v();
+    let width = text_length(title)*4-1;
+    let open = 1-smoothstep(0,min(0.23,duration*0.24),time);
+    let drift = if entrance == Slide { 0.79*open } else { 0 };
+    let k = if entrance == Fall { 0.8*open } else { 0 };
+    let scale = max(width+2,45);
+    let z = if entrance == Sing { 0.044*sin(4*TAU*x-TAU*beat()) } else { 0 };
+    let a = (x-0.5+drift)*scale+width*0.5;
+    let b = (y-0.5+k+z)*6.9+2.5;
+    let blink = line(x-fract(0.18+beat()/3),0.141);
+    let tint = mix(ink,#ffffff,0.83*blink);
+    let trim = ridge((if y>0.5 { x } else { -x })*16-beat(),0.37)*smoothstep(0.39,0.48,abs(y-0.5));
+    (if letter(title,a,b) { tint }
+     else if letter(title,a-0.35,b-0.31) { corners*0.4 }
+     else { corners*trim })*fade()
+  }
+}
+
+
+effect Canary "Pip, a mine canary in a brass lamp helmet. The bill sings, the hat lifts and the wings struggle to keep up." {
+  param take: enum { Talk, Cough, Croon, Belt, Glory, Fly, Bow, Toast };
+  param voice: curve in 0..1;
+  param coat: color;
+  sample {
+    let row = pixel.along/49;
+    let open = voice[progress];
+    let vocal = take == Belt || take == Glory;
+    let t = beat();
+    let swing = sin(PI*t);
+    let bop = 0.5-0.5*cos(t*TAU);
+    let pitch = if take == Fly { 0.093+0.061*swing }
+      else if take == Bow { -0.044*sin(PI*progress) }
+      else if take == Cough { 0.083*open }
+      else if vocal { 0.063*open } else { 0 };
+    let size = if take == Fly { 0.82 } else if take == Glory { 1.09 } else { 1 };
+    let x = ((u()-0.5+0.018*row)*0.594-0.015*swing)/size;
+    let y = (row-0.018*bop-pitch)/size;
+    let side = abs(x);
+    let tilt = if take == Cough { 0.42*open } else if take == Bow { -0.35*sin(PI*progress) } else { 0.105*swing };
+    let (h,k) = rotate((x,y-0.325-0.018*open),tilt);
+    let a = abs(h);
+    let head = a < 0.129 && abs(k)<0.111 && a+abs(k)<0.207;
+    let blink = if take == Cough { open } else { line(fract(0.256*time+0.64)-0.5,0.036) };
+    let eye = box(a-0.057,k-0.03,0.034,0.037-0.031*blink);
+    let pupil = abs(a-0.057)<0.015 && k<0.056;
+    let squeezed = abs(k-0.02-0.69*abs(a-0.061))<0.014 && abs(a-0.061)<0.036;
+    let gape = (if vocal { 0.089 } else { 0.055 })*open;
+    let beak = abs(k+0.046+0.43*gape);
+    let rim = beak+0.42*a;
+    let lift = if take == Glory { 0.22*open } else if vocal || take == Cough { 0.099*open } else { 0 };
+    let cap = k-0.121-lift;
+    let lamp = max(a,abs(cap-0.045));
+    let wingbeat = if take == Fly { sin(time*17) } else { swing };
+    let wing = y-0.153-(side-0.093)*(0.8*wingbeat+1.14*open);
+    let feathers = abs(wing)<0.057 && side>0.072 && side<(if take == Fly { 0.231 } else { 0.186 })-0.31*abs(wing);
+    let dust = if take == Toast { 1-smoothstep(0.025,0.062,abs(h-0.058*sin(7*y+time*6))) } else { 0 };
+    let body = box(x,y-0.149,0.106,0.108) && side+abs(y-0.147)<0.188;
+    let boots = box(side-0.066,y-0.032-0.017*(if x>0 { swing } else { -swing }),0.044,0.026);
+    let busted = take == Toast;
+    let feather_color = if busted { #e57822 } else { #ffce09 };
+    let mask = if take == Glory { #ff1652 } else { #ff8205 };
+    let bird = if lamp<0.031 { #ffffff }
+      else if lamp<0.049 { #36eeff }
+      else if abs(cap)<0.019 && a<0.148 { #fff193 }
+      else if cap>0 && cap<0.101 && a<0.112 && a+cap<0.17 { mask }
+      else if head && busted && abs(abs(a-0.058)-abs(k-0.036))<0.011 && abs(a-0.058)<0.027 { #210406 }
+      else if head && open>0.73 && vocal && abs(a-0.059)<0.046 && k>0 { if squeezed { #17091e } else { feather_color } }
+      else if head && eye && !busted { if pupil { #030024 } else { #ffffff } }
+      else if a<0.078 && rim<0.012+0.55*gape && open>0.13 { if k< -0.052-0.63*gape { #ff3456 } else { #2c001e } }
+      else if a<0.083 && rim<0.035+0.62*gape { #ff5c00 }
+      else if head { if a>0.087 && abs(k+0.03)<0.018 { #ff5213 } else { feather_color } }
+      else if box(x,y-0.205,0.122,0.024) { #ff2331 }
+      else if boots { #ff8005 }
+      else if body { if y>0.147 && side<0.047 { #fff691 } else if abs(side-0.057)<0.012 && y>0.09 { #ffc941 } else { coat } }
+      else if feathers { if abs(wing)>0.033 { #fffce8 } else { feather_color } }
+      else { #000000 };
+    let note = line(a-0.175+0.062*k,0.021)*line(k-0.016,0.076)*open;
+    let flare = line(h,0.016)*line(cap-0.112,0.088)*open;
+    let sparks = if vocal { ridge(side*9+y*2-2*t,0.114)*line(y-0.4,0.26)*smoothstep(0.11,0.175,side)*open } else { 0 };
+    let fan = if vocal {
+      let field = ridge(3.2*y+2.4*side-t,0.17)*smoothstep(0.52,0.82,y);
+      hsv(fract(y*0.36+time*0.34),0.92,1)*field*open
+    } else { #000000 };
+    let air = if busted { #ac88ce*dust*line(y-0.72,0.193)*0.51 }
+      else { #fcfffc*max(note,flare,sparks) };
+    max(bird,air,fan)*fade()
+  }
+}
+
+effect Pit "A shaft in cross section. A hinged pick swings, the ore splits on impact and the crystal escapes." {
+  param pick: enum { Dig, Craft, Rescue, Smash };
+  param reward: Tile;
+  param swings: float in 0..16;
+  sample {
+    let y = pixel.along/49;
+    let x = (u()-0.5+0.017*y)*0.6;
+    let t = progress*swings;
+    let p = fract(t);
+    let strike = line(p-0.71,0.142);
+    let lift = smoothstep(0.38,0.708,p)-smoothstep(0.717,1,p);
+    let (a,b) = rotate((x-0.133,y-0.253),-0.22-1.21*lift);
+    let steel = b>0.227-3.4*a*a && b<0.288-4.2*a*a && abs(a)<0.133;
+    let stone_y = y-0.119+strike*0.026;
+    let face = box(x+0.065,stone_y,0.139,0.105);
+    let chip = floor((x+0.21)*31);
+    let vein = rand(chip,floor(stone_y*37));
+    let gem = if pick == Craft { #ff9c04 } else if pick == Rescue { #70ff27 } else { #08f9ff };
+    let rock = if pick == Craft { if stone_y>0.056 || stone_y< -0.062 || abs(x+0.065)<0.082 { #58699c } else { #000000 } }
+      else if vein<0.21 { gem } else if vein<0.42 { #4d5892 } else { #202544 };
+    let dust = ridge(atan2(y-0.23,x+0.11)*13/TAU+0.2,0.226)*line(length((x+0.11,y-0.23))-0.18*lift,0.095);
+    let hit = if steel { if abs(a)>0.092 { #ffffff } else { gem } }
+      else if pick == Craft && box(a,b-0.23,0.091,0.075) { #d8edff }
+      else if abs(a)<0.021 && b> -0.078 && b<0.259 { #ff9621 }
+      else if face { mix(rock,#ffffff,0.78*strike) }
+      else { #ffffff*strike*dust };
+    let bubble = fract(t+0.29);
+    let prize = tile(reward,(x+0.062)*76+6,(0.223+0.47*bubble-y)*76+5);
+    max(hit,prize*line(bubble-0.52,0.5))*fade()
+  }
+}
+
+effect CutGem "A brilliant cut gem turning under two moving spotlights. The high note splits its reflection into rainbows." {
+  param mode: enum { Ice, Gold, Prism, Magma };
+  param turns: float in -12..12;
+  param swell: curve in 0..1;
+  sample {
+    let y0 = pixel.along/49;
+    let loud = swell[progress];
+    let t = progress*turns;
+    let (x,y) = rotate(((u()-0.5+0.017*y0)*0.61,y0-0.321-0.038*sin(t*3.3)),0.14*sin(t*4));
+    let h = (y-0.053)/(0.154+0.042*loud);
+    let w = if h>0 { 1-0.59*h } else { 1+0.68*h };
+    let unit = clamp(x/(0.163*w),-1,1);
+    let phase = atan2(unit,sqrt(1-unit*unit))*1.43+t*1.37;
+    let glass = fract(phase+0.5);
+    let cut = glass<abs(h)*0.49 || glass>1-abs(h)*0.49;
+    let light = 0.31+0.64*(0.5+0.5*cos(2.39*(floor(phase+0.5)-t*1.37)+2.1*h+(if cut { 2 } else { 0 })));
+    let shade = if mode == Ice { mix(#0041ed,#00ffed,light) }
+      else if mode == Gold { mix(#ff3903,#fff400,light) }
+      else if mode == Magma { mix(#f30b5f,#ff7000,light) }
+      else { hsv(0.62+0.11*floor(phase+0.5)+0.15*t,0.91,1) };
+    let glint = max(line(abs(x)-0.163*w,0.017),line(h,0.081),line(phase-0.5-1.25*t,0.19),line(glass-0.5*abs(h),0.09));
+    let sparkle = ridge(atan2(y,x)*13/TAU+t,0.134)*line(length((x,y))-0.25,0.132);
+    let picture = if h> -1.47 && h<0.68 && abs(x)<0.163*w { mix(shade*light,#ffffff,glint*0.94) } else { shade*sparkle*loud };
+    picture*fade()
+  }
+}
+
+
+effect World "A scrolling cross-section of the world, from the grass line to the deepest mineshaft and back to the village." {
+  param zone: enum { Path, Ore, Sky, Town, Circuit, Hedge, Railway, Nether, Blizzard };
+  param travel: float in -80..80;
+  param glow: curve in 0..1;
+  sample {
+    let x = u()*104 + progress*travel;
+    let y = v()*12;
+    let t = time;
+    let s = floor(x);
+    let h = floor(y);
+    let level = glow[progress];
+    let hash = rand(s,h);
+    let twinkle = 0.25+0.75*line(fract(t*0.7+hash*8)-0.5,0.37);
+    let snow = if rand(s,floor(y+3.7*t))>0.94 { #c2faff } else { #000000 };
+    let crest = floor(2.3+1.6*sin(s*0.142)+0.53*cos(s*0.51));
+    let vein = rand(floor(s/3),floor(h/2));
+    let ore = if vein<0.083 { #38ffff } else if vein<0.16 { #ff2e08 } else if vein<0.24 { #ffbe00 } else { #424c87*0.42 };
+    let stone = ore*(0.39+0.61*hash);
+    let grass = if h==crest { #8bff21 } else if h<crest { #c54b0b*(0.38+0.61*hash) } else { #000000 };
+    let cloud = if h>=7 && h<10 && abs((x-t*5)%23-10)<5-abs(h-8)*2 { #a5efff } else { #000b2c };
+    let picture = if zone == Path {
+      let gap = abs(s%17-8);
+      if h<=crest { grass }
+      else if gap<1 && h<6 { #e66404 }
+      else if gap<4-abs(h-7)*0.92 { #08e543 }
+      else { cloud }
+    } else if zone == Ore {
+      if h<2 || h>=10 || (s%18<2 && h<10) { stone }
+      else if h==9 { #c96d10 }
+      else if h==3 && s%18==4 { #ff8600 }
+      else if h==4 && s%18==4 { #fff714 }
+      else { #03012b }
+    } else if zone == Sky {
+      if h<=crest { grass } else if h<6 && sin(0.3*s+0.5*h)>0.2 { #1c5cb7 } else { cloud }
+    } else if zone == Town {
+      let c = abs(s%14-6);
+      let roof = 9+floor(1.7*sin(floor(s/14)*5.8))-c;
+      if h==0 { #c3fcff } else if h==roof && c<6 { #ffffff }
+      else if h<roof && h>=5 && c<6 { #e71a35 }
+      else if h<roof && c<5 {
+        if h>=2 && h<=3 && c>=2 && c<=3 { #ffd21b*(0.29+0.71*level) }
+        else if c==0 && h<=3 { #24031a } else { #a6330a }
+      } else { snow }
+    } else if zone == Circuit {
+      let cell = s%20;
+      let pin = floor(s/20);
+      let charge = smoothstep(-0.07,0.08,progress*1.49-0.19*pin);
+      let lamp = paint_lamp(cell-4,11-h);
+      let wire = if cell<5 { 4 } else if cell<17 { 7 } else { 4 };
+      let node = (cell==17 && h>=4 && h<=7) || (cell==1 && abs(h-4)<2);
+      let spark = ridge(x/20-beat(),0.21);
+      if cell>=5 && cell<15 && h>=2 && h<=11 { lamp*(0.09+charge*(0.54+0.55*level)) }
+      else if node || h==wire { mix(#600007,#ff0207,charge)+#ff8065*charge*spark }
+      else { #000000 }
+    } else if zone == Hedge {
+      let w = s%12;
+      let height = 7+floor(2.7*cos(floor(s/12)));
+      if h<2 { #fc830e }
+      else if (w>=5 && w<8 && h<height) || (w>2 && w<10 && h==4) || ((w==3 || w==9) && h==5) {
+        if w==6 { #c9ff00 } else { #00ce39 }
+      } else { snow }
+    } else if zone == Railway {
+      let q = (u()*104-145*progress+24)%135;
+      let rail = floor(2+1.4*sin(0.14*s));
+      if h==rail { #ffb840 }
+      else if h<rail && s%4==0 { #9e2c01 }
+      else if q<27 && h>rail && h<=rail+5 && q%9<8 {
+        if h==rail+1 { #53ffff } else if h==rail+5 { #ffffff } else { #ff1c26 }
+      } else if q<26 && q>21 && h>rail+5 && h<rail+8 { #ffb213 }
+      else if h>rail+7 && q<22 && hash>0.75 { #c2fbff } else { #090028 }
+    } else if zone == Nether {
+      if h<4+2*sin(x*0.32+t*3)+2.6*hash { mix(#ff1300,#ffe600,hash) }
+      else if hash>0.97 { #ff5014*twinkle } else { #280221 }
+    } else { snow };
+    picture*fade()
+  }
+}
+
+effect Readout "The soundman's desk. A stereo meter, an inventory of hearts and a final blown fuse." {
+  param mode: enum { Meter, Health, Load, Fuse, Rainbow, Staves };
+  param value: curve in 0..1;
+  sample {
+    let x = u();
+    let y = v();
+    let joy = value[progress];
+    let q = floor(16*x);
+    let cell = floor(x*10);
+    let hx = abs(fract(10*x)-0.5);
+    let beat_y = 0.11*sin(q*2+8*time);
+    let c = if mode == Meter {
+      let hot = 0.6+0.34*cos(q*1.25+time*4);
+      if y<joy*hot+0.08+beat_y { if y>0.67 { #ff131a } else if y>0.48 { #ffff07 } else { #29ff54 } } else { #000000 }
+    } else if mode == Health {
+      let d = abs(y-0.56);
+      let full = x<joy;
+      if y<0.099 { #60f202*(if full { 1 } else { 0.07 }) }
+      else if hx<0.437 && hx<y-0.115 && d<0.394 && y<0.773+hx && y<1.16-hx {
+        if full { if y>0.73 && hx<0.276 { #ffdee7 } else { #ff002d } }
+        else if hx>0.313 || hx>y-0.23 || y>0.74 { #722152 } else { #120313 }
+      } else { #000000 }
+    } else if mode == Load {
+      if y<0.083 || y>0.92 || x<0.012 || x>0.988 { #ffffff }
+      else if x<joy && fract(22*x)<0.86 { mix(#12ffa7,#00bbff,x) } else { #02083e }
+    } else if mode == Fuse {
+      let d = x-joy;
+      if abs(d)<0.021 { #ffffa7 } else if abs(y-0.5)<0.13 && d>0 { #ff2012 }
+      else if d<0 && abs(d)<0.085 && rand(q,floor(9*y))>0.48 { #ff6a00 } else { #000000 }
+    } else {
+      let val = 0.17+0.72*joy*(0.53+0.46*cos(0.71*q+time*9));
+      if y<val { if mode == Rainbow { hsv(0.04*q+time*0.29,0.91,1) } else { #23deff } }
+      else if y-val<0.079 { #ffffff } else { #000000 }
+    };
+    c*fade()
+  }
+}
+
+effect Tunnel "Timbers and brass track, propeller wings, redstone signals and a helix of loot." {
+  param scene: enum { Track, Frost, Coil, Pulse, Lift, Steam, Flight, Fuse };
+  param low: color;
+  param high: color;
+  param rate: float in -6..6;
+  param drive: curve in 0..1;
+  sample {
+    let z = pixel.member/15;
+    let h = pixel.along/249;
+    let t = beat()*rate;
+    let k = drive[progress];
+    let head = ridge(z-t*0.5,0.19);
+    let c = if scene == Track {
+      let lamp = ridge(2*z-t,0.114)*line(h-0.5,0.44);
+      let ties = ridge(h*6+z*2-t,0.27)*smoothstep(0.19,0.4,abs(h-0.5));
+      max(low*ties,high*max(lamp,head*0.7))
+    } else if scene == Frost {
+      let snow = ridge(2.64*abs(h-0.5)-t+rand(pixel.member),0.17);
+      max(high*snow,low*head*0.67)
+    } else if scene == Coil {
+      let coil = ridge(h+z*1.7-t,0.18);
+      max(low*coil, high*ridge(h-z*1.7+t,0.153))
+    } else if scene == Pulse {
+      let am = abs(h-0.5);
+      max(high*line(am-0.48*k,0.058),low*head*(1-smoothstep(0.08,0.25,am-0.39*k)))
+    } else if scene == Lift {
+      max(high*ridge(2.33*z-t,0.25),low*ridge(2*abs(h-0.5)-0.5*t,0.23))
+    } else if scene == Steam {
+      max(high*ridge(3*z+0.65*sin(h*11+t)-t,0.264),low*line(h-0.5,0.5)*k)
+    } else if scene == Flight {
+      max(high*line(abs(h-0.5)-0.31*abs(sin(z*6+t*2.6)),0.095),low*head)
+    } else {
+      if z<progress { low*0.12 } else { max(low*ridge(h*4+t,0.25),high*line(z-progress,0.089)) }
+    };
+    c*fade()*(0.51+0.59*k)
+  }
+}
+
+
+effect Voxel "A single rotating block. Faces carry seams of ore, lit windows, a grass cap, or a satin bow." {
+  param mineral: enum { Turf, Ore, Glow, Gift, Snow, Charge, Cactus };
+  param turns: float in -10..10;
+  param light: curve in 0..1;
+  sample {
+    let k = light[progress];
+    let q = progress*turns*TAU;
+    let y = (pixel.along/49-0.32-0.027*sin(TAU*beat()))*8;
+    let x = (u()-0.5+0.017*v())*4.73;
+    let c = cos(q);
+    let s = sin(q);
+    let slope = 0.46+0.13*sin(q*0.5);
+    let d = 1/sqrt(1+slope*slope);
+    let (sx,sz) = rotate((x,y*d*slope),q);
+    let sy = y*d;
+    let vx = -s*d;
+    let vz = c*d;
+    let vy = -slope*d;
+    let front = min((1-sx)/vx,(-1-sx)/vx);
+    let back = min((1-sz)/vz,(-1-sz)/vz);
+    let top = (1-sy)/vy;
+    let hit = max(front,back,top);
+    let a = sx+vx*hit;
+    let b = sy+vy*hit;
+    let z = sz+vz*hit;
+    guard max(abs(a),abs(b),abs(z))<1.002;
+    let high = hit == top;
+    let r = if hit == front { z } else { a };
+    let h = if high { z } else { b };
+    let salt = rand(floor((r+1)*4),floor((h+1)*4),if high { 5 } else if hit == front { 1 } else { 3 });
+    let edge = max(abs(r),abs(h));
+    let tx = clamp(1+5*(1+r),1,10.999);
+    let ty = clamp(5*(1-h),0,9.999);
+    let vein = if mineral == Turf { if high { mix(#2b9015,#8bfc28,salt) } else { paint_block(tx,ty) } }
+      else if mineral == Ore { paint_ore(tx,ty)*(0.85+0.52*k) }
+      else if mineral == Glow { if salt<0.17 { #984014 } else if salt<0.44 { #ffa81e } else { mix(#ffbd32,#fff6ad,k+0.2*salt) } }
+      else if mineral == Gift { if abs(r)<0.193 || abs(h)<0.193 { #ffdf19 } else { #fe1238 } }
+      else if mineral == Charge {
+        if high { if max(abs(r),abs(h))<0.23 { #311719 } else { #ff3400 } }
+        else if abs(h)<0.37 { if abs(r)<0.51 && abs(h)<0.22 && abs(r)>0.16 { #231318 } else { #ffefce } }
+        else if floor(tx)%3==1 { #920009 } else { #ff2905 }
+      }
+      else if mineral == Cactus { if high { mix(#4db415,#9eff23,salt) } else { paint_cactus(1.1+0.8*tx,ty) } }
+      else { if high || b>0.31+0.43*salt { #ffffff } else { #2eaeff } };
+    let lambert = if high { 1 } else if hit == front { 0.28+0.48*abs(s) } else { 0.48+0.5*abs(c) };
+    let shine = line(edge-1,0.087)*(0.17+0.65*k);
+    max(vein*(0.69+0.31*salt)*lambert,#ffffff*shine)*fade()
+  }
+}
+
+effect Carol "Waltz accompaniment. Lanterns warm up in groups, white stars turn and snow drifts through the roofline." {
+  param form: enum { Garland, Stars, Strata, Aurora, Snowfall, Rails, Circuit, Lanterns, Riot, Choir, Sparks };
+  param low: color;
+  param high: color;
+  param speed: float in -6..6;
+  param level: curve in 0..1;
+  sample {
+    let x = (pixel.x-1)/16;
+    let y = (pixel.y+1.5)/25;
+    let r = length((x,1.52*(y-0.4)));
+    let a = atan2(1.52*(y-0.4),x);
+    let f = pixel.fraction;
+    let z = beat()*speed;
+    let q = pixel.member;
+    let dice = rand(floor(pixel.x*3),floor(pixel.y*4),pixel.index // 4);
+    let (base,crest) = match form {
+      Garland => (ridge(7*x+3*y-0.38*z,0.32),ridge(7*x+3*y-0.38*z+0.46,0.123)),
+      Stars => (ridge(4*f+0.34*z,0.46),ridge(9*f-0.73*z,0.177)),
+      Strata => (ridge(3.1*y+0.35*sin(6*x+z)+z,0.31),ridge(5*y-0.23*cos(11*x+2*z)+z,0.134)),
+      Aurora => (ridge(1.4*x+0.28*sin(y*8+z*2)-0.63*z,0.53),ridge(2.6*x+0.28*cos(y*6-z*3)+0.8*z,0.25)),
+      Snowfall => (0.19+0.27*ridge(f*3+z,0.5),ridge(y*2.7+z+3*dice,0.115)),
+      Rails => (ridge(abs(x)*2+z,0.31),ridge(abs(x)*2-z-0.29,0.13)),
+      Circuit => (0.16+0.66*line(x+1.3-2.6*progress,0.59),ridge(6*x+y-z,0.18)),
+      Lanterns => (0.41+0.37*sin(1.4*z+q),ridge(f*7-0.61*z,0.32)),
+      Riot => (ridge(2*a/TAU+log(r+0.067)+z,0.34),ridge(3*a/TAU-r*2+z,0.26)),
+      Choir => (ridge(1.6*r-z,0.5),ridge(4*a/TAU+0.47*z,0.22)),
+      Sparks => (ridge(dice*4+z,0.14),ridge(0.5+q*0.318+y*3+z,0.143)),
+    };
+    max(low*base,high*crest)*level[progress]*fade()
+  }
+}
+
+effect Peal "White piano hammers melt into color. Each of the three beats travels in a different direction." {
+  param hits: marks;
+  param style: enum { Hammer, Waltz, Pick, Dust, Syllable, Crack, Burst };
+  param tint: color;
+  param strength: float in 0..1;
+  sample {
+    let i = mark_last_index(hits,time);
+    guard i>=0;
+    let age = time-mark_at(hits,i);
+    let p = age/mark_duration(hits,i);
+    guard p<1;
+    let x = (pixel.x-1)/16;
+    let y = (pixel.y+1.5)/25;
+    let r = length((x,1.34*(y-0.41)));
+    let seed = rand(i,91);
+    let f = if i%2 == 0 { pixel.fraction } else { 1-pixel.fraction };
+    let field = match style {
+      Hammer => max(line(f-p,0.195),ridge(3*f+seed-0.8*p,0.186)),
+      Waltz => max(0.23,ridge(f*3.8+i*0.34-p,0.37)),
+      Pick => max(line(abs(x)-p,0.22),ridge(f*5.6+seed-p,0.21)),
+      Dust => smoothstep(0.67,0.82,rand(pixel.index // 6,i)),
+      Syllable => max(line(y-p,0.219),ridge(2*f+seed-p,0.24)),
+      Crack => max(line(y-0.55+(seed-0.5)*1.5*x-0.3*p,0.19),ridge(f*4+seed+p,0.136)),
+      Burst => max(line(r-p*1.39,0.42),line(r+0.25-p*1.39,0.081),0.74*(1-p)),
+    };
+    mix(#ffffff,tint,smoothstep(0.054,0.48,p))*field*(1-smoothstep(0.24,1,p))*strength
+  }
+}
+
+operator SoundCheck "Keep Pip's face readable as the voice overloads the circuitry. Only the backing lights go through the full tear." {
+  input dry;
+  input dirty;
+  input portrait;
+  input flash;
+  param clip: curve in 0..1;
+  param rasp: float in 0..1;
+  sample {
+    let scream = clip[progress];
+    let amount = scream*(0.61+0.39*rasp);
+    let stage = mix(dry,dirty,amount);
+    let front = portrait*(1+0.38*scream);
+    let burn = 0.31*amount*line(fract(9*pixel.y+time*3)-0.5,0.18);
+    let bloom = #fffada*intensity(front)*burn;
+    max(stage,front+bloom,flash)
+  }
+}
+
+effect Feedback "The scream knocks out a wave of white-hot blocks. The spectrum rotates as each note lasts longer." {
+  param notes: marks;
+  param hue: float in 0..1;
+  param level: float in 0..1;
+  sample {
+    let i = mark_last_index(notes,time);
+    guard i>=0;
+    let elapsed = time-mark_at(notes,i);
+    let span = mark_duration(notes,i);
+    guard elapsed<span;
+    let t = elapsed/span;
+    let d = abs(pixel.x-3.6)/15+abs(pixel.y-4.8)/44;
+    let z = elapsed*(1.63+0.54*t);
+    let c = hsv(fract(hue+i*0.134+0.45*t+0.23*d),0.94,1);
+    let wave = ridge(d*1.73-z,0.34);
+    let white = ridge(d*1.73-z+0.14,0.081);
+    let eq = smoothstep(pixel.fraction-0.18,pixel.fraction+0.04,level);
+    let grow = smoothstep(0,0.19,3*elapsed-d)*(1-smoothstep(0.85,1,t));
+    max(c*(0.31+0.69*wave+0.37*eq),#ffffff*white)*grow*(0.64+0.43*level)
+  }
+}

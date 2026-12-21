@@ -2469,7 +2469,8 @@ html.donder-app-shell body {
   white-space: nowrap;
 }
 
-.graph-flow-node-title span:last-child {
+.graph-flow-node-title > span:not(.graph-flow-node-swatch) {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

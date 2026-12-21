@@ -191,6 +191,7 @@ export function EditorPane({
               readOnly={activeConflicted}
               restore={restoreState?.editorStates[activePath]}
               navigation={pendingTextNavigation}
+              clearNavigation={setPendingTextNavigation}
               onViewState={scheduleEditorViewStateSave}
             />
           )}

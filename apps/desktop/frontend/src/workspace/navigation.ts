@@ -6,17 +6,18 @@ import { dispatchUiEvent } from "../ui/uiEvents";
 
 export type TextNavigation = {
   path: string;
-  range: TextRange | null;
+  target: TextRange | string | null;
 };
 
-export async function navigateToText(path: string, range: TextRange | null): Promise<void> {
+/** A script declaration name is resolved once the editor has its current model. */
+export async function navigateToText(path: string, target: TextNavigation["target"]): Promise<void> {
   const snapshot = await runSnapshotCommand(() => commands.openFile(path));
   const hasGuiView = (snapshot.activeDocumentDescriptor?.guiObjects.length ?? 0) > 0;
   if (hasGuiView) {
     await runSnapshotCommand(() => commands.setEditorViewMode("text"));
   }
   window.requestAnimationFrame(() => {
-    dispatchUiEvent("navigateToText", { path, range });
+    dispatchUiEvent("navigateToText", { path, target });
   });
 }
 

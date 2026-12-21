@@ -23,6 +23,7 @@ export function TextEditor({
   readOnly,
   restore,
   navigation,
+  clearNavigation,
   onViewState
 }: {
   root: string;
@@ -36,6 +37,7 @@ export function TextEditor({
   readOnly: boolean;
   restore: PersistedEditorViewState | undefined;
   navigation: TextNavigation | null;
+  clearNavigation: (value: null) => void;
   onViewState: (path: string, state: PersistedEditorViewState) => void;
 }) {
   const host = useRef<HTMLDivElement | null>(null);
@@ -138,18 +140,43 @@ export function TextEditor({
   useEffect(() => {
     const current = editor.current;
     if (current === null || navigation === null || navigation.path !== path) return;
-    if (navigation.range !== null) {
-      const range = new monaco.Range(
-        navigation.range.start.line + 1,
-        navigation.range.start.character + 1,
-        navigation.range.end.line + 1,
-        navigation.range.end.character + 1
-      );
-      current.setSelection(range);
-      current.revealRangeInCenter(range);
-    }
-    current.focus();
-  }, [navigation, path]);
+    let cancelled = false;
+    const reveal = async (model: monaco.editor.ITextModel) => {
+      let range = navigation.target;
+      if (typeof range === "string") {
+        const symbols = await desktopLanguageClient(root)?.documentSymbols(model);
+        if (cancelled || current.getModel() !== model) return;
+        const symbol = symbols?.find((entry) => entry.name === range);
+        if (symbol === undefined) throw new Error(`Could not find the definition of ${range} in ${path}.`);
+        range = symbol.selectionRange;
+      }
+      if (range !== null) {
+        const selection = new monaco.Range(range.start.line + 1, range.start.character + 1, range.end.line + 1, range.end.character + 1);
+        current.setSelection(selection);
+        current.revealRangeInCenter(selection);
+      }
+      current.focus();
+    };
+    // Opening a new tab can deliver the navigation before documentText resolves.
+    const apply = () => {
+      const model = current.getModel();
+      if (model === null) return;
+      void reveal(model).catch((error: unknown) => {
+        if (!cancelled) useAppStore.getState().reportFailure("languageServer", errorMessage(error));
+      }).finally(() => {
+        if (!cancelled) clearNavigation(null);
+      });
+    };
+    // setModel fires before show finishes attaching the server and restoring the cursor.
+    const subscription = current.onDidChangeModel(() => {
+      queueMicrotask(() => { if (!cancelled) apply(); });
+    });
+    apply();
+    return () => {
+      cancelled = true;
+      subscription.dispose();
+    };
+  }, [navigation, path, root, clearNavigation]);
 
   return <div ref={host} className="editor-host" />;
 }

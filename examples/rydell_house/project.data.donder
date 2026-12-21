@@ -218,6 +218,7 @@ import vuelie from <sequences/christmas/vuelie.data.donder>;
 import let_it_go from <sequences/christmas/let_it_go.data.donder>;
 import angels from <sequences/christmas/angels.data.donder>;
 import going_down from <sequences/other_music/going_down.data.donder>;
+import diamond_mine from <sequences/christmas/diamond_mine.data.donder>;
 
 Project rydell_house {
   format: 10,

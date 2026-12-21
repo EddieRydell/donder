@@ -21,6 +21,7 @@ import { graphOperatorDefinition } from "./graphOperator";
 import { useObjectViewState } from "../../../viewStatePersistence";
 import { GraphFlowEdge } from "./GraphFlowEdge";
 import { GraphNodeControls } from "./GraphNodeControls";
+import { DefinitionButton } from "../DefinitionButton";
 import { defaultLayerColor, deletableGraphNodes, useSequenceEditable } from "./sequenceLayers";
 import { setDocumentUi } from "../documentUi";
 import { objectViewKey } from "../../../workspace/guiIdentity";
@@ -32,7 +33,7 @@ const NO_VIEW: PersistedGraphViewState = { viewport: null, nodeSizes: {} };
 type GraphPort = { input: string | null; label: string };
 type GraphNodeData = {
   label: string;
-  kind: SequenceGraphNode["kind"]["type"];
+  kind: SequenceGraphNode["kind"];
   color: string | null;
   enabled: boolean;
   controls: ReactNode;
@@ -100,7 +101,7 @@ export function GraphCanvas({ composition, requestDelete }: {
       height: Math.max(size?.height ?? Math.max(THEME_METRICS.graphNodeInitialHeight, portHeight + controlsHeight), minHeight),
       draggable: editable, connectable: editable,
       data: {
-        kind: node.kind.type,
+        kind: node.kind,
         label: node.kind.type === "layer" ? node.kind.layerName : node.kind.type === "root" ? "Root" : graphOperatorDefinition(graph.operatorCatalog, node.kind.operator).displayName,
         color: node.kind.type === "layer" ? node.kind.layerColor : null,
         enabled: node.kind.type !== "layer" || node.kind.enabled,
@@ -281,13 +282,14 @@ export function GraphCanvas({ composition, requestDelete }: {
 function GraphNodeView({ id, data, isConnectable }: NodeProps<GraphFlowNode>) {
   const updateNodeInternals = useUpdateNodeInternals();
   useEffect(() => { updateNodeInternals(id); }, [id, data.inputs, data.output, updateNodeInternals]);
-  return <div className={`graph-flow-node-card ${data.kind}${data.enabled ? "" : " disabled"}${data.controls === null ? "" : " has-controls"}`} style={data.color === null ? undefined : { borderLeftColor: data.color }}>
+  return <div className={`graph-flow-node-card ${data.kind.type}${data.enabled ? "" : " disabled"}${data.controls === null ? "" : " has-controls"}`} style={data.color === null ? undefined : { borderLeftColor: data.color }}>
     <NodeResizeControl position="bottom-right" minWidth={data.minWidth} minHeight={data.minHeight} className="graph-flow-resize-corner"
       onResizeEnd={(_, size) => { data.saveSize(id, size.width, size.height); }} />
     <div className="graph-flow-node-title">
-      {data.kind === "layer" ? <Layers /> : data.kind === "root" ? <Monitor /> : <SlidersHorizontal />}
+      {data.kind.type === "layer" ? <Layers /> : data.kind.type === "root" ? <Monitor /> : <SlidersHorizontal />}
       {data.color !== null && <span className="graph-flow-node-swatch" style={{ background: data.color }} />}
       <Tip label={data.label}><span>{data.label}{data.enabled ? "" : " (disabled)"}</span></Tip>
+      {data.kind.type === "operator" && <DefinitionButton path={data.kind.operator.path} name={data.kind.operator.objectKey} />}
     </div>
     <div className="graph-flow-node-body">
       <div className="graph-flow-port-column inputs">{data.inputs.map((port) => <div className="graph-flow-port-row" key={port.input ?? ""}>
