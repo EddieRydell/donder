@@ -34,7 +34,9 @@ use shiguredo_mp4::mux::{
 
 use super::geometry::PreviewGeometry;
 use super::renderer::PreviewFrameRenderer;
-use super::scene::{PreviewColor, PreviewInstance, PreviewScene, PreviewSize, PreviewStyle};
+use super::scene::{
+    PreviewColor, PreviewInstance, PreviewScene, PreviewSize, PreviewStyle, PreviewView,
+};
 
 /// Exported videos are 1080p, the size phones and sharing sites expect.
 const VIDEO_SIZE: PreviewSize = PreviewSize {
@@ -80,7 +82,7 @@ impl PreviewExporter {
         &mut self,
         session: &ProjectSession,
         sequence: SequenceId,
-        appearance: PreviewAppearance,
+        (appearance, view): (PreviewAppearance, PreviewView),
         export: PreviewExport,
         output: &mut (impl Write + Seek),
         mut progress: impl FnMut(ExportProgress),
@@ -142,7 +144,7 @@ impl PreviewExporter {
             geometry
                 .instances
                 .into_iter()
-                .map(|center_radius| PreviewInstance { center_radius })
+                .map(|position_radius| PreviewInstance { position_radius })
                 .collect(),
         );
         let mut playback = prepared.into_playback();
@@ -162,7 +164,7 @@ impl PreviewExporter {
                 *target = PreviewColor::opaque(color.to_bytes());
             }
             renderer
-                .render(&scene, &colors, style, pixels)
+                .render(&scene, &colors, style, view, pixels)
                 .map_err(|error| error.to_string())
         };
         let Some(frames_per_second) = frames_per_second else {

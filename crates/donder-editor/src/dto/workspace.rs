@@ -45,6 +45,8 @@ pub struct AppSettings {
     pub reopen_last_project: bool,
     pub editor_view_mode: EditorViewMode,
     pub reopen_preview_window: bool,
+    /// The Preview shows the layout in 3D, from a camera that orbits it.
+    pub preview_three_d: bool,
     pub autosave_project_edits: bool,
     /// Opt in to handing focus to the Preview during sequence playback.
     #[serde(default)]
@@ -73,6 +75,7 @@ impl Default for AppSettings {
             reopen_last_project: true,
             editor_view_mode: EditorViewMode::Gui,
             reopen_preview_window: true,
+            preview_three_d: false,
             sequence_focus_preview: false,
             autosave_project_edits: true,
             sequence_initial_zoom_mode: SequenceInitialZoomMode::FitToWidth,

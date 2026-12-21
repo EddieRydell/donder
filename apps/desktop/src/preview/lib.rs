@@ -7,7 +7,8 @@ mod video;
 pub use geometry::PreviewGeometry;
 pub use renderer::{PreviewRenderer, PreviewRendererError};
 pub use scene::{
-    PreviewColor, PreviewInstance, PreviewScene, PreviewSize, PreviewStyle, PreviewStyleError,
+    PreviewColor, PreviewInstance, PreviewOrbit, PreviewScene, PreviewSize, PreviewStyle,
+    PreviewStyleError, PreviewView,
 };
 pub use video::PreviewExporter;
 

@@ -4,9 +4,16 @@ use super::*;
 #[specta::specta]
 pub(crate) fn update_app_settings(
     settings: AppSettings,
+    preview: State<'_, crate::preview::PreviewWindowService>,
     state: State<'_, DesktopState>,
 ) -> AppSnapshot {
-    state.update_app_settings(settings)
+    let snapshot = state.update_app_settings(settings);
+    if let Err(error) = preview.set_three_d(snapshot.settings.preview_three_d) {
+        return state.update_snapshot(|snapshot| {
+            snapshot.preview_error = Some(format!("Preview failed: {error}"));
+        });
+    }
+    snapshot
 }
 
 #[tauri::command]

@@ -169,6 +169,8 @@ export type AppSettings = {
 	reopenLastProject: boolean,
 	editorViewMode: EditorViewMode,
 	reopenPreviewWindow: boolean,
+	/**  The Preview shows the layout in 3D, from a camera that orbits it. */
+	previewThreeD: boolean,
 	autosaveProjectEdits: boolean,
 	/**  Opt in to handing focus to the Preview during sequence playback. */
 	sequenceFocusPreview?: boolean,

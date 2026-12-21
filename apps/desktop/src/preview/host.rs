@@ -6,10 +6,12 @@ use super::playback::{
 };
 use donder_language::time::PlaybackRate;
 use donder_preview::PreviewRenderer;
-use donder_preview::{PreviewInstance, PreviewScene, PreviewSize, PreviewStyle};
+use donder_preview::{
+    PreviewInstance, PreviewOrbit, PreviewScene, PreviewSize, PreviewStyle, PreviewView,
+};
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
-use winit::event::{ElementState, KeyEvent, WindowEvent};
+use winit::event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{Key, KeyCode, ModifiersState, PhysicalKey};
 use winit::window::{Window, WindowId};
@@ -106,12 +108,31 @@ struct PreviewHostApplication {
     shown_frames: u32,
     closed_reported: bool,
     modifiers: ModifiersState,
+    view: PreviewView,
+    /// Where the pointer is while the left button holds it, to orbit by.
+    dragging_from: Option<PhysicalPosition<f64>>,
+    pointer: PhysicalPosition<f64>,
+}
+
+/// Degrees the camera turns for each logical pixel dragged.
+const ORBIT_DEGREES_PER_POINT: f32 = 0.3;
+/// How much nearer one scrolled line or a whole pinch brings the camera.
+const ZOOM_PER_LINE: f32 = 1.1;
+const ZOOM_PER_POINT: f32 = 0.004;
+
+fn view_for(three_d: bool) -> PreviewView {
+    if three_d {
+        PreviewView::Orbit(PreviewOrbit::ANGLED)
+    } else {
+        PreviewView::Flat
+    }
 }
 
 impl PreviewHostApplication {
     fn new(startup: PreviewStartup) -> Result<Self, String> {
         let style = PreviewStyle::from_appearance(startup.appearance)?;
         Ok(Self {
+            view: view_for(startup.three_d),
             startup,
             window: None,
             surface: None,
@@ -125,6 +146,8 @@ impl PreviewHostApplication {
             shown_frames: 0,
             closed_reported: false,
             modifiers: ModifiersState::empty(),
+            dragging_from: None,
+            pointer: PhysicalPosition::new(0.0, 0.0),
         })
     }
 
@@ -215,6 +238,12 @@ impl PreviewHostApplication {
             PreviewCommand::SetAppearance { appearance } => self
                 .set_appearance(appearance)
                 .map(|()| CommandEffect::Redraw),
+            PreviewCommand::SetThreeD { three_d } => {
+                self.startup.three_d = three_d;
+                self.view = view_for(three_d);
+                self.dragging_from = None;
+                Ok(CommandEffect::Redraw)
+            }
             PreviewCommand::Focus => {
                 if let Some(window) = self.window.as_ref() {
                     if window.is_minimized() == Some(true) {
@@ -264,7 +293,7 @@ impl PreviewHostApplication {
             revision,
             instances
                 .into_iter()
-                .map(|center_radius| PreviewInstance { center_radius })
+                .map(|position_radius| PreviewInstance { position_radius })
                 .collect(),
         );
         Ok(())
@@ -335,7 +364,13 @@ impl PreviewHostApplication {
             ..self.style
         };
         renderer
-            .present(output, &self.scene, self.playback.colors(), style)
+            .present(
+                output,
+                &self.scene,
+                self.playback.colors(),
+                style,
+                self.view,
+            )
             .map_err(|error| error.to_string())?;
         self.record_presented_frame(&window, acquired_at, changed);
         Ok(())
@@ -406,6 +441,17 @@ impl PreviewHostApplication {
         }
     }
 
+    /// Move the 3D camera; the flat view stays as it is.
+    fn orbit(&mut self, change: impl FnOnce(PreviewOrbit) -> PreviewOrbit) {
+        let PreviewView::Orbit(orbit) = self.view else {
+            return;
+        };
+        self.view = PreviewView::Orbit(change(orbit));
+        if let Some(window) = self.window.as_ref() {
+            window.request_redraw();
+        }
+    }
+
     fn close(&mut self, event_loop: &ActiveEventLoop) {
         if !self.closed_reported {
             self.report_geometry(true);
@@ -447,7 +493,11 @@ impl ApplicationHandler<HostEvent> for PreviewHostApplication {
                     self.report_error(error);
                 }
             }
-            WindowEvent::Moved(_) | WindowEvent::Resized(_) => self.report_geometry(false),
+            WindowEvent::Moved(_) | WindowEvent::Resized(_) => {
+                // Dragging the window's own frame can swallow the button's release.
+                self.dragging_from = None;
+                self.report_geometry(false);
+            }
             WindowEvent::ModifiersChanged(modifiers) => self.modifiers = modifiers.state(),
             // Focus changes can synthesize a press for the Space that started playback.
             WindowEvent::KeyboardInput {
@@ -456,7 +506,50 @@ impl ApplicationHandler<HostEvent> for PreviewHostApplication {
                 ..
             } => self.handle_key(event_loop, &event),
             WindowEvent::Focused(false) => {
+                self.dragging_from = None;
                 let _ = emit(&PreviewEvent::KeysReleased);
+            }
+            WindowEvent::MouseInput {
+                state,
+                button: MouseButton::Left,
+                ..
+            } => {
+                self.dragging_from = (state == ElementState::Pressed).then_some(self.pointer);
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                self.pointer = position;
+                if let Some(from) = self.dragging_from {
+                    self.dragging_from = Some(position);
+                    let scale = self
+                        .window
+                        .as_ref()
+                        .map_or(1.0, |window| window.scale_factor());
+                    let across = ((position.x - from.x) / scale) as f32;
+                    let up = ((position.y - from.y) / scale) as f32;
+                    // Dragging moves the house: right turns it to the right, down tips its top toward you.
+                    self.orbit(|orbit| {
+                        orbit.turned(
+                            -across * ORBIT_DEGREES_PER_POINT,
+                            up * ORBIT_DEGREES_PER_POINT,
+                        )
+                    });
+                }
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                let factor = match delta {
+                    MouseScrollDelta::LineDelta(_, lines) => ZOOM_PER_LINE.powf(lines),
+                    MouseScrollDelta::PixelDelta(points) => {
+                        let scale = self
+                            .window
+                            .as_ref()
+                            .map_or(1.0, |window| window.scale_factor());
+                        (points.y / scale) as f32 * ZOOM_PER_POINT + 1.0
+                    }
+                };
+                self.orbit(|orbit| orbit.zoomed(factor.max(0.1)));
+            }
+            WindowEvent::PinchGesture { delta, .. } => {
+                self.orbit(|orbit| orbit.zoomed((1.0 + delta as f32).max(0.1)));
             }
             _ => {}
         }
