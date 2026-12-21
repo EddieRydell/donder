@@ -614,7 +614,8 @@ checked once when they compile; a show is trusted when it loads.
 
 ## Standard library
 
-`effects/standard.donder` is the one effect library new projects include:
+New projects include two effect libraries, `effects/standard.donder` and
+`effects/space.donder`, and two of operators. `effects/standard.donder` has:
 
 - Pulse, Chase, Spin and Wipe, and the mark-driven MarkPulse, MarkChase and
   MarkWipe.
@@ -658,6 +659,25 @@ checked once when they compile; a show is trusted when it loads.
   mark no longer cuts off earlier pulses: every pulse still running stays lit,
   up to the 32 latest, and where pulses overlap the brighter color wins.
 
+`effects/space.donder` has effects that use a light's depth as well as its place
+across and up. Each is a solid thing in the space around the display, and a
+light shows where it touches:
+
+- Shape3D flies a sphere, cube, star, tree or other solid along a path. Text3D
+  and Picture3D stand words and pictures on a board that turns and flies.
+- Wipe3D, MarkWipe3D, Bars3D, Colorwash3D, Wave3D and Water3D move along any
+  direction, given by `heading` (0 from the viewer into the display, 90 to the
+  right) and `rise` (90 straight up). MarkField3D is a field of arrival times.
+- Ripples3D, Circles3D, Helix3D, Pinwheel3D, Whirlpool3D and Butterfly3D turn or
+  grow around a point or a line.
+- Plasma3D, Fire3D, Snow3D, Meteors3D, Fireworks3D, Aurora3D and Lava3D fill the
+  whole space.
+
+Those with a `space` parameter measure either from the middle of the target,
+1 being half its longest side (`Target`), or in the layout's meters (`House`),
+where clips on different targets share one place. The others always use the
+target's units. On a flat target they still run, without depth to show.
+
 `operators/standard.donder`:
 
 | Operator | Inputs | Behavior |
@@ -675,6 +695,15 @@ checked once when they compile; a show is trusted when it loads.
 | Trail | `input` | Carries each pixel's light along each fixture's pixel order, keeping `decay = 0.8` of it per pixel, `Forward`, `Backward` or `Both` (the brighter) |
 | Bloom | `input` | Thresholds like Threshold (`threshold = 0.6`, `softness = 0.2`), spreads the passing light both ways along each fixture's pixel order with forward and backward scans, fading to a tenth over `radius = 6` pixels, scales it by `strength = 2.0` and `tint`, and combines it with the input by `blend` (Add, Screen, Lighten or GlowOnly). The glow fades off fixture ends, and its cost does not depend on the radius |
 | Grit | `input` | Rough texture: scales each group of `grain_pixels` by a random amount down to `1 - grain` (`grain = 0.6`), redrawn every `hold_frames = 3` frames; multiplies by `drive = 1.0`, clips each channel at full brightness and rounds it to `levels = 256` steps; with chance `tear` per hold, shifts each band of `tear_pixels = 16` up to `tear_shift = 8` pixels along the fixture |
+
+`operators/space.donder`:
+
+| Operator | Inputs | Behavior |
+| --- | --- | --- |
+| ShapeMask3D | `source` | Shows `source` only inside a solid shape, or only outside it |
+| DepthFade3D | `source` | Scales `source` from `far_level` at `far_z` to `near_level` at `near_z` |
+| HueDrift3D | `source` | Turns the hue with the light's position (`across`, `up`, `back`, in turns over ten meters) and with time |
+| Lamp3D | `source` | Lights `source` by its distance from a lamp that circles through the layout |
 
 The starter adds Gain as a separate operator document. `examples/stanford_room`
 carries its own copy of the library with HueMap added.

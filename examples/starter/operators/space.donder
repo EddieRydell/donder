@@ -1,0 +1,124 @@
+-- Operators that work on any light by where it hangs. They take whatever plays
+-- into them, so every effect gets depth. Places are in the layout's meters: x
+-- runs right, y up and z toward the street.
+-- A point turned about the upright axis, then tipped, then rolled, in degrees.
+fn turned(p: (float, float, float), heading: float, tip: float, roll: float) -> (float, float, float) {
+  let (x, z) = rotate((p.0, p.2), radians(heading));
+  let (y, z) = rotate((p.1, z), radians(tip));
+  let (x, y) = rotate((x, y), radians(roll));
+  (x, y, z)
+}
+enum Solid { Sphere, Cube, Cylinder, Cone, Pyramid, Diamond, Ring, Star, Heart, Tree }
+
+-- How far a point is outside a shape that reaches about 1 from its middle:
+-- negative inside, zero on the surface.
+fn outside(shape: Solid, p: (float, float, float)) -> float {
+  let (x, y, z) = p;
+  let around = length((x, z));
+  match shape {
+    Sphere => length((x, y, z)) - 1,
+    Cube => max(abs(x), abs(y), abs(z)) - 0.8,
+    Cylinder => max(around - 0.7, abs(y) - 1),
+    Cone => max((around - (1 - y) / 2) * 0.9, -1 - y),
+    Pyramid => max((max(abs(x), abs(z)) - (1 - y) / 2) * 0.9, -1 - y),
+    Diamond => (abs(x) + abs(y) + abs(z) - 1) * 0.58,
+    Ring => length((around - 0.75, y)) - 0.25,
+    Star => {
+      let along = abs(fract(atan2(x, y) / TAU * 5 + 0.5) - 0.5) * 2;
+      max((length((x, y)) - mix(1, 0.42, along)) * 0.7, abs(z) - 0.3)
+    },
+    Heart => {
+      let (hx, hy) = (abs(x) * 0.6, y * 0.6 + 0.55);
+      let low = max(hx + hy, 0) / 2;
+      let flat =
+        if hx + hy > 1 { length((hx - 0.25, hy - 0.75)) - 0.3535534 }
+        else { min(length((hx, hy - 1)), length((hx - low, hy - low))) * (if hx > hy { 1 } else { -1 }) };
+      max(flat / 0.6, abs(z) - 0.35)
+    },
+    Tree => {
+      -- Three skirts of branches, each narrower than the one below.
+      let skirt = fract((y + 1) * 1.5);
+      let tier = floor((y + 1) * 1.5);
+      max((around - (0.78 - tier * 0.2) * (1 - skirt * 0.75)) * 0.8, abs(y) - 1)
+    },
+  }
+}
+
+enum Fill { Solid, Shell, Glow }
+-- How bright a light `gap` outside a surface is, its edges `soft` wide.
+fn fill_level(fill: Fill, gap: float, thickness: float, soft: float) -> float {
+  match fill {
+    Solid => clamp(0.5 - gap / soft),
+    Shell => clamp((thickness / 2 - abs(gap)) / soft + 0.5),
+    Glow => if gap <= 0 { 1 } else { exp(-gap * 2.3 / thickness) },
+  }
+}
+
+operator ShapeMask3D "Shows its input only where a solid shape is, or everywhere but there." {
+  input source;
+  param shape: Solid = Sphere;
+  param show: enum { Inside, Outside } = Inside;
+  param fill: Fill = Solid;
+  param x: float in -100..100 = 0;
+  param y: float in -100..100 = 8;
+  param z: float in -100..100 = 3;
+  param size: float in 0.01..100 = 6;
+  param stretch_y: float in 0.05..20 = 1;
+  param thickness: float in 0.01..50 = 1.5;
+  param softness: float in 0.01..20 = 0.6;
+  param heading: float in -360..360 = 0;
+  param tip: float in -360..360 = 0;
+  param spin: float in -10..10 = 0 "Turns each second.";
+  param orbit: float in 0..100 = 0 "The radius it circles at.";
+  param orbit_speed: float in -10..10 = 0.1 "Times round each second.";
+
+  sample {
+    let a = TAU * integral(orbit_speed);
+    let q = turned((pixel.x, pixel.y, pixel.z) - (x + cos(a) * orbit, y, z + sin(a) * orbit), heading + 360 * integral(spin), tip, 0) / size;
+    let level = fill_level(fill, outside(shape, (q.0, q.1 / stretch_y, q.2)) * size, thickness, softness);
+    source * (if show == Inside { level } else { 1 - level })
+  }
+}
+
+operator DepthFade3D "Dims light by how near the street it is, like fog, or like a stage light from the back." {
+  input source;
+  param near_z: float in -100..100 = 11;
+  param far_z: float in -100..100 = -7;
+  param near_level: float in 0..2 = 1;
+  param far_level: float in 0..2 = 0.25;
+
+  sample { source * mix(far_level, near_level, clamp((pixel.z - far_z) / (near_z - far_z))) }
+}
+
+operator HueDrift3D "Turns the hue as light goes back, up or across, so one color becomes a slow rainbow through space." {
+  input source;
+  param across: float in -5..5 = 0 "Turns of hue over ten meters.";
+  param up: float in -5..5 = 0;
+  param back: float in -5..5 = 0.4;
+  param speed: float in -5..5 = 0 "Turns each second.";
+
+  sample {
+    let shift = (pixel.x * across + pixel.y * up - pixel.z * back) / 10 + integral(speed);
+    hsv(hue(source) + shift, saturation(source), intensity(source))
+  }
+}
+
+operator Lamp3D "A lamp that circles through the display. Light near it is bright, and light far away sinks into the dark." {
+  input source;
+  param x: float in -100..100 = 0;
+  param y: float in -100..100 = 7;
+  param z: float in -100..100 = 3;
+  param orbit: float in 0..100 = 12;
+  param orbit_speed: float in -10..10 = 0.15;
+  param bob: float in 0..50 = 3;
+  param reach: float in 0.1..100 = 8 "Where the light has fallen to a quarter.";
+  param ambient: float in 0..1 = 0.06 "What is left far from the lamp.";
+  param strength: float in 0..10 = 1.4;
+
+  sample {
+    let a = TAU * integral(orbit_speed);
+    let d = (pixel.x, pixel.y, pixel.z) - (x + cos(a) * orbit, y + sin(a * 1.7) * bob, z + sin(a) * orbit);
+    let fall = 1 + dot(d, d) / (reach * reach);
+    source * max(ambient, strength / (fall * fall))
+  }
+}

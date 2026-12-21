@@ -33,7 +33,8 @@ The guide includes working examples of both workflows.
   these too, so keep them in the exact form described below.
 - `*.donder` documents are scripts: effects and operators, such as
   `effects/standard.donder` and `operators/standard.donder`, the editable
-  standard libraries.
+  standard libraries, and `effects/space.donder` and `operators/space.donder`,
+  the 3D ones.
 
 Fixtures define pixel geometry, the project's one layout places fixtures and
 groups, and the project's routes send pixels to controller channels. The layout lists every fixture and group once in
@@ -180,6 +181,13 @@ and curves run `0..1` like every other effect's; sliders Vixen sets in its own
 work on each pixel's exact position, stretched around the target's center by
 `scale_x` and `scale_y`. They look close to Vixen's effects, not identical.
 Read a definition's comment before using it.
+
+`effects/space.donder` and `operators/space.donder` hold effects and operators
+that use the depth of the layout: each is a solid thing in space, and a light
+shows where it touches. With `space: Target` positions and sizes are measured
+from the middle of the clip's target, 1 being half its longest side; with
+`space: House` they are the layout's meters, so clips on different props share
+one place. x runs right, y up and z toward the viewer.
 
 In a sequence, a local audio curve can drive a parameter or automation clip.
 For a bass pulse use `AudioCurve { low: 30.0, high: 120.0, attack: 0.01s, release: 0.18s, normalization: Song, gain: 1.0, floor: 0.0, invert: false, offset: 0.0, response: Curve { points: [(0.0, 0.0), (1.0, 1.0)] } }`.

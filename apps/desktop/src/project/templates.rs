@@ -17,8 +17,8 @@ pub(crate) fn new_project_files(
         .to_hex();
     let project = project_name_from_text(project_name);
     let root = format!(
-        r#"import effects from <effects/standard.donder>;
-import operators from <operators/standard.donder>;
+        r#"import effects from <effects/standard.donder>, <effects/space.donder>;
+import operators from <operators/standard.donder>, <operators/space.donder>;
 import layouts from <layouts/layout.data.donder>;
 import sequences from <sequences/sequence.data.donder>;
 
@@ -81,9 +81,17 @@ Project {project} {{
             text: include_str!("../../../../examples/starter/effects/standard.donder").to_string(),
         },
         ProjectBoilerplateFile {
+            path: "effects/space.donder",
+            text: include_str!("../../../../examples/starter/effects/space.donder").to_string(),
+        },
+        ProjectBoilerplateFile {
             path: "operators/standard.donder",
             text: include_str!("../../../../examples/starter/operators/standard.donder")
                 .to_string(),
+        },
+        ProjectBoilerplateFile {
+            path: "operators/space.donder",
+            text: include_str!("../../../../examples/starter/operators/space.donder").to_string(),
         },
     ])
 }
