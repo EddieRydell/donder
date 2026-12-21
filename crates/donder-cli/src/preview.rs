@@ -19,10 +19,19 @@ pub(super) struct Preview {
     to: Option<Duration>,
     #[arg(long, value_parser=clap::value_parser!(u32).range(1..=120))]
     fps: Option<u32>,
+    /// Look in 3D from this many degrees round to the right of straight on.
+    #[arg(long, allow_negative_numbers = true)]
+    yaw: Option<f32>,
+    /// Look in 3D from this many degrees above straight on, from -85 to 85.
+    #[arg(long, allow_negative_numbers = true)]
+    pitch: Option<f32>,
 }
 
 impl Preview {
     pub(super) fn attached_export(&self) -> Result<Option<PreviewExport>, String> {
+        if self.yaw.is_some() || self.pitch.is_some() {
+            return Err("--yaw and --pitch apply to on-disk previews; an attached preview looks as Donder's Preview setting does.".into());
+        }
         if self.output.extension() == Some("png")
             && self.at.is_none()
             && self.from.is_none()
@@ -58,6 +67,15 @@ impl Preview {
             .sequence
             .as_deref()
             .ok_or("Give the sequence name for an on-disk preview.")?;
+        let view = if self.yaw.is_none() && self.pitch.is_none() {
+            donder_preview::PreviewView::Flat
+        } else {
+            let angled = donder_preview::PreviewOrbit::ANGLED;
+            donder_preview::PreviewView::Orbit(donder_preview::PreviewOrbit::facing(
+                self.yaw.unwrap_or(angled.yaw_degrees),
+                self.pitch.unwrap_or(angled.pitch_degrees),
+            )?)
+        };
         let (session, ids) = super::load_sequences(root, std::iter::once(name))?;
         let appearance = PreviewAppearance {
             background_rgb: [0; 3],
@@ -73,7 +91,7 @@ impl Preview {
             donder_preview::PreviewExporter::default().export(
                 &session,
                 ids[0],
-                appearance,
+                (appearance, view),
                 export,
                 writer,
                 |_| {},

@@ -296,14 +296,18 @@ donder preview answer --from 0.25s --to 3.75s --fps 60 -o answer.mp4
 donder render answer --at 1.8s --target all_outputs
 ```
 
-The PNG and MP4 show the front view at 1920×1080. Video includes the linked
-song when available. Omit both endpoints for the full sequence. Times are
-absolute seconds, with the end excluded. Use 1–120 fps. In **File → Export**
-the still time starts at the playhead and the video range starts with the
-playback range when set. Disk renders and FSEQ exports load requested large
-sequence bodies and prepare the assets those shows need. Finish with
-`donder check` for every reachable sequence and read its warnings. An
-unimported file is outside the active show.
+The PNG and MP4 show the front view at 1920×1080. Add `--yaw` and `--pitch` in
+degrees to look in 3D from round to the right of and above straight on; either
+alone takes the other from the usual angle (−20° and 12°), and pitch goes from
+−85 to 85. Video includes the linked song when available. Omit both endpoints
+for the full sequence. Times are absolute seconds, with the end excluded. Use
+1–120 fps. In **File → Export** the still time starts at the playhead and the
+video range starts with the playback range when set; with **Settings → 3D
+preview** on, exports look in 3D from the usual angle. An attached preview
+follows that setting. Disk renders and FSEQ exports load requested large
+sequence bodies and prepare the assets those shows need. Finish with `donder
+check` for every reachable sequence and read its warnings. An unimported file
+is outside the active show.
 
 Use `donder render` for fixture colors in wiring order when troubleshooting.
 It accepts repeated `--at` times, or `--from`, `--to` and `--step` together.

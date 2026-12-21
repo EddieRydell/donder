@@ -3,9 +3,12 @@ use wgpu::util::DeviceExt;
 
 use super::scene::{
     PreviewCamera, PreviewColor, PreviewInstance, PreviewScene, PreviewSize, PreviewStyle,
+    PreviewView,
 };
 
 const SHADER: &str = include_str!("preview.wgsl");
+/// Nearer lights cover the ones behind them; lights that are off cover none.
+const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 
 /// The Preview window's renderer.
 pub struct PreviewRenderer {
@@ -32,12 +35,14 @@ struct PreviewDrawing {
     uniform_buffer: wgpu::Buffer,
     instance_buffer: wgpu::Buffer,
     color_buffer: wgpu::Buffer,
+    depth: Option<(PreviewSize, wgpu::TextureView)>,
     instance_capacity: usize,
     instance_count: usize,
     uploaded_revision: Option<u64>,
     uniform_revision: Option<u64>,
     uniform_size: Option<PreviewSize>,
     uniform_style: Option<(u32, u32)>,
+    uniform_view: Option<PreviewView>,
 }
 
 impl PreviewRenderer {
@@ -120,9 +125,10 @@ impl PreviewRenderer {
         scene: &PreviewScene,
         colors: &[PreviewColor],
         style: PreviewStyle,
+        view: PreviewView,
     ) -> Result<(), PreviewRendererError> {
         let size = PreviewSize::nonzero(self.config.width, self.config.height);
-        self.drawing.prepare(size, scene, colors, style)?;
+        self.drawing.prepare(size, scene, colors, style, view)?;
         let view = output
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
@@ -182,13 +188,15 @@ impl PreviewFrameRenderer {
         scene: &PreviewScene,
         colors: &[PreviewColor],
         style: PreviewStyle,
+        view: PreviewView,
         rgba: &mut [u8],
     ) -> Result<(), PreviewRendererError> {
         let row_bytes = (self.size.width * Self::BYTES_PER_PIXEL) as usize;
         if rgba.len() != row_bytes * self.size.height as usize {
             return Err(PreviewRendererError::FrameBuffer);
         }
-        self.drawing.prepare(self.size, scene, colors, style)?;
+        self.drawing
+            .prepare(self.size, scene, colors, style, view)?;
         let view = self
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
@@ -332,7 +340,13 @@ impl PreviewDrawing {
                 topology: wgpu::PrimitiveTopology::TriangleList,
                 ..Default::default()
             },
-            depth_stencil: None,
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: DEPTH_FORMAT,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(wgpu::CompareFunction::LessEqual),
+                stencil: wgpu::StencilState::default(),
+                bias: wgpu::DepthBiasState::default(),
+            }),
             multisample: wgpu::MultisampleState::default(),
             fragment: Some(wgpu::FragmentState {
                 module: &shader,
@@ -358,12 +372,14 @@ impl PreviewDrawing {
             uniform_buffer,
             instance_buffer,
             color_buffer,
+            depth: None,
             instance_capacity: 1,
             instance_count: 0,
             uploaded_revision: None,
             uniform_revision: None,
             uniform_size: None,
             uniform_style: None,
+            uniform_view: None,
         }
     }
 
@@ -374,6 +390,7 @@ impl PreviewDrawing {
         scene: &PreviewScene,
         colors: &[PreviewColor],
         style: PreviewStyle,
+        view: PreviewView,
     ) -> Result<(), PreviewRendererError> {
         if colors.len() != scene.instances.len() {
             return Err(PreviewRendererError::ColorCount {
@@ -391,11 +408,37 @@ impl PreviewDrawing {
         if self.uniform_revision != Some(scene.revision)
             || self.uniform_size != Some(size)
             || self.uniform_style != Some(style_key)
+            || self.uniform_view != Some(view)
         {
-            self.update_uniforms(scene, size, style);
+            self.update_uniforms(scene, size, style, view);
             self.uniform_revision = Some(scene.revision);
             self.uniform_size = Some(size);
             self.uniform_style = Some(style_key);
+            self.uniform_view = Some(view);
+        }
+        if self
+            .depth
+            .as_ref()
+            .is_none_or(|(depth_size, _)| *depth_size != size)
+        {
+            let texture = self.device.create_texture(&wgpu::TextureDescriptor {
+                label: Some("Donder Preview Depth"),
+                size: wgpu::Extent3d {
+                    width: size.width,
+                    height: size.height,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: DEPTH_FORMAT,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+                view_formats: &[],
+            });
+            self.depth = Some((
+                size,
+                texture.create_view(&wgpu::TextureViewDescriptor::default()),
+            ));
         }
         if !colors.is_empty() {
             self.queue
@@ -423,7 +466,16 @@ impl PreviewDrawing {
                     },
                     depth_slice: None,
                 })],
-                depth_stencil_attachment: None,
+                depth_stencil_attachment: self.depth.as_ref().map(|(_, depth)| {
+                    wgpu::RenderPassDepthStencilAttachment {
+                        view: depth,
+                        depth_ops: Some(wgpu::Operations {
+                            load: wgpu::LoadOp::Clear(1.0),
+                            store: wgpu::StoreOp::Discard,
+                        }),
+                        stencil_ops: None,
+                    }
+                }),
                 timestamp_writes: None,
                 occlusion_query_set: None,
                 multiview_mask: None,
@@ -452,16 +504,22 @@ impl PreviewDrawing {
         self.uploaded_revision = Some(scene.revision);
     }
 
-    fn update_uniforms(&self, scene: &PreviewScene, size: PreviewSize, style: PreviewStyle) {
-        let camera = PreviewCamera::fit(scene.bounds(), size, style.canvas_fill_ratio);
+    fn update_uniforms(
+        &self,
+        scene: &PreviewScene,
+        size: PreviewSize,
+        style: PreviewStyle,
+        view: PreviewView,
+    ) {
+        let camera = PreviewCamera::new(scene, size, style.canvas_fill_ratio, view);
         let uniforms = PreviewUniforms {
-            screen_zoom_min_radius: [
+            view_projection: camera.view_projection.to_cols_array_2d(),
+            screen_scale_min_radius: [
                 size.width as f32,
                 size.height as f32,
-                camera.zoom,
+                camera.pixels_per_meter,
                 style.minimum_radius_pixels,
             ],
-            pan: [camera.pan.x, camera.pan.y, 0.0, 0.0],
         };
         self.queue
             .write_buffer(&self.uniform_buffer, 0, bytemuck::bytes_of(&uniforms));
@@ -509,8 +567,8 @@ fn empty_buffer(device: &wgpu::Device, label: &str) -> wgpu::Buffer {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
 struct PreviewUniforms {
-    screen_zoom_min_radius: [f32; 4],
-    pan: [f32; 4],
+    view_projection: [[f32; 4]; 4],
+    screen_scale_min_radius: [f32; 4],
 }
 
 #[derive(Debug)]

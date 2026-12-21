@@ -69,6 +69,7 @@ struct PreviewProcess {
 
 struct PreviewServiceState {
     appearance: Option<PreviewAppearance>,
+    three_d: bool,
     process: Option<PreviewProcess>,
     next_process_id: u64,
 }
@@ -92,6 +93,7 @@ impl PreviewWindowService {
         Self {
             state: Arc::new(Mutex::new(PreviewServiceState {
                 appearance: None,
+                three_d: false,
                 process: None,
                 next_process_id: 1,
             })),
@@ -117,19 +119,45 @@ impl PreviewWindowService {
         Ok(())
     }
 
+    /// Show the layout flat or in 3D, in the open Preview and the next one.
+    pub(crate) fn set_three_d(&self, three_d: bool) -> Result<(), String> {
+        let writer = {
+            let mut state = lock(&self.state);
+            if state.three_d == three_d {
+                return Ok(());
+            }
+            state.three_d = three_d;
+            state.process.as_ref().and_then(|process| {
+                process
+                    .active
+                    .load(Ordering::Acquire)
+                    .then(|| process.writer.clone())
+            })
+        };
+        match writer {
+            Some(writer) => send(&writer, &PreviewCommand::SetThreeD { three_d }),
+            None => Ok(()),
+        }
+    }
+
     pub(crate) fn open_or_focus(
         &self,
         app: AppHandle,
         restore: PersistedPreviewWindowState,
     ) -> Result<(), String> {
-        let (id, appearance, existing) = {
+        let (id, appearance, three_d, existing) = {
             let mut state = lock(&self.state);
             if let Some(process) = state
                 .process
                 .as_ref()
                 .filter(|process| process.active.load(Ordering::Acquire))
             {
-                (process.id, None, Some(process.writer.clone()))
+                (
+                    process.id,
+                    None,
+                    state.three_d,
+                    Some(process.writer.clone()),
+                )
             } else {
                 state.process = None;
                 let appearance = state
@@ -137,7 +165,7 @@ impl PreviewWindowService {
                     .ok_or_else(|| "Preview appearance has not been initialized.".to_string())?;
                 let id = state.next_process_id;
                 state.next_process_id = state.next_process_id.saturating_add(1);
-                (id, Some(appearance), None)
+                (id, Some(appearance), state.three_d, None)
             }
         };
         if let Some(writer) = existing {
@@ -145,7 +173,7 @@ impl PreviewWindowService {
         }
         let appearance =
             appearance.ok_or_else(|| "Preview appearance is unavailable.".to_string())?;
-        self.spawn(app, id, appearance, restore)
+        self.spawn(app, id, appearance, three_d, restore)
     }
 
     fn spawn(
@@ -153,11 +181,13 @@ impl PreviewWindowService {
         app: AppHandle,
         id: u64,
         appearance: PreviewAppearance,
+        three_d: bool,
         restore: PersistedPreviewWindowState,
     ) -> Result<(), String> {
         let startup = PreviewStartup {
             appearance,
             window: restore.geometry,
+            three_d,
         };
         let startup = serde_json::to_string(&startup)
             .map_err(|error| format!("Cannot encode Preview startup data: {error}"))?;

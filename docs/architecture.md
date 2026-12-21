@@ -329,7 +329,9 @@ everywhere:
   the show and fixture instances travel as raw bytes. That process evaluates frames itself, so pixels never cross
   Tauri IPC. Audio state arrives as timestamped anchors that the Preview
   interpolates and corrects to. A separate process also keeps GTK and wgpu from
-  sharing one Wayland surface.
+  sharing one Wayland surface. The Preview draws the layout flat or, with
+  **3D preview** on, in perspective from a camera the mouse orbits; exports
+  share its renderer and camera.
 - **Live output.** One switch for every controller type. While it is off, Play
   plays only the Preview. While it is on, the desktop service evaluates
   controller bytes and sends them over E1.31 or Art-Net, and drives the project's

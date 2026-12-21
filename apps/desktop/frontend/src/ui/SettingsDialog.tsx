@@ -46,6 +46,7 @@ export function SettingsDialog() {
     <Section title="General">
       <Toggle label="Reopen project" name="Reopen last project" checked={draft.reopenLastProject} onChange={(reopenLastProject) => void update({ ...draft, reopenLastProject })} />
       <Toggle label="Reopen preview" name="Reopen preview window" checked={draft.reopenPreviewWindow} onChange={(reopenPreviewWindow) => void update({ ...draft, reopenPreviewWindow })} />
+      <Toggle label="3D preview" name="Show the preview in 3D; drag to orbit, scroll to zoom" checked={draft.previewThreeD} onChange={(previewThreeD) => void update({ ...draft, previewThreeD })} />
       <Toggle label="Autosave" name="Autosave project edits" checked={draft.autosaveProjectEdits} onChange={(autosaveProjectEdits) => void update({ ...draft, autosaveProjectEdits })} />
     </Section>
     <Section title="Sequence">

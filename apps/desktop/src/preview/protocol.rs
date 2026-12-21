@@ -12,6 +12,7 @@ pub(crate) const PREVIEW_HOST_ARGUMENT: &str = "--donder-preview-host";
 pub(crate) struct PreviewStartup {
     pub(crate) appearance: PreviewAppearance,
     pub(crate) window: Option<PersistedWindowState>,
+    pub(crate) three_d: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -45,6 +46,10 @@ pub(crate) enum PreviewCommand {
     },
     SetAppearance {
         appearance: PreviewAppearance,
+    },
+    /// Show the layout flat, or in 3D from a camera the mouse orbits.
+    SetThreeD {
+        three_d: bool,
     },
     Focus,
     ReleaseFocus,
