@@ -46,7 +46,7 @@ export function EditorTabStrip({ tabs, activePath }: { tabs: EditorTab[]; active
     reveal();
     const observer = new ResizeObserver(reveal);
     observer.observe(row);
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); };
   }, [activePath, draggingPath, pendingOrder, tabs.length]);
 
   const onDragStart = ({ active }: DragStartEvent) => { setDraggingPath(String(active.id)); };
