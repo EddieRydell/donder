@@ -13,9 +13,9 @@ export function projectAsset(path: string) {
 }
 export type Sources = Record<string, string>;
 export type CloudVersion = { project_id: string; version_id: string; title: string; created_at: string };
-export type CloudLibrary = { versions: CloudVersion[]; used_bytes: number; limit_bytes: number };
+export type CloudLibrary = { versions: CloudVersion[]; used_bytes: number; limit_bytes: number | null };
 export type CloudCommands = {
-  /** List this account's private project versions newest first, with storage used and allowed in bytes. */
+  /** List this account's private project versions newest first, with storage used and allowed in bytes. A null limit_bytes means unlimited account storage. */
   listCloudProjects(): Promise<CloudLibrary>;
   /** Open a saved version by project_id and version_id from listCloudProjects. Use two empty strings for the picker. Desktop asks where to download a local copy. */
   openCloudProject(projectId: string, versionId: string): Promise<void>;

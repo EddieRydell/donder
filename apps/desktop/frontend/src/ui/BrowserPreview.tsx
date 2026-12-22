@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { Box, Square, X } from "lucide-react";
 import { IconButton } from "../ui/kit";
 import type { PreviewAppearance } from "../types";
@@ -12,6 +12,8 @@ export interface PreviewHost {
   close: () => void;
 }
 export function BrowserPreview({ engine, appearance, current, close }: PreviewHost) {
+  const panel = useRef<HTMLElement>(null);
+  const grab = useRef<{ x: number; y: number; rect: DOMRect } | null>(null);
   const surface = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
   const camera = useRef({ yaw: -20, pitch: 12, zoom: 1 });
@@ -62,9 +64,27 @@ export function BrowserPreview({ engine, appearance, current, close }: PreviewHo
       void engine.call({ type: "previewStop" });
     };
   }, [engine, appearance, current]);
+  function beginDrag(event: PointerEvent<HTMLElement>) {
+    if (!event.isPrimary || event.button !== 0 || event.target !== event.currentTarget || !panel.current) return;
+    grab.current = { x: event.clientX, y: event.clientY, rect: panel.current.getBoundingClientRect() };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  function drag(event: PointerEvent<HTMLElement>, mode: "move" | "resize") {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId) || !panel.current || !grab.current) return;
+    const { x, y, rect } = grab.current;
+    const dx = event.clientX - x;
+    const dy = event.clientY - y;
+    const { style } = panel.current;
+    style.setProperty("--preview-x", `${rect.left + (mode === "move" ? dx : 0)}px`);
+    style.setProperty("--preview-y", `${rect.top + (mode === "move" ? dy : 0)}px`);
+    if (mode === "resize") {
+      style.width = `${Math.max(0, rect.width + dx)}px`;
+      style.height = `${Math.max(0, rect.height + dy)}px`;
+    }
+  }
   return (
-    <section className="browser-preview" aria-label="Sequence preview">
-      <header>
+    <section ref={panel} className="browser-preview" aria-label="Sequence preview">
+      <header onPointerDown={beginDrag} onPointerMove={(event) => { drag(event, "move"); }}>
         Preview
         <IconButton
           icon={Square}
@@ -100,6 +120,7 @@ export function BrowserPreview({ engine, appearance, current, close }: PreviewHo
           c.zoom = Math.min(12, Math.max(0.25, (c.zoom || 1) * Math.exp(-event.deltaY * 0.001)));
         }}
       />
+      <span className="preview-resize" onPointerDown={beginDrag} onPointerMove={(event) => { drag(event, "resize"); }} />
     </section>
   );
 }
