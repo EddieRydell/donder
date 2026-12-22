@@ -5,6 +5,7 @@ import { Check, Maximize2, Minimize2, Minus, Redo2, Undo2, X } from "lucide-reac
 import { EDIT_MENU, titleFileMenu, VIEW_MENU, type TitleMenuEntry } from "../appMenus";
 import { commandRegistry, runCommand, shortcutLabel } from "../commandRegistry";
 import { useAppStore } from "../store";
+import { useWebsiteControls } from "../host/controls";
 import { THEME_METRICS } from "../theme";
 import { isMac } from "../platform";
 import { BrandLogo } from "./BrandLogo";
@@ -13,6 +14,7 @@ import { IconButton } from "./kit";
 
 
 export function TitleBar() {
+  const { connection, fullscreen } = useWebsiteControls();
   const [isMaximized, setIsMaximized] = useState(false);
 
   useEffect(() => {
@@ -54,11 +56,12 @@ export function TitleBar() {
     <header className={desktop?"titlebar":"titlebar titlebar-web"} onMouseDown={startTitlebarDrag}>
       <div className="brand"><BrandLogo /></div>
       <Menubar.Root className="menu-row">
-        <Menu label="File" entries={titleFileMenu(websiteAction)} />
+        <Menu label="File" entries={titleFileMenu(websiteAction, connection)} />
         <Menu label="Edit" entries={EDIT_MENU} />
         <Menu label="View" entries={VIEW_MENU} />
       </Menubar.Root>
       <HistoryButtons />
+      {fullscreen !== undefined && <IconButton icon={Maximize2} label="Fullscreen" onClick={fullscreen} />}
       {appWindow!==null && <div className="window-controls">
         <IconButton icon={Minus} label="Minimize" onClick={() => void appWindow?.minimize()} />
         <IconButton icon={isMaximized ? Minimize2 : Maximize2} label={isMaximized ? "Restore" : "Maximize"} onClick={() => void toggleMaximize()} />

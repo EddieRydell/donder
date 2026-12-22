@@ -1,7 +1,8 @@
 import { projectLabel } from "#host";
 import { useEffect, useState } from "react";
 import { Tip } from "./kit";
-import { AlertTriangle, CheckCircle2, CircleAlert, CircleX, FolderOpen, Save } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleAlert, CircleX, FolderOpen, Link2, Unlink, Save } from "lucide-react";
+import { useWebsiteControls } from "../host/controls";
 import { focusSidebar } from "./uiEvents";
 import { effectiveEditorViewMode } from "../editorViewMode";
 import { THEME_METRICS } from "../theme";
@@ -12,6 +13,7 @@ import { useUnplacedRefusal } from "./gui/problems";
 import { useDocumentUi } from "./gui/documentUi";
 
 export function StatusBar({ snapshot }: { snapshot: AppStaticSnapshot }) {
+  const connection = useWebsiteControls((controls) => controls.status);
   const editsPending = useAppStore((store) => store.documentEditsPending);
   const failures = useSystemFailures(snapshot);
   const refusal = useUnplacedRefusal();
@@ -47,6 +49,11 @@ export function StatusBar({ snapshot }: { snapshot: AppStaticSnapshot }) {
           : {})}
       />
       {status === "" ? <span className="status-spacer" /> : <Tip label={status}><span className="status-spacer">{status}</span></Tip>}
+      {connection !== undefined && <StatusChip label="" tooltip={connection.message} icon={
+        connection.connected
+          ? <Link2 size={THEME_METRICS.iconSizeSmall} aria-label={connection.message} />
+          : <Unlink size={THEME_METRICS.iconSizeSmall} aria-label={connection.message} />
+      } />}
       {snapshot.projectRoot !== null && (
         <StatusChip label={shownSaveLabel} tooltip={saveTooltip}
           icon={<Save size={THEME_METRICS.iconSizeSmall} />} />

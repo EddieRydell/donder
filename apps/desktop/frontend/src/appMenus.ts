@@ -1,4 +1,5 @@
 import type { WebsiteAction } from "./host/contract";
+import type { WebsiteControls } from "./host/website";
 import type { AppCommandId } from "./types";
 
 /**
@@ -10,7 +11,7 @@ export type AppMenuEntry = { type: "command"; id: AppCommandId } | { type: "sepa
 const item = (id: AppCommandId): AppMenuEntry => ({ type: "command", id });
 const separator: AppMenuEntry = { type: "separator" };
 
-export type TitleMenuEntry = AppMenuEntry | { type: "action"; label: string; run: () => Promise<void> };
+export type TitleMenuEntry = AppMenuEntry | { type: "action"; label: string; run: () => void | Promise<void> };
 
 function fileMenu<T>(projects: T[], save: T[]): (AppMenuEntry | T)[] {
   return [
@@ -31,14 +32,18 @@ function fileMenu<T>(projects: T[], save: T[]): (AppMenuEntry | T)[] {
 
 export const FILE_MENU = fileMenu<AppMenuEntry>([], [item("file.reloadFromDisk")]);
 
-export function titleFileMenu(action: ((id: WebsiteAction) => Promise<void>) | undefined): TitleMenuEntry[] {
-  const entries = action === undefined ? FILE_MENU : fileMenu<TitleMenuEntry>(
+export function titleFileMenu(
+  action: ((id: WebsiteAction) => Promise<void>) | undefined,
+  connection: WebsiteControls["connection"]
+): TitleMenuEntry[] {
+  const entries: TitleMenuEntry[] = action === undefined ? [...FILE_MENU] : fileMenu<TitleMenuEntry>(
     [{ type: "action", label: "My Projects", run: () => action("projects") }],
     [
       { type: "action", label: "Save As...", run: () => action("saveAs") },
       { type: "action", label: "Save Folder...", run: () => action("saveCopy") }
     ]
   );
+  if (connection !== undefined) entries.push(separator, { type: "action", ...connection });
   return [...entries, separator, item("file.settings")];
 }
 

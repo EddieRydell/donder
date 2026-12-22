@@ -20,7 +20,13 @@ export type Website = {
   download(name: string, data: Uint8Array<ArrayBuffer> | DownloadStream): Promise<void>;
   report(message: string): void;
 };
+export type WebsiteControls = {
+  connection?: { label: string; run(): void };
+  status?: { connected: boolean; message: string };
+  fullscreen?: () => void;
+};
 export type BrowserEditor = {
   start(host: Website): Promise<void>;
+  setControls(controls: WebsiteControls): void;
   tool(name: string, args: unknown): Promise<unknown>;
 };

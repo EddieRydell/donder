@@ -570,7 +570,7 @@ html.donder-app-shell body {
 }
 
 .titlebar-web {
-  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-columns: auto auto minmax(max-content, 1fr) auto;
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -2202,6 +2202,8 @@ html.donder-app-shell body {
 
 .menu-content {
   min-width: 190px;
+  max-height: var(--radix-menubar-content-available-height);
+  overflow-y: auto;
   padding: var(--donder-space-4);
 }
 

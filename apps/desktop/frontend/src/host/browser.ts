@@ -1,4 +1,5 @@
 import { browserRasters } from "./browserRasters";
+import { useWebsiteControls } from "./controls";
 import type { Commands, Events } from "./contract";
 import type { BrowserEditor, Website, WebsiteAction } from "./website";
 import type {
@@ -654,8 +655,11 @@ export const commands = new Proxy(handlers, {
   }
 }) as Commands;
 
-// The same-origin website owns storage and sign-in. Only project data crosses this boundary.
+// The same-origin website owns storage, sign-in and the ChatGPT connection.
 const editor: BrowserEditor = {
+  setControls(controls) {
+    useWebsiteControls.setState(controls, true);
+  },
   async start(host) {
     website = host;
     session = await workspace.mount<Project>(host.files);
