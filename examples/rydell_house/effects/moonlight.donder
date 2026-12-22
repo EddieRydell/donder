@@ -1,0 +1,314 @@
+fn across() -> float {
+  (pixel.x - target.min_x) / (target.max_x - target.min_x)
+}
+
+fn height() -> float {
+  (pixel.y - target.min_y) / (target.max_y - target.min_y)
+}
+
+-- Stretch the cone back into a rectangle so its upper keys stay playable.
+fn keys(cone: bool) -> (float, float) {
+  if cone { ((pixel.member + 0.5) / target.members, pixel.along / (target.strand_length - 1)) }
+  else { (across(), height()) }
+}
+
+-- Each phrase has its own register. Keep the pitch and velocity lists in
+-- mark order so moving a note in the editor takes its expression with it.
+fn register(note: int, low: int, high: int) -> float {
+  0.08 + 0.84 * clamp((note - low) / (high - low), 0, 1)
+}
+
+-- A sixteenth fires three comets from a common mouth. Keep the older
+-- flights in the air across the next attacks. Positions, velocities and
+-- the short length of exposed tail are shared by all 1,600 lights.
+effect Fountain "Throw each note into the air. Pitch controls reach, velocity controls the launch and the flash." {
+  param notes: marks;
+  param pitch: array<int> "One MIDI note per attack.";
+  param velocity: array<int> "One dynamic per attack, 0 to 127.";
+  param low: int in 0..127;
+  param high: int in 0..127;
+  param figure: enum { Fountain, Pinwheel, Volley, Crown, Crossing };
+  param ink: color;
+  param silk: color;
+  param level: float in 0..1 = 1;
+  sample {
+    let last = mark_last_index(notes, time);
+    guard last >= 0;
+    let (x, y) = keys(true);
+    let origin = if figure == Pinwheel { 0.39 } else if figure == Crown { 0.87 } else { 0.075 };
+    let point = ((x - 0.5) * 0.78, y - origin);
+    let age = time - mark_at(notes, last);
+    let heat = velocity[last] / 127.0;
+    let flash = (1 - smoothstep(0.008, 0.067, age)) * heat;
+    let core = 1 - smoothstep(0.035, 0.085 + flash * 0.143, length(point));
+    let source = mix(silk, #fff9d5, flash * core) * core * flash;
+    -- Four overlapping notes, with three rays apiece.
+    let count = min(12, (last + 1) * 3);
+    let flights = table for k in 0..count {
+      let i = last - k // 3;
+      let ray = k % 3 - 1;
+      let note = register(pitch[i], low, high);
+      let weight = velocity[i] / 127.0;
+      let t = (time - mark_at(notes, i)) / (0.283 + 0.042 * note);
+      let side = if i % 2 == 0 { -1 } else { 1 };
+      let angle = if figure == Pinwheel { i * 2.4 + ray * 0.57 }
+        else if figure == Volley { side * (0.26 + 0.83 * (1 - note)) + ray * 0.46 }
+        else if figure == Crossing { side * (1.65 * note - 0.84) + ray * 0.63 }
+        else { (0.56 + 0.44 * note) * ray + side * (0.32 + 0.12 * sin(i * 1.3)) };
+      let reach = (0.73 + 0.65 * note) * (0.45 + 0.6 * weight);
+      let dx = sin(angle) * (0.405 + 0.163 * note);
+      let dy = cos(angle) * reach * (if figure == Crown { -1 } else if figure == Pinwheel { 0.66 } else { 1 });
+      -- Ease out along each ray, with a little gravity on the return.
+      let tail = max(0, t - 0.2);
+      let head = (dx, dy) * (t * (2 - t)) - (0, 0.16 * t * t);
+      let foot = (dx, dy) * (tail * (2 - tail)) - (0, 0.16 * tail * tail);
+      let size = (0.034 + 0.046 * weight) * (1 - 0.47 * t);
+      (head, foot - head, size, weight * (1 - smoothstep(0.22, 1, t)))
+    };
+    let spray = max for j in 0..count {
+      let (head, vector, size, energy) = flights[j];
+      guard energy > 0;
+      let offset = point - head;
+      -- Closest position along the moving tail, starting at its white tip.
+      let along = clamp(dot(offset, vector) / dot(vector, vector), 0, 1);
+      let d = length(offset - vector * along) / size;
+      guard d < 1.56;
+      let hot = 1 - smoothstep(0.18, 0.72, d + along * 1.26);
+      let beam = mix(ink, silk, 1 - smoothstep(0.36, 1.16, d + along * 0.97));
+      mix(beam, #fffde6, hot) * (1.33 * energy) * (1 - smoothstep(0.39, 1.56, d)) * (1 - along * 0.74)
+    };
+    -- Let the first few notes emerge under the previous chord. Short
+    -- phrases need to reach full brightness before their last attacks.
+    let entrance = mix(0.16, 1, smoothstep(0, min(1, duration * 0.55), time));
+    max(source, spray) * level * entrance
+  }
+}
+
+effect Concerto "Play one key per mark. The register sets the span of the keyboard in MIDI notes." {
+  param notes: marks;
+  param pitch: array<int> "One MIDI note per attack.";
+  param velocity: array<int> "One dynamic per attack, 0 to 127.";
+  param low: int in 0..127;
+  param high: int in 0..127;
+  param figure: enum { Pipes, Fans, Falling, Wings, Helix, Mirror };
+  param cone: bool;
+  param ink: color;
+  param silk: color;
+  param level: float in 0..1 = 1;
+  sample {
+    let (x, y) = keys(cone);
+    let h = if figure == Falling || figure == Mirror { 1 - y } else { y };
+    let ray = if figure == Fans || figure == Mirror { abs(2 * x - 1) } else { x };
+    let clock = time - h * (if cone { 0.27 } else { 0.18 });
+    let last = mark_last_index(notes, clock);
+    guard last >= 0;
+    max for back in 0..min(3, last + 1) {
+      let i = last - back;
+      let age = clock - mark_at(notes, i);
+      let hold = mark_duration(notes, i);
+      guard age < hold + 0.145;
+      let key = register(pitch[i], low, high);
+      let weight = velocity[i] / 127.0;
+      let drift = if figure == Helix { 0.36 * h }
+        else if figure == Wings { (key - 0.5) * (0.38 - 0.76 * h) } else { 0 };
+      let d = abs(ray - key - drift);
+      let dist = if figure == Helix { min(d, 1 - d) } else { d };
+      let width = 0.105 + weight * 0.16 + h * 0.055;
+      let focus = 1 - smoothstep(width * 0.26, width, dist);
+      let strike = 1 - smoothstep(0.01, 0.066, age);
+      let flame = mix(ink, silk, 1 - smoothstep(0.02, 0.145, age));
+      let tail = 1 - smoothstep(hold * 0.52, hold + 0.145, age);
+      mix(flame, #ffffef, strike * focus * weight) * focus * tail * level * weight
+    }
+  }
+}
+
+effect Cantabile "A bowed line. Slide into each new pitch, then let the line vibrate until its release." {
+  param notes: marks;
+  param pitch: array<int> "One MIDI note per attack.";
+  param velocity: array<int> "One dynamic per attack, 0 to 127.";
+  param low: int in 0..127;
+  param high: int in 0..127;
+  param figure: enum { Bow, Veil, Duet, Tide };
+  param cone: bool;
+  param ink: color;
+  param silk: color;
+  param level: float in 0..1 = 1;
+  sample {
+    let (x, y) = keys(cone);
+    let wing = abs(2 * x - 1);
+    let u = if figure == Bow { x } else if figure == Veil { 1 - x } else { wing };
+    let clock = time - u * 0.105;
+    let i = mark_last_index(notes, clock);
+    guard i >= 0;
+    let age = clock - mark_at(notes, i);
+    let hold = mark_duration(notes, i);
+    guard age < hold + 0.25;
+    let slide = smoothstep(0, min(0.082, hold * 0.65), age);
+    let key = mix(register(pitch[i - 1], low, high), register(pitch[i], low, high), slide);
+    let weight = velocity[i] / 127.0;
+    let vibrato = 0.075 * sin(TAU * (u - time * 0.84));
+    let line = key + vibrato + 0.13 * (u - 0.5);
+    let d = abs(y - line);
+    let dist = if figure == Duet { min(d, abs(1 - y - line)) } else { d };
+    let strike = 1 - smoothstep(0.015, 0.12, age);
+    let body = 1 - smoothstep(0.025, 0.22 + 0.18 * weight, dist);
+    let fill = if figure == Tide { 0.56 * smoothstep(-0.04, 0.18, line - y) } else { 0 };
+    let core = 1 - smoothstep(0.02, 0.12, dist);
+    let light = mix(ink, mix(silk, #fffce7, strike * 0.8), core);
+    light * max(body, fill) * level * weight * (1 - smoothstep(hold, hold + 0.25, age))
+  }
+}
+
+-- A pair of tunnel arches or a single garden arch makes one key.
+-- Delay the crown alone so that the feet land with the attack.
+effect Hammers "Play the arches in order. A note can still be ringing when the next one strikes." {
+  param notes: marks;
+  param reverse: bool;
+  param ink: color;
+  param silk: color;
+  param level: float in 0..1 = 1;
+  sample {
+    let key = pixel.member * 8 // target.members;
+    let slot = if reverse { 7 - key } else { key };
+    let clock = time - 0.043 * height();
+    let last = mark_last_index(notes, clock);
+    guard last >= slot;
+    let i = last - (last - slot) % 8;
+    let age = clock - mark_at(notes, i);
+    guard age < 0.38;
+    let body = mix(ink, silk, 1 - smoothstep(0.042, 0.16, age));
+    mix(body, #fffbe4, 1 - smoothstep(0.012, 0.054, age)) * (1 - smoothstep(0.1, 0.38, age)) * level
+  }
+}
+
+effect Run "Connect attacks with a moving crest. Each mark adds a bright new edge." {
+  param notes: marks;
+  param path: enum { Right, Left, Open, Meet, Rise, Dive, Vee };
+  param steps: int in 2..64;
+  param ink: color;
+  param silk: color;
+  param level: float in 0..1 = 1;
+  sample {
+    let i = mark_last_index(notes, time);
+    guard i >= 0;
+    let age = time - mark_at(notes, i);
+    let interval = value_or(mark_at(notes, i + 1) - mark_at(notes, i), 0.1);
+    let x = across();
+    let y = height();
+    let wing = abs(2 * x - 1);
+    let u = if path == Right { x } else if path == Left { 1 - x }
+      else if path == Open { wing } else if path == Meet { 1 - wing }
+      else if path == Rise { y } else if path == Dive { 1 - y }
+      else { 0.54 * y + 0.46 * wing };
+    let d = fract((i + 0.5 + age / interval) / steps - u + 0.17) - 0.17;
+    let body = smoothstep(-0.13, -0.022, d) * (1 - smoothstep(0.08, 0.46, d));
+    let edge = 1 - smoothstep(0.015, 0.13, abs(d));
+    let hit = 1 - smoothstep(0.009, 0.078, age);
+    let light = mix(ink, silk, 1 - smoothstep(0.025, 0.23, d));
+    mix(light, #fffde8, edge * hit) * body * level * (1 - smoothstep(0.086, 0.245, age))
+  }
+}
+
+effect Rhythm "Individual strokes with a colored wake. Wider strokes carry the bass." {
+  param beats: marks;
+  param path: enum { Up, Down, Split, In, Left, Right, Bounce, Burst };
+  param ink: color;
+  param tip: color;
+  param travel: float in 0..1;
+  param tail: float in 0..1;
+  param level: float in 0..1 = 1;
+  sample {
+    let x = across();
+    let y = height();
+    let wing = abs(2 * x - 1);
+    let u = if path == Up { y } else if path == Down { 1 - y }
+      else if path == Split { wing } else if path == In { 1 - wing }
+      else if path == Left { 1 - x } else if path == Right { x }
+      else if path == Bounce { abs(2 * y - 1) }
+      else { length((x - 0.5, y - 0.5)) * 1.414 };
+    let clock = time - u * travel;
+    let age = (clock - mark_at(beats, mark_last_index(beats, clock))) / tail;
+    guard age < 1;
+    mix(ink, tip, 1 - smoothstep(0.045, 0.52, age)) * level * (1 - smoothstep(0.24, 1, age))
+  }
+}
+
+effect Brass "The whole section strikes at once. A bright rim cuts the chord to silence." {
+  param hits: marks;
+  param release: enum { Open, Close, Lift, Drop, Iris };
+  param ember: color;
+  param flare: color;
+  param level: float in 0..1 = 1;
+  sample {
+    let i = mark_last_index(hits, time);
+    guard i >= 0;
+    let t = (time - mark_at(hits, i)) / mark_duration(hits, i);
+    guard t < 1;
+    let x = across();
+    let y = height();
+    let wing = abs(2 * x - 1);
+    let u = if release == Open { wing } else if release == Close { 1 - wing }
+      else if release == Lift { y } else if release == Drop { 1 - y }
+      else { length((x - 0.5, y - 0.5)) * 1.414 };
+    let cut = 0.31 + 0.69 * u - t;
+    let edge = 1 - smoothstep(0.065, 0.18, cut);
+    let blast = 1 - smoothstep(0.035, 0.32, t);
+    mix(ember, flare, max(blast, edge)) * smoothstep(0, 0.105, cut) * level
+  }
+}
+
+-- A single sweep over a whole phrase. The two sides of the display breathe
+-- together, with the crest reaching the upper edge on the resolution.
+effect Crescendo "Open a curtain of light over the length of a marked swell." {
+  param phrases: marks;
+  param ink: color;
+  param silk: color;
+  param invert: bool = false;
+  param level: float in 0..1 = 1;
+  sample {
+    let i = mark_last_index(phrases, time);
+    guard i >= 0;
+    let t = (time - mark_at(phrases, i)) / mark_duration(phrases, i);
+    guard t < 1;
+    let x = abs(2 * across() - 1);
+    let y = if invert { 1 - height() } else { height() };
+    let line = 0.56 * y + 0.44 * x + 0.075 * sin(TAU * (x - 1.5 * t));
+    let d = abs(line - (1.32 * t - 0.16));
+    let veil = 1 - smoothstep(0.1, 0.58, d);
+    let crest = 1 - smoothstep(0.02, 0.145, d);
+    let glow = smoothstep(0, 0.38, t) * (1 - smoothstep(0.86, 1, t));
+    mix(ink, silk, crest) * (0.18 + 0.82 * veil) * glow * level
+  }
+}
+
+effect Trill "Pass a glint around the five tips of the star, one point per ornament." {
+  param ornaments: marks;
+  param light: color;
+  param level: float in 0..1 = 1;
+  sample {
+    let i = mark_last_index(ornaments, time);
+    guard i >= 0;
+    let age = time - mark_at(ornaments, i);
+    let gap = value_or(mark_at(ornaments, i + 1) - mark_at(ornaments, i), 0.1);
+    let theta = atan2(height() - 0.5, across() - 0.5) / TAU;
+    let delta = abs(fract(theta - 0.25 - (i + age / gap) / 5 + 0.5) - 0.5);
+    let spark = 1 - smoothstep(0.01, 0.12, delta);
+    mix(light, #fffde9, spark) * (1 - smoothstep(0.045, 0.29, delta)) * level * (1 - smoothstep(0.08, 0.34, age))
+  }
+}
+
+effect Resolution "Let the final chord ring, drawing the light back into the star." {
+  param chord: marks;
+  sample {
+    let t = (time - mark_at(chord, 0)) / mark_duration(chord, 0);
+    guard t >= 0;
+    -- Star center in the Rydell layout, in meters.
+    let radius = length((pixel.x - 6.65, pixel.y - 15.85));
+    let edge = 30 * (1 - smoothstep(0.015, 0.78, t)) - radius;
+    let flash = 1 - smoothstep(0.03, 0.185, t);
+    let rim = 1 - smoothstep(0, 3.5, abs(edge));
+    let ember = mix(#ff3603, #ffbd31, smoothstep(0, 0.3, 0.37 - t));
+    mix(ember, #fffbe3, max(flash, rim)) * smoothstep(-1.4, 1.5, edge) * (1 - smoothstep(0.12, 0.83, t))
+  }
+}
