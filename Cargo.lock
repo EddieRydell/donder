@@ -1744,7 +1744,7 @@ dependencies = [
 
 [[package]]
 name = "donder-audio-analysis"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "donder-workspace-hack",
  "fs-err",
@@ -1756,7 +1756,7 @@ dependencies = [
 
 [[package]]
 name = "donder-cli"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "camino",
  "clap",
@@ -1779,7 +1779,7 @@ dependencies = [
 
 [[package]]
 name = "donder-compiler"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "camino",
  "crc32fast",
@@ -1798,7 +1798,7 @@ dependencies = [
 
 [[package]]
 name = "donder-data-derive"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "donder-workspace-hack",
  "proc-macro2",
@@ -1808,7 +1808,7 @@ dependencies = [
 
 [[package]]
 name = "donder-desktop"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "camino",
  "donder-audio-analysis",
@@ -1853,7 +1853,7 @@ dependencies = [
 
 [[package]]
 name = "donder-device-protocol"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "donder-language",
  "serde",
@@ -1862,7 +1862,7 @@ dependencies = [
 
 [[package]]
 name = "donder-editor"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "camino",
  "donder-language",
@@ -1877,7 +1877,7 @@ dependencies = [
 
 [[package]]
 name = "donder-fixture-capture"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "donder-language",
  "donder-model",
@@ -1891,7 +1891,7 @@ dependencies = [
 
 [[package]]
 name = "donder-frontend"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "camino",
  "donder-language",
@@ -1901,7 +1901,7 @@ dependencies = [
 
 [[package]]
 name = "donder-import"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "camino",
  "donder-audio-analysis",
@@ -1919,7 +1919,7 @@ dependencies = [
 
 [[package]]
 name = "donder-language"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "bytemuck",
  "camino",
@@ -1930,7 +1930,7 @@ dependencies = [
 
 [[package]]
 name = "donder-language-server"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "camino",
  "donder-frontend",
@@ -1947,7 +1947,7 @@ dependencies = [
 
 [[package]]
 name = "donder-model"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "camino",
  "donder-language",
@@ -1960,7 +1960,7 @@ dependencies = [
 
 [[package]]
 name = "donder-output"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "artnet_protocol",
  "donder-language",
@@ -1977,7 +1977,7 @@ dependencies = [
 
 [[package]]
 name = "donder-preview"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "bytemuck",
  "camino",
@@ -2000,7 +2000,7 @@ dependencies = [
 
 [[package]]
 name = "donder-project-io"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "ab_glyph",
  "camino",
@@ -2021,7 +2021,7 @@ dependencies = [
 
 [[package]]
 name = "donder-runtime"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "bytemuck",
  "criterion",
@@ -2035,11 +2035,11 @@ dependencies = [
 
 [[package]]
 name = "donder-runtime-iram"
-version = "0.2.4"
+version = "0.3.0"
 
 [[package]]
 name = "donder-test-support"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "donder-compiler",
  "donder-frontend",
@@ -2051,7 +2051,7 @@ dependencies = [
 
 [[package]]
 name = "donder-workspace-hack"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "aho-corasick",
  "bitflags 2.13.1",
