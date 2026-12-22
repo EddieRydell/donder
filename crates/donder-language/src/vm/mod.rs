@@ -896,15 +896,6 @@ pub enum ParamStorage {
     Resource,
 }
 
-/// Parameter `index`'s bank within its storage.
-pub fn param_bank(params: &[Type], index: usize) -> u16 {
-    let storage = ParameterKind::for_type(&params[index]).storage();
-    params[..index]
-        .iter()
-        .filter(|ty| ParameterKind::for_type(ty).storage() == storage)
-        .count() as u16
-}
-
 /// How an instruction uses a slot.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Access {

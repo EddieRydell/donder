@@ -206,18 +206,6 @@ impl Console {
             .unwrap_or_else(|| unreachable!("set targets name parameters a `Set` writes"))
     }
 
-    /// The control whose events `Set` `target`; validation allows one.
-    pub fn setter(&self, target: &AutomationTarget) -> Option<&ControlRef> {
-        self.events
-            .iter()
-            .find(|on| {
-                on.actions.iter().any(
-                    |action| matches!(action, Action::Set { target: set, .. } if set == target),
-                )
-            })
-            .map(|on| &on.control)
-    }
-
     pub fn actions(&self) -> impl Iterator<Item = &Action> {
         self.events.iter().flat_map(|on| &on.actions)
     }

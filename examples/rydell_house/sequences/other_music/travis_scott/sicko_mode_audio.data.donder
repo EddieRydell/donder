@@ -16049,7 +16049,7 @@ Sequence sicko_mode_audio {
           },
           travel: 5.0,
           frequency: 2.87,
-          strength: 0.83,
+          strength: 1.0,
         },
       },
     },

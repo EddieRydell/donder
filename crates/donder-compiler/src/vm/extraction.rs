@@ -166,10 +166,7 @@ impl crate::vm::pipeline::Show<'_, '_> {
         let (reference, visited) =
             self.for_each_cost(target, |cost, picks| retain(&mut plans, cost, picks))?;
         if plans.is_empty() {
-            return Err(TargetError::Capacity {
-                image_limit: target.image.limit,
-                workspace_limit: target.workspace.limit,
-            });
+            return Err(TargetError::capacity(target));
         }
         plans.sort_by_key(|p| (p.cost.image, p.cost.workspace, p.cost.work));
         Ok(Frontier {

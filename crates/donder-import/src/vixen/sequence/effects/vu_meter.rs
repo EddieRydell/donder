@@ -14,20 +14,18 @@ use super::text::{self, LIME, RED, YELLOW};
 use super::{Context, Outcome};
 use crate::vixen::sequence::clip::Value;
 use crate::vixen::sequence::values::{self, VixenCurve, WHITE};
-use camino::{Utf8Path, Utf8PathBuf};
+use camino::Utf8PathBuf;
 use donder_audio_analysis::{AudioFeature, AudioTrack, DecodedAudio, LEVEL_RATE};
+use std::cell::OnceCell;
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, OnceLock};
 
 /// Vixen's ballistics time over Donder's time constant: ln(10^1.5).
 const BALLISTICS: f64 = 3454.0;
 
-/// A meter's default colors and brightness, which differ by effect.
-pub(super) struct Defaults {
-    /// MeterColorStyle: Custom for VU Meter, Linear for the others.
-    pub(super) custom: bool,
-    /// IntensityCurve: rising with the level, or full.
-    pub(super) rising: bool,
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Defaults {
+    Vu,
+    Linear,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -37,61 +35,64 @@ enum Style {
     Custom,
 }
 
-type Decoded = Option<Arc<DecodedAudio>>;
-
-/// The song, decoded once an import.
-fn decoded(path: &Utf8Path) -> Decoded {
-    static SONGS: OnceLock<Mutex<HashMap<Utf8PathBuf, Decoded>>> = OnceLock::new();
-    let songs = SONGS.get_or_init(Default::default);
-    let mut songs = songs
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    songs
-        .entry(path.to_owned())
-        .or_insert_with(|| {
-            donder_audio_analysis::decode_audio(path.as_std_path())
-                .ok()
-                .map(Arc::new)
-        })
-        .clone()
+/// One imported sequence has one song. Decode it only for effects that
+/// need its samples. Never reuse a failed read or stale track on reimport.
+pub(crate) struct Song {
+    path: Utf8PathBuf,
+    audio: OnceCell<Option<DecodedAudio>>,
+    tracks: HashMap<[u64; 4], Option<AudioTrack>>,
+    peak: OnceCell<Option<f64>>,
 }
 
-/// The song's level as Donder's `audio_level` reads it with these settings.
-fn level_track(path: &Utf8Path, feature: [f64; 4]) -> Option<Arc<AudioTrack>> {
-    type Tracks = HashMap<(Utf8PathBuf, [u64; 4]), Option<Arc<AudioTrack>>>;
-    static TRACKS: OnceLock<Mutex<Tracks>> = OnceLock::new();
-    let key = (path.to_owned(), feature.map(f64::to_bits));
-    let tracks = TRACKS.get_or_init(Default::default);
-    if let Some(track) = tracks
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .get(&key)
-    {
-        return track.clone();
+impl Song {
+    pub(crate) fn new(path: Utf8PathBuf) -> Self {
+        Self {
+            path,
+            audio: OnceCell::new(),
+            tracks: HashMap::new(),
+            peak: OnceCell::new(),
+        }
     }
-    let audio = decoded(path)?;
-    let [low, high, attack, decay] = feature;
-    let track = donder_audio_analysis::analyze_audio(
-        &audio,
-        &AudioFeature::Level {
-            low,
-            high,
-            attack,
-            decay,
-        },
-    )
-    .ok()
-    .map(Arc::new);
-    tracks
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .insert(key, track.clone());
-    track
+
+    fn level_track(&mut self, feature: [f64; 4]) -> Option<&AudioTrack> {
+        let key = feature.map(f64::to_bits);
+        let [low, high, attack, decay] = feature;
+        let audio = decoded(&self.audio, &self.path)?;
+        self.tracks
+            .entry(key)
+            .or_insert_with(|| {
+                donder_audio_analysis::analyze_audio(
+                    audio,
+                    &AudioFeature::Level {
+                        low,
+                        high,
+                        attack,
+                        decay,
+                    },
+                )
+                .ok()
+            })
+            .as_ref()
+    }
+
+    fn peak(&self) -> Option<f64> {
+        *self
+            .peak
+            .get_or_init(|| full_scale_peak(decoded(&self.audio, &self.path)?))
+    }
+}
+
+fn decoded<'a>(
+    cache: &'a OnceCell<Option<DecodedAudio>>,
+    path: &camino::Utf8Path,
+) -> Option<&'a DecodedAudio> {
+    cache
+        .get_or_init(|| donder_audio_analysis::decode_audio(path.as_std_path()).ok())
+        .as_ref()
 }
 
 /// The song's loudest 20 ms, in decibels of full scale, unfiltered.
-fn full_scale_peak(path: &Utf8Path) -> Option<f64> {
-    let audio = decoded(path)?;
+fn full_scale_peak(audio: &DecodedAudio) -> Option<f64> {
     let channels = audio.channels.max(1);
     let window = (audio.sample_rate as usize / 50).max(1) * channels;
     let loudest = audio
@@ -111,7 +112,7 @@ fn full_scale_peak(path: &Utf8Path) -> Option<f64> {
 
 /// The shared settings of Vixen's meters as the library's level
 /// parameters, `gradient` and `levels`.
-pub(super) fn settings(cx: &mut Context<'_>, defaults: &Defaults) -> Vec<(&'static str, Value)> {
+fn settings(cx: &mut Context<'_>, defaults: Defaults) -> Vec<(&'static str, Value)> {
     let decay = cx.int("DecayTime", 1500) as f64;
     let attack = cx.int("AttackTime", 50) as f64;
     let normalize = cx.boolean("Normalize", true);
@@ -122,14 +123,14 @@ pub(super) fn settings(cx: &mut Context<'_>, defaults: &Defaults) -> Vec<(&'stat
     let linear = text::stops(&[(0.0, LIME), (0.25, YELLOW), (0.95, RED)]);
     let custom = if crate::vixen::contract::field(cx.data, "MeterColorGradient").is_some() {
         cx.gradient("MeterColorGradient")
-    } else if defaults.custom {
+    } else if defaults == Defaults::Vu {
         values::solid(WHITE)
     } else {
         linear
     };
     let style = cx.choice(
         "MeterColorStyle",
-        if defaults.custom {
+        if defaults == Defaults::Vu {
             Style::Custom
         } else {
             Style::Linear
@@ -143,7 +144,7 @@ pub(super) fn settings(cx: &mut Context<'_>, defaults: &Defaults) -> Vec<(&'stat
     );
     let intensity = cx.curve(
         "IntensityCurve",
-        if defaults.rising {
+        if defaults == Defaults::Vu {
             VixenCurve(vec![(0.0, 0.0), (100.0, 100.0)])
         } else {
             VixenCurve::flat(100.0)
@@ -174,13 +175,13 @@ pub(super) fn settings(cx: &mut Context<'_>, defaults: &Defaults) -> Vec<(&'stat
         cx.approximate("Range 0: a meter of the least range");
     }
     // 0 dB: the effect's loudest with Normalize, a full-scale sample without.
-    let offset = match cx.audio.filter(|song| song.is_file()) {
+    let offset = match cx.audio.as_deref_mut().filter(|song| song.path.is_file()) {
         None => {
             cx.approximate("Gain: no song in the profile to measure 0 dB by");
             0.0
         }
         Some(song) if normalize => {
-            let track = level_track(song, [low, high, attack, decay]);
+            let track = song.level_track([low, high, attack, decay]);
             let start = (cx.node.start.as_secs_f64() * f64::from(LEVEL_RATE)) as usize;
             let end = ((cx.node.start + cx.node.duration).as_secs_f64() * f64::from(LEVEL_RATE))
                 .ceil() as usize;
@@ -199,9 +200,10 @@ pub(super) fn settings(cx: &mut Context<'_>, defaults: &Defaults) -> Vec<(&'stat
             }
         }
         Some(song) => {
+            let peak = song.peak();
             cx.approximate("Normalize off: full scale from the song's loudest unfiltered level");
             // Vixen's rectified peak reads about 3 dB over Donder's RMS.
-            full_scale_peak(song).map_or(0.0, |peak| peak + 3.0)
+            peak.map_or(0.0, |peak| peak + 3.0)
         }
     };
     vec![
@@ -266,15 +268,15 @@ pub(super) fn meters(
     )])
 }
 
+pub(super) fn linear_settings(cx: &mut Context<'_>) -> Vec<(&'static str, Value)> {
+    let mut params = settings(cx, Defaults::Linear);
+    params.push(("inverted", Value::Bool(cx.boolean("Inverted", false))));
+    params
+}
+
 pub(super) fn map(cx: &mut Context<'_>) -> Outcome {
     let target = cx.target()?;
-    let params = settings(
-        cx,
-        &Defaults {
-            custom: true,
-            rising: true,
-        },
-    );
+    let params = settings(cx, Defaults::Vu);
     // DepthOfEffect is hidden and does nothing on the VU Meter.
     let _ = cx.int("DepthOfEffect", 0);
     Ok(vec![cx.clip(target, "Meter", params)])

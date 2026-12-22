@@ -965,9 +965,7 @@ fn write_target(
 ) -> format::Target {
     let pixels = &target.pixels;
     let runs = target.runs();
-    let (kind, range) = if runs.len() * size_of::<format::PixelRun>()
-        >= pixels.len() * size_of::<format::Pixel>()
-    {
+    let (kind, range) = if !crate::targets::store_runs(runs.len(), pixels.len()) {
         let indexed: Vec<_> = pixels
             .iter()
             .map(|pixel| format::Pixel {

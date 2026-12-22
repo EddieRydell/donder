@@ -299,7 +299,7 @@ impl<'id> ImageCost<'_, 'id> {
             let g = &d.geometry[i];
             let n = target.pixels.len();
             if !core::mem::replace(&mut written[g.representative], true) {
-                if g.runs * size_of::<format::PixelRun>() < n * size_of::<format::Pixel>() {
+                if crate::targets::store_runs(g.runs, n) {
                     c.pixel_runs += g.runs;
                 } else {
                     c.pixels += n;

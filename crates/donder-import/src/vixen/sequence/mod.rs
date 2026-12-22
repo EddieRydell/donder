@@ -258,10 +258,28 @@ pub fn import_vixen_sequence(
     let definitions = session.project().reusable::<ScriptDefinition>().clone();
     let targets = targets::Targets::new(&config, &names, session.project());
     let project_root = session.source().project_root().to_owned();
-    let audio_source = sequence
-        .audio
-        .as_ref()
-        .map(|audio| options.profile.join("Media").join(audio));
+    // The importer preserves an existing project song. Analyze the file
+    // that will play, even if a profile uses the same name for another song.
+    let audio_files = sequence.audio.as_ref().map(|name| {
+        let relative = format!("audio/{name}");
+        let destination = project_root.join(&relative);
+        (
+            name,
+            options.profile.join("Media").join(name),
+            destination,
+            relative,
+        )
+    });
+    let mut audio_source = audio_files.as_ref().map(|(_, source, destination, _)| {
+        effects::Song::new(
+            if destination.is_file() {
+                destination
+            } else {
+                source
+            }
+            .clone(),
+        )
+    });
     let mut report = Report::default();
 
     // Mark collections, each with a name of its own.
@@ -340,7 +358,7 @@ pub fn import_vixen_sequence(
             profile: &options.profile,
             project: &project_root,
             version: sequence.version,
-            audio: audio_source.as_deref(),
+            audio: audio_source.as_mut(),
             report: &mut report,
         };
         match effects::map(kind, &mut cx) {
@@ -468,11 +486,7 @@ pub fn import_vixen_sequence(
         edit.project_mut().put((id, new.clone()))?;
         Ok::<_, donder_project_io::SessionEditError>(document)
     })?;
-    if let Some(audio) = &sequence.audio {
-        let source = options.profile.join("Media").join(audio);
-        // Project paths use forward slashes on every system.
-        let relative = format!("audio/{audio}");
-        let destination = candidate.source().project_root().join(&relative);
+    if let Some((audio, source, destination, relative)) = audio_files {
         if !destination.is_file() {
             if !source.is_file() {
                 report.audio = Some(format!(

@@ -11,6 +11,8 @@
     )
 )]
 
+#[cfg(any(feature = "surface", feature = "ir"))]
+mod expression;
 #[cfg(feature = "surface")]
 #[allow(clippy::disallowed_types)]
 mod imports;

@@ -55,7 +55,7 @@ impl ClockAnchor {
 }
 
 /// The frame last evaluated: the clock generation, the console commands applied
-/// before it and its frame index.
+/// before it and the exact show tick.
 type FrameKey = (u32, u64, u32);
 
 pub(crate) struct PreviewPlayback {
@@ -174,12 +174,11 @@ impl PreviewPlayback {
         let position = self.clock.position_at(now).max(0.0);
         let sample_time = sample_time_from_seconds_f64(position)
             .map_err(|_| PreviewPlaybackError::ClockPosition)?;
-        let frame = self
-            .clock
-            .snapshot
-            .rate
-            .frame_at(sample_time.as_ticks(), content.prepared().frame_rate());
-        let key = (self.clock.snapshot.generation, self.commands, frame);
+        let key = (
+            self.clock.snapshot.generation,
+            self.commands,
+            sample_time.as_ticks(),
+        );
         if self.last_frame == Some(key) {
             return Ok(false);
         }

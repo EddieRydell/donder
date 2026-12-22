@@ -134,20 +134,14 @@ type ParallelOutput = I2sParallel<'static, Blocking>;
 
 /// Why a show does not load.
 enum LoadError {
-    /// The show and its playback buffer need more than the show region.
-    Capacity { needed: usize, capacity: usize },
+    Show(ShowError),
     /// Its outputs or frame rate exceed what this controller drives.
     Outputs,
-    /// It was prepared for another format.
-    Version,
 }
 
 impl From<ShowError> for LoadError {
     fn from(error: ShowError) -> Self {
-        match error {
-            ShowError::Version => Self::Version,
-            ShowError::Capacity { needed, capacity } => Self::Capacity { needed, capacity },
-        }
+        Self::Show(error)
     }
 }
 
@@ -354,10 +348,11 @@ impl RequestHandlerService<LoaderState> for UploadShow {
             let capacity = region.capacity();
             *idle = Some(region);
             return rejected(
-                LoadError::Capacity {
+                ShowError::Capacity {
                     needed: length,
                     capacity,
-                },
+                }
+                .into(),
                 request.body_connection.finalize().await?,
                 response_writer,
             )
@@ -481,10 +476,11 @@ impl RequestHandlerService<LoaderState> for UpdateShow {
         if delta.room_words() * 4 > capacity {
             drop(active);
             return rejected(
-                LoadError::Capacity {
+                ShowError::Capacity {
                     needed: delta.room_words() * 4,
                     capacity,
-                },
+                }
+                .into(),
                 connection,
                 response_writer,
             )
@@ -543,29 +539,21 @@ async fn rejected<
 ) -> Result<picoserve::ResponseSent, W::Error> {
     (
         StatusCode::UNPROCESSABLE_ENTITY,
-        format_args!("{}.\n", Rejection(error)),
+        format_args!("{}.\n", error),
     )
         .write_to(connection, response_writer)
         .await
 }
 
 /// Why a show was refused, as the editor shows it.
-struct Rejection(LoadError);
-
-impl core::fmt::Display for Rejection {
+impl core::fmt::Display for LoadError {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        match self.0 {
-            LoadError::Capacity { needed, capacity } => write!(
-                formatter,
-                "The show needs {needed} bytes of memory and this controller has {capacity}"
-            ),
-            LoadError::Outputs => write!(
+        match self {
+            Self::Show(error) => core::fmt::Display::fmt(error, formatter),
+            Self::Outputs => write!(
                 formatter,
                 "The show needs more than {OUTPUT_LANES} outputs of {OUTPUT_PIXELS} pixels or more than {MAX_FRAME_RATE} frames per second"
             ),
-            LoadError::Version => {
-                formatter.write_str("The show was prepared for another firmware format")
-            }
         }
     }
 }

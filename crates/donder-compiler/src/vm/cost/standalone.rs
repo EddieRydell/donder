@@ -94,23 +94,25 @@ pub(crate) fn minimum_for<'a>(
     choices: &'a [Shared<Choice>],
     target: &super::Target,
 ) -> Result<&'a Choice, LowerError> {
-    let mut error = LowerError::Slots;
+    let mut error = None;
     choices
         .iter()
         .filter_map(|term| match term.infer() {
             Ok(cost) => match cost.rank(target) {
                 Some(rank) => Some(((rank, cost.footprint()), &**term)),
                 None => {
-                    error = LowerError::Capacity;
+                    // A valid schedule proves the VM can represent this body.
+                    // An infeasible sibling must not mask a target memory limit.
+                    error = Some(LowerError::Capacity);
                     None
                 }
             },
             Err(e) => {
-                error = e;
+                error.get_or_insert(e);
                 None
             }
         })
         .min_by_key(|(rank, _)| *rank)
         .map(|(_, term)| term)
-        .ok_or(error)
+        .ok_or_else(|| error.unwrap_or_else(|| unreachable!("each body has a schedule")))
 }

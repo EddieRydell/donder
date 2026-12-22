@@ -115,7 +115,11 @@ impl Lifetimes {
         for (f, spans) in self.files.iter().enumerate() {
             let mut expiry = [0u32; Slot::SCALARS as usize];
             let mut extent = 0;
-            let limit = usize::from(if f < 2 { Slot::SCALARS } else { Slot::ROWS });
+            let (limit, overflow) = if f < 2 {
+                (usize::from(Slot::SCALARS), LowerError::ScalarSlots)
+            } else {
+                (usize::from(Slot::ROWS), LowerError::RowSlots)
+            };
             if assign.is_none() && spans.iter().all(|s| s.width == 1) {
                 // For unit widths, peak overlap is the exact capacity.
                 let mut active = 0;
@@ -128,7 +132,7 @@ impl Lifetimes {
                         }
                     }
                     if n >= limit {
-                        return Err(LowerError::Slots);
+                        return Err(overflow);
                     }
                     expiry[n] = u32::from(s.end) + 1;
                     active = n + 1;
@@ -140,7 +144,7 @@ impl Lifetimes {
                     let width = usize::from(s.width);
                     loop {
                         if at + width > limit {
-                            return Err(LowerError::Slots);
+                            return Err(overflow);
                         }
                         if let Some(blocked) = expiry[at..at + width]
                             .iter()

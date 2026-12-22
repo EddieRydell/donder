@@ -3,18 +3,9 @@
 //! color and brightness there. Clips of the library's MeterBar, one meter
 //! per node `DepthOfEffect` levels down.
 
-use super::vu_meter::{self, Defaults};
-use super::{Context, Outcome};
-use crate::vixen::sequence::clip::Value;
+use super::{Context, Outcome, vu_meter};
 
 pub(super) fn map(cx: &mut Context<'_>) -> Outcome {
-    let mut params = vu_meter::settings(
-        cx,
-        &Defaults {
-            custom: false,
-            rising: false,
-        },
-    );
-    params.push(("inverted", Value::Bool(cx.boolean("Inverted", false))));
+    let params = vu_meter::linear_settings(cx);
     vu_meter::meters(cx, "MeterBar", params)
 }

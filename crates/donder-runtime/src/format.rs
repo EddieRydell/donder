@@ -5,8 +5,8 @@
 //!
 //! Every record is `#[repr(C)]` plain data of 32-bit fields (16-bit where a
 //! word is made of them), so its bytes are the same on every little-endian
-//! target. The format is trusted: preparation wrote it, so playback checks
-//! only its version.
+//! target. Admission checks the envelope, section layout and content ID.
+//! References within records still require a trusted producer.
 use bytemuck::{Pod, Zeroable};
 use donder_language::values::GradientSpace;
 
@@ -32,8 +32,8 @@ pub(crate) struct Header {
     /// Payload bytes after the header and section table.
     payload: u32,
     /// The show's identity, a hash of its table and payload: a controller
-    /// reports it so a host can tell which show it holds. Playback never
-    /// reads it.
+    /// reports it so a host can tell which show it holds. Admission also
+    /// checks it for accidental corruption.
     id: u32,
 }
 
@@ -539,6 +539,8 @@ macro_rules! sections {
 
         pub(crate) const SECTION_COUNT: usize = [$(stringify!($name)),+].len();
 
+        const WIDTHS: [usize; SECTION_COUNT] = [$(size_of::<$ty>()),+];
+
         impl<'a> Sections<'a> {
             /// Each section of `table`, borrowed from `payload`.
             fn borrow(payload: &'a [u8], table: &[SectionEntry]) -> Self {
@@ -670,13 +672,7 @@ fn section<T: Pod>(payload: &[u8], entry: SectionEntry) -> &[T] {
 #[cfg(feature = "host")]
 fn frame(version: u32, table: &[SectionEntry], payload: &[u8]) -> alloc::boxed::Box<[u32]> {
     let table_bytes: &[u8] = bytemuck::cast_slice(table);
-    // FNV-1a.
-    let id = table_bytes
-        .iter()
-        .chain(payload)
-        .fold(0x811c_9dc5u32, |hash, &byte| {
-            (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
-        });
+    let id = content_id(table_bytes, payload);
     let header = Header {
         version,
         payload: payload.len() as u32,
@@ -704,12 +700,39 @@ pub(crate) fn show_id(header: &[u8]) -> u32 {
     header.id
 }
 
-/// The format version in the show's header, or `None` for bytes too short
-/// for a header and section table.
-pub(crate) fn version(bytes: &[u8]) -> Option<u32> {
-    let header = bytes.get(..header_bytes())?;
-    let header: Header = bytemuck::pod_read_unaligned(&header[..size_of::<Header>()]);
-    Some(header.version)
+/// FNV-1a over the exact bytes written after the header.
+fn content_id(table: &[u8], payload: &[u8]) -> u32 {
+    table
+        .iter()
+        .chain(payload)
+        .fold(0x811c_9dc5u32, |hash, &byte| {
+            (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
+        })
+}
+
+/// Check the writer's contiguous, aligned layout before borrowing any records.
+pub(crate) fn admit(bytes: &[u8], version: u32) -> Option<Sections<'_>> {
+    let (header, payload) = bytes.split_at_checked(header_bytes())?;
+    let (fixed, table) = header.split_at(size_of::<Header>());
+    let header: &Header = bytemuck::try_from_bytes(fixed).ok()?;
+    if header.version != version || header.payload as usize != payload.len() {
+        return None;
+    }
+    let entries: &[SectionEntry] = bytemuck::try_cast_slice(table).ok()?;
+    let mut offset = 0;
+    for (entry, width) in entries.iter().zip(WIDTHS) {
+        if entry.offset as usize != offset {
+            return None;
+        }
+        let length = (entry.count as usize).checked_mul(width)?;
+        offset = offset.checked_add(length.checked_next_multiple_of(ALIGN)?)?;
+    }
+    if offset != payload.len() || header.id != content_id(table, payload) {
+        return None;
+    }
+    let sections = Sections::borrow(payload, entries);
+    let [meta] = sections.meta else { return None };
+    (meta.frame_rate != 0).then_some(sections)
 }
 
 /// The sections of a show whose header was checked when it was admitted.

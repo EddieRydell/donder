@@ -1,4 +1,4 @@
-//! Enumerate semantic witnesses in a binder. Each closed graph has one VM schedule.
+//! Enumerate semantic witnesses in a binder before VM scheduling.
 use super::saturate;
 use crate::optimize::rebuild::{Rebuild, Substitute};
 use crate::semantics::Graph;

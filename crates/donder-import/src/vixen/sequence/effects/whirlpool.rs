@@ -31,7 +31,7 @@ pub(super) fn within<'b, R>(
         profile: cx.profile,
         project: cx.project,
         version: cx.version,
-        audio: cx.audio,
+        audio: cx.audio.as_deref_mut(),
         report: &mut *cx.report,
     };
     f(&mut nested)

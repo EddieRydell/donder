@@ -10,35 +10,66 @@ for (const feature of ['', 'surface', 'ir', 'vm']) {
 }
 cargo('check', '-p', 'donder-runtime', '--no-default-features')
 
-const documents = ['frontend', 'model', 'data-derive', 'audio-analysis']
+// Direct production edges. Compute transitive permissions here so adding a
+// dependency to a leaf never requires editing all of its consumers.
+const applications = ['compiler', 'editor', 'frontend', 'import', 'language', 'language-server', 'model', 'output', 'preview', 'project-io']
 const roots = {
-  frontend: [],
-  model: [],
-  'project-io': documents,
-  'language-server': ['project-io', ...documents],
-  editor: ['project-io', ...documents],
-  'device-protocol': [],
-  compiler: ['runtime', 'runtime-iram'],
-  runtime: ['runtime-iram'],
+  language: [],
+  'runtime-iram': [],
+  'audio-analysis': [],
+  'data-derive': [],
+  frontend: ['language'],
+  model: ['language'],
+  'project-io': ['audio-analysis', 'data-derive', 'frontend', 'language', 'model'],
+  'language-server': ['frontend', 'language', 'project-io'],
+  editor: ['language', 'model', 'project-io'],
+  'device-protocol': ['language'],
+  compiler: ['language', 'runtime'],
+  runtime: ['language', 'runtime-iram'],
+  import: ['audio-analysis', 'language', 'model', 'project-io'],
+  output: ['language', 'model', 'runtime'],
+  'fixture-capture': ['language', 'model', 'output'],
+  preview: ['audio-analysis', 'compiler', 'editor', 'language', 'model', 'project-io'],
+  cli: applications,
+  desktop: [...applications, 'audio-analysis', 'device-protocol', 'fixture-capture', 'runtime'],
 }
-for (const [root, allowed] of Object.entries(roots)) {
+
+const { packages } = JSON.parse(cargo('metadata', '--format-version', '1', '--no-deps'))
+for (const { name, dependencies } of packages) {
+  if (['donder-workspace-hack', 'donder-test-support'].includes(name)) continue
+  const direct = roots[name.slice(7)]
+  if (!direct) throw Error('Missing production boundary for ' + name)
+  for (const dep of dependencies) {
+    if (dep.kind === 'dev' || dep.name === 'donder-workspace-hack') continue
+    if (dep.name.startsWith('donder-') && !direct.includes(dep.name.slice(7))) {
+      throw Error(name + ' directly depends on ' + dep.name)
+    }
+    if (dep.name === 'egg' && name !== 'donder-compiler') throw Error(name + ' directly depends on egg')
+  }
+}
+
+for (const root of Object.keys(roots)) {
+  const allowed = new Set([root])
+  for (const owner of allowed) for (const dep of roots[owner]) allowed.add(dep)
   const pkg = 'donder-' + root
   const tree = cargo('tree', '-p', pkg, '-e', 'normal,build', '--prefix', 'none', '--format', '{p}|{f}')
-  const languages = root === 'compiler' ? ['ir', 'surface', 'vm'] :
-    root === 'runtime' ? ['vm'] : root === 'device-protocol' ? [] : ['surface']
+  const languages = root === 'language' || allowed.has('compiler') ? ['ir', 'surface', 'vm'] :
+    root === 'runtime' ? ['vm'] :
+    allowed.has('output') ? ['surface', 'vm'] :
+    root === 'device-protocol' ? [] : ['surface']
   for (const line of tree.trim().split(/\r?\n/)) {
     const [spec, features] = line.split('|')
     const name = spec.split(' ')[0]
-    if (name === 'egg' && root !== 'compiler') throw Error(pkg + ' depends on egg')
+    if (name === 'egg' && !allowed.has('compiler')) throw Error(pkg + ' depends on egg')
     if (!name.startsWith('donder-')) continue
-    if (![root, 'workspace-hack', 'language', ...allowed].includes(name.slice(7))) {
+    if (name !== 'donder-workspace-hack' && !allowed.has(name.slice(7))) {
       throw Error(pkg + ' depends on ' + name)
     }
     const enabled = features.split(' ')[0].split(',')
     if (name === 'donder-language' && ['surface', 'ir', 'vm'].some(f => enabled.includes(f) !== languages.includes(f))) {
       throw Error(pkg + ' has unexpected language features ' + features)
     }
-    if (enabled.includes('work-trace') || enabled.includes('tooling') || (root !== 'compiler' && enabled.includes('builder'))) {
+    if (enabled.includes('work-trace') || enabled.includes('tooling') || (!allowed.has('compiler') && enabled.includes('builder'))) {
       throw Error(pkg + ' enables private tooling in ' + line)
     }
   }

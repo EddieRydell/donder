@@ -2,7 +2,6 @@
 //! buffers, the one strip workspace programs run in, scan scratch frames and a
 //! console's state. [`Layout`] counts every region once; [`Layout::size`]
 //! and [`carve`] walk them in the same order.
-use crate::format::NONE;
 use bytemuck::{Pod, Zeroable};
 use donder_language::{time::SampleTime, values::Color};
 
@@ -74,8 +73,7 @@ pub(crate) struct Workspace<'w> {
     pub(crate) gather: &'w mut [[u32; 2]],
     pub(crate) clip_colors: &'w mut [CachedClipColor],
     pub(crate) console: ConsoleState<'w>,
-    /// The frame the buffers last held, or [`NONE`], and whether they still
-    /// hold it: a command since makes them stale.
+    /// Last evaluated tick and a validity flag cleared on input changes.
     pub(crate) frame: &'w mut [u32; 2],
 }
 
@@ -220,7 +218,7 @@ pub(crate) fn carve<'w>(
     let live = arena.values(layout.live_words, 0.0);
     let live_tracks = arena.values(layout.collections, LiveTrack::default());
     let live_ticks = arena.values(layout.collections * LIVE_MARK_CAPACITY, 0);
-    let frame = arena.array(NONE);
+    let frame = arena.array(0);
     if fresh {
         if layout.console {
             for (timing, clip) in timing.iter_mut().zip(s.clips) {

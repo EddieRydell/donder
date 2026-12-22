@@ -6,6 +6,7 @@ use donder_language::ir::TooManyLoops;
 use donder_language::surface::CheckedDefinition;
 #[cfg(any(test, feature = "tooling"))]
 use donder_language::surface::Invocation;
+use donder_language::vm::Slot;
 
 #[cfg(any(test, feature = "tooling"))]
 use donder_language::{values::Value, vm::Program};
@@ -25,6 +26,13 @@ pub enum TargetError {
     },
 }
 impl TargetError {
+    pub(crate) fn capacity(target: &crate::vm::cost::Target) -> Self {
+        Self::Capacity {
+            image_limit: target.image.limit,
+            workspace_limit: target.workspace.limit,
+        }
+    }
+
     pub(crate) fn limit(d: &CheckedDefinition, limit: LowerError) -> Self {
         Self::Target {
             definition: d.name().as_str().to_owned(),
@@ -81,12 +89,19 @@ pub fn compile_definition(
 
 #[cfg(any(test, feature = "tooling"))]
 impl crate::Compiler {
+    fn standalone_error(&self, d: &CheckedDefinition, error: LowerError) -> TargetError {
+        match error {
+            LowerError::Capacity => TargetError::capacity(&self.target),
+            other => TargetError::limit(d, other),
+        }
+    }
+
     pub fn compile_definition(&self, d: &CheckedDefinition) -> Result<Program, TargetError> {
         let choices = candidates::open(crate::lower::lower(d).body(), false)
             .map_err(|e| TargetError::limit(d, e))?;
         standalone::minimum_for(&choices, &self.target)
             .map(|c| c.encode())
-            .map_err(|e| TargetError::limit(d, e))
+            .map_err(|e| self.standalone_error(d, e))
     }
 
     pub fn compile_application(
@@ -97,7 +112,7 @@ impl crate::Compiler {
     ) -> Result<Lowered, TargetError> {
         Residual::apply(call, constants, live)?
             .lower_for(&self.target)
-            .map_err(|e| TargetError::limit(&call.definition(), e))
+            .map_err(|e| self.standalone_error(&call.definition(), e))
     }
 }
 
@@ -143,7 +158,19 @@ fn limit_message(name: &str, error: LowerError) -> String {
             "`{name}` runs more than {} scans; a program runs at most {0}",
             usize::from(u8::MAX) + 1
         ),
-        LowerError::Slots | LowerError::Code => format!("`{name}` is too large"),
+        LowerError::ScalarSlots => format!(
+            "`{name}` exceeds the limit of {} scalar slots in one address space",
+            Slot::SCALARS
+        ),
+        LowerError::RowSlots => format!(
+            "`{name}` exceeds the limit of {} per-pixel row slots in one address space",
+            Slot::ROWS
+        ),
+        LowerError::VirtualSlots => format!(
+            "`{name}` exceeds the compiler limit of {} virtual slots in one address space",
+            Slot::VIRTUAL
+        ),
+        LowerError::Code => format!("`{name}` exceeds a VM code length or case count limit"),
         LowerError::Loops => format!("`{name}` exceeds the reduction limit"),
     }
 }
@@ -166,8 +193,11 @@ pub enum LowerError {
     Depth(u16),
     /// More whole-frame scans than an instruction names.
     Scans,
-    /// More slots of one bank, or more code, than the format addresses.
-    Slots,
+    /// Live values exceed the addresses an instruction can name.
+    ScalarSlots,
+    RowSlots,
+    /// The compiler exhausted logical names before lifetime allocation.
+    VirtualSlots,
     Code,
     Loops,
 }

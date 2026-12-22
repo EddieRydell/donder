@@ -9,6 +9,12 @@ use super::{
 use crate::semantics::Graph;
 use donder_language::ir::{Domain, Loop, Node, Op, distinct};
 use donder_language::values::Value;
+use donder_language::vm::{Bank, Slot};
+
+pub(super) struct BodyLiterals {
+    pub(super) nodes: Vec<Node>,
+    pub(super) prefer_local: bool,
+}
 
 fn guard(graph: &Graph, data: &Loop) -> Option<Guard> {
     if graph.domain(data.index).per_pixel() {
@@ -66,10 +72,62 @@ impl Facts {
         Some(id)
     }
 
-    pub(crate) fn derive(graph: &Graph, root: Node, execution: crate::vm::Execution) -> Self {
+    /// Estimate pressure without running the cost rules during saturation.
+    /// Flags use a separate file. Table entries are packed into a resource
+    /// and need no individual loads unless another instruction uses them.
+    pub(super) fn body_literals(&self, graph: &Graph) -> Option<BodyLiterals> {
+        let limit = usize::from(Slot::SCALARS);
+        if self.nodes.len() <= limit / usize::from(Bank::Color.width()) {
+            return None;
+        }
+        let mut nodes = Vec::new();
+        let mut words = 0;
+        let mut preloads = 0;
+        for &node in &self.nodes {
+            if graph.domain(node).per_pixel() {
+                continue;
+            }
+            let bank = Bank::for_type(graph.ty(node));
+            if bank == Bank::Bool {
+                continue;
+            }
+            if is_leaf(graph, node) {
+                let users = &self[node].users;
+                if users
+                    .iter()
+                    .all(|user| matches!(self.indexing.get(user), Some(Indexing::Table(_))))
+                {
+                    continue;
+                }
+                preloads += usize::from(bank.width());
+                if matches!(
+                    graph.constant_value(node),
+                    Some(Value::Float(_) | Value::Int(_) | Value::Color(_))
+                ) && users.iter().all(|&user| self[user].stage == Stage::Body)
+                {
+                    nodes.push(node);
+                }
+            }
+            words += usize::from(bank.width());
+        }
+        (words > limit && !nodes.is_empty()).then_some(BodyLiterals {
+            nodes,
+            prefer_local: preloads > limit,
+        })
+    }
+
+    fn derive(
+        graph: &Graph,
+        root: Node,
+        execution: crate::vm::Execution,
+        literals: &[Node],
+    ) -> Self {
         use super::{facts::Kernel, kernel::winner};
         let mut facts = Self {
-            execution,
+            execution: crate::vm::Execution {
+                local_literals: !literals.is_empty(),
+                ..execution
+            },
             enums: Vec::new(),
             indexing: Default::default(),
             searches: Searches::new(),
@@ -135,6 +193,12 @@ impl Facts {
             if let Op::Reduce(id) = *graph.op(node) {
                 facts[node].fold = Some(facts.realize(graph, node, graph.loop_(id)));
             }
+        }
+        // Decide after staging the users. A constant must never pull a
+        // query or target computation into the strip. Ordinary placement
+        // finds the common enclosing region and keeps loads out of loops.
+        for &node in literals {
+            facts[node].stage = Stage::Body;
         }
         facts.place(graph, root, &nodes);
         if !execution.baseline {
@@ -574,10 +638,10 @@ impl Facts {
     }
 }
 
-/// Choose one schedule before accounting. Keep a single producer for shared
+/// Fix one placement before accounting. Keep a single producer for shared
 /// fields and batch compatible fields. A disk index owns its iteration space,
 /// so only try key projection when no disk was indexed.
-pub(crate) fn schedule(graph: &Graph, root: Node) -> Facts {
+pub(crate) fn schedule(graph: &Graph, root: Node, literals: &[Node]) -> Facts {
     let mut facts = Facts::derive(
         graph,
         root,
@@ -587,6 +651,7 @@ pub(crate) fn schedule(graph: &Graph, root: Node) -> Facts {
             search: true,
             ..Default::default()
         },
+        literals,
     )
     .group(true, true);
     if !facts.index_disks(graph) {
@@ -605,7 +670,7 @@ pub(crate) fn share_loop_index(graph: &Graph, start: Node, end: Node, span: f64)
 }
 
 #[cfg(any(test, feature = "tooling"))]
-pub(crate) fn baseline(graph: &Graph, root: Node) -> Facts {
+pub(crate) fn baseline(graph: &Graph, root: Node, literals: &[Node]) -> Facts {
     Facts::derive(
         graph,
         root,
@@ -613,6 +678,7 @@ pub(crate) fn baseline(graph: &Graph, root: Node) -> Facts {
             baseline: true,
             ..Default::default()
         },
+        literals,
     )
     .group(false, false)
 }

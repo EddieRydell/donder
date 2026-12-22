@@ -45,6 +45,8 @@ pub(crate) use schedule::{schedule, share_loop_index};
 #[derive(Default, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) struct Execution {
     pub(crate) baseline: bool,
+    /// Place body-only literals with their consumers instead of in the query.
+    pub(crate) local_literals: bool,
     pub(crate) store: bool,
     pub(crate) search: bool,
     /// Factor pure reduction terms through quantized pixel coordinates.

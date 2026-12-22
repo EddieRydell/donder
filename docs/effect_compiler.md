@@ -30,8 +30,11 @@ surface retains helpers, tuple shapes, local bindings and calls. Lowering
 follows each call's bound result and interns the resulting terms in the IR.
 This unsimplified graph is Core. The reference evaluator and both compiler
 paths share it. With the `tooling` feature, `compile_baseline(&definition)`
-applies only required representation rules. The optimizing path rebuilds
-the graph as it binds arguments and explores alternatives.
+keeps the Core operations and chooses where to load literals. The optimizing path rebuilds
+the graph as it binds arguments and explores alternatives. For a generic
+definition, `compile_definition` ranks the original Core implementation
+alongside the optimized candidates. A rewrite can save work while keeping
+more values live than the target can address.
 
 | Decision | Owner | Evidence |
 | --- | --- | --- |
@@ -483,8 +486,9 @@ The compiler explores equivalent expressions in four steps.
 3. The [function rule](../crates/donder-compiler/src/optimize/realize.rs) closes each
    demanded scalar class consistently inside the binder and rejects back
    edges. Masking and compaction can produce different typed graphs.
-   The backend derives one deterministic schedule per graph. Standalone
-   compilation compares feasible candidates by reference work and footprint.
+   The backend derives a schedule for each candidate placement of literals.
+   Standalone compilation compares feasible candidates by reference work and
+   footprint.
 4. The [whole-show judgment](../crates/donder-compiler/src/vm/extraction.rs) ranges over
    the Cartesian product of reachable signal derivations and clip choices
    after the last egg rebuild. It borrows the graph immutably. The
@@ -567,8 +571,8 @@ The [scheduler](../crates/donder-compiler/src/vm/schedule.rs) infers
 field storage, producer order, product grouping and fusion. Compatible
 fields batch together. Each resulting candidate refers to a closed graph with
 one set of facts about uses, regions, kernels and placement. Cost and
-emission consume the same facts. Changing the cost weights can change the
-chosen expression. It cannot request a different schedule for that expression.
+emission consume the same facts. Changing the cost weights can select
+another generated expression or placement. Each candidate's schedule stays fixed.
 
 The [stable compaction rule](../crates/donder-compiler/src/vm/compact.rs) applies to
 a sum, minimum or maximum over a fixed range with an index-dependent
@@ -702,7 +706,7 @@ Execution choices determine which terms can share work. The same
 event rules produce a ranking estimate under explicit assumptions and
 intervals for validation. The following diagnostic computes bounds from
 the selected bytecode for a single 73-pixel strip with contiguous indices.
-For a complete clip, pass the iterator or vector from `ShowBuilder::clip_strips`.
+For a complete clip, pass the iterator or vector from `ShowDomain::clip_geometry`.
 Ranking uses the IR summary with its range and filter proofs.
 
 ```rust
@@ -766,7 +770,7 @@ checks each query separately and exits unsuccessfully on a mismatch.
 It conditions inference on observed inputs and uses the same definition
 of logical operands for decoded opcodes. A comparison therefore checks the
 control and frequency analysis. Layout prediction needs a separate comparison
-with `clip_strips`. The example allocates diagnostic buffers. The callback
+with `clip_geometry`. The example allocates diagnostic buffers. The callback
 and its hooks are absent from normal builds. The Criterion `vm_cost`
 benchmarks and `benches/calibration/fit.mjs` remain standalone diagnostics.
 
@@ -807,8 +811,9 @@ ordinary reduction lowering with strip culling.
 
 ## Bytecode
 
-`lower::emit` targets the strip interpreter in `donder-runtime`
-(`vm/types/bytecode.rs` defines the format):
+The [emitter](../crates/donder-compiler/src/vm/emit.rs) encodes
+[instruction words](../crates/donder-language/src/vm/word.rs) for the
+[strip interpreter](../crates/donder-runtime/src/dsl/vm/strip.rs).
 - Each header starts with an 8-byte word. The opcode fixes the flag,
   operand, literal and length fields. Reduce and Stencil occupy two words,
   Search three. Lengths and block ends count words. An operand byte names
@@ -834,7 +839,16 @@ ordinary reduction lowering with strip culling.
   operands broadcast. The axis is normally the pixel, and can be a table index. Pixel context is read straight from the strip's inputs, and a
   strip extent is an `Extent`: the least or greatest of a row over the
   selected pixels, into a scalar.
-  Constants, and resource and enum parameters, load once before the query block.
+- Resource and enum parameters load once before the query block. Constants
+  normally do too. When the combined widths of scalar terms exceed the
+  scalar word capacity, the compiler can also place numeric and color
+  literals used exclusively by the strip body in the common enclosing
+  region of their uses. This trades repeated loads for shorter lifetimes.
+  Flags use a separate file, and constants used only as table entries
+  already live in the table. The estimate excludes both. If the preloads
+  alone exceed capacity, the bounded show search starts with the local
+  placement. The [allocator](../crates/donder-compiler/src/vm/cost/lifetimes.rs)
+  checks actual live ranges for every candidate considered for execution.
 - Control flow is structured. A branch is an instruction followed by its arms:
   on a scalar condition one arm runs, on a row condition each arm runs for its
   own pixels. A switch is an instruction followed by one case word for each

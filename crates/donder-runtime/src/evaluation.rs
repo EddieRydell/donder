@@ -648,15 +648,7 @@ fn evaluate_layer(
 /// coordinate bit before omitting work. The rest of the strip is untouched.
 #[iram]
 fn period(axis: &[crate::arena::Lane<f32>]) -> usize {
-    let mut len = axis.len();
-    while len.is_multiple_of(2) {
-        let half = len / 2;
-        if !(0..half).all(|i| axis[i].get().to_bits() == axis[half + i].get().to_bits()) {
-            break;
-        }
-        len = half;
-    }
-    len
+    crate::targets::axis_period(axis.len(), |i| axis[i].get().to_bits())
 }
 
 /// Contiguous clip spans compose into the destination in place. Operators

@@ -23,7 +23,7 @@ has one owner:
 
 | Crate | Owns |
 | --- | --- |
-| `donder-language` | Shared values and clocks, checked surface objects, semantic graphs and VM programs. Each language feature builds independently. The embedded subset uses `no_std + alloc`. |
+| `donder-language` | Shared values and clocks, checked surface objects, semantic graphs and VM programs. The [expression helpers](../crates/donder-language/src/expression.rs) define common constructors and reachability for both arenas. Each language feature builds independently. The embedded subset uses `no_std + alloc`. |
 | `donder-frontend` | Script checking, diagnostics, source maps, recovery and the builtin catalog, plus data parsing, schemas and canonical printing. |
 | `donder-data-derive` | `#[derive(Data)]` for the data-document types: a type's Rust definition is its project-language schema, records for structs and choices for enums. Used by `donder-project-io`. |
 | `donder-model` | The typed domain model: fixtures, the layout, routes, controllers, input devices, sequences, consoles, script definitions (effects and operators), opaque object ids, geometry preparation, validation, and the validated edits that change it: `ProjectEdit::Put` and `ProjectEdit::Remove` batches over one `Object` enum. |
@@ -287,13 +287,17 @@ groups and device selection before playback.
 
 A prepared show, a sequence's or a console's, is encoded as a header, a section table and sections of
 fixed-size records that refer to one another by index. A `PreparedShow` holds
-those bytes in memory, and playback reads the records where they lie. Its
+those bytes in memory, and playback reads the records where they lie.
+Admission checks the format version, length, aligned section boundaries,
+content ID and required timing metadata. Record references and bytecode
+still require a trusted compiler. Its
 `workspace_bytes()` is the exact size of its playback buffer.
 `prepared.into_playback()` (a `ShowPlayback`) owns that buffer and lays the nodes' frame buffers, scan
 frames, port bytes, the strip workspace and a console's state out in it,
 and each later call borrows them again. `evaluate(time)` returns
-borrowed fixture colors and packed controller bytes for the frame nearest
-`time`; asking for the same frame again returns the frame it holds. It cannot
+borrowed fixture colors and packed controller bytes at the requested microsecond.
+It reuses the previous result only at the same tick with unchanged inputs.
+Output dithering still uses the frame number. Evaluation cannot
 fail and does not allocate. The VM and record layouts are private to the
 runtime; callers build shows only through `ShowBuilder`'s owner-bound
 handles: one `clip` call places a bound program on a target for a while,

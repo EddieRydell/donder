@@ -156,7 +156,7 @@ pub(super) fn map(cx: &mut Context<'_>) -> Outcome {
         profile: cx.profile,
         project: cx.project,
         version: cx.version,
-        audio: cx.audio,
+        audio: cx.audio.as_deref_mut(),
         report: &mut *cx.report,
     };
     let cx = &mut cx;

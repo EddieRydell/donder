@@ -10053,9 +10053,9 @@ Sequence diamond_mine {
   ],
   graph: Graph {
     nodes: [
-      LayerNode { layer: orchestra, position: (0.0, 0.0) },
-      LayerNode { layer: shaft, position: (0.0, 168.0) },
-      LayerNode { layer: waltz, position: (0.0, 336.0) },
+      LayerNode { layer: orchestra, position: (-213.43167, -353.62698) },
+      LayerNode { layer: shaft, position: (-186.2296, 6.880013) },
+      LayerNode { layer: waltz, position: (-125.54804, 300.42807) },
       LayerNode { layer: hammers, position: (0.0, 504.0) },
       LayerNode { layer: soloist, position: (0.0, 672.0) },
       LayerNode { layer: signs, position: (0.0, 840.0) },

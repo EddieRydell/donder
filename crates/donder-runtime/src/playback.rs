@@ -94,12 +94,13 @@ pub(crate) fn frame_at(ticks: u32, frame_rate: u32) -> u32 {
 /// it: its colors, then its output bytes. Returns the buffer holding the
 /// colors.
 fn run(show: Show<'_>, workspace: &mut Workspace<'_>, time: SampleTime) -> usize {
-    let frame = frame_at(time.as_ticks(), show.frame_rate());
+    let ticks = time.as_ticks();
     let [last, held] = *workspace.frame;
-    if last == frame && held != 0 {
+    if last == ticks && held != 0 {
         return root_buffer(show);
     }
-    *workspace.frame = [frame, 1];
+    *workspace.frame = [ticks, 1];
+    let frame = frame_at(ticks, show.frame_rate());
     let buffer = evaluate_frame(show, workspace, time);
     let colors = &workspace.buffers[buffer * workspace.pixels..(buffer + 1) * workspace.pixels];
     crate::patch::evaluate(show, colors, workspace.outputs, frame);

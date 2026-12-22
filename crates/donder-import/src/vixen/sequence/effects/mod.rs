@@ -41,6 +41,7 @@ mod tree;
 mod twinkle;
 mod vertical_meter;
 mod vu_meter;
+pub(crate) use vu_meter::Song;
 mod wave;
 mod waveform;
 mod whirlpool;
@@ -276,8 +277,8 @@ pub(crate) struct Context<'a> {
     pub(crate) project: &'a Utf8Path,
     /// The sequence file's migration version.
     pub(crate) version: u32,
-    /// The sequence's audio file in the profile, if it has one.
-    pub(crate) audio: Option<&'a Utf8Path>,
+    /// The song used for this import, shared across its meter effects.
+    pub(crate) audio: Option<&'a mut Song>,
     pub(crate) report: &'a mut Report,
 }
 

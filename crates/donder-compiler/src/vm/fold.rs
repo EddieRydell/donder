@@ -70,7 +70,7 @@ struct Interpret<'a, B: Algebra> {
     facts: &'a Facts,
     values: Vec<Slot>,
     axis: Axis,
-    /// Constants and resource leaves, loaded once before the query stage.
+    /// Hoisted constants and resource leaves, loaded once before the query stage.
     head: B,
     constants: HashMap<Constant, Slot>,
     leaves: HashMap<Node, Slot>,
@@ -140,7 +140,7 @@ impl<'a, B: Algebra> Interpret<'a, B> {
         let index = *next;
         *next = next.saturating_add(bank.width());
         if u32::from(index) + u32::from(bank.width()) > u32::from(Slot::VIRTUAL) {
-            self.fail(LowerError::Slots);
+            self.fail(LowerError::VirtualSlots);
         }
         if row {
             Slot::row(index)
@@ -202,19 +202,13 @@ impl<'a, B: Algebra> Interpret<'a, B> {
         let dst = self.fresh(bank, false);
 
         match &constant.value {
-            Value::Float(value) => self.head.constant(Bank::Float, dst, value.to_bits()),
-            Value::Int(value) => self.head.constant(Bank::Int, dst, *value as u32),
+            Value::Float(_) | Value::Int(_) | Value::Color(_) => {
+                Self::literal(&mut self.head, dst, &constant.value);
+            }
             Value::Bool(value) => self.head.constant(Bank::Bool, dst, u32::from(*value)),
             Value::Enum(name) => {
                 let index = self.facts.enum_index(name);
                 self.head.constant(Bank::Int, dst, u32::from(index));
-            }
-            Value::Color(color) => {
-                for (channel, value) in [color.red, color.green, color.blue].into_iter().enumerate()
-                {
-                    self.head
-                        .constant(Bank::Float, dst.channel(channel as u16), value.to_bits());
-                }
             }
             Value::Curve(_)
             | Value::Gradient(_)
@@ -231,6 +225,19 @@ impl<'a, B: Algebra> Interpret<'a, B> {
         }
         self.constants.insert(constant, dst);
         dst
+    }
+
+    fn literal(code: &mut B, dst: Slot, value: &Value) {
+        match value {
+            Value::Float(x) => code.constant(Bank::Float, dst, x.to_bits()),
+            Value::Int(x) => code.constant(Bank::Int, dst, *x as u32),
+            Value::Color(c) => {
+                for (channel, x) in [c.red, c.green, c.blue].into_iter().enumerate() {
+                    code.constant(Bank::Float, dst.channel(channel as u16), x.to_bits());
+                }
+            }
+            _ => unreachable!("only numeric and color literals are placed locally"),
+        }
     }
 
     /// A resource or enum parameter, loaded once before the query stage.
@@ -344,7 +351,12 @@ impl<'a, B: Algebra> Interpret<'a, B> {
             }
         }
         match graph.op(node).clone() {
-            // Constants and resource parameters load on first use.
+            // Only the scheduled graph node can use a local binding. A
+            // synthesized literal of equal value can occur outside its arm.
+            Op::Constant(c) if self.facts[node].region.is_some() => {
+                let dst = self.destination(node);
+                Self::literal(code, dst, &c.value);
+            }
             Op::Constant(_) => {}
             Op::ParamIntegral(_) => unreachable!("instantiation replaces parameter integrals"),
             Op::Param(_) if is_leaf(graph, node) => {}

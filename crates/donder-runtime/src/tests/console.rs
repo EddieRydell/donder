@@ -69,6 +69,17 @@ fn white() -> BoundProgram {
 }
 
 #[test]
+fn distinct_times_in_one_frame_recompute_in_both_directions() {
+    let timed = playback::program(&playback::compile(
+        "effect Timed { sample { if time > 1.0 { #ffffff } else { #000000 } } }",
+    ));
+    let mut player = console(&[timed], |_, _| {});
+    assert_eq!(color(&mut player, 1.0), Color::BLACK);
+    assert_eq!(color(&mut player, 1.001), WHITE);
+    assert_eq!(color(&mut player, 1.0), Color::BLACK);
+}
+
+#[test]
 fn fixed_voice_plays_its_length_from_each_start() {
     let mut console = console(&[white()], |builder, effects| {
         builder.voice(effects[0]);
@@ -129,6 +140,9 @@ fn archived_console_plays_like_the_prepared_one() {
         Some(layer)
     });
     let bytes = prepared.encode();
+    let mut corrupted = bytes.clone();
+    *corrupted.last_mut().unwrap() ^= 1;
+    assert!(PreparedShow::decode(&corrupted).is_err());
     let mut console = crate::PreparedShow::decode(&bytes).unwrap().into_playback();
     console.command(event(
         1.0,

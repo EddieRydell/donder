@@ -3,7 +3,7 @@
 This is the resource interpretation of [the effect calculus](effect_calculus.md).
 The input is a closed IR expression with ordered operands and an observation
 domain. The [VM scheduler](../crates/donder-compiler/src/vm/schedule.rs)
-derives one schedule for it. A bare equality class has
+derives a fixed schedule for each candidate literal placement. A bare equality class has
 no unique cost. Its inhabitants can even require different amounts of memory.
 Time in seconds, cache misses and compiler effort are outside this judgment.
 
@@ -33,7 +33,7 @@ interval hull, concatenate repeated regions and compose the work functions.
 Lengths measure the target representation even when no code is built.
 
 ```text
-    P is a finite scoped DAG        e = schedule(P)
+    P is a finite scoped DAG        e in schedules(P)
     P,e ⇓ (W, words, U, R, resources, depth, scans)
     extent(U,R) = S                 admissible(S, words, depth, scans)
     ----------------------------------------------------------------
@@ -64,7 +64,8 @@ Repricing a shared body on different geometry applies the same summary.
 Only a selected root uses the emission interpretation. The same rule
 applications now construct instructions and assign addresses to names.
 The emitted word counts and storage must equal the resource judgment.
-Standalone baseline emission has a single predetermined implementation.
+The standalone baseline keeps the original Core and compares the same
+literal placements without applying algebraic rewrites.
 The decoded schedule judgment is also available for independent queries
 about already compiled code.
 
@@ -424,15 +425,17 @@ logical traffic, then footprint. Whole shows use the entire layout below.
 
 An open definition requires only source checking. Storage bounds, table
 extents and execution depth determine feasibility of a closed function.
-When a schedule fails admission the extractor can still choose another
-generated expression, such as the original signal before operator fusion.
-It never retries the same expression with another storage policy.
+The extractor can choose any admitted candidate, including another
+placement of the same literals or the original signal before operator fusion.
+When at least one implementation fits the VM but all such implementations
+exceed the configured image or workspace limits, the compiler reports the
+memory limits. A rejected sibling's slot demand cannot override that result.
 
 Resolve an e-class at first demand within a lexical binder. Later uses of
 the same class keep that representative. Reject cyclic implementations.
 The function rule generates acyclic bodies, including masked and compacted
-variants. The backend schedules each body once before pricing. The scalar
-rewrite budget limits how many equalities are introduced. No comparison
+variants. The backend fixes the [literal placements](effect_compiler.md#bytecode)
+before pricing. The scalar rewrite budget limits how many equalities are introduced. No comparison
 with the incumbent changes the generated set.
 
 For clarity, write A(v,H) for the acyclic completions under partial

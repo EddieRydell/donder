@@ -466,6 +466,11 @@ impl MarkWindow<'_> {
         seconds: f32,
         cursor: &core::cell::Cell<usize>,
     ) -> Option<(usize, f32)> {
+        // The window starts at local zero. Casting a negative offset to
+        // unsigned ticks would incorrectly include a mark at the origin.
+        if seconds < 0.0 || seconds.is_nan() {
+            return None;
+        }
         let ticks = self.ticks;
         let at = self
             .origin

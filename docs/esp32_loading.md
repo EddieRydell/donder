@@ -73,9 +73,11 @@ then those moving toward the end, so no run is overwritten before it moves. A
 delta that fails after applying leaves no show loaded, and the editor sends
 the whole show instead.
 
-The show is trusted: the editor built it, so the loader checks only its
-format version and length. It rejects a show
-- of another format version ("prepared for another firmware format");
+The loader checks the format version, total length, aligned section layout,
+content ID and timing metadata once before playback. The content ID detects
+accidental corruption. The editor remains responsible for valid references
+and bytecode. The loader rejects a show
+- with a damaged image or another format version,
 - that, with its playback buffer, does not fit in the show region; the reason
   names the memory the show needs and the region's size;
 - with more than 4 outputs, an output wider than 200 pixels (or not a whole

@@ -1,7 +1,5 @@
 //! A show's bytes borrowed for playback: the records preparation wrote, read in
-//! place. The show is trusted: only its producer writes it, so playback
-//! checks nothing but its format version and length, once, when it admits
-//! the show.
+//! place. Admission validates the envelope once. Internal references are trusted.
 use crate::format::{self, NONE, Sections};
 use crate::workspace::Timing;
 use donder_language::vm::Scratch;
@@ -13,8 +11,7 @@ pub const FORMAT_VERSION: u32 = 100;
 /// Why a show is not played.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LoadError {
-    /// Not a show of this format: a show prepared by another Donder
-    /// release, or bytes whose length does not match their header.
+    /// Incompatible format, malformed layout or damaged payload.
     Version,
     /// The show and its playback buffer need `needed` bytes of a region of
     /// `capacity`.
@@ -24,7 +21,7 @@ pub enum LoadError {
 impl core::fmt::Display for LoadError {
     fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         match self {
-            Self::Version => formatter.write_str("the show was prepared for another show format"),
+            Self::Version => formatter.write_str("the show is damaged or uses another format"),
             Self::Capacity { needed, capacity } => write!(
                 formatter,
                 "the show needs {needed} bytes of memory and {capacity} are available"
@@ -43,11 +40,8 @@ impl<'a> Show<'a> {
     /// Borrow a show of this format whose bytes are exactly its header,
     /// section table and payload. `bytes` must be 4-byte aligned.
     pub(crate) fn open(bytes: &'a [u8]) -> Result<Self, LoadError> {
-        if format::version(bytes) != Some(FORMAT_VERSION) || format::show_len(bytes) != bytes.len()
-        {
-            return Err(LoadError::Version);
-        }
-        Ok(Self::trusted(bytes))
+        let s = format::admit(bytes, FORMAT_VERSION).ok_or(LoadError::Version)?;
+        Ok(Self { s })
     }
 
     /// A show this build wrote, or one [`Self::open`] admitted before.

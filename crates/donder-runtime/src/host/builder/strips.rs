@@ -1,7 +1,6 @@
 //! Mirror clip traversal at build time using retained pixels, before an
 //! image exists. The cache becomes visible only after a full gather flush.
 use super::{ShowDomain, TargetHandle};
-use crate::format;
 use alloc::{vec, vec::Vec};
 use donder_language::vm::{Input, STRIP};
 
@@ -22,17 +21,6 @@ pub struct ClipStrip {
 impl<'id> ShowDomain<'_, 'id> {
     /// Analytical traversal for a timed clip, in playback order. No
     /// parameter, color, or bytecode evaluation is needed.
-    pub fn clip_strips(
-        &self,
-        target: TargetHandle<'id>,
-        per_pixel: bool,
-        spatial: bool,
-        split: bool,
-        projection: Option<Input>,
-    ) -> Vec<ClipStrip> {
-        self.clip_geometry(target, per_pixel, spatial, split, projection, None)
-    }
-
     /// In strip order, emit exactly the coordinates retained for each
     /// sampled lane. The optional side array is only for spatial inference.
     pub fn clip_geometry(
@@ -85,11 +73,7 @@ impl<'id> ShowDomain<'_, 'id> {
                 let mut lanes = len;
                 if dense && let Some(axis) = axis {
                     let at = |i: usize| t.spatial[group[i]].position[axis].to_bits();
-                    while lanes.is_multiple_of(2)
-                        && (0..lanes / 2).all(|i| at(i) == at(i + lanes / 2))
-                    {
-                        lanes /= 2
-                    }
+                    lanes = crate::targets::axis_period(lanes, at);
                 }
                 if let Some(out) = positions.as_deref_mut() {
                     out.extend(group[..lanes].iter().map(|&i| t.spatial[i].position));
@@ -120,7 +104,7 @@ impl<'id> ShowDomain<'_, 'id> {
         let max_count = pixels.iter().map(|p| p.pixel_count).max().unwrap_or(0);
         let cache = !spatial && pixels.len() > max_count;
         let dense = !cache
-            && runs * size_of::<format::PixelRun>() < pixels.len() * size_of::<format::Pixel>()
+            && crate::targets::store_runs(runs, pixels.len())
             && crate::targets::dense_runs(runs, pixels.len());
         let mut ids = [0; STRIP];
         if dense {

@@ -151,7 +151,6 @@ pub fn sample_curve_sloped(
 }
 
 /// Each point's area from the first point, for [`curve_integral_table`].
-/// Accumulated in the order [`curve_area`] adds segments, so the two agree.
 pub fn curve_prefix_areas(points: &[CurvePoint], areas: &mut [f32]) {
     let mut area = 0.0;
     for (index, slot) in areas.iter_mut().enumerate().take(points.len()) {
@@ -185,32 +184,6 @@ fn area_from_start_table(points: &[CurvePoint], areas: &[f32], position: f32) ->
     }
     let last = &points[points.len() - 1];
     areas[points.len() - 1] + (position - last.position) * last.value
-}
-
-/// The signed area under the curve between two positions, holding end values
-/// beyond the authored points.
-pub fn curve_area(points: &[CurvePoint], from: f32, to: f32) -> f32 {
-    curve_area_from_start(points, to) - curve_area_from_start(points, from)
-}
-
-/// The signed area from the first point's position to `position`.
-fn curve_area_from_start(points: &[CurvePoint], position: f32) -> f32 {
-    let first = &points[0];
-    if position <= first.position {
-        return (position - first.position) * first.value;
-    }
-    let mut area = 0.0;
-    for pair in points.windows(2) {
-        let (start, finish) = (&pair[0], &pair[1]);
-        if position < finish.position {
-            let fraction = (position - start.position) / (finish.position - start.position);
-            let value = start.value + (finish.value - start.value) * fraction;
-            return area + (position - start.position) * (start.value + value) * 0.5;
-        }
-        area += (finish.position - start.position) * (start.value + finish.value) * 0.5;
-    }
-    let last = &points[points.len() - 1];
-    area + (position - last.position) * last.value
 }
 
 /// Latest arrival at `value`, including an exact touch, or NaN. A plateau

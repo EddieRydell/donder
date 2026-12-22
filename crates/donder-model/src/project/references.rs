@@ -136,13 +136,7 @@ impl DonderProject {
 }
 
 impl DonderProject {
-    /// Every asset file an object uses, as `(user, asset)`: a sequence's
-    /// audio and the fonts its own or a console's parameters name.
-    pub fn for_each_asset(&self, visit: &mut dyn FnMut(ObjectId, &crate::AssetId)) {
-        self.assets_from(|_| true, visit);
-    }
-
-    /// Visit only asset uses held by the selected objects.
+    /// Visit (owner, asset) for each asset used by the selected objects.
     pub fn assets_from(
         &self,
         include: impl Fn(ObjectId) -> bool,

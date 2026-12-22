@@ -1,6 +1,6 @@
 # Testing and benchmarks
 
-`pnpm rust:boundaries` checks the shared, surface, IR and VM configurations independently and builds playback without default features. It inspects each production dependency tree separately, including build dependencies. `pnpm check` runs this before the workspace tests.
+`pnpm rust:boundaries` checks the shared, surface, IR and VM configurations independently and builds playback without default features. It checks direct dependencies against the allowed edges and inspects the resolved features and transitive dependencies of each production root, including build dependencies. `pnpm check` runs this before the workspace tests.
 
 ## Checking feature boundaries
 
@@ -19,19 +19,21 @@ cargo fmt
 pnpm check
 ```
 
-`pnpm check` runs, in order:
-1. `cargo fmt --check`, the workspace-hack freshness check, `cargo clippy` of
-   every target with every warning denied, then the workspace Rust tests; the
-   desktop's `generated_bindings` test writes the committed TypeScript bindings;
-2. frontend typechecking, lint, unused-export analysis, tests and production build;
-3. the firmware-owned device-storage tests on the host (`pnpm storage:test`).
+`pnpm check` runs the following steps in order.
+
+1. Check formatting, workspace-hack freshness and production dependency boundaries.
+2. Run Clippy on every target with warnings denied, then run the workspace Rust
+   tests. The desktop compares the committed TypeScript bindings with a temporary export.
+   Run `pnpm generate:bindings` to update them.
+3. Lint the frontend, check for unused exports, build for production and run the frontend tests.
+4. Run the firmware storage and transport tests on the host (`pnpm storage:test`).
 
 The storage tests need a host C compiler and `DONDER_HOST_LIBCLANG_PATH`; see
 [development](development.md#checks). They build in
-`target/storage-host`. Firmware code outside device storage is checked with the
+`target/storage-host`. Check the linked firmware with the
 commands in the [firmware README](../firmware/esp32/README.md#validation).
 
-Documentation and example-only changes do not need the gate.
+The Linux release build runs the gate before packaging. Local documentation and example-only changes do not need the gate.
 
 The tests share their build with `pnpm tauri dev` and the CLI; see
 [development](development.md#builds). The `iram` feature is linted by

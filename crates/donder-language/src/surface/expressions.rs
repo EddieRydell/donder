@@ -1,7 +1,7 @@
-use crate::scalar::{self, binary_type, ternary_type, unary_type, value_type};
 pub use crate::scalar::{
     Binary, Constant, Context, Domain, Param, Quaternary, Reducer, Ternary, Unary,
 };
+use crate::scalar::{binary_type, ternary_type, unary_type};
 use crate::{Color, Direction, SignalPixel, Type, Value};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Node(u32);
@@ -490,83 +490,13 @@ impl Expressions {
         }
     }
 
-    pub fn constant(&mut self, value: Value) -> Node {
-        let ty = value_type(&value);
-        self.typed_constant(value, ty)
-    }
-    pub fn typed_constant(&mut self, value: Value, ty: Type) -> Node {
-        self.add(Op::Constant(Constant {
-            value: scalar::numeric(value),
-            ty,
-        }))
-    }
-    pub fn float(&mut self, value: f32) -> Node {
-        self.constant(Value::Float(value))
-    }
-    pub fn int(&mut self, value: i32) -> Node {
-        self.constant(Value::Int(value))
-    }
-    pub fn bool(&mut self, value: bool) -> Node {
-        self.constant(Value::Bool(value))
-    }
-    pub fn color(&mut self, value: Color) -> Node {
-        self.constant(Value::Color(value))
-    }
-    pub fn unary(&mut self, op: Unary, a: Node) -> Node {
-        self.add(Op::Unary(op, a))
-    }
-    pub fn binary(&mut self, op: Binary, a: Node, b: Node) -> Node {
-        self.add(Op::Binary(op, a, b))
-    }
-    pub fn ternary(&mut self, op: Ternary, a: Node, b: Node, c: Node) -> Node {
-        self.add(Op::Ternary(op, a, b, c))
-    }
-    pub fn quaternary(&mut self, op: Quaternary, a: Node, b: Node, c: Node, d: Node) -> Node {
-        self.add(Op::Quaternary(op, a, b, c, d))
-    }
-    pub fn select(&mut self, condition: Node, yes: Node, no: Node) -> Node {
-        self.add(Op::Select(condition, yes, no))
-    }
-    pub fn switch(&mut self, index: Node, arms: Box<[Node]>) -> Node {
-        self.add(Op::Switch { index, arms })
-    }
-    /// Whether the pixel `offset` pixels along the fixture exists.
-    pub fn present(&mut self, offset: Node) -> Node {
-        let index = self.add(Op::Context(Context::PixelIndex));
-        let at = self.binary(Binary::Add, index, offset);
-        let zero = self.int(0);
-        let count = self.add(Op::Context(Context::TargetCount));
-        let low = self.binary(Binary::GreaterEqual, at, zero);
-        let high = self.binary(Binary::Less, at, count);
-        self.and(low, high)
-    }
-
-    /// `a && b`: a choice, so `b` stays lazy where scheduling branches.
-    pub fn and(&mut self, a: Node, b: Node) -> Node {
-        let no = self.bool(false);
-        self.select(a, b, no)
-    }
-    /// `a || b`.
-    pub fn or(&mut self, a: Node, b: Node) -> Node {
-        let yes = self.bool(true);
-        self.select(a, yes, b)
-    }
+    crate::expression::constructors!();
 }
 /// Nodes reachable from `root`, through reductions, in node order.
 pub fn reachable(graph: &Expressions, root: Node) -> Vec<Node> {
-    let mut live = vec![false; graph.nodes().len()];
-    live[root.index()] = true;
-    let mut nodes = Vec::new();
-    for node in graph.nodes().rev() {
-        if live[node.index()] {
-            nodes.push(node);
-            for arg in structural_operands(graph, node) {
-                live[arg.index()] = true;
-            }
-        }
-    }
-    nodes.reverse();
-    nodes
+    crate::expression::reachable(graph.nodes(), root, Node::index, |n| {
+        structural_operands(graph, n)
+    })
 }
 
 /// A node's operands, including a reduction's bounds and parts and a loop

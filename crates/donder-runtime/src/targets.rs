@@ -7,6 +7,26 @@ use core::cell::Cell;
 
 use crate::view::Show;
 
+/// The image builder, its size estimate and strip pricing must all use
+/// indexed pixels on ties.
+#[cfg(feature = "builder")]
+pub(crate) fn store_runs(runs: usize, pixels: usize) -> bool {
+    runs * size_of::<PixelRun>() < pixels * size_of::<format::Pixel>()
+}
+
+/// Reuse two identical halves only after comparing every coordinate bit.
+#[inline(always)]
+pub(crate) fn axis_period(mut len: usize, bits: impl Fn(usize) -> u32) -> usize {
+    while len > 1 && len.is_multiple_of(2) {
+        let half = len / 2;
+        if !(0..half).all(|i| bits(i) == bits(half + i)) {
+            break;
+        }
+        len = half;
+    }
+    len
+}
+
 /// A single run can always use the contiguous traversal. For several
 /// runs use it when the average run covers at least half a strip.
 #[inline(always)]

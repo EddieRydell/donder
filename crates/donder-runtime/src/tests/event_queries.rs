@@ -144,6 +144,12 @@ fn plateau_arrival_and_exact_touches_are_events_but_endpoint_hold_is_not() {
 
 #[test]
 fn mark_queries_have_explicit_clocks_inclusive_boundaries_and_missing_values() {
+    for predicate in [
+        "mark_last_index(beats, -0.001) == -1",
+        "mark_last_index(beats, 0.0) == 0",
+    ] {
+        assert_query(&[("beats", "marks", marks(&[0]))], predicate);
+    }
     let beats = marks(&[250_000, 500_000, 500_000]);
     for predicate in [
         "len(beats) == 3",

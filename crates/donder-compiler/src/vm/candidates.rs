@@ -1,6 +1,7 @@
 use super::Choice;
 use crate::semantics::Graph;
 use donder_language::{Shared, ir::Node};
+
 #[derive(Default)]
 struct Candidates(Vec<Shared<Choice>>);
 impl Candidates {
@@ -14,8 +15,32 @@ impl Candidates {
             return;
         }
         let graph = Shared::new(graph.close());
-        let facts = crate::vm::schedule(&graph, root);
-        self.0.push(Shared::new(Choice::new(graph, root, facts)));
+        self.schedules(graph, root, crate::vm::schedule);
+    }
+
+    /// Keep the once-per-query loads as a candidate. When the scalar
+    /// definitions could fill the address space, also price shorter live
+    /// ranges against repeating some loads per strip.
+    fn schedules(
+        &mut self,
+        graph: Shared<Graph>,
+        root: Node,
+        schedule: fn(&Graph, Node, &[Node]) -> super::facts::Facts,
+    ) {
+        let facts = schedule(&graph, root, &[]);
+        let placement = facts.body_literals(&graph);
+        let first = self.0.len();
+        self.0
+            .push(Shared::new(Choice::new(graph.clone(), root, facts)));
+        if let Some(placement) = placement {
+            let local = schedule(&graph, root, &placement.nodes);
+            self.0.push(Shared::new(Choice::new(graph, root, local)));
+            // A large show may only introduce the first witness. Prioritize
+            // the short ranges when the preloads alone threaten capacity.
+            if placement.prefer_local {
+                self.0.swap(first, first + 1);
+            }
+        }
     }
 
     fn consider(&mut self, graph: Graph, root: Node) {
@@ -67,13 +92,14 @@ pub(crate) fn open(
         crate::optimize::normalize::graph(body.graph.params().to_vec(), inputs)
     };
     let root = Rebuild::new(body.graph).node(&mut graph, body.root, &mut Generic { baseline })?;
-    if !baseline {
-        return Ok(implementations(graph, root));
+    if baseline {
+        let mut choices = Candidates::default();
+        choices.schedules(Shared::new(graph.close()), root, crate::vm::baseline);
+        return Ok(choices.0);
     }
-    let facts = crate::vm::baseline(&graph, root);
-    Ok(vec![Shared::new(Choice::new(
-        Shared::new(graph.close()),
-        root,
-        facts,
-    ))])
+    // Optimizations can increase storage even when they reduce work.
+    // Rank the original Core alongside the transformed implementations.
+    let mut choices = implementations(graph, root);
+    choices.extend(open(body, true)?);
+    Ok(choices)
 }

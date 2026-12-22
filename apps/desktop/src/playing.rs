@@ -125,7 +125,7 @@ pub(crate) struct PlayingOutput {
     rendered: Option<RenderedFrame>,
 }
 
-/// A frame, by the clock generation, inputs applied and frame index it
+/// A frame, by the clock generation, inputs applied and exact show tick it
 /// renders.
 struct RenderedFrame {
     key: (u32, usize, u32),
@@ -174,7 +174,7 @@ impl PlayingOutput {
         audio: &AudioTransportSnapshot,
     ) -> Result<OutputTick<'_>, PlayingRenderError> {
         let frame_rate = self.playback.prepared().frame_rate();
-        let (generation, time, frame, interval, moving) = match self.playing.clock {
+        let (generation, time, interval, moving) = match self.playing.clock {
             PlayClock::Audio => {
                 if matches!(
                     audio.state,
@@ -194,24 +194,21 @@ impl PlayingOutput {
                 (
                     audio.generation,
                     time,
-                    rate.frame_at(time.as_ticks(), frame_rate),
                     interval,
                     matches!(audio.state, AudioTransportState::Playing),
                 )
             }
             PlayClock::Session(clock) => {
                 let time = clock.now();
-                let frame = u64::from(time.as_ticks()) * u64::from(frame_rate) / 1_000_000;
                 (
                     self.playing.generation,
                     time,
-                    frame as u32,
                     Duration::from_secs(1) / frame_rate,
                     true,
                 )
             }
         };
-        let key = (generation, self.applied, frame);
+        let key = (generation, self.applied, time.as_ticks());
         let rendered = match self.rendered.take() {
             Some(rendered) if rendered.key == key => rendered,
             _ => RenderedFrame {
