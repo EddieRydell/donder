@@ -1,4 +1,4 @@
-import { projectLabel } from "#host";
+import { projectLabel, desktop, cloudSaved } from "#host";
 import { useEffect, useState } from "react";
 import { Tip } from "./kit";
 import { AlertTriangle, CheckCircle2, CircleAlert, CircleX, FolderOpen, Link2, Unlink, Save } from "lucide-react";
@@ -14,6 +14,7 @@ import { useDocumentUi } from "./gui/documentUi";
 
 export function StatusBar({ snapshot }: { snapshot: AppStaticSnapshot }) {
   const connection = useWebsiteControls((controls) => controls.status);
+  const account = useWebsiteControls((controls) => controls.account);
   const editsPending = useAppStore((store) => store.documentEditsPending);
   const failures = useSystemFailures(snapshot);
   const refusal = useUnplacedRefusal();
@@ -24,12 +25,12 @@ export function StatusBar({ snapshot }: { snapshot: AppStaticSnapshot }) {
     : pending.some((document) => document.state.type === "failed") ? "Save failed"
     : localDirty ? "Unsaved"
     : pending.some((document) => document.state.type === "saving") ? "Saving"
-    : pending.length > 0 ? "Unsaved" : "Saved";
+    : pending.length > 0 ? "Unsaved" : desktop ? "Saved" : cloudSaved() ? "Saved to cloud" : "Not saved to cloud";
   // Conflicts and failures show at once; "Unsaved" and "Saving" only once they last.
-  const shownSaveLabel = useSteadyLabel(saveLabel, saveLabel === "Unsaved" || saveLabel === "Saving");
+  const shownSaveLabel = useSteadyLabel(saveLabel, desktop && (saveLabel === "Unsaved" || saveLabel === "Saving"));
   const saveTooltip = pending.length > 0
     ? pending.map((document) => `${document.path}: ${document.state.type === "failed" ? document.state.message : document.state.type}`).join(" · ")
-    : localDirty ? "The active editor has unsaved changes." : "All project files are saved.";
+    : localDirty ? "The active editor has unsaved changes." : !desktop && !cloudSaved() ? "Use File → Save All to keep this draft." : "All project files are saved.";
   const { errorCount: errors, warningCount: warnings } = severityCounts(snapshot.diagnostics);
   const projectParts = snapshot.projectRoot?.replace(/\\/g, "/").split("/") ?? [];
   const projectName = projectLabel(projectParts[projectParts.length - 1] ?? "No project");
@@ -49,6 +50,7 @@ export function StatusBar({ snapshot }: { snapshot: AppStaticSnapshot }) {
           : {})}
       />
       {status === "" ? <span className="status-spacer" /> : <Tip label={status}><span className="status-spacer">{status}</span></Tip>}
+      {account !== undefined && <StatusChip label={account.label} tooltip={account.label} onClick={() => { account.run(); }} icon={null} />}
       {connection !== undefined && <StatusChip label="" tooltip={connection.message} icon={
         connection.connected
           ? <Link2 size={THEME_METRICS.iconSizeSmall} aria-label={connection.message} />

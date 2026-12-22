@@ -168,6 +168,10 @@ pub enum AppCommandId {
     FileImportProject,
     #[serde(rename = "file.openProject")]
     FileOpenProject,
+    #[serde(rename = "file.openCloud")]
+    FileOpenCloud,
+    #[serde(rename = "file.saveCloud")]
+    FileSaveCloud,
     #[serde(rename = "file.save")]
     FileSave,
     #[serde(rename = "file.reloadFromDisk")]

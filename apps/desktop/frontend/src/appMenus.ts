@@ -30,7 +30,7 @@ function fileMenu<T>(projects: T[], save: T[]): (AppMenuEntry | T)[] {
   ];
 }
 
-export const FILE_MENU = fileMenu<AppMenuEntry>([], [item("file.reloadFromDisk")]);
+export const FILE_MENU = fileMenu<AppMenuEntry>([item("file.openCloud")], [item("file.saveCloud"), item("file.reloadFromDisk")]);
 
 export function titleFileMenu(
   action: ((id: WebsiteAction) => Promise<void>) | undefined,

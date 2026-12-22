@@ -6,7 +6,8 @@ import { useAppStore } from "../store";
 import { runWorkspaceTransition } from "../workspaceTransitions";
 import { THEME_COLORS } from "../theme";
 import { Button, Dialog, Field, TextField } from "./kit";
-import { listenUiEvent } from "./uiEvents";
+import { dispatchUiEvent, listenUiEvent } from "./uiEvents";
+import { useProjectLaunch } from "../host/controls";
 
 const DEFAULT_DIRECTORY_NAME = "New Project";
 
@@ -40,6 +41,13 @@ export function NewProjectDialog() {
     ];
     return () => { for (const stop of stops) stop(); };
   }, []);
+
+  const launch = useProjectLaunch(state => state.action);
+  useEffect(() => {
+    if (launch === null) return;
+    useProjectLaunch.setState({ action: null });
+    dispatchUiEvent(launch);
+  }, [launch]);
 
   const nameError = validateDirectoryName(directoryName);
   const projectPath = parentPath === "" || directoryName === "" ? "" : `${parentPath.replace(/[\\/]+$/, "")}/${directoryName}`;

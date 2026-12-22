@@ -1,8 +1,9 @@
 import type { commands as generatedCommands, events as generatedEvents } from "../generated/bindings";
+import type { CloudCommands } from "./website";
 type CommandResult<T> = { status: "ok"; data: T } | { status: "error"; error: unknown };
 type GeneratedCommands = typeof generatedCommands;
 type Unwrapped<R> = R extends Promise<CommandResult<infer T>> ? Promise<T> : R;
-export type Commands = {
+export type Commands = CloudCommands & {
   [K in keyof GeneratedCommands]: (
     ...args: Parameters<GeneratedCommands[K]>
   ) => Unwrapped<ReturnType<GeneratedCommands[K]>>;

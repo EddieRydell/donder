@@ -3,6 +3,7 @@ import { ACCESS_POINT_PASSWORD, commands as generatedCommands, events } from "..
 export { ACCESS_POINT_PASSWORD, events };
 
 import type { Commands, WebsiteAction } from "./contract";
+import { cloudCommands } from "./cloud";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Channel } from "@tauri-apps/api/core";
 import type { ExportProgress } from "../types";
@@ -19,14 +20,15 @@ export function projectLabel(name: string) {
   return name;
 }
 export const desktop: boolean = true;
+export function cloudSaved() { return false; }
 export const websiteAction: ((action: WebsiteAction) => Promise<void>) | undefined = undefined;
 /** The generated commands, with every tauri-specta `Result` resolved to its data or rejected as an `Error`. */
-export const commands = Object.fromEntries(
+export const commands = { ...cloudCommands, ...Object.fromEntries(
   Object.entries(generatedCommands).map(([name, command]) => [
     name,
     async (...args: unknown[]) => unwrapResult(await (command as (...args: unknown[]) => Promise<unknown>)(...args))
   ])
-) as Commands;
+) } as Commands;
 
 type CommandResult<T> = { status: "ok"; data: T } | { status: "error"; error: unknown };
 function unwrapResult(value: unknown): unknown {

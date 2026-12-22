@@ -66,6 +66,7 @@ fn run_desktop() -> Result<(), tauri::Error> {
             });
             let preview = preview::PreviewWindowService::new(state.preview_wake());
             app.manage(state);
+            app.manage(commands::CloudDownload::default());
             app.manage(preview);
             app.manage(authoring::Connection::default());
             if let Err(error) = authoring::listen(&handle) {

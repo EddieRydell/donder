@@ -3,7 +3,7 @@ import { commands } from "./api";
 import { effectiveEditorViewMode } from "./editorViewMode";
 import { openProjectDialog, runWorkspaceTransition, useTransitionStore } from "./workspaceTransitions";
 import { navigateToText } from "./workspace/navigation";
-import { runSnapshotCommand, useAppStore } from "./store";
+import { flushDocumentSync, runSnapshotCommand, useAppStore } from "./store";
 import type { AppCommandId, CommandId, EditorCommandId, KeyBinding, Shortcut, SidebarView } from "./types";
 import { editTarget, formatShortcut, isMac, matchesShortcut, sameShortcut, shortcut } from "./platform";
 import { activeEditorCommand, editorSurfaceRoot } from "./shortcuts";
@@ -52,6 +52,15 @@ const appCommands: Record<AppCommandId, CommandDefinition> = {
   "file.openProject": command("Open Project...", "File", ["folder", "workspace"], async () => {
     await openProjectDialog();
   }, always, [shortcut("o", { primary: true })]),
+  "file.openCloud": command("Open from Cloud...", "File", ["download","projects"], async () => {
+    await commands.openCloudProject("", "").catch((error: unknown) => { useAppStore.getState().reportFailure("command", String(error)); });
+  }, () => desktop),
+  "file.saveCloud": command("Save to Cloud...", "File", ["upload","projects"], async () => {
+    try {
+      await flushDocumentSync();
+      await commands.saveToCloud("");
+    } catch (error) { useAppStore.getState().reportFailure("command", String(error)); }
+  }, () => desktop && hasProject()),
   "file.save": command("Save All", "File", ["write"], async () => {
     await runSnapshotCommand(commands.saveAll);
   }, hasProject, [shortcut("s", { primary: true })]),

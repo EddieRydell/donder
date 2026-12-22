@@ -3491,6 +3491,14 @@ fieldset.sequence-layer-row {
   color: var(--donder-text-muted);
   font-size: var(--donder-font-size-sm);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cloud-transfer {
+  border: 0;
+  width: 100%;
+  height: min(70dvh, 560px);
 }
 
 button.status-chip:hover {

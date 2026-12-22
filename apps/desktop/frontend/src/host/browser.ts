@@ -1,5 +1,5 @@
 import { browserRasters } from "./browserRasters";
-import { useWebsiteControls } from "./controls";
+import { useProjectLaunch, useWebsiteControls } from "./controls";
 import type { Commands, Events } from "./contract";
 import type { BrowserEditor, Website, WebsiteAction } from "./website";
 import type {
@@ -102,8 +102,9 @@ let version = 1;
 let saved: Tree;
 let title: string | null = null;
 export function projectLabel() {
-  return title ?? "Donder";
+  return title ?? "Local draft";
 }
+export function cloudSaved() { return title !== null; }
 const revisions = new Map<string, number>();
 const drafts = new Map<string, string>();
 let diagnostics: AppSnapshot["diagnostics"] = [];
@@ -186,7 +187,7 @@ function checkDrafts() {
   if (drafts.size > 0) throw Error("Correct the source errors first. Your edits are still in this tab.");
 }
 
-// Coalesce edits locally. Only an explicit save can create a cloud project.
+// Coalesce edits locally. Demo and folder drafts need an explicit first save.
 const idleDelay = 15000;
 const minimumInterval = 60000;
 let timer: number | undefined;
@@ -206,7 +207,7 @@ function schedule() {
     Math.max(idleDelay, lastWrite + minimumInterval - Date.now())
   );
 }
-async function save(asNew = false, automatic = false) {
+async function save(asNew = false, automatic = false, name?: string) {
   if (saving !== null) await saving;
   checkDrafts();
   if (!asNew && title !== null && !dirty()) return snapshot();
@@ -214,7 +215,7 @@ async function save(asNew = false, automatic = false) {
   const files = session;
   status = "Saving...";
   saving = website
-    .save(workspace.snapshot(files), asNew)
+    .save(workspace.snapshot(files), asNew, name)
     .then((name) => {
       saved = files;
       title = name;
@@ -251,7 +252,7 @@ function accept(next: Project, committed?: Map<string, string>) {
   }
   if (committed !== undefined) for (const [path, text] of committed) if (drafts.get(path) === text) drafts.delete(path);
   session = next;
-  status = dirty() ? "Unsaved changes" : "Saved";
+  status = dirty() ? "Unsaved changes" : title === null ? "Changes stay in this tab until saved." : "Saved";
   schedule();
 }
 function stale(request: GuiDocumentRequest) {
@@ -333,7 +334,11 @@ function open(path: string) {
 export async function websiteAction(name: WebsiteAction) {
   try {
     if (name === "saveAs") {
-      await save(true);
+      await commands.saveToCloud("");
+      return;
+    }
+    if (name === "projects") {
+      await commands.openCloudProject("", "");
       return;
     }
     if (name === "saveCopy") checkDrafts();
@@ -434,6 +439,9 @@ const exportFseqFile: Commands["exportFseqFile"] = async (request, outputs, step
 
 const handlers: Partial<Commands> = {
   ...audio.commands,
+  listCloudProjects: () => website.listCloudProjects(),
+  openCloudProject: (projectId, versionId) => website.openCloudProject(projectId, versionId),
+  saveToCloud: async (name) => { await save(true, false, name.trim()); },
   chooseImageFile: () => workspace.choose(session, "images"),
   chooseFontFile: () => workspace.choose(session, "fonts"),
   searchProject: (request) => engine.call({ type: "search", request, drafts: Object.fromEntries(drafts) }),
@@ -613,8 +621,8 @@ const handlers: Partial<Commands> = {
         transition.initialColor,
         transition.type === "importProject"
       );
+      await website.replace(created, transition.directoryName);
       window.clearTimeout(timer);
-      website.replace(created, transition.directoryName);
     } else if (transition.type === "closeFile") {
       if (drafts.has(transition.path)) checkDrafts();
       const index = paths.indexOf(transition.path);
@@ -657,6 +665,11 @@ export const commands = new Proxy(handlers, {
 
 // The same-origin website owns storage, sign-in and the ChatGPT connection.
 const editor: BrowserEditor = {
+  launch(action) { useProjectLaunch.setState({ action }); },
+  async canLeave() {
+    if (saving !== null) await saving;
+    return !dirty() || website.confirmReplace();
+  },
   setControls(controls) {
     useWebsiteControls.setState(controls, true);
   },

@@ -5,7 +5,8 @@ import { fileURLToPath, URL } from "node:url";
 
 export function bindingMetadata() {
   const file = fileURLToPath(new URL("./src/generated/bindings.ts", import.meta.url));
-  const program = ts.createProgram([file], { noResolve: true, noLib: true });
+  const host = fileURLToPath(new URL("./src/host/website.ts", import.meta.url));
+  const program = ts.createProgram([file, host], { noResolve: true, noLib: true });
   const checker = program.getTypeChecker();
   const source = program.getSourceFile(file);
   const exports = checker.getExportsOfModule(checker.getSymbolAtLocation(source));
@@ -43,7 +44,12 @@ export function bindingMetadata() {
   }
 
   const bindings = {};
-  for (const member of checker.getTypeOfSymbol(commands).getProperties()) {
+  const cloud = checker.getExportsOfModule(checker.getSymbolAtLocation(program.getSourceFile(host)))
+    .find(item => item.name === "CloudCommands");
+  for (const member of [
+    ...checker.getTypeOfSymbol(commands).getProperties(),
+    ...checker.getDeclaredTypeOfSymbol(cloud).getProperties()
+  ]) {
     // This is the reply channel for the transport itself, never an editor operation.
     if (member.name === "authoringReply") continue;
     const [signature] = checker.getTypeOfSymbol(member).getCallSignatures();
