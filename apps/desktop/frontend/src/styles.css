@@ -242,9 +242,11 @@
   --donder-brand-gap-width: 7px;
   --donder-titlebar-actions-width: 138px;
   --donder-titlebar-traffic-light-inset: 78px;
-  --donder-panel-shell-max-width: 528px;
   --donder-conflict-banner-height: 36px;
-  --donder-tab-min-width: 118px;
+  --donder-tab-min-width: 44px;
+  --donder-editor-min-width: 560px;
+  --donder-canvas-min-width: 300px;
+  --donder-editor-min-height: 376px;
   --donder-tab-close-size: 20px;
   --donder-project-panel-min-width: 220px;
   --donder-project-panel-max-width: 520px;
@@ -483,8 +485,7 @@
 
 /* The desktop window is a fixed app shell. */
 html.donder-app-shell,
-html.donder-app-shell body,
-#root {
+html.donder-app-shell body {
   height: 100%;
   margin: var(--donder-space-0);
   overflow: hidden;
@@ -524,10 +525,17 @@ html.donder-app-shell body {
   outline-offset: calc(-1 * var(--donder-border-width));
 }
 
+#root {
+  height: 100%;
+  overflow: auto;
+}
+
 .app-shell {
   position: relative;
   display: grid;
-  grid-template-rows: var(--donder-titlebar-height) 1fr var(--donder-statusbar-height);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--donder-titlebar-height) minmax(0, 1fr) var(--donder-statusbar-height);
+  min-height: var(--donder-editor-min-height);
   height: 100%;
 }
 
@@ -564,6 +572,7 @@ html.donder-app-shell body {
 .titlebar-web {
   grid-template-columns: auto auto minmax(0, 1fr);
   overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .titlebar-history {
@@ -664,21 +673,24 @@ html.donder-app-shell body {
 .workbench {
   display: flex;
   min-height: 0;
+  min-width: 0;
+  overflow: auto;
 }
 
 .project-panel-shell {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--donder-resize-handle-width);
-  min-width: var(--donder-resize-handle-width);
-  max-width: var(--donder-panel-shell-max-width);
+  grid-template-columns: var(--donder-activity-bar-width) minmax(0, 1fr) var(--donder-resize-handle-width);
+  min-width: calc(var(--donder-activity-bar-width) + var(--donder-resize-handle-width));
+  max-width: clamp(var(--donder-project-panel-min-width), 100% - var(--donder-editor-min-width), var(--donder-project-panel-max-width) + var(--donder-activity-bar-width) + var(--donder-resize-handle-width));
   flex: 0 0 auto;
   min-height: 0;
   background: var(--donder-bg-panel);
 }
 
 .project-panel-shell.collapsed {
-  grid-template-columns: var(--donder-resize-handle-width);
+  width: calc(var(--donder-activity-bar-width) + var(--donder-resize-handle-width));
+  grid-template-columns: var(--donder-activity-bar-width) var(--donder-resize-handle-width);
   background: var(--donder-bg-rail);
 }
 
@@ -763,14 +775,14 @@ html.donder-app-shell body {
 .editor-shell {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  min-width: var(--donder-editor-min-width);
   flex: 1;
   background: var(--donder-bg);
 }
 
 .editor-shell > * { flex: none; }
 .editor-shell > .tab-strip { height: var(--donder-panel-header-height); }
-.editor-shell > .editor-toolbar { height: var(--donder-toolbar-height); }
+.editor-shell > .editor-toolbar { min-height: var(--donder-toolbar-height); }
 .editor-shell > .gui-breadcrumb { height: var(--donder-control-height-md); }
 .editor-shell > .conflict-banner { height: var(--donder-conflict-banner-height); }
 .editor-shell > :is(.gui-projection, .resource-editor-frame) { flex: 1; min-height: 0; }
@@ -805,24 +817,27 @@ html.donder-app-shell body {
   position: relative;
   min-width: 0;
   overflow-x: auto;
-  scrollbar-width: none;
+  overflow-y: hidden;
   border-bottom: var(--donder-border-width) solid var(--donder-border);
   background: var(--donder-bg-panel);
 }
 
 .tab-strip::-webkit-scrollbar {
-  display: none;
+  height: var(--donder-space-4);
 }
+.tab-strip::-webkit-scrollbar-thumb { border: 0; }
 
 .tab {
   position: relative;
   display: flex;
+  container-type: inline-size;
+  flex: 0 1 184px;
   align-items: center;
   max-width: var(--donder-project-panel-min-width);
   min-width: var(--donder-tab-min-width);
-  height: calc(var(--donder-panel-header-height) - var(--donder-space-4));
+  height: calc(100% - var(--donder-space-4));
   margin-top: var(--donder-space-4);
-  padding: var(--donder-space-0) var(--donder-icon-button-size) var(--donder-space-0) var(--donder-space-0);
+  padding: 0;
   border: 0;
   border-radius: var(--donder-radius-md) var(--donder-radius-md) 0 0;
   border-right: var(--donder-border-width) solid var(--donder-border);
@@ -832,6 +847,7 @@ html.donder-app-shell body {
 }
 
 .tab.active {
+  min-width: 104px;
   z-index: 2;
 }
 
@@ -875,7 +891,7 @@ html.donder-app-shell body {
   flex: 1;
   min-width: 0;
   height: 100%;
-  padding: var(--donder-space-0) var(--donder-space-8) var(--donder-space-0) var(--donder-space-12);
+  padding: 0 var(--donder-icon-button-size) 0 var(--donder-space-12);
   border: 0;
   background: transparent;
   color: inherit;
@@ -936,6 +952,17 @@ html.donder-app-shell body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@container (width < 110px) {
+  .tab-select { gap: var(--donder-space-2); padding-inline: var(--donder-space-4) var(--donder-icon-button-size); }
+  .tab:not(:hover, :focus-within, .active) .tab-close { opacity: 0; }
+  .tab:not(:hover, :focus-within, .active) .tab-select { padding-right: var(--donder-space-4); }
+}
+
+@container (width < 70px) {
+  .tab-select { padding-right: var(--donder-space-4); }
+  .tab:hover .tab-close, .tab:focus-within .tab-close { background: var(--donder-bg-rail); }
 }
 
 /* The unsaved dot always keeps its space, so tab widths never change, and only appears once a file
@@ -1039,6 +1066,7 @@ html.donder-app-shell body {
 
 .gui-projection {
   display: flex;
+  overflow: auto;
   min-width: 0;
   min-height: 0;
 }
@@ -1051,6 +1079,8 @@ html.donder-app-shell body {
 
 .gui-editor-shell {
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: auto;
   min-height: 0;
 }
 
@@ -1064,12 +1094,13 @@ html.donder-app-shell body {
 
 .sequence-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   flex: 1 1 auto;
   gap: 0;
   min-width: 0;
   max-width: 100%;
-  height: var(--donder-toolbar-height);
+  min-height: var(--donder-toolbar-height);
   margin-right: auto;
   border-right: var(--donder-border-width) solid var(--donder-border);
   background: transparent;
@@ -1107,7 +1138,7 @@ html.donder-app-shell body {
 
 .sequence-time-readout {
   flex: 1 1 auto;
-  min-width: 0;
+  min-width: 120px;
   overflow: hidden;
   border-left: var(--donder-border-width) solid var(--donder-border);
   padding: var(--donder-space-0) var(--donder-space-12);
@@ -1151,6 +1182,7 @@ html.donder-app-shell body {
 }
 
 .gui-canvas {
+  display: block;
   width: 100%;
   height: 100%;
   min-width: 0;
@@ -2674,6 +2706,9 @@ html.donder-app-shell body {
 
 .resource-editor-content {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: auto;
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -3078,19 +3113,6 @@ fieldset.sequence-layer-row {
 .patch-channel-colors { display: flex; flex-direction: column; gap: var(--donder-space-4); min-width: 0; }
 .patch-channel-color { display: flex; align-items: center; gap: var(--donder-space-4); }
 
-/* IDE workbench */
-.project-panel-shell {
-  display: grid;
-  grid-template-columns: var(--donder-activity-bar-width) minmax(0, 1fr) var(--donder-resize-handle-width);
-  min-width: calc(var(--donder-activity-bar-width) + var(--donder-resize-handle-width));
-  max-width: calc(var(--donder-project-panel-max-width) + var(--donder-activity-bar-width) + var(--donder-resize-handle-width));
-}
-
-.project-panel-shell.collapsed {
-  width: calc(var(--donder-activity-bar-width) + var(--donder-resize-handle-width));
-  grid-template-columns: var(--donder-activity-bar-width) var(--donder-resize-handle-width);
-}
-
 .activity-bar {
   display: flex;
   flex-direction: column;
@@ -3371,7 +3393,7 @@ fieldset.sequence-layer-row {
 }
 
 .command-dialog [cmdk-list] {
-  max-height: var(--donder-command-dialog-max-height);
+  max-height: min(var(--donder-command-dialog-max-height), calc(100dvh - 2 * var(--donder-space-24) - var(--donder-toolbar-height)));
   overflow: auto;
   padding: var(--donder-space-8);
 }
@@ -3901,7 +3923,8 @@ button.status-chip:hover {
   left: 50%;
   display: flex;
   flex-direction: column;
-  max-height: calc(100vh - var(--donder-titlebar-height) * 2);
+  max-height: calc(100dvh - var(--donder-space-24) * 2);
+  overflow: auto;
   border: var(--donder-border-width) solid var(--donder-border-control);
   border-radius: var(--donder-radius-md);
   background: var(--donder-bg-panel);
@@ -3938,11 +3961,12 @@ button.status-chip:hover {
 }
 
 .kit-dialog-close:hover { background: var(--donder-hover); color: var(--donder-text); }
-.kit-dialog-body { display: grid; gap: var(--donder-space-4); overflow: auto; padding: var(--donder-space-12); }
+.kit-dialog-body { display: grid; min-height: 0; grid-template-columns: minmax(0, 1fr); gap: var(--donder-space-4); overflow: auto; padding: var(--donder-space-12); }
 .kit-dialog-body > p { margin: 0; color: var(--donder-text-muted); font-size: var(--donder-font-size-md); }
 
 .kit-dialog-actions {
   display: flex;
+  flex-wrap: wrap;
   flex: none;
   justify-content: flex-end;
   gap: var(--donder-space-8);
@@ -3957,11 +3981,11 @@ button.status-chip:hover {
 .kit-change-list { display: grid; gap: var(--donder-space-2); margin: 0; padding: 0; list-style: none; }
 
 .kit-dialog-full { width: min(var(--donder-graph-dialog-max-width), calc(100vw - var(--donder-toolbar-height))); height: calc(100vh - var(--donder-titlebar-height) * 2); }
-.kit-dialog-full > .kit-dialog-body { flex: 1; grid-template-rows: minmax(0, 1fr); min-height: 0; padding: 0; overflow: hidden; }
+.kit-dialog-full > .kit-dialog-body { flex: 1; grid-template-rows: minmax(0, 1fr); min-height: 0; padding: 0; }
 
 .kit-badge { display: inline-flex; align-items: center; gap: var(--donder-space-2); color: var(--donder-text-muted); font-size: var(--donder-font-size-sm); }
 .kit-select[aria-invalid="true"] { border-color: var(--donder-danger-border); }
-.gui-object-description { field-sizing: content; min-height: var(--donder-control-height-sm); }
+.gui-object-description { field-sizing: content; min-height: var(--donder-control-height-sm); max-height: 20dvh; overflow: auto; }
 .learn-on-focus { display: contents; }
 
 .tab .tab-close.kit-icon-button { width: var(--donder-tab-close-size); height: var(--donder-tab-close-size); }
@@ -3976,8 +4000,10 @@ button.status-chip:hover {
   bottom: 2rem;
   width: min(42vw, 640px);
   height: min(36vh, 400px);
-  min-width: 240px;
-  min-height: 150px;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 3rem);
+  min-width: min(240px, 100vw - 2rem);
+  min-height: min(150px, 100dvh - 3rem);
   resize: both;
   overflow: hidden;
   display: flex;

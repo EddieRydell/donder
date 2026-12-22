@@ -1,5 +1,6 @@
 use super::*;
 
+/// List the sequence's output ports and suggested FSEQ frame intervals in milliseconds.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn sequence_export_options(
@@ -9,6 +10,7 @@ pub(crate) fn sequence_export_options(
     state.sequence_export_options(&request)
 }
 
+/// Export selected output port indices as a .dondershow file. Get indices from sequenceExportOptions.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn export_show_file(
@@ -26,6 +28,7 @@ pub(crate) async fn export_show_file(
     .map_err(|error| error.to_string())?
 }
 
+/// Render selected port indices as FSEQ. stepMillis is the frame interval, for example 10 for 100 fps.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn export_fseq_file(
@@ -57,6 +60,7 @@ pub(crate) async fn export_fseq_file(
     .map_err(|error| error.to_string())?
 }
 
+/// Save a preview frame as PNG or, on desktop, render a video as MP4 using the supplied preview appearance.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn export_preview_file(
@@ -131,6 +135,7 @@ fn write_export_file(path: &camino::Utf8Path, bytes: &[u8]) -> Result<(), String
         .map_err(|error| format!("Could not save the export: {error}"))
 }
 
+/// Inspect the typed fields and editable contents of an object using a request from resolveGuiSource.
 #[tauri::command(async)]
 #[specta::specta]
 pub(crate) fn get_gui_document(
@@ -140,6 +145,7 @@ pub(crate) fn get_gui_document(
     state.get_gui_document(request)
 }
 
+/// Read editable parameters and details for specific clip IDs in a sequence.
 #[tauri::command(async)]
 #[specta::specta]
 pub(crate) fn get_sequence_clip_details(
@@ -150,6 +156,7 @@ pub(crate) fn get_sequence_clip_details(
     state.get_sequence_clip_details(request, clip_ids)
 }
 
+/// Find clips matching the seed IDs by the requested criteria and parameters. Returns a selection without editing the sequence.
 #[tauri::command(async)]
 #[specta::specta]
 pub(crate) fn match_sequence_clips(
@@ -160,6 +167,7 @@ pub(crate) fn match_sequence_clips(
     state.match_sequence_clips(request, query)
 }
 
+/// Queue timeline thumbnails for visible clip IDs. Use takeSequenceClipRasterResults to read completed previews.
 #[tauri::command(async)]
 #[specta::specta]
 pub(crate) fn request_sequence_clip_rasters(
@@ -169,6 +177,7 @@ pub(crate) fn request_sequence_clip_rasters(
     state.request_sequence_clip_rasters(request)
 }
 
+/// Read timeline thumbnails changed since the supplied raster revision and the number still pending.
 #[tauri::command(async)]
 #[specta::specta]
 pub(crate) fn take_sequence_clip_raster_results(
@@ -179,6 +188,7 @@ pub(crate) fn take_sequence_clip_raster_results(
     state.take_sequence_clip_raster_results(request, since_revision)
 }
 
+/// Edit a typed object at the current project revision. Inspect change for success, refusal or required confirmation before continuing.
 #[tauri::command(async)]
 #[specta::specta]
 pub(crate) fn apply_gui_edit(
@@ -212,12 +222,14 @@ pub(crate) fn check_gui_edit(
     state.check_gui_edit(&request, edit)
 }
 
+/// Finish a graph editing session and refresh the composition preview.
 #[tauri::command(async)]
 #[specta::specta]
 pub(crate) fn finish_composition_graph_editing(state: State<'_, DesktopState>) -> AppSnapshot {
     state.finish_composition_graph_editing()
 }
 
+/// Copy the selected clips or marks to the clipboard without modifying the sequence.
 #[tauri::command(async)]
 #[specta::specta]
 pub(crate) fn copy_sequence_selection(
@@ -280,6 +292,7 @@ fn write_clipboard(
     }
 }
 
+/// Ask the user to choose an audio file, import it into the project and assign it to the sequence.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn choose_sequence_audio(
@@ -361,6 +374,7 @@ pub(crate) fn watch_devices(watching: bool, state: State<'_, DesktopState>) {
     state.watch_devices(watching);
 }
 
+/// Change the name on a physical Donder controller identified by its device ID.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn rename_device(
@@ -374,6 +388,7 @@ pub(crate) async fn rename_device(
         .map_err(|error| error.to_string())?
 }
 
+/// Configure a physical Donder controller's network by device ID. A change may disconnect the device.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn set_device_network(
@@ -387,6 +402,7 @@ pub(crate) async fn set_device_network(
         .map_err(|error| error.to_string())?
 }
 
+/// Apply a nonempty list of sequence member edits to the active sequence as one undoable operation. Use applyGuiEdit for changes requiring review.
 #[tauri::command(async)]
 #[specta::specta]
 pub(crate) fn apply_gui_batch(

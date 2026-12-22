@@ -17,6 +17,7 @@ pub(crate) async fn learn_input(
         .map_err(|error| format!("Input learning failed: {error}"))
 }
 
+/// Cancel the pending input-learning request identified by the token passed to learnInput.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn cancel_input_learn(token: u32, state: State<'_, DesktopState>) {

@@ -1,5 +1,6 @@
 use super::*;
 
+/// Play a calibration pattern on physical pixels starting at the specified controller channel. Record it for captureFixture.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn start_fixture_capture(
@@ -23,6 +24,7 @@ pub(crate) fn choose_capture_video() -> Option<String> {
         .and_then(|path| path.to_str().map(ToString::to_string))
 }
 
+/// Measure pixel positions from a recorded calibration video. Review the returned geometry before applying a fixture edit.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn capture_fixture(

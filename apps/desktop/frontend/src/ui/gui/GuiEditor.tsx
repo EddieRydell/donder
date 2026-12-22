@@ -113,7 +113,7 @@ function GuiEditorInner({
       style={{
         gridTemplateColumns: workspaceLayout.inspectorCollapsed
           ? "var(--donder-gui-grid-template-collapsed)"
-          : `minmax(0, 1fr) ${workspaceLayout.inspectorWidthPx}px`
+          : `minmax(0, 1fr) min(${workspaceLayout.inspectorWidthPx}px, max(var(--donder-inspector-min-width), 100% - var(--donder-canvas-min-width)))`
       }}
     >
       {gui.type === "sequence" && (

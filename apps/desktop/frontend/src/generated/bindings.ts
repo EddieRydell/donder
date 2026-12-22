@@ -5,19 +5,31 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 
 /** Commands */
 export const commands = {
+	/**  Read the open project, active file, tabs, diagnostics, playback state and current revisions before editing. */
 	getSnapshot: () => __TAURI_INVOKE<AppSnapshot>("get_snapshot").then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
+	/**  Replace the editor settings. Start with the current snapshot settings to preserve unrelated preferences. */
 	updateAppSettings: (settings: AppSettings) => __TAURI_INVOKE<AppSnapshot>("update_app_settings", { settings }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
+	/**  Find text in project files, including working edits. Use requestId to match the response to the query. */
 	searchProject: (request: ProjectSearchRequest) => typedError<ProjectSearchResponse, string>(__TAURI_INVOKE("search_project", { request })),
+	/**  Preview the files, imports and open tabs affected by moving or renaming a project path. */
 	planWorkspacePathChange: (request: WorkspacePathChangeRequest) => typedError<WorkspacePathChangePlan, string>(__TAURI_INVOKE("plan_workspace_path_change", { request })),
+	/**  Move or rename a project file or folder and update references. Use the reviewed plan's request at the same revision. */
 	applyWorkspacePathChange: (request: WorkspacePathChangeRequest) => typedError<AppSnapshot, string>(__TAURI_INVOKE("apply_workspace_path_change", { request })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**  Read saved editor, graph, spatial and timeline views for the project. */
 	getRestoredViewState: () => __TAURI_INVOKE<ProjectRestoreState>("get_restored_view_state").then((v) => (({...v,editorStates:Object.fromEntries(Object.entries(v.editorStates).map(([k,v])=>[k,v])),sequenceViewports:Object.fromEntries(Object.entries(v.sequenceViewports).map(([k,v])=>[k,({...v,rowHeights:Object.fromEntries(Object.entries(v.rowHeights).map(([k,v])=>[k,v]))})])),spatialViews:Object.fromEntries(Object.entries(v.spatialViews).map(([k,v])=>[k,({...v,guides:v.guides.map(i=>i)})])),graphViews:Object.fromEntries(Object.entries(v.graphViews).map(([k,v])=>[k,({...v,viewport:v.viewport==null?v.viewport:v.viewport,nodeSizes:Object.fromEntries(Object.entries(v.nodeSizes).map(([k,v])=>[k,v]))})]))}) as typeof v)),
+	/**  Ask the user to choose a project. Desktop returns a file path for requestTransition. The browser opens a folder directly. */
 	openProjectDialog: () => __TAURI_INVOKE<string | null>("open_project_dialog"),
+	/**  Ask the user where to create a project. Returns the parent folder path or null on cancellation. */
 	chooseNewProjectParentDirectory: () => __TAURI_INVOKE<string | null>("choose_new_project_parent_directory"),
 	/**  The folder of an xLights or Vixen profile. */
 	chooseProfileDirectory: () => __TAURI_INVOKE<string | null>("choose_profile_directory"),
+	/**  Open or activate a project-relative file. Read activeDocumentDescriptor.guiObjects for its editable object keys. */
 	openFile: (path: string) => __TAURI_INVOKE<AppSnapshot>("open_file", { path }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
+	/**  Move an open file's tab to a zero-based position in the tab strip. */
 	moveTab: (path: string, index: number) => __TAURI_INVOKE<AppSnapshot>("move_tab", { path, index }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
+	/**  Get a revision-bound document request for a project-relative path and object key. Use it for inspection and editing. */
 	resolveGuiSource: (path: string, objectKey: string) => typedError<GuiDocumentRequest, string>(__TAURI_INVOKE("resolve_gui_source", { path, objectKey })),
+	/**  Apply text changes to an open document at its expected document revision. Read documentText before editing. */
 	updateDocument: (update: DocumentUpdate) => typedError<AppSnapshot, string>(__TAURI_INVOKE("update_document", { update })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
 	/**  An open document's working text and revision. */
 	documentText: (projectEpoch: number, path: string) => typedError<DocumentText, string>(__TAURI_INVOKE("document_text", { projectEpoch, path })),
@@ -30,36 +42,58 @@ export const commands = {
 	applyTextEdits: (projectEpoch: number, edits: DocumentTextEdits[]) => typedError<AppSnapshot, string>(__TAURI_INVOKE("apply_text_edits", { projectEpoch, edits })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
 	/**  Import an unreferenced document from the project root. */
 	includeDocument: (projectEpoch: number, inclusion: Inclusion) => typedError<AppSnapshot, string>(__TAURI_INVOKE("include_document", { projectEpoch, inclusion })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**  Save pending project changes and inspect the returned snapshot for save failures or conflicts. */
 	saveAll: () => typedError<AppSnapshot, string>(__TAURI_INVOKE("save_all")).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**  Open, create, import, reload or close a project or file. Use the snapshot epoch and revision with a null decision first. The browser opens saved projects through My projects. */
 	requestTransition: (request: TransitionRequest) => typedError<TransitionResult, string>(__TAURI_INVOKE("request_transition", { request })),
+	/**  Shut down live output and exit the desktop editor after requestTransition approves closing the application. */
 	completeClose: (epoch: number, revision: number) => typedError<null, string>(__TAURI_INVOKE("complete_close", { epoch, revision })),
+	/**  Check the project on disk for changes made outside Donder and report conflicts with local edits. */
 	reconcileExternalFiles: () => typedError<AppSnapshot, string>(__TAURI_INVOKE("reconcile_external_files")).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**  Resolve one file's disk conflict with the selected decision and the matching project epoch and revision. */
 	resolveExternalConflict: (epoch: number, path: string, revision: number, decision: ExternalConflictDecision) => typedError<AppSnapshot, string>(__TAURI_INVOKE("resolve_external_conflict", { epoch, path, revision, decision })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**  Switch the editor between the graphical and source views. */
 	setEditorViewMode: (mode: EditorViewMode) => __TAURI_INVOKE<AppSnapshot>("set_editor_view_mode", { mode }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
+	/**  Record one workspace layout, editor view, timeline viewport or other view preference. */
 	saveViewState: (update: ViewStateUpdate) => __TAURI_INVOKE<AppSnapshot>("save_view_state", { update }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
+	/**  Undo the latest available edit in the active editor and return the updated snapshot. */
 	undoActiveEdit: () => __TAURI_INVOKE<AppSnapshot>("undo_active_edit").then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
+	/**  Reapply the next undone edit in the active editor and return the updated snapshot. */
 	redoActiveEdit: () => __TAURI_INVOKE<AppSnapshot>("redo_active_edit").then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
+	/**  Inspect the typed fields and editable contents of an object using a request from resolveGuiSource. */
 	getGuiDocument: (request: GuiDocumentRequest) => __TAURI_INVOKE<GuiDocumentResult>("get_gui_document", { request }),
+	/**  Read editable parameters and details for specific clip IDs in a sequence. */
 	getSequenceClipDetails: (request: GuiDocumentRequest, clipIds: number[]) => typedError<SequenceClipDetailsResult, string>(__TAURI_INVOKE("get_sequence_clip_details", { request, clipIds })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,details:v.data.details.map(i=>({...i,params:i.params.map(i=>({...i,range:i.range==null?i.range:i.range,newItem:i.newItem==null?i.newItem:i.newItem}))}))}) } : v) as typeof v)),
+	/**  Find clips matching the seed IDs by the requested criteria and parameters. Returns a selection without editing the sequence. */
 	matchSequenceClips: (request: GuiDocumentRequest, query: SequenceClipMatchRequest) => typedError<SequenceSelection, string>(__TAURI_INVOKE("match_sequence_clips", { request, query: ({...query,params:query.params.map(i=>i)}) })),
+	/**  List the sequence's output ports and suggested FSEQ frame intervals in milliseconds. */
 	sequenceExportOptions: (request: GuiDocumentRequest) => typedError<SequenceExportOptions, string>(__TAURI_INVOKE("sequence_export_options", { request })),
+	/**  Export selected output port indices as a .dondershow file. Get indices from sequenceExportOptions. */
 	exportShowFile: (request: GuiDocumentRequest, outputs: number[]) => typedError<string | null, string>(__TAURI_INVOKE("export_show_file", { request, outputs })),
+	/**  Render selected port indices as FSEQ. stepMillis is the frame interval, for example 10 for 100 fps. */
 	exportFseqFile: (request: GuiDocumentRequest, outputs: number[], stepMillis: number, progress: Channel<ExportProgress>) => typedError<string | null, string>(__TAURI_INVOKE("export_fseq_file", { request, outputs, stepMillis, progress })),
+	/**  Save a preview frame as PNG or, on desktop, render a video as MP4 using the supplied preview appearance. */
 	exportPreviewFile: (request: GuiDocumentRequest, appearance: PreviewAppearance, options: PreviewExport, progress: Channel<ExportProgress>) => typedError<string | null, string>(__TAURI_INVOKE("export_preview_file", { request, appearance, options, progress })),
 	/**
 	 *  A view that lists Donder controllers opened (`true`) or closed (`false`);
 	 *  discovery runs while one is open.
 	 */
 	watchDevices: (watching: boolean) => __TAURI_INVOKE<void>("watch_devices", { watching }),
+	/**  Change the name on a physical Donder controller identified by its device ID. */
 	renameDevice: (id: string, name: string) => typedError<AppSnapshot, string>(__TAURI_INVOKE("rename_device", { id, name })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**  Configure a physical Donder controller's network by device ID. A change may disconnect the device. */
 	setDeviceNetwork: (id: string, network: {
 	ssid: string,
 	password: string,
 } | null) => typedError<AppSnapshot, string>(__TAURI_INVOKE("set_device_network", { id, network })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**  Queue timeline thumbnails for visible clip IDs. Use takeSequenceClipRasterResults to read completed previews. */
 	requestSequenceClipRasters: (request: SequenceClipRasterRequest) => __TAURI_INVOKE<SequenceClipRasterResponse>("request_sequence_clip_rasters", { request }),
+	/**  Read timeline thumbnails changed since the supplied raster revision and the number still pending. */
 	takeSequenceClipRasterResults: (request: GuiDocumentRequest, sinceRevision: number) => __TAURI_INVOKE<SequenceClipRasterResultBatch>("take_sequence_clip_raster_results", { request, sinceRevision }),
+	/**  Apply a nonempty list of sequence member edits to the active sequence as one undoable operation. Use applyGuiEdit for changes requiring review. */
 	applyGuiBatch: (epoch: number, request: GuiDocumentRequest, edits: GuiEdit[]) => __TAURI_INVOKE<GuiEditUpdate>("apply_gui_batch", { epoch, request, edits }).then((v) => (({...v,snapshot:({...v.snapshot,audioTransport:({...v.snapshot.audioTransport,range:v.snapshot.audioTransport.range==null?v.snapshot.audioTransport.range:v.snapshot.audioTransport.range})})}) as typeof v)),
 	authoringReply: (id: string, result: string | null, error: string | null) => __TAURI_INVOKE<void>("authoring_reply", { id, result, error }),
+	/**  Edit a typed object at the current project revision. Inspect change for success, refusal or required confirmation before continuing. */
 	applyGuiEdit: (request: GuiDocumentRequest, edit: GuiEdit) => __TAURI_INVOKE<GuiEditUpdate>("apply_gui_edit", { request, edit }).then((v) => (({...v,snapshot:({...v.snapshot,audioTransport:({...v.snapshot.audioTransport,range:v.snapshot.audioTransport.range==null?v.snapshot.audioTransport.range:v.snapshot.audioTransport.range})})}) as typeof v)),
 	/**
 	 *  Apply the edit that waits for the person to confirm its changes to other
@@ -74,7 +108,9 @@ export const commands = {
 	message: string,
 	site: GuiSite | null,
 } | null>("check_gui_edit", { request, edit }),
+	/**  Finish a graph editing session and refresh the composition preview. */
 	finishCompositionGraphEditing: () => __TAURI_INVOKE<AppSnapshot>("finish_composition_graph_editing").then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
+	/**  Copy the selected clips or marks to the clipboard without modifying the sequence. */
 	copySequenceSelection: (request: GuiDocumentRequest, selection: SequenceSelection) => __TAURI_INVOKE<GuiEditUpdate>("copy_sequence_selection", { request, selection }).then((v) => (({...v,snapshot:({...v.snapshot,audioTransport:({...v.snapshot.audioTransport,range:v.snapshot.audioTransport.range==null?v.snapshot.audioTransport.range:v.snapshot.audioTransport.range})})}) as typeof v)),
 	/**  Copy a sequence selection to the system clipboard and remove it. */
 	cutSequenceSelection: (request: GuiDocumentRequest, selection: SequenceSelection) => __TAURI_INVOKE<GuiEditUpdate>("cut_sequence_selection", { request, selection }).then((v) => (({...v,snapshot:({...v.snapshot,audioTransport:({...v.snapshot.audioTransport,range:v.snapshot.audioTransport.range==null?v.snapshot.audioTransport.range:v.snapshot.audioTransport.range})})}) as typeof v)),
@@ -83,6 +119,7 @@ export const commands = {
 	 *  the selection. A clipboard without Donder clips or marks pastes nothing.
 	 */
 	pasteSequence: (request: GuiDocumentRequest, anchor: SequencePasteAnchor) => __TAURI_INVOKE<GuiEditUpdate>("paste_sequence", { request, anchor }).then((v) => (({...v,snapshot:({...v.snapshot,audioTransport:({...v.snapshot.audioTransport,range:v.snapshot.audioTransport.range==null?v.snapshot.audioTransport.range:v.snapshot.audioTransport.range})})}) as typeof v)),
+	/**  Ask the user to choose an audio file, import it into the project and assign it to the sequence. */
 	chooseSequenceAudio: (request: GuiDocumentRequest) => __TAURI_INVOKE<GuiEditUpdate>("choose_sequence_audio", { request }).then((v) => (({...v,snapshot:({...v.snapshot,audioTransport:({...v.snapshot.audioTransport,range:v.snapshot.audioTransport.range==null?v.snapshot.audioTransport.range:v.snapshot.audioTransport.range})})}) as typeof v)),
 	/**
 	 *  A font file the user chooses, by its project-relative path, copied into
@@ -96,42 +133,69 @@ export const commands = {
 	 *  `None` when the user cancels.
 	 */
 	chooseImageFile: () => typedError<string | null, string>(__TAURI_INVOKE("choose_image_file")),
+	/**  Create a file with the given name under the project-relative parent directory. */
 	createFile: (parent: string, name: string) => typedError<AppSnapshot, string>(__TAURI_INVOKE("create_file", { parent, name })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**  Create a folder under the project-relative parent directory. */
 	createDirectory: (parent: string, name: string) => typedError<AppSnapshot, string>(__TAURI_INVOKE("create_directory", { parent, name })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**  Delete a project file or directory. Review affected references with planDeletePath first. */
 	deletePath: (path: string) => __TAURI_INVOKE<AppSnapshot>("delete_path", { path }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
 	/**
 	 *  What deleting `path` also changes in the documents that stay, to confirm
 	 *  first; why it cannot be deleted.
 	 */
 	planDeletePath: (path: string) => typedError<string[], string>(__TAURI_INVOKE("plan_delete_path", { path })),
+	/**  Show or hide the workspace sidebar without closing any files. */
 	toggleProjectTree: () => __TAURI_INVOKE<AppSnapshot>("toggle_project_tree").then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
+	/**  Load the sequence audio into the playback transport without starting playback. */
 	loadSequenceAudio: (request: GuiDocumentRequest) => __TAURI_INVOKE<AppSnapshot>("load_sequence_audio", { request }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
+	/**  Release the audio loaded in the playback transport without removing the sequence's audio assignment. */
 	unloadAudio: () => __TAURI_INVOKE<AppSnapshot>("unload_audio").then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
+	/**  Analyze the sequence audio for beat timing without changing the project. */
 	detectSequenceBeats: (request: GuiDocumentRequest) => typedError<SequenceBeatDetection, string>(__TAURI_INVOKE("detect_sequence_beats", { request })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,beatsSeconds:v.data.beatsSeconds.map(i=>i),downbeatsSeconds:v.data.downbeatsSeconds.map(i=>i)}) } : v) as typeof v)),
+	/**  Compute curve points from the sequence audio using the proposed settings and optional clip ID without applying the edit. */
 	previewAudioCurve: (request: GuiDocumentRequest, settings: AudioCurveSettings, clip: number | null) => typedError<SequenceCurvePoint[], string>(__TAURI_INVOKE("preview_audio_curve", { request, settings: ({...settings,response:settings.response.map(i=>i)}), clip })).then((v) => ((v.status === "ok" ? { ...v, data: v.data.map(i=>i) } : v) as typeof v)),
+	/**  Start or resume sequence playback from the playhead within the selected range. */
 	audioPlay: () => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_play")).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**  Pause playback and keep the current playhead position. */
 	audioPause: () => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_pause")).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**  Stop playback and return the playhead to its home position. */
 	audioStop: () => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_stop")).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**  Reset the playhead and home position to zero and clear the playback range. */
 	audioRewindToZero: () => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_rewind_to_zero")).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**  Move the playhead to a time in seconds and set the return position for Stop. */
 	audioSeek: (positionSeconds: number) => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_seek", { positionSeconds })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**  Set the playback speed and frame timing. One million show microseconds per second is normal speed. */
 	audioSetPlaybackSpeed: (speed: PlaybackSpeed) => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_set_playback_speed", { speed })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**  Restrict playback to a time interval in seconds. Pass null to clear the range. */
 	audioSetRange: (range: {
 	startSeconds: number,
 	endSeconds: number,
 } | null) => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_set_range", { range: range==null?range:range })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**  Enable or disable repeated playback of the selected range or the whole sequence. */
 	audioSetLooping: (looping: boolean) => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_set_looping", { looping })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**  Update the visual appearance of the light show preview. */
 	setPreviewAppearance: (appearance: PreviewAppearance) => typedError<AppSnapshot, string>(__TAURI_INVOKE("set_preview_appearance", { appearance })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**  Start or stop sending live lighting data to configured physical controllers. */
 	setLiveOutputActive: (active: boolean) => __TAURI_INVOKE<AppSnapshot>("set_live_output_active", { active }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
+	/**  Send a test pattern to the selected physical outputs. Stop it with setLiveOutputActive(false). */
 	startOutputTest: (request: GuiDocumentRequest, target: OutputTestTarget, pattern: OutputTestPattern, reversed: boolean) => typedError<AppSnapshot, string>(__TAURI_INVOKE("start_output_test", { request, target, pattern, reversed })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**  Play a calibration pattern on physical pixels starting at the specified controller channel. Record it for captureFixture. */
 	startFixtureCapture: (request: GuiDocumentRequest, controller: GuiObjectRef, startChannel: number, pixels: number) => typedError<AppSnapshot, string>(__TAURI_INVOKE("start_fixture_capture", { request, controller, startChannel, pixels })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
 	/**  A phone video of the capture pattern; `None` when the user cancels. */
 	chooseCaptureVideo: () => __TAURI_INVOKE<string | null>("choose_capture_video"),
+	/**  Measure pixel positions from a recorded calibration video. Review the returned geometry before applying a fixture edit. */
 	captureFixture: (request: GuiDocumentRequest, path: string, pixels: number) => typedError<GuiFixtureCapture, string>(__TAURI_INVOKE("capture_fixture", { request, path, pixels })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,elements:v.data.elements.map(i=>i)}) } : v) as typeof v)),
+	/**  Open or focus the light show preview when enabled, or close it when disabled. */
 	setPreviewWindowOpen: (enabled: boolean) => __TAURI_INVOKE<AppSnapshot>("set_preview_window_open", { enabled }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
+	/**  Read available performance consoles and the current live performance session. */
 	getPerformSnapshot: () => __TAURI_INVOKE<PerformSnapshot>("get_perform_snapshot").then((v) => (({...v,session:v.session==null?v.session:v.session}) as typeof v)),
+	/**  Start the selected performance console at the current project revision. */
 	startPerforming: (projectRevision: number, console: number) => typedError<PerformSnapshot, string>(__TAURI_INVOKE("start_performing", { projectRevision, console })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,session:v.data.session==null?v.data.session:v.data.session}) } : v) as typeof v)),
+	/**  End the running performance session and return its updated state. */
 	stopPerforming: () => __TAURI_INVOKE<PerformSnapshot>("stop_performing").then((v) => (({...v,session:v.session==null?v.session:v.session}) as typeof v)),
+	/**  Press or release the given keyboard code on the running performance console. */
 	performKey: (code: string, pressed: boolean) => __TAURI_INVOKE<PerformSnapshot>("perform_key", { code, pressed }).then((v) => (({...v,session:v.session==null?v.session:v.session}) as typeof v)),
+	/**  Release all held performance keys without ending the session. */
 	performReleaseAll: () => __TAURI_INVOKE<PerformSnapshot>("perform_release_all").then((v) => (({...v,session:v.session==null?v.session:v.session}) as typeof v)),
 	/**
 	 *  Wait for the next note, knob or OSC message `driver` sends and return the input it reads;
@@ -142,6 +206,7 @@ export const commands = {
 	kind: GuiInputControlKind,
 	input: GuiControlInput,
 } | null, string>(__TAURI_INVOKE("learn_input", { token, driver })),
+	/**  Cancel the pending input-learning request identified by the token passed to learnInput. */
 	cancelInputLearn: (token: number) => __TAURI_INVOKE<void>("cancel_input_learn", { token }),
 };
 

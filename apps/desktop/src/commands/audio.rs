@@ -1,5 +1,6 @@
 use super::*;
 
+/// Load the sequence audio into the playback transport without starting playback.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn load_sequence_audio(
@@ -10,12 +11,14 @@ pub(crate) fn load_sequence_audio(
     publish_audio_snapshot(&app, state.load_sequence_audio(request))
 }
 
+/// Release the audio loaded in the playback transport without removing the sequence's audio assignment.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn unload_audio(app: AppHandle, state: State<'_, DesktopState>) -> AppSnapshot {
     publish_audio_snapshot(&app, state.unload_audio())
 }
 
+/// Start or resume sequence playback from the playhead within the selected range.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn audio_play(
@@ -37,6 +40,7 @@ pub(crate) async fn audio_play(
     Ok(snapshot)
 }
 
+/// Pause playback and keep the current playhead position.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn audio_pause(
@@ -50,6 +54,7 @@ pub(crate) async fn audio_pause(
     Ok(publish_audio_snapshot(&app, snapshot))
 }
 
+/// Stop playback and return the playhead to its home position.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn audio_stop(
@@ -63,6 +68,7 @@ pub(crate) async fn audio_stop(
     Ok(publish_audio_snapshot(&app, snapshot))
 }
 
+/// Reset the playhead and home position to zero and clear the playback range.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn audio_rewind_to_zero(
@@ -76,6 +82,7 @@ pub(crate) async fn audio_rewind_to_zero(
     Ok(publish_audio_snapshot(&app, snapshot))
 }
 
+/// Move the playhead to a time in seconds and set the return position for Stop.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn audio_seek(
@@ -90,6 +97,7 @@ pub(crate) async fn audio_seek(
     Ok(publish_audio_snapshot(&app, snapshot))
 }
 
+/// Set the playback speed and frame timing. One million show microseconds per second is normal speed.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn audio_set_playback_speed(
@@ -106,6 +114,7 @@ pub(crate) async fn audio_set_playback_speed(
     Ok(publish_audio_snapshot(&app, snapshot))
 }
 
+/// Restrict playback to a time interval in seconds. Pass null to clear the range.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn audio_set_range(
@@ -120,6 +129,7 @@ pub(crate) async fn audio_set_range(
     Ok(publish_audio_snapshot(&app, snapshot))
 }
 
+/// Enable or disable repeated playback of the selected range or the whole sequence.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn audio_set_looping(
@@ -134,6 +144,7 @@ pub(crate) async fn audio_set_looping(
     Ok(publish_audio_snapshot(&app, snapshot))
 }
 
+/// Analyze the sequence audio for beat timing without changing the project.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn detect_sequence_beats(
@@ -146,6 +157,7 @@ pub(crate) async fn detect_sequence_beats(
         .map_err(|error| format!("Beat detection worker failed: {error}"))?
 }
 
+/// Compute curve points from the sequence audio using the proposed settings and optional clip ID without applying the edit.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn preview_audio_curve(

@@ -1,5 +1,6 @@
 use super::*;
 
+/// Update the visual appearance of the light show preview.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn set_preview_appearance(
@@ -22,6 +23,7 @@ pub(crate) fn set_preview_appearance(
     Ok(state.snapshot())
 }
 
+/// Open or focus the light show preview when enabled, or close it when disabled.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn set_preview_window_open(

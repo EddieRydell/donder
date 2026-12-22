@@ -1,12 +1,14 @@
 use super::*;
 use donder_editor::dto::PerformSnapshot;
 
+/// Read available performance consoles and the current live performance session.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn get_perform_snapshot(state: State<'_, DesktopState>) -> PerformSnapshot {
     state.perform_snapshot()
 }
 
+/// Start the selected performance console at the current project revision.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn start_performing(
@@ -31,6 +33,7 @@ pub(crate) async fn start_performing(
     Ok(snapshot)
 }
 
+/// End the running performance session and return its updated state.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn stop_performing(app: AppHandle, state: State<'_, DesktopState>) -> PerformSnapshot {
@@ -44,6 +47,7 @@ pub(crate) fn stop_performing(app: AppHandle, state: State<'_, DesktopState>) ->
     snapshot
 }
 
+/// Press or release the given keyboard code on the running performance console.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn perform_key(
@@ -62,6 +66,7 @@ pub(crate) fn perform_key(
     snapshot
 }
 
+/// Release all held performance keys without ending the session.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn perform_release_all(

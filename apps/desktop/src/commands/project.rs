@@ -1,3 +1,4 @@
+/// Ask the user to choose a project. Desktop returns a file path for requestTransition. The browser opens a folder directly.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn open_project_dialog() -> Option<String> {
@@ -8,6 +9,7 @@ pub(crate) fn open_project_dialog() -> Option<String> {
     path.to_str().map(ToString::to_string)
 }
 
+/// Ask the user where to create a project. Returns the parent folder path or null on cancellation.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn choose_new_project_parent_directory() -> Option<String> {

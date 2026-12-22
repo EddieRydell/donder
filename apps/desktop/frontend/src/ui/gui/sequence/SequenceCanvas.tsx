@@ -238,7 +238,10 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
   const [viewport, setViewport] = useState<SequenceViewport>(() => sequenceViewportFromPersisted(restoredViewport, document, settings));
   const viewportInitialized = useRef(false);
   const restoredViewportKey = useRef<string | null>(restoredViewport === undefined ? null : restoreKey);
-  const left = viewport.leftGutterWidth;
+  // Keep the stored sizes for when the window grows again. A wide gutter or
+  // tall waveform from a larger screen must leave room for the actual clips.
+  const gutterLimit = Math.max(SEQUENCE_CANVAS.minLeftGutterPx, Math.min(SEQUENCE_CANVAS.maxLeftGutterPx, canvasSize.width / 2));
+  const left = Math.min(viewport.leftGutterWidth, gutterLimit);
   const scrollbarHeight = THEME_METRICS.scrollbarWidth;
   const timelineWidth = Math.max(1, canvasSize.width - left);
   useTimelineWindow(viewport.scrollXSeconds, Math.min(document.durationSeconds, viewport.scrollXSeconds + timelineWidth / viewport.pxPerSecond));
@@ -250,10 +253,12 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
     ? 0
     : (timelineWidth - scrollbarThumbWidth) * viewport.scrollXSeconds / maxScrollXSeconds;
   const audioStripTop = SEQUENCE_CANVAS.audioStripTopPx;
-  const audioStripHeight = viewport.audioStripHeight;
+  const stripSpace = Math.max(TIMELINE_STRIPS.audio.minPx + TIMELINE_STRIPS.marks.minPx,
+    canvasSize.height - audioStripTop - SEQUENCE_CANVAS.minLaneHeightPx * 2);
+  const audioStripHeight = Math.min(viewport.audioStripHeight, stripSpace - TIMELINE_STRIPS.marks.minPx);
   // The time ruler and waveform strip are the transport area; the mark ruler sits between it and the lanes.
   const audioStripBottom = audioStripTop + audioStripHeight;
-  const markRulerHeight = viewport.markRulerHeight;
+  const markRulerHeight = Math.min(viewport.markRulerHeight, stripSpace - audioStripHeight);
   const marksLaneOnly = settings?.sequenceMarksLaneOnly ?? false;
   /** Drags snap when the snap setting is on; holding Alt inverts it for the gesture. */
   const snaps = (altKey: boolean) => (settings?.sequenceSnap ?? false) !== altKey;
@@ -1314,13 +1319,13 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
         const target = hit(layout, { x, y }, { curves: editsCurve, automationsOnly: bindingChooser !== null });
         if (target.type === "stripResize") {
           event.preventDefault();
-          drag.current = { kind: "stripResize", strip: target.strip, startY: y, initialHeight: viewport[TIMELINE_STRIPS[target.strip].height], active: false };
+          drag.current = { kind: "stripResize", strip: target.strip, startY: y, initialHeight: target.strip === "audio" ? audioStripHeight : markRulerHeight, active: false };
           setStripResizeHover(target.strip);
           return;
         }
         if (target.type === "gutterResize") {
           event.preventDefault();
-          drag.current = { kind: "gutterResize", startX: x, initialWidth: viewport.leftGutterWidth, active: false };
+          drag.current = { kind: "gutterResize", startX: x, initialWidth: left, active: false };
           setGutterResizeHover(true);
           return;
         }
@@ -1489,10 +1494,11 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
         switch (state.kind) {
           case "stripResize": {
             const strip = TIMELINE_STRIPS[state.strip];
-            const height = clamp(state.initialHeight + y - state.startY, strip.minPx, strip.maxPx);
+            const other = state.strip === "audio" ? markRulerHeight : audioStripHeight;
+            const height = clamp(state.initialHeight + y - state.startY, strip.minPx, Math.min(strip.maxPx, stripSpace - other));
             setViewport((previous) => {
               const next = { ...previous, [strip.height]: height };
-              const nextTop = SEQUENCE_CANVAS.audioStripTopPx + next.audioStripHeight + next.markRulerHeight;
+              const nextTop = SEQUENCE_CANVAS.audioStripTopPx + height + other;
               const visibleHeight = Math.max(1, canvasSize.height - nextTop);
               const maxScrollY = Math.max(0, expandedTimelineHeight(layoutRows(previous.rowHeights, revealAutomation)) - visibleHeight);
               return { ...next, scrollY: clamp(previous.scrollY, 0, maxScrollY) };
@@ -1500,9 +1506,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
             return;
           }
           case "gutterResize": {
-            // The timeline keeps at least its minimum gutter's worth of width.
-            const maxWidth = Math.max(SEQUENCE_CANVAS.minLeftGutterPx, Math.min(SEQUENCE_CANVAS.maxLeftGutterPx, canvasSize.width - SEQUENCE_CANVAS.minLeftGutterPx));
-            const leftGutterWidth = clamp(state.initialWidth + x - state.startX, SEQUENCE_CANVAS.minLeftGutterPx, maxWidth);
+            const leftGutterWidth = clamp(state.initialWidth + x - state.startX, SEQUENCE_CANVAS.minLeftGutterPx, gutterLimit);
             setViewport((previous) => ({ ...previous, leftGutterWidth }));
             return;
           }

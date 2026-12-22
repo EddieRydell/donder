@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
 import { restrictToFirstScrollableAncestor, restrictToHorizontalAxis } from "@dnd-kit/modifiers";
@@ -31,6 +31,23 @@ export function EditorTabStrip({ tabs, activePath }: { tabs: EditorTab[]; active
     : pendingOrder.flatMap((path) => tabs.filter((tab) => tab.path === path));
   const paths = shown.map((tab) => tab.path);
   const highlighted = draggingPath ?? activePath;
+  const strip = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const row = strip.current;
+    const tab = row?.querySelector<HTMLElement>('[aria-current="page"]')?.parentElement;
+    if (!row || !tab || draggingPath !== null) return;
+    // Reveal the active tab without scrolling the surrounding workbench or chat.
+    const reveal = () => {
+      const left = tab.offsetLeft;
+      const right = left + tab.offsetWidth;
+      if (left < row.scrollLeft) row.scrollLeft = left;
+      else if (right > row.scrollLeft + row.clientWidth) row.scrollLeft = right - row.clientWidth;
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [activePath, draggingPath, pendingOrder, tabs.length]);
 
   const onDragStart = ({ active }: DragStartEvent) => { setDraggingPath(String(active.id)); };
   const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -50,7 +67,7 @@ export function EditorTabStrip({ tabs, activePath }: { tabs: EditorTab[]; active
   };
 
   return (
-    <div className="tab-strip">
+    <div className="tab-strip" ref={strip}>
       <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={MODIFIERS}
         onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={onDragCancel}>
         <SortableContext items={paths} strategy={horizontalListSortingStrategy}>
@@ -72,6 +89,7 @@ function SortableTab({ tab, active, current }: { tab: EditorTab; active: boolean
       <button
         type="button"
         className="tab-select"
+        title={tab.path}
         {...attributes}
         {...listeners}
         aria-current={current ? "page" : undefined}

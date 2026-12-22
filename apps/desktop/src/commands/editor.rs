@@ -1,5 +1,6 @@
 use super::*;
 
+/// Apply text changes to an open document at its expected document revision. Read documentText before editing.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn update_document(
@@ -53,12 +54,14 @@ pub(crate) fn include_document(
     state.include_document(project_epoch, inclusion)
 }
 
+/// Save pending project changes and inspect the returned snapshot for save failures or conflicts.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn save_all(state: State<'_, DesktopState>) -> Result<AppSnapshot, String> {
     state.save_all()
 }
 
+/// Open, create, import, reload or close a project or file. Use the snapshot epoch and revision with a null decision first. The browser opens saved projects through My projects.
 #[tauri::command]
 #[specta::specta]
 pub(crate) async fn request_transition(
@@ -71,6 +74,7 @@ pub(crate) async fn request_transition(
         .map_err(|error| error.to_string())?
 }
 
+/// Check the project on disk for changes made outside Donder and report conflicts with local edits.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn reconcile_external_files(
@@ -79,6 +83,7 @@ pub(crate) fn reconcile_external_files(
     state.reconcile_external_files()
 }
 
+/// Resolve one file's disk conflict with the selected decision and the matching project epoch and revision.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn resolve_external_conflict(
@@ -91,6 +96,7 @@ pub(crate) fn resolve_external_conflict(
     state.resolve_external_conflict(epoch, path, revision, decision)
 }
 
+/// Shut down live output and exit the desktop editor after requestTransition approves closing the application.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn complete_close(
@@ -122,18 +128,21 @@ pub(crate) fn complete_close(
     })
 }
 
+/// Open or activate a project-relative file. Read activeDocumentDescriptor.guiObjects for its editable object keys.
 #[tauri::command(async)]
 #[specta::specta]
 pub(crate) fn open_file(path: String, state: State<'_, DesktopState>) -> AppSnapshot {
     state.set_active_file_path(&path)
 }
 
+/// Move an open file's tab to a zero-based position in the tab strip.
 #[tauri::command(async)]
 #[specta::specta]
 pub(crate) fn move_tab(path: String, index: u32, state: State<'_, DesktopState>) -> AppSnapshot {
     state.move_tab(&path, index)
 }
 
+/// Get a revision-bound document request for a project-relative path and object key. Use it for inspection and editing.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn resolve_gui_source(
@@ -144,6 +153,7 @@ pub(crate) fn resolve_gui_source(
     state.resolve_gui_source(&path, &object_key)
 }
 
+/// Switch the editor between the graphical and source views.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn set_editor_view_mode(
@@ -153,6 +163,7 @@ pub(crate) fn set_editor_view_mode(
     state.set_editor_view_mode(mode)
 }
 
+/// Record one workspace layout, editor view, timeline viewport or other view preference.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn save_view_state(
@@ -162,12 +173,14 @@ pub(crate) fn save_view_state(
     state.save_view_state(update)
 }
 
+/// Undo the latest available edit in the active editor and return the updated snapshot.
 #[tauri::command(async)]
 #[specta::specta]
 pub(crate) fn undo_active_edit(state: State<'_, DesktopState>) -> AppSnapshot {
     state.undo_active_edit()
 }
 
+/// Reapply the next undone edit in the active editor and return the updated snapshot.
 #[tauri::command(async)]
 #[specta::specta]
 pub(crate) fn redo_active_edit(state: State<'_, DesktopState>) -> AppSnapshot {

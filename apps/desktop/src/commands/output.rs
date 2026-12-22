@@ -1,5 +1,6 @@
 use super::*;
 
+/// Send a test pattern to the selected physical outputs. Stop it with setLiveOutputActive(false).
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn start_output_test(
@@ -12,6 +13,7 @@ pub(crate) fn start_output_test(
     state.start_output_test(&request, target, pattern, reversed)
 }
 
+/// Start or stop sending live lighting data to configured physical controllers.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn set_live_output_active(active: bool, state: State<'_, DesktopState>) -> AppSnapshot {

@@ -1,5 +1,6 @@
 use super::*;
 
+/// Replace the editor settings. Start with the current snapshot settings to preserve unrelated preferences.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn update_app_settings(
@@ -16,6 +17,7 @@ pub(crate) fn update_app_settings(
     snapshot
 }
 
+/// Find text in project files, including working edits. Use requestId to match the response to the query.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn search_project(
@@ -25,6 +27,7 @@ pub(crate) fn search_project(
     state.search_project(request)
 }
 
+/// Preview the files, imports and open tabs affected by moving or renaming a project path.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn plan_workspace_path_change(
@@ -34,6 +37,7 @@ pub(crate) fn plan_workspace_path_change(
     state.plan_workspace_path_change(request)
 }
 
+/// Move or rename a project file or folder and update references. Use the reviewed plan's request at the same revision.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn apply_workspace_path_change(
@@ -43,12 +47,14 @@ pub(crate) fn apply_workspace_path_change(
     state.apply_workspace_path_change(request)
 }
 
+/// Read saved editor, graph, spatial and timeline views for the project.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn get_restored_view_state(state: State<'_, DesktopState>) -> ProjectRestoreState {
     state.restored_view_state()
 }
 
+/// Create a file with the given name under the project-relative parent directory.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn create_file(
@@ -59,6 +65,7 @@ pub(crate) fn create_file(
     state.create_file(&parent, &name)
 }
 
+/// Create a folder under the project-relative parent directory.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn create_directory(
@@ -69,6 +76,7 @@ pub(crate) fn create_directory(
     state.create_directory(&parent, &name)
 }
 
+/// Delete a project file or directory. Review affected references with planDeletePath first.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn delete_path(path: String, state: State<'_, DesktopState>) -> AppSnapshot {
@@ -86,6 +94,7 @@ pub(crate) fn plan_delete_path(
     state.plan_delete_path(&path)
 }
 
+/// Show or hide the workspace sidebar without closing any files.
 #[tauri::command]
 #[specta::specta]
 pub(crate) fn toggle_project_tree(state: State<'_, DesktopState>) -> AppSnapshot {
