@@ -155,6 +155,27 @@ pub(super) fn sessions() -> Result<(), String> {
 
 pub(super) fn run(pid: u32, command: Command) -> Result<(), String> {
     let (action, output) = match command {
+        Command::Gui {
+            name,
+            arguments,
+            describe,
+        } => {
+            let arguments = if describe || name.is_none() {
+                None
+            } else {
+                let input = match arguments.as_deref() {
+                    Some("-") => {
+                        io::read_to_string(io::stdin().lock()).map_err(|e| e.to_string())?
+                    }
+                    Some(text) => text.to_owned(),
+                    None => "{}".to_owned(),
+                };
+                let object: serde_json::Map<String, serde_json::Value> =
+                    serde_json::from_str(&input).map_err(|e| e.to_string())?;
+                Some(serde_json::Value::Object(object).to_string())
+            };
+            (Action::Binding { name, arguments }, None)
+        }
         Command::Live(live) => (action(live)?, None),
         Command::Preview(options) => {
             if options.sequence.is_some() {
@@ -169,7 +190,8 @@ pub(super) fn run(pid: u32, command: Command) -> Result<(), String> {
         }
         _ => {
             return Err(
-                "Only context, select, move, set, edit and preview accept --attach.".into(),
+                "Use --attach with gui, source, context, select, move, set, edit or preview."
+                    .into(),
             );
         }
     };

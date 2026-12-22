@@ -81,6 +81,16 @@ buffers. CLI `check` validates every reachable body. Targeted `render`,
 only the assets their selected sequences need. Unchanged scripts reuse checked
 open definitions. Changing a script invalidates dependent resolution and validation.
 
+The GUI host's `Commands` object also serves attached clients. At frontend
+build time `apps/desktop/frontend/bindingMetadata.mjs` uses the TypeScript
+compiler to reflect the Specta bindings, including nested input types and
+parameter order. `src/editorBindings.ts` in that frontend intersects the
+result with the running host's own methods, validates named JSON arguments,
+supplies progress channels and applies returned snapshots to the shared store.
+The private reply channel is excluded. New GUI actions require no CLI or MCP
+registration. Regenerate the bindings and rebuild the editor. Browser
+availability follows the same host implementation the GUI uses.
+
 A desktop advertises its PID and a random local capability in the user's home
 directory under `.donder/sessions`. The CLI contacts a loopback listener only for
 `sessions` and `--attach`. The webview samples the open timeline on request.

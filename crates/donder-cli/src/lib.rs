@@ -40,6 +40,17 @@ enum Command {
     },
     /// List local editors and their process IDs.
     Sessions,
+    /// List the attached editor's GUI bindings, describe a binding/type, or call it with named JSON arguments.
+    Gui {
+        /// The exact name reported by this editor. Omit to list available bindings.
+        name: Option<String>,
+        /// JSON object, or "-" for stdin. Defaults to {}.
+        #[arg(requires = "name", conflicts_with = "describe")]
+        arguments: Option<String>,
+        /// Show the argument types or a named type instead of calling a binding.
+        #[arg(long)]
+        describe: bool,
+    },
     #[command(flatten)]
     Live(live::Live),
     /// Render a Preview frame (.png) or a video with its song (.mp4).
@@ -228,7 +239,7 @@ pub fn run(cli: Cli) -> Result<(), String> {
     match cli.command {
         Command::Source { .. } => unreachable!(),
         Command::Sessions => live::sessions(),
-        Command::Live(_) => Err(
+        Command::Live(_) | Command::Gui { .. } => Err(
             "Use --attach <PID> before this command. Run donder sessions to find the editor."
                 .into(),
         ),

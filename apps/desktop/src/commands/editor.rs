@@ -112,7 +112,12 @@ pub(crate) fn complete_close(
             .map_err(|error| error.to_string())?;
         state.record_playhead();
         state.shutdown_live_output();
-        app.exit(0);
+        if !app
+            .state::<crate::authoring::Connection>()
+            .finish_attached_close()
+        {
+            app.exit(0);
+        }
         Ok(())
     })
 }

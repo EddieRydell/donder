@@ -256,7 +256,9 @@ export type AudioTransportSnapshot = {
 
 export type AudioTransportState = "unloaded" | "playing" | "paused" | "stopped" | "ended" | "error";
 
-export type AuthoringAction = { type: "context"; range: PlaybackRange | null; effects: boolean; graph: boolean } | { type: "select"; revision: string; ids: number[] } | { type: "move"; revision: string; seconds: number } | { type: "set"; revision: string; name: string; value: SequenceParamValue } | { type: "edit"; revision: string; edits: GuiEdit[] } | { type: "preview"; export: PreviewExport | null };
+export type AuthoringAction = 
+/**  A missing argument object asks the running host for its binding metadata. */
+{ type: "binding"; name: string | null; arguments: string | null } | { type: "context"; range: PlaybackRange | null; effects: boolean; graph: boolean } | { type: "select"; revision: string; ids: number[] } | { type: "move"; revision: string; seconds: number } | { type: "set"; revision: string; name: string; value: SequenceParamValue } | { type: "edit"; revision: string; edits: GuiEdit[] } | { type: "preview"; export: PreviewExport | null };
 
 /**  The main webview owns selection and focus. Sample them on demand. */
 export type AuthoringRequested = {

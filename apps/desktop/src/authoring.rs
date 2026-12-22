@@ -1,5 +1,5 @@
-//! One authenticated request at a time, on loopback only. The CLI owns its
-//! output files. The editor never opens a destination supplied by a client.
+//! One authenticated request at a time, on loopback only. An attached GUI
+//! client has the local editor's privileges. Preview streams back to the CLI.
 use crate::desktop_state::DesktopState;
 use crate::events::{self, AuthoringRequested};
 use donder_editor::dto::{
@@ -11,9 +11,12 @@ use std::sync::{Mutex, mpsc};
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
 
-type Reply = Result<String, String>;
+// None transfers the final exit to the listener so it can acknowledge the
+// successful close before the webview and loopback connection disappear.
+type Reply = Result<Option<String>, String>;
 struct Pending {
     id: String,
+    closing: bool,
     sender: mpsc::SyncSender<Reply>,
 }
 
@@ -26,10 +29,19 @@ impl Connection {
         if pending.as_ref().is_some_and(|p| p.id == id)
             && let Some(p) = pending.take()
         {
-            let _ = p
-                .sender
-                .send(result.ok_or_else(|| error.unwrap_or_else(|| "Empty editor reply.".into())));
+            let _ = p.sender.send(
+                result
+                    .map(Some)
+                    .ok_or_else(|| error.unwrap_or_else(|| "Empty editor reply.".into())),
+            );
         }
+    }
+
+    pub(crate) fn finish_attached_close(&self) -> bool {
+        let mut pending = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        pending
+            .take_if(|p| p.closing)
+            .is_some_and(|p| p.sender.send(Ok(None)).is_ok())
     }
 
     fn request(&self, app: &AppHandle, action: AuthoringAction) -> Reply {
@@ -37,6 +49,7 @@ impl Connection {
         let (sender, receiver) = mpsc::sync_channel(1);
         *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(Pending {
             id: id.clone(),
+            closing: matches!(&action, AuthoringAction::Binding { name: Some(name), arguments: Some(_) } if name == "completeClose"),
             sender,
         });
         events::send(app, AuthoringRequested { id, action });
@@ -111,10 +124,15 @@ fn serve(app: &AppHandle, token: &str, stream: &mut TcpStream) -> io::Result<()>
     }
     let action: AuthoringAction = serde_json::from_str(&request)?;
     let preview = matches!(action, AuthoringAction::Preview { .. });
-    let response = app
+    let Some(response) = app
         .state::<Connection>()
         .request(app, action)
-        .map_err(io::Error::other)?;
+        .map_err(io::Error::other)?
+    else {
+        let written = writeln!(stream, "null");
+        app.exit(0);
+        return written;
+    };
     if !preview {
         return writeln!(stream, "{response}");
     }

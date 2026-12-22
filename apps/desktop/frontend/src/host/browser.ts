@@ -602,7 +602,8 @@ const handlers: Partial<Commands> = {
   },
   saveAll: () => save(),
   chooseProfileDirectory: () => workspace.chooseProfile(),
-  requestTransition: async ({ transition }) => {
+  requestTransition: async ({ transition, projectEpoch, projectRevision }) => {
+    if (projectEpoch !== 1 || projectRevision !== version) throw Error("Project changed. Refresh the snapshot.");
     if (transition.type === "createProject" || transition.type === "importProject") {
       if (saving !== null) await saving;
       if (dirty() && !website.confirmReplace()) throw Error("Opening cancelled.");
@@ -675,6 +676,13 @@ const editor: BrowserEditor = {
     readyResolve();
   },
   async tool(name, args) {
+    if (name === "describe_editor" || name === "call_editor") {
+      const { callEditor, describeEditor } = await import("../editorBindings");
+      const params = args as { name?: string; args?: unknown };
+      if (name === "describe_editor") return describeEditor(params.name);
+      if (typeof params.name !== "string") throw Error("Choose an editor binding.");
+      return callEditor(params.name, params.args ?? {});
+    }
     checkDrafts();
     if (name !== "edit_sources") return engine.call({ type: "tool", name, args });
     const next = await engine.call<Project & { result: unknown }>({ type: "tool", name, args });

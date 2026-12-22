@@ -321,8 +321,54 @@ actions. Never run live test patterns just to inspect an animation.
 `donder sessions` lists local desktop processes with their projects and active
 files. Match the intended window explicitly. Replace `1234` with its PID.
 Never guess between several windows. Ordinary disk commands stay independent.
-Attached commands use the active GUI sequence, including accepted unsaved
-edits. The OS user running the CLI needs access to the desktop session.
+The OS user running the CLI needs access to the desktop session. An attached
+client can do everything the person at this editor can do, including saving,
+deleting project files, changing settings, and controlling connected hardware.
+Only attach clients you trust.
+
+#### GUI bindings
+
+Use `gui` to ask the running editor for the actual operations and their named
+arguments. Inspect a command or referenced type with `--describe`. Supply JSON
+as the last argument, or use `-` for stdin. Omit the argument for a command
+with no inputs. For example, in PowerShell, with a disposable project open:
+
+```powershell
+donder --attach 1234 gui
+donder --attach 1234 gui --describe applyGuiEdit
+donder --attach 1234 gui --describe ProjectGuiEdit
+$state = '{"path":"project.data.donder"}' | donder --attach 1234 gui openFile - | ConvertFrom-Json
+$request = @{
+  path = $state.activeFile
+  objectKey = $state.activeDocumentDescriptor.guiObjects[0].key
+  projectRevision = $state.projectRevision
+}
+@{
+  request = $request
+  edit = @{
+    type = "project"
+    edit = @{ type = "addSequence"; name = "Aurora"; initialColor = "#389bff" }
+  }
+} | ConvertTo-Json -Depth 8 -Compress | donder --attach 1234 gui applyGuiEdit -
+```
+
+Inspect `change.type` before continuing. If the editor returns `refused`,
+read the problem. For `needsConfirmation`, review the consequences with the
+user before calling `confirmGuiEdit`. Re-read the current revision after an
+edit. `undoActiveEdit`, `redoActiveEdit` and `saveAll` use the same working
+copy as the window. File pickers still require the person at the window.
+An export progress channel is supplied by the host.
+
+MCP clients use `describe_editor` with an optional `name` and `call_editor`
+with `name` and the same JSON object in `args`. Each host lists only its
+available bindings. A large response supplies a `resultId` for
+`read_editor_result`. Follow `next` offsets until null before issuing another
+large request. Read the result without repeating the edit.
+
+#### Timeline shortcuts
+
+The following commands use the active GUI sequence and include accepted
+unsaved edits.
 
 ```sh
 donder sessions

@@ -1,7 +1,9 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { bindingMetadata } from "./bindingMetadata.mjs";
 
 export default defineConfig(({ mode }) => ({
+  define: { __DONDER_BINDINGS__: JSON.stringify((bindingMetadata as () => unknown)()) },
   base: mode === "browser" ? "/editor-app/" : "/",
   resolve: {
     alias: {

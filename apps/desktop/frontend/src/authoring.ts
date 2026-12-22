@@ -36,6 +36,12 @@ export function listenForAuthoring() {
 }
 
 async function respond(action: AuthoringAction) {
+  if (action.type === "binding") {
+    const { callEditor, describeEditor } = await import("./editorBindings");
+    if (action.arguments === null) return describeEditor(action.name);
+    if (action.name === null) throw Error("Choose an editor binding.");
+    return callEditor(action.name, JSON.parse(action.arguments));
+  }
   const { snapshot, guiRequest: request, guiDocument, guiDocumentRevision, guiEditPending } = useAppStore.getState();
   const ui = useDocumentUi.getState();
   if (snapshot === null) throw new Error("The editor is starting.");

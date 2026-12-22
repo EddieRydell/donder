@@ -26,6 +26,11 @@ impl DesktopEndpoint {
     deny_unknown_fields
 )]
 pub enum AuthoringAction {
+    /// A missing argument object asks the running host for its binding metadata.
+    Binding {
+        name: Option<String>,
+        arguments: Option<String>,
+    },
     Context {
         range: Option<PlaybackRange>,
         effects: bool,
