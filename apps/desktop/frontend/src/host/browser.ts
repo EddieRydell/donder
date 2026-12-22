@@ -441,6 +441,7 @@ const handlers: Partial<Commands> = {
   ...audio.commands,
   listCloudProjects: () => website.listCloudProjects(),
   openCloudProject: (projectId, versionId) => website.openCloudProject(projectId, versionId),
+  importProjectZip: (name, file) => website.importProjectZip(name, file),
   saveToCloud: async (name) => { await save(true, false, name.trim()); },
   chooseImageFile: () => workspace.choose(session, "images"),
   chooseFontFile: () => workspace.choose(session, "fonts"),

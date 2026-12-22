@@ -52,7 +52,7 @@ export function bindingMetadata() {
   ]) {
     // This is the reply channel for the transport itself, never an editor operation.
     if (member.name === "authoringReply") continue;
-    const [signature] = checker.getTypeOfSymbol(member).getCallSignatures();
+    const [signature] = checker.getTypeOfSymbol(member).getNonNullableType().getCallSignatures();
     const args = {};
     for (const parameter of signature.getParameters()) {
       const type = parameter.valueDeclaration.type;
