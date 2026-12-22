@@ -1,6 +1,6 @@
 import { commands } from "../../../api";
 import { useAppStore } from "../../../store";
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { convertFileSrc } from "#host";
 import { guiObjectKey } from "../../../workspace/guiIdentity";
 import { useEffect, useMemo, useState } from "react";
 

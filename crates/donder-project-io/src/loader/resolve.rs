@@ -1582,7 +1582,7 @@ impl DomainResolver<'_> {
                     .unwrap_or_else(|_| unreachable!("asset count fits in u32")),
             ));
         }
-        let root = &self.loader.workspace.root;
+        let root = &self.loader.workspace;
         let mut assets = self.loader.referenced_assets.borrow_mut();
         let first_reference_in_document = assets
             .iter()

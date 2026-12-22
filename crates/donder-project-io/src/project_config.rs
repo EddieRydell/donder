@@ -1,3 +1,4 @@
+use crate::ProjectFiles;
 use camino::{Utf8Path, Utf8PathBuf};
 use fs_err as fs;
 use std::{io, io::Write};
@@ -11,6 +12,7 @@ pub const PROJECT_FORMAT_VERSION: u8 = 10;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ProjectWorkspace {
     pub(crate) root: Utf8PathBuf,
+    pub(crate) files: ProjectFiles,
 }
 
 impl ProjectWorkspace {
@@ -19,12 +21,15 @@ impl ProjectWorkspace {
         if !root.is_dir() {
             return Err("Project root must be a directory".into());
         }
-        Ok(Self { root })
+        Ok(Self {
+            root,
+            files: ProjectFiles::Disk,
+        })
     }
 }
 
 /// Validate a portable project-root-relative file path before resolving it on disk.
-pub(crate) fn validate_relative_path(value: &str) -> Result<(), String> {
+pub fn validate_relative_path(value: &str) -> Result<(), String> {
     if value.is_empty()
         || value.contains('\\')
         || value.contains(':')

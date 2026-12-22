@@ -18,6 +18,7 @@ pub struct PreviewRenderer {
 
 /// Renders Preview frames offscreen and reads their pixels back, so an export
 /// shows exactly what the Preview window shows.
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) struct PreviewFrameRenderer {
     drawing: PreviewDrawing,
     size: PreviewSize,
@@ -139,6 +140,7 @@ impl PreviewRenderer {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl PreviewFrameRenderer {
     /// Frames are sRGB encoded, as the Preview window's surface encodes them.
     const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;

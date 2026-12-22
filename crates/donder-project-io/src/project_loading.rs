@@ -71,17 +71,51 @@ pub fn project_source_texts(root: &Utf8Path) -> io::Result<SourceOverrides> {
         .map(SourceOverrides)
 }
 
+/// Agent operations may only address portable project files. Never follow a
+/// link into another directory, including when creating a new document.
+pub fn check_source_path(root: &Utf8Path, relative: &Utf8Path) -> Result<(), String> {
+    crate::validate_document_path(relative.as_str())?;
+    let mut path = root.to_owned();
+    for part in relative.components() {
+        path.push(part);
+        match fs::symlink_metadata(&path) {
+            Ok(meta) if meta.is_symlink() || !(meta.is_file() || meta.is_dir()) => {
+                return Err(format!("Unsupported source path: {relative}"));
+            }
+            Ok(_) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => break,
+            Err(error) => return Err(error.to_string()),
+        }
+    }
+    Ok(())
+}
+
+pub fn agent_sources(root: &Utf8Path) -> Result<SharedSources, String> {
+    let mut sources = SharedSources::new();
+    for path in analysis::project_file_inventory(root)
+        .into_iter()
+        .filter(|path| path.extension() == Some("donder"))
+    {
+        check_source_path(root, &path)?;
+        let text = fs::read_to_string(root.join(&path)).map_err(|e| e.to_string())?;
+        sources.insert(path, Arc::new(text));
+    }
+    Ok(sources)
+}
+
 /// Each document's text during one check, read once: its override, or the
 /// file under the project root.
 pub(crate) struct SourceTexts {
     root: Utf8PathBuf,
+    disk: bool,
     texts: HashMap<Utf8PathBuf, io::Result<Arc<String>>>,
 }
 
 impl SourceTexts {
-    pub(crate) fn new(root: &Utf8Path, overrides: &SharedSources) -> Self {
+    pub(crate) fn new(workspace: &ProjectWorkspace, overrides: &SharedSources) -> Self {
         Self {
-            root: root.to_path_buf(),
+            root: workspace.root.clone(),
+            disk: workspace.tree().is_none(),
             texts: overrides
                 .iter()
                 .map(|(path, text)| (path.clone(), Ok(text.clone())))
@@ -94,15 +128,22 @@ impl SourceTexts {
         let root = &self.root;
         self.texts
             .entry(path.to_path_buf())
-            .or_insert_with(|| fs::read_to_string(root.join(path)).map(Arc::new))
+            .or_insert_with(|| {
+                if self.disk {
+                    fs::read_to_string(root.join(path)).map(Arc::new)
+                } else {
+                    Err(io::ErrorKind::NotFound.into())
+                }
+            })
             .as_ref()
     }
 
     /// Whether a document exists at `path`: overridden, read, or on disk.
     pub(crate) fn exists(&self, path: &Utf8Path) -> bool {
-        self.texts
-            .get(path)
-            .map_or_else(|| self.root.join(path).is_file(), |text| text.is_ok())
+        self.texts.get(path).map_or_else(
+            || self.disk && self.root.join(path).is_file(),
+            |text| text.is_ok(),
+        )
     }
 
     /// The paths with text that is not a file's: overrides of documents.
@@ -132,7 +173,7 @@ pub fn check_shared_project(
     overrides: &SharedSources,
     cache: &mut ProjectCheckCache,
 ) -> ProjectCheckReport {
-    check(root, overrides, cache, false)
+    check(root, overrides, cache, false, None)
 }
 
 /// Desktop check. Index large standalone shows by declaration until opened.
@@ -142,28 +183,51 @@ pub fn check_editor_project(
     overrides: &SharedSources,
     cache: &mut ProjectCheckCache,
 ) -> ProjectCheckReport {
-    check(root, overrides, cache, true)
+    check(root, overrides, cache, true, None)
 }
 
+pub fn check_workspace(
+    workspace: ProjectWorkspace,
+    overrides: &SharedSources,
+    cache: &mut ProjectCheckCache,
+) -> ProjectCheckReport {
+    let root = workspace.root.clone();
+    check(&root, overrides, cache, false, Some(workspace))
+}
 fn check(
     root: &Utf8Path,
     overrides: &SharedSources,
     cache: &mut ProjectCheckCache,
     editor: bool,
+    mount: Option<ProjectWorkspace>,
 ) -> ProjectCheckReport {
-    let mut texts = SourceTexts::new(root, overrides);
+    let mut texts = SourceTexts {
+        root: root.to_owned(),
+        disk: mount.as_ref().is_none_or(|w| w.tree().is_none()),
+        texts: overrides
+            .iter()
+            .map(|(p, t)| (p.clone(), Ok(t.clone())))
+            .collect(),
+    };
     let mut diagnostics = Vec::new();
     let mut checked_scripts = IndexSet::new();
     let mut index = crate::ProjectIndex::default();
-    let workspace = ProjectWorkspace::new(root).map_err(|message| {
-        vec![IoDiagnostic::error(
-            PROJECT_ROOT_FILE,
-            None,
-            IoDiagnosticCode::DonderLoad,
-            message,
-        )]
-    });
-    let inventory = analysis::project_file_inventory(root)
+    let workspace = mount
+        .map_or_else(|| ProjectWorkspace::new(root), Ok)
+        .map_err(|message| {
+            vec![IoDiagnostic::error(
+                PROJECT_ROOT_FILE,
+                None,
+                IoDiagnosticCode::DonderLoad,
+                message,
+            )]
+        });
+    let disk = if !texts.disk {
+        Default::default()
+    } else {
+        analysis::project_file_inventory(root)
+    };
+    let inventory = disk
         .into_iter()
         .chain(texts.overridden().cloned())
         .collect::<std::collections::BTreeSet<_>>();

@@ -561,6 +561,11 @@ html.donder-app-shell body {
   padding-right: var(--donder-space-8);
 }
 
+.titlebar-web {
+  grid-template-columns: auto auto minmax(0, 1fr);
+  overflow-x: auto;
+}
+
 .titlebar-history {
   display: flex;
   gap: var(--donder-space-2);
@@ -3963,3 +3968,25 @@ button.status-chip:hover {
 .activity-bar .kit-icon-button > svg { width: var(--donder-activity-icon-size); height: var(--donder-activity-icon-size); }
 .spatial-snap-controls .kit-number { width: var(--donder-spatial-snap-field-width); }
 .spatial-snap-panel .kit-section-body { max-height: var(--donder-spatial-guide-panel-height); overflow: auto; }
+
+.browser-preview {
+  position: fixed;
+  z-index: 20;
+  right: 1rem;
+  bottom: 2rem;
+  width: min(42vw, 640px);
+  height: min(36vh, 400px);
+  min-width: 240px;
+  min-height: 150px;
+  resize: both;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--donder-bg-panel);
+  border: 1px solid var(--donder-border-control);
+}
+.browser-preview > header { display: flex; align-items: center; gap: 4px; padding: 4px 8px; }
+.browser-preview > header > :first-child { margin-left: auto; }
+.browser-preview > p { color: var(--donder-danger-text); padding: 8px; }
+.browser-preview > div { flex: 1; min-height: 0; touch-action: none; cursor: grab; }
+.browser-preview canvas { display: block; width: 100%; height: 100%; }

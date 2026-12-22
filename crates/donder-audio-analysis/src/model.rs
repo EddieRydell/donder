@@ -43,24 +43,27 @@ pub(crate) fn predict(spectrogram: &[f32]) -> Result<(Vec<f32>, Vec<f32>), Analy
     let workers = std::thread::available_parallelism()
         .map_or(1, usize::from)
         .min(starts.len());
-    let predictions: Vec<Result<Vec<ChunkPrediction>, AnalysisError>> =
+    let predict_chunk = |&start: &isize| {
+        let (beat, downbeat) = run(&plan, spectrogram, frames, start)?;
+        Ok(ChunkPrediction {
+            start,
+            beat,
+            downbeat,
+        })
+    };
+    let predictions: Vec<Result<Vec<ChunkPrediction>, AnalysisError>> = if workers == 1 {
+        vec![starts.iter().map(predict_chunk).collect()]
+    } else {
         std::thread::scope(|scope| {
             let handles: Vec<_> = (0..workers)
                 .map(|worker| {
-                    let (plan, starts) = (&plan, &starts);
+                    let starts = &starts;
                     scope.spawn(move || {
                         starts
                             .iter()
                             .skip(worker)
                             .step_by(workers)
-                            .map(|&start| {
-                                let (beat, downbeat) = run(plan, spectrogram, frames, start)?;
-                                Ok(ChunkPrediction {
-                                    start,
-                                    beat,
-                                    downbeat,
-                                })
-                            })
+                            .map(predict_chunk)
                             .collect()
                     })
                 })
@@ -73,7 +76,8 @@ pub(crate) fn predict(spectrogram: &[f32]) -> Result<(Vec<f32>, Vec<f32>), Analy
                     })
                 })
                 .collect()
-        });
+        })
+    };
     let mut chunks = Vec::with_capacity(starts.len());
     for worker in predictions {
         chunks.extend(worker?);

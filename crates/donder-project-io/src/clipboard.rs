@@ -84,7 +84,7 @@ pub fn read_sequence_clipboard(
     }
     let mut loader = Loader::new(
         session.source.workspace.clone(),
-        crate::project_loading::SourceTexts::new(session.source.project_root(), &overrides),
+        crate::project_loading::SourceTexts::new(session.workspace(), &overrides),
         cache,
     );
     loader
@@ -114,7 +114,7 @@ fn clipboard_document(session: &ProjectSession) -> DocumentId {
             .source
             .documents
             .contains_key(&DocumentId::new(path.clone()))
-            || session.source.project_root().join(&path).exists()
+            || session.workspace().exists(&path)
     });
     DocumentId::new(path(stem.as_str()))
 }

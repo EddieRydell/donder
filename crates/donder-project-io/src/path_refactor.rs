@@ -49,18 +49,34 @@ pub fn plan_path_change(
         return Err("A path cannot be moved into itself or one of its descendants.".to_string());
     }
 
-    let source_absolute = checked_existing_path(project_root, &source)?;
-    let destination_absolute = checked_destination(project_root, &destination)?;
-    if destination_absolute.exists() {
-        return Err(format!("Destination already exists: {destination}"));
-    }
-    let metadata = fs::metadata(&source_absolute).map_err(|error| error.to_string())?;
-    let source_kind = if metadata.is_dir() {
-        PathChangeSourceKind::Directory
-    } else if metadata.is_file() {
-        PathChangeSourceKind::File
+    crate::validate_relative_path(source.as_str())?;
+    crate::validate_relative_path(destination.as_str())?;
+    let source_kind = if let Some(tree) = session.workspace().tree() {
+        if !tree.exists(&source) {
+            return Err("Source does not exist.".into());
+        }
+        if tree.exists(&destination) {
+            return Err(format!("Destination already exists: {destination}"));
+        }
+        if tree.directory(&source) {
+            PathChangeSourceKind::Directory
+        } else {
+            PathChangeSourceKind::File
+        }
     } else {
-        return Err("Only regular files and directories can be moved.".to_string());
+        let source_absolute = checked_existing_path(project_root, &source)?;
+        let destination_absolute = checked_destination(project_root, &destination)?;
+        if destination_absolute.exists() {
+            return Err(format!("Destination already exists: {destination}"));
+        }
+        let metadata = fs::metadata(&source_absolute).map_err(|error| error.to_string())?;
+        if metadata.is_dir() {
+            PathChangeSourceKind::Directory
+        } else if metadata.is_file() {
+            PathChangeSourceKind::File
+        } else {
+            return Err("Only regular files and directories can be moved.".to_string());
+        }
     };
 
     if source.as_str() == crate::PROJECT_ROOT_FILE {
@@ -120,6 +136,14 @@ pub fn apply_path_change(
     let fresh = plan_path_change(session, &plan.source, &plan.destination)?;
     if &fresh != plan {
         return Err("The path-change plan is stale; plan the operation again.".to_string());
+    }
+    if let Some(tree) = session.workspace().tree() {
+        let mut tree = tree.clone();
+        tree.relocate(&plan.source, Some(&plan.destination));
+        let mut candidate = session.clone();
+        remap_candidate(&mut candidate, plan)?;
+        candidate.mount(tree)?;
+        return Ok(candidate);
     }
     let project_root = session.source.project_root().to_path_buf();
     let source_absolute = project_root.join(&plan.source);

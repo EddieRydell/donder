@@ -1,3 +1,5 @@
+import {BrowserPreview} from "./BrowserPreview";
+import {desktop,previewHost} from "#host";
 import { useCallback, useEffect, useState } from "react";
 import { listenForAuthoring } from "../authoring";
 import { commands, events } from "../api";
@@ -35,7 +37,7 @@ export function App() {
     let disposed = false;
     const disposeShortcuts = installKeyboardShortcuts();
     let disposeMenu: (() => void) | undefined;
-    if (isMac) {
+    if (desktop&&isMac) {
       void installNativeMenu().then((dispose) => {
         if (disposed) dispose();
         else disposeMenu = dispose;
@@ -61,6 +63,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if(!desktop)return;
     const stopAuthoring = listenForAuthoring();
     const close = events.closeRequested.listen(() => { void runWorkspaceTransition({ type: "closeApplication" }); });
     const space = events.previewSpacePressed.listen(() => { dispatchPlaybackSpace(); });
@@ -82,7 +85,8 @@ export function App() {
     <TipProvider><div className="app-shell">
       <TitleBar />
       <WorkspaceMain snapshot={snapshot} />
-      <PerformBar projectEpoch={snapshot.projectEpoch} projectRevision={snapshot.projectRevision} />
+      {snapshot.previewOpen&&previewHost!==null&&<BrowserPreview {...previewHost} />}
+      {desktop&&<PerformBar projectEpoch={snapshot.projectEpoch} projectRevision={snapshot.projectRevision} />}
       <StatusBar snapshot={snapshot} />
       <NewProjectDialog />
       <SettingsDialog />

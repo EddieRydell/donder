@@ -18,14 +18,16 @@ donder-language = { workspace = true, features = ["surface"] }
 donder-model.workspace = true
 donder-project-io.workspace = true
 donder-workspace-hack.workspace = true
-fdk-aac.workspace = true
 futures-executor.workspace = true
 glam.workspace = true
 image.workspace = true
+wgpu.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+fdk-aac.workspace = true
 openh264.workspace = true
 shiguredo_mp4.workspace = true
 tempfile.workspace = true
-wgpu.workspace = true
 
 [lints]
 workspace = true

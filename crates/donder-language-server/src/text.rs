@@ -55,12 +55,38 @@ impl LineIndex {
 }
 
 /// The `file:` URI of an absolute path.
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn file_uri(path: &Utf8Path) -> Option<String> {
     Url::from_file_path(path).ok().map(String::from)
 }
 
 /// The path of a `file:` URI.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn uri_path(uri: &str) -> Option<Utf8PathBuf> {
     let path = Url::parse(uri).ok()?.to_file_path().ok()?;
     Utf8PathBuf::from_path_buf(path).ok()
+}
+
+#[cfg(target_arch = "wasm32")]
+pub(crate) fn file_uri(path: &Utf8Path) -> Option<String> {
+    if !path.is_absolute() {
+        return None;
+    }
+    let mut url = Url::parse("file:///").ok()?;
+    url.path_segments_mut()
+        .ok()?
+        .clear()
+        .extend(path.as_str().split('/').skip(1));
+    Some(url.into())
+}
+#[cfg(target_arch = "wasm32")]
+pub fn uri_path(uri: &str) -> Option<Utf8PathBuf> {
+    let url = Url::parse(uri).ok()?;
+    if url.scheme() != "file" || url.host().is_some() {
+        return None;
+    }
+    let path = percent_encoding::percent_decode_str(url.path())
+        .decode_utf8()
+        .ok()?;
+    Some(Utf8PathBuf::from(path.as_ref()))
 }

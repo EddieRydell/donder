@@ -468,7 +468,7 @@ impl Loader {
             crate::diagnostics::invalid_document(document_id.path().to_owned(), None, message)
         })?;
         let path = self.workspace.root.join(document_id.path());
-        if path.exists() {
+        if self.workspace.tree().is_none() && path.exists() {
             let absolute = crate::canonicalize(&path)
                 .map_err(|source| crate::diagnostics::read_error(path.clone(), &source))?;
             if !absolute.starts_with(&self.workspace.root) {

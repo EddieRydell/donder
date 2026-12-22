@@ -1,3 +1,4 @@
+import { desktop } from "#host";
 import { SpatialSelectionControls } from "./SpatialSelectionControls";
 import { isSecondaryClick } from "../../../platform";
 import { fixtureItems, selectedItems, selectionClick, plus, type SpatialMove } from "./spatialSelection";
@@ -131,7 +132,7 @@ export function FixtureEditor({ document }: { document: FixtureGuiDocument }) {
           {element.shape.type !== "pixel" && <Button icon={Grip} tip="Replace the shape with its individual pixels" onClick={() => { void edit({ type: "convertToPixels", id: element.id }).then((applied) => { if (applied) setSelected(null); }); }}>To pixels</Button>}
         </div>}
       </fieldset>
-      <FixtureCapture document={document} disabled={!editable} />
+      {desktop && <FixtureCapture document={document} disabled={!editable} />}
       <Toggle name="Show pixel order" label="Pixel order" checked={showOrder} onChange={setShowOrder} />
     </aside></ContextMenuArea>
     <SpatialCanvas reference={document.sourceRef} plan={document.renderPlan} documentKey={guiObjectKey(document.sourceRef)} selection={selection} items={items} onSelect={setSelection} onDelete={remove} onDuplicate={duplicate}

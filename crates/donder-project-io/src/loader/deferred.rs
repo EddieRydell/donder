@@ -21,7 +21,7 @@ impl ProjectSession {
         }
         let mut loader = Loader::new(
             self.source.workspace.clone(),
-            SourceTexts::new(self.source.project_root(), &texts),
+            SourceTexts::new(self.workspace(), &texts),
             ProjectCheckCache::default(),
         );
         loader.attach(self, self.source.documents.keys().cloned());

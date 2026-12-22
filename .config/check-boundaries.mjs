@@ -31,6 +31,7 @@ const roots = {
   'fixture-capture': ['language', 'model', 'output'],
   preview: ['audio-analysis', 'compiler', 'editor', 'language', 'model', 'project-io'],
   cli: applications,
+  web: ['audio-analysis', 'compiler', 'editor', 'import', 'language', 'language-server', 'model', 'output', 'preview', 'project-io', 'runtime'],
   desktop: [...applications, 'audio-analysis', 'device-protocol', 'fixture-capture', 'runtime'],
 }
 

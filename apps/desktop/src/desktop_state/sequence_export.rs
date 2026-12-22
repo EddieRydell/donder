@@ -1,43 +1,12 @@
 use super::{DesktopState, lock_unpoisoned};
 use donder_editor::dto::{
     ExportProgress, GuiDocumentRequest, PreviewAppearance, SequenceExportOptions,
-    SequenceExportPort,
 };
-use donder_model::{ControllerId, ControllerOutput, SequenceId};
+use donder_model::SequenceId;
 use donder_project_io::ProjectSession;
 use donder_runtime::PreparedShow;
-use std::num::NonZeroU32;
+
 use std::sync::Arc;
-
-/// An output of the project's controllers: an E1.31 or Art-Net controller's
-/// universes, or one Donder port.
-struct ExportOutput {
-    controller: ControllerId,
-    output: ControllerOutput,
-    label: String,
-    width: u32,
-    fseq_channel: Option<NonZeroU32>,
-}
-
-fn outputs(session: &ProjectSession) -> Result<Vec<ExportOutput>, String> {
-    let project = session.project();
-    let mut outputs = Vec::new();
-    for controller in project.controllers() {
-        let id = controller.id();
-        let address = session.address_of(id);
-        for (output, width) in controller.outputs() {
-            let label = controller.output_label(output);
-            outputs.push(ExportOutput {
-                controller: id,
-                output,
-                label: format!("{}#{} / {label}", address.document(), address.object()),
-                width,
-                fseq_channel: controller.fseq_channel(),
-            });
-        }
-    }
-    Ok(outputs)
-}
 
 impl DesktopState {
     fn sequence_export_session(
@@ -84,18 +53,7 @@ impl DesktopState {
             unreachable!("the export request resolved to this sequence");
         };
         let frame_rate = sequence.frame_rate;
-        let ports = outputs(&session)?
-            .into_iter()
-            .enumerate()
-            .map(|(index, output)| {
-                Ok(SequenceExportPort {
-                    index: u32::try_from(index).map_err(|_| "Too many outputs to export.")?,
-                    label: output.label,
-                    channels: output.width,
-                    fseq_channel: output.fseq_channel.map(NonZeroU32::get),
-                })
-            })
-            .collect::<Result<_, String>>()?;
+        let ports = donder_editor::exports::ports(&session)?;
         Ok(SequenceExportOptions {
             ports,
             fseq_step_millis: donder_output::FseqStep::nearest(frame_rate).millis(),
@@ -110,23 +68,8 @@ impl DesktopState {
         selected: &[u32],
     ) -> Result<(Arc<ProjectSession>, SequenceId, PreparedShow, Vec<String>), String> {
         let (session, id) = self.sequence_export_session(request)?;
-        if selected.is_empty() {
-            return Err("Choose at least one output.".into());
-        }
-        let available = outputs(&session)?;
-        let mut indices = std::collections::BTreeSet::new();
-        let mut ports = Vec::new();
-        let mut labels = Vec::new();
-        for index in selected {
-            if !indices.insert(*index) {
-                continue;
-            }
-            let output = available
-                .get(*index as usize)
-                .ok_or("Selected output is unavailable.")?;
-            ports.push((output.controller, output.output));
-            labels.push(output.label.clone());
-        }
+        let donder_editor::exports::OutputSelection { ports, labels } =
+            donder_editor::exports::select_outputs(&session, selected)?;
         let prepared = donder_compiler::Compiler::default()
             .compile(
                 session

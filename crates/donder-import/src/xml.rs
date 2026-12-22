@@ -9,8 +9,8 @@ use quick_xml::escape::resolve_predefined_entity;
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Reader, XmlVersion};
 
-fn read_text(path: &Utf8Path) -> Result<String, ImportError> {
-    let bytes = fs_err::read(path).map_err(|error| ImportError::Read {
+fn read_text(reader: &dyn crate::FileReader, path: &Utf8Path) -> Result<String, ImportError> {
+    let bytes = reader.read(path).map_err(|error| ImportError::Read {
         path: path.to_owned(),
         message: error.to_string(),
     })?;
@@ -26,7 +26,13 @@ fn read_text(path: &Utf8Path) -> Result<String, ImportError> {
 }
 
 pub(crate) fn read_file(path: &Utf8Path) -> Result<Element, ImportError> {
-    let text = read_text(path)?;
+    read_file_from(&crate::DiskReader, path)
+}
+pub(crate) fn read_file_from(
+    reader: &dyn crate::FileReader,
+    path: &Utf8Path,
+) -> Result<Element, ImportError> {
+    let text = read_text(reader, path)?;
     parse(&text).map_err(|message| ImportError::Xml {
         path: path.to_owned(),
         message,
@@ -39,7 +45,14 @@ pub(crate) fn read_kept(
     path: &Utf8Path,
     keep: impl FnMut(&Element) -> bool,
 ) -> Result<Vec<Element>, ImportError> {
-    let text = read_text(path)?;
+    read_kept_from(&crate::DiskReader, path, keep)
+}
+pub(crate) fn read_kept_from(
+    reader: &dyn crate::FileReader,
+    path: &Utf8Path,
+    keep: impl FnMut(&Element) -> bool,
+) -> Result<Vec<Element>, ImportError> {
+    let text = read_text(reader, path)?;
     parse_kept(&text, keep).map_err(|message| ImportError::Xml {
         path: path.to_owned(),
         message,

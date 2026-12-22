@@ -10,18 +10,26 @@
     )
 )]
 
+#[cfg(not(target_arch = "wasm32"))]
 mod artnet;
 mod capture_code;
+#[cfg(not(target_arch = "wasm32"))]
 mod e131;
 mod fseq;
 mod test_pattern;
 
-use donder_model::{Controller, ControllerId, ControllerProtocol};
+use donder_model::ControllerId;
+#[cfg(not(target_arch = "wasm32"))]
+use donder_model::{Controller, ControllerProtocol};
 
+#[cfg(not(target_arch = "wasm32"))]
 use artnet::ArtNetSender;
 pub use capture_code::{CAPTURE_SLOT_SECONDS, CaptureCode, CaptureSlot};
+#[cfg(not(target_arch = "wasm32"))]
 use e131::E131Sender;
-pub use fseq::{FseqError, FseqStep, encode_fseq, setup_fseq_channel};
+#[cfg(not(target_arch = "wasm32"))]
+pub use fseq::encode_fseq;
+pub use fseq::{FseqError, FseqStep, FseqStream, setup_fseq_channel};
 pub use test_pattern::{OutputTest, TestError, TestPattern, TestSelection};
 
 /// An E1.31 or Art-Net controller's channels across all its universes,
@@ -62,6 +70,7 @@ impl std::fmt::Display for OutputError {
 
 /// A controller's network failure: what it could not do, naming the address
 /// when there is one, and why.
+#[cfg(not(target_arch = "wasm32"))]
 fn socket_error(
     controller: ControllerId,
     action: impl std::fmt::Display,
@@ -74,6 +83,7 @@ fn socket_error(
 }
 
 /// A controller's packet that could not be encoded, and why.
+#[cfg(not(target_arch = "wasm32"))]
 fn codec_error(
     controller: ControllerId,
     action: impl std::fmt::Display,
@@ -85,11 +95,13 @@ fn codec_error(
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 enum ControllerSender {
     E131(E131Sender),
     ArtNet(ArtNetSender),
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl ControllerSender {
     /// A sender to an E1.31 or Art-Net controller; Donder controllers play
     /// uploaded shows and are not streamed.
@@ -128,10 +140,12 @@ impl ControllerSender {
 
 /// Senders to controllers, each sending the frames prepared for that very
 /// controller: a frame's channels are its controller's.
+#[cfg(not(target_arch = "wasm32"))]
 pub struct OutputTransports {
     senders: Vec<(ControllerId, ControllerSender)>,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl OutputTransports {
     /// Senders to the E1.31 and Art-Net controllers among `controllers`:
     /// the controllers the frames to send are prepared for.

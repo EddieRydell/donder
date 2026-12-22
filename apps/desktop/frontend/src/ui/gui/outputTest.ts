@@ -1,3 +1,4 @@
+import { desktop } from "#host";
 import { Lightbulb, Repeat, Square } from "lucide-react";
 import { commands } from "../../api";
 import { runSnapshotCommand, useAppStore } from "../../store";
@@ -35,6 +36,7 @@ export const patternEntries = (target: OutputTestTarget, disabled: boolean, reve
 
 /** "Test" and "Test reversed" submenus for `target`, and "Stop test" while one runs. */
 export function outputTestEntries(target: OutputTestTarget, disabled: boolean, testing: boolean): MenuEntry[] {
+  if (!desktop) return [];
   return [
     { type: "submenu", label: "Test", icon: Lightbulb, disabled, entries: patternEntries(target, disabled) },
     { type: "submenu", label: "Test reversed", icon: Repeat, disabled, entries: patternEntries(target, disabled, true) },

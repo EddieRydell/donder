@@ -27,7 +27,7 @@ mod spectrogram;
 use std::fmt;
 use std::path::Path;
 
-pub use decode::{DecodedAudio, decode_audio};
+pub use decode::{DecodedAudio, decode_audio, decode_bytes};
 pub use features::{
     AudioFeature, AudioTrack, LEVEL_RATE, MAX_BANDS, SPECTRUM_HIGH, SPECTRUM_LOW, WAVE_RATE,
     analyze_audio, band_levels,
@@ -71,7 +71,9 @@ impl fmt::Display for AnalysisError {
 
 /// Detect the beats and downbeats of an audio file.
 pub fn detect_beats(path: &Path) -> Result<BeatTimes, AnalysisError> {
-    let audio = decode_audio(path)?;
+    analyze_beats(&decode_audio(path)?)
+}
+pub fn analyze_beats(audio: &DecodedAudio) -> Result<BeatTimes, AnalysisError> {
     let signal = spectrogram::resample(&audio.mono(), audio.sample_rate)?;
     let spectrogram = spectrogram::log_mel(&signal)?;
     let (beat, downbeat) = model::predict(&spectrogram)?;

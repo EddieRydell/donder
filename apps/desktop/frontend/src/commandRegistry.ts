@@ -1,4 +1,4 @@
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import {appWindow,desktop} from "#host";
 import { commands } from "./api";
 import { effectiveEditorViewMode } from "./editorViewMode";
 import { openProjectDialog, runWorkspaceTransition, useTransitionStore } from "./workspaceTransitions";
@@ -59,15 +59,15 @@ const appCommands: Record<AppCommandId, CommandDefinition> = {
     const path = useAppStore.getState().snapshot?.activeFile;
     if (path !== null && path !== undefined) await runWorkspaceTransition({ type: "reloadFile", path });
     useAppStore.getState().resetGuiLocalState();
-  }, hasProject),
+  }, ()=>desktop&&hasProject()),
   "file.export": command("Export...", "File", ["fseq", "fpp", "video", "mp4", "dondershow"], requestExport, sequenceOpen),
   "file.closeEditor": command("Close Editor", "File", ["tab", "file"], async () => {
     const path = useAppStore.getState().snapshot?.activeFile;
     if (path !== null && path !== undefined) await runWorkspaceTransition({ type: "closeFile", path });
   }, () => (useAppStore.getState().snapshot?.activeFile ?? null) !== null, [shortcut("w", { primary: true })]),
   "file.closeWindow": command("Close Window", "File", ["quit", "exit"], async () => {
-    await getCurrentWindow().close();
-  }, always, [shortcut("w", { primary: true, shift: true })]),
+    await appWindow?.close();
+  }, ()=>desktop, [shortcut("w", { primary: true, shift: true })]),
   "file.settings": command("Settings...", "File", ["preferences"], () => {
     dispatchUiEvent("settings");
   }, always, [shortcut(",", { primary: true })]),
@@ -260,7 +260,7 @@ export function dispatchPlaybackSpace(event?: KeyboardEvent) {
 /** Capture Space before trees, buttons and draggable tabs can take it. Other keys bubble. */
 export function installKeyboardShortcuts() {
   const onKeyDown = (event: KeyboardEvent) => {
-    if (dispatchEditorShortcut(event) || isMac) return;
+    if (dispatchEditorShortcut(event) || (isMac&&desktop)) return;
     const id = APP_COMMAND_IDS.find((candidate) => matchesCommand(event, candidate));
     if (id === undefined || !commandRegistry[id].enabled()) return;
     // Text fields and the code editor keep their own undo history.

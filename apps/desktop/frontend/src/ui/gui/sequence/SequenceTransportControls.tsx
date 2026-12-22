@@ -1,7 +1,8 @@
+import {desktop} from "#host";
 import { commands } from "../../../api";
 import { useAppStore, runGuiEditCommand, runSnapshotCommand } from "../../../store";
 import { put, site } from "../edits";
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { convertFileSrc } from "#host";
 import type { EditorCommands } from "../../../shortcuts";
 import { AudioLines, ChevronLeft, ChevronRight, Locate, LocateFixed, LocateOff, Magnet, Monitor, Music, Pause, Play, Repeat, Scissors, SkipBack, Square, Workflow } from "lucide-react";
 import { toggleSliceTool, useSequenceTool } from "./sequenceTool";
@@ -50,7 +51,7 @@ export function SequenceTransportControls({
       <IconButton icon={SkipBack} label="Rewind to start" command="transport.rewind" disabled={unsupported} onClick={() => void runSnapshotCommand(commands.audioRewindToZero)} />
       <IconButton icon={ChevronLeft} label="Step backward" command="edit.moveLeft" disabled={unsupported} onClick={() => { stepFrame(-1); }} />
       <IconButton icon={ChevronRight} label="Step forward" command="edit.moveRight" disabled={unsupported} onClick={() => { stepFrame(1); }} />
-      <LiveOutputButton liveOutput={liveOutput} />
+      {desktop&&<LiveOutputButton liveOutput={liveOutput} />}
       <IconButton icon={Monitor} label="Preview" pressed={previewOpen} onClick={() => void runSnapshotCommand(() => commands.setPreviewWindowOpen(!previewOpen))} />
       <IconButton icon={Workflow} label="Layer graph" command="view.openLayerGraph" onClick={openLayerGraph} />
       <IconButton icon={Scissors} label="Slice clips" command="sequence.toggleSliceTool" pressed={sliceTool} onClick={toggleSliceTool} />
@@ -137,62 +138,48 @@ function SequenceTimeReadout({ transport, durationSeconds }: { transport: AppSna
   return <>{formatSeconds(live.positionSeconds)} / {formatSeconds(transport.durationSeconds || durationSeconds)} | Home {formatSeconds(transport.homeSeconds)}</>;
 }
 
-type TransportAnchor = { transport: AppSnapshot["audioTransport"]; positionSeconds: number; anchoredAt: number };
+type TransportAnchor = { transport: AudioTransportViewSnapshot; anchoredAt: number };
 
-/** The playhead now: the latest position, extrapolated from the snapshot's arrival while playing. */
-function playheadSeconds(latest: AppSnapshot["audioTransport"], anchor: TransportAnchor) {
-  if (!shouldAnimateTransportPosition(latest) || !shouldAnimateTransportPosition(anchor.transport)) return latest.positionSeconds;
-  const elapsedSeconds = transportExtrapolationSeconds(anchor.anchoredAt) * playbackSpeedRatio(anchor.transport.playbackSpeed);
-  return clamp(anchor.positionSeconds + elapsedSeconds, 0, anchor.transport.durationSeconds);
+/** Both the drawn playhead and tapped marks read the same transport clock. */
+function playheadSeconds({ transport, anchoredAt }: TransportAnchor) {
+  if (!isActiveAudioPlayback(transport.state)) return transport.positionSeconds;
+  const elapsedSeconds = transportExtrapolationSeconds(anchoredAt) * playbackSpeedRatio(transport.playbackSpeed);
+  return clamp(transport.positionSeconds + elapsedSeconds, 0, transport.durationSeconds);
 }
 
-/** `playheadClockRef` receives a reader of the drawn playhead, for actions timed to it such as tapping marks. */
 export function useSequenceTransport(transport: AppSnapshot["audioTransport"], playheadClockRef?: RefObject<(() => number) | null>): AudioTransportViewSnapshot {
-  const [animatedPositionSeconds, setAnimatedPositionSeconds] = useState(transport.positionSeconds);
-  const transportRef = useRef(transport);
-  const anchor = useRef<TransportAnchor>({
-    transport,
-    positionSeconds: transport.positionSeconds,
-    anchoredAt: 0
-  });
+  const anchor = useRef<TransportAnchor>({ transport, anchoredAt: 0 });
+  const [drawn, setDrawn] = useState<{ transport: AudioTransportViewSnapshot; positionSeconds: number } | null>(null);
+  const playing = isActiveAudioPlayback(transport.state);
 
   useEffect(() => {
-    transportRef.current = transport;
-    anchor.current = {
-      transport,
-      positionSeconds: transport.positionSeconds,
-      anchoredAt: performance.now()
-    };
+    anchor.current = { transport, anchoredAt: performance.now() };
   }, [transport]);
 
+  // The browser can publish every frame. Restarting this loop on each position
+  // would cancel the pending draw before it can run.
   useEffect(() => {
-    let frame = 0;
+    if (!playing) return;
+    let frame: number;
     const tick = () => {
-      const latest = transportRef.current;
-      setAnimatedPositionSeconds(playheadSeconds(latest, anchor.current));
-      if (!shouldAnimateTransportPosition(latest) || !shouldAnimateTransportPosition(anchor.current.transport)) return;
+      const current = anchor.current;
+      setDrawn({ transport: current.transport, positionSeconds: playheadSeconds(current) });
       frame = window.requestAnimationFrame(tick);
     };
     frame = window.requestAnimationFrame(tick);
-    return () => {
-      window.cancelAnimationFrame(frame);
-    };
-  }, [transport.state, transport.positionSeconds]);
+    return () => { window.cancelAnimationFrame(frame); };
+  }, [playing]);
 
   useEffect(() => {
     if (playheadClockRef === undefined) return;
-    playheadClockRef.current = () => playheadSeconds(transportRef.current, anchor.current);
+    playheadClockRef.current = () => playheadSeconds(anchor.current);
     return () => {
       playheadClockRef.current = null;
     };
   }, [playheadClockRef]);
 
-  return shouldAnimateTransportPosition(transport)
-    ? {
-        ...transport,
-        positionSeconds: animatedPositionSeconds
-      }
-    : transport;
+  // Apply a seek or loop immediately, even before the next animation frame.
+  return playing && drawn?.transport === transport ? { ...transport, positionSeconds: drawn.positionSeconds } : transport;
 }
 
 /** The transport's keyboard commands, which act while the sequence's audio is loaded. */
@@ -255,10 +242,6 @@ function isSequenceTransportUnsupported(
 
 function isActiveAudioPlayback(state: AudioTransportState) {
   return state === "playing";
-}
-
-function shouldAnimateTransportPosition(transport: AudioTransportViewSnapshot) {
-  return transport.state === "playing";
 }
 
 function transportExtrapolationSeconds(anchoredAt: number) {

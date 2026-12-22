@@ -13,6 +13,8 @@ donder-project-io.workspace = true
 indexmap.workspace = true
 serde = { workspace = true, features = ["std", "rc"] }
 specta.workspace = true
+serde_json.workspace = true
+schemars.workspace = true
 glam.workspace = true
 donder-workspace-hack.workspace = true
 

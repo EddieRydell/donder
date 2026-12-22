@@ -174,9 +174,17 @@ pub(super) fn run(pid: u32, command: Command) -> Result<(), String> {
         }
     };
     let request = serde_json::to_string(&action).map_err(|e| e.to_string())?;
+    send(pid, &request, output)
+}
+
+pub(super) fn send(
+    pid: u32,
+    request: &str,
+    output: Option<camino::Utf8PathBuf>,
+) -> Result<(), String> {
     let mut stream = connect(
         pid,
-        &request,
+        request,
         Duration::from_secs(if output.is_some() { 7200 } else { 70 }),
     )
     .map_err(|e| format!("Cannot attach to {pid}: {e}"))?;

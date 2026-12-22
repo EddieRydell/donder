@@ -1,3 +1,4 @@
+import {desktop} from "#host";
 import { CircleAlert, WifiOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ACCESS_POINT_PASSWORD, commands, errorMessage } from "../../../api";
@@ -60,7 +61,7 @@ function DeviceSettings({ device }: { device: DonderDeviceStatus }) {
 /** Keeps controller discovery running while a view that lists Donder controllers is open. */
 export function useDeviceWatch(active: boolean) {
   useEffect(() => {
-    if (!active) return;
+    if (!desktop||!active) return;
     void commands.watchDevices(true);
     return () => { void commands.watchDevices(false); };
   }, [active]);

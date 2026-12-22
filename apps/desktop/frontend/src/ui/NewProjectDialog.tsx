@@ -1,3 +1,4 @@
+import { desktop } from "#host";
 import { FolderOpen } from "lucide-react";
 import { useEffect, useState } from "react";
 import { commands, errorMessage } from "../api";
@@ -42,7 +43,7 @@ export function NewProjectDialog() {
 
   const nameError = validateDirectoryName(directoryName);
   const projectPath = parentPath === "" || directoryName === "" ? "" : `${parentPath.replace(/[\\/]+$/, "")}/${directoryName}`;
-  const createDisabled = creating || parentPath === "" || nameError !== null
+  const createDisabled = creating || (desktop && parentPath === "") || nameError !== null
     || (mode === "importProject" && profilePath === "");
 
   async function browseParent() {
@@ -118,9 +119,9 @@ export function NewProjectDialog() {
         }}
       />
     </Field>
-    <Field label="Location">
+    {desktop && <Field label="Location">
       <FolderButton path={parentPath} tip={projectPath} disabled={creating} onClick={() => void browseParent()} />
-    </Field>
+    </Field>}
     {shownError !== null && <div className="kit-status-error" role="alert">{shownError}</div>}
   </Dialog>;
 }

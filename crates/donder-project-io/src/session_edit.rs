@@ -186,8 +186,12 @@ impl ProjectSession {
         document: &DocumentId,
         path: &str,
     ) -> Result<AssetId, AssetError> {
-        let root = self.source.project_root().to_path_buf();
-        crate::source::reference_asset(&mut self.source.referenced_assets, &root, document, path)
+        crate::source::reference_asset(
+            &mut self.source.referenced_assets,
+            &self.source.workspace,
+            document,
+            path,
+        )
     }
 
     /// Whether the documents declare exactly the project's objects,

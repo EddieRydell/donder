@@ -2,14 +2,17 @@
   "name": "@donder/editor",
   "private": true,
   "type": "module",
+  "imports": { "#host": "./src/host/desktop.ts" },
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 1420",
     "build": "tsc --noEmit && vite build",
+    "build:browser": "tsc --noEmit && vite build --mode browser --outDir ../../../target/browser-ui --emptyOutDir",
     "lint": "eslint --cache --cache-strategy content .",
     "test": "node --test src/**/*.test.js",
     "knip": "knip"
   },
   "knip": {
+    "entry": ["src/host/browser.ts"],
     "ignoreExportsUsedInFile": true,
     "ignoreIssues": {
       "src/types.ts": ["types"]

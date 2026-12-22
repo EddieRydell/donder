@@ -92,7 +92,7 @@ impl SourceProject {
             return Err("A new source document must contain an object.".to_string());
         }
         let document = self.project_document(path.clone());
-        if self.documents.contains_key(&document) || self.project_root().join(&path).exists() {
+        if self.documents.contains_key(&document) || self.workspace.exists(&path) {
             return Err("Source document already exists.".to_string());
         }
         let objects = objects
@@ -361,7 +361,7 @@ impl std::fmt::Display for AssetError {
 /// new one takes the next id. A missing file is retained as unavailable.
 pub(crate) fn reference_asset(
     assets: &mut Vec<ReferencedAsset>,
-    root: &Utf8Path,
+    workspace: &crate::ProjectWorkspace,
     document: &DocumentId,
     path: &str,
 ) -> Result<AssetId, AssetError> {
@@ -374,17 +374,7 @@ pub(crate) fn reference_asset(
         existing.referenced_by.insert(document.clone());
         return Ok(existing.id.clone());
     }
-    let expected = root.join(path);
-    let location = match crate::canonicalize(&expected) {
-        Ok(absolute) if absolute.is_file() && absolute.starts_with(root) => {
-            AssetLocation::Available(absolute)
-        }
-        Ok(_) => return Err(AssetError::Outside),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            AssetLocation::Missing(expected)
-        }
-        Err(error) => return Err(AssetError::Read(error)),
-    };
+    let location = asset_location(workspace, &relative)?;
     let id = AssetId(assets.iter().map(|asset| asset.id.0).max().unwrap_or(0) + 1);
     assets.push(ReferencedAsset {
         id: id.clone(),
@@ -410,5 +400,24 @@ impl ProjectSession {
             .referenced_assets
             .iter()
             .find(|asset| asset.id == *id)
+    }
+}
+
+fn asset_location(
+    workspace: &crate::ProjectWorkspace,
+    path: &Utf8Path,
+) -> Result<AssetLocation, AssetError> {
+    match workspace.resolved(path) {
+        Ok(Some(path)) => Ok(AssetLocation::Available(path)),
+        Ok(None) => Ok(AssetLocation::Missing(workspace.root.join(path))),
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(AssetError::Outside),
+        Err(e) => Err(AssetError::Read(e)),
+    }
+}
+impl ReferencedAsset {
+    pub(crate) fn resolve(&mut self, workspace: &crate::ProjectWorkspace) -> Result<(), String> {
+        self.location =
+            asset_location(workspace, &self.relative_path).map_err(|e| e.to_string())?;
+        Ok(())
     }
 }

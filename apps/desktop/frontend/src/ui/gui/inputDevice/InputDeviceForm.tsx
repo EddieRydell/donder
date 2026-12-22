@@ -1,3 +1,4 @@
+import { desktop } from "#host";
 import { CircleDot, GripVertical, X } from "lucide-react";
 import { type FocusEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { commands, errorMessage } from "../../../api";
@@ -392,6 +393,7 @@ function ControlCell({ id, field, className, children }: { id: number; field: Gu
 
 /** Learns part of a control's input while its field has focus: the note or number the device sends next. */
 function LearnOnFocus({ part, onLearn, children }: { part: LearnPart; onLearn: (part: LearnPart | null) => void; children: ReactNode }) {
+  if (!desktop) return children;
   return <span className="learn-on-focus" onFocus={() => { onLearn(part); }} onBlur={(event: FocusEvent<HTMLSpanElement>) => {
     if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) onLearn(null);
   }}>{children}</span>;
@@ -444,7 +446,7 @@ function MidiInputFields({ control, used, limits, learning, onLearn, onChange }:
       {input.type === "controlChange" && <LearnOnFocus part="number" onLearn={onLearn}>
         <NumberField name="Control change number" value={input.number} step={1} min={0} max={limits.maxControlChange} integer invalid={taken(input)} onCommit={(number) => { onChange({ input: { type: "controlChange", number, channel } }); }} />
       </LearnOnFocus>}
-      <LearnButton learning={learning === "input"} onLearn={onLearn} />
+      {desktop && <LearnButton learning={learning === "input"} onLearn={onLearn} />}
     </Cell>
     <Cell><Select name="Channel" value={channel === null ? ANY_CHANNEL : String(channel)} invalid={taken(input)} onChange={(value) => {
       onChange({ input: { ...input, channel: value === ANY_CHANNEL ? null : Number(value) } });
@@ -485,7 +487,7 @@ function OscInputFields({ control, taken, limits, learning, onLearn, onChange }:
         <span>to</span>
         <NumberField name="Value at 1" value={input.high} step={AXIS_VALUE_STEP} defaultValue={1} onCommit={(high) => { onChange({ input: { ...input, high } }); }} />
       </>}
-      <LearnButton learning={learning === "input"} onLearn={onLearn} />
+      {desktop && <LearnButton learning={learning === "input"} onLearn={onLearn} />}
     </Cell>
   </>;
 }

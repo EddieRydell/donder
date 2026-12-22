@@ -7,7 +7,6 @@
 //! Clip evaluation remains in `donder-runtime`; scaling and drawing remain
 //! in the frontend.
 
-mod render;
 mod service;
 mod worker;
 

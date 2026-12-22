@@ -1,4 +1,4 @@
-import { Channel } from "@tauri-apps/api/core";
+import { desktop,exportChannel } from "#host";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { commands, errorMessage } from "../../../api";
 import { PREVIEW_APPEARANCE } from "../../../previewAppearance";
@@ -90,11 +90,7 @@ export function SequenceExportDialog() {
     } catch (error: unknown) { setError(errorMessage(error)); }
     finally { setPending(null); setProgress(null); }
   };
-  const progressChannel = () => {
-    const channel = new Channel<ExportProgress>();
-    channel.onmessage = setProgress;
-    return channel;
-  };
+  const progressChannel=()=>exportChannel(setProgress);
   const time = (name: string, value: number, commit: (value: number) => void) =>
     <NumberField name={name} min={0} max={duration} step={0.01} unit="s" disabled={locked} value={value} onCommit={(seconds) => { setSaved(null); commit(seconds); }} />;
   const busy = pending !== null;
@@ -107,7 +103,7 @@ export function SequenceExportDialog() {
       title="Export"
       size="md"
       actions={<>
-        <Button disabled={locked || options === null || (range && (start >= end || end > duration))} tip="The Preview with the song, ready to share" onClick={() => { void save("mp4"); }}>{pending === "mp4" ? "Exporting…" : "Save .mp4"}</Button>
+        {desktop && <Button disabled={locked || options === null || (range && (start >= end || end > duration))} tip="The Preview with the song, ready to share" onClick={() => { void save("mp4"); }}>{pending === "mp4" ? "Exporting…" : "Save .mp4"}</Button>}
         <Button disabled={locked || fseqSelected.length === 0 || !stepValid} tip="The outputs in FSEQ, each at its FSEQ channel, for FPP and other players" onClick={() => { void save("fseq"); }}>{pending === "fseq" ? "Exporting…" : "Save .fseq"}</Button>
         <Button variant="primary" disabled={locked || selected.length === 0} tip="The show a Donder controller plays, outputs in order. The project's controllers receive it on Play" onClick={() => { void save("dondershow"); }}>{pending === "dondershow" ? "Preparing…" : "Save .dondershow"}</Button>
       </>}
@@ -144,10 +140,11 @@ export function SequenceExportDialog() {
       {options !== null && stepValid && stepMillis > options.fseqSmoothStepMillis && <p role="status" className="kit-status-warning">
         Steps over {options.fseqSmoothStepMillis} ms play less smoothly than live output, and dithered routes flicker.
       </p>}
-      {options !== null && <Field label="Video">
+      {desktop && options !== null && <Field label="Video">
         <Select name="Video frame rate" disabled={locked} value={String(videoFrameRate)} options={VIDEO_FRAME_RATE_OPTIONS} onChange={(value) => { setSaved(null); setVideoFrameRate(Number(value)); }} />
       </Field>}
       {options !== null && <>
+        {desktop && <>
         <Field label="Video range">
           <Toggle name="Limit video range" label="Limit to a time range" checked={range} disabled={locked} onChange={(checked) => { setSaved(null); setRange(checked); }} />
         </Field>
@@ -155,6 +152,7 @@ export function SequenceExportDialog() {
           <Field label="From">{time("Video start", start, setStart)}</Field>
           <Field label="To">{time("Video end", end, setEnd)}</Field>
           {start >= end && <p role="alert" className="kit-status-error">Choose an end after the start.</p>}
+        </>}
         </>}
         <Field label="Still frame">
           {time("Frame time", at, setAt)}

@@ -145,49 +145,17 @@ impl DesktopState {
             .resolve_sequence_id(request)
             .ok_or("The sequence changed.")?;
         let session = self.project_session().ok_or("No open project.")?;
-        let project = session.project();
-        let sequence = project
-            .get::<donder_model::Sequence>(id)
-            .ok_or("Sequence missing.")?;
-        let (start, duration) = if let Some(id) = clip {
-            let (start, duration) = sequence
-                .composition
-                .clip(donder_model::ClipId(id))
-                .and_then(|c| c.timing())
-                .ok_or("Clip missing.")?;
-            (
-                donder_model::sample_time(start),
-                donder_model::sample_duration(duration),
-            )
-        } else {
-            (
-                donder_language::time::SampleTime::default(),
-                donder_model::sample_duration(&sequence.duration),
-            )
-        };
-        let settings = settings.into_curve()?;
-        let key = settings
-            .derivation(&sequence.audio)
-            .ok_or("Choose sequence audio.")?;
-        let curve = if let Some(curve) = settings.resolve(project, &sequence.audio, start, duration)
-        {
-            curve
-        } else {
-            let path = session
-                .asset(key.asset())
-                .and_then(|a| a.available_path())
-                .ok_or("Audio file missing.")?;
+        donder_editor::preview_audio_curve(&session, id, settings, clip, |path, key| {
             let (_, values) = lock_unpoisoned(&self.derived_results).derive(DerivationPayload {
                 project_epoch: self.snapshot().project_epoch,
                 files: vec![(path.to_owned(), vec![key])],
                 immediate: vec![],
             });
-            match values.first().map(|(_, result)| result) {
-                Some(Derived::Band(levels)) => settings.envelope(levels, start, duration),
-                Some(Derived::Failed(error)) => return Err(error.clone()),
-                _ => return Err("Audio analysis unavailable.".into()),
-            }
-        };
-        Ok(donder_editor::audio_curve_points(&curve))
+            values
+                .into_iter()
+                .next()
+                .map(|(_, value)| value)
+                .ok_or_else(|| "Audio analysis unavailable.".into())
+        })
     }
 }

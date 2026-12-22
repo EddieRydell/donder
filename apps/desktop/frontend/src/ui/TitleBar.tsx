@@ -1,8 +1,8 @@
 import * as Menubar from "@radix-ui/react-menubar";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { appWindow, desktop, websiteAction } from "#host";
 import { useEffect, useState } from "react";
 import { Check, Maximize2, Minimize2, Minus, Redo2, Undo2, X } from "lucide-react";
-import { EDIT_MENU, FILE_MENU, VIEW_MENU, type AppMenuEntry } from "../appMenus";
+import { EDIT_MENU, titleFileMenu, VIEW_MENU, type TitleMenuEntry } from "../appMenus";
 import { commandRegistry, runCommand, shortcutLabel } from "../commandRegistry";
 import { useAppStore } from "../store";
 import { THEME_METRICS } from "../theme";
@@ -10,15 +10,16 @@ import { isMac } from "../platform";
 import { BrandLogo } from "./BrandLogo";
 import { IconButton } from "./kit";
 
-const appWindow = getCurrentWindow();
+
 
 export function TitleBar() {
   const [isMaximized, setIsMaximized] = useState(false);
 
   useEffect(() => {
+    if (appWindow === null) return;
     let disposed = false;
     const updateMaximizedState = () => {
-      void appWindow.isMaximized().then((maximized) => {
+      void appWindow?.isMaximized().then((maximized) => {
         if (!disposed) setIsMaximized(maximized);
       });
     };
@@ -34,12 +35,13 @@ export function TitleBar() {
   }, []);
 
   async function toggleMaximize() {
+    if(appWindow===null)return;
     await appWindow.toggleMaximize();
     setIsMaximized(await appWindow.isMaximized());
   }
 
   // macOS draws the traffic lights over this bar and hosts the menus in the system menu bar.
-  if (isMac) {
+  if (desktop && isMac) {
     return (
       <header className="titlebar titlebar-mac" onMouseDown={startTitlebarDrag}>
         <div className="brand"><BrandLogo /></div>
@@ -49,19 +51,19 @@ export function TitleBar() {
   }
 
   return (
-    <header className="titlebar" onMouseDown={startTitlebarDrag}>
+    <header className={desktop?"titlebar":"titlebar titlebar-web"} onMouseDown={startTitlebarDrag}>
       <div className="brand"><BrandLogo /></div>
       <Menubar.Root className="menu-row">
-        <Menu label="File" entries={[...FILE_MENU, { type: "separator" }, { type: "command", id: "file.settings" }]} />
+        <Menu label="File" entries={titleFileMenu(websiteAction)} />
         <Menu label="Edit" entries={EDIT_MENU} />
         <Menu label="View" entries={VIEW_MENU} />
       </Menubar.Root>
       <HistoryButtons />
-      <div className="window-controls">
-        <IconButton icon={Minus} label="Minimize" onClick={() => void appWindow.minimize()} />
+      {appWindow!==null && <div className="window-controls">
+        <IconButton icon={Minus} label="Minimize" onClick={() => void appWindow?.minimize()} />
         <IconButton icon={isMaximized ? Minimize2 : Maximize2} label={isMaximized ? "Restore" : "Maximize"} onClick={() => void toggleMaximize()} />
-        <IconButton icon={X} label="Close" command="file.closeWindow" className="window-close" onClick={() => void appWindow.close()} />
-      </div>
+        <IconButton icon={X} label="Close" command="file.closeWindow" className="window-close" onClick={() => void appWindow?.close()} />
+      </div>}
     </header>
   );
 }
@@ -76,7 +78,7 @@ function HistoryButtons() {
 }
 
 function startTitlebarDrag(event: React.MouseEvent<HTMLElement>) {
-  if (event.button !== 0) return;
+  if (appWindow===null||event.button !== 0) return;
   if (event.target instanceof Element && event.target.closest("button, [role='menuitem'], [role='menu'], [data-radix-popper-content-wrapper]")) return;
   event.preventDefault();
   if (event.detail === 2) {
@@ -86,7 +88,7 @@ function startTitlebarDrag(event: React.MouseEvent<HTMLElement>) {
   void appWindow.startDragging();
 }
 
-function Menu({ label, entries }: { label: string; entries: AppMenuEntry[] }) {
+function Menu({ label, entries }: { label: string; entries: TitleMenuEntry[] }) {
   return (
     <Menubar.Menu>
       <Menubar.Trigger className="menu-trigger">{label}</Menubar.Trigger>
@@ -98,7 +100,7 @@ function Menu({ label, entries }: { label: string; entries: AppMenuEntry[] }) {
 }
 
 /** Mounted only while its menu is open, so its subscriptions cost nothing when closed. */
-function MenuContent({ entries }: { entries: AppMenuEntry[] }) {
+function MenuContent({ entries }: { entries: TitleMenuEntry[] }) {
   // Command state reads the store; re-render when it changes.
   useAppStore((store) => store.snapshot);
   useAppStore((store) => store.guiDocument);
@@ -106,6 +108,9 @@ function MenuContent({ entries }: { entries: AppMenuEntry[] }) {
     <Menubar.Content className="menu-content" sideOffset={THEME_METRICS.menuOffset}>
       {entries.map((entry, index) => {
         if (entry.type === "separator") return <Menubar.Separator key={`separator-${index}`} className="menu-separator" />;
+        if (entry.type === "action") {
+          return <Menubar.Item key={entry.label} className="menu-item" onSelect={() => void entry.run()}>{entry.label}</Menubar.Item>;
+        }
         const command = commandRegistry[entry.id];
         const content = <>
           <span>{command.label}</span>

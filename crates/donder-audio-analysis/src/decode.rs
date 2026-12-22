@@ -33,7 +33,19 @@ impl DecodedAudio {
 /// Decode the default audio track of the file at `path`.
 pub fn decode_audio(path: &Path) -> Result<DecodedAudio, AnalysisError> {
     let file = fs_err::File::open(path).map_err(AnalysisError::Open)?;
-    let stream = MediaSourceStream::new(Box::new(file.into_file()), Default::default());
+    decode(path, Box::new(file.into_file()))
+}
+pub fn decode_bytes(
+    path: &Path,
+    bytes: std::sync::Arc<[u8]>,
+) -> Result<DecodedAudio, AnalysisError> {
+    decode(path, Box::new(std::io::Cursor::new(bytes)))
+}
+fn decode(
+    path: &Path,
+    source: Box<dyn symphonia::core::io::MediaSource>,
+) -> Result<DecodedAudio, AnalysisError> {
+    let stream = MediaSourceStream::new(source, Default::default());
     let mut hint = Hint::new();
     if let Some(extension) = path.extension().and_then(|extension| extension.to_str()) {
         hint.with_extension(extension);

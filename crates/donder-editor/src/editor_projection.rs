@@ -1,11 +1,11 @@
+use crate::dto::{DocumentDescriptor, DocumentObjectDescriptor};
 use camino::Utf8Path;
-use donder_editor::dto::{DocumentDescriptor, DocumentObjectDescriptor};
 use donder_project_io::{DocumentTextCache, ProjectSession, source_document_texts};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// The canonical text of each project document at `paths`. `cache` keeps
 /// printed clips between edits, so unchanged clips are not printed again.
-pub(crate) fn generated_source_texts(
+pub fn generated_source_texts(
     session: &ProjectSession,
     paths: &BTreeSet<String>,
     cache: &mut DocumentTextCache,
@@ -31,11 +31,11 @@ pub(crate) fn generated_source_texts(
         .collect())
 }
 
-pub(crate) fn descriptor_for_path(
+pub fn descriptor_for_path(
     session: &ProjectSession,
     path: &Utf8Path,
 ) -> Option<DocumentDescriptor> {
-    let document = donder_editor::document_for_editor_path(session, path)
+    let document = crate::document_for_editor_path(session, path)
         .and_then(|id| session.source().documents().get(&id));
     let descriptor = |object: &donder_project_io::DeclaredObject| DocumentObjectDescriptor {
         key: object.name().as_str().to_string(),
@@ -46,9 +46,7 @@ pub(crate) fn descriptor_for_path(
         .unwrap_or_default();
     let mut gui_objects: Vec<_> = objects
         .iter()
-        .filter_map(|object| {
-            donder_editor::gui_editor_order(object.kind()).map(|order| (order, object))
-        })
+        .filter_map(|object| crate::gui_editor_order(object.kind()).map(|order| (order, object)))
         .collect();
     gui_objects.sort_by_key(|(order, _)| *order);
     Some(DocumentDescriptor {

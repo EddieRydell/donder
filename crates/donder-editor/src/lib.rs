@@ -11,7 +11,12 @@
 )]
 
 pub mod dto;
+mod editor_projection;
+mod workspace_projection;
+pub use editor_projection::{descriptor_for_path, generated_source_texts};
+pub use workspace_projection::{recovery_workspace_entries, workspace_entries};
 mod gui;
+pub mod source_commands;
 mod source_documents;
 
 pub use gui::model::curve_points as audio_curve_points;
@@ -24,3 +29,9 @@ pub use gui::{
     sequence_clip_details,
 };
 pub use source_documents::document_for_editor_path;
+
+mod audio_curve;
+pub mod exports;
+pub use audio_curve::preview_audio_curve;
+mod search;
+pub use search::ProjectSearch;

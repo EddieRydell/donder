@@ -1,0 +1,37 @@
+[package]
+name = "donder-web"
+edition.workspace = true
+version.workspace = true
+description = "Browser host for the Donder editor and show compiler"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+camino.workspace = true
+donder-editor.workspace = true
+donder-import.workspace = true
+donder-language-server.workspace = true
+donder-project-io = { workspace = true, features = ["assets"] }
+donder-audio-analysis.workspace = true
+donder-preview.workspace = true
+donder-output.workspace = true
+wgpu.workspace = true
+donder-compiler.workspace = true
+donder-model.workspace = true
+donder-language = { workspace = true, features = ["surface"] }
+donder-runtime.workspace = true
+donder-workspace-hack.workspace = true
+serde_json.workspace = true
+wasm-bindgen.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.4.3", features = ["wasm_js"] }
+web-sys = { version = "0.3.106", features = ["OffscreenCanvas"] }
+wasm-bindgen-futures = "0.4.79"
+# Supply browser entropy to the workspace's shared UUID dependency.
+uuid = { workspace = true, features = ["js"] }
+
+[lints]
+workspace = true

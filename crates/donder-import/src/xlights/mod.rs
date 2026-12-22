@@ -366,11 +366,15 @@ fn groups(root: &Element) -> Vec<ProfileGroup> {
         .collect()
 }
 
-pub(crate) fn read(folder: &Utf8Path, options: &ImportOptions) -> Result<Profile, ImportError> {
-    let root = xml::read_file(&folder.join(LAYOUT_FILE))?;
+pub(crate) fn read(
+    reader: &dyn crate::FileReader,
+    folder: &Utf8Path,
+    options: &ImportOptions,
+) -> Result<Profile, ImportError> {
+    let root = xml::read_file_from(reader, &folder.join(LAYOUT_FILE))?;
     let networks_path = folder.join(NETWORKS_FILE);
-    let networks = if networks_path.exists() {
-        Networks::read(&xml::read_file(&networks_path)?)
+    let networks = if reader.is_file(&networks_path) {
+        Networks::read(&xml::read_file_from(reader, &networks_path)?)
     } else {
         Networks::default()
     };

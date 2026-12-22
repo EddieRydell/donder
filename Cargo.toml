@@ -1,5 +1,5 @@
 [workspace]
-members = ["apps/desktop", "apps/desktop/src/preview", "crates/donder-runtime", "crates/donder-runtime-iram", "crates/donder-language", "crates/donder-device-protocol", "crates/donder-model", "crates/donder-data-derive", "crates/donder-frontend", "crates/donder-compiler", "crates/donder-editor", "crates/donder-output", "crates/donder-project-io", "crates/donder-language-server", "crates/donder-cli", "crates/donder-test-support", "crates/donder-audio-analysis", "crates/donder-import", "crates/donder-fixture-capture", "crates/donder-workspace-hack"]
+members = ["apps/web", "apps/desktop", "apps/desktop/src/preview", "crates/donder-runtime", "crates/donder-runtime-iram", "crates/donder-language", "crates/donder-device-protocol", "crates/donder-model", "crates/donder-data-derive", "crates/donder-frontend", "crates/donder-compiler", "crates/donder-editor", "crates/donder-output", "crates/donder-project-io", "crates/donder-language-server", "crates/donder-cli", "crates/donder-test-support", "crates/donder-audio-analysis", "crates/donder-import", "crates/donder-fixture-capture", "crates/donder-workspace-hack"]
 exclude = ["firmware/esp32"]
 resolver = "2"
 
@@ -14,6 +14,8 @@ unnameable_types = "warn"
 unreachable_pub = "warn"
 
 [workspace.dependencies]
+# Match the wasm-bindgen CLI used for browser bindings.
+wasm-bindgen = "=0.2.129"
 ab_glyph = "0.2.32"
 image = { version = "0.25.10", default-features = false, features = ["bmp", "gif", "jpeg", "png", "webp"] }
 crc32fast = { version = "1.5.1", default-features = false }
@@ -74,6 +76,7 @@ rosc = "0.11.4"
 sacn = "0.11.1"
 serde = { version = "1.0.229", default-features = false, features = ["derive"] }
 serde_json = "1"
+schemars = "1.2.3"
 shiguredo_mp4 = "2026.5.0"
 similar = { version = "3.2.1", default-features = false }
 symphonia = { version = "0.6.1", default-features = false, features = ["flac", "mp3", "ogg", "pcm", "vorbis", "wav"] }

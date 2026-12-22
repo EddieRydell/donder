@@ -2,6 +2,7 @@
 mod geometry;
 mod renderer;
 mod scene;
+#[cfg(not(target_arch = "wasm32"))]
 mod video;
 
 pub use geometry::PreviewGeometry;
@@ -10,10 +11,12 @@ pub use scene::{
     PreviewColor, PreviewInstance, PreviewOrbit, PreviewScene, PreviewSize, PreviewStyle,
     PreviewStyleError, PreviewView,
 };
+#[cfg(not(target_arch = "wasm32"))]
 pub use video::PreviewExporter;
 
 /// Publish only finished renders. Interrupted or concurrent exports never
 /// share a partial file or truncate a previous successful preview.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn save_preview(
     path: &camino::Utf8Path,
     write: impl FnOnce(&mut std::io::BufWriter<&mut std::fs::File>) -> Result<(), String>,

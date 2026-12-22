@@ -95,6 +95,20 @@ fn serve(app: &AppHandle, token: &str, stream: &mut TcpStream) -> io::Result<()>
             serde_json::json!({"project":snapshot.project_root, "active":snapshot.active_file})
         );
     }
+    if let Some(command) = request.strip_prefix("source ") {
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Request {
+            tool: String,
+            arguments: String,
+        }
+        let command: Request = serde_json::from_str(command)?;
+        let command =
+            donder_editor::source_commands::Command::parse(&command.tool, &command.arguments)
+                .map_err(io::Error::other)?;
+        let response = state.source_command(command).map_err(io::Error::other)?;
+        return writeln!(stream, "{response}");
+    }
     let action: AuthoringAction = serde_json::from_str(&request)?;
     let preview = matches!(action, AuthoringAction::Preview { .. });
     let response = app

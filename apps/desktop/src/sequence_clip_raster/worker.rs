@@ -1,4 +1,3 @@
-use super::render::{RenderedRaster, render_clip_raster};
 use crate::state_tasks::LatestScheduler;
 use donder_compiler::Compiler;
 use donder_editor::dto::ClipRasterSettings;
@@ -6,6 +5,7 @@ use donder_model::Retain;
 use donder_model::{Clip, SequenceId};
 use donder_project_io::ProjectSession;
 use donder_runtime::PreparedShow;
+use donder_runtime::{RenderedRaster, render_clip_raster};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, mpsc};
 
@@ -115,7 +115,8 @@ fn render(
         if !current() {
             break;
         }
-        let Ok(raster) = render_clip_raster(sequence, clip_id, &job.settings, &current) else {
+        let Some(raster) = render_clip_raster(sequence, clip_id, job.settings.max_rows, &current)
+        else {
             break;
         };
         // A closed receiver means the service is gone; nothing reads results.

@@ -8,15 +8,24 @@ use std::sync::Arc;
 /// What each of `derivations`, all of the asset file at `path`, derives. The
 /// file is read once, and audio and images decoded once.
 pub fn derive(path: &Path, derivations: &[Derivation]) -> Vec<Derived> {
+    match fs_err::read(path) {
+        Ok(bytes) => derive_bytes(path, bytes.into(), derivations),
+        Err(error) => derivations
+            .iter()
+            .map(|_| Derived::Failed(error.to_string()))
+            .collect(),
+    }
+}
+pub fn derive_bytes(path: &Path, bytes: Arc<[u8]>, derivations: &[Derivation]) -> Vec<Derived> {
     let mut audio = None;
-    let mut bytes = None;
     let mut frames = None;
     derivations
         .iter()
         .map(|derivation| match derivation {
             Derivation::Band { low, high, .. } => {
                 match audio.get_or_insert_with(|| {
-                    donder_audio_analysis::decode_audio(path).map_err(|error| error.to_string())
+                    donder_audio_analysis::decode_bytes(path, bytes.clone())
+                        .map_err(|error| error.to_string())
                 }) {
                     Ok(audio) => Derived::Band(Arc::new(donder_model::BandLevels {
                         rate: donder_audio_analysis::LEVEL_RATE,
@@ -27,7 +36,8 @@ pub fn derive(path: &Path, derivations: &[Derivation]) -> Vec<Derived> {
             }
             Derivation::Audio(analysis) => {
                 let audio = audio.get_or_insert_with(|| {
-                    donder_audio_analysis::decode_audio(path).map_err(|error| error.to_string())
+                    donder_audio_analysis::decode_bytes(path, bytes.clone())
+                        .map_err(|error| error.to_string())
                 });
                 match audio {
                     Ok(audio) => {
@@ -47,17 +57,10 @@ pub fn derive(path: &Path, derivations: &[Derivation]) -> Vec<Derived> {
                     Err(error) => Derived::Failed(error.clone()),
                 }
             }
-            Derivation::Font(raster) => {
-                let bytes = bytes
-                    .get_or_insert_with(|| fs_err::read(path).map_err(|error| error.to_string()));
-                match bytes {
-                    Ok(bytes) => rasterize(bytes, raster)
-                        .map_or_else(Derived::Failed, |font| Derived::Font(Arc::new(font))),
-                    Err(error) => Derived::Failed(error.clone()),
-                }
-            }
+            Derivation::Font(raster) => rasterize(&bytes, raster)
+                .map_or_else(Derived::Failed, |font| Derived::Font(Arc::new(font))),
             Derivation::Image(source) => {
-                let frames = frames.get_or_insert_with(|| decode_frames(path));
+                let frames = frames.get_or_insert_with(|| decode_frames(&bytes));
                 match frames {
                     Ok(frames) => Derived::Image(Arc::new(image(frames, source))),
                     Err(error) => Derived::Failed(error.clone()),
@@ -69,11 +72,10 @@ pub fn derive(path: &Path, derivations: &[Derivation]) -> Vec<Derived> {
 
 /// An image file's frames, each with how long it shows in milliseconds; a
 /// still picture is one frame.
-fn decode_frames(path: &Path) -> Result<Vec<(image::RgbaImage, u32)>, String> {
+fn decode_frames(bytes: &[u8]) -> Result<Vec<(image::RgbaImage, u32)>, String> {
     use image::AnimationDecoder;
     let error = |error: image::ImageError| error.to_string();
-    let reader = image::ImageReader::open(path)
-        .map_err(|error| error.to_string())?
+    let reader = image::ImageReader::new(std::io::Cursor::new(bytes))
         .with_guessed_format()
         .map_err(|error| error.to_string())?;
     let animation = |frames: image::Frames<'_>| -> Result<Vec<_>, String> {
@@ -86,19 +88,15 @@ fn decode_frames(path: &Path) -> Result<Vec<(image::RgbaImage, u32)>, String> {
             })
             .collect()
     };
-    let file = || {
-        fs_err::File::open(path)
-            .map(std::io::BufReader::new)
-            .map_err(|error| error.to_string())
-    };
+    let file = || std::io::Cursor::new(bytes);
     match reader.format() {
         Some(image::ImageFormat::Gif) => animation(
-            image::codecs::gif::GifDecoder::new(file()?)
+            image::codecs::gif::GifDecoder::new(file())
                 .map_err(error)?
                 .into_frames(),
         ),
         Some(image::ImageFormat::Png) => {
-            let decoder = image::codecs::png::PngDecoder::new(file()?).map_err(error)?;
+            let decoder = image::codecs::png::PngDecoder::new(file()).map_err(error)?;
             if decoder.is_apng().map_err(error)? {
                 animation(decoder.apng().map_err(error)?.into_frames())
             } else {
@@ -106,7 +104,7 @@ fn decode_frames(path: &Path) -> Result<Vec<(image::RgbaImage, u32)>, String> {
             }
         }
         Some(image::ImageFormat::WebP) => {
-            let decoder = image::codecs::webp::WebPDecoder::new(file()?).map_err(error)?;
+            let decoder = image::codecs::webp::WebPDecoder::new(file()).map_err(error)?;
             if decoder.has_animation() {
                 animation(decoder.into_frames())
             } else {

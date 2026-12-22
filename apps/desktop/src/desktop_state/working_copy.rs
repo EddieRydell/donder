@@ -102,6 +102,76 @@ impl WorkingDocument {
 }
 
 impl DesktopState {
+    /// Source commands share the text editor's working copy and autosave policy.
+    /// Hold the authoring gate across validation so a newer edit cannot be lost.
+    pub(crate) fn source_command(
+        &self,
+        command: donder_editor::source_commands::Command,
+    ) -> Result<serde_json::Value, String> {
+        use donder_editor::source_commands::{Outcome, revision};
+        use donder_project_io::{agent_sources, check_shared_project, check_source_path};
+        use serde_json::json;
+        let _authoring = self.settled_authoring();
+        let root = self.project_root_path().ok_or("Open a project first.")?;
+        let mut sources = agent_sources(&root)?;
+        {
+            let workspace = lock_unpoisoned(&self.workspace);
+            for (path, doc) in &workspace.documents {
+                check_source_path(&root, path)?;
+                sources.insert(path.clone(), Arc::clone(&doc.buffer.text));
+            }
+        }
+        let candidate = match command.run(&sources)? {
+            Outcome::Result(result) => return Ok(result),
+            Outcome::Check => {
+                let report = check_shared_project(&root, &sources, &mut Default::default());
+                return Ok(
+                    json!({"revision":revision(&sources),"valid":report.session.is_some(),"diagnostics":report.diagnostics}),
+                );
+            }
+            Outcome::Validate(candidate) => candidate,
+        };
+        let mut changes = Vec::new();
+        for (path, text) in &candidate {
+            if sources.get(path) == Some(text) {
+                continue;
+            }
+            check_source_path(&root, path)?;
+            let mut document =
+                WorkingDocument::new(path, sources.get(path).cloned().unwrap_or_default());
+            if !sources.contains_key(path) {
+                document.observed = None;
+            }
+            changes.push((path.clone(), document, text.as_ref().clone()));
+        }
+        let report = check_shared_project(&root, &candidate, &mut Default::default());
+        if report.session.is_none() {
+            return Err(report
+                .diagnostics
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join("\n"));
+        }
+        {
+            let mut workspace = lock_unpoisoned(&self.workspace);
+            for (path, document, text) in changes {
+                if !workspace.tabs.contains(&path) {
+                    workspace.tabs.push(path.clone());
+                }
+                workspace
+                    .documents
+                    .entry(path)
+                    .or_insert(document)
+                    .edit(text);
+            }
+            workspace.mark_checking();
+        }
+        self.recheck();
+        self.update_snapshot(|snapshot| snapshot.status = "Checking project".into());
+        Ok(json!({"revision":revision(&candidate),"diagnostics":report.diagnostics}))
+    }
+
     /// Check the changed sources; history from the stale project no longer applies.
     pub(super) fn recheck(&self) {
         lock_unpoisoned(&self.gui_history).clear();

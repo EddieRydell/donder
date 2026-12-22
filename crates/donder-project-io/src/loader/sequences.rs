@@ -83,7 +83,7 @@ impl Loader {
             .flat_map_iter(|chunk| {
                 let mut loader = Loader::new(
                     workspace.clone(),
-                    crate::project_loading::SourceTexts::new(&workspace.root, &Default::default()),
+                    crate::project_loading::SourceTexts::new(workspace, &Default::default()),
                     ProjectCheckCache::default(),
                 );
                 loader.layout = layout.clone();

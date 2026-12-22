@@ -8,6 +8,8 @@ use crate::show::PreparedShow;
 #[cfg(feature = "builder")]
 mod builder;
 mod clip;
+mod render;
+pub use render::{RenderedRaster, render_clip_raster};
 
 #[cfg(feature = "builder")]
 pub use builder::{

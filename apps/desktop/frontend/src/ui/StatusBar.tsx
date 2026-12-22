@@ -1,3 +1,4 @@
+import { projectLabel } from "#host";
 import { useEffect, useState } from "react";
 import { Tip } from "./kit";
 import { AlertTriangle, CheckCircle2, CircleAlert, CircleX, FolderOpen, Save } from "lucide-react";
@@ -29,7 +30,7 @@ export function StatusBar({ snapshot }: { snapshot: AppStaticSnapshot }) {
     : localDirty ? "The active editor has unsaved changes." : "All project files are saved.";
   const { errorCount: errors, warningCount: warnings } = severityCounts(snapshot.diagnostics);
   const projectParts = snapshot.projectRoot?.replace(/\\/g, "/").split("/") ?? [];
-  const projectName = projectParts[projectParts.length - 1] ?? "No project";
+  const projectName = projectLabel(projectParts[projectParts.length - 1] ?? "No project");
   const health = displayedProjectHealth(snapshot);
   const steadyStatus = useSteadyLabel(snapshot.status, snapshot.projectHealth === "checking");
   // A refused edit no field shows is the latest thing to say.

@@ -1,7 +1,15 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  base: mode === "browser" ? "/editor-app/" : "/",
+  resolve: {
+    alias: {
+      "#host": decodeURIComponent(
+        new URL(mode === "browser" ? "./src/host/browser.ts" : "./src/host/desktop.ts", import.meta.url).pathname
+      ).replace(/^\/([a-z]:)/i, "$1")
+    }
+  },
   plugins: [react()],
   clearScreen: false,
   build: {
@@ -16,4 +24,4 @@ export default defineConfig({
     host: "127.0.0.1"
   },
   envPrefix: ["VITE_", "TAURI_"]
-});
+}));

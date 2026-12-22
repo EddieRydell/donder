@@ -24,7 +24,7 @@ mod xlights;
 mod xml;
 
 use camino::Utf8Path;
-use donder_project_io::ProjectSession;
+use donder_project_io::{DiskReader, FileReader, ProjectSession};
 
 pub use report::{
     ControllerSkip, DropReason, DroppedMember, ElementPatch, FieldError, FittedDimming, GroupSkip,
@@ -46,8 +46,11 @@ pub enum Source {
 impl Source {
     /// The program whose profile the folder holds.
     pub fn detect(folder: &Utf8Path) -> Result<Self, ImportError> {
-        let xlights = folder.join(xlights::LAYOUT_FILE).is_file();
-        let vixen = folder.join(vixen::SYSTEM_CONFIG_FILE).is_file();
+        Self::detect_from(&DiskReader, folder)
+    }
+    fn detect_from(reader: &dyn FileReader, folder: &Utf8Path) -> Result<Self, ImportError> {
+        let xlights = reader.is_file(&folder.join(xlights::LAYOUT_FILE));
+        let vixen = reader.is_file(&folder.join(vixen::SYSTEM_CONFIG_FILE));
         match (xlights, vixen) {
             (true, false) => Ok(Self::XLights),
             (false, true) => Ok(Self::Vixen),
@@ -63,14 +66,22 @@ pub fn import_profile(
     folder: &Utf8Path,
     options: &ImportOptions,
 ) -> Result<ImportReport, ImportError> {
+    import_profile_from(session, &DiskReader, folder, options)
+}
+pub fn import_profile_from(
+    session: &mut ProjectSession,
+    reader: &dyn FileReader,
+    folder: &Utf8Path,
+    options: &ImportOptions,
+) -> Result<ImportReport, ImportError> {
     if let Some(spacing) = options.pixel_spacing
         && !(spacing.is_finite() && spacing > 0.0)
     {
         return Err(ImportError::PixelSpacing(spacing));
     }
-    let profile = match Source::detect(folder)? {
-        Source::XLights => xlights::read(folder, options)?,
-        Source::Vixen => vixen::read(folder, options)?,
+    let profile = match Source::detect_from(reader, folder)? {
+        Source::XLights => xlights::read(reader, folder, options)?,
+        Source::Vixen => vixen::read(reader, folder, options)?,
     };
     setup::build(session, profile)
 }

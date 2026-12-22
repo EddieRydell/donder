@@ -6,6 +6,7 @@ use core::time::Duration;
 mod live;
 mod preview;
 mod render;
+mod sources;
 mod test;
 
 #[derive(Debug, Parser)]
@@ -31,6 +32,12 @@ impl Cli {
 
 #[derive(Debug, Subcommand)]
 enum Command {
+    /// List the shared source tools or run one with a JSON object (use "-" for stdin).
+    Source {
+        tool: Option<String>,
+        #[arg(default_value = "{}")]
+        arguments: String,
+    },
     /// List local editors and their process IDs.
     Sessions,
     #[command(flatten)]
@@ -212,10 +219,14 @@ fn diagnostics_text(diagnostics: &[donder_project_io::IoDiagnostic]) -> String {
 }
 
 pub fn run(cli: Cli) -> Result<(), String> {
+    if let Command::Source { tool, arguments } = cli.command {
+        return sources::run(&cli.path, cli.attach, tool, arguments);
+    }
     if let Some(pid) = cli.attach {
         return live::run(pid, cli.command);
     }
     match cli.command {
+        Command::Source { .. } => unreachable!(),
         Command::Sessions => live::sessions(),
         Command::Live(_) => Err(
             "Use --attach <PID> before this command. Run donder sessions to find the editor."

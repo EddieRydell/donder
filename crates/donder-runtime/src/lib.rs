@@ -27,7 +27,7 @@ pub use view::{FORMAT_VERSION, LoadError};
 pub use crate::format::{Fixture, Output};
 
 #[cfg(feature = "host")]
-pub use host::{ClipRaster, ShowClip};
+pub use host::{ClipRaster, RenderedRaster, ShowClip, render_clip_raster};
 #[cfg(feature = "builder")]
 pub mod builder {
     pub use crate::host::{

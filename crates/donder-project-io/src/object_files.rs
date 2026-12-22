@@ -38,7 +38,7 @@ impl SourceProject {
     pub fn has_document_at(&self, path: &Utf8Path) -> bool {
         self.documents
             .contains_key(&self.project_document(path.to_path_buf()))
-            || self.project_root().join(path).exists()
+            || self.workspace.exists(path)
     }
 
     /// The name a new object of `kind` is offered: its kind, numbered when a

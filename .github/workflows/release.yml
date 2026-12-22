@@ -46,6 +46,7 @@ jobs:
           sed -i "0,/^version = \"[^\"]*\"/s//version = \"$version\"/" "$config"
           git diff --exit-code --quiet "$config" && { echo "version line not found"; exit 1; }
           cargo update --workspace
+          cargo update --workspace --manifest-path firmware/esp32/Cargo.toml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -am "Release v$version"
@@ -109,6 +110,16 @@ jobs:
           export DONDER_HOST_LIBCLANG_PATH="$(dirname "$(find /usr/lib/llvm-*/lib -name libclang.so -print -quit)")"
           pnpm check
 
+      - name: Package the matching command-line client
+        shell: bash
+        run: |
+          target="${{ matrix.target }}"
+          suffix=""
+          if [[ "${{ runner.os }}" == "Windows" ]]; then suffix=".exe"; fi
+          cargo build --locked --release -p donder-cli --target "$target"
+          mkdir -p apps/desktop/binaries
+          cp "target/$target/release/donder$suffix" "apps/desktop/binaries/donder-cli-$target$suffix"
+
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -119,7 +130,7 @@ jobs:
           releaseBody: Unsigned preview build. See https://donder.eddierydell.com/download for install notes.
           releaseDraft: true
           prerelease: false
-          args: --target ${{ matrix.target }}
+          args: --target ${{ matrix.target }} --config tauri.release.conf.json
 
   publish:
     needs: [version, build]

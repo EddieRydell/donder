@@ -487,9 +487,8 @@ impl DesktopState {
 mod audio;
 mod audio_analysis;
 mod beat_detection;
-mod editor_projection;
 mod fixture_capture;
-pub(super) use editor_projection::{descriptor_for_path, generated_source_texts};
+pub(super) use donder_editor::{descriptor_for_path, generated_source_texts};
 mod device_playback;
 mod filesystem;
 mod gui_editing;

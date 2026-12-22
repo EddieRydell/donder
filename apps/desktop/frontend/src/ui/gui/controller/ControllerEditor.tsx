@@ -1,3 +1,4 @@
+import {desktop} from "#host";
 import type { GuiDocument, GuiEdit, SetupControllerConfig, SetupControllerPort } from "../../../types";
 import { ControllerForm } from "./ControllerForm";
 import { DonderDevicePanel } from "./DonderDevicePanel";
@@ -14,6 +15,6 @@ export function ControllerEditor({ document }: { document: Extract<GuiDocument, 
       controller={document.controller}
       edit={controllerEdit}
     /></section>
-    {config.type === "donder" ? <DonderDevicePanel deviceId={config.device} /> : <OutputTestForm universes={config.universes} />}
+    {desktop&&(config.type === "donder" ? <DonderDevicePanel deviceId={config.device} /> : <OutputTestForm universes={config.universes} />)}
   </main>;
 }

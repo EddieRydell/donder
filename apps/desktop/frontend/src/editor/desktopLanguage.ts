@@ -1,5 +1,4 @@
-// The desktop's language server session: the server runs in the app process
-// behind a Tauri command and event, one session per open project.
+// Each host supplies the transport to the project language server.
 import EditorWorker from "monaco-editor/editor/editor.worker.js?worker";
 import { commands, events, errorMessage } from "../api";
 import { runSnapshotCommand, useAppStore } from "../store";

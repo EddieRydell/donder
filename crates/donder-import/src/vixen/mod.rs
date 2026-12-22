@@ -66,10 +66,11 @@ fn preview<'a>(
 /// The module store lists module type data, then instance data; an
 /// instance's settings are the element inside its `Module`.
 fn modules(
+    reader: &dyn crate::FileReader,
     path: &Utf8Path,
     wanted: &HashSet<String>,
 ) -> Result<HashMap<String, xml::Element>, ImportError> {
-    let kept = xml::read_kept(path, |element| {
+    let kept = xml::read_kept_from(reader, path, |element| {
         element.name == "Module"
             && element
                 .attribute("moduleInstance")
@@ -341,8 +342,12 @@ fn names(
         .collect()
 }
 
-pub(crate) fn read(folder: &Utf8Path, options: &ImportOptions) -> Result<Profile, ImportError> {
-    read_with_targets(folder, options).map(|(profile, _)| profile)
+pub(crate) fn read(
+    reader: &dyn crate::FileReader,
+    folder: &Utf8Path,
+    options: &ImportOptions,
+) -> Result<Profile, ImportError> {
+    read_with_targets(reader, folder, options).map(|(profile, _)| profile)
 }
 
 /// The fixture or group of the imported profile that a Vixen element node
@@ -353,15 +358,17 @@ pub(crate) type ElementTargets = HashMap<String, String>;
 
 /// The profile in `folder`, and the target each of its element nodes is.
 pub(crate) fn read_with_targets(
+    reader: &dyn crate::FileReader,
     folder: &Utf8Path,
     options: &ImportOptions,
 ) -> Result<(Profile, ElementTargets), ImportError> {
     let config_path = folder.join(SYSTEM_CONFIG_FILE);
-    let config =
-        Config::read(&xml::read_file(&config_path)?).map_err(|message| ImportError::Xml {
+    let config = Config::read(&xml::read_file_from(reader, &config_path)?).map_err(|message| {
+        ImportError::Xml {
             path: config_path.clone(),
             message,
-        })?;
+        }
+    })?;
     let preview = preview(&config, options)?;
     let filters_of = |kind: &'static str| {
         config
@@ -381,7 +388,7 @@ pub(crate) fn read_with_targets(
     wanted.insert(preview.instance_id.clone());
     wanted.insert(library::CURVE_LIBRARY.to_string());
     wanted.insert(library::GRADIENT_LIBRARY.to_string());
-    let modules = modules(&folder.join(MODULE_STORE_FILE), &wanted)?;
+    let modules = modules(reader, &folder.join(MODULE_STORE_FILE), &wanted)?;
     let mut report = ImportReport::default();
     let module_store = folder.join(MODULE_STORE_FILE);
     let library_error = |error: contract::FieldError| ImportError::Xml {

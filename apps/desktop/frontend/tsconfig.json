@@ -23,6 +23,7 @@
     "forceConsistentCasingInFileNames": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    "paths": { "#host": ["./src/host/desktop.ts"] },
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,

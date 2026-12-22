@@ -232,7 +232,8 @@ pub fn import_vixen_sequence(
         preview: options.preview.clone(),
         ..ImportOptions::default()
     };
-    let (_, names) = crate::vixen::read_with_targets(&options.profile, &profile_options)?;
+    let (_, names) =
+        crate::vixen::read_with_targets(&crate::DiskReader, &options.profile, &profile_options)?;
     let config_path = options.profile.join(crate::vixen::SYSTEM_CONFIG_FILE);
     let config_root = xml::read_file(&config_path)?;
     let config = Config::read(&config_root).map_err(|message| ImportError::Xml {
