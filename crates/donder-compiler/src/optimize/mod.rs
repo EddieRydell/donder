@@ -1,5 +1,7 @@
 //! Rebuild typed terms and enumerate equivalent bodies without scheduling them.
 mod affine;
+#[cfg(feature = "tooling")]
+mod egglog;
 pub(crate) mod normalize;
 mod realize;
 pub(crate) mod rebuild;
