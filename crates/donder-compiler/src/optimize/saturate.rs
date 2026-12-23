@@ -140,7 +140,12 @@ pub(super) fn equations(g: Graph, root: Node) -> (Graph, Vec<Vec<Node>>) {
     // The sibling and affine laws require a whole lexical scope.
     RegionLaws(root).apply_one(eg, class, &Subst::default(), None, Symbol::from("regions"));
     eg.rebuild();
-    let runner = runner.run(rules::EQUATIONS.iter());
+    let runner = runner.run(rules::EQUATIONS.iter().filter(|rule| {
+        #[cfg(feature = "tooling")]
+        { crate::experiment::rule_enabled(rule.name.as_str()) }
+        #[cfg(not(feature = "tooling"))]
+        { let _ = rule; true }
+    }));
     #[cfg(feature = "tooling")]
     crate::experiment::record(|s| {
         s.scopes += 1;
@@ -196,8 +201,16 @@ impl Applier<Expr, Space> for RegionLaws {
             std::cmp::Reverse((g.domain(n).per_pixel(), !g.loops_of(n).is_empty()))
         });
         let mut pairs = Vec::new();
-        rules::seed(g, &nodes, &mut pairs, limit);
-        affine::alternatives(g, &nodes, users, &mut pairs, limit);
+        #[cfg(feature = "tooling")]
+        let seed = crate::experiment::rule_enabled("seed");
+        #[cfg(not(feature = "tooling"))]
+        let seed = true;
+        #[cfg(feature = "tooling")]
+        let affine = crate::experiment::rule_enabled("affine");
+        #[cfg(not(feature = "tooling"))]
+        let affine = true;
+        if seed { rules::seed(g, &nodes, &mut pairs, limit); }
+        if affine { affine::alternatives(g, &nodes, users, &mut pairs, limit); }
         let before = eg.analysis.fuel;
         for (a, b) in pairs {
             let x = intern(eg, a);
