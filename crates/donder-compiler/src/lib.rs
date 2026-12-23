@@ -17,6 +17,8 @@
 )]
 
 mod cache;
+#[cfg(feature = "tooling")]
+mod experiment;
 mod listing;
 mod optimize;
 mod script;
@@ -24,6 +26,7 @@ mod show;
 mod vm;
 #[cfg(feature = "tooling")]
 pub mod tooling {
+    pub use crate::experiment::{SearchConfig, SearchStats, profile, with_config};
     pub use crate::vm::cost::{
         Bounds, Estimate, MemoryPolicy, Schedule, Storage, Strip, Target, Totals, Work,
     };
