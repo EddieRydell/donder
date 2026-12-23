@@ -8,12 +8,6 @@ use std::collections::HashMap;
 pub(crate) use templates::Scalar;
 pub(crate) use templates::{Key, Pattern, Templates};
 
-#[cfg_attr(
-    not(any(test, feature = "tooling")),
-    expect(unreachable_pub, reason = "exported only by compiler tooling")
-)]
-pub use crate::vm::extraction::ShowCost;
-
 /// Hard limits in bytes, inclusive. None leaves a resource unconstrained.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct VmTarget {
@@ -24,11 +18,7 @@ pub struct VmTarget {
 #[derive(Default)]
 pub struct Compiler {
     pub(crate) library: crate::lower::Library,
-    pub(crate) target: crate::vm::cost::Target,
-    pub(crate) selected: Option<crate::vm::cost::Estimate>,
-    pub(crate) specialization_bytes: Option<usize>,
-    pub(crate) frontier: Vec<ShowCost>,
-    pub(crate) policy: Option<fn(&ShowCost) -> u128>,
+    pub(crate) target: VmTarget,
     pub(crate) templates: Templates,
     clips: HashMap<Shared<Call>, CachedClip>,
 }
@@ -38,53 +28,8 @@ struct CachedClip {
     used: bool,
 }
 impl Compiler {
-    pub fn new(config: VmTarget) -> Self {
-        let mut target = crate::vm::cost::Target::default();
-        target.image.limit = config.image_limit;
-        target.workspace.limit = config.workspace_limit;
-        Self {
-            target,
-            ..Default::default()
-        }
-    }
-    /// The previous winner, before converting counters to the target score.
-    #[cfg(any(test, feature = "tooling"))]
-    pub fn estimate(&self) -> Option<&crate::vm::cost::Estimate> {
-        self.selected.as_ref()
-    }
-    #[cfg(any(test, feature = "tooling"))]
-    pub fn set_target(&mut self, target: crate::vm::cost::Target) {
-        self.target = target;
-        self.frontier.clear();
-        self.selected = None;
-    }
-    #[cfg(any(test, feature = "tooling"))]
-    pub fn set_specialization_budget(&mut self, bytes: usize) {
-        self.specialization_bytes = Some(bytes);
-    }
-
-    /// Nondominated complete implementations from the last compilation.
-    #[cfg(any(test, feature = "tooling"))]
-    pub fn frontier(&self) -> &[ShowCost] {
-        &self.frontier
-    }
-
-    /// Choose a minimum of a target-specific monotone loss on the frontier.
-    #[cfg(any(test, feature = "tooling"))]
-    pub fn with_policy(loss: fn(&ShowCost) -> u128) -> Self {
-        Self {
-            policy: Some(loss),
-            ..Self::default()
-        }
-    }
-
-    /// Additional total image bytes over the reference implementation.
-    #[cfg(any(test, feature = "tooling"))]
-    pub fn with_specialization_budget(bytes: usize) -> Self {
-        Self {
-            specialization_bytes: Some(bytes),
-            ..Self::default()
-        }
+    pub fn new(target: VmTarget) -> Self {
+        Self { target, ..Self::default() }
     }
     pub(crate) fn finish(&mut self) {
         self.clips
