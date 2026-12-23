@@ -8,6 +8,8 @@ pub struct SearchConfig {
     pub unions: usize,
     pub extra_nodes: usize,
     pub greedy: bool,
+    /// Use the additive selector without duration/geometry work inference.
+    pub simple: bool,
 }
 
 impl Default for SearchConfig {
@@ -17,6 +19,7 @@ impl Default for SearchConfig {
             unions: 6,
             extra_nodes: 48,
             greedy: false,
+            simple: false,
         }
     }
 }
