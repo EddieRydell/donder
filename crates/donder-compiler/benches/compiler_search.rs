@@ -10,7 +10,9 @@ use std::hint::black_box;
 fn frame_indices(show: &PreparedShow) -> Vec<u32> {
     let count = show.frame_count();
     let samples = count.min(64);
-    (0..samples).map(|i| (u64::from(i) * u64::from(count) / u64::from(samples)) as u32).collect()
+    (0..samples)
+        .map(|i| (u64::from(i) * u64::from(count) / u64::from(samples)) as u32)
+        .collect()
 }
 
 fn compare(reference: &PreparedShow, candidate: &PreparedShow, frames: &[u32]) -> u8 {
@@ -35,13 +37,17 @@ fn compare(reference: &PreparedShow, candidate: &PreparedShow, frames: &[u32]) -
                     assert_eq!(a.pixels.len(), b.pixels.len());
                     let fixture = a.fixture_id;
                     for (pixel, (a, b)) in a.pixels.iter().zip(b.pixels).enumerate() {
-                        for (channel, (x, y)) in a.to_bytes().into_iter().zip(b.to_bytes()).enumerate() {
+                        for (channel, (x, y)) in
+                            a.to_bytes().into_iter().zip(b.to_bytes()).enumerate()
+                        {
                             let delta = x.abs_diff(y);
                             channels += 1;
                             changed += u64::from(delta != 0);
                             max_delta = max_delta.max(delta);
                             if delta >= 128 && examples < 16 {
-                                println!("large RGB difference: frame={i} fixture={fixture:?} pixel={pixel} channel={channel} reference={a:?} candidate={b:?} bytes={x}->{y}");
+                                println!(
+                                    "large RGB difference: frame={i} fixture={fixture:?} pixel={pixel} channel={channel} reference={a:?} candidate={b:?} bytes={x}->{y}"
+                                );
                                 examples += 1;
                             }
                         }
@@ -60,41 +66,84 @@ fn compiler_search(c: &mut Criterion) {
     let workload = std::env::var("DONDER_SEARCH_SHOW").unwrap_or_else(|_| "layer_test".into());
     let (project, document) = match workload.as_str() {
         "layer_test" => ("starter", "sequences/layer_test.data.donder"),
-        "diamond_mine" => ("rydell_house", "sequences/christmas/diamond_mine.data.donder"),
-        "most_wonderful_time_2026" => ("rydell_house", "sequences/2026donder/most_wonderful_time_2026.data.donder"),
-        "ding_dong_2026" => ("rydell_house", "sequences/2026donder/ding_dong_2026.data.donder"),
-        "fein" => ("rydell_house", "sequences/other_music/travis_scott/fein.data.donder"),
+        "diamond_mine" => (
+            "rydell_house",
+            "sequences/christmas/diamond_mine.data.donder",
+        ),
+        "most_wonderful_time_2026" => (
+            "rydell_house",
+            "sequences/2026donder/most_wonderful_time_2026.data.donder",
+        ),
+        "ding_dong_2026" => (
+            "rydell_house",
+            "sequences/2026donder/ding_dong_2026.data.donder",
+        ),
+        "fein" => (
+            "rydell_house",
+            "sequences/other_music/travis_scott/fein.data.donder",
+        ),
         _ => panic!("unknown compiler-search workload: {workload}"),
     };
-    let path = Utf8PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples").join(project);
+    let path = Utf8PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples")
+        .join(project);
     let report = check_project(&path, &Default::default(), &mut Default::default());
-    println!("workload={workload}, project={project}, diagnostics={}", report.diagnostics.len());
+    println!(
+        "workload={workload}, project={project}, diagnostics={}",
+        report.diagnostics.len()
+    );
     for diagnostic in &report.diagnostics {
         if diagnostic.severity == donder_project_io::IoDiagnosticSeverity::Error {
             eprintln!("{diagnostic}");
         }
     }
     let session = report.into_session().expect("benchmark project");
-    let sequence = *session.project().reusable::<donder_model::Sequence>().keys()
-        .find(|id| session.declaration((**id).into()).is_some_and(|(file, name)| {
-            file.path().as_str() == document && name.as_str() == workload.as_str()
-        })).expect("selected sequence");
+    let sequence = *session
+        .project()
+        .reusable::<donder_model::Sequence>()
+        .keys()
+        .find(|id| {
+            session
+                .declaration((**id).into())
+                .is_some_and(|(file, name)| {
+                    file.path().as_str() == document && name.as_str() == workload.as_str()
+                })
+        })
+        .expect("selected sequence");
     let compile = |compiler: &mut Compiler| {
-        compiler.compile(session.project().show(ShowId::Sequence(sequence), Retain::All)
-            .expect("selected show").program()).expect("compiled show")
+        compiler
+            .compile(
+                session
+                    .project()
+                    .show(ShowId::Sequence(sequence), Retain::All)
+                    .expect("selected show")
+                    .program(),
+            )
+            .expect("compiled show")
     };
     let show = compile(&mut Compiler::default());
-    println!("image_bytes={} workspace_bytes={}", show.image_bytes(), show.workspace_bytes());
+    println!(
+        "image_bytes={} workspace_bytes={}",
+        show.image_bytes(),
+        show.workspace_bytes()
+    );
     let frames = frame_indices(&show);
     assert!(!frames.is_empty());
-    let start = if workload == "layer_test" { 8420 } else { show.frame_count() / 2 };
-    let dense: Vec<_> = (start..start + 60).filter(|&i| i < show.frame_count()).collect();
+    let start = if workload == "layer_test" {
+        8420
+    } else {
+        show.frame_count() / 2
+    };
+    let dense: Vec<_> = (start..start + 60)
+        .filter(|&i| i < show.frame_count())
+        .collect();
     assert!(!dense.is_empty());
     if let Some(path) = std::env::var_os("DONDER_REFERENCE") {
         if std::env::var_os("DONDER_RECORD").is_some() {
             std::fs::write(path, show.encode()).expect("save reference image");
         } else {
-            let reference = PreparedShow::decode(&std::fs::read(path).expect("reference image")).expect("decode reference");
+            let reference = PreparedShow::decode(&std::fs::read(path).expect("reference image"))
+                .expect("decode reference");
             println!("spread frames");
             let spread_delta = compare(&reference, &show, &frames);
             println!("adjacent frames");
@@ -102,7 +151,11 @@ fn compiler_search(c: &mut Criterion) {
             if workload == "most_wonderful_time_2026" {
                 println!("regression interval");
                 let nearby = (14510..=14526).collect::<Vec<_>>();
-                assert_eq!(compare(&reference, &show, &nearby), 0, "affine rewrite regression");
+                assert_eq!(
+                    compare(&reference, &show, &nearby),
+                    0,
+                    "affine rewrite regression"
+                );
                 assert_eq!(spread_delta, 0, "full-scale RGB regression");
             }
         }
@@ -116,22 +169,28 @@ fn compiler_search(c: &mut Criterion) {
         b.iter(|| black_box(compile(&mut compiler)));
     });
     let mut playback = show.clone().into_playback();
-    c.bench_function(&format!("compiler_search/{workload}/uniform_64_frames"), |b| {
-        b.iter(|| {
-            playback.restart();
-            for &i in &frames {
-                black_box(playback.evaluate(show.frame_time(i)));
-            }
-        });
-    });
-    c.bench_function(&format!("compiler_search/{workload}/dense_60_frames"), |b| {
-        b.iter(|| {
-            playback.restart();
-            for &i in &dense {
-                black_box(playback.evaluate(show.frame_time(i)));
-            }
-        });
-    });
+    c.bench_function(
+        &format!("compiler_search/{workload}/uniform_64_frames"),
+        |b| {
+            b.iter(|| {
+                playback.restart();
+                for &i in &frames {
+                    black_box(playback.evaluate(show.frame_time(i)));
+                }
+            });
+        },
+    );
+    c.bench_function(
+        &format!("compiler_search/{workload}/dense_60_frames"),
+        |b| {
+            b.iter(|| {
+                playback.restart();
+                for &i in &dense {
+                    black_box(playback.evaluate(show.frame_time(i)));
+                }
+            });
+        },
+    );
 }
 criterion_group!(benches, compiler_search);
 criterion_main!(benches);
