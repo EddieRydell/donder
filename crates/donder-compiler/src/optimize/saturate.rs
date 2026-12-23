@@ -5,8 +5,10 @@ use crate::semantics::Graph;
 use donder_language::ir::Node;
 use egg::{Analysis, Applier, DidMerge, EGraph, Id, PatternAst, Runner, Subst, Symbol, Var};
 
+#[cfg(not(feature = "tooling"))]
 const ROUNDS: usize = 3;
-pub(super) const LIMIT: usize = 6;
+#[cfg(not(feature = "tooling"))]
+const LIMIT: usize = 6;
 
 use crate::show::Expr;
 
@@ -107,16 +109,25 @@ impl<const N: usize> Applier<Expr, Space> for Build<N> {
 }
 
 pub(super) fn equations(g: Graph, root: Node) -> (Graph, Vec<Vec<Node>>) {
+    #[cfg(feature = "tooling")]
+    let _timer = crate::experiment::timer(|s| &mut s.scope_saturation);
+    #[cfg(feature = "tooling")]
+    let (rounds, limit, extra_nodes) = {
+        let c = crate::experiment::config();
+        (c.rounds, c.unions, c.extra_nodes)
+    };
+    #[cfg(not(feature = "tooling"))]
+    let (rounds, limit, extra_nodes) = (ROUNDS, LIMIT, 8 * LIMIT);
     let nodes = donder_language::ir::reachable(&g, root);
     let len = g.nodes().len();
     let space = Space {
         graph: g,
         ids: vec![None; len],
-        fuel: LIMIT,
+        fuel: limit,
     };
     let mut runner = Runner::<Expr, Space, ()>::new(space)
-        .with_iter_limit(ROUNDS)
-        .with_node_limit(len + 8 * LIMIT)
+        .with_iter_limit(rounds)
+        .with_node_limit(len.saturating_add(extra_nodes))
         .with_time_limit(std::time::Duration::MAX);
     let eg = &mut runner.egraph;
     for n in nodes {
@@ -127,7 +138,26 @@ pub(super) fn equations(g: Graph, root: Node) -> (Graph, Vec<Vec<Node>>) {
     // The sibling and affine laws require a whole lexical scope.
     RegionLaws(root).apply_one(eg, class, &Subst::default(), None, Symbol::from("regions"));
     eg.rebuild();
-    let eg = runner.run(rules::EQUATIONS.iter()).egraph;
+    let runner = runner.run(rules::EQUATIONS.iter());
+    #[cfg(feature = "tooling")]
+    crate::experiment::record(|s| {
+        s.scopes += 1;
+        s.iterations += runner.iterations.len();
+        s.unions += limit - runner.egraph.analysis.fuel;
+        s.enodes += runner.egraph.total_size();
+        s.eclasses += runner.egraph.number_of_classes();
+        if runner.egraph.analysis.fuel == 0 {
+            s.fuel_exhausted += 1;
+        } else {
+            match &runner.stop_reason {
+                Some(egg::StopReason::Saturated) => s.saturated += 1,
+                Some(egg::StopReason::IterationLimit(_)) => s.iteration_limited += 1,
+                Some(egg::StopReason::NodeLimit(_)) => s.node_limited += 1,
+                _ => s.other_stop += 1,
+            }
+        }
+    });
+    let eg = runner.egraph;
     let mut classes: Vec<_> = eg
         .classes()
         .filter(|c| c.data.len() > 1)
@@ -152,6 +182,10 @@ impl Applier<Expr, Space> for RegionLaws {
         _: Option<&PatternAst<Expr>>,
         _: Symbol,
     ) -> Vec<Id> {
+        let limit = eg.analysis.fuel;
+        if limit == 0 {
+            return vec![];
+        }
         let g = &mut eg.analysis.graph;
         let (mut nodes, users) = affine::regions(g, self.0);
         // Successful unions share a budget. Stable order breaks ties by
@@ -160,8 +194,8 @@ impl Applier<Expr, Space> for RegionLaws {
             std::cmp::Reverse((g.domain(n).per_pixel(), !g.loops_of(n).is_empty()))
         });
         let mut pairs = Vec::new();
-        rules::seed(g, &nodes, &mut pairs);
-        affine::alternatives(g, &nodes, users, &mut pairs);
+        rules::seed(g, &nodes, &mut pairs, limit);
+        affine::alternatives(g, &nodes, users, &mut pairs, limit);
         let before = eg.analysis.fuel;
         for (a, b) in pairs {
             let x = intern(eg, a);
