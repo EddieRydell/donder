@@ -29,7 +29,10 @@ struct CachedClip {
 }
 impl Compiler {
     pub fn new(target: VmTarget) -> Self {
-        Self { target, ..Self::default() }
+        Self {
+            target,
+            ..Self::default()
+        }
     }
     pub(crate) fn finish(&mut self) {
         self.clips
