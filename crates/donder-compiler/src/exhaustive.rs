@@ -149,13 +149,22 @@ fn product(show: &Show<'_, '_>) -> Vec<Picks> {
 // repeated signal edges as tree edges and each demanded tuple projection once.
 fn score(show: &Show<'_, '_>, selected: &Picks) -> u128 {
     let m = show.module;
-    let v = View { module: m, selected };
+    let v = View {
+        module: m,
+        selected,
+    };
     fn signal(v: &View<'_>, id: Id) -> u128 {
         let e = v.node(v.chosen(id));
         let local = if e.head == Head::Apply {
             v.graph.analysis.functions[&e.children[0]].simple_score() + 1
-        } else { 1 };
-        local + e.signals().iter().map(|&child| signal(v, child)).sum::<u128>()
+        } else {
+            1
+        };
+        local
+            + e.signals()
+                .iter()
+                .map(|&child| signal(v, child))
+                .sum::<u128>()
     }
     let declarations = &m.node(show.root).children;
     let mut score = signal(&v, declarations[0]);
@@ -201,10 +210,19 @@ fn selected_plan_checks_exact_capacity() {
         let admitted = show.plan(&exact).unwrap();
         assert_eq!(admitted.picks, plan.picks);
         for limited in [
-            VmTarget { image_limit: Some(plan.memory.image - 1), ..exact },
-            VmTarget { workspace_limit: Some(plan.memory.workspace - 1), ..exact },
+            VmTarget {
+                image_limit: Some(plan.memory.image - 1),
+                ..exact
+            },
+            VmTarget {
+                workspace_limit: Some(plan.memory.workspace - 1),
+                ..exact
+            },
         ] {
-            assert!(matches!(show.plan(&limited), Err(crate::TargetError::Capacity { .. })));
+            assert!(matches!(
+                show.plan(&limited),
+                Err(crate::TargetError::Capacity { .. })
+            ));
         }
         plan.picks
     });
