@@ -364,11 +364,14 @@ caches. Sequential applications share the largest **total** arena. Taking
 the maximum of each bank separately could charge a combination that no
 single program needs.
 
-## Extraction and loss
+## Diagnostic work estimates and extraction
+
+The event semantics below is available for validation and inspection. It
+is not the production selection objective.
 
 A reference query is four dense 128-lane strips of one target with
 unspecified origin, count and parameters. For clip comparisons substitute
-the retained strips, including their geometry. For ranking, use the upper
+the retained strips, including their geometry. For a diagnostic point estimate, use the upper
 event vector with the following explicit assumptions. Use the proven
 extent for an unknown reduction, table or search range, with one refinement.
 When the upper endpoint is an integer read from a running sum of zero or
@@ -402,7 +405,7 @@ would charge 4 repetitions. A particular invocation can still take all
 16 contributions or none.
 
 For projected keys and disks, carry the retained x/y/z columns, target
-extents and fixed numeric arguments through the control slice. In ranking
+extents and fixed numeric arguments through the control slice. In diagnostic estimates
 only, use zero phase when the magnitude of a uniform additive translation
 is unknown. This preserves relative positions before quantization and
 can miss crossings at cell boundaries. The bounded straight-line offset
@@ -411,52 +414,23 @@ cardinality can reuse a producer cost. Unknown nonlinear inputs can still
 prevent recovery of a joint distribution. The independent decoded-code
 bounds judgment never substitutes this phase or an estimated cardinality.
 
-[Target](../crates/donder-compiler/src/vm/cost/target.rs) supplies a per-counter weight
-vector or a replacement function from the complete estimate to an unsigned
-score. Each memory policy first rejects bytes above a specified capacity L.
-If configured, it then adds floor(pressure * bytes / (L - bytes + 1)).
-The endpoint is feasible. With no limit the charge is zero. All scores
-saturate at 128 bits. The default analytical weights are unit counts for
-the basic events, random operations, probes, key tests, rectangle tests,
-distances and playback actions, plus 16 per transcendental. The Rust
-initializer is the full inventory. No weight denotes elapsed time.
-A standalone function uses program bytes and arena bytes. Break ties by
-logical traffic, then footprint. Whole shows use the entire layout below.
+The production extractor uses the same positive additive node weights
+at each level of optimization: stage weight 128 for pixels, 4 for strip
+and target, 1 for earlier stages; operation weight 16 for transcendentals
+and power/atan2, 1 otherwise. A lexical e-class receives the minimum
+of node weight plus child class scores. Repeated relaxation over concrete
+witnesses produces a finite acyclic representative when one exists.
+The chosen typed expression is rebuilt with sharing. Standalone function
+scores sum each reachable node once, after scheduling; a whole-show signal
+score adds the function score to the cost of its signal dependencies.
+These are deliberately coarse approximations, not globally minimal DAG
+costs or a runtime prediction.
 
-An open definition requires only source checking. Storage bounds, table
-extents and execution depth determine feasibility of a closed function.
-The extractor can choose any admitted candidate, including another
-placement of the same literals or the original signal before operator fusion.
-When at least one implementation fits the VM but all such implementations
-exceed the configured image or workspace limits, the compiler reports the
-memory limits. A rejected sibling's slot demand cannot override that result.
-
-Resolve an e-class at first demand within a lexical binder. Later uses of
-the same class keep that representative. Reject cyclic implementations.
-The function rule generates acyclic bodies, including masked and compacted
-variants. The backend fixes the [literal placements](effect_compiler.md#bytecode)
-before pricing. The scalar rewrite budget limits how many equalities are introduced. No comparison
-with the incumbent changes the generated set.
-
-For clarity, write A(v,H) for the acyclic completions under partial
-assignment H. When the next demanded class is x, the search equation is
-
-```text
-A(v,H) = ∅                                    if a resolved path cycles
-       = {resolve(v,H)}                        if every demand is bound
-       = union { A(v,H[x:=w]) | w in x }       otherwise
-
-standalone(v) = arg min (loss(W(p)), footprint(p))
-                  p in feasible realizations of A(v,{}) and the source
-```
-
-For exhaustive search the union is complete by induction on remaining
-unbound classes. A legal completion must bind x to one of those members.
-The cycle test rejects only a path whose edges are already fixed.
-A flat per-node minimum has no such guarantee. Suppose a shared producer
-costs 6, each of two outputs costs 1 when using it, and each output has
-a private alternative costing 5. Both local comparisons prefer 5 to 7.
-At the root, two uses share the producer, so 6+1+1 beats 5+5.
+VM admission (storage bounds, table extents, code and execution depth)
+remains an independent requirement. The compiler rejects a standalone
+candidate exceeding hard byte limits. It calculates total resource usage
+of the selected whole show and rejects it if too large. It does not
+enumerate alternate combinations to search for a feasible total.
 
 ## Closed applications
 
@@ -532,39 +506,15 @@ Only the judgment below ranks the generated shows.
 
 ## Whole-show judgment
 
-Let D include retained fixtures, selected outputs, routing and live
-sources. Let H choose one realization per demanded application class.
+Let D include retained fixtures, output routing and live sources.
+Let H choose one realization per demanded application class.
 Only the output closure and independently retained clip sites are roots.
-Write P for the resulting closed show. The judgment is
-
-~~~text
-D,H |- P => (W, I, A)
-W = playback events + sum over calls i of active_ticks(i) * W_i
-I = image bytes
-A = playback workspace bytes
-score = target(W, I, A)
-```
-
-[Playback](../crates/donder-compiler/src/vm/extraction/playback.rs) walks the reachable graph in
-dependency order. Charge each shared signal once. For a timed layer,
-intersect half-open clip intervals with the show horizon. Accumulate
-overlapping calls separately, but take the union for the active output.
-Charge a layer fill per pixel and a clip check from each start through
-the running maximum end. Count a mix fill over the horizon and one mix per
-pixel per input over the union of active intervals. An operator with
-known response on black inputs fills outside that union and executes
-over it. Its output is inactive in gaps only for a known black response.
-Other operators run throughout. These are the VM's black flags, so a
-visited clip may return black and still mark the signal active.
-
-Price clip bodies on retained strips and operators on dense retained
-pixels. Live console events have no fixed timeline. Assume potential
-activity throughout the horizon. External transport, physical routing
-and device time are outside the objective. The workspace excludes stack,
+The selected closed show yields image bytes I and playback workspace A.
+The layout shares resource identity with emission and verifies the predicted
+sizes against the emitted show. Runtime schedules and event counts
+remain defined for individual VM queries, but the extractor no longer
+integrates work across playback time. The workspace excludes stack,
 host compilation, allocator metadata, firmware and external assets.
-Keep W as a componentwise sum through the entire judgment. Score each
-feasible complete derivation before checking dominance, so a nonlinear
-objective can choose a point that another target would discard.
 
 ### Image
 
@@ -675,37 +625,20 @@ allowance. With at least floor(log2(allowance)) matches offer at most
 two choices per match, otherwise at most eight. Divide the remaining
 allowance by the number of distinct choices offered, rounding down.
 
-For the first competing expression, prefer fewer expensive
-pixel operations under loop binders. Break ties by preferring
-key or spatial sharing, then offset tiling, fewer guards around indexed
-disks, batched field fills and finally generation order. A disk already
-tests its own bounds, so an extra strip prefilter can repeat work. This
-policy can miss a profitable rewrite. It reads no prices and stops before
-cost evaluation.
+For the first competing expression, prefer the smallest admissible
+additive score that improves on the existing scheduled witness. Stable
+generation order breaks ties. This bounded generation can miss a profitable
+rewrite.
 
-After rebuilding, enumerate every reachable executable signal derivation.
-For each, traverse the mixed-radix product of admissible choices at all
-distinct clip product classes. Zero clips give exactly one empty assignment.
-A choice at a shared class applies to every use. Calculate a complete
-triple before comparing it with any other triple. Discard it if another
-is no greater in every coordinate, otherwise insert it and remove the
-triples it dominates. By induction the frontier retains a witness of
-every nondominated triple of the generated executable derivations.
-Every complete choice determines exactly one branch at the first
-unbound reachable signal class. Recursing over those branches fixes
-all reachable signals. Every demanded clip product then contributes
-one independent digit, even when many events read its projections.
-Thus the traversal covers the generated show choices without paying
-for unused descendants of a fused operator. The empirical speed of a
-program and the existence of better programs outside this finite graph
-are separate questions.
-
-The reference uses the generic clips and first visited generic signal
-closure. The default chooses the minimum target score under I ≤ Iref + budget,
-then minimum I and A. Allow 4 KiB of net growth for sequences and zero
-for consoles. A zero budget still admits size-neutral or shrinking
-specializations. A custom monotone loss may instead rank all points,
-including workspace. Changing policy leaves exploration unchanged.
+After rebuilding, relax positive additive signal scores over the executable
+nodes in every reachable signal class. Choose one implementation of each
+distinct clip product by summing the scores of its demanded projections.
+All uses of that product share the same implementation. Compute exact image
+and arena bytes for this single selection. An infeasible total is an error;
+the former enumeration of Cartesian products and memory/work frontiers is
+not part of extraction. The resulting cost ordering is approximate even
+within the finite graph, because tree scores may count shared producers
+more than once.
 
 ## Derivations
 
@@ -730,12 +663,12 @@ including workspace. Changing policy leaves exploration unchanged.
 4. Suppose two clips share a new 84-byte definition that replaces
    the last use of a 76-byte definition and removes two distinct
    4-byte parameter words. With other sections unchanged the net
-   growth is 84 − 76 − 8 = 0. Savings of 3 and 7 primary units for
-   durations 10 and 20 lower W by 170. Even a zero budget admits it.
+   growth is 84 − 76 − 8 = 0. The exact layout accounts for this even
+   though the additive score does not depend on duration.
 5. In Starter's linear Chase, the two candidates for a scalar amplitude
    b and a row t include `mix(0,b,t)` and `b*t`. Assume zero is needed
    elsewhere and t spans 128 contiguous lanes. Both issue one dispatch,
    one run and 128 lane ops. Both read and write 128 row elements. Mix
-   reads two scalar operands and multiplication reads one. The traffic
-   tie-break chooses multiplication, saving one logical read on every
-   strip without changing the number of instructions.
+   reads two scalar operands and multiplication reads one. Multiplication saves
+   one logical read on every strip without changing the number of
+   instructions; the diagnostic measures this even when the coarse score ties.
