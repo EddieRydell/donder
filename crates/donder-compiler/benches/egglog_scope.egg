@@ -1,0 +1,30 @@
+; Standalone feasibility example, not a Donder-compatible executable IR.
+; Small exact integers only; no wrapping, missing data, resource or binder semantics.
+; A normalization rule, an equality and a domain analysis in one specification.
+(datatype Expr
+  (Num i64)
+  (Param String)
+  (Pixel)
+  (Add Expr Expr)
+  (Mul Expr Expr))
+
+(relation uniform (Expr))
+(rule ((= e (Num n))) ((uniform e)))
+(rule ((= e (Param p))) ((uniform e)))
+(rule ((= e (Add a b)) (uniform a) (uniform b)) ((uniform e)))
+(rule ((= e (Mul a b)) (uniform a) (uniform b)) ((uniform e)))
+
+(rewrite (Add a (Num 0)) a :subsume)
+(rewrite (Mul a (Num 1)) a :subsume)
+(rewrite (Add (Num a) (Num b)) (Num (+ a b)) :subsume)
+(rewrite (Mul (Num a) (Num b)) (Num (* a b)) :subsume)
+(rewrite (Mul a (Add b c)) (Add (Mul a b) (Mul a c)))
+(rewrite (Add (Mul a b) (Mul a c)) (Mul a (Add b c)))
+
+(let uniform-term (Add (Param "gain") (Num 0)))
+(let source (Add (Mul (Pixel) (Num 2)) (Mul (Pixel) (Num 3))))
+(let factored (Mul (Pixel) (Num 5)))
+(run 20)
+(check (uniform uniform-term))
+(check (= source factored))
+(extract source)
