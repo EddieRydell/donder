@@ -10,7 +10,6 @@ mod compact;
 pub(crate) mod cost;
 mod cull;
 mod emit;
-pub(crate) mod extract;
 pub(crate) mod extraction;
 pub(crate) mod facts;
 mod fields;
