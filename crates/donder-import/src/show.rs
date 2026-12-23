@@ -21,8 +21,11 @@ pub struct ShowReport {
 impl ShowReport {
     pub fn summary(&self) -> String {
         format!(
-            "Imported {} fixtures and {} sequences. See import-report.txt for details.",
-            self.setup.fixtures, self.sequences
+            "Imported {} fixture{} and {} sequence{}. See import-report.txt for details.",
+            self.setup.fixtures,
+            if self.setup.fixtures == 1 { "" } else { "s" },
+            self.sequences,
+            if self.sequences == 1 { "" } else { "s" }
         )
     }
 }
