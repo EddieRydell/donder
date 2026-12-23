@@ -35,5 +35,10 @@ required-features = ["work-trace"]
 name = "render_bench"
 harness = false
 
+[[bench]]
+name = "compiler_search"
+harness = false
+required-features = ["tooling"]
+
 [lints]
 workspace = true
