@@ -95,6 +95,14 @@ pub(crate) fn minimum_for<'a>(
     target: &super::Target,
 ) -> Result<&'a Choice, LowerError> {
     let mut error = None;
+    if crate::optimize::simple_extraction() {
+        return choices.iter().filter_map(|term| match term.infer() {
+            Ok(cost) if target.image.limit.is_none_or(|limit| cost.bytes() <= limit)
+                && target.workspace.limit.is_none_or(|limit| cost.storage().arena_words * 4 <= limit) => Some(&**term),
+            Ok(_) => { error = Some(LowerError::Capacity); None },
+            Err(e) => { error.get_or_insert(e); None },
+        }).min_by_key(|term| term.simple_score()).ok_or_else(|| error.unwrap_or(LowerError::Capacity));
+    }
     choices
         .iter()
         .filter_map(|term| match term.infer() {
