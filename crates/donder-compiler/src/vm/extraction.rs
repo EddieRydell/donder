@@ -76,6 +76,44 @@ fn assignments(sites: &[Site]) -> impl Iterator<Item = Vec<usize>> {
 }
 
 impl Module {
+    /// Minimum additive-cost signal derivation, independent of the timeline.
+    /// Positive edge costs make the selected dependency graph acyclic.
+    fn cheap_signal(&self, output: Id, options: &HashMap<Id, Vec<Id>>) -> Option<(u128, HashMap<Id, Id>)> {
+        let mut best = HashMap::<Id, (u128, Id)>::new();
+        loop {
+            let mut changed = false;
+            for (&class, nodes) in options {
+                for &id in nodes {
+                    let e = self.node(id);
+                    if e.head == Head::Calls { continue; }
+                    let local = if e.head == Head::Apply {
+                        self.graph.analysis.functions[&e.children[0]].simple_score() + 1
+                    } else { 1 };
+                    let Some(score) = e.signals().iter().try_fold(local, |sum, &child| {
+                        sum.checked_add(best.get(&self.graph.find(child))?.0)
+                    }) else { continue; };
+                    let choice = (score, id);
+                    if best.get(&class).is_none_or(|&previous| choice < previous) {
+                        best.insert(class, choice);
+                        changed = true;
+                    }
+                }
+            }
+            if !changed { break; }
+        }
+        let root = self.graph.find(output);
+        let score = best.get(&root)?.0;
+        let mut picks = HashMap::new();
+        let mut pending = vec![root];
+        while let Some(class) = pending.pop() {
+            let id = best.get(&class)?.1;
+            if picks.insert(class, id).is_none() {
+                pending.extend(self.node(id).signals().iter().map(|&n| self.graph.find(n)));
+            }
+        }
+        Some((score, picks))
+    }
+
     // Only immutable actuals can refine control. Time, automation and
     // live observations stay unknown even when a default value is present.
     fn parameters(&self, app: Id) -> Vec<Option<u32>> {
@@ -221,6 +259,8 @@ impl crate::vm::pipeline::Show<'_, '_> {
                 true
             });
         }
+        let simple = crate::optimize::simple_extraction();
+        let mut simple_prices = HashMap::<Id, u128>::new();
         let mut prices = HashMap::new();
         let mut image = domain.cost();
         if let Some(console) = &self.placement.console {
@@ -264,6 +304,7 @@ impl crate::vm::pipeline::Show<'_, '_> {
             let mut failure = None;
             'tuple: for &node in &options[&class] {
                 let mut work = Vec::with_capacity(rows.len());
+                let mut simple_score = 0u128;
                 let mut required = Vec::with_capacity(rows.len());
                 for (&i, &(call, event)) in &rows {
                     let target = self.placement.targets[module.target(call) as usize];
@@ -278,13 +319,16 @@ impl crate::vm::pipeline::Show<'_, '_> {
                     required.push(*bindings.entry(app).or_insert_with(|| {
                         module.binding_cost(app, self.placement, Some(target), &mut image)
                     }));
-                    let price = *prices
-                        .entry((target, f, module.parameters(app)))
-                        .or_insert_with_key(|(_, _, params)| {
-                            choice.work_at(domain, target, params)
-                        });
-                    work.push((i, price));
+                    if simple {
+                        simple_score += choice.simple_score();
+                    } else {
+                        let price = *prices
+                            .entry((target, f, module.parameters(app)))
+                            .or_insert_with_key(|(_, _, params)| choice.work_at(domain, target, params));
+                        work.push((i, price));
+                    }
                 }
+                if simple { simple_prices.insert(node, simple_score); }
                 choices.push(OptionCost {
                     node,
                     work,
@@ -295,6 +339,36 @@ impl crate::vm::pipeline::Show<'_, '_> {
                 return Err(failure.unwrap_or_else(|| unreachable!("no executable calls")));
             }
             sites.push(Site { class, choices });
+        }
+        if simple {
+            let Some((mut work, mut picks)) = module.cheap_signal(roots[0], &options) else {
+                return Err(TargetError::capacity(target_model));
+            };
+            let view = crate::show::View { module, selected: &picks };
+            let fixed = view.signal_cost(roots[0], self.placement, &mut image);
+            let mut calls = Vec::new();
+            for site in &sites {
+                let best = site.choices.iter().min_by_key(|choice| (simple_prices[&choice.node], choice.node))
+                    .unwrap_or_else(|| unreachable!("no legal tuple"));
+                picks.insert(site.class, best.node);
+                work += simple_prices[&best.node];
+                calls.extend(best.bindings.iter().copied());
+            }
+            let ShowMemory { image, workspace } = image.total(
+                fixed.widths.iter().copied(),
+                calls.into_iter().chain(fixed.bindings.iter().copied()),
+            );
+            #[cfg(feature = "tooling")]
+            crate::experiment::record(|s| s.show_assignments += 1);
+            // Capacity is a hard requirement rather than an optimization weight.
+            if target_model.image.limit.is_some_and(|limit| image > limit)
+                || target_model.workspace.limit.is_some_and(|limit| workspace > limit) {
+                return Err(TargetError::capacity(target_model));
+            }
+            #[cfg(feature = "tooling")]
+            crate::experiment::record(|s| s.feasible_assignments += 1);
+            visit(ShowCost { work, events: Totals::default(), image, workspace }, &picks);
+            return Ok((image, 1));
         }
         let mut reference = None;
         let mut visited = 0;
