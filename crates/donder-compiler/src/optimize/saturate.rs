@@ -118,6 +118,8 @@ pub(super) fn equations(g: Graph, root: Node) -> (Graph, Vec<Vec<Node>>) {
     };
     #[cfg(not(feature = "tooling"))]
     let (rounds, limit, extra_nodes) = (ROUNDS, LIMIT, 8 * LIMIT);
+    #[cfg(feature = "tooling")]
+    super::egglog::export(&g, root);
     let nodes = donder_language::ir::reachable(&g, root);
     let len = g.nodes().len();
     let space = Space {
