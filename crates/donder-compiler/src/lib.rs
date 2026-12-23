@@ -2,7 +2,7 @@
 //! Reuse a Compiler across editor snapshots to keep unchanged clip programs.
 //!
 //! ~~~compile_fail
-//! use donder_compiler::vm::cost::Target;
+//! use donder_compiler::vm::cost::Work;
 //! ~~~
 #![deny(unsafe_code)]
 #![cfg_attr(
@@ -17,8 +17,6 @@
 )]
 
 mod cache;
-#[cfg(feature = "tooling")]
-mod experiment;
 mod listing;
 mod optimize;
 mod script;
@@ -26,9 +24,8 @@ mod show;
 mod vm;
 #[cfg(feature = "tooling")]
 pub mod tooling {
-    pub use crate::experiment::{SearchConfig, SearchStats, profile, with_config, without_rule};
     pub use crate::vm::cost::{
-        Bounds, Estimate, MemoryPolicy, Schedule, Storage, Strip, Target, Totals, Work,
+        Bounds, Schedule, Storage, Strip, Work,
     };
 }
 
@@ -38,8 +35,6 @@ mod semantics;
 #[cfg(any(test, feature = "tooling"))]
 pub use semantics::{Observation, Reference, reference};
 
-#[cfg(any(test, feature = "tooling"))]
-pub use cache::ShowCost;
 pub use cache::{Compiler, VmTarget};
 #[cfg(any(test, feature = "tooling"))]
 pub use compose::application::{ProgramConstants, Residual};
