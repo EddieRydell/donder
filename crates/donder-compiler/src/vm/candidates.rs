@@ -60,6 +60,8 @@ impl Candidates {
 pub(crate) fn implementations(graph: Graph, root: Node) -> Vec<Shared<Choice>> {
     let mut choices = Candidates::default();
     crate::optimize::alternatives(graph, root, |g, n| choices.consider(g, n));
+    #[cfg(feature = "tooling")]
+    crate::experiment::record(|s| s.scheduled_candidates += choices.0.len());
     choices.0
 }
 #[cfg(any(test, feature = "tooling"))]
