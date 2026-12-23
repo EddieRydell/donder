@@ -14,9 +14,10 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        show: [diamond_mine, most_wonderful_time_2026, ding_dong_2026, fein]
+        show: [layer_test, diamond_mine, most_wonderful_time_2026, ding_dong_2026, fein]
     env:
       DONDER_SEARCH_SHOW: ${{ matrix.show }}
+      DONDER_EGGLOG_CORPUS: target/egglog-corpus
     steps:
       - uses: actions/checkout@v7
       - name: Install native build dependencies
@@ -30,6 +31,13 @@ jobs:
           cargo fmt --all
           git diff --stat
       - name: Check compiler and benchmark
-        run: cargo check --locked -p donder-compiler --features tooling --benches
+        run: |
+          cargo check --locked -p donder-compiler
+          cargo check --locked -p donder-compiler --features tooling --benches
       - name: Compare real playback and compilation
         run: cargo bench --locked -p donder-compiler --features tooling --bench compiler_search -- --quick
+      - name: Run egglog rules on emitted scalar scopes
+        run: |
+          python3 -m venv target/egglog-venv
+          target/egglog-venv/bin/pip install egglog==14.0.0
+          target/egglog-venv/bin/python crates/donder-compiler/benches/egglog_scope.py target/egglog-corpus
