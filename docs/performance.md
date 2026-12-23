@@ -43,109 +43,79 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 - Keep captures, profiles and Criterion output under `target/`; commit only a
   short dated summary here.
 
-## Compiler extraction search comparison, 2026-12-23
+## Additive compiler extraction, 2026-12-23
 
-Linux x64 GitHub Actions, release Criterion `--quick`, [run 51297880765](https://github.com/EddieRydell/donder/actions/runs/51297880765). Same source and frame samples within each job. Compared the former detailed selector (3 iterations, 6 successful scoped unions, 48 extra nodes) with additive selection (20, 64, 512). Times are central estimates in milliseconds; playback is total time over the specified samples. Image and workspace bytes are emitted/runtime-reported sizes, not host peak RSS. These are exploratory measurements, not a validated migration or device results.
+Linux x64 GitHub Actions, release Criterion `--quick`, [run 51348455287](https://github.com/EddieRydell/donder/actions/runs/51348455287).
+Main (`6efb3254`) and the additive compiler (`2650f5bf`) were built
+on the same runner per show using the same harness and sampling schedule.
+Cold compilation uses a fresh compiler; warm compilation reuses it.
+Times are central estimates in ms. Image and workspace are runtime-reported
+bytes, not host process peak RSS or physical device measurements.
 
-| Workload | Cold compile old / additive | Warm compile old / additive | 64 spread frames old / additive | 60 adjacent frames old / additive | Image bytes old / additive | Workspace bytes old / additive |
+| Workload | Cold compile main / additive | Warm compile main / additive | 64 spread frames main / additive | 60 adjacent frames main / additive | Image bytes main / additive | Workspace bytes main / additive |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Starter | 7.885 / 6.361 | 4.548 / 2.799 | 2.057 / 1.999 | 2.504 / 2.509 | 51904 / 51716 | 143364 / 142720 |
-| Diamond Mine | 379.15 / 307.76 | 58.951 / 40.914 | 297.83 / 292.84 | 258.38 / 257.35 | 1196288 / 1196376 | 1543992 / 1543996 |
-| Most Wonderful Time | 520.81 / 438.42 | 150.13 / 115.75 | 91.862 / 91.220 | 64.914 / 67.086 | 855608 / 854840 | 1188796 / 1188796 |
-| Ding Dong | 327.35 / 289.62 | 165.45 / 134.44 | 45.341 / 44.339 | 41.711 / 41.074 | 806276 / 805876 | 826860 / 826856 |
-| FE!N | 206.83 / 179.91 | 81.271 / 57.680 | 93.287 / 93.008 | 95.554 / 95.325 | 1307620 / 1309076 | 1182472 / 1182472 |
+| Starter | 6.202 / 4.807 | 3.796 / 2.277 | 1.673 / 1.668 | 2.135 / 2.134 | 51904 / 51716 | 143364 / 142720 |
+| Diamond Mine | 248.53 / 191.92 | 37.338 / 27.690 | 186.02 / 190.39 | 161.67 / 165.42 | 1196288 / 1196272 | 1543992 / 1543992 |
+| Most Wonderful Time | 747.93 / 631.18 | 259.45 / 200.83 | 123.42 / 122.45 | 86.894 / 84.849 | 855608 / 854840 | 1188796 / 1188796 |
+| Ding Dong | 356.69 / 346.63 | 146.41 / 136.71 | 55.386 / 55.028 | 52.279 / 51.230 | 806276 / 805876 | 826860 / 826856 |
+| FE!N | 208.60 / 184.28 | 81.373 / 54.649 | 101.97 / 101.19 | 104.15 / 103.55 | 1307620 / 1307644 | 1182472 / 1182472 |
 
-The separate profiled extraction times went from 2.061 to 0.360 ms,
-26.982 to 11.128 ms, 50.220 to 12.363 ms, 26.425 to 11.103 ms, and
-25.957 to 4.538 ms respectively. Whole-show assignments considered fell
-from 336, 64, 32, 32, 32 to one each. No broad playback improvement is
-established by these short runs; most timings are close.
+Cold preparation is 3–23% shorter, warm preparation 7–40% shorter.
+Playback timings range from approximately 2.4% faster to 2.4% slower.
+Quick runs are noisy; earlier repetitions differed in direction on some
+workloads. The Diamond Mine main run logged missing Criterion sample
+files while saving its baseline; the central estimates and independent
+RGB comparison were printed, but do not use its statistical change estimates
+as evidence. No physical ESP32 timing, peak host RSS, or deadline measurements
+were performed.
 
-Starter, Ding Dong and FE!N matched sampled RGB8 exactly. Diamond Mine
-had 19 changed channels out of 5,684,544 spread-frame channels (11,013,804 including adjacent frames) (maximum
-difference 9), Most Wonderful Time 176 (maximum 255), including large
-differences at frame 14518, fixtures 299 and 393. The intermediate
-expanded-budget greedy detailed-score profile exhibited the same
-differences, so additive scoring alone does not explain them. The cause
-is not yet established; proximity to a discontinuity is only a hypothesis.
-Do not interpret these numbers as a proof of rewrite correctness.
+The new compiler uses one additive selection objective with 20 iterations,
+64 scoped unions and 512 extra nodes (previously 3, 6 and 48). Earlier
+[run 51297880765](https://github.com/EddieRydell/donder/actions/runs/51297880765)
+measured extraction alone before cleanup: 2.061 to 0.360 ms (Starter),
+26.982 to 11.128 ms (Diamond Mine), 50.220 to 12.363 ms (Most Wonderful
+Time), 26.425 to 11.103 ms (Ding Dong), 25.957 to 4.538 ms (FE!N).
+Whole-show assignments considered fell from 336, 64, 32, 32, 32 to one
+each. These exploratory results precede the final rule removals.
 
-Rust checks (normal compiler and tooling benchmarks) and all Criterion
-comparisons completed, but the CI jobs failed their egglog corpus
-validation: no exported scopes were found at the expected path. The
-scalar Python egglog prototype is not a production Rust engine. No
-egglog performance comparison or migration result is claimed yet.
-Follow-up [run 51302415166](https://github.com/EddieRydell/donder/actions/runs/51302415166)
-passed all five jobs: after correcting the export path, egglog executed 24
-actual scalar scopes per workload (120 total). This verifies parsing and
-execution of the small prototype, not full typed translation, semantic
-equivalence, or comparative egglog performance. It does not establish a
-safe production replacement for the typed egg graph.
+All sampled RGB8 channels matched in the final comparison: 650,880 spread
+and 610,200 adjacent channels for Starter; 5,684,544 spread and 5,329,260
+adjacent channels for each of the four house shows; plus 1,509,957
+channels at Most Wonderful Time frames 14510–14526. This is not proof
+of rewrite correctness over all inputs.
 
-The 17 consecutive frames from 14510 through 14526 of Most Wonderful Time
-show differences at every frame under additive extraction, with the
-maximum difference growing from 145 to 255. Increasing the budget alone
-with the legacy selector matched every tested neighboring frame; the
-additive selector at the legacy budget produced the same discrepancy as
-the expanded additive selector. With scoped unions disabled, those 17
-frames matched exactly. Therefore the discrepancy involves selection of
-a scoped rewrite rather than merely the increased budget. A persistent
-difference across this interval is not evidence of harmless rounding.
+### Correctness and migration scope
 
-The individual-rule isolation [run 51313749112](https://github.com/EddieRydell/donder/actions/runs/51313749112)
-passed all five jobs. Omitting only affine-region collection eliminated
-all 176 changed channels in the spread sample and all 2,281 changed
-channels across frames 14510–14526 of Most Wonderful Time. No other
-single-rule omission eliminated these differences. Diamond Mine's
-maximum delta fell from 9 to 1 without affine collection (33 changed
-channels). This isolates the cause to selection of an affine-region
-witness; it does not establish whether the particular discrepancy is an
-invalid use of a range premise or amplified floating-point error. The
-general affine collection rewrite is removed conservatively rather than
-accepted on the basis of rounding alone. A comparison against an
-independent main build checks the known failing interval.
+The earlier additive selector differed by up to 255 in Most Wonderful Time,
+including 2,281 changed channels across frames 14510–14526. Individual
+rule omission ([run 51313749112](https://github.com/EddieRydell/donder/actions/runs/51313749112))
+isolated these differences to affine-region collection; removing that
+pass eliminated them. The exact mathematical cause (invalid premises or
+amplified rounding) is unresolved. Subsequent repeated comparisons
+([run 51336848472](https://github.com/EddieRydell/donder/actions/runs/51336848472))
+found two existing Chase tests exceeding their unchanged intensity
+tolerance: 0.51954615 versus 0.51956505. Omitting either product
+reassociation or zero-origin mix made all four mark tests pass. Product
+reassociation is removed; the remaining 33 one-step RGB8 differences
+in Diamond Mine also disappeared. The final branch passed all compiler
+tests and compiler Clippy, formatting and build checks. No Chase test
+tolerance has changed.
 
-The scalar egglog prototype demonstrated syntax and execution on real
-subgraphs, but did not support all typed operations, lexical binders,
-semantic premises, witness reconstruction, or the whole-show graph.
-No production Rust egglog port has been validated. Given the existing
-incorrectness risk and the need to build and test in remote CI, the
-reviewable change is additive extraction with the existing egg engine;
-the parallel prototype is removed rather than carried into production.
+The workspace gate reached the runtime tests and failed an exact
+filtered-reduction assertion at pixel 10: 0.19230771 versus 0.1923077.
+Its expected expression explicitly assumed reassociation to a single
+coefficient. The expected expression now preserves the source grouping
+and the compiler's reciprocal normalization, keeping exact equality and
+all strip/filter checks. Revalidation of the workspace gate is pending.
 
-### Clean additive extractor against main, 2026-12-23
-
-[Run 51326031498](https://github.com/EddieRydell/donder/actions/runs/51326031498)
-built main at `6efb3254` and the cleaned branch at `35378e51` on the
-same runner per workload, using the identical Criterion harness and
-a reference image generated by main. Central estimates in ms; workspace
-and image are bytes, not host-process RSS. The branch excludes the
-affine-region rule and legacy extraction path.
-
-| Workload | Cold compile main / branch | Warm compile main / branch | 64 spread frames main / branch | 60 adjacent frames main / branch | Image bytes main / branch | Workspace bytes main / branch |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Starter | 7.595 / 6.118 | 4.541 / 2.777 | 2.004 / 2.001 | 2.515 / 2.489 | 51904 / 51716 | 143364 / 142720 |
-| Diamond Mine | 358.45 / 271.32 | 61.793 / 44.572 | 256.62 / 251.23 | 221.15 / 221.16 | 1196288 / 1196000 | 1543992 / 1543996 |
-| Most Wonderful Time | 598.16 / 482.37 | 189.84 / 145.93 | 103.10 / 102.09 | 73.163 / 72.677 | 855608 / 854840 | 1188796 / 1188796 |
-| Ding Dong | 274.64 / 268.23 | 111.55 / 101.49 | 44.213 / 44.496 | 40.579 / 39.809 | 806276 / 805876 | 826860 / 826856 |
-| FE!N | 255.06 / 229.97 | 87.736 / 62.605 | 125.71 / 123.00 | 127.17 / 127.82 | 1307620 / 1309076 | 1182472 / 1182472 |
-
-All five comparisons and Rust compilation checks completed. All RGB8
-samples match exactly except 33 of 5,684,544 spread-frame channels in
-Diamond Mine (maximum difference one). The Most Wonderful Time regression
-interval has zero differences across 1,509,957 channels; no full-scale
-differences remain in these workloads. Cold and warm compilation improved
-in all five quick comparisons; playback is effectively unchanged.
-The compiler test job did not pass: 19 unit tests and 9 tests in the
-first five integration binaries passed, followed by two failures in
-`mark_samples`. Both Chase comparisons at WholeTarget 1750 ms, pixel 2118,
-reported 0.51954615 versus 0.51956505, a 0.00001890 difference exceeding
-the existing 1/65535 tolerance. The tests' exact onset/cutoff condition
-was not the failing assertion. Further suites were not executed by that
-command. The prior numerical issue is remedied, but this small test
-discrepancy must still be investigated. The tolerance is unchanged.
-
-The follow-up [run 51336848472](https://github.com/EddieRydell/donder/actions/runs/51336848472) repeated all five benchmarks and RGB comparisons with the same image and workspace sizes and identical discrepancy counts. Cold compilation was 7% slower on Ding Dong in this repeat; the other four improved. Diamond Mine's adjacent-frame playback was 11% slower in this repeat, unlike the earlier run; the short host timings are noisy. Warm compilation improved in all five. All main compiler tests passed; the branch passed every compiler test except the same two Chase tests. Individual-rule omission showed that removing either the product reassociation or the zero-origin mix equation made all four existing mark tests pass. Removing only sum factoring, subtraction, addition, or choice factoring did not. Product reassociation is removed conservatively, with the existing tolerances unchanged. This does not establish exact real-number unsoundness. Clippy and pnpm check failed because the reference-image benchmark used disallowed std::fs methods; these are replaced with the existing fs-err dependency. The resulting code changes require a fresh comparison and workspace gate. Embedded-device measurements remain unmeasured.
+The scalar egglog experiment in
+[run 51302415166](https://github.com/EddieRydell/donder/actions/runs/51302415166)
+parsed and executed 24 real scopes per show (120 total); it did not
+implement full typed operations, binders, semantic premises, reconstruction
+or whole-show graphs, nor establish equivalence or comparative performance.
+A full Rust engine migration was not validated within this effort.
+The production compiler remains on egg; the parallel prototype and
+legacy detailed extraction are removed.
 
 ## Checked surface and compiler boundaries, 2026-12-19
 
