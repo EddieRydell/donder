@@ -6,9 +6,9 @@ use donder_language::ir::Node;
 use egg::{Analysis, Applier, DidMerge, EGraph, Id, PatternAst, Runner, Subst, Symbol, Var};
 
 #[cfg(not(feature = "tooling"))]
-const ROUNDS: usize = 3;
+const ROUNDS: usize = 20;
 #[cfg(not(feature = "tooling"))]
-const LIMIT: usize = 6;
+const LIMIT: usize = 64;
 
 use crate::show::Expr;
 
