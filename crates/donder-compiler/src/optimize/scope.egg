@@ -1,9 +1,3 @@
-; Lexical scope: all atoms and binder identities are local to this database.
-(sort Expr)
-(sort Args)
-(constructor Nil () Args)
-(constructor Cons (Expr Args) Args)
-(constructor Opaque (i64 Args) Expr)
 (constructor Power (Expr Expr) Expr)
 (constructor Mix (Expr Expr Expr) Expr)
 (constructor Clamp (Expr Expr Expr) Expr)
@@ -16,7 +10,6 @@
 (constructor Add (Expr Expr) Expr)
 (constructor Subtract (Expr Expr) Expr)
 (constructor Multiply (Expr Expr) Expr)
-(function witness (i64) Expr :no-merge)
 
 ; Equalities whose right-hand side already exists in the matched term.
 (rewrite (Clamp (Clamp x l h) l h) (Clamp x l h))

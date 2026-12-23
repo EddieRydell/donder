@@ -2,7 +2,7 @@
 //! The source show already contains all clip and signal bindings.
 use crate::show::Head;
 use crate::{Compiler, TargetError, show::Module};
-use egg::Id;
+use crate::show::Id;
 use indexmap::IndexMap;
 use std::collections::HashMap;
 
@@ -17,25 +17,22 @@ impl Module {
     ) -> Result<(), TargetError> {
         assert_eq!(self.node(root).head, Head::Show);
         let output = self.node(root).children[0];
-        self.graph.rebuild();
+        self.graph.rebuild(&[]);
         let fusions = self.signals(output, &mut compiler.templates)?;
-        self.commit_equations("signal-equations");
+        self.commit_equations();
         let (sources, ticks) = self.close_clips(root, compiler)?;
         let projections = self.specialize(&mut compiler.templates, &ticks, fusions, listing);
         for (call, plain) in sources {
             self.equate(call, projections[&plain]);
         }
-        self.commit_equations("partial-application");
+        self.commit_equations();
         Ok(())
     }
     pub(crate) fn equate(&mut self, a: Id, b: Id) {
         self.equations.push((a, b))
     }
-    fn commit_equations(&mut self, name: &'static str) {
-        for (a, b) in self.equations.drain(..) {
-            self.graph.union_trusted(a, b, name);
-        }
-        self.graph.rebuild();
+    fn commit_equations(&mut self) {
+        self.graph.rebuild(&std::mem::take(&mut self.equations));
     }
 
     fn close_clips(&mut self, root: Id, compiler: &mut Compiler) -> Result<Calls, TargetError> {

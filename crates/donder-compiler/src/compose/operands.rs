@@ -3,7 +3,7 @@
 use crate::show::Head;
 use crate::show::{Binding, Module, Site};
 use donder_language::Shared;
-use egg::Id;
+use crate::show::Id;
 
 impl Module {
     pub(crate) fn apply(&mut self, b: Binding<'_>, target: Option<u32>, inputs: Vec<Id>) -> Id {

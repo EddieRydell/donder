@@ -3,7 +3,7 @@
 use crate::show::Head;
 use crate::show::{Module, View};
 use donder_runtime::builder::{BindingCost, ImageCost, TargetHandle};
-use egg::Id;
+use crate::show::Id;
 use std::collections::HashMap;
 
 impl Module {
@@ -16,7 +16,7 @@ impl Module {
     ) -> BindingCost {
         let app = self.node(id);
         let f = app.children[0];
-        let function = &self.graph.analysis.functions[&f];
+        let function = &self.graph.bindings.functions[&f];
         let (black, params) = self.slots(id);
         cost.binding(
             target,

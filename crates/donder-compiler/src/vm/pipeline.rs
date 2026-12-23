@@ -5,7 +5,7 @@ use crate::{
     show::{Module, View},
 };
 use donder_runtime::builder::{ShowBuilder, ShowMemory, SignalHandle};
-use egg::Id;
+use crate::show::Id;
 
 /// Builder handles and live storage are indexed by logical IDs in the show.
 #[derive(Default)]

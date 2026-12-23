@@ -5,7 +5,7 @@ use crate::{
     show::{Head, Module},
 };
 use donder_runtime::builder::ShowMemory;
-use egg::Id;
+use crate::show::Id;
 use indexmap::IndexMap;
 use std::collections::HashMap;
 
@@ -33,7 +33,7 @@ impl Module {
                         continue;
                     }
                     let local = if e.head == Head::Apply {
-                        self.graph.analysis.functions[&e.children[0]].simple_score() + 1
+                        self.graph.bindings.functions[&e.children[0]].simple_score() + 1
                     } else {
                         1
                     };
@@ -82,7 +82,7 @@ impl crate::vm::pipeline::Show<'_, '_> {
                 Head::Black | Head::Calls => true,
                 Head::Layer(_, true) => !e.children.is_empty(),
                 Head::Mix => e.children.len() == 2,
-                Head::Apply => module.graph.analysis.functions.contains_key(&e.children[0]),
+                Head::Apply => module.graph.bindings.functions.contains_key(&e.children[0]),
                 _ => false,
             };
             if legal
@@ -99,7 +99,7 @@ impl crate::vm::pipeline::Show<'_, '_> {
             nodes.retain(|&id| {
                 let node = module.node(id);
                 if node.head == Head::Apply
-                    && let Err(error) = module.graph.analysis.functions[&node.children[0]].infer()
+                    && let Err(error) = module.graph.bindings.functions[&node.children[0]].infer()
                 {
                     infeasible.insert(class, error);
                     return false;
@@ -156,7 +156,7 @@ impl crate::vm::pipeline::Show<'_, '_> {
                     let target = self.placement.targets[module.target(call) as usize];
                     let app = module.node(node).children[i];
                     let f = module.node(app).children[0];
-                    let choice = &module.graph.analysis.functions[&f];
+                    let choice = &module.graph.bindings.functions[&f];
                     if let Err(e) = choice.infer() {
                         let d = &module.definitions[&module.node(call).children[0]];
                         failure = Some(TargetError::limit(d, e).at(event));

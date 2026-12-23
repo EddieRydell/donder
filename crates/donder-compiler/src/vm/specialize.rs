@@ -8,7 +8,7 @@ use crate::{
 };
 use donder_language::ir::Op;
 use donder_language::values::Value;
-use egg::Id;
+use crate::show::Id;
 use indexmap::IndexMap;
 use std::collections::HashMap;
 
@@ -417,9 +417,7 @@ mod tests {
         for (i, &app) in calls.iter().enumerate() {
             assert_eq!(m.projection(app), Some((class, i)));
         }
-        let tuple = m.graph[class]
-            .nodes
-            .iter()
+        let tuple = m.graph.members(class).iter().map(|&id| m.node(id))
             .find(|t| {
                 let f = |i: usize| m.node(t.children[i]).children[0];
                 f(0) == f(1)
@@ -438,8 +436,7 @@ mod tests {
             );
         }
         assert!(
-            m.graph
-                .analysis
+            m.graph.bindings
                 .functions
                 .values()
                 .all(|t| t.demand.get().is_none() && t.encoded.get().is_none())

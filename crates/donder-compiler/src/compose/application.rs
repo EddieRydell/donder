@@ -11,7 +11,7 @@ use donder_language::ir::{Binary, Context, Domain, Node, Op, Param, Ternary, Too
 use donder_language::surface::CheckedDefinition;
 #[cfg(any(test, feature = "tooling"))]
 use donder_language::surface::Invocation;
-use egg::Id;
+use crate::show::Id;
 use std::hash::{Hash, Hasher};
 
 use donder_language::SignalPixel;

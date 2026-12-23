@@ -91,6 +91,7 @@ impl Witnesses {
 
 pub(super) fn equations(mut g: Graph, root: Node) -> (Graph, Vec<Vec<Node>>) {
     let mut eg = EGraph::default();
+    eg.parse_and_run_program(None, include_str!("term.egg")).expect("term schema");
     eg.parse_and_run_program(None, include_str!("scope.egg")).expect("scope equations");
     let mut witnesses = Witnesses::default();
     eg.update(|mut state| {

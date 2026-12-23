@@ -10,7 +10,7 @@ use donder_frontend::check_script;
 use donder_language::{time::SampleDuration, time::SampleTime, values::Value};
 use donder_runtime::PreparedShow;
 use donder_test_support::playback;
-use egg::Id;
+use crate::show::Id;
 use std::collections::{BTreeMap, HashMap};
 
 type Picks = HashMap<Id, Id>;
@@ -90,8 +90,7 @@ fn example(choose: impl FnOnce(&Show<'_, '_>) -> Picks) -> PreparedShow {
             placement: &placement,
         });
         assert!(
-            m.graph
-                .analysis
+            m.graph.bindings
                 .functions
                 .values()
                 .all(|f| f.encoded.get().is_none())
@@ -156,7 +155,7 @@ fn score(show: &Show<'_, '_>, selected: &Picks) -> u128 {
     fn signal(v: &View<'_>, id: Id) -> u128 {
         let e = v.node(v.chosen(id));
         let local = if e.head == Head::Apply {
-            v.graph.analysis.functions[&e.children[0]].simple_score() + 1
+            v.graph.bindings.functions[&e.children[0]].simple_score() + 1
         } else {
             1
         };
@@ -174,7 +173,7 @@ fn score(show: &Show<'_, '_>, selected: &Picks) -> u128 {
             let call = m.node(id).children[0];
             if seen.insert(m.projection(call).unwrap()) {
                 let app = v.chosen(call);
-                score += m.graph.analysis.functions[&m.node(app).children[0]].simple_score();
+                score += m.graph.bindings.functions[&m.node(app).children[0]].simple_score();
             }
         }
     }
