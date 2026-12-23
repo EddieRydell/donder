@@ -1,7 +1,7 @@
 //! Controlled search comparison; the same checked source and samples for every profile.
 use camino::Utf8PathBuf;
 use criterion::{Criterion, criterion_group, criterion_main};
-use donder_compiler::{Compiler, tooling::{SearchConfig, profile, with_config}};
+use donder_compiler::{Compiler, tooling::{SearchConfig, profile, with_config, without_rule}};
 use donder_model::{Retain, ShowId};
 use donder_project_io::check_project;
 use donder_runtime::PreparedShow;
@@ -112,6 +112,21 @@ fn compiler_search(c: &mut Criterion) {
             for &i in &nearby {
                 println!("diagnostic frame={i}");
                 compare(&baseline, &show, &[i]);
+            }
+        }
+    }
+    if workload == "most_wonderful_time_2026" || workload == "diamond_mine" {
+        let config = cases[2].1;
+        // Use the same sample times and the old reference. A rule whose
+        // omission removes the discrepancy is a candidate for investigation.
+        for rule in ["seed", "affine", "integer_power", "mix_zero", "clamp_twice",
+            "minimum", "maximum", "tail_below", "tail_above", "factor",
+            "gradient_bounds", "add", "subtract", "product"] {
+            let show = without_rule(rule, || with_config(config, || compile(&mut Compiler::default())));
+            println!("rule diagnostic without {rule}");
+            compare(&baseline, &show, &frames);
+            if workload == "most_wonderful_time_2026" {
+                compare(&baseline, &show, &(14510..=14526).collect::<Vec<_>>());
             }
         }
     }
