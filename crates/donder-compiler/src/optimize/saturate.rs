@@ -1,7 +1,8 @@
 //! Scoped equations run in egglog; concrete witnesses keep typed IR and binders.
 use super::{affine, rules};
 use crate::{semantics::Graph, show::Head};
-use donder_language::ir::{Binary, Node, Ternary, structural_operands};
+use donder_language::ir::{Binary, Node, Op, Ternary, structural_operands};
+use donder_language::values::{Type, Value as IrValue};
 use egglog::Value;
 use egglog::prelude::*;
 use indexmap::IndexSet;
@@ -34,32 +35,45 @@ impl Witnesses {
             .collect::<Result<Vec<_>, _>>()?;
         let head = Head::of(g, n);
         let constructor = match head {
-            Head::Binary(Binary::Power) => "Power",
-            Head::Ternary(Ternary::Mix) => "Mix",
-            Head::Ternary(Ternary::Clamp) => "Clamp",
-            Head::Binary(Binary::Min) => "Min",
-            Head::Binary(Binary::Max) => "Max",
-            Head::Binary(Binary::Less) => "Less",
-            Head::Binary(Binary::Greater) => "Greater",
-            Head::Select => "Select",
-            Head::Binary(Binary::GradientSample) => "GradientSample",
-            Head::Binary(Binary::Add) => "Add",
-            Head::Binary(Binary::Subtract) => "Subtract",
-            Head::Binary(Binary::Multiply) => "Multiply",
-            _ => {
-                let (head, _) = self.opaque.insert_full(head);
-                let mut args = state.add("Nil", egglog::RawValues(vec![]))?;
-                for child in children.into_iter().rev() {
-                    args = state.add("Cons", (child, args))?;
-                }
-                let id = state.add("Opaque", (head as i64, args))?;
-                state.set("witness", (n.index() as i64,), id)?;
-                self.ids.resize(g.nodes().len(), None);
-                self.ids[n.index()] = Some(id);
-                return Ok(id);
-            }
+            Head::Binary(Binary::Power) => Some("Power"),
+            Head::Ternary(Ternary::Mix) => Some("Mix"),
+            Head::Ternary(Ternary::Clamp) => Some("Clamp"),
+            Head::Binary(Binary::Min) => Some("Min"),
+            Head::Binary(Binary::Max) => Some("Max"),
+            Head::Binary(Binary::Less) => Some("Less"),
+            Head::Binary(Binary::Greater) => Some("Greater"),
+            Head::Select => Some("Select"),
+            Head::Binary(Binary::GradientSample) => Some("GradientSample"),
+            Head::Binary(Binary::Add) => Some("Add"),
+            Head::Binary(Binary::Subtract) => Some("Subtract"),
+            Head::Binary(Binary::Multiply) => Some("Multiply"),
+            _ => None,
         };
-        let id = state.add(constructor, egglog::RawValues(children))?;
+        let id = if let Some(constructor) = constructor {
+            state.add(constructor, egglog::RawValues(children))?
+        } else {
+            let (head, _) = self.opaque.insert_full(head);
+            let mut args = state.add("Nil", egglog::RawValues(vec![]))?;
+            for child in children.into_iter().rev() {
+                args = state.add("Cons", (child, args))?;
+            }
+            state.add("Opaque", (head as i64, args))?
+        };
+        if matches!(g.ty(n), Type::Float | Type::Color) {
+            state.add("FloatOrColor", (id,))?;
+        }
+        if let Some(IrValue::Float(k)) = g.constant_value(n)
+            && !k.is_nan()
+        {
+            state.add("FloatConstant", (id, f64::from(*k)))?;
+        }
+        if let Op::Param(i) = *g.op(n)
+            && let Some((lo, hi)) = g.params()[i as usize].range
+            && !lo.is_nan()
+            && !hi.is_nan()
+        {
+            state.add("ParameterRange", (id, lo, hi))?;
+        }
         state.set("witness", (n.index() as i64,), id)?;
         self.ids.resize(g.nodes().len(), None);
         self.ids[n.index()] = Some(id);

@@ -18,9 +18,8 @@ pub(super) const GUARDED: &[(&str, Guard)] = &[
         let k = exponent(*k)?;
         Some(power(g, x, k))
     }),
-    ("MixMatch", |g, _, args| {
-        let [a, b, t] = *args else { unreachable!() };
-        (g.constant_value(a) == Some(&Value::Float(0.0))).then(|| g.binary(Binary::Multiply, b, t))
+    ("MultiplyProposal", |g, _, args| {
+        Some(g.binary(Binary::Multiply, args[0], args[1]))
     }),
     ("BelowMatch", |g, n, args| {
         let [x, k, a, b] = *args else { unreachable!() };
@@ -34,16 +33,14 @@ pub(super) const GUARDED: &[(&str, Guard)] = &[
         let [c, a, b] = *args else { unreachable!() };
         factor_choice(g, c, a, b)
     }),
-    ("GradientMatch", |g, _, args| {
-        let [p, x, l, h] = *args else { unreachable!() };
-        let Op::Param(i) = *g.op(p) else { return None };
-        let (start, end) = g.params()[i as usize].range?;
-        let (Value::Float(lo), Value::Float(hi)) = (g.constant_value(l)?, g.constant_value(h)?)
-        else {
-            return None;
-        };
-        (f64::from(*lo) <= start && f64::from(*hi) >= end)
-            .then(|| g.binary(Binary::GradientSample, p, x))
+    ("GradientProposal", |g, _, args| {
+        Some(g.binary(Binary::GradientSample, args[0], args[1]))
+    }),
+    ("AddProposal", |g, _, args| {
+        Some(g.binary(Binary::Add, args[0], args[1]))
+    }),
+    ("SubtractProposal", |g, _, args| {
+        Some(g.binary(Binary::Subtract, args[0], args[1]))
     }),
     ("AddMatch", |g, n, args| {
         sum(g, n, Binary::Add, args[0], args[1])
@@ -239,20 +236,6 @@ fn reassociate(g: &mut Graph, value: Node, k: Node) -> Option<Node> {
 }
 
 fn combine(g: &mut Graph, op: Binary, a: Node, b: Node) -> Option<Node> {
-    for (x, y) in [(a, b), (b, a)] {
-        if (x == a || op == Binary::Add)
-            && let Op::Binary(Binary::Multiply, t, k) = *g.op(y)
-            && g.constant_value(k) == Some(&Value::Float(-1.0))
-        {
-            let inverse = if op == Binary::Add {
-                Binary::Subtract
-            } else {
-                Binary::Add
-            };
-            return Some(g.binary(inverse, x, t));
-        }
-    }
-
     let (Op::Binary(Binary::Multiply, x, y), Op::Binary(Binary::Multiply, u, v)) =
         (g.op(a), g.op(b))
     else {
