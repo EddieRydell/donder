@@ -17,6 +17,7 @@ jobs:
     env:
       DONDER_SEARCH_SHOW: ${{ matrix.show }}
       CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      CRITERION_HOME: ${{ github.workspace }}/target/criterion
     steps:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
@@ -47,23 +48,27 @@ jobs:
         run: |
           cp crates/donder-compiler/benches/compiler_search.rs target/reference/crates/donder-compiler/benches/
           printf '\n[[bench]]\nname = "compiler_search"\nharness = false\nrequired-features = ["tooling"]\n' >> target/reference/crates/donder-compiler/Cargo.toml
-          cd target/reference
-          cargo bench --locked -p donder-compiler --features tooling --bench compiler_search -- --quick --save-baseline main
+          cargo tree --locked --manifest-path target/reference/Cargo.toml -p donder-compiler -e normal | grep 'egg v'
+          cargo bench --locked --manifest-path target/reference/Cargo.toml --target-dir target/compare/main -p donder-compiler --features tooling --bench compiler_search -- --quick --save-baseline main
       - name: Benchmark restored additive compiler
-        working-directory: target/pre-egglog
         env:
           DONDER_RECORD: "1"
           DONDER_REFERENCE: ${{ github.workspace }}/target/pre-egglog.dondershow
-        run: cargo bench --locked -p donder-compiler --features tooling --bench compiler_search -- --quick --save-baseline pre-egglog
+        run: |
+          cargo tree --locked --manifest-path target/pre-egglog/Cargo.toml -p donder-compiler -e normal | grep 'egg v'
+          cargo bench --locked --manifest-path target/pre-egglog/Cargo.toml --target-dir target/compare/pre-egglog -p donder-compiler --features tooling --bench compiler_search -- --quick --save-baseline pre-egglog
       - name: Benchmark egglog and compare sampled frames with pre-egglog
         env:
           DONDER_REFERENCE: ${{ github.workspace }}/target/pre-egglog.dondershow
-        run: cargo bench --locked -p donder-compiler --features tooling --bench compiler_search -- --quick --baseline pre-egglog
+        run: |
+          cargo tree --locked -p donder-compiler -e normal | grep 'egglog v'
+          cargo bench --locked --target-dir target/compare/egglog -p donder-compiler --features tooling --bench compiler_search -- --quick --baseline pre-egglog
       - name: Compare sampled frames with main
         env:
           DONDER_REFERENCE: ${{ github.workspace }}/target/main.dondershow
-        run: cargo bench --locked -p donder-compiler --features tooling --bench compiler_search -- --test
+        run: cargo bench --locked --target-dir target/compare/egglog -p donder-compiler --features tooling --bench compiler_search -- --test
   compiler-tests:
+    if: "!contains(github.event.head_commit.message, '[benchmarks only]')"
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -94,6 +99,7 @@ jobs:
           rustup target add wasm32-unknown-unknown
           cargo check --locked -p donder-web --target wasm32-unknown-unknown
   workspace-check:
+    if: "!contains(github.event.head_commit.message, '[benchmarks only]')"
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
