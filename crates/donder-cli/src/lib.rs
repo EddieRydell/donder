@@ -91,6 +91,12 @@ enum Command {
     /// an xLights show folder or a Vixen profile folder.
     Import {
         profile: Utf8PathBuf,
+        /// Include editable sequences and music from the show folder.
+        #[arg(long)]
+        sequences: bool,
+        /// Include only this profile-relative sequence. Repeat for multiple files.
+        #[arg(long, conflicts_with = "sequences")]
+        sequence: Vec<String>,
         /// Meters between neighbouring pixels, which sets the layout's size;
         /// defaults to an xLights layout's ruler, or else 7.5 cm.
         #[arg(long)]
@@ -308,17 +314,20 @@ pub fn run(cli: Cli) -> Result<(), String> {
         }
         Command::Import {
             profile,
+            sequences,
+            sequence,
             pixel_spacing,
             preview,
         } => {
             let mut session = load(&cli.path)?;
-            let report = donder_import::import_profile(
+            let report = donder_import::import_show(
                 &mut session,
                 &profile,
                 &donder_import::ImportOptions {
                     pixel_spacing,
                     preview,
                 },
+                (!sequences).then_some(sequence.as_slice()),
             )
             .map_err(|error| error.to_string())?;
             donder_project_io::save_project(&session).map_err(|error| error.to_string())?;

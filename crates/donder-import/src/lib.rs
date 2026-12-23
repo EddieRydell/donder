@@ -19,6 +19,8 @@
 mod fit;
 mod report;
 mod setup;
+mod show;
+pub use show::{ShowReport, import_browser_show, import_show, sequence_paths};
 mod vixen;
 mod xlights;
 mod xml;
@@ -83,5 +85,5 @@ pub fn import_profile_from(
         Source::XLights => xlights::read(reader, folder, options)?,
         Source::Vixen => vixen::read(reader, folder, options)?,
     };
-    setup::build(session, profile)
+    setup::build(session, profile).map(|(report, _)| report)
 }

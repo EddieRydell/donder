@@ -444,6 +444,7 @@ impl DesktopState {
         directory_name: &str,
         initial_color: &str,
         profile_path: &str,
+        sequence_files: Option<&[String]>,
     ) -> AppSnapshot {
         let root = match project_destination(parent_path, directory_name) {
             Ok(root) => root,
@@ -460,7 +461,7 @@ impl DesktopState {
         let imported = {
             let _filesystem = lock_unpoisoned(&self.filesystem);
             write_new_project_files(&root, &files).and_then(|()| {
-                let imported = import_profile(&root, Utf8Path::new(profile_path));
+                let imported = import_profile(&root, Utf8Path::new(profile_path), sequence_files);
                 if imported.is_err() {
                     let _ = fs_err::remove_dir_all(&root);
                 }
@@ -477,19 +478,8 @@ impl DesktopState {
         if opened.project_root.as_deref() != Some(root.as_str()) {
             return opened;
         }
-        let left_out = report.skipped.len()
-            + report.unrouted.len()
-            + report.skipped_controllers.len()
-            + report.dropped_members.len();
         self.update_snapshot(|snapshot| {
-            snapshot.status = if left_out == 0 {
-                format!("Imported {} fixtures", report.fixtures)
-            } else {
-                format!(
-                    "Imported {} fixtures; {left_out} models, controllers and group members left out or not patched are listed in {IMPORT_REPORT_FILE}",
-                    report.fixtures
-                )
-            };
+            snapshot.status = report.summary();
         })
     }
 
@@ -649,7 +639,8 @@ const IMPORT_REPORT_FILE: &str = "import-report.txt";
 fn import_profile(
     root: &Utf8Path,
     profile: &Utf8Path,
-) -> Result<donder_import::ImportReport, String> {
+    sequence_files: Option<&[String]>,
+) -> Result<donder_import::ShowReport, String> {
     let mut session =
         donder_project_io::check_project(root, &Default::default(), &mut Default::default())
             .into_session()
@@ -657,10 +648,11 @@ fn import_profile(
                 let lines: Vec<String> = diagnostics.iter().map(ToString::to_string).collect();
                 format!("The new project does not load: {}", lines.join("; "))
             })?;
-    let report = donder_import::import_profile(
+    let report = donder_import::import_show(
         &mut session,
         profile,
         &donder_import::ImportOptions::default(),
+        sequence_files,
     )
     .map_err(|error| error.to_string())?;
     donder_project_io::save_project(&session).map_err(|error| error.to_string())?;

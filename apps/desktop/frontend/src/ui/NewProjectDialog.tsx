@@ -5,7 +5,7 @@ import { commands, errorMessage } from "../api";
 import { useAppStore } from "../store";
 import { runWorkspaceTransition } from "../workspaceTransitions";
 import { THEME_COLORS } from "../theme";
-import { Button, Dialog, Field, TextField } from "./kit";
+import { Button, Dialog, Field, TextField, Select } from "./kit";
 import { dispatchUiEvent, listenUiEvent } from "./uiEvents";
 import { useProjectLaunch } from "../host/controls";
 
@@ -21,6 +21,8 @@ export function NewProjectDialog() {
   const [open, setOpen] = useState(false);
   const [directoryName, setDirectoryName] = useState(DEFAULT_DIRECTORY_NAME);
   const [parentPath, setParentPath] = useState("");
+  const [paths, setPaths] = useState<string[]>([]);
+  const [selection, setSelection] = useState("all");
   const [profilePath, setProfilePath] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -70,7 +72,12 @@ export function NewProjectDialog() {
     try {
       const selected = await commands.chooseProfileDirectory();
       if (selected !== null) {
-        setProfilePath(selected);
+        const [path, sequences] = selected;
+        setProfilePath(path);
+        setPaths(sequences);
+        setSelection(sequences.length ? "all" : "setup");
+        const folder = path.split(/[\\/]/).pop();
+        if (directoryName === DEFAULT_DIRECTORY_NAME && folder !== undefined && folder !== "") setDirectoryName(folder + " - Donder");
         setError(null);
       }
     } catch (caught) {
@@ -85,7 +92,8 @@ export function NewProjectDialog() {
     try {
       const applied = await runWorkspaceTransition(mode === "createProject"
         ? { type: mode, parentPath, directoryName, initialColor: THEME_COLORS.defaultSequenceColor }
-        : { type: mode, parentPath, directoryName, initialColor: THEME_COLORS.defaultSequenceColor, profilePath });
+        : { type: mode, parentPath, directoryName, initialColor: THEME_COLORS.defaultSequenceColor, profilePath,
+            sequenceFiles: selection === "all" ? null : selection === "setup" ? [] : [selection] });
       if (!applied) {
         setError(useAppStore.getState().failures.command ?? null);
         return;
@@ -113,6 +121,13 @@ export function NewProjectDialog() {
   >
     {mode === "importProject" && <Field label="Profile" tip="The xLights show folder (holds xlights_rgbeffects.xml) or the Vixen profile folder (holds SystemData)">
       <FolderButton path={profilePath} disabled={creating} onClick={() => void browseProfile()} />
+    </Field>}
+    {mode === "importProject" && profilePath && <Field label="Import" tip="Includes music found in the folder. Check import-report.txt for missing files and approximate effects.">
+      <Select name="Sequences to import" value={selection} onChange={setSelection} disabled={creating} options={[
+        ...(paths.length ? [{ value: "all", label: `All sequences (${paths.length}) and music` }] : []),
+        { value: "setup", label: "Setup only" },
+        ...paths.map(path => ({ value: path, label: path }))
+      ]} />
     </Field>}
     <Field label="Name" tip="The project's folder name">
       <TextField

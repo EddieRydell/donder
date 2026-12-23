@@ -4,12 +4,12 @@
 //! target element is, in a layer of its own Vixen layer; the layers mix as
 //! Vixen's layer mixing filters do, through the operator library.
 
-mod clip;
+pub(crate) mod clip;
 mod effects;
 mod report;
 mod targets;
-mod tim;
-mod values;
+pub(crate) mod tim;
+pub(crate) mod values;
 
 use crate::report::ImportOptions;
 use crate::setup::ImportError;
@@ -234,206 +234,276 @@ pub fn import_vixen_sequence(
     };
     let (_, names) =
         crate::vixen::read_with_targets(&crate::DiskReader, &options.profile, &profile_options)?;
-    let config_path = options.profile.join(crate::vixen::SYSTEM_CONFIG_FILE);
-    let config_root = xml::read_file(&config_path)?;
-    let config = Config::read(&config_root).map_err(|message| ImportError::Xml {
-        path: config_path.clone(),
-        message,
-    })?;
-    let frame = frame_time(&config_root);
-    let sequence = tim::read(&options.sequence)?;
-    let name = Identifier::new(options.name.clone()).map_err(|_| {
-        sequence_error(format!(
-            "`{}` is not a sequence name; use lower case letters, digits and underscores",
-            options.name
-        ))
-    })?;
+    let profile = SequenceProfile::read(&crate::DiskReader, &options.profile, names)?;
+    profile.import(
+        session,
+        &crate::DiskReader,
+        options,
+        &mut crate::show::Media::Disk,
+    )
+}
 
-    let effects_library = library(session, EFFECTS, DeclarationKind::Effect);
-    if effects_library.is_empty() {
-        return Err(sequence_error(format!(
-            "the project has no {EFFECTS}; use the starter project's"
-        )));
+pub(crate) struct SequenceProfile {
+    config: Config,
+    names: crate::vixen::ElementTargets,
+    frame: Duration,
+}
+
+impl SequenceProfile {
+    pub(crate) fn read(
+        reader: &dyn crate::FileReader,
+        folder: &camino::Utf8Path,
+        names: crate::vixen::ElementTargets,
+    ) -> Result<Self, ImportError> {
+        let config_path = folder.join(crate::vixen::SYSTEM_CONFIG_FILE);
+        let config_root = xml::read_file_from(reader, &config_path)?;
+        let config = Config::read(&config_root).map_err(|message| ImportError::Xml {
+            path: config_path.clone(),
+            message,
+        })?;
+        let frame = frame_time(&config_root);
+        Ok(Self {
+            config,
+            names,
+            frame,
+        })
     }
-    let operators = library(session, OPERATORS, DeclarationKind::Operator);
-    let definitions = session.project().reusable::<ScriptDefinition>().clone();
-    let targets = targets::Targets::new(&config, &names, session.project());
-    let project_root = session.source().project_root().to_owned();
-    // The importer preserves an existing project song. Analyze the file
-    // that will play, even if a profile uses the same name for another song.
-    let audio_files = sequence.audio.as_ref().map(|name| {
-        let relative = format!("audio/{name}");
-        let destination = project_root.join(&relative);
-        (
-            name,
-            options.profile.join("Media").join(name),
-            destination,
-            relative,
-        )
-    });
-    let mut audio_source = audio_files.as_ref().map(|(_, source, destination, _)| {
-        effects::Song::new(
-            if destination.is_file() {
-                destination
-            } else {
-                source
-            }
-            .clone(),
-        )
-    });
-    let mut report = Report::default();
 
-    // Mark collections, each with a name of its own.
-    let mut mark_names = HashSet::new();
-    let mut marks = Vec::new();
-    let mut mark_refs = HashMap::new();
-    for collection in &sequence.marks {
-        let id = MarkCollectionId(marks.len() as u32);
-        let entries: Vec<(Duration, Duration, String)> = collection
-            .marks
-            .iter()
-            .filter(|mark| mark.start < sequence.length)
-            .map(|mark| {
-                (
-                    mark.start,
-                    mark.duration.min(sequence.length - mark.start),
-                    mark.text.clone(),
+    pub(crate) fn import(
+        &self,
+        session: &mut ProjectSession,
+        reader: &dyn crate::FileReader,
+        options: &VixenSequenceOptions,
+        media: &mut crate::show::Media,
+    ) -> Result<Report, ImportError> {
+        let sequence = tim::read(reader, &options.sequence)?;
+        let name = Identifier::new(options.name.clone()).map_err(|_| {
+            sequence_error(format!(
+                "`{}` is not a sequence name; use lower case letters, digits and underscores",
+                options.name
+            ))
+        })?;
+
+        let targets = targets::Targets::new(&self.config, &self.names, session.project());
+        let project_root = session.source().project_root().to_owned();
+        let mut report = Report::default();
+        let audio = sequence
+            .audio
+            .as_deref()
+            .map(|song| {
+                media.song(
+                    &project_root,
+                    &options.profile.join("Media"),
+                    song,
+                    &mut report,
                 )
             })
-            .collect();
-        marks.push(MarkCollection {
-            id,
-            name: unique(&collection.name, &mut mark_names),
-            description: Some(format!("Vixen mark collection {}.", collection.name)),
-            display_color: Color::from_bytes([0x38, 0xbd, 0xf8]),
-            marks: entries
+            .transpose()?
+            .flatten();
+        let mut audio_source = audio
+            .as_ref()
+            .map(|relative| effects::Song::new(project_root.join(relative)));
+        // Mark collections, each with a name of its own.
+        let mut mark_names = HashSet::new();
+        let mut marks = Vec::new();
+        let mut mark_refs = HashMap::new();
+        for collection in &sequence.marks {
+            let id = MarkCollectionId(marks.len() as u32);
+            let entries: Vec<(Duration, Duration, String)> = collection
+                .marks
                 .iter()
-                .map(|(start, duration, text)| Mark {
-                    time: donder_language::DonderTime(*start),
-                    duration: donder_language::DonderDuration(*duration),
-                    label: (!text.trim().is_empty()).then(|| text.clone()),
+                .filter(|mark| mark.start < sequence.length)
+                .map(|mark| {
+                    (
+                        mark.start,
+                        mark.duration.min(sequence.length - mark.start),
+                        mark.text.clone(),
+                    )
                 })
-                .collect(),
-        });
-        mark_refs.insert(
-            collection.id.clone(),
-            MarkRef {
+                .collect();
+            marks.push(MarkCollection {
                 id,
-                kind: collection.kind,
-                marks: entries,
-            },
-        );
-    }
-    report.mark_collections = marks.len();
-
-    // Each effect's clips, by its Vixen layer.
-    let empty = xml::Element {
-        name: String::new(),
-        attributes: Vec::new(),
-        children: Vec::new(),
-        text: String::new(),
-    };
-    let mut layer_clips: Vec<Vec<(clip::ClipSpec, String)>> =
-        vec![Vec::new(); sequence.layers.len()];
-    for node in &sequence.effects {
-        let Some(kind) = Kind::of(&node.type_id) else {
-            *report
-                .dropped
-                .entry((format!("effect {}", node.type_id), Drop::NotMapped))
-                .or_default() += 1;
-            continue;
-        };
-        let effect = kind.name().to_string();
-        if node.duration.is_zero() || node.start >= sequence.length {
-            *report.dropped.entry((effect, Drop::Empty)).or_default() += 1;
-            continue;
+                name: unique(&collection.name, &mut mark_names),
+                description: Some(format!("Vixen mark collection {}.", collection.name)),
+                display_color: Color::from_bytes([0x38, 0xbd, 0xf8]),
+                marks: entries
+                    .iter()
+                    .map(|(start, duration, text)| Mark {
+                        time: donder_language::DonderTime(*start),
+                        duration: donder_language::DonderDuration(*duration),
+                        label: (!text.trim().is_empty()).then(|| text.clone()),
+                    })
+                    .collect(),
+            });
+            mark_refs.insert(
+                collection.id.clone(),
+                MarkRef {
+                    id,
+                    kind: collection.kind,
+                    marks: entries,
+                },
+            );
         }
-        let mut cx = Context {
-            effect: effect.clone(),
-            data: node.data.as_ref().unwrap_or(&empty),
-            node,
-            targets: &targets,
-            names: &names,
-            frame,
-            marks: &mark_refs,
-            profile: &options.profile,
-            project: &project_root,
-            version: sequence.version,
-            audio: audio_source.as_mut(),
-            report: &mut report,
+        report.mark_collections = marks.len();
+
+        // Each effect's clips, by its Vixen layer.
+        let empty = xml::Element {
+            name: String::new(),
+            attributes: Vec::new(),
+            children: Vec::new(),
+            text: String::new(),
         };
-        match effects::map(kind, &mut cx) {
-            Ok(specs) if specs.is_empty() => {
-                *report.dropped.entry((effect, Drop::Dark)).or_default() += 1;
+        let mut layer_clips: Vec<Vec<(clip::ClipSpec, String)>> =
+            vec![Vec::new(); sequence.layers.len()];
+        for node in &sequence.effects {
+            let Some(kind) = Kind::of(&node.type_id) else {
+                *report
+                    .dropped
+                    .entry((format!("effect {}", node.type_id), Drop::NotMapped))
+                    .or_default() += 1;
+                continue;
+            };
+            let effect = kind.name().to_string();
+            if node.duration.is_zero() || node.start >= sequence.length {
+                *report.dropped.entry((effect, Drop::Empty)).or_default() += 1;
+                continue;
             }
-            Ok(specs) => {
-                *report.played.entry(effect.clone()).or_default() += 1;
-                for mut spec in specs {
-                    // Clips end with the sequence, on whole microseconds of
-                    // the playback clock so rounding keeps them inside it.
-                    let whole = |time: Duration| Duration::from_micros(time.as_micros() as u64);
-                    let start = whole(spec.start);
-                    let end = whole((spec.start + spec.duration).min(sequence.length));
-                    if start >= end {
-                        continue;
+            let mut cx = Context {
+                effect: effect.clone(),
+                data: node.data.as_ref().unwrap_or(&empty),
+                node,
+                targets: &targets,
+                names: &self.names,
+                frame: self.frame,
+                marks: &mark_refs,
+                profile: &options.profile,
+                project: &project_root,
+                version: sequence.version,
+                audio: audio_source.as_mut(),
+                report: &mut report,
+            };
+            match effects::map(kind, &mut cx) {
+                Ok(specs) if specs.is_empty() => {
+                    *report.dropped.entry((effect, Drop::Dark)).or_default() += 1;
+                }
+                Ok(specs) => {
+                    *report.played.entry(effect.clone()).or_default() += 1;
+                    for mut spec in specs {
+                        // Clips end with the sequence, on whole microseconds of
+                        // the playback clock so rounding keeps them inside it.
+                        let whole = |time: Duration| Duration::from_micros(time.as_micros() as u64);
+                        let start = whole(spec.start);
+                        let end = whole((spec.start + spec.duration).min(sequence.length));
+                        if start >= end {
+                            continue;
+                        }
+                        spec.start = start;
+                        spec.duration = end - start;
+                        layer_clips[node.layer].push((spec, effect.clone()));
                     }
-                    spec.start = start;
-                    spec.duration = end - start;
-                    layer_clips[node.layer].push((spec, effect.clone()));
+                }
+                Err(why) => {
+                    *report.dropped.entry((effect, why)).or_default() += 1;
                 }
             }
-            Err(why) => {
-                *report.dropped.entry((effect, why)).or_default() += 1;
-            }
         }
-    }
 
-    // A Donder layer for each Vixen layer that plays something.
-    let mut layer_names = HashSet::new();
-    let mut layers = Vec::new();
-    let mut placed = Vec::new();
-    let mut clip_names = HashSet::new();
-    for (index, specs) in layer_clips.into_iter().enumerate() {
-        if specs.is_empty() {
-            continue;
+        MappedSequence {
+            source: "Vixen",
+            effects: EFFECTS,
+            layers: sequence.layers,
+            layer_clips,
+            marks,
+            length: sequence.length,
+            audio,
+            report,
         }
-        let vixen = &sequence.layers[index];
-        let layer_id = LayerId(layers.len() as u32);
-        let layer_name = unique(&vixen.name, &mut layer_names);
-        for (spec, effect) in specs {
-            let script = effects_library.get(spec.effect).copied().ok_or_else(|| {
-                sequence_error(format!(
-                    "{EFFECTS} has no effect {}; use the library the starter project ships",
-                    spec.effect
-                ))
-            })?;
-            let declarations = definitions
-                .get(&script)
-                .unwrap_or_else(|| unreachable!("the library's effects are the project's"))
-                .params();
-            let id = ClipId(placed.len() as u32);
-            let clip_name = unique(
-                &format!("{}_{}", spec.effect, placed.len() + 1),
-                &mut clip_names,
-            );
-            let description = format!("Vixen {effect} at {:.3}s.", spec.start.as_secs_f64());
-            placed.push((
-                spec,
-                id,
-                clip_name,
-                description,
-                layer_id.clone(),
-                script,
-                declarations,
-            ));
+        .install(session, &options.sequence, name)
+    }
+}
+
+pub(crate) struct MappedSequence {
+    pub(crate) source: &'static str,
+    pub(crate) effects: &'static str,
+    pub(crate) layers: Vec<tim::Layer>,
+    pub(crate) layer_clips: Vec<Vec<(clip::ClipSpec, String)>>,
+    pub(crate) marks: Vec<MarkCollection>,
+    pub(crate) length: Duration,
+    pub(crate) audio: Option<String>,
+    pub(crate) report: Report,
+}
+
+impl MappedSequence {
+    pub(crate) fn install(
+        self,
+        session: &mut ProjectSession,
+        path: &camino::Utf8Path,
+        name: Identifier,
+    ) -> Result<Report, ImportError> {
+        let Self {
+            source,
+            effects,
+            layers: source_layers,
+            layer_clips,
+            marks,
+            length,
+            audio,
+            mut report,
+        } = self;
+        let effects_library = library(session, effects, DeclarationKind::Effect);
+        if effects_library.is_empty() {
+            return Err(sequence_error(format!(
+                "the project has no {effects}; use the starter project's"
+            )));
         }
-        layers.push((layer_id, layer_name, vixen.filter.clone()));
-    }
-    if layers.is_empty() {
-        layers.push((LayerId(0), unique("default", &mut layer_names), None));
-    }
-    // The clips, their fonts and images as `assets` has them.
-    let build = |assets: &HashMap<Utf8PathBuf, AssetId>| -> Result<Vec<Arc<donder_model::Clip>>, ImportError> {
+        let operators = library(session, OPERATORS, DeclarationKind::Operator);
+        let definitions = session.project().reusable::<ScriptDefinition>().clone();
+        // A Donder layer for each Vixen layer that plays something.
+        let mut layer_names = HashSet::new();
+        let mut layers = Vec::new();
+        let mut placed = Vec::new();
+        let mut clip_names = HashSet::new();
+        for (index, specs) in layer_clips.into_iter().enumerate() {
+            if specs.is_empty() {
+                continue;
+            }
+            let original = &source_layers[index];
+            let layer_id = LayerId(layers.len() as u32);
+            let layer_name = unique(&original.name, &mut layer_names);
+            for (spec, effect) in specs {
+                let script = effects_library.get(spec.effect).copied().ok_or_else(|| {
+                    sequence_error(format!(
+                        "{effects} has no effect {}; use the library the starter project ships",
+                        spec.effect
+                    ))
+                })?;
+                let declarations = definitions
+                    .get(&script)
+                    .unwrap_or_else(|| unreachable!("the library's effects are the project's"))
+                    .params();
+                let id = ClipId(placed.len() as u32);
+                let clip_name = unique(
+                    &format!("{}_{}", spec.effect, placed.len() + 1),
+                    &mut clip_names,
+                );
+                let description = format!("{source} {effect} at {:.3}s.", spec.start.as_secs_f64());
+                placed.push((
+                    spec,
+                    id,
+                    clip_name,
+                    description,
+                    layer_id.clone(),
+                    script,
+                    declarations,
+                ));
+            }
+            layers.push((layer_id, layer_name, original.filter.clone()));
+        }
+        if layers.is_empty() {
+            layers.push((LayerId(0), unique("default", &mut layer_names), None));
+        }
+        // The clips, their fonts and images as `assets` has them.
+        let build = |assets: &HashMap<Utf8PathBuf, AssetId>| -> Result<Vec<Arc<donder_model::Clip>>, ImportError> {
         placed
             .iter()
             .map(|(spec, id, name, description, layer, script, declarations)| {
@@ -442,101 +512,78 @@ pub fn import_vixen_sequence(
             })
             .collect()
     };
-    let clips = build(&HashMap::new())?;
-    report.clips = clips.len();
-    report.layers = layers.len();
+        let clips = build(&HashMap::new())?;
+        report.clips = clips.len();
+        report.layers = layers.len();
 
-    let graph = graph(&layers, &operators, &mut report)?;
-    let composition = Composition {
-        marks,
-        layers: layers
-            .iter()
-            .map(|(id, name, _)| Layer {
-                id: id.clone(),
-                name: name.clone(),
-                description: None,
-                color: Color::from_bytes([0x50, 0xa0, 0xff]),
-                enabled: true,
-            })
-            .collect(),
-        graph,
-        clips,
-    };
-    let mut new = Sequence {
-        description: Some(format!(
-            "Imported from the Vixen sequence {}.",
-            options
-                .sequence
-                .file_name()
-                .unwrap_or(options.sequence.as_str())
-        )),
-        duration: donder_language::DonderDuration(sequence.length),
-        // Donder plays smoothly at its own rate; Vixen's frames are only
-        // when Vixen rendered.
-        frame_rate: 100,
-        audio: SequenceAudio::None,
-        composition,
-    };
+        let graph = graph(&layers, &operators, &mut report)?;
+        let composition = Composition {
+            marks,
+            layers: layers
+                .iter()
+                .map(|(id, name, _)| Layer {
+                    id: id.clone(),
+                    name: name.clone(),
+                    description: None,
+                    color: Color::from_bytes([0x50, 0xa0, 0xff]),
+                    enabled: true,
+                })
+                .collect(),
+            graph,
+            clips,
+        };
+        let mut new = Sequence {
+            description: Some(format!(
+                "Imported from the {source} sequence {}.",
+                path.file_name().unwrap_or(path.as_str())
+            )),
+            duration: donder_language::DonderDuration(length),
+            // Donder plays smoothly at its own rate; Vixen's frames are only
+            // when Vixen rendered.
+            frame_rate: 100,
+            audio: SequenceAudio::None,
+            composition,
+        };
 
-    // The sequence and its song go into a copy of the session, which
-    // replaces it only when both are in.
-    let mut candidate = session.clone();
-    let id = SequenceId(candidate.new_id());
-    let document = candidate.edit(|edit| {
-        let document = edit.add_object_document(id.into(), name)?;
-        edit.project_mut().put((id, new.clone()))?;
-        Ok::<_, donder_project_io::SessionEditError>(document)
-    })?;
-    if let Some((audio, source, destination, relative)) = audio_files {
-        if !destination.is_file() {
-            if !source.is_file() {
-                report.audio = Some(format!(
-                    "{audio} is not in the profile's Media folder; the sequence has no audio"
-                ));
-            } else {
-                if let Some(parent) = destination.parent() {
-                    fs_err::create_dir_all(parent).map_err(|error| ImportError::Write {
-                        path: parent.to_owned(),
-                        message: error.to_string(),
-                    })?;
-                }
-                fs_err::copy(&source, &destination).map_err(|error| ImportError::Write {
-                    path: destination.clone(),
-                    message: error.to_string(),
-                })?;
-            }
-        }
-        if destination.is_file() {
+        // The sequence and its song go into a copy of the session, which
+        // replaces it only when both are in.
+        let mut candidate = session.clone();
+        let id = SequenceId(candidate.new_id());
+        let document = candidate.edit(|edit| {
+            let document = edit.add_object_document(id.into(), name)?;
+            edit.project_mut().put((id, new.clone()))?;
+            Ok::<_, donder_project_io::SessionEditError>(document)
+        })?;
+        if let Some(relative) = audio {
             let asset = candidate
                 .reference_asset(&document, &relative)
                 .map_err(|error| sequence_error(format!("audio file {relative}: {error}")))?;
             new.audio = SequenceAudio::Asset(asset);
-            report.audio = Some(relative.to_string());
         }
-    }
-    // The fonts and images the clips name, which the effects copied into
-    // the project.
-    let mut assets = HashMap::new();
-    for (spec, ..) in &placed {
-        for file in spec.params.iter().flat_map(|(_, value)| value.assets()) {
-            if !assets.contains_key(file) {
-                let asset = candidate
-                    .reference_asset(&document, file.as_str())
-                    .map_err(|error| sequence_error(format!("file {file}: {error}")))?;
-                assets.insert(file.clone(), asset);
+        // The fonts and images the clips name, which the effects copied into
+        // the project.
+        let mut assets = HashMap::new();
+        for (spec, ..) in &placed {
+            for file in spec.params.iter().flat_map(|(_, value)| value.assets()) {
+                if !assets.contains_key(file) {
+                    let asset = candidate
+                        .reference_asset(&document, file.as_str())
+                        .map_err(|error| sequence_error(format!("file {file}: {error}")))?;
+                    assets.insert(file.clone(), asset);
+                }
             }
         }
+        if !assets.is_empty() {
+            new.composition.clips = build(&assets)?;
+        }
+        if new.audio != SequenceAudio::None || !assets.is_empty() {
+            candidate.put((id, new)).map_err(|error| {
+                sequence_error(format!(
+                    "the sequence with its audio and files is not valid: {error:?}"
+                ))
+            })?;
+        }
+        *session = candidate;
+        Ok(report)
     }
-    if !assets.is_empty() {
-        new.composition.clips = build(&assets)?;
-    }
-    if new.audio != SequenceAudio::None || !assets.is_empty() {
-        candidate.put((id, new)).map_err(|error| {
-            sequence_error(format!(
-                "the sequence with its audio and files is not valid: {error:?}"
-            ))
-        })?;
-    }
-    *session = candidate;
-    Ok(report)
 }

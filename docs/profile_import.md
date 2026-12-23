@@ -1,21 +1,40 @@
-# Profile import
+# Profile and show import
 
-**File > Import Project** creates a new project from the layout, controllers
-and routes of an xLights or Vixen profile. `donder -p <new project>
-import <folder>` does the same into a project whose layout, controllers and routes are still empty;
-the folder's contents say which program it is from. Sequences, effects and
-preview backgrounds are not imported; a Vixen profile's curve and gradient
-libraries are.
+**File > Import Project** creates a new project from an xLights show folder
+or a Vixen 3 profile. Choose the setup alone, one song or every sequence.
+Include the music in the folder. Keep the originals for comparison.
 
-The importer is `crates/donder-import`. Each source has a reader that
-reproduces what that program loads, and one builder makes the result the
-project: each fixture's pixels sit where the program draws them, in
-channel order, and its channels become routes on the controller ports that
-carry them. A state a reader does not reproduce exactly is refused with its
-reason, never imported differently.
+For the CLI, start with a new Donder project whose layout, controllers and
+routes are empty. Use paths relative to the show folder for individual songs.
+Repeat `--sequence` to pick several.
 
-The desktop writes `import-report.txt` in the new project, and the CLI
-prints, everything that was left out or not patched, with the reason.
+```sh
+donder -p my_house import ShowFolder
+donder -p my_house import ShowFolder --sequences
+donder -p my_house import ShowFolder --sequence "Sequences/Winter Sky.xsq"
+```
+
+These are alternatives. The first imports only the setup, including Vixen
+curve and gradient libraries. The second adds every matching source sequence.
+The third imports the setup with the selected song.
+
+- xLights uses editable `.xsq` files. Names on the rows match imported models
+  and groups. Donder converts timing marks, supported effects, static palette
+  colors and selected settings. Layer blending and motion can look different.
+  Unpack compressed sequences first. A rendered FSEQ lacks editable effects.
+- Vixen uses `.tim` files. See [Vixen effects](vixen_effects.md) for effect
+  coverage and instructions for adding another sequence to an existing project.
+- Include MP3, WAV, OGG or FLAC files inside the folder. The browser can only
+  read files you select. Preview backgrounds and external dependencies such
+  as fonts may need separate work.
+
+Review `import-report.txt` in the new project or the CLI output for missing
+music, skipped sequences, unsupported effects and approximations. Preview
+each song and check channel assignments before sending output to controllers.
+
+The importer is `crates/donder-import`. Each source has a reader and one
+shared builder places fixtures in channel order and routes the channels
+to controller ports.
 
 ## xLights
 

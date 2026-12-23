@@ -15,6 +15,7 @@ pub fn new_project_files(
     let project = project_name_from_text(project_name);
     let root = format!(
         r#"import effects from <effects/standard.donder>, <effects/space.donder>;
+import xlights from <effects/xlights.donder>;
 import operators from <operators/standard.donder>, <operators/space.donder>;
 import layouts from <layouts/layout.data.donder>;
 import sequences from <sequences/sequence.data.donder>;
@@ -76,6 +77,10 @@ Project {project} {{
         ProjectBoilerplateFile {
             path: "effects/standard.donder",
             text: include_str!("../../../examples/starter/effects/standard.donder").to_string(),
+        },
+        ProjectBoilerplateFile {
+            path: "effects/xlights.donder",
+            text: include_str!("../../../examples/rydell_house/effects/xlights.donder").to_string(),
         },
         ProjectBoilerplateFile {
             path: "effects/space.donder",

@@ -620,7 +620,7 @@ const handlers: Partial<Commands> = {
       const created = await workspace.create(
         transition.directoryName,
         transition.initialColor,
-        transition.type === "importProject"
+        transition.type === "importProject" ? transition.sequenceFiles : undefined
       );
       await website.replace(created, transition.directoryName);
       window.clearTimeout(timer);
@@ -683,13 +683,13 @@ const editor: BrowserEditor = {
     layout = session.layout;
     settings = session.settings;
     const initial = "sequences/layer_test.data.donder";
-    open(
-      session.files[initial] !== undefined
-        ? initial
-        : (Object.keys(session.descriptors).find(
-            (path) => session.descriptors[path]?.guiObjects.some((o) => o.kind === "sequence") === true
-          ) ?? "project.data.donder")
+    const sequences = Object.keys(session.descriptors).filter(
+      (path) => session.descriptors[path]?.guiObjects.some((o) => o.kind === "sequence") === true
     );
+    const imported = host.files.assets["import-report.txt"];
+    if (imported) status = (await imported.slice(0, 512).text()).split("\n")[0] ?? status;
+    const first = imported ? sequences.find(path => path !== "sequences/sequence.data.donder") : undefined;
+    open(first ?? (session.files[initial] !== undefined ? initial : sequences[0] ?? "project.data.donder"));
     loaded = true;
     readyResolve();
   },

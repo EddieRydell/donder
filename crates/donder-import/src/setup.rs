@@ -569,7 +569,7 @@ type Claim = (u32, u32, String);
 pub(crate) fn build(
     session: &mut ProjectSession,
     profile: Profile,
-) -> Result<ImportReport, ImportError> {
+) -> Result<(ImportReport, HashMap<String, FixtureId>), ImportError> {
     let Profile {
         fixtures: profile_fixtures,
         controllers: profile_controllers,
@@ -693,7 +693,7 @@ pub(crate) fn build(
 
     let (groups, root_members) = groups(
         &profile_groups,
-        &by_name,
+        &mut by_name,
         fixtures.len(),
         &mut taken,
         &mut report,
@@ -736,14 +736,14 @@ pub(crate) fn build(
         })
         .collect();
     report.gradients = library(session, LIBRARY_GRADIENTS, gradients)?;
-    Ok(report)
+    Ok((report, by_name))
 }
 
 /// The layout's groups, after its fixtures, and the layout's top level:
 /// the groups no group contains, then the fixtures no group contains.
 fn groups(
     profile: &[ProfileGroup],
-    fixtures: &HashMap<String, FixtureId>,
+    fixtures: &mut HashMap<String, FixtureId>,
     fixture_count: usize,
     taken: &mut HashSet<String>,
     report: &mut ImportReport,
@@ -901,6 +901,9 @@ fn groups(
         .collect();
     loose.sort();
     root_members.extend(loose);
+    for (index, id) in ids {
+        fixtures.insert(profile[index].name.clone(), id);
+    }
     (items, root_members)
 }
 

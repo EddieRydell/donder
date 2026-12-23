@@ -113,8 +113,8 @@ fn field_error(path: &Utf8Path, error: BadValue) -> ImportError {
     )
 }
 
-pub(crate) fn read(path: &Utf8Path) -> Result<Tim, ImportError> {
-    let mut root = xml::read_file(path)?;
+pub(crate) fn read(reader: &dyn crate::FileReader, path: &Utf8Path) -> Result<Tim, ImportError> {
+    let mut root = xml::read_file_from(reader, path)?;
     if root.name != "TimedSequenceData" {
         return Err(invalid(path, "it is not a Vixen timed sequence".into()));
     }

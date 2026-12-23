@@ -4,6 +4,7 @@ mod preview;
 #[cfg(target_arch = "wasm32")]
 pub use preview::Preview;
 mod files;
+pub use files::SelectedFolder;
 mod language;
 mod services;
 pub use services::FseqExport;

@@ -83,13 +83,14 @@ pub enum WorkspaceTransition {
         directory_name: String,
         initial_color: String,
     },
-    /// A new project holding the layout, controllers and routes of the
+    /// A new project holding the setup and optionally sequences and audio of the
     /// xLights or Vixen profile in `profile_path`.
     ImportProject {
         parent_path: String,
         directory_name: String,
         initial_color: String,
         profile_path: String,
+        sequence_files: Option<Vec<String>>,
     },
     CloseApplication,
 }

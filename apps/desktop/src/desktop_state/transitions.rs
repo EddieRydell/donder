@@ -88,11 +88,13 @@ impl DesktopState {
                 directory_name,
                 initial_color,
                 profile_path,
+                sequence_files,
             } => self.import_project_locked(
                 &parent_path,
                 &directory_name,
                 &initial_color,
                 &profile_path,
+                sequence_files.as_deref(),
             ),
             WorkspaceTransition::CloseApplication => {
                 self.device_playback

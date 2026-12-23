@@ -21,8 +21,8 @@ export type CloudCommands = {
   openCloudProject(projectId: string, versionId: string): Promise<void>;
   /** Save a separate copy in the connected account. Supply a project name or an empty string to prompt. For changes to an open browser project use saveAll. */
   saveToCloud(name: string): Promise<void>;
-  /** Import an attached Donder project ZIP as a new private cloud project. In ChatGPT, pass the attachment in call_editor's top-level file field and the project name in args.name. Returns projectId and versionId without switching the open editor. */
-  importProjectZip?(name: string, file: string): Promise<{ projectId: string; versionId: string; name: string; documents: number; assets: number }>;
+  /** Import an attached Donder, xLights or Vixen show folder ZIP with its supported sequences and audio as a new private cloud project. In ChatGPT, pass the attachment in call_editor's top-level file field and the project name in args.name. Returns projectId and versionId without switching the open editor. */
+  importProjectZip?(name: string, file: string): Promise<{ projectId: string; versionId: string; name: string; documents: number; assets: number; importReport: string | undefined }>;
 };
 export type CloudTransfer =
   | { type: "list" }

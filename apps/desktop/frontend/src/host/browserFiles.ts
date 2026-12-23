@@ -48,8 +48,8 @@ export class BrowserFiles {
     this.urls.set(id, url);
     doc.audio.resolvedPath = url;
   }
-  private profile: Sources = {};
-  async chooseProfile() {
+  private profile: Record<string, File> = {};
+  async chooseProfile(): Promise<[string, string[]] | null> {
     const selected = await new Promise<File[]>((resolve) => {
       const input = document.createElement("input");
       input.type = "file";
@@ -64,31 +64,20 @@ export class BrowserFiles {
     });
     const first = selected[0];
     if (!first) return null;
-    const profile: Sources = {};
-    for (const file of selected) {
-      const path = file.webkitRelativePath.split("/").slice(1).join("/");
-      if (
-        [
-          "xlights_rgbeffects.xml",
-          "xlights_networks.xml",
-          "SystemData/SystemConfig.xml",
-          "SystemData/ModuleStore.xml"
-        ].includes(path)
-      )
-        profile[path] = await file.text();
-    }
-    this.profile = profile;
-    return first.webkitRelativePath.split("/")[0] ?? null;
+    this.profile = Object.fromEntries(selected.map((file) => [file.webkitRelativePath.split("/").slice(1).join("/"), file]));
+    const paths = Object.keys(this.profile)
+      .filter((path) => /\.(tim|xsq)$/i.test(path) && !/(^|\/)(auto_backup|backups?|__macosx|\.git|target|node_modules)\//i.test(path))
+      .sort();
+    return [first.webkitRelativePath.split("/")[0] ?? first.name, paths];
   }
-  async create(name: string, color: string, importProfile: boolean): Promise<ProjectFiles> {
-    const { documents, extra } = await this.engine.call<{ documents: Sources; extra: Sources }>({
+  async create(name: string, color: string, sequenceFiles: string[] | null | undefined): Promise<ProjectFiles> {
+    return this.engine.call<ProjectFiles>({
       type: "new",
       name,
       color,
-      profile: importProfile ? this.profile : undefined
+      profile: sequenceFiles === undefined ? undefined : this.profile,
+      sequenceFiles
     });
-    const assets = Object.fromEntries(Object.entries(extra).map(([path, text]) => [path, new Blob([text])]));
-    return { documents, assets, directories: [] };
   }
   async choose(tree: Tree, folder: keyof typeof formats) {
     const file = await new Promise<File | undefined>((resolve) => {

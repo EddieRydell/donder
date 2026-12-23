@@ -5,6 +5,29 @@ use donder_project_io::{
     validate_relative_path,
 };
 
+// The worker owns the selected Blobs. Read only the files requested by the
+// importer, one at a time, without stringifying an entire show into WASM.
+#[wasm_bindgen]
+extern "C" {
+    pub type SelectedFolder;
+    #[wasm_bindgen(method)]
+    fn paths(this: &SelectedFolder) -> Vec<String>;
+    #[wasm_bindgen(method)]
+    fn has(this: &SelectedFolder, path: &str) -> bool;
+    #[wasm_bindgen(method, catch)]
+    fn bytes(this: &SelectedFolder, path: &str) -> Result<Vec<u8>, JsValue>;
+}
+impl donder_project_io::FileReader for SelectedFolder {
+    fn is_file(&self, path: &Utf8Path) -> bool {
+        self.has(path.as_str())
+    }
+    fn read(&self, path: &Utf8Path) -> std::io::Result<Vec<u8>> {
+        self.bytes(path.as_str()).map_err(|_| {
+            std::io::Error::other(format!("Cannot read {path} from the selected folder."))
+        })
+    }
+}
+
 impl Editor {
     pub(super) fn tree(&self) -> Result<&MemoryTree, String> {
         self.session()?
@@ -79,7 +102,7 @@ impl Editor {
     pub fn create_project(
         name: &str,
         color: &str,
-        profile: Option<String>,
+        profile: Option<SelectedFolder>,
     ) -> Result<String, String> {
         let mut created = Self::new();
         let mut sources = SharedSources::new();
@@ -92,22 +115,20 @@ impl Editor {
             }
         }
         created.accept_in(sources, MemoryTree::default())?;
-        if let Some(text) = profile {
-            let input: BTreeMap<Utf8PathBuf, String> =
-                serde_json::from_str(&text).map_err(|e| e.to_string())?;
-            let reader: SharedSources = input.into_iter().map(|(p, s)| (p, Arc::new(s))).collect();
+        let mut audio = BTreeMap::new();
+        if let Some(reader) = profile {
             let mut session = created.session()?.clone();
-            let report = donder_import::import_profile_from(
+            let report = donder_import::import_browser_show(
                 &mut session,
                 &reader,
-                Utf8Path::new(""),
-                &Default::default(),
+                reader.paths().into_iter().map(Utf8PathBuf::from).collect(),
             )
             .map_err(|e| e.to_string())?;
             extra.insert("import-report.txt", report.to_string());
+            audio = report.audio;
             created.persist(session, created.sources.clone())?;
         }
-        Ok(json!({"documents":created.sources,"extra":extra}).to_string())
+        Ok(json!({"documents":created.sources,"extra":extra,"audio":audio}).to_string())
     }
     pub fn blob(&mut self, id: String, bytes: Vec<u8>) {
         self.blobs.entry(id).or_insert_with(|| bytes.into());

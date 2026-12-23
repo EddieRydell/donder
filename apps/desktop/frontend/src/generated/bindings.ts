@@ -29,8 +29,8 @@ export const commands = {
 	readCloudChunk: (projectEpoch: number, path: string, offset: number) => typedError<number[], string>(__TAURI_INVOKE("read_cloud_chunk", { projectEpoch, path, offset })),
 	/**  Ask the user where to create a project. Returns the parent folder path or null on cancellation. */
 	chooseNewProjectParentDirectory: () => __TAURI_INVOKE<string | null>("choose_new_project_parent_directory"),
-	/**  The folder of an xLights or Vixen profile. */
-	chooseProfileDirectory: () => __TAURI_INVOKE<string | null>("choose_profile_directory"),
+	/**  Pick an xLights or Vixen folder. Returns the folder and its sequence paths. For importProject pass sequenceFiles null for all, [] for setup only, or the desired paths. */
+	chooseProfileDirectory: () => typedError<[string, string[]] | null, string>(__TAURI_INVOKE("choose_profile_directory")),
 	/**  Open or activate a project-relative file. Read activeDocumentDescriptor.guiObjects for its editable object keys. */
 	openFile: (path: string) => __TAURI_INVOKE<AppSnapshot>("open_file", { path }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
 	/**  Move an open file's tab to a zero-based position in the tab strip. */
@@ -2090,10 +2090,10 @@ export type WorkspacePathChangeRequest = {
 
 export type WorkspaceTransition = { type: "closeFile"; path: string } | { type: "reloadFile"; path: string } | { type: "reloadProject" } | { type: "openProject"; path: string } | { type: "createProject"; parentPath: string; directoryName: string; initialColor: string } | 
 /**
- *  A new project holding the layout, controllers and routes of the
+ *  A new project holding the setup and optionally sequences and audio of the
  *  xLights or Vixen profile in `profile_path`.
  */
-{ type: "importProject"; parentPath: string; directoryName: string; initialColor: string; profilePath: string } | { type: "closeApplication" };
+{ type: "importProject"; parentPath: string; directoryName: string; initialColor: string; profilePath: string; sequenceFiles: string[] | null } | { type: "closeApplication" };
 
 /* Tauri Specta runtime */
 async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {
