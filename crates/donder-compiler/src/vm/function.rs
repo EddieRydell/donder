@@ -42,51 +42,13 @@ impl Choice {
             && self.graph.same_structure(&other.graph)
     }
 
-    /// Prefer sharing expensive loop primitives when the bounded show
-    /// search can only introduce one sibling. Tie order preserves masks.
+    /// Offer the cheapest admissible sibling when it improves the score.
+    /// Equal scores retain the existing scheduled witness.
     pub(crate) fn sibling(choices: &[Shared<Choice>]) -> Option<usize> {
-        if crate::optimize::simple_extraction() {
             let base = choices.first()?.simple_score();
-            return choices.iter().enumerate().skip(1)
+            choices.iter().enumerate().skip(1)
                 .filter(|(_, term)| term.simple_score() < base && term.infer().is_ok())
                 .min_by_key(|(i, term)| (term.simple_score(), *i))
-                .map(|(i, _)| i);
-        }
-        let count = |term: &Choice| {
-            term.facts
-                .nodes
-                .iter()
-                .filter(|&&n| {
-                    let g = &term.graph;
-                    g.domain(n).per_pixel()
-                        && !g.loops_of(n).is_empty()
-                        && super::premises::Terms::of(g, n).expensive
-                })
-                .count()
-        };
-        let shared = |term: &Choice| term.execution().keyed || term.execution().spatial;
-        let baseline = count(choices.first()?);
-        if baseline == 0 && !choices.iter().any(|c| shared(c)) {
-            return None;
-        }
-        choices
-            .iter()
-            .enumerate()
-            .skip(1)
-            .map(|(i, term)| {
-                let e = term.execution();
-                // A disk already indexes the strip. Prefer the direct test
-                // to a second, independently derived rectangle prefilter.
-                let guards = term
-                    .facts
-                    .disks
-                    .keys()
-                    .filter_map(|&n| term.facts[n].guard.as_ref().map(|g| g.conditions.len()))
-                    .sum::<usize>();
-                (count(term), !shared(term), !e.tiled, guards, !e.vector, i)
-            })
-            .min()
-            .filter(|&(remaining, plain, ..)| (remaining, plain) < (baseline, true))
-            .map(|(.., i)| i)
+                .map(|(i, _)| i)
     }
 }
