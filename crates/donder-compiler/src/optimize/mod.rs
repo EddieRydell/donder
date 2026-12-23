@@ -1,7 +1,4 @@
-//! Rebuild typed terms and enumerate equivalent bodies without scheduling them.
-mod affine;
-#[cfg(feature = "tooling")]
-mod egglog;
+//! Rebuild typed terms and extract equivalent bodies without scheduling them.
 pub(crate) mod normalize;
 mod realize;
 pub(crate) mod rebuild;
@@ -23,20 +20,4 @@ pub(crate) fn node_weight(graph: &crate::semantics::Graph, n: donder_language::i
         _ => 1,
     };
     stage * op
-}
-
-/// The new default is additive extraction, including in ordinary unit tests.
-/// Legacy extraction is available explicitly for controlled comparison.
-pub(crate) fn simple_extraction() -> bool {
-    #[cfg(feature = "tooling")]
-    { crate::experiment::config().simple }
-    #[cfg(not(feature = "tooling"))]
-    { true }
-}
-
-pub(crate) fn greedy_extraction() -> bool {
-    #[cfg(feature = "tooling")]
-    { crate::experiment::config().greedy }
-    #[cfg(not(feature = "tooling"))]
-    { false }
 }
