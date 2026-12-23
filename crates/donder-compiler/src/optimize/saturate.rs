@@ -1,13 +1,11 @@
 //! egg runs the equations over a lexical scope of the typed IR.
 //! Concrete witnesses share the compiler arena and its smart constructors.
-use super::{affine, rules};
+use super::rules;
 use crate::semantics::Graph;
 use donder_language::ir::Node;
 use egg::{Analysis, Applier, DidMerge, EGraph, Id, PatternAst, Runner, Subst, Symbol, Var};
 
-#[cfg(not(feature = "tooling"))]
 const ROUNDS: usize = 20;
-#[cfg(not(feature = "tooling"))]
 const LIMIT: usize = 64;
 
 use crate::show::Expr;
@@ -109,17 +107,7 @@ impl<const N: usize> Applier<Expr, Space> for Build<N> {
 }
 
 pub(super) fn equations(g: Graph, root: Node) -> (Graph, Vec<Vec<Node>>) {
-    #[cfg(feature = "tooling")]
-    let _timer = crate::experiment::timer(|s| &mut s.scope_saturation);
-    #[cfg(feature = "tooling")]
-    let (rounds, limit, extra_nodes) = {
-        let c = crate::experiment::config();
-        (c.rounds, c.unions, c.extra_nodes)
-    };
-    #[cfg(not(feature = "tooling"))]
     let (rounds, limit, extra_nodes) = (ROUNDS, LIMIT, 8 * LIMIT);
-    #[cfg(feature = "tooling")]
-    super::egglog::export(&g, root);
     let nodes = donder_language::ir::reachable(&g, root);
     let len = g.nodes().len();
     let space = Space {
@@ -132,38 +120,29 @@ pub(super) fn equations(g: Graph, root: Node) -> (Graph, Vec<Vec<Node>>) {
         .with_node_limit(len.saturating_add(extra_nodes))
         .with_time_limit(std::time::Duration::MAX);
     let eg = &mut runner.egraph;
-    for n in nodes {
+    for &n in &nodes {
         intern(eg, n);
     }
-    let class = intern(eg, root);
+    intern(eg, root);
     eg.rebuild();
-    // The sibling and affine laws require a whole lexical scope.
-    RegionLaws(root).apply_one(eg, class, &Subst::default(), None, Symbol::from("regions"));
-    eg.rebuild();
-    let runner = runner.run(rules::EQUATIONS.iter().filter(|rule| {
-        #[cfg(feature = "tooling")]
-        { crate::experiment::rule_enabled(rule.name.as_str()) }
-        #[cfg(not(feature = "tooling"))]
-        { let _ = rule; true }
-    }));
-    #[cfg(feature = "tooling")]
-    crate::experiment::record(|s| {
-        s.scopes += 1;
-        s.iterations += runner.iterations.len();
-        s.unions += limit - runner.egraph.analysis.fuel;
-        s.enodes += runner.egraph.total_size();
-        s.eclasses += runner.egraph.number_of_classes();
-        if runner.egraph.analysis.fuel == 0 {
-            s.fuel_exhausted += 1;
-        } else {
-            match &runner.stop_reason {
-                Some(egg::StopReason::Saturated) => s.saturated += 1,
-                Some(egg::StopReason::IterationLimit(_)) => s.iteration_limited += 1,
-                Some(egg::StopReason::NodeLimit(_)) => s.node_limited += 1,
-                _ => s.other_stop += 1,
-            }
-        }
+    // Sibling exponent identities depend on the whole lexical scope.
+    let mut nodes = nodes;
+    nodes.sort_by_key(|&n| {
+        std::cmp::Reverse((eg.analysis.graph.domain(n).per_pixel(),
+            !eg.analysis.graph.loops_of(n).is_empty()))
     });
+    let mut pairs = Vec::new();
+    rules::seed(&mut eg.analysis.graph, &nodes, &mut pairs, limit);
+    for (a, b) in pairs {
+        let x = intern(eg, a);
+        let y = intern(eg, b);
+        if eg.union(x, y) {
+            eg.analysis.fuel -= 1;
+            if eg.analysis.fuel == 0 { break; }
+        }
+    }
+    eg.rebuild();
+    let runner = runner.run(rules::EQUATIONS.iter());
     let eg = runner.egraph;
     let mut classes: Vec<_> = eg
         .classes()
@@ -176,56 +155,4 @@ pub(super) fn equations(g: Graph, root: Node) -> (Graph, Vec<Vec<Node>>) {
         .collect();
     classes.sort_unstable_by_key(|c| c[0]);
     (eg.analysis.graph, classes)
-}
-
-struct RegionLaws(Node);
-
-impl Applier<Expr, Space> for RegionLaws {
-    fn apply_one(
-        &self,
-        eg: &mut EqGraph,
-        class: Id,
-        _: &Subst,
-        _: Option<&PatternAst<Expr>>,
-        _: Symbol,
-    ) -> Vec<Id> {
-        let limit = eg.analysis.fuel;
-        if limit == 0 {
-            return vec![];
-        }
-        let g = &mut eg.analysis.graph;
-        let (mut nodes, users) = affine::regions(g, self.0);
-        // Successful unions share a budget. Stable order breaks ties by
-        // original graph order, prioritizing pixel loops over uniform setup.
-        nodes.sort_by_key(|&n| {
-            std::cmp::Reverse((g.domain(n).per_pixel(), !g.loops_of(n).is_empty()))
-        });
-        let mut pairs = Vec::new();
-        #[cfg(feature = "tooling")]
-        let seed = crate::experiment::rule_enabled("seed");
-        #[cfg(not(feature = "tooling"))]
-        let seed = true;
-        #[cfg(feature = "tooling")]
-        let affine = crate::experiment::rule_enabled("affine");
-        #[cfg(not(feature = "tooling"))]
-        let affine = true;
-        if seed { rules::seed(g, &nodes, &mut pairs, limit); }
-        if affine { affine::alternatives(g, &nodes, users, &mut pairs, limit); }
-        let before = eg.analysis.fuel;
-        for (a, b) in pairs {
-            let x = intern(eg, a);
-            let y = intern(eg, b);
-            if eg.union(x, y) {
-                eg.analysis.fuel -= 1;
-                if eg.analysis.fuel == 0 {
-                    break;
-                }
-            }
-        }
-        if eg.analysis.fuel == before {
-            vec![]
-        } else {
-            vec![class]
-        }
-    }
 }
