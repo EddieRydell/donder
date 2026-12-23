@@ -128,8 +128,10 @@ pub(super) fn equations(g: Graph, root: Node) -> (Graph, Vec<Vec<Node>>) {
     // Sibling exponent identities depend on the whole lexical scope.
     let mut nodes = nodes;
     nodes.sort_by_key(|&n| {
-        std::cmp::Reverse((eg.analysis.graph.domain(n).per_pixel(),
-            !eg.analysis.graph.loops_of(n).is_empty()))
+        std::cmp::Reverse((
+            eg.analysis.graph.domain(n).per_pixel(),
+            !eg.analysis.graph.loops_of(n).is_empty(),
+        ))
     });
     let mut pairs = Vec::new();
     rules::seed(&mut eg.analysis.graph, &nodes, &mut pairs, limit);
@@ -138,7 +140,9 @@ pub(super) fn equations(g: Graph, root: Node) -> (Graph, Vec<Vec<Node>>) {
         let y = intern(eg, b);
         if eg.union(x, y) {
             eg.analysis.fuel -= 1;
-            if eg.analysis.fuel == 0 { break; }
+            if eg.analysis.fuel == 0 {
+                break;
+            }
         }
     }
     eg.rebuild();
