@@ -325,52 +325,31 @@ fn show_lists_applications_and_reuses_no_event_identity() {
             })
             .unwrap(),
     );
-    let mut smallest = crate::Compiler::with_policy(|p| p.image as u128);
-    let show = smallest
-        .compile(project.show(id, Retain::All).unwrap().program())
-        .unwrap();
-    assert_eq!(show.image_bytes(), smallest.frontier()[0].image);
-    for limit in [0, 4096, 65536] {
-        let mut compiler = crate::Compiler::with_specialization_budget(limit);
-        let cold = compiler
-            .compile(project.show(id, Retain::All).unwrap().program())
-            .unwrap();
-        let (warm, text) = compiler
-            .compile_with_listing(project.show(id, Retain::All).unwrap().program())
-            .unwrap();
-        assert_eq!(cold.encode(), warm.encode());
-        let points = compiler.frontier();
-        assert_eq!(
-            points,
-            smallest.frontier(),
-            "policy must not prune exploration"
-        );
-        assert!(
-            points
-                .iter()
-                .any(|p| p.image == warm.image_bytes() && p.workspace == warm.workspace_bytes())
-        );
-        for (i, a) in points.iter().enumerate() {
-            assert!(!points.iter().enumerate().any(|(j, b)| i != j
-                && b.work <= a.work
-                && b.image <= a.image
-                && b.workspace <= a.workspace));
-        }
-        for term in [
-            "definition ",
-            "Apply",
-            "Arguments",
-            "Domain(",
-            "At(",
-            "Slots(",
-            "Candidate(",
-            "program ",
-        ] {
-            assert!(text.contains(term), "missing {term}");
-        }
-        assert_eq!(text.matches("   Clip(").count(), warm.clip_count());
-        assert!(!text.contains("Bindings("));
+    let mut compiler = crate::Compiler::default();
+    let cold = compiler.compile(project.show(id, Retain::All).unwrap().program()).unwrap();
+    let (warm, text) = compiler.compile_with_listing(project.show(id, Retain::All).unwrap().program()).unwrap();
+    assert_eq!(cold.encode(), warm.encode());
+    let exact = crate::VmTarget {
+        image_limit: Some(warm.image_bytes()),
+        workspace_limit: Some(warm.workspace_bytes()),
+    };
+    let bounded = crate::Compiler::new(exact).compile(project.show(id, Retain::All).unwrap().program()).unwrap();
+    assert_eq!(bounded.encode(), warm.encode());
+    assert!(text.contains("selected additive score"));
+    for term in [
+        "definition ",
+        "Apply",
+        "Arguments",
+        "Domain(",
+        "At(",
+        "Slots(",
+        "Candidate(",
+        "program ",
+    ] {
+        assert!(text.contains(term), "missing {term}");
     }
+    assert_eq!(text.matches("   Clip(").count(), warm.clip_count());
+    assert!(!text.contains("Bindings("));
 }
 
 #[test]
@@ -483,11 +462,7 @@ fn jam_routes_live_events_through_the_selected_show() {
         .unwrap();
     assert_eq!(show.encode(), armed.encode());
     assert!(listing.contains("ConsoleProgram") && listing.contains("LiveStore"));
-    assert!(
-        compiler.frontier().iter().any(
-            |cost| cost.image == show.image_bytes() && cost.workspace == show.workspace_bytes()
-        )
-    );
+    assert!(listing.contains("selected additive score"));
     let mut player = show.into_playback();
     assert!(
         player
