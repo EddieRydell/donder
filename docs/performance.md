@@ -106,7 +106,7 @@ filtered-reduction assertion at pixel 10: 0.19230771 versus 0.1923077.
 Its expected expression explicitly assumed reassociation to a single
 coefficient. The expected expression now preserves the source grouping
 and the compiler's reciprocal normalization, keeping exact equality and
-all strip/filter checks. Revalidation of the workspace gate is pending.
+all strip/filter checks. [Run 51360694034](https://github.com/EddieRydell/donder/actions/runs/51360694034) passed formatting, workspace Clippy and all workspace Rust tests (including all 90 runtime tests), frontend lint, knip, production build, and all three frontend tests. The final firmware host storage-test command could not start: the CI job had not set DONDER_HOST_LIBCLANG_PATH. Revalidation with host libclang configured is pending.
 
 The scalar egglog experiment in
 [run 51302415166](https://github.com/EddieRydell/donder/actions/runs/51302415166)
