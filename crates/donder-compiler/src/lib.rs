@@ -24,9 +24,7 @@ mod show;
 mod vm;
 #[cfg(feature = "tooling")]
 pub mod tooling {
-    pub use crate::vm::cost::{
-        Bounds, Schedule, Storage, Strip, Work,
-    };
+    pub use crate::vm::cost::{Bounds, Schedule, Storage, Strip, Work};
 }
 
 mod compose;
