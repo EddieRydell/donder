@@ -27,7 +27,6 @@ impl Choice {
     pub(crate) fn work(&self) -> crate::vm::cost::Work {
         self.cost().estimate(REFERENCE)
     }
-
 }
 
 #[cfg(any(test, feature = "tooling"))]
@@ -41,10 +40,26 @@ pub(crate) fn minimum_for<'a>(
     target: &crate::VmTarget,
 ) -> Result<&'a Choice, LowerError> {
     let mut error = None;
-        choices.iter().filter_map(|term| match term.infer() {
-            Ok(cost) if target.image_limit.is_none_or(|limit| cost.bytes() <= limit)
-                && target.workspace_limit.is_none_or(|limit| cost.storage().arena_words * 4 <= limit) => Some(&**term),
-            Ok(_) => { error = Some(LowerError::Capacity); None },
-            Err(e) => { error.get_or_insert(e); None },
-        }).min_by_key(|term| term.simple_score()).ok_or_else(|| error.unwrap_or(LowerError::Capacity))
+    choices
+        .iter()
+        .filter_map(|term| match term.infer() {
+            Ok(cost)
+                if target.image_limit.is_none_or(|limit| cost.bytes() <= limit)
+                    && target
+                        .workspace_limit
+                        .is_none_or(|limit| cost.storage().arena_words * 4 <= limit) =>
+            {
+                Some(&**term)
+            }
+            Ok(_) => {
+                error = Some(LowerError::Capacity);
+                None
+            }
+            Err(e) => {
+                error.get_or_insert(e);
+                None
+            }
+        })
+        .min_by_key(|term| term.simple_score())
+        .ok_or_else(|| error.unwrap_or(LowerError::Capacity))
 }
