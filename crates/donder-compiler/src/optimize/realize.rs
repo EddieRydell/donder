@@ -6,8 +6,13 @@ use donder_language::ir::{Node, structural_operands};
 
 pub(crate) fn alternatives(graph: Graph, root: Node, mut visit: impl FnMut(Graph, Node)) {
     let (graph, classes) = saturate::equations(graph, root);
-    #[cfg(feature = "tooling")]
-    if crate::experiment::config().greedy && !classes.is_empty() {
+    if super::simple_extraction() || super::greedy_extraction() {
+        if classes.is_empty() {
+            #[cfg(feature = "tooling")]
+            crate::experiment::record(|s| s.scope_witnesses += 1);
+            visit(graph, root);
+            return;
+        }
         let mut scope = Scope::new(&graph, &classes);
         scope.choose_cheap(&graph);
         assert!(scope.visit(root).is_ok(), "no acyclic cheap witness");
@@ -15,13 +20,12 @@ pub(crate) fn alternatives(graph: Graph, root: Node, mut visit: impl FnMut(Graph
             let mut candidate = crate::optimize::normalize::graph(graph.params().to_vec(), graph.inputs());
             let result = Rebuild::new(&graph).node(&mut candidate, root, &mut scope)
                 .unwrap_or_else(|_| unreachable!("chosen witness cannot be rebuilt"));
+            #[cfg(feature = "tooling")]
             crate::experiment::record(|s| s.scope_witnesses += 1);
             visit(candidate, result);
             return;
         }
-    }
-    #[cfg(feature = "tooling")]
-    if crate::experiment::config().greedy {
+        #[cfg(feature = "tooling")]
         crate::experiment::record(|s| s.scope_witnesses += 1);
         visit(graph, root);
         return;
@@ -76,27 +80,15 @@ impl<'a> Scope<'a> {
     /// A positive weighted tree cost, relaxed over equivalent witnesses.
     /// This also prices the singleton nodes, so it never chooses a cyclic
     /// derivation (each chosen parent costs strictly more than its children).
-    #[cfg(feature = "tooling")]
     fn choose_cheap(&mut self, graph: &Graph) {
-        use donder_language::ir::{Binary, Op, Unary};
         let groups = self.classes.len();
         let key = |n: Node| self.owner[n.index()].unwrap_or(groups + n.index());
         let mut best = vec![None::<(u128, Node)>; groups + self.edges.len()];
         loop {
             let mut changed = false;
             for n in graph.nodes() {
-                let stage = match graph.domain(n).stage() {
-                    4 => 128,
-                    2 | 3 => 4,
-                    _ => 1,
-                };
-                let weight = match graph.op(n) {
-                    Op::Unary(Unary::Sin | Unary::Cos | Unary::Tan | Unary::Exp | Unary::Log | Unary::Sqrt, _)
-                    | Op::Binary(Binary::Power | Binary::Atan2, ..) => 16,
-                    _ => 1,
-                };
                 let Some(cost) = self.edges[n.index()].iter().try_fold(
-                    stage * weight,
+                    super::node_weight(graph, n),
                     |sum: u128, &child| sum.checked_add(best[key(child)]?.0),
                 ) else {
                     continue;
