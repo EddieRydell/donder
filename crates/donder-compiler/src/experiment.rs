@@ -15,11 +15,11 @@ pub struct SearchConfig {
 impl Default for SearchConfig {
     fn default() -> Self {
         Self {
-            rounds: 3,
-            unions: 6,
-            extra_nodes: 48,
-            greedy: false,
-            simple: false,
+            rounds: 20,
+            unions: 64,
+            extra_nodes: 512,
+            greedy: true,
+            simple: true,
         }
     }
 }
