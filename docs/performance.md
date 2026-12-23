@@ -93,6 +93,27 @@ a scoped rewrite rather than merely the increased budget. A persistent
 difference across this interval is not evidence of harmless rounding.
 Individual-rule omission diagnostics are queued to identify the cause.
 
+The individual-rule isolation [run 51313749112](https://github.com/EddieRydell/donder/actions/runs/51313749112)
+passed all five jobs. Omitting only affine-region collection eliminated
+all 176 changed channels in the spread sample and all 2,281 changed
+channels across frames 14510–14526 of Most Wonderful Time. No other
+single-rule omission eliminated these differences. Diamond Mine's
+maximum delta fell from 9 to 1 without affine collection (33 changed
+channels). This isolates the cause to selection of an affine-region
+witness; it does not establish whether the particular discrepancy is an
+invalid use of a range premise or amplified floating-point error. The
+general affine collection rewrite is removed conservatively rather than
+accepted on the basis of rounding alone. A comparison against an
+independent main build checks the known failing interval.
+
+The scalar egglog prototype demonstrated syntax and execution on real
+subgraphs, but did not support all typed operations, lexical binders,
+semantic premises, witness reconstruction, or the whole-show graph.
+No production Rust egglog port has been validated. Given the existing
+incorrectness risk and the need to build and test in remote CI, the
+reviewable change is additive extraction with the existing egg engine;
+the parallel prototype is removed rather than carried into production.
+
 The full `pnpm check` and embedded-device measurements were not run.
 
 ## Checked surface and compiler boundaries, 2026-12-19
