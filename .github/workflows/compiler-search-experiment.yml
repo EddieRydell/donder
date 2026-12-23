@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   compare:
-    if: github.ref == 'refs/heads/experiments/compiler-search'
+    if: github.ref == 'refs/heads/experiments/compiler-search' && !contains(github.event.head_commit.message, '[checks only]')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:

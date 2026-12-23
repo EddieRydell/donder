@@ -90,22 +90,21 @@ impl Witnesses {
             {
                 state.add("UnaryForm", (id, head_id as i64, self.id(x)))?;
             }
-            Op::Binary(f, x, y)
-                if matches!(
-                    f,
-                    Binary::Add
-                        | Binary::Subtract
-                        | Binary::Multiply
-                        | Binary::Divide
-                        | Binary::Min
-                        | Binary::Max
-                        | Binary::GradientSample
-                        | Binary::CurveSample
-                        | Binary::Power
-                        | Binary::ValueOr
-                        | Binary::Atan2
-                ) =>
-            {
+            Op::Binary(
+                Binary::Add
+                | Binary::Subtract
+                | Binary::Multiply
+                | Binary::Divide
+                | Binary::Min
+                | Binary::Max
+                | Binary::GradientSample
+                | Binary::CurveSample
+                | Binary::Power
+                | Binary::ValueOr
+                | Binary::Atan2,
+                x,
+                y,
+            ) => {
                 state.add("BinaryForm", (id, head_id as i64, self.id(x), self.id(y)))?;
             }
             _ => {}
