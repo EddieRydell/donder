@@ -30,8 +30,12 @@ impl Choice {
     /// Coarse additive cost of the scheduled semantic DAG. Each reachable node
     /// is counted once; no timeline, geometry or exact work inference.
     pub(crate) fn simple_score(&self) -> u128 {
-        *self.simple_score.get_or_init(|| donder_language::ir::reachable(&self.graph, self.root)
-            .into_iter().map(|n| crate::optimize::node_weight(&self.graph, n)).sum())
+        *self.simple_score.get_or_init(|| {
+            donder_language::ir::reachable(&self.graph, self.root)
+                .into_iter()
+                .map(|n| crate::optimize::node_weight(&self.graph, n))
+                .sum()
+        })
     }
     pub(crate) fn execution(&self) -> crate::vm::Execution {
         self.facts.execution
@@ -45,10 +49,13 @@ impl Choice {
     /// Offer the cheapest admissible sibling when it improves the score.
     /// Equal scores retain the existing scheduled witness.
     pub(crate) fn sibling(choices: &[Shared<Choice>]) -> Option<usize> {
-            let base = choices.first()?.simple_score();
-            choices.iter().enumerate().skip(1)
-                .filter(|(_, term)| term.simple_score() < base && term.infer().is_ok())
-                .min_by_key(|(i, term)| (term.simple_score(), *i))
-                .map(|(i, _)| i)
+        let base = choices.first()?.simple_score();
+        choices
+            .iter()
+            .enumerate()
+            .skip(1)
+            .filter(|(_, term)| term.simple_score() < base && term.infer().is_ok())
+            .min_by_key(|(i, term)| (term.simple_score(), *i))
+            .map(|(i, _)| i)
     }
 }
