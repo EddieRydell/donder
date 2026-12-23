@@ -326,14 +326,20 @@ fn show_lists_applications_and_reuses_no_event_identity() {
             .unwrap(),
     );
     let mut compiler = crate::Compiler::default();
-    let cold = compiler.compile(project.show(id, Retain::All).unwrap().program()).unwrap();
-    let (warm, text) = compiler.compile_with_listing(project.show(id, Retain::All).unwrap().program()).unwrap();
+    let cold = compiler
+        .compile(project.show(id, Retain::All).unwrap().program())
+        .unwrap();
+    let (warm, text) = compiler
+        .compile_with_listing(project.show(id, Retain::All).unwrap().program())
+        .unwrap();
     assert_eq!(cold.encode(), warm.encode());
     let exact = crate::VmTarget {
         image_limit: Some(warm.image_bytes()),
         workspace_limit: Some(warm.workspace_bytes()),
     };
-    let bounded = crate::Compiler::new(exact).compile(project.show(id, Retain::All).unwrap().program()).unwrap();
+    let bounded = crate::Compiler::new(exact)
+        .compile(project.show(id, Retain::All).unwrap().program())
+        .unwrap();
     assert_eq!(bounded.encode(), warm.encode());
     assert!(text.contains("selected additive score"));
     for term in [
