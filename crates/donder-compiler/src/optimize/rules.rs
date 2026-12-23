@@ -9,8 +9,12 @@ type Guard = fn(&mut Graph, Node, &[Node]) -> Option<Node>;
 pub(super) const GUARDED: &[(&str, Guard)] = &[
     ("PowerMatch", |g, _, args| {
         let [x, y] = *args else { unreachable!() };
-        if *g.ty(x) != Type::Float { return None; }
-        let Value::Float(k) = g.constant_value(y)? else { return None; };
+        if *g.ty(x) != Type::Float {
+            return None;
+        }
+        let Value::Float(k) = g.constant_value(y)? else {
+            return None;
+        };
         let k = exponent(*k)?;
         Some(power(g, x, k))
     }),
@@ -34,11 +38,19 @@ pub(super) const GUARDED: &[(&str, Guard)] = &[
         let [p, x, l, h] = *args else { unreachable!() };
         let Op::Param(i) = *g.op(p) else { return None };
         let (start, end) = g.params()[i as usize].range?;
-        let (Value::Float(lo), Value::Float(hi)) = (g.constant_value(l)?, g.constant_value(h)?) else { return None };
-        (f64::from(*lo) <= start && f64::from(*hi) >= end).then(|| g.binary(Binary::GradientSample, p, x))
+        let (Value::Float(lo), Value::Float(hi)) = (g.constant_value(l)?, g.constant_value(h)?)
+        else {
+            return None;
+        };
+        (f64::from(*lo) <= start && f64::from(*hi) >= end)
+            .then(|| g.binary(Binary::GradientSample, p, x))
     }),
-    ("AddMatch", |g, n, args| sum(g, n, Binary::Add, args[0], args[1])),
-    ("SubtractMatch", |g, n, args| sum(g, n, Binary::Subtract, args[0], args[1])),
+    ("AddMatch", |g, n, args| {
+        sum(g, n, Binary::Add, args[0], args[1])
+    }),
+    ("SubtractMatch", |g, n, args| {
+        sum(g, n, Binary::Subtract, args[0], args[1])
+    }),
     ("ProductMatch", |g, _, args| {
         let (x, k) = scale_pair(g, args[0], args[1])?;
         reassociate(g, x, k)

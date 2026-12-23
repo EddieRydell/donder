@@ -6,12 +6,12 @@ use crate::lower::Body;
 use crate::optimize::rebuild::{CurveQuery, Rebuild, Substitute};
 use crate::semantics::Graph;
 use crate::show::Head;
+use crate::show::Id;
 use crate::show::{Binding, Module};
 use donder_language::ir::{Binary, Context, Domain, Node, Op, Param, Ternary, TooManyLoops, Unary};
 use donder_language::surface::CheckedDefinition;
 #[cfg(any(test, feature = "tooling"))]
 use donder_language::surface::Invocation;
-use crate::show::Id;
 use std::hash::{Hash, Hasher};
 
 use donder_language::SignalPixel;

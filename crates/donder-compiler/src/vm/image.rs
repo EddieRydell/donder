@@ -1,10 +1,10 @@
 //! Place the selected closed expressions. Only selected Execute nodes
 //! reach the binary encoder. IDs for clips and voices are issued in order.
 use crate::show::Head;
+use crate::show::Id;
 use crate::show::View;
 use donder_language::values::Color;
 use donder_runtime::builder::{ShowBuilder, SignalHandle};
-use crate::show::Id;
 use std::collections::HashMap;
 
 impl View<'_> {

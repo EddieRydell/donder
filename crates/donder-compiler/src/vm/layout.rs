@@ -1,9 +1,9 @@
 //! Cost judgment on the reachable signal DAG. A result frame is live from
 //! its definition through its last read. No buffer numbers are needed.
 use crate::show::Head;
+use crate::show::Id;
 use crate::show::{Module, View};
 use donder_runtime::builder::{BindingCost, ImageCost, TargetHandle};
-use crate::show::Id;
 use std::collections::HashMap;
 
 impl Module {

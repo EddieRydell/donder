@@ -1,6 +1,7 @@
 //! Independent, deliberately expensive oracle for the final show graph.
 //! Only the test emits the losing implementations.
 use crate::show::Head;
+use crate::show::Id;
 use crate::{
     Compiler, VmTarget,
     show::{Binding, Module, Site, View},
@@ -10,7 +11,6 @@ use donder_frontend::check_script;
 use donder_language::{time::SampleDuration, time::SampleTime, values::Value};
 use donder_runtime::PreparedShow;
 use donder_test_support::playback;
-use crate::show::Id;
 use std::collections::{BTreeMap, HashMap};
 
 type Picks = HashMap<Id, Id>;
@@ -90,7 +90,8 @@ fn example(choose: impl FnOnce(&Show<'_, '_>) -> Picks) -> PreparedShow {
             placement: &placement,
         });
         assert!(
-            m.graph.bindings
+            m.graph
+                .bindings
                 .functions
                 .values()
                 .all(|f| f.encoded.get().is_none())

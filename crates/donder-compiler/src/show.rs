@@ -83,7 +83,11 @@ impl Sort {
     fn of(sorts: &[Sort], e: &Expr) -> Sort {
         use Sort::*;
         let child = |i: usize| sorts[usize::from(e.children[i])];
-        let all = |from: usize, sort| e.children[from..].iter().all(|&n| sorts[usize::from(n)] == sort);
+        let all = |from: usize, sort| {
+            e.children[from..]
+                .iter()
+                .all(|&n| sorts[usize::from(n)] == sort)
+        };
         match e.head {
             Head::Function(_, args, ports) => Definition(args, ports),
             Head::Literal(_) => Argument,
@@ -155,10 +159,14 @@ impl Sort {
 pub(crate) struct Id(usize);
 
 impl From<usize> for Id {
-    fn from(index: usize) -> Self { Self(index) }
+    fn from(index: usize) -> Self {
+        Self(index)
+    }
 }
 impl From<Id> for usize {
-    fn from(id: Id) -> Self { id.0 }
+    fn from(id: Id) -> Self {
+        id.0
+    }
 }
 impl std::fmt::Display for Id {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -180,11 +188,17 @@ pub(crate) struct Arena {
 impl Default for Arena {
     fn default() -> Self {
         let mut engine = egglog::EGraph::default();
-        engine.parse_and_run_program(None, include_str!("optimize/term.egg"))
+        engine
+            .parse_and_run_program(None, include_str!("optimize/term.egg"))
             .expect("show term schema");
         Self {
-            nodes: IndexSet::new(), sorts: Vec::new(), classes: Vec::new(),
-            members: Vec::new(), engine, heads: IndexSet::new(), ids: Vec::new(),
+            nodes: IndexSet::new(),
+            sorts: Vec::new(),
+            classes: Vec::new(),
+            members: Vec::new(),
+            engine,
+            heads: IndexSet::new(),
+            ids: Vec::new(),
             bindings: Sorts::default(),
         }
     }
@@ -203,9 +217,15 @@ impl Arena {
         id
     }
 
-    pub(crate) fn nodes(&self) -> &IndexSet<Expr> { &self.nodes }
-    fn id_to_node(&self, id: Id) -> &Expr { &self.nodes[id.0] }
-    pub(crate) fn find(&self, id: Id) -> Id { self.classes[id.0] }
+    pub(crate) fn nodes(&self) -> &IndexSet<Expr> {
+        &self.nodes
+    }
+    fn id_to_node(&self, id: Id) -> &Expr {
+        &self.nodes[id.0]
+    }
+    pub(crate) fn find(&self, id: Id) -> Id {
+        self.classes[id.0]
+    }
     pub(crate) fn members(&self, id: Id) -> &[Id] {
         &self.members[self.find(id).0]
     }
@@ -217,30 +237,36 @@ impl Arena {
     /// immutable class view uses the first source witness as the stable key.
     pub(crate) fn rebuild(&mut self, pairs: &[(Id, Id)]) {
         use egglog::prelude::*;
-        self.engine.update(|mut state| {
-            for i in self.ids.len()..self.nodes.len() {
-                let expr = &self.nodes[i];
-                let (head, _) = self.heads.insert_full(expr.head);
-                let mut args = state.add("Nil", ())?;
-                for child in expr.children.iter().rev() {
-                    args = state.add("Cons", (self.ids[child.0], args))?;
+        self.engine
+            .update(|mut state| {
+                for i in self.ids.len()..self.nodes.len() {
+                    let expr = &self.nodes[i];
+                    let (head, _) = self.heads.insert_full(expr.head);
+                    let mut args = state.add("Nil", ())?;
+                    for child in expr.children.iter().rev() {
+                        args = state.add("Cons", (self.ids[child.0], args))?;
+                    }
+                    let value = state.add("Opaque", (head as i64, args))?;
+                    state.set("witness", (i as i64,), value)?;
+                    self.ids.push(value);
                 }
-                let value = state.add("Opaque", (head as i64, args))?;
-                state.set("witness", (i as i64,), value)?;
-                self.ids.push(value);
-            }
-            for &(a, b) in pairs {
-                assert_eq!(self.sorts[a.0], self.sorts[b.0]);
-                state.union(self.ids[a.0], self.ids[b.0])?;
-            }
-            Ok(())
-        }).expect("typed show equations");
-        self.engine.function_entries("witness", |row| {
-            let i = self.engine.value_to_base::<i64>(row.inputs[0]) as usize;
-            self.ids[i] = row.output;
-        }).expect("show witnesses");
+                for &(a, b) in pairs {
+                    assert_eq!(self.sorts[a.0], self.sorts[b.0]);
+                    state.union(self.ids[a.0], self.ids[b.0])?;
+                }
+                Ok(())
+            })
+            .expect("typed show equations");
+        self.engine
+            .function_entries("witness", |row| {
+                let i = self.engine.value_to_base::<i64>(row.inputs[0]) as usize;
+                self.ids[i] = row.output;
+            })
+            .expect("show witnesses");
         let mut first = HashMap::new();
-        for members in &mut self.members { members.clear(); }
+        for members in &mut self.members {
+            members.clear();
+        }
         for (i, &value) in self.ids.iter().enumerate() {
             let class = *first.entry(value).or_insert(Id(i));
             assert_eq!(self.sorts[i], self.sorts[class.0]);
@@ -271,10 +297,14 @@ impl Module {
         self.graph.id_to_node(id)
     }
     pub(crate) fn projection(&self, id: Id) -> Option<(Id, usize)> {
-        self.graph.members(id).iter().map(|&id| self.node(id)).find_map(|e| match e.head {
-            Head::CallAt(i) => Some((self.graph.find(e.children[0]), i)),
-            _ => None,
-        })
+        self.graph
+            .members(id)
+            .iter()
+            .map(|&id| self.node(id))
+            .find_map(|e| match e.head {
+                Head::CallAt(i) => Some((self.graph.find(e.children[0]), i)),
+                _ => None,
+            })
     }
     pub(crate) fn function(&mut self, g: &Graph, root: Node) -> Id {
         scope(&mut self.graph, g, root)

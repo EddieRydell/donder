@@ -1,10 +1,10 @@
 //! Inspection of a selected derivation. Only reachable programs are encoded.
 use crate::semantics::Graph;
 use crate::show::Head;
+use crate::show::Id;
 use crate::show::View;
 use donder_language::ir::Node;
 use donder_language::values::Value;
-use crate::show::Id;
 
 impl View<'_> {
     /// Print source and residual witnesses using original child IDs. Follow

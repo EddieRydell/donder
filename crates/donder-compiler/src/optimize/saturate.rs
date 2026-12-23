@@ -2,6 +2,7 @@
 use super::{affine, rules};
 use crate::{semantics::Graph, show::Head};
 use donder_language::ir::{Binary, Node, Ternary};
+use egglog::Value;
 use egglog::prelude::*;
 use indexmap::IndexSet;
 use std::collections::HashMap;
@@ -16,12 +17,21 @@ struct Witnesses {
 }
 
 impl Witnesses {
-    fn intern(&mut self, state: &mut FullState<'_, '_>, g: &Graph, n: Node) -> Result<Value, egglog::Error> {
+    fn intern(
+        &mut self,
+        state: &mut FullState<'_, '_>,
+        g: &Graph,
+        n: Node,
+    ) -> Result<Value, egglog::Error> {
         if let Some(&Some(id)) = self.ids.get(n.index()) {
             return Ok(id);
         }
-        let children = g.op(n).children(g).into_iter()
-            .map(|x| self.intern(state, g, x)).collect::<Result<Vec<_>, _>>()?;
+        let children = g
+            .op(n)
+            .children(g)
+            .into_iter()
+            .map(|x| self.intern(state, g, x))
+            .collect::<Result<Vec<_>, _>>()?;
         let head = Head::of(g, n);
         let constructor = match head {
             Head::Binary(Binary::Power) => "Power",
@@ -65,7 +75,8 @@ impl Witnesses {
             let index = eg.value_to_base::<i64>(row.inputs[0]) as usize;
             self.ids[index] = Some(row.output);
             classes.entry(row.output).or_default().push(nodes[index]);
-        }).expect("witness table");
+        })
+        .expect("witness table");
         for members in classes.values_mut() {
             members.sort_unstable();
         }
@@ -75,7 +86,9 @@ impl Witnesses {
     fn add_pairs(&mut self, eg: &mut EGraph, g: &Graph, pairs: &[(Node, Node)], fuel: &mut usize) {
         eg.update(|mut state| {
             for &(a, b) in pairs {
-                if *fuel == 0 { break; }
+                if *fuel == 0 {
+                    break;
+                }
                 assert_eq!(g.ty(a), g.ty(b));
                 let x = self.intern(&mut state, g, a)?;
                 let y = self.intern(&mut state, g, b)?;
@@ -85,21 +98,25 @@ impl Witnesses {
                 }
             }
             Ok(())
-        }).expect("typed equation");
+        })
+        .expect("typed equation");
     }
 }
 
 pub(super) fn equations(mut g: Graph, root: Node) -> (Graph, Vec<Vec<Node>>) {
     let mut eg = EGraph::default();
-    eg.parse_and_run_program(None, include_str!("term.egg")).expect("term schema");
-    eg.parse_and_run_program(None, include_str!("scope.egg")).expect("scope equations");
+    eg.parse_and_run_program(None, include_str!("term.egg"))
+        .expect("term schema");
+    eg.parse_and_run_program(None, include_str!("scope.egg"))
+        .expect("scope equations");
     let mut witnesses = Witnesses::default();
     eg.update(|mut state| {
         for n in donder_language::ir::reachable(&g, root) {
             witnesses.intern(&mut state, &g, n)?;
         }
         Ok(())
-    }).expect("intern typed scope");
+    })
+    .expect("intern typed scope");
     let mut fuel = LIMIT;
     let max_nodes = g.nodes().len().saturating_add(8 * LIMIT);
     let (mut nodes, users) = affine::regions(&g, root);
@@ -110,9 +127,12 @@ pub(super) fn equations(mut g: Graph, root: Node) -> (Graph, Vec<Vec<Node>>) {
     witnesses.add_pairs(&mut eg, &g, &pairs, &mut fuel);
 
     for _ in 0..ROUNDS {
-        eg.parse_and_run_program(None, "(run 1)").expect("scope saturation");
+        eg.parse_and_run_program(None, "(run 1)")
+            .expect("scope saturation");
         let classes = witnesses.classes(&eg, &g);
-        if fuel == 0 || g.nodes().len() >= max_nodes { break; }
+        if fuel == 0 || g.nodes().len() >= max_nodes {
+            break;
+        }
         pairs.clear();
         for &(name, guard) in rules::GUARDED {
             // The declarative matcher supplies equivalence classes, not a
@@ -121,33 +141,49 @@ pub(super) fn equations(mut g: Graph, root: Node) -> (Graph, Vec<Vec<Node>>) {
             eg.constructor_enodes(name, |row| {
                 let root = classes[&row.children[0]][0];
                 let operands: Vec<_> = row.children[1..].iter().map(|id| &classes[id]).collect();
-                let variants = operands.iter().fold(1, |count, values| (count * values.len().min(4)).min(16));
+                let variants = operands
+                    .iter()
+                    .fold(1, |count, values| (count * values.len().min(4)).min(16));
                 for mut index in 0..variants {
-                    let args = operands.iter().map(|values| {
-                        let count = values.len().min(4);
-                        let value = values[index % count];
-                        index /= count;
-                        value
-                    }).collect::<Vec<_>>();
+                    let args = operands
+                        .iter()
+                        .map(|values| {
+                            let count = values.len().min(4);
+                            let value = values[index % count];
+                            index /= count;
+                            value
+                        })
+                        .collect::<Vec<_>>();
                     matches.push((root, args));
                 }
-            }).expect("guarded matches");
+            })
+            .expect("guarded matches");
             matches.sort_unstable();
             matches.dedup();
             for (root, args) in matches {
-                if pairs.len() >= fuel || g.nodes().len() >= max_nodes { break; }
+                if pairs.len() >= fuel || g.nodes().len() >= max_nodes {
+                    break;
+                }
                 if let Some(n) = guard(&mut g, root, &args) {
-                    if root != n && witnesses.ids.get(n.index()).copied().flatten() != witnesses.ids[root.index()] {
+                    if root != n
+                        && witnesses.ids.get(n.index()).copied().flatten()
+                            != witnesses.ids[root.index()]
+                    {
                         pairs.push((root, n));
                     }
                 }
             }
         }
-        if pairs.is_empty() { break; }
+        if pairs.is_empty() {
+            break;
+        }
         witnesses.add_pairs(&mut eg, &g, &pairs, &mut fuel);
     }
-    let mut classes: Vec<_> = witnesses.classes(&eg, &g).into_values()
-        .filter(|members| members.len() > 1).collect();
+    let mut classes: Vec<_> = witnesses
+        .classes(&eg, &g)
+        .into_values()
+        .filter(|members| members.len() > 1)
+        .collect();
     classes.sort_unstable_by_key(|members| members[0]);
     (g, classes)
 }

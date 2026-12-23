@@ -1,11 +1,11 @@
 //! Extract a single additive-cost show derivation. Resource judgments
 //! remain exact and independent of the approximate score.
+use crate::show::Id;
 use crate::{
     TargetError, VmTarget,
     show::{Head, Module},
 };
 use donder_runtime::builder::ShowMemory;
-use crate::show::Id;
 use indexmap::IndexMap;
 use std::collections::HashMap;
 

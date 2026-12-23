@@ -1,11 +1,11 @@
 //! The complete ordering of whole-show compilation. After saturation the
 //! e-graph is borrowed read-only until emission has consumed the winner.
+use crate::show::Id;
 use crate::{
     Compiler, TargetError,
     show::{Module, View},
 };
 use donder_runtime::builder::{ShowBuilder, ShowMemory, SignalHandle};
-use crate::show::Id;
 
 /// Builder handles and live storage are indexed by logical IDs in the show.
 #[derive(Default)]

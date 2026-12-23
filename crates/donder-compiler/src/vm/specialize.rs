@@ -2,13 +2,13 @@
 //! is the original environment. One subset substitution represents any
 //! order of single-slot reductions, without the factorial permutations.
 use crate::show::Head;
+use crate::show::Id;
 use crate::{
     cache::{Pattern, Templates},
     show::Module,
 };
 use donder_language::ir::Op;
 use donder_language::values::Value;
-use crate::show::Id;
 use indexmap::IndexMap;
 use std::collections::HashMap;
 
@@ -417,7 +417,11 @@ mod tests {
         for (i, &app) in calls.iter().enumerate() {
             assert_eq!(m.projection(app), Some((class, i)));
         }
-        let tuple = m.graph.members(class).iter().map(|&id| m.node(id))
+        let tuple = m
+            .graph
+            .members(class)
+            .iter()
+            .map(|&id| m.node(id))
             .find(|t| {
                 let f = |i: usize| m.node(t.children[i]).children[0];
                 f(0) == f(1)
@@ -436,7 +440,8 @@ mod tests {
             );
         }
         assert!(
-            m.graph.bindings
+            m.graph
+                .bindings
                 .functions
                 .values()
                 .all(|t| t.demand.get().is_none() && t.encoded.get().is_none())

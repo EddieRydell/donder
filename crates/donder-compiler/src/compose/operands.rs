@@ -1,9 +1,9 @@
 //! A checked invocation supplies the actual terms of an open definition.
 //! Intern the checked arguments directly. Rewrites operate on whole calls and signal ports.
 use crate::show::Head;
+use crate::show::Id;
 use crate::show::{Binding, Module, Site};
 use donder_language::Shared;
-use crate::show::Id;
 
 impl Module {
     pub(crate) fn apply(&mut self, b: Binding<'_>, target: Option<u32>, inputs: Vec<Id>) -> Id {

@@ -1,8 +1,8 @@
 //! Close open calls, then schedule substitutions on the original arguments.
 //! The source show already contains all clip and signal bindings.
 use crate::show::Head;
-use crate::{Compiler, TargetError, show::Module};
 use crate::show::Id;
+use crate::{Compiler, TargetError, show::Module};
 use indexmap::IndexMap;
 use std::collections::HashMap;
 

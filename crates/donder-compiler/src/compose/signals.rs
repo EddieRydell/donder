@@ -3,9 +3,9 @@
 use crate::Residual;
 use crate::cache::Templates;
 use crate::show::Head;
+use crate::show::Id;
 use crate::show::Module;
 use donder_language::values::Color;
-use crate::show::Id;
 use std::collections::HashMap;
 
 impl Module {
