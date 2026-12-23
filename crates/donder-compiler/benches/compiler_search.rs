@@ -22,6 +22,7 @@ fn compare(reference: &PreparedShow, candidate: &PreparedShow, frames: &[u32]) {
     let mut changed = 0u64;
     let mut channels = 0u64;
     let mut max_delta = 0u8;
+    let mut examples = 0;
     for &i in frames {
         let a = a.evaluate(reference.frame_time(i));
         let b = b.evaluate(candidate.frame_time(i));
@@ -32,12 +33,17 @@ fn compare(reference: &PreparedShow, candidate: &PreparedShow, frames: &[u32]) {
                 (Some(a), Some(b)) => {
                     assert_eq!(a.fixture_id, b.fixture_id);
                     assert_eq!(a.pixels.len(), b.pixels.len());
-                    for (a, b) in a.pixels.iter().zip(b.pixels) {
-                        for (x, y) in a.to_bytes().into_iter().zip(b.to_bytes()) {
+                    let fixture = a.fixture_id;
+                    for (pixel, (a, b)) in a.pixels.iter().zip(b.pixels).enumerate() {
+                        for (channel, (x, y)) in a.to_bytes().into_iter().zip(b.to_bytes()).enumerate() {
                             let delta = x.abs_diff(y);
                             channels += 1;
                             changed += u64::from(delta != 0);
                             max_delta = max_delta.max(delta);
+                            if delta >= 128 && examples < 16 {
+                                println!("large RGB difference: frame={i} fixture={fixture:?} pixel={pixel} channel={channel} reference={a:?} candidate={b:?} bytes={x}->{y}");
+                                examples += 1;
+                            }
                         }
                     }
                 }
@@ -84,9 +90,8 @@ fn compiler_search(c: &mut Criterion) {
     assert!(!dense.is_empty());
     let cases = [
         ("baseline", SearchConfig::default()),
-        ("greedy_same_budget", SearchConfig { greedy: true, ..SearchConfig::default() }),
-        ("greedy_expanded", SearchConfig { rounds: 20, unions: 64, extra_nodes: 512, greedy: true }),
-        ("exhaustive_expanded", SearchConfig { rounds: 20, unions: 64, extra_nodes: 512, greedy: false }),
+        ("greedy_expanded", SearchConfig { rounds: 20, unions: 64, extra_nodes: 512, greedy: true, simple: false }),
+        ("simple_expanded", SearchConfig { rounds: 20, unions: 64, extra_nodes: 512, greedy: true, simple: true }),
     ];
     for (name, config) in cases {
         let (show, stats) = with_config(config, || profile(|| compile(&mut Compiler::default())));
