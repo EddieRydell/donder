@@ -70,7 +70,13 @@ impl Compiler {
         mut listing: Option<&mut String>,
     ) -> Result<Emission<'id>, TargetError> {
         let domain = builder.domain();
+        #[cfg(feature = "tooling")]
+        let saturation = crate::experiment::timer(|s| &mut s.show_saturation);
         module.saturate(root, self, listing.as_deref_mut())?;
+        #[cfg(feature = "tooling")]
+        drop(saturation);
+        #[cfg(feature = "tooling")]
+        let extraction = crate::experiment::timer(|s| &mut s.show_extraction);
         let costs = Show {
             module: &module,
             root,
@@ -79,6 +85,8 @@ impl Compiler {
         }
         .costs(&self.target)?;
         let plan = self.select(&costs, placement.console.is_none(), listing.as_deref_mut());
+        #[cfg(feature = "tooling")]
+        drop(extraction);
         if let Some(text) = listing {
             if let Some(console) = &placement.console {
                 use std::fmt::Write;
@@ -90,6 +98,8 @@ impl Compiler {
             }
             .listing(root, text);
         }
+        #[cfg(feature = "tooling")]
+        let _emission = crate::experiment::timer(|s| &mut s.emission);
         let signal = module.place(root, &plan.picks, builder, placement);
         Ok((
             signal,
