@@ -28,6 +28,8 @@ wasm-bindgen.workspace = true
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.4.3", features = ["wasm_js"] }
+# Egglog uses rand 0.9, which requires getrandom 0.3 browser entropy separately.
+getrandom-03 = { package = "getrandom", version = "0.3.4", features = ["wasm_js"] }
 web-sys = { version = "0.3.106", features = ["OffscreenCanvas"] }
 wasm-bindgen-futures = "0.4.79"
 # Supply browser entropy to the workspace's shared UUID dependency.

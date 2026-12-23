@@ -16,13 +16,15 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libudev-dev libclang-dev
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
       - run: cargo fmt --all
       - run: cargo check -p donder-compiler --all-targets --features tooling
       - run: cargo test --locked -p donder-compiler --no-fail-fast
       - name: Check browser compilation
         run: |
           rustup target add wasm32-unknown-unknown
-          cargo check --locked -p donder-compiler --target wasm32-unknown-unknown
+          cargo check --locked -p donder-web --target wasm32-unknown-unknown
       - name: Report generated lockfile and formatting patch
         if: always()
         run: git diff -- Cargo.lock crates/donder-compiler/src

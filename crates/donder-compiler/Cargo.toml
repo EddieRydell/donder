@@ -17,10 +17,6 @@ egglog.workspace = true
 indexmap.workspace = true
 donder-workspace-hack.workspace = true
 
-[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
-# Enable the JavaScript entropy backend for egglog's rand 0.9 dependency.
-getrandom = { version = "0.3.4", features = ["wasm_js"] }
-
 [dev-dependencies]
 donder-model.workspace = true
 donder-frontend.workspace = true

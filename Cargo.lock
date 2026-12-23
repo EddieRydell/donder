@@ -1868,7 +1868,6 @@ dependencies = [
  "donder-workspace-hack",
  "egglog",
  "fs-err",
- "getrandom 0.3.4",
  "indexmap 2.14.2",
 ]
 
@@ -2145,6 +2144,7 @@ dependencies = [
  "donder-project-io",
  "donder-runtime",
  "donder-workspace-hack",
+ "getrandom 0.3.4",
  "getrandom 0.4.3",
  "serde_json",
  "uuid",
