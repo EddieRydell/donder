@@ -62,7 +62,7 @@ from 336, 64, 32, 32, 32 to one each. No broad playback improvement is
 established by these short runs; most timings are close.
 
 Starter, Ding Dong and FE!N matched sampled RGB8 exactly. Diamond Mine
-had 19 changed channels out of 11,013,804 spread-frame channels (maximum
+had 19 changed channels out of 5,684,544 spread-frame channels (11,013,804 including adjacent frames) (maximum
 difference 9), Most Wonderful Time 176 (maximum 255), including large
 differences at frame 14518, fixtures 299 and 393. The intermediate
 expanded-budget greedy detailed-score profile exhibited the same
@@ -75,6 +75,24 @@ comparisons completed, but the CI jobs failed their egglog corpus
 validation: no exported scopes were found at the expected path. The
 scalar Python egglog prototype is not a production Rust engine. No
 egglog performance comparison or migration result is claimed yet.
+Follow-up [run 51302415166](https://github.com/EddieRydell/donder/actions/runs/51302415166)
+passed all five jobs: after correcting the export path, egglog executed 24
+actual scalar scopes per workload (120 total). This verifies parsing and
+execution of the small prototype, not full typed translation, semantic
+equivalence, or comparative egglog performance. It does not establish a
+safe production replacement for the typed egg graph.
+
+The 17 consecutive frames from 14510 through 14526 of Most Wonderful Time
+show differences at every frame under additive extraction, with the
+maximum difference growing from 145 to 255. Increasing the budget alone
+with the legacy selector matched every tested neighboring frame; the
+additive selector at the legacy budget produced the same discrepancy as
+the expanded additive selector. With scoped unions disabled, those 17
+frames matched exactly. Therefore the discrepancy involves selection of
+a scoped rewrite rather than merely the increased budget. A persistent
+difference across this interval is not evidence of harmless rounding.
+Individual-rule omission diagnostics are queued to identify the cause.
+
 The full `pnpm check` and embedded-device measurements were not run.
 
 ## Checked surface and compiler boundaries, 2026-12-19
