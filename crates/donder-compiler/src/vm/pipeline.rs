@@ -76,7 +76,8 @@ impl Compiler {
             root,
             domain,
             placement: &placement,
-        }.plan(&self.target)?;
+        }
+        .plan(&self.target)?;
         if let Some(text) = listing {
             use std::fmt::Write;
             let _ = writeln!(text, "selected additive score {}", plan.score);
