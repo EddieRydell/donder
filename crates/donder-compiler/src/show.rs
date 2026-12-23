@@ -242,7 +242,7 @@ impl Arena {
                 for i in self.ids.len()..self.nodes.len() {
                     let expr = &self.nodes[i];
                     let (head, _) = self.heads.insert_full(expr.head);
-                    let mut args = state.add("Nil", ())?;
+                    let mut args = state.add("Nil", egglog::RawValues(vec![]))?;
                     for child in expr.children.iter().rev() {
                         args = state.add("Cons", (self.ids[child.0], args))?;
                     }

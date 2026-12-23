@@ -48,7 +48,7 @@ impl Witnesses {
             Head::Binary(Binary::Multiply) => "Multiply",
             _ => {
                 let (head, _) = self.opaque.insert_full(head);
-                let mut args = state.add("Nil", ())?;
+                let mut args = state.add("Nil", egglog::RawValues(vec![]))?;
                 for child in children.into_iter().rev() {
                     args = state.add("Cons", (child, args))?;
                 }
@@ -59,11 +59,7 @@ impl Witnesses {
                 return Ok(id);
             }
         };
-        let id = match children.as_slice() {
-            &[a, b] => state.add(constructor, (a, b))?,
-            &[a, b, c] => state.add(constructor, (a, b, c))?,
-            _ => unreachable!("invalid constructor arity"),
-        };
+        let id = state.add(constructor, egglog::RawValues(children))?;
         state.set("witness", (n.index() as i64,), id)?;
         self.ids.resize(g.nodes().len(), None);
         self.ids[n.index()] = Some(id);
@@ -120,7 +116,7 @@ impl Witnesses {
                 self.intern(&mut state, g, n)?;
             }
             for &n in &work {
-                let mut args = state.add("Nil", ())?;
+                let mut args = state.add("Nil", egglog::RawValues(vec![]))?;
                 for child in structural_operands(g, n).into_iter().rev() {
                     let id = self.ids[child.index()].expect("structural operand");
                     args = state.add("Cons", (id, args))?;
