@@ -19,7 +19,7 @@ impl Compiler {
             .iter()
             .min_by_key(|p| costs.rank(&p.cost, self, limit))
             .unwrap_or_else(|| unreachable!("empty frontier"));
-        self.selected = Some(crate::vm::cost::Estimate {
+        self.selected = (!crate::optimize::simple_extraction()).then_some(crate::vm::cost::Estimate {
             events: chosen.cost.events,
             image: chosen.cost.image,
             workspace: chosen.cost.workspace,
@@ -38,6 +38,10 @@ impl Compiler {
                     "{mark} frontier {} work {} image {} workspace",
                     c.work, c.image, c.workspace
                 );
+            }
+            if crate::optimize::simple_extraction() {
+                let _ = writeln!(out, "selected additive score {}", chosen.cost.work);
+                return chosen;
             }
             let _ = writeln!(out, "selected events {:?}", chosen.cost.events);
             let extra = chosen.cost.image.saturating_sub(costs.reference);
