@@ -12,8 +12,8 @@ pub(crate) mod standalone;
 use crate::LowerError;
 pub(crate) use algebra::Measure;
 mod domain;
-mod primitives;
 mod infer;
+mod primitives;
 #[cfg(any(test, feature = "tooling"))]
 pub use infer::Schedule;
 pub use infer::Strip;
