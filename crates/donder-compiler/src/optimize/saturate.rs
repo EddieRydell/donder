@@ -59,7 +59,11 @@ impl Witnesses {
                 return Ok(id);
             }
         };
-        let id = state.add(constructor, children)?;
+        let id = match children.as_slice() {
+            &[a, b] => state.add(constructor, (a, b))?,
+            &[a, b, c] => state.add(constructor, (a, b, c))?,
+            _ => unreachable!("invalid constructor arity"),
+        };
         state.set("witness", (n.index() as i64,), id)?;
         self.ids.resize(g.nodes().len(), None);
         self.ids[n.index()] = Some(id);
