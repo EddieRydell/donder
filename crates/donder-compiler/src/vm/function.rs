@@ -45,6 +45,13 @@ impl Choice {
     /// Prefer sharing expensive loop primitives when the bounded show
     /// search can only introduce one sibling. Tie order preserves masks.
     pub(crate) fn sibling(choices: &[Shared<Choice>]) -> Option<usize> {
+        if crate::optimize::simple_extraction() {
+            let base = choices.first()?.simple_score();
+            return choices.iter().enumerate().skip(1)
+                .filter(|(_, term)| term.simple_score() < base && term.infer().is_ok())
+                .min_by_key(|(i, term)| (term.simple_score(), *i))
+                .map(|(i, _)| i);
+        }
         let count = |term: &Choice| {
             term.facts
                 .nodes
