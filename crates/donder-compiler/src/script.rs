@@ -26,10 +26,10 @@ pub enum TargetError {
     },
 }
 impl TargetError {
-    pub(crate) fn capacity(target: &crate::vm::cost::Target) -> Self {
+    pub(crate) fn capacity(target: &crate::VmTarget) -> Self {
         Self::Capacity {
-            image_limit: target.image.limit,
-            workspace_limit: target.workspace.limit,
+            image_limit: target.image_limit,
+            workspace_limit: target.workspace_limit,
         }
     }
 
@@ -54,7 +54,7 @@ impl std::fmt::Display for TargetError {
                 image_limit,
                 workspace_limit,
             } => {
-                f.write_str("no generated implementation fits the target memory limits")?;
+                f.write_str("selected implementation exceeds the target memory limits")?;
                 if let Some(n) = image_limit {
                     write!(f, ", image limit {n} bytes")?;
                 }
@@ -218,9 +218,9 @@ impl Residual {
     /// Compile one application with no surrounding show. Closed definitions
     /// and applications use exactly the same extraction and emission.
     pub fn lower(&self) -> Result<Lowered, LowerError> {
-        self.lower_for(&crate::vm::cost::Target::default())
+        self.lower_for(&crate::VmTarget::default())
     }
-    fn lower_for(&self, target: &crate::vm::cost::Target) -> Result<Lowered, LowerError> {
+    fn lower_for(&self, target: &crate::VmTarget) -> Result<Lowered, LowerError> {
         let Residual {
             graph,
             root,
