@@ -14,8 +14,10 @@ pub(crate) fn alternatives(graph: Graph, root: Node, mut visit: impl FnMut(Graph
     scope.choose_cheap(&graph);
     assert!(scope.visit(root).is_ok(), "no acyclic cheap witness");
     if scope.changed {
-        let mut candidate = crate::optimize::normalize::graph(graph.params().to_vec(), graph.inputs());
-        let result = Rebuild::new(&graph).node(&mut candidate, root, &mut scope)
+        let mut candidate =
+            crate::optimize::normalize::graph(graph.params().to_vec(), graph.inputs());
+        let result = Rebuild::new(&graph)
+            .node(&mut candidate, root, &mut scope)
             .unwrap_or_else(|_| unreachable!("chosen witness cannot be rebuilt"));
         visit(candidate, result);
         return;
@@ -70,10 +72,12 @@ impl<'a> Scope<'a> {
         loop {
             let mut changed = false;
             for n in graph.nodes() {
-                let Some(cost) = self.edges[n.index()].iter().try_fold(
-                    super::node_weight(graph, n),
-                    |sum: u128, &child| sum.checked_add(best[key(child)]?.0),
-                ) else {
+                let Some(cost) = self.edges[n.index()]
+                    .iter()
+                    .try_fold(super::node_weight(graph, n), |sum: u128, &child| {
+                        sum.checked_add(best[key(child)]?.0)
+                    })
+                else {
                     continue;
                 };
                 let entry = &mut best[key(n)];
