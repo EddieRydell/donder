@@ -1,5 +1,4 @@
 //! Optional equalities. Every successful right-hand side is a typed IR witness.
-use super::saturate::LIMIT;
 use crate::semantics::Graph;
 use donder_language::ir::{Binary, Node, Op, Ternary, Unary};
 use donder_language::{values::Type, values::Value};
@@ -100,29 +99,29 @@ fn repeated(g: &Graph, op: Binary, a: Node, b: Node) -> Option<Node> {
     })
 }
 
-pub(super) fn seed(g: &mut Graph, nodes: &[Node], pairs: &mut Vec<(Node, Node)>) {
+pub(super) fn seed(g: &mut Graph, nodes: &[Node], pairs: &mut Vec<(Node, Node)>, limit: usize) {
     let exps: Vec<_> = nodes
         .iter()
         .filter_map(|&n| match *g.op(n) {
             Op::Unary(Unary::Exp, x) => Some((n, scale(g, x))),
             _ => None,
         })
-        .take(LIMIT)
+        .take(limit)
         .collect();
     // exp(k*x) = exp(x)^k. Keep the base actually used by a sibling.
     // Match positive integer ratios only, including rounded f32 literals.
-    for &(a, (key, x)) in exps.iter().take(LIMIT) {
-        for &(b, (other, y)) in exps.iter().take(LIMIT) {
+    for &(a, (key, x)) in exps.iter().take(limit) {
+        for &(b, (other, y)) in exps.iter().take(limit) {
             if key == other
                 && let Some(k) = exponent((x / y) as f32)
             {
                 pairs.push((a, power(g, b, k)));
-                if pairs.len() >= LIMIT {
+                if pairs.len() >= limit {
                     break;
                 }
             }
         }
-        if pairs.len() >= LIMIT {
+        if pairs.len() >= limit {
             break;
         }
     }
