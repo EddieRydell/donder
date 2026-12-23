@@ -1,0 +1,28 @@
+name: Compiler search experiment
+on:
+  push:
+    branches: [experiments/compiler-search]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/experiments/compiler-search'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libudev-dev libclang-dev
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Format for the experiment
+        run: |
+          cargo fmt --all
+          git diff --stat
+      - name: Check compiler and benchmark
+        run: cargo check --locked -p donder-compiler --features tooling --benches
+      - name: Compare real playback and compilation
+        run: cargo bench --locked -p donder-compiler --features tooling --bench compiler_search -- --quick
