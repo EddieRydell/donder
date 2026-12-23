@@ -90,8 +90,25 @@ The earlier additive selector differed by up to 255 in Most Wonderful Time,
 including 2,281 changed channels across frames 14510–14526. Individual
 rule omission ([run 51313749112](https://github.com/EddieRydell/donder/actions/runs/51313749112))
 isolated these differences to affine-region collection; removing that
-pass eliminated them. The exact mathematical cause (invalid premises or
-amplified rounding) is unresolved. Subsequent repeated comparisons
+pass eliminated them. A later diagnostic [run 51398579545](https://github.com/EddieRydell/donder/actions/runs/51398579545)
+recompiled the historical nightly variant with individual affine witnesses
+enabled or disabled. Of 15 sites, one alone reproduced the maximum
+delta at frame 14521, fixture 393, pixel 41 (clip 6630, program 72,
+Vixen Meteors in `examples/rydell_house/effects/blues_vixen.donder`).
+The lowered seed expression `(lane + seed) + 0.5` became
+`lane + (seed + 0.5)`. With lane 31 and seed 0.5075587, the original
+and reassociated f32 results were 32.00756 (0x420007be) and 32.007557
+(0x420007bd), one ULP apart. Rand hashes the raw float bits using
+the MurmurHash3 finalizer, so its outputs were 0.4604106 and 0.73195577.
+Multiplying by the meteor period (99.01587) changed its offset from
+45.587955 to 72.475235. The resulting distance behind the head changed
+from -27.34021 to -0.4529419, crossing the -0.5 visibility guard;
+the original pixel was black and the reassociated pixel white.
+This witness is real-arithmetic associativity followed by a bit-sensitive
+hash, not an algebraic counterexample over the reals. Preserving exact
+seed behavior and relaxing arithmetic generally are distinct policies;
+the diagnostic does not validate all affine rewrites or the product
+reassociation failure. Subsequent repeated comparisons
 ([run 51336848472](https://github.com/EddieRydell/donder/actions/runs/51336848472))
 found two existing Chase tests exceeding their unchanged intensity
 tolerance: 0.51954615 versus 0.51956505. Omitting either product
