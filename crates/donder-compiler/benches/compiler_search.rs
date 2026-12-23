@@ -82,14 +82,15 @@ fn compiler_search(c: &mut Criterion) {
         compiler.compile(session.project().show(ShowId::Sequence(sequence), Retain::All)
             .expect("selected show").program()).expect("compiled show")
     };
-    let baseline = with_config(SearchConfig::default(), || compile(&mut Compiler::default()));
+    let legacy = SearchConfig { rounds: 3, unions: 6, extra_nodes: 48, greedy: false, simple: false };
+    let baseline = with_config(legacy, || compile(&mut Compiler::default()));
     let frames = frame_indices(&baseline);
     assert!(!frames.is_empty());
     let start = if workload == "layer_test" { 8420 } else { baseline.frame_count() / 2 };
     let dense: Vec<_> = (start..start + 60).filter(|&i| i < baseline.frame_count()).collect();
     assert!(!dense.is_empty());
     let cases = [
-        ("baseline", SearchConfig::default()),
+        ("baseline", legacy),
         ("greedy_expanded", SearchConfig { rounds: 20, unions: 64, extra_nodes: 512, greedy: true, simple: false }),
         ("simple_expanded", SearchConfig { rounds: 20, unions: 64, extra_nodes: 512, greedy: true, simple: true }),
     ];
