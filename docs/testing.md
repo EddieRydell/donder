@@ -101,3 +101,34 @@ pnpm bench:effect-vm           # full set
   Focused run: `cargo bench -p donder-compiler --bench render_bench -- controller_output_dense_60_frames`.
 
 Timings are advisory. Device frame times decide; see [performance](performance.md).
+
+### Compiler search experiment (tooling feature)
+
+```bash
+cargo bench --locked -p donder-compiler --features tooling --bench compiler_search
+```
+
+This dedicated benchmark uses Starter's `layer_test` and does not require
+uncommitted audio. It compares the existing search with greedy selection at
+the same limits and at a larger budget (20 rounds, 64 explicit unions,
+512 additional e-nodes). It reports search configuration and stop reasons,
+scope witnesses, scheduled candidates and complete show assignments in a
+separate instrumented run. Criterion times cold and reused compilation,
+uniformly sampled and dense playback on the same checked project. Actual
+prepared-image and playback-workspace bytes and sampled RGB8 differences are
+printed for every profile. Timings are not ESP32 measurements; sampled
+agreement does not establish equivalence on every input.
+
+The experimental greedy path uses positive stage-weighted tree costs for
+scoped witness selection and independently chooses the lowest weighted work
+at each clip site. Signal alternatives are still enumerated; final memory
+admission, VM lowering, and whole-show measurements remain in place. The
+default compiler does not enable greedy selection. Do not use the reported
+cost alone as evidence of faster execution.
+
+The standalone `crates/donder-compiler/benches/egglog_scope.egg` sketch
+can be run using the egglog CLI. It demonstrates subsumption, algebraic
+equations and a uniform-domain analysis together, without introducing a
+production dependency. It is a small integer example, not the Donder
+semantics; porting the typed arena and binder rules requires a separate
+design and equivalence assessment.
