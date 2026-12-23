@@ -14,6 +14,7 @@ work-trace = ["tooling", "donder-runtime/work-trace"]
 donder-language = { workspace = true, features = ["surface", "ir", "vm"] }
 donder-runtime = { workspace = true, features = ["builder"] }
 egg.workspace = true
+egglog.workspace = true
 indexmap.workspace = true
 donder-workspace-hack.workspace = true
 

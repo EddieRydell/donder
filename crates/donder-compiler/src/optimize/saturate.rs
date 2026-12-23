@@ -1,163 +1,152 @@
-//! egg runs the equations over a lexical scope of the typed IR.
-//! Concrete witnesses share the compiler arena and its smart constructors.
+//! Scoped equations run in egglog; concrete witnesses keep typed IR and binders.
 use super::{affine, rules};
-use crate::semantics::Graph;
-use donder_language::ir::Node;
-use egg::{Analysis, Applier, DidMerge, EGraph, Id, PatternAst, Runner, Subst, Symbol, Var};
+use crate::{semantics::Graph, show::Head};
+use donder_language::ir::{Binary, Node, Ternary};
+use egglog::prelude::*;
+use indexmap::IndexSet;
+use std::collections::HashMap;
 
 const ROUNDS: usize = 20;
 const LIMIT: usize = 64;
 
-use crate::show::Expr;
-
-pub(super) struct Space {
-    graph: Graph,
-    ids: Vec<Option<Id>>,
-    fuel: usize,
+#[derive(Default)]
+struct Witnesses {
+    ids: Vec<Option<Value>>,
+    opaque: IndexSet<Head>,
 }
 
-type EqGraph = EGraph<Expr, Space>;
-
-impl Analysis<Expr> for Space {
-    // Keep witnesses for side conditions on ranges, domains and sibling uses.
-    type Data = Vec<Node>;
-    fn make(_: &mut EqGraph, _: &Expr, _: Id) -> Self::Data {
-        Vec::new()
-    }
-    fn merge(&mut self, to: &mut Self::Data, mut from: Self::Data) -> DidMerge {
-        let changed = DidMerge(!from.is_empty(), !to.is_empty());
-        to.append(&mut from);
-        changed
-    }
-}
-
-fn intern(eg: &mut EqGraph, n: Node) -> Id {
-    if let Some(&Some(id)) = eg.analysis.ids.get(n.index()) {
-        return id;
-    }
-    let children = eg
-        .analysis
-        .graph
-        .op(n)
-        .children(&eg.analysis.graph)
-        .into_iter()
-        .map(|x| intern(eg, x))
-        .collect::<Box<[_]>>();
-    let id = eg.add(Expr::new(
-        crate::show::Head::of(&eg.analysis.graph, n),
-        children,
-    ));
-    eg[id].data.push(n);
-    let s = &mut eg.analysis;
-    s.ids.resize(s.graph.nodes().len(), None);
-    s.ids[n.index()] = Some(id);
-    id
-}
-
-pub(super) struct Build<const N: usize> {
-    pub(super) vars: [Var; N],
-    pub(super) rhs: fn(&mut Graph, Node, [Node; N]) -> Option<Node>,
-}
-impl<const N: usize> Applier<Expr, Space> for Build<N> {
-    fn vars(&self) -> Vec<Var> {
-        self.vars.to_vec()
-    }
-    fn apply_one(
-        &self,
-        eg: &mut EqGraph,
-        id: Id,
-        subst: &Subst,
-        _: Option<&PatternAst<Expr>>,
-        _: Symbol,
-    ) -> Vec<Id> {
-        if eg.analysis.fuel == 0 {
-            return Vec::new();
+impl Witnesses {
+    fn intern(&mut self, state: &mut FullState<'_, '_>, g: &Graph, n: Node) -> Result<Value, egglog::Error> {
+        if let Some(&Some(id)) = self.ids.get(n.index()) {
+            return Ok(id);
         }
-        let root = eg[id].data[0];
-        let mut args = [root; N];
-        // egg already matched nested patterns modulo equality. For opaque
-        // Rust premises, try a bounded number of concrete witnesses too.
-        let mut variants = 1;
-        for &v in &self.vars {
-            variants = (variants * eg[subst[v]].data.len().min(4)).min(16);
-        }
-        let mut changed = Vec::new();
-        for mut index in 0..variants {
-            for (arg, &v) in args.iter_mut().zip(&self.vars) {
-                let choices = &eg[subst[v]].data;
-                let count = choices.len().min(4);
-                *arg = choices[index % count];
-                index /= count;
+        let children = g.op(n).children(g).into_iter()
+            .map(|x| self.intern(state, g, x)).collect::<Result<Vec<_>, _>>()?;
+        let head = Head::of(g, n);
+        let constructor = match head {
+            Head::Binary(Binary::Power) => "Power",
+            Head::Ternary(Ternary::Mix) => "Mix",
+            Head::Ternary(Ternary::Clamp) => "Clamp",
+            Head::Binary(Binary::Min) => "Min",
+            Head::Binary(Binary::Max) => "Max",
+            Head::Binary(Binary::Less) => "Less",
+            Head::Binary(Binary::Greater) => "Greater",
+            Head::Select => "Select",
+            Head::Binary(Binary::GradientSample) => "GradientSample",
+            Head::Binary(Binary::Add) => "Add",
+            Head::Binary(Binary::Subtract) => "Subtract",
+            Head::Binary(Binary::Multiply) => "Multiply",
+            _ => {
+                let (head, _) = self.opaque.insert_full(head);
+                let mut args = state.add("Nil", ())?;
+                for child in children.into_iter().rev() {
+                    args = state.add("Cons", (child, args))?;
+                }
+                let id = state.add("Opaque", (head as i64, args))?;
+                state.set("witness", (n.index() as i64,), id)?;
+                self.ids.resize(g.nodes().len(), None);
+                self.ids[n.index()] = Some(id);
+                return Ok(id);
             }
-            let g = &mut eg.analysis.graph;
-            if let Some(n) = (self.rhs)(g, root, args) {
-                assert_eq!(g.ty(root), g.ty(n));
-                let other = intern(eg, n);
-                if eg.union(id, other) {
-                    changed.push(other);
-                    eg.analysis.fuel -= 1;
-                    if eg.analysis.fuel == 0 {
-                        break;
+        };
+        let id = state.add(constructor, children)?;
+        state.set("witness", (n.index() as i64,), id)?;
+        self.ids.resize(g.nodes().len(), None);
+        self.ids[n.index()] = Some(id);
+        Ok(id)
+    }
+
+    // Rebuild canonicalizes the values stored in the witness table. Never
+    // keep pre-union values as keys when processing the next rule iteration.
+    fn classes(&mut self, eg: &EGraph, g: &Graph) -> HashMap<Value, Vec<Node>> {
+        let nodes: Vec<_> = g.nodes().collect();
+        let mut classes = HashMap::<Value, Vec<Node>>::new();
+        eg.function_entries("witness", |row| {
+            let index = eg.value_to_base::<i64>(row.inputs[0]) as usize;
+            self.ids[index] = Some(row.output);
+            classes.entry(row.output).or_default().push(nodes[index]);
+        }).expect("witness table");
+        for members in classes.values_mut() {
+            members.sort_unstable();
+        }
+        classes
+    }
+
+    fn add_pairs(&mut self, eg: &mut EGraph, g: &Graph, pairs: &[(Node, Node)], fuel: &mut usize) {
+        eg.update(|mut state| {
+            for &(a, b) in pairs {
+                if *fuel == 0 { break; }
+                assert_eq!(g.ty(a), g.ty(b));
+                let x = self.intern(&mut state, g, a)?;
+                let y = self.intern(&mut state, g, b)?;
+                if x != y {
+                    state.union(x, y)?;
+                    *fuel -= 1;
+                }
+            }
+            Ok(())
+        }).expect("typed equation");
+    }
+}
+
+pub(super) fn equations(mut g: Graph, root: Node) -> (Graph, Vec<Vec<Node>>) {
+    let mut eg = EGraph::default();
+    eg.parse_and_run_program(None, include_str!("scope.egg")).expect("scope equations");
+    let mut witnesses = Witnesses::default();
+    eg.update(|mut state| {
+        for n in donder_language::ir::reachable(&g, root) {
+            witnesses.intern(&mut state, &g, n)?;
+        }
+        Ok(())
+    }).expect("intern typed scope");
+    let mut fuel = LIMIT;
+    let max_nodes = g.nodes().len().saturating_add(8 * LIMIT);
+    let (mut nodes, users) = affine::regions(&g, root);
+    nodes.sort_by_key(|&n| std::cmp::Reverse((g.domain(n).per_pixel(), !g.loops_of(n).is_empty())));
+    let mut pairs = Vec::new();
+    rules::seed(&mut g, &nodes, &mut pairs, fuel);
+    affine::alternatives(&mut g, &nodes, users, &mut pairs, fuel);
+    witnesses.add_pairs(&mut eg, &g, &pairs, &mut fuel);
+
+    for _ in 0..ROUNDS {
+        eg.parse_and_run_program(None, "(run 1)").expect("scope saturation");
+        let classes = witnesses.classes(&eg, &g);
+        if fuel == 0 || g.nodes().len() >= max_nodes { break; }
+        pairs.clear();
+        for &(name, guard) in rules::GUARDED {
+            // The declarative matcher supplies equivalence classes, not a
+            // single syntax tree. Bound Rust premise work as before.
+            let mut matches = Vec::new();
+            eg.constructor_enodes(name, |row| {
+                let root = classes[&row.children[0]][0];
+                let operands: Vec<_> = row.children[1..].iter().map(|id| &classes[id]).collect();
+                let variants = operands.iter().fold(1, |count, values| (count * values.len().min(4)).min(16));
+                for mut index in 0..variants {
+                    let args = operands.iter().map(|values| {
+                        let count = values.len().min(4);
+                        let value = values[index % count];
+                        index /= count;
+                        value
+                    }).collect::<Vec<_>>();
+                    matches.push((root, args));
+                }
+            }).expect("guarded matches");
+            matches.sort_unstable();
+            matches.dedup();
+            for (root, args) in matches {
+                if pairs.len() >= fuel || g.nodes().len() >= max_nodes { break; }
+                if let Some(n) = guard(&mut g, root, &args) {
+                    if root != n && witnesses.ids.get(n.index()).copied().flatten() != witnesses.ids[root.index()] {
+                        pairs.push((root, n));
                     }
                 }
             }
         }
-        changed
+        if pairs.is_empty() { break; }
+        witnesses.add_pairs(&mut eg, &g, &pairs, &mut fuel);
     }
-}
-
-pub(super) fn equations(g: Graph, root: Node) -> (Graph, Vec<Vec<Node>>) {
-    let (rounds, limit, extra_nodes) = (ROUNDS, LIMIT, 8 * LIMIT);
-    let nodes = donder_language::ir::reachable(&g, root);
-    let len = g.nodes().len();
-    let space = Space {
-        graph: g,
-        ids: vec![None; len],
-        fuel: limit,
-    };
-    let mut runner = Runner::<Expr, Space, ()>::new(space)
-        .with_iter_limit(rounds)
-        .with_node_limit(len.saturating_add(extra_nodes))
-        .with_time_limit(std::time::Duration::MAX);
-    let eg = &mut runner.egraph;
-    for &n in &nodes {
-        intern(eg, n);
-    }
-    intern(eg, root);
-    eg.rebuild();
-    // Sibling exponent identities and affine regions depend on the whole lexical scope.
-    let (mut nodes, users) = affine::regions(&eg.analysis.graph, root);
-    nodes.sort_by_key(|&n| {
-        std::cmp::Reverse((
-            eg.analysis.graph.domain(n).per_pixel(),
-            !eg.analysis.graph.loops_of(n).is_empty(),
-        ))
-    });
-    let mut pairs = Vec::new();
-    rules::seed(&mut eg.analysis.graph, &nodes, &mut pairs, limit);
-    affine::alternatives(&mut eg.analysis.graph, &nodes, users, &mut pairs, limit);
-    for (a, b) in pairs {
-        let x = intern(eg, a);
-        let y = intern(eg, b);
-        if eg.union(x, y) {
-            eg.analysis.fuel -= 1;
-            if eg.analysis.fuel == 0 {
-                break;
-            }
-        }
-    }
-    eg.rebuild();
-    let runner = runner.run(rules::EQUATIONS.iter());
-    let eg = runner.egraph;
-    let mut classes: Vec<_> = eg
-        .classes()
-        .filter(|c| c.data.len() > 1)
-        .map(|c| {
-            let mut members = c.data.clone();
-            members.sort_unstable();
-            members
-        })
-        .collect();
-    classes.sort_unstable_by_key(|c| c[0]);
-    (eg.analysis.graph, classes)
+    let mut classes: Vec<_> = witnesses.classes(&eg, &g).into_values()
+        .filter(|members| members.len() > 1).collect();
+    classes.sort_unstable_by_key(|members| members[0]);
+    (g, classes)
 }

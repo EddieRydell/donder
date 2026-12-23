@@ -1,80 +1,49 @@
-//! Optional equalities. Every successful right-hand side is a typed IR witness.
+//! Guarded witness construction for premises not yet expressed in egglog.
 use crate::semantics::Graph;
 use donder_language::ir::{Binary, Node, Op, Ternary, Unary};
 use donder_language::{values::Type, values::Value};
 
-use super::saturate::{Build, Space};
-use crate::show::Expr;
-use crate::show::Head;
-use egg::{ENodeOrVar, Pattern, PatternAst, Rewrite, Var};
-use std::sync::LazyLock;
+type Guard = fn(&mut Graph, Node, &[Node]) -> Option<Node>;
 
-// Compile typed patterns once. Variables are local to one equation.
-// Repeating a variable tests e-class identity, including inside a child.
-macro_rules! pattern {
-    ($ast:ident, [$family:ident $(::$op:ident)?; $($arg:tt)+]) => {{
-        let children = Box::new([$(pattern!($ast,$arg)),+]);
-        $ast.add(ENodeOrVar::ENode(Expr {head: Head::$family $(($family::$op))?, children}))
-    }};
-    ($ast:ident, $v:ident) => { $ast.add(ENodeOrVar::Var($v)) };
-}
-
-macro_rules! equations {
-    ($($name:ident($g:ident, $n:ident; $($v:ident),+) $lhs:tt => $rhs:expr,)+) => {
-        $(
-            fn $name($g: &mut Graph, $n: Node, [$($v),+]: [Node; [$(stringify!($v)),+].len()]) -> Option<Node> {
-                $rhs
-            }
-        )+
-        pub(super) static EQUATIONS: LazyLock<Vec<Rewrite<Expr, Space>>> = LazyLock::new(|| vec![$({
-            let mut ast = PatternAst::default();
-            let mut next = 0;
-            let mut var = || { let id = Var::from_u32(next); next += 1; id };
-            $(let $v = var();)+
-            pattern!(ast,$lhs);
-            let build = Build {
-                vars: [$($v),+],
-                rhs: $name,
-            };
-            Rewrite::new(stringify!($name), Pattern::from(ast), build).unwrap_or_else(|e| unreachable!("invalid equation {}: {e}",stringify!($name)))
-        }),+]);
-    };
-}
-
-equations! {
-    // egg applies matches in declaration order. Spend scarce unions on
-    // expensive primitives and eliminating consumers before reassociation.
-    integer_power(g, _n; x,y) [Binary::Power; x y] => {
+// Names refer to proposal constructors in scope.egg, in budget priority order.
+pub(super) const GUARDED: &[(&str, Guard)] = &[
+    ("PowerMatch", |g, _, args| {
+        let [x, y] = *args else { unreachable!() };
         if *g.ty(x) != Type::Float { return None; }
         let Value::Float(k) = g.constant_value(y)? else { return None; };
         let k = exponent(*k)?;
-        Some(power(g,x,k))
-    },
-    mix_zero(g, _n; a,b,t) [Ternary::Mix; a b t] =>
-        (g.constant_value(a) == Some(&Value::Float(0.0))).then(|| g.binary(Binary::Multiply,b,t)),
-    clamp_twice(g, _n; x,l,h) [Ternary::Clamp; [Ternary::Clamp; x l h] l h] =>
-        Some(g.ternary(Ternary::Clamp, x, l, h)),
-    minimum(g, _n; a,b) [Binary::Min; a b] => repeated(g, Binary::Min, a, b),
-    maximum(g, _n; a,b) [Binary::Max; a b] => repeated(g, Binary::Max, a, b),
-    tail_below(g, n; x,k,a,b) [Select; [Binary::Less; x k] a b] =>
-        (*g.ty(n) == Type::Float && at_edge(g,b,x,Binary::Less,k,4) == Some(a)).then_some(b),
-    tail_above(g, n; x,k,a,b) [Select; [Binary::Greater; x k] a b] =>
-        (*g.ty(n) == Type::Float && at_edge(g,b,x,Binary::Greater,k,4) == Some(a)).then_some(b),
-    factor(g, _n; c,a,b) [Select; c a b] => factor_choice(g,c,a,b),
-    gradient_bounds(g, _n; p,x,l,h) [Binary::GradientSample; p [Ternary::Clamp; x l h]] => {
+        Some(power(g, x, k))
+    }),
+    ("MixMatch", |g, _, args| {
+        let [a, b, t] = *args else { unreachable!() };
+        (g.constant_value(a) == Some(&Value::Float(0.0))).then(|| g.binary(Binary::Multiply, b, t))
+    }),
+    ("BelowMatch", |g, n, args| {
+        let [x, k, a, b] = *args else { unreachable!() };
+        (*g.ty(n) == Type::Float && at_edge(g, b, x, Binary::Less, k, 4) == Some(a)).then_some(b)
+    }),
+    ("AboveMatch", |g, n, args| {
+        let [x, k, a, b] = *args else { unreachable!() };
+        (*g.ty(n) == Type::Float && at_edge(g, b, x, Binary::Greater, k, 4) == Some(a)).then_some(b)
+    }),
+    ("FactorMatch", |g, _, args| {
+        let [c, a, b] = *args else { unreachable!() };
+        factor_choice(g, c, a, b)
+    }),
+    ("GradientMatch", |g, _, args| {
+        let [p, x, l, h] = *args else { unreachable!() };
         let Op::Param(i) = *g.op(p) else { return None };
-        let (start,end) = g.params()[i as usize].range?;
-        let (Value::Float(lo),Value::Float(hi)) = (g.constant_value(l)?,g.constant_value(h)?) else { return None };
-        (f64::from(*lo) <= start && f64::from(*hi) >= end)
-            .then(|| g.binary(Binary::GradientSample,p,x))
-    },
-    add(g, n; x,z) [Binary::Add; x z] => sum(g, n, Binary::Add, x, z),
-    subtract(g, n; x,z) [Binary::Subtract; x z] => sum(g, n, Binary::Subtract, x, z),
-    product(g, _n; a,b) [Binary::Multiply; a b] => {
-        let (x,k) = scale_pair(g,a,b)?;
-        reassociate(g,x,k)
-    },
-}
+        let (start, end) = g.params()[i as usize].range?;
+        let (Value::Float(lo), Value::Float(hi)) = (g.constant_value(l)?, g.constant_value(h)?) else { return None };
+        (f64::from(*lo) <= start && f64::from(*hi) >= end).then(|| g.binary(Binary::GradientSample, p, x))
+    }),
+    ("AddMatch", |g, n, args| sum(g, n, Binary::Add, args[0], args[1])),
+    ("SubtractMatch", |g, n, args| sum(g, n, Binary::Subtract, args[0], args[1])),
+    ("ProductMatch", |g, _, args| {
+        let (x, k) = scale_pair(g, args[0], args[1])?;
+        reassociate(g, x, k)
+    }),
+];
 
 fn sum(g: &mut Graph, n: Node, op: Binary, x: Node, z: Node) -> Option<Node> {
     if *g.ty(n) == Type::Float
@@ -89,13 +58,6 @@ fn sum(g: &mut Graph, n: Node, op: Binary, x: Node, z: Node) -> Option<Node> {
     } else {
         None
     }
-}
-
-fn repeated(g: &Graph, op: Binary, a: Node, b: Node) -> Option<Node> {
-    [(a, b), (b, a)].into_iter().find_map(|(x, y)| {
-        matches!(*g.op(y),Op::Binary(inner,left,right) if inner==op && (left==x||right==x))
-            .then_some(y)
-    })
 }
 
 pub(super) fn seed(g: &mut Graph, nodes: &[Node], pairs: &mut Vec<(Node, Node)>, limit: usize) {
