@@ -473,7 +473,7 @@ dependencies = [
 
 [[package]]
 name = "donder-device-protocol"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "donder-language",
  "serde",
@@ -523,7 +523,7 @@ dependencies = [
 
 [[package]]
 name = "donder-language"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "bytemuck",
  "libm",
@@ -532,7 +532,7 @@ dependencies = [
 
 [[package]]
 name = "donder-runtime"
-version = "0.2.4"
+version = "0.3.0"
 dependencies = [
  "bytemuck",
  "donder-language",
@@ -542,7 +542,7 @@ dependencies = [
 
 [[package]]
 name = "donder-runtime-iram"
-version = "0.2.4"
+version = "0.3.0"
 
 [[package]]
 name = "edge-dhcp"

@@ -83,8 +83,7 @@ export async function callEditor(name: string, args: unknown): Promise<unknown> 
   await flushDocumentSync();
   const store = useAppStore.getState();
   if (store.guiEditPending || store.editConfirmation !== null) throw Error("Finish the pending edit first.");
-  const invoke = commands[name as keyof typeof commands] as (...values: unknown[]) => Promise<unknown>;
-  const result = await invoke(...values);
+  const result = await (commands[name as keyof typeof commands] as (...values: unknown[]) => Promise<unknown>)(...values);
   // Follow the GUI's normal reconciliation path even for an edit to a background document.
   if (snapshot(result)) store.setSnapshot(result);
   else if (record(result) && snapshot(result["snapshot"])) {
