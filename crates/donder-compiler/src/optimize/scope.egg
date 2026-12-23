@@ -62,15 +62,15 @@
 (rule ((= n (Select (Less x k) a b))) ((BelowMatch n x k a b)))
 (rule ((= n (Select (Greater x k) a b))) ((AboveMatch n x k a b)))
 ; Lift pure pointwise work out of a pixel-dependent select.
-(rule ((= n (Select c a b)) (= p (Pixel c))
+(rule ((= n (Select c a b)) (= p (Pixel c)) (guard (bool-!= a b))
        (= fa (UnaryForm a op x)) (= fb (UnaryForm b op y))
        (= tx (TypeOf x t)) (= ty (TypeOf y t)))
       ((FactorUnary n c x y op)))
-(rule ((= n (Select c a b)) (= p (Pixel c))
+(rule ((= n (Select c a b)) (= p (Pixel c)) (guard (bool-!= a b))
        (= fa (BinaryForm a op x y)) (= fb (BinaryForm b op x v))
        (= ty (TypeOf y t)) (= tv (TypeOf v t)))
       ((FactorRight n c x y v op)))
-(rule ((= n (Select c a b)) (= p (Pixel c))
+(rule ((= n (Select c a b)) (= p (Pixel c)) (guard (bool-!= a b))
        (= fa (BinaryForm a op x y)) (= fb (BinaryForm b op u y))
        (= tx (TypeOf x t)) (= tu (TypeOf u t)) (= scalar (FloatIntColor x)))
       ((FactorLeft n c y x u op)))
@@ -98,7 +98,8 @@
       ((AddProposal n x t)))
 ; Factor a shared multiplier. The candidate sum itself is checked for
 ; representability by the typed IR builder before the equation is admitted.
-(rule ((= p (Multiply a b))) ((ProductFactor p a b) (ProductFactor p b a)))
+(ruleset shapes)
+(rule ((= p (Multiply a b))) ((ProductFactor p a b) (ProductFactor p b a)) :ruleset shapes)
 (rule ((= n (Add a b)) (= ty (FloatOrColor n))
        (= fa (ProductFactor a common t)) (= fb (ProductFactor b common u))
        (= at (TypeOf t k)) (= ut (TypeOf u k)) (= scalar (FloatOrColor t))

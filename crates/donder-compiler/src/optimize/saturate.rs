@@ -270,20 +270,20 @@ pub(super) fn equations(mut g: Graph, root: Node) -> (Graph, Vec<Option<Node>>) 
     witnesses.add_pairs(&mut eg, &g, &pairs, &mut fuel);
 
     for _ in 0..ROUNDS {
-        eg.parse_and_run_program(None, "(run 2)")
+        eg.parse_and_run_program(None, "(run-schedule (run shapes) (run))")
             .expect("scope saturation");
         let classes = witnesses.classes(&eg, &g);
         if fuel == 0 || g.nodes().len() >= max_nodes {
             break;
         }
         pairs.clear();
-        for &(name, has_head, guard) in rules::GUARDED {
+        for &(name, kind, guard) in rules::PROPOSALS {
             // The declarative matcher supplies equivalence classes, not a
             // single syntax tree. Bound Rust premise work as before.
             let mut matches = Vec::new();
             eg.constructor_enodes(name, |row| {
                 let root = classes[&row.children[0]][0];
-                let (operands, head) = if has_head {
+                let (operands, head) = if kind == rules::MatchKind::Headed {
                     let (head, operands) = row.children[1..].split_last().unwrap();
                     (
                         operands,
@@ -293,9 +293,13 @@ pub(super) fn equations(mut g: Graph, root: Node) -> (Graph, Vec<Option<Node>>) 
                     (&row.children[1..], None)
                 };
                 let operands: Vec<_> = operands.iter().map(|id| &classes[id]).collect();
-                let variants = operands
-                    .iter()
-                    .fold(1, |count, values| (count * values.len().min(4)).min(16));
+                let variants = if kind == rules::MatchKind::Guarded {
+                    operands
+                        .iter()
+                        .fold(1, |count, values| (count * values.len().min(4)).min(16))
+                } else {
+                    1
+                };
                 for mut index in 0..variants {
                     let args = operands
                         .iter()

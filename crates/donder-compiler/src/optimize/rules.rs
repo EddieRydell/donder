@@ -5,10 +5,18 @@ use donder_language::{values::Type, values::Value};
 
 type Guard = fn(&mut Graph, Node, &[Node], Option<Head>) -> Option<Node>;
 
-// Proposal constructors in scope.egg, in budget priority order. The flag
-// indicates a trailing operation-head ID rather than an expression class.
-pub(super) const GUARDED: &[(&str, bool, Guard)] = &[
-    ("PowerMatch", false, |g, _, args, _| {
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum MatchKind {
+    Guarded,
+    Proven,
+    Headed,
+}
+
+use MatchKind::*;
+
+// Proposal constructors in scope.egg, in budget priority order.
+pub(super) const PROPOSALS: &[(&str, MatchKind, Guard)] = &[
+    ("PowerMatch", Guarded, |g, _, args, _| {
         let [x, y] = *args else { unreachable!() };
         if *g.ty(x) != Type::Float {
             return None;
@@ -19,64 +27,70 @@ pub(super) const GUARDED: &[(&str, bool, Guard)] = &[
         let k = exponent(*k)?;
         Some(power(g, x, k))
     }),
-    ("MultiplyProposal", false, |g, _, args, _| {
+    ("MultiplyProposal", Proven, |g, _, args, _| {
         Some(g.binary(Binary::Multiply, args[0], args[1]))
     }),
-    ("BelowMatch", false, |g, n, args, _| {
+    ("BelowMatch", Guarded, |g, n, args, _| {
         let [x, k, a, b] = *args else { unreachable!() };
         (*g.ty(n) == Type::Float && at_edge(g, b, x, Binary::Less, k, 4) == Some(a)).then_some(b)
     }),
-    ("AboveMatch", false, |g, n, args, _| {
+    ("AboveMatch", Guarded, |g, n, args, _| {
         let [x, k, a, b] = *args else { unreachable!() };
         (*g.ty(n) == Type::Float && at_edge(g, b, x, Binary::Greater, k, 4) == Some(a)).then_some(b)
     }),
-    ("FactorUnary", true, |g, _, args, head| {
-        let Head::Unary(op) = head? else { unreachable!() };
+    ("FactorUnary", Headed, |g, _, args, head| {
+        let Head::Unary(op) = head? else {
+            unreachable!()
+        };
         let arg = g.select(args[0], args[1], args[2]);
         Some(g.unary(op, arg))
     }),
-    ("FactorLeft", true, |g, _, args, head| {
-        let Head::Binary(op) = head? else { unreachable!() };
+    ("FactorLeft", Headed, |g, _, args, head| {
+        let Head::Binary(op) = head? else {
+            unreachable!()
+        };
         let varying = g.select(args[0], args[2], args[3]);
         Some(g.binary(op, varying, args[1]))
     }),
-    ("FactorRight", true, |g, _, args, head| {
-        let Head::Binary(op) = head? else { unreachable!() };
+    ("FactorRight", Headed, |g, _, args, head| {
+        let Head::Binary(op) = head? else {
+            unreachable!()
+        };
         let varying = g.select(args[0], args[2], args[3]);
         Some(g.binary(op, args[1], varying))
     }),
-    ("FactorBareLeft", false, |g, _, args, _| {
+    ("FactorBareLeft", Proven, |g, _, args, _| {
         let one = g.float(1.0);
         let scale = g.select(args[0], one, args[2]);
         Some(g.binary(Binary::Multiply, args[1], scale))
     }),
-    ("FactorBareRight", false, |g, _, args, _| {
+    ("FactorBareRight", Proven, |g, _, args, _| {
         let one = g.float(1.0);
         let scale = g.select(args[0], args[2], one);
         Some(g.binary(Binary::Multiply, args[1], scale))
     }),
-    ("GradientProposal", false, |g, _, args, _| {
+    ("GradientProposal", Proven, |g, _, args, _| {
         Some(g.binary(Binary::GradientSample, args[0], args[1]))
     }),
-    ("AddProposal", false, |g, _, args, _| {
+    ("AddProposal", Proven, |g, _, args, _| {
         Some(g.binary(Binary::Add, args[0], args[1]))
     }),
-    ("SubtractProposal", false, |g, _, args, _| {
+    ("SubtractProposal", Proven, |g, _, args, _| {
         Some(g.binary(Binary::Subtract, args[0], args[1]))
     }),
-    ("AddMatch", false, |g, n, args, _| {
+    ("AddMatch", Guarded, |g, n, args, _| {
         zero_sum(g, n, args[0], args[1])
     }),
-    ("SubtractMatch", false, |g, n, args, _| {
+    ("SubtractMatch", Guarded, |g, n, args, _| {
         zero_sum(g, n, args[0], args[1])
     }),
-    ("CombineAdd", false, |g, _, args, _| {
+    ("CombineAdd", Guarded, |g, _, args, _| {
         combine(g, Binary::Add, args[0], args[1], args[2])
     }),
-    ("CombineSubtract", false, |g, _, args, _| {
+    ("CombineSubtract", Guarded, |g, _, args, _| {
         combine(g, Binary::Subtract, args[0], args[1], args[2])
     }),
-    ("ProductMatch", false, |g, _, args, _| {
+    ("ProductMatch", Guarded, |g, _, args, _| {
         let (x, k) = scale_pair(g, args[0], args[1])?;
         reassociate(g, x, k)
     }),
@@ -197,11 +211,13 @@ fn combine(g: &mut Graph, op: Binary, common: Node, t: Node, other: Node) -> Opt
     if !g.annotation(sum).is_finite() {
         return None;
     }
-    Some(if g.ty(common) == &Type::Float && g.ty(sum) == &Type::Color {
-        g.binary(Binary::Multiply, sum, common)
-    } else {
-        g.binary(Binary::Multiply, common, sum)
-    })
+    Some(
+        if g.ty(common) == &Type::Float && g.ty(sum) == &Type::Color {
+            g.binary(Binary::Multiply, sum, common)
+        } else {
+            g.binary(Binary::Multiply, common, sum)
+        },
+    )
 }
 
 /// Factor out a literal in the numerator or denominator without actually
