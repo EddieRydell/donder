@@ -78,8 +78,8 @@ impl View<'_> {
                 }
                 let _ = writeln!(
                     out,
-                    "program {id}  reference {:?}  {} bytes  {:?}  {:?}",
-                    choice.price(),
+                    "program {id}  additive {}  {} bytes  {:?}  reference {:?}",
+                    choice.simple_score(),
                     choice.bytes(),
                     choice.cost().storage(),
                     choice.work()
