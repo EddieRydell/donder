@@ -1,11 +1,11 @@
 //! Scoped equations run in egglog; concrete witnesses keep typed IR and binders.
 use super::{affine, rules};
 use crate::{semantics::Graph, show::Head};
-use donder_language::ir::{Binary, Node, Ternary};
+use donder_language::ir::{Binary, Node, Ternary, structural_operands};
 use egglog::Value;
 use egglog::prelude::*;
 use indexmap::IndexSet;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 const ROUNDS: usize = 20;
 const LIMIT: usize = 64;
@@ -83,6 +83,78 @@ impl Witnesses {
         classes
     }
 
+    /// Price concrete, typed witnesses rather than unrestricted syntax trees.
+    /// Structural operands include binder dependencies not present in the term encoding.
+    fn choose(&mut self, eg: &mut EGraph, g: &Graph) -> Vec<Option<Node>> {
+        let classes = self.classes(eg, g);
+        let mut chosen = vec![None; g.nodes().len()];
+        if classes.values().all(|members| members.len() == 1) {
+            return chosen;
+        }
+
+        let nodes: Vec<_> = g.nodes().collect();
+        let mut work: Vec<_> = nodes
+            .iter()
+            .copied()
+            .filter(|n| self.ids.get(n.index()).is_some_and(Option::is_some))
+            .collect();
+        let mut registered: HashSet<_> = work.iter().copied().collect();
+        let mut i = 0;
+        while i < work.len() {
+            for child in structural_operands(g, work[i]) {
+                if registered.insert(child) {
+                    work.push(child);
+                }
+            }
+            i += 1;
+        }
+
+        eg.parse_and_run_program(None, include_str!("extract.egg"))
+            .expect("cost schema");
+        eg.update(|mut state| {
+            for &n in &work {
+                self.intern(&mut state, g, n)?;
+            }
+            for &n in &work {
+                let mut args = state.add("Nil", ())?;
+                for child in structural_operands(g, n).into_iter().rev() {
+                    let id = self.ids[child.index()].expect("structural operand");
+                    args = state.add("Cons", (id, args))?;
+                }
+                let id = self.ids[n.index()].expect("priced witness");
+                let weight = super::node_weight(g, n) as i64;
+                state.add("Priced", (n.index() as i64, id, args, weight))?;
+            }
+            Ok(())
+        })
+        .expect("price witnesses");
+        eg.parse_and_run_program(
+            None,
+            "(run-schedule (saturate (run price)) (run select-best))",
+        )
+        .expect("minimum additive cost");
+
+        let classes = self.classes(eg, g);
+        let mut winners = HashMap::new();
+        eg.function_entries("winner", |row| {
+            winners.insert(
+                row.inputs[0],
+                nodes[eg.value_to_base::<i64>(row.output) as usize],
+            );
+        })
+        .expect("minimum witness");
+        for (class, members) in classes {
+            let winner = winners[&class];
+            for n in members {
+                assert_eq!(g.ty(n), g.ty(winner));
+                if n != winner {
+                    chosen[n.index()] = Some(winner);
+                }
+            }
+        }
+        chosen
+    }
+
     fn add_pairs(&mut self, eg: &mut EGraph, g: &Graph, pairs: &[(Node, Node)], fuel: &mut usize) {
         eg.update(|mut state| {
             for &(a, b) in pairs {
@@ -103,7 +175,7 @@ impl Witnesses {
     }
 }
 
-pub(super) fn equations(mut g: Graph, root: Node) -> (Graph, Vec<Vec<Node>>) {
+pub(super) fn equations(mut g: Graph, root: Node) -> (Graph, Vec<Option<Node>>) {
     let mut eg = EGraph::default();
     eg.parse_and_run_program(None, include_str!("term.egg"))
         .expect("term schema");
@@ -179,11 +251,6 @@ pub(super) fn equations(mut g: Graph, root: Node) -> (Graph, Vec<Vec<Node>>) {
         }
         witnesses.add_pairs(&mut eg, &g, &pairs, &mut fuel);
     }
-    let mut classes: Vec<_> = witnesses
-        .classes(&eg, &g)
-        .into_values()
-        .filter(|members| members.len() > 1)
-        .collect();
-    classes.sort_unstable_by_key(|members| members[0]);
-    (g, classes)
+    let chosen = witnesses.choose(&mut eg, &g);
+    (g, chosen)
 }
