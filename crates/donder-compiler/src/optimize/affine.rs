@@ -63,10 +63,11 @@ pub(super) fn alternatives(
     nodes: &[Node],
     users: Vec<Use>,
     choices: &mut Vec<(Node, Node)>,
+    limit: usize,
 ) {
     let regions = Regions { users: &users };
     for &node in nodes {
-        if choices.len() >= super::saturate::LIMIT {
+        if choices.len() >= limit {
             break;
         }
         if users[node.index()] != Use::Shared || !is_link(graph, node) {
