@@ -50,13 +50,28 @@ fn compare(reference: &PreparedShow, candidate: &PreparedShow, frames: &[u32]) {
 }
 
 fn compiler_search(c: &mut Criterion) {
-    let path = Utf8PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/starter");
-    let session = check_project(&path, &Default::default(), &mut Default::default())
-        .into_session().expect("starter project");
+    let workload = std::env::var("DONDER_SEARCH_SHOW").unwrap_or_else(|_| "layer_test".into());
+    let (project, document) = match workload.as_str() {
+        "layer_test" => ("starter", "sequences/layer_test.data.donder"),
+        "diamond_mine" => ("rydell_house", "sequences/christmas/diamond_mine.data.donder"),
+        "most_wonderful_time_2026" => ("rydell_house", "sequences/2026donder/most_wonderful_time_2026.data.donder"),
+        "ding_dong_2026" => ("rydell_house", "sequences/2026donder/ding_dong_2026.data.donder"),
+        "fein" => ("rydell_house", "sequences/other_music/travis_scott/fein.data.donder"),
+        _ => panic!("unknown compiler-search workload: {workload}"),
+    };
+    let path = Utf8PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples").join(project);
+    let report = check_project(&path, &Default::default(), &mut Default::default());
+    println!("workload={workload}, project={project}, diagnostics={}", report.diagnostics.len());
+    for diagnostic in &report.diagnostics {
+        if diagnostic.severity == donder_project_io::IoDiagnosticSeverity::Error {
+            eprintln!("{diagnostic}");
+        }
+    }
+    let session = report.into_session().expect("benchmark project");
     let sequence = *session.project().reusable::<donder_model::Sequence>().keys()
         .find(|id| session.declaration((**id).into()).is_some_and(|(file, name)| {
-            file.path().as_str() == "sequences/layer_test.data.donder" && name.as_str() == "layer_test"
-        })).expect("layer_test");
+            file.path().as_str() == document && name.as_str() == workload.as_str()
+        })).expect("selected sequence");
     let compile = |compiler: &mut Compiler| {
         compiler.compile(session.project().show(ShowId::Sequence(sequence), Retain::All)
             .expect("selected show").program()).expect("compiled show")
@@ -64,28 +79,30 @@ fn compiler_search(c: &mut Criterion) {
     let baseline = with_config(SearchConfig::default(), || compile(&mut Compiler::default()));
     let frames = frame_indices(&baseline);
     assert!(!frames.is_empty());
-    let dense: Vec<_> = (8420..8480).filter(|&i| i < baseline.frame_count()).collect();
+    let start = if workload == "layer_test" { 8420 } else { baseline.frame_count() / 2 };
+    let dense: Vec<_> = (start..start + 60).filter(|&i| i < baseline.frame_count()).collect();
     assert!(!dense.is_empty());
     let cases = [
         ("baseline", SearchConfig::default()),
         ("greedy_same_budget", SearchConfig { greedy: true, ..SearchConfig::default() }),
         ("greedy_expanded", SearchConfig { rounds: 20, unions: 64, extra_nodes: 512, greedy: true }),
+        ("exhaustive_expanded", SearchConfig { rounds: 20, unions: 64, extra_nodes: 512, greedy: false }),
     ];
     for (name, config) in cases {
         let (show, stats) = with_config(config, || profile(|| compile(&mut Compiler::default())));
         println!("{name} {config:?} image_bytes={} workspace_bytes={} {stats:?}", show.image_bytes(), show.workspace_bytes());
         compare(&baseline, &show, &frames);
         compare(&baseline, &show, &dense);
-        c.bench_function(&format!("compiler_search/{name}/cold_compile"), |b| {
+        c.bench_function(&format!("compiler_search/{workload}/{name}/cold_compile"), |b| {
             b.iter(|| with_config(config, || black_box(compile(&mut Compiler::default()))));
         });
         let mut compiler = Compiler::default();
         with_config(config, || { compile(&mut compiler); });
-        c.bench_function(&format!("compiler_search/{name}/warm_compile"), |b| {
+        c.bench_function(&format!("compiler_search/{workload}/{name}/warm_compile"), |b| {
             b.iter(|| with_config(config, || black_box(compile(&mut compiler))));
         });
         let mut playback = show.clone().into_playback();
-        c.bench_function(&format!("compiler_search/{name}/uniform_64_frames"), |b| {
+        c.bench_function(&format!("compiler_search/{workload}/{name}/uniform_64_frames"), |b| {
             b.iter(|| {
                 playback.restart();
                 for &i in &frames {
@@ -93,7 +110,7 @@ fn compiler_search(c: &mut Criterion) {
                 }
             });
         });
-        c.bench_function(&format!("compiler_search/{name}/dense_60_frames"), |b| {
+        c.bench_function(&format!("compiler_search/{workload}/{name}/dense_60_frames"), |b| {
             b.iter(|| {
                 playback.restart();
                 for &i in &dense {
