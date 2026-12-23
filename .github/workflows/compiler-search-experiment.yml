@@ -17,28 +17,46 @@ jobs:
         show: [layer_test, diamond_mine, most_wonderful_time_2026, ding_dong_2026, fein]
     env:
       DONDER_SEARCH_SHOW: ${{ matrix.show }}
-      DONDER_EGGLOG_CORPUS: ${{ github.workspace }}/target/egglog-corpus
+      DONDER_REFERENCE: ${{ github.workspace }}/target/reference.dondershow
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: 6efb3254893f0fcac27a5642cd4285b635eb910e
+          path: target/reference
       - name: Install native build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libudev-dev libclang-dev
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
-      - name: Format for the experiment
+      - name: Format and check
         run: |
           cargo fmt --all
-          git diff --stat
-      - name: Check compiler and benchmark
-        run: |
+          cargo fmt --all --check
+          git diff -- crates/donder-compiler/src crates/donder-compiler/benches
           cargo check --locked -p donder-compiler
           cargo check --locked -p donder-compiler --features tooling --benches
-      - name: Compare real playback and compilation
-        run: cargo bench --locked -p donder-compiler --features tooling --bench compiler_search -- --quick
-      - name: Run egglog rules on emitted scalar scopes
+      - name: Benchmark main on identical harness
+        env:
+          DONDER_RECORD: "1"
         run: |
-          find "$DONDER_EGGLOG_CORPUS" -maxdepth 1 -name '*.egg' -print
-          python3 -m venv target/egglog-venv
-          target/egglog-venv/bin/pip install egglog==14.0.0
-          target/egglog-venv/bin/python crates/donder-compiler/benches/egglog_scope.py "$DONDER_EGGLOG_CORPUS"
+          cp crates/donder-compiler/benches/compiler_search.rs target/reference/crates/donder-compiler/benches/
+          printf '\n[[bench]]\nname = "compiler_search"\nharness = false\nrequired-features = ["tooling"]\n' >> target/reference/crates/donder-compiler/Cargo.toml
+          cd target/reference
+          cargo bench --locked -p donder-compiler --features tooling --bench compiler_search -- --quick --save-baseline main
+      - name: Benchmark additive compiler and compare reference RGB
+        run: cargo bench --locked -p donder-compiler --features tooling --bench compiler_search -- --quick --baseline main
+  compiler-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libudev-dev libclang-dev
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all
+      - run: cargo test --locked -p donder-compiler
