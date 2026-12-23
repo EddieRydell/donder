@@ -113,3 +113,23 @@ impl Drop for Timer {
         }
     }
 }
+
+thread_local! {
+    static DISABLED_RULE: Cell<Option<&'static str>> = const { Cell::new(None) };
+}
+
+/// Diagnostic only: isolate a discrepancy by removing a single equation.
+pub fn without_rule<T>(rule: &'static str, f: impl FnOnce() -> T) -> T {
+    struct Restore(Option<&'static str>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            DISABLED_RULE.set(self.0);
+        }
+    }
+    let _restore = Restore(DISABLED_RULE.replace(Some(rule)));
+    f()
+}
+
+pub(crate) fn rule_enabled(rule: &str) -> bool {
+    DISABLED_RULE.with(|disabled| disabled.get() != Some(rule))
+}
