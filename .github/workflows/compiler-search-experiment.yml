@@ -17,7 +17,7 @@ jobs:
         show: [layer_test, diamond_mine, most_wonderful_time_2026, ding_dong_2026, fein]
     env:
       DONDER_SEARCH_SHOW: ${{ matrix.show }}
-      DONDER_EGGLOG_CORPUS: target/egglog-corpus
+      DONDER_EGGLOG_CORPUS: ${{ github.workspace }}/target/egglog-corpus
     steps:
       - uses: actions/checkout@v7
       - name: Install native build dependencies
@@ -38,6 +38,7 @@ jobs:
         run: cargo bench --locked -p donder-compiler --features tooling --bench compiler_search -- --quick
       - name: Run egglog rules on emitted scalar scopes
         run: |
+          find "$DONDER_EGGLOG_CORPUS" -maxdepth 1 -name '*.egg' -print
           python3 -m venv target/egglog-venv
           target/egglog-venv/bin/pip install egglog==14.0.0
-          target/egglog-venv/bin/python crates/donder-compiler/benches/egglog_scope.py target/egglog-corpus
+          target/egglog-venv/bin/python crates/donder-compiler/benches/egglog_scope.py "$DONDER_EGGLOG_CORPUS"
