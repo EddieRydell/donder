@@ -331,7 +331,30 @@ impl crate::vm::pipeline::Show<'_, '_> {
                         .collect()
                 })
                 .collect();
-            for plan in assignments(&sites) {
+            #[cfg(feature = "tooling")]
+            let greedy = crate::experiment::config().greedy;
+            #[cfg(not(feature = "tooling"))]
+            let greedy = false;
+            // In the experimental path, pick each site's lowest local work.
+            // Keep the original assignment only for the reference image
+            // allowance; do not silently substitute it for the greedy choice.
+            let greedy_plan = greedy.then(|| {
+                totals.iter().map(|table| {
+                    table.iter().enumerate()
+                        .min_by_key(|(_, cost)| cost.weighted(&target_model.weights))
+                        .map_or(0, |(i, _)| i)
+                }).collect::<Vec<_>>()
+            });
+            let plans = greedy_plan.into_iter();
+            let exhaustive = assignments(&sites).take(if greedy { 0 } else { usize::MAX });
+            if greedy && reference.is_none() {
+                let calls = sites.iter().flat_map(|site| site.choices[0].bindings.iter().copied());
+                reference = Some(image.total(
+                    fixed.widths.iter().copied(),
+                    calls.chain(fixed.bindings.iter().copied()),
+                ).image);
+            }
+            for plan in plans.chain(exhaustive) {
                 let mut events = playback.work;
                 for ((site, table), &i) in sites.iter().zip(&totals).zip(&plan) {
                     let choice = &site.choices[i];
@@ -348,6 +371,8 @@ impl crate::vm::pipeline::Show<'_, '_> {
                 );
                 reference.get_or_insert(image);
                 visited += 1;
+                #[cfg(feature = "tooling")]
+                crate::experiment::record(|s| s.show_assignments += 1);
                 let Some(work) = target_model.loss(&Estimate {
                     events,
                     image,
@@ -355,6 +380,8 @@ impl crate::vm::pipeline::Show<'_, '_> {
                 }) else {
                     continue;
                 };
+                #[cfg(feature = "tooling")]
+                crate::experiment::record(|s| s.feasible_assignments += 1);
                 visit(
                     ShowCost {
                         events,
