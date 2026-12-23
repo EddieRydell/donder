@@ -25,8 +25,7 @@ impl Module {
         options: &HashMap<Id, Vec<Id>>,
     ) -> Option<(u128, HashMap<Id, Id>)> {
         let root = self.graph.find(output);
-        let mut engine = equations::engine();
-        equations::cost_schema(&mut engine);
+        let mut engine = equations::cost_engine();
         let root_value = equations::checked(engine.update(|mut state| {
             let nil = state.add("Nil", egglog::RawValues(vec![]))?;
             let value = |state: &mut FullState<'_, '_>, class: Id| {

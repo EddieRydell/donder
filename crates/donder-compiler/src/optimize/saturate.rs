@@ -211,22 +211,26 @@ impl Witnesses {
         chosen
     }
 
-    fn add_pairs(&mut self, eg: &mut EGraph, g: &Graph, pairs: &[(Node, Node)], fuel: &mut usize) {
-        engine::checked(eg.update(|mut state| {
-            for &(a, b) in pairs {
-                if *fuel == 0 {
-                    break;
-                }
-                assert_eq!(g.ty(a), g.ty(b));
-                let x = self.intern(&mut state, g, a)?;
-                let y = self.intern(&mut state, g, b)?;
-                if x != y {
-                    state.union(x, y)?;
-                    *fuel -= 1;
-                }
+    fn union(
+        &mut self,
+        state: &mut FullState<'_, '_>,
+        g: &Graph,
+        pairs: &[(Node, Node)],
+        fuel: &mut usize,
+    ) -> Result<(), egglog::Error> {
+        for &(a, b) in pairs {
+            if *fuel == 0 {
+                break;
             }
-            Ok(())
-        }));
+            assert_eq!(g.ty(a), g.ty(b));
+            let x = self.intern(state, g, a)?;
+            let y = self.intern(state, g, b)?;
+            if x != y {
+                state.union(x, y)?;
+                *fuel -= 1;
+            }
+        }
+        Ok(())
     }
 }
 
@@ -234,13 +238,12 @@ thread_local! {
     // The programs are fixed. Clone an empty rule database for each scope
     // so no lexical identity, analysis fact or equality can escape it.
     static SCOPE: EGraph = {
-        let mut eg = engine::engine();
+        let mut eg = engine::cost_engine();
         add_primitive!(&mut eg, "integral-exponent" = |a: F| -?> i64 {{
             let k = a.0.0 as f32;
             ((2.0..=64.0).contains(&k) && k.round() == k).then_some(k as i64)
         }});
         engine::schema(&mut eg, include_str!("scope.egg"));
-        engine::cost_schema(&mut eg);
         eg
     };
 }
@@ -248,22 +251,22 @@ thread_local! {
 pub(super) fn equations(mut g: Graph, root: Node) -> (Graph, Vec<Option<Node>>) {
     let mut eg = SCOPE.with(Clone::clone);
     let mut witnesses = Witnesses::default();
-    engine::checked(eg.update(|mut state| {
-        for n in donder_language::ir::reachable(&g, root) {
-            witnesses.intern(&mut state, &g, n)?;
-        }
-        Ok(())
-    }));
     let mut fuel = LIMIT;
     let max_nodes = g.nodes().len().saturating_add(8 * LIMIT);
     let (mut nodes, users) = affine::regions(&g, root);
     nodes.sort_by_key(|&n| std::cmp::Reverse((g.domain(n).per_pixel(), !g.loops_of(n).is_empty())));
     let mut pairs = Vec::new();
     affine::alternatives(&mut g, &nodes, users, &mut pairs, fuel);
-    witnesses.add_pairs(&mut eg, &g, &pairs, &mut fuel);
+    engine::checked(eg.update(|mut state| {
+        for n in donder_language::ir::reachable(&g, root) {
+            witnesses.intern(&mut state, &g, n)?;
+        }
+        witnesses.union(&mut state, &g, &pairs, &mut fuel)
+    }));
 
     for _ in 0..ROUNDS {
-        engine::schema(&mut eg, "(run-schedule (run shapes) (run))");
+        engine::checked(eg.step_rules("shapes"));
+        engine::checked(eg.step_rules(""));
         witnesses.refresh(&eg);
         if fuel == 0 || g.nodes().len() >= max_nodes {
             break;
@@ -285,7 +288,7 @@ pub(super) fn equations(mut g: Graph, root: Node) -> (Graph, Vec<Option<Node>>) 
         if pairs.is_empty() {
             break;
         }
-        witnesses.add_pairs(&mut eg, &g, &pairs, &mut fuel);
+        engine::checked(eg.update(|mut state| witnesses.union(&mut state, &g, &pairs, &mut fuel)));
     }
     let chosen = witnesses.choose(&mut eg, &g);
     (g, chosen)

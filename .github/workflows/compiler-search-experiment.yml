@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   compare:
-    if: github.ref == 'refs/heads/experiments/compiler-search' && !contains(github.event.head_commit.message, '[checks only]')
+    if: github.ref == 'refs/heads/experiments/compiler-search'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -22,15 +22,11 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/checkout@v7
         with:
-          ref: 6efb3254893f0fcac27a5642cd4285b635eb910e
+          ref: 29ddde15ba8ea3bf0702a5bb4d168e607ef70f2d
           path: target/reference
-      - uses: actions/checkout@v7
-        with:
-          ref: cc65e299394088803e883a51a124ef122156f5cf
-          path: target/pre-egglog
       - name: Install native build dependencies
         run: |
-          sudo apt-get update
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=25 update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libudev-dev libclang-dev
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
@@ -41,71 +37,40 @@ jobs:
           cargo fmt --all --check
           cargo check --locked -p donder-compiler
           cargo check --locked -p donder-compiler --features tooling --benches
-      - name: Benchmark main on identical harness
+      - name: Benchmark the preceding egglog revision
         env:
           DONDER_RECORD: "1"
-          DONDER_REFERENCE: ${{ github.workspace }}/target/main.dondershow
-        run: |
-          cp crates/donder-compiler/benches/compiler_search.rs target/reference/crates/donder-compiler/benches/
-          printf '\n[[bench]]\nname = "compiler_search"\nharness = false\nrequired-features = ["tooling"]\n' >> target/reference/crates/donder-compiler/Cargo.toml
-          cargo tree --locked --manifest-path target/reference/Cargo.toml -p donder-compiler -e normal | grep 'egg v'
-          cargo bench --locked --manifest-path target/reference/Cargo.toml --target-dir target/compare/main -p donder-compiler --features tooling --bench compiler_search -- --quick --save-baseline main
-      - name: Benchmark restored additive compiler
+          DONDER_REFERENCE: ${{ github.workspace }}/target/reference.dondershow
+        run: cargo bench --locked --manifest-path target/reference/Cargo.toml --target-dir target/compare/previous -p donder-compiler --features tooling --bench compiler_search -- --quick --save-baseline previous
+      - name: Benchmark native rule steps and compare sampled frames
         env:
-          DONDER_RECORD: "1"
-          DONDER_REFERENCE: ${{ github.workspace }}/target/pre-egglog.dondershow
-        run: |
-          cargo tree --locked --manifest-path target/pre-egglog/Cargo.toml -p donder-compiler -e normal | grep 'egg v'
-          cargo bench --locked --manifest-path target/pre-egglog/Cargo.toml --target-dir target/compare/pre-egglog -p donder-compiler --features tooling --bench compiler_search -- --quick --save-baseline pre-egglog
-      - name: Benchmark egglog and compare sampled frames with pre-egglog
-        env:
-          DONDER_REFERENCE: ${{ github.workspace }}/target/pre-egglog.dondershow
-        run: |
-          cargo tree --locked -p donder-compiler -e normal | grep 'egglog v'
-          cargo bench --locked --target-dir target/compare/egglog -p donder-compiler --features tooling --bench compiler_search -- --quick --baseline pre-egglog
-      - name: Compare sampled frames with main
-        env:
-          DONDER_REFERENCE: ${{ github.workspace }}/target/main.dondershow
-        run: cargo bench --locked --target-dir target/compare/egglog -p donder-compiler --features tooling --bench compiler_search -- --test
+          DONDER_REFERENCE: ${{ github.workspace }}/target/reference.dondershow
+        run: cargo bench --locked --target-dir target/compare/egglog -p donder-compiler --features tooling --bench compiler_search -- --quick --baseline previous
   compiler-tests:
-    if: "!contains(github.event.head_commit.message, '[benchmarks only]')"
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - label: branch
-            ref: ${{ github.sha }}
-          - label: main
-            ref: 6efb3254893f0fcac27a5642cd4285b635eb910e
-    name: compiler tests (${{ matrix.label }})
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ matrix.ref }}
       - run: |
-          sudo apt-get update
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=25 update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libudev-dev libclang-dev
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --locked -p donder-compiler --no-fail-fast
       - name: Clippy
-        if: always() && matrix.label == 'branch'
+        if: always()
         run: cargo clippy --locked -p donder-compiler --features tooling --all-targets -- -D warnings
       - name: Check the browser application
-        if: matrix.label == 'branch'
         run: |
           rustup target add wasm32-unknown-unknown
           cargo check --locked -p donder-web --target wasm32-unknown-unknown
   workspace-check:
-    if: "!contains(github.event.head_commit.message, '[benchmarks only]')"
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - run: |
-          sudo apt-get update
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=25 update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libudev-dev libclang-dev
       - uses: actions/setup-node@v6
         with:

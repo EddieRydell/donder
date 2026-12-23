@@ -169,6 +169,35 @@ Diamond Mine's 19 differing channels have not been individually traced.
 The Chase tests passed at unchanged tolerance. Runtime-reported memory
 does not measure host peak RSS or physical device performance.
 
+### Egglog compiler consolidation, 2026-12-23
+
+[Run 51429270004](https://github.com/EddieRydell/donder/actions/runs/51429270004)
+compared main (`6efb3254`), the restored additive compiler (`cc65e299`) and
+the egglog compiler (`29ddde15`). Each workload ran release Criterion quick
+measurements on one Linux runner with isolated build directories for the
+three revisions. Times are central estimates in milliseconds.
+
+| Workload | Cold main / restored / egglog | Warm main / restored / egglog | Spread restored / egglog | Dense restored / egglog |
+| --- | ---: | ---: | ---: | ---: |
+| Starter | 7.62 / 6.25 / 75.04 | 4.49 / 2.81 / 4.58 | 2.00 / 2.01 | 2.51 / 2.51 |
+| Diamond Mine | 308.15 / 248.13 / 1942.80 | 51.29 / 35.73 / 41.31 | 241.68 / 240.10 | 211.94 / 209.99 |
+| Most Wonderful Time | 721.98 / 611.93 / 1180.90 | 205.32 / 152.72 / 231.11 | 125.98 / 125.35 | 89.66 / 88.78 |
+| Ding Dong | 367.26 / 360.09 / 714.20 | 172.97 / 170.84 / 241.55 | 55.04 / 55.70 | 50.69 / 51.62 |
+| FE!N | 265.77 / 238.68 / 606.84 | 94.87 / 67.58 / 97.05 | 122.63 / 122.55 | 126.62 / 127.07 |
+
+All 46,826,253 sampled RGB8 channels matched the restored compiler
+exactly, including the 17-frame meteor interval. The differences against
+main persisted in Diamond Mine (19 channels, maximum delta 9) and Most
+Wonderful Time (176 spread samples and 2,281 samples in the meteor
+interval, maximum delta 255). Against the restored compiler, Diamond
+Mine's image grew by 96 bytes and FE!N's by 32 bytes. FE!N needed 4 more
+workspace bytes. All other measured sizes matched. Playback central
+estimates stayed within 2% of the restored compiler on these host runs.
+
+Cold compilation took 1.93–12.01 times as long as the restored compiler.
+A Windows debug profile of the Starter checksum test attributed most
+scoped optimizer time to running and consuming the egglog matches.
+
 ## Checked surface and compiler boundaries, 2026-12-19
 
 Windows x64, default target, release builds. The comparison starts with

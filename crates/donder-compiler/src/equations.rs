@@ -3,10 +3,25 @@ use egglog::prelude::*;
 use egglog::sort::Z;
 use egglog::{RawValues, Value};
 
+thread_local! {
+    static TERMS: EGraph = {
+        let mut engine = EGraph::default();
+        schema(&mut engine, include_str!("optimize/term.egg"));
+        engine
+    };
+    static COSTS: EGraph = {
+        let mut engine = engine();
+        schema(&mut engine, include_str!("optimize/extract.egg"));
+        engine
+    };
+}
+
 pub(crate) fn engine() -> EGraph {
-    let mut engine = EGraph::default();
-    schema(&mut engine, include_str!("optimize/term.egg"));
-    engine
+    TERMS.with(Clone::clone)
+}
+
+pub(crate) fn cost_engine() -> EGraph {
+    COSTS.with(Clone::clone)
 }
 
 pub(crate) fn schema(engine: &mut EGraph, source: &str) {
@@ -33,10 +48,6 @@ pub(crate) fn witnesses(engine: &EGraph, mut visit: impl FnMut(usize, Value)) {
     }));
 }
 
-pub(crate) fn cost_schema(engine: &mut EGraph) {
-    schema(engine, include_str!("optimize/extract.egg"));
-}
-
 pub(crate) fn price(
     state: &mut FullState<'_, '_>,
     witness: usize,
@@ -53,10 +64,8 @@ pub(crate) fn price(
 }
 
 pub(crate) fn select(engine: &mut EGraph, mut visit: impl FnMut(Value, usize)) {
-    schema(
-        engine,
-        "(run-schedule (saturate (run price)) (run select-best))",
-    );
+    while checked(engine.step_rules("price")).updated {}
+    checked(engine.step_rules("select-best"));
     checked(engine.function_entries("winner", |row| {
         visit(
             row.inputs[0],

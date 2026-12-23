@@ -1,7 +1,6 @@
 ; Positive additive tree cost over typed IR witnesses.
 ; Compute the minimum cost first, then select the smallest witness ID among ties.
-(sort CostFact)
-(constructor Priced (i64 Expr Args BigInt) CostFact)
+(relation Priced (i64 Expr Args BigInt))
 (function total (Args) BigInt :merge (min old new))
 (function best (Expr) BigInt :merge (min old new))
 (function winner (Expr) i64 :merge (min old new))
@@ -9,10 +8,10 @@
 (rule ((= a (Nil))) ((set (total a) (bigint 0))) :ruleset price)
 (rule ((= a (Cons x rest)) (= cx (best x)) (= cr (total rest)))
       ((set (total a) (+ cx cr))) :ruleset price)
-(rule ((= p (Priced id x args weight)) (= c (total args)))
+(rule ((Priced id x args weight) (= c (total args)))
       ((set (best x) (+ weight c))) :ruleset price)
 
 (ruleset select-best)
-(rule ((= p (Priced id x args weight)) (= c (total args))
+(rule ((Priced id x args weight) (= c (total args))
        (= optimum (best x)) (= optimum (+ weight c)))
       ((set (winner x) id)) :ruleset select-best)
