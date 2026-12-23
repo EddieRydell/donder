@@ -140,9 +140,9 @@ fn compiler_search(c: &mut Criterion) {
     assert!(!dense.is_empty());
     if let Some(path) = std::env::var_os("DONDER_REFERENCE") {
         if std::env::var_os("DONDER_RECORD").is_some() {
-            std::fs::write(path, show.encode()).expect("save reference image");
+            fs_err::write(path, show.encode()).expect("save reference image");
         } else {
-            let reference = PreparedShow::decode(&std::fs::read(path).expect("reference image"))
+            let reference = PreparedShow::decode(&fs_err::read(path).expect("reference image"))
                 .expect("decode reference");
             println!("spread frames");
             let spread_delta = compare(&reference, &show, &frames);
