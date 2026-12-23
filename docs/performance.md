@@ -91,7 +91,6 @@ the expanded additive selector. With scoped unions disabled, those 17
 frames matched exactly. Therefore the discrepancy involves selection of
 a scoped rewrite rather than merely the increased budget. A persistent
 difference across this interval is not evidence of harmless rounding.
-Individual-rule omission diagnostics are queued to identify the cause.
 
 The individual-rule isolation [run 51313749112](https://github.com/EddieRydell/donder/actions/runs/51313749112)
 passed all five jobs. Omitting only affine-region collection eliminated
@@ -146,7 +145,7 @@ was not the failing assertion. Further suites were not executed by that
 command. The prior numerical issue is remedied, but this small test
 discrepancy must still be investigated. The tolerance is unchanged.
 
-The full `pnpm check` and embedded-device measurements were not run.
+The follow-up [run 51336848472](https://github.com/EddieRydell/donder/actions/runs/51336848472) repeated all five benchmarks and RGB comparisons with the same image and workspace sizes and identical discrepancy counts. Cold compilation was 7% slower on Ding Dong in this repeat; the other four improved. Diamond Mine's adjacent-frame playback was 11% slower in this repeat, unlike the earlier run; the short host timings are noisy. Warm compilation improved in all five. All main compiler tests passed; the branch passed every compiler test except the same two Chase tests. Individual-rule omission showed that removing either the product reassociation or the zero-origin mix equation made all four existing mark tests pass. Removing only sum factoring, subtraction, addition, or choice factoring did not. Product reassociation is removed conservatively, with the existing tolerances unchanged. This does not establish exact real-number unsoundness. Clippy and pnpm check failed because the reference-image benchmark used disallowed std::fs methods; these are replaced with the existing fs-err dependency. The resulting code changes require a fresh comparison and workspace gate. Embedded-device measurements remain unmeasured.
 
 ## Checked surface and compiler boundaries, 2026-12-19
 
