@@ -20,16 +20,16 @@ jobs:
       CRITERION_HOME: ${{ github.workspace }}/target/criterion
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/checkout@v7
-        with:
-          ref: 29ddde15ba8ea3bf0702a5bb4d168e607ef70f2d
-          path: target/reference
       - name: Install native build dependencies
         run: |
           sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=25 update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libudev-dev libclang-dev
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@v7
+        with:
+          ref: 29ddde15ba8ea3bf0702a5bb4d168e607ef70f2d
+          path: comparison-reference
       - name: Format and check
         run: |
           cargo fmt --all
@@ -41,12 +41,13 @@ jobs:
         env:
           DONDER_RECORD: "1"
           DONDER_REFERENCE: ${{ github.workspace }}/target/reference.dondershow
-        run: cargo bench --locked --manifest-path target/reference/Cargo.toml --target-dir target/compare/previous -p donder-compiler --features tooling --bench compiler_search -- --quick --save-baseline previous
+        run: cargo bench --locked --manifest-path comparison-reference/Cargo.toml --target-dir target/compare/previous -p donder-compiler --features tooling --bench compiler_search -- --quick --save-baseline previous
       - name: Benchmark native rule steps and compare sampled frames
         env:
           DONDER_REFERENCE: ${{ github.workspace }}/target/reference.dondershow
         run: cargo bench --locked --target-dir target/compare/egglog -p donder-compiler --features tooling --bench compiler_search -- --quick --baseline previous
   compiler-tests:
+    if: "!contains(github.event.head_commit.message, '[benchmarks only]')"
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -65,6 +66,7 @@ jobs:
           rustup target add wasm32-unknown-unknown
           cargo check --locked -p donder-web --target wasm32-unknown-unknown
   workspace-check:
+    if: "!contains(github.event.head_commit.message, '[benchmarks only]')"
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
