@@ -12,6 +12,7 @@ pub(crate) struct Choice {
     pub(crate) root: Node,
     pub(crate) facts: Facts,
     pub(crate) demand: OnceLock<Result<Cost, LowerError>>,
+    simple_score: OnceLock<u128>,
     pub(crate) encoded: OnceLock<Shared<Program>>,
 }
 
@@ -23,7 +24,14 @@ impl Choice {
             facts,
             demand: OnceLock::new(),
             encoded: OnceLock::new(),
+            simple_score: OnceLock::new(),
         }
+    }
+    /// Coarse additive cost of the scheduled semantic DAG. Each reachable node
+    /// is counted once; no timeline, geometry or exact work inference.
+    pub(crate) fn simple_score(&self) -> u128 {
+        *self.simple_score.get_or_init(|| donder_language::ir::reachable(&self.graph, self.root)
+            .into_iter().map(|n| crate::optimize::node_weight(&self.graph, n)).sum())
     }
     pub(crate) fn execution(&self) -> crate::vm::Execution {
         self.facts.execution
