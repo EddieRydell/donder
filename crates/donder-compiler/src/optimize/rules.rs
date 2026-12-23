@@ -1,13 +1,14 @@
 //! Guarded witness construction for premises not yet expressed in egglog.
-use crate::semantics::Graph;
+use crate::{semantics::Graph, show::Head};
 use donder_language::ir::{Binary, Node, Op, Ternary, Unary};
 use donder_language::{values::Type, values::Value};
 
-type Guard = fn(&mut Graph, Node, &[Node]) -> Option<Node>;
+type Guard = fn(&mut Graph, Node, &[Node], Option<Head>) -> Option<Node>;
 
-// Names refer to proposal constructors in scope.egg, in budget priority order.
-pub(super) const GUARDED: &[(&str, Guard)] = &[
-    ("PowerMatch", |g, _, args| {
+// Proposal constructors in scope.egg, in budget priority order. The flag
+// indicates a trailing operation-head ID rather than an expression class.
+pub(super) const GUARDED: &[(&str, bool, Guard)] = &[
+    ("PowerMatch", false, |g, _, args, _| {
         let [x, y] = *args else { unreachable!() };
         if *g.ty(x) != Type::Float {
             return None;
@@ -18,55 +19,75 @@ pub(super) const GUARDED: &[(&str, Guard)] = &[
         let k = exponent(*k)?;
         Some(power(g, x, k))
     }),
-    ("MultiplyProposal", |g, _, args| {
+    ("MultiplyProposal", false, |g, _, args, _| {
         Some(g.binary(Binary::Multiply, args[0], args[1]))
     }),
-    ("BelowMatch", |g, n, args| {
+    ("BelowMatch", false, |g, n, args, _| {
         let [x, k, a, b] = *args else { unreachable!() };
         (*g.ty(n) == Type::Float && at_edge(g, b, x, Binary::Less, k, 4) == Some(a)).then_some(b)
     }),
-    ("AboveMatch", |g, n, args| {
+    ("AboveMatch", false, |g, n, args, _| {
         let [x, k, a, b] = *args else { unreachable!() };
         (*g.ty(n) == Type::Float && at_edge(g, b, x, Binary::Greater, k, 4) == Some(a)).then_some(b)
     }),
-    ("FactorMatch", |g, _, args| {
-        let [c, a, b] = *args else { unreachable!() };
-        factor_choice(g, c, a, b)
+    ("FactorUnary", true, |g, _, args, head| {
+        let Head::Unary(op) = head? else { unreachable!() };
+        let arg = g.select(args[0], args[1], args[2]);
+        Some(g.unary(op, arg))
     }),
-    ("GradientProposal", |g, _, args| {
+    ("FactorLeft", true, |g, _, args, head| {
+        let Head::Binary(op) = head? else { unreachable!() };
+        let varying = g.select(args[0], args[2], args[3]);
+        Some(g.binary(op, varying, args[1]))
+    }),
+    ("FactorRight", true, |g, _, args, head| {
+        let Head::Binary(op) = head? else { unreachable!() };
+        let varying = g.select(args[0], args[2], args[3]);
+        Some(g.binary(op, args[1], varying))
+    }),
+    ("FactorBareLeft", false, |g, _, args, _| {
+        let one = g.float(1.0);
+        let scale = g.select(args[0], one, args[2]);
+        Some(g.binary(Binary::Multiply, args[1], scale))
+    }),
+    ("FactorBareRight", false, |g, _, args, _| {
+        let one = g.float(1.0);
+        let scale = g.select(args[0], args[2], one);
+        Some(g.binary(Binary::Multiply, args[1], scale))
+    }),
+    ("GradientProposal", false, |g, _, args, _| {
         Some(g.binary(Binary::GradientSample, args[0], args[1]))
     }),
-    ("AddProposal", |g, _, args| {
+    ("AddProposal", false, |g, _, args, _| {
         Some(g.binary(Binary::Add, args[0], args[1]))
     }),
-    ("SubtractProposal", |g, _, args| {
+    ("SubtractProposal", false, |g, _, args, _| {
         Some(g.binary(Binary::Subtract, args[0], args[1]))
     }),
-    ("AddMatch", |g, n, args| {
-        sum(g, n, Binary::Add, args[0], args[1])
+    ("AddMatch", false, |g, n, args, _| {
+        zero_sum(g, n, args[0], args[1])
     }),
-    ("SubtractMatch", |g, n, args| {
-        sum(g, n, Binary::Subtract, args[0], args[1])
+    ("SubtractMatch", false, |g, n, args, _| {
+        zero_sum(g, n, args[0], args[1])
     }),
-    ("ProductMatch", |g, _, args| {
+    ("CombineAdd", false, |g, _, args, _| {
+        combine(g, Binary::Add, args[0], args[1], args[2])
+    }),
+    ("CombineSubtract", false, |g, _, args, _| {
+        combine(g, Binary::Subtract, args[0], args[1], args[2])
+    }),
+    ("ProductMatch", false, |g, _, args, _| {
         let (x, k) = scale_pair(g, args[0], args[1])?;
         reassociate(g, x, k)
     }),
 ];
 
-fn sum(g: &mut Graph, n: Node, op: Binary, x: Node, z: Node) -> Option<Node> {
-    if *g.ty(n) == Type::Float
+fn zero_sum(g: &Graph, n: Node, x: Node, z: Node) -> Option<Node> {
+    (*g.ty(n) == Type::Float
         && g.annotation(z).min == 0.0
         && g.annotation(z).max == 0.0
-        && defined(g, z, x)
-    {
-        return Some(x);
-    }
-    if matches!(g.ty(n), Type::Float | Type::Color) {
-        combine(g, op, x, z)
-    } else {
-        None
-    }
+        && defined(g, z, x))
+    .then_some(x)
 }
 
 pub(super) fn seed(g: &mut Graph, nodes: &[Node], pairs: &mut Vec<(Node, Node)>, limit: usize) {
@@ -139,70 +160,6 @@ fn defined(g: &Graph, n: Node, given: Node) -> bool {
             .is_finite()
 }
 
-/// Pull one pure pointwise operation through a choice. A uniform choice
-/// already runs just one arm. Leave reads, reductions and binders opaque.
-fn factor_choice(g: &mut Graph, c: Node, a: Node, b: Node) -> Option<Node> {
-    if !g.domain(c).per_pixel() || a == b {
-        return None;
-    }
-    match (g.op(a), g.op(b)) {
-        (&Op::Unary(f, x), &Op::Unary(h, y))
-            if f == h
-                && matches!(g.ty(x), Type::Float | Type::Int | Type::Color | Type::Bool)
-                && !matches!(f, Unary::GroupMin | Unary::GroupMax | Unary::Live) =>
-        {
-            let arg = g.select(c, x, y);
-            return Some(g.unary(f, arg));
-        }
-        (&Op::Binary(f, x, y), &Op::Binary(h, u, v))
-            if f == h
-                && matches!(
-                    f,
-                    Binary::Add
-                        | Binary::Subtract
-                        | Binary::Multiply
-                        | Binary::Divide
-                        | Binary::Min
-                        | Binary::Max
-                        | Binary::GradientSample
-                        | Binary::CurveSample
-                        | Binary::Power
-                        | Binary::ValueOr
-                        | Binary::Atan2
-                ) =>
-        {
-            if x == u && g.ty(y) == g.ty(v) {
-                let right = g.select(c, y, v);
-                return Some(g.binary(f, x, right));
-            } else if y == v
-                && g.ty(x) == g.ty(u)
-                && matches!(g.ty(x), Type::Float | Type::Int | Type::Color)
-            {
-                let left = g.select(c, x, u);
-                return Some(g.binary(f, left, y));
-            }
-        }
-        _ => {}
-    }
-    if g.ty(a) != &Type::Color {
-        return None;
-    }
-    // A bare color has coefficient one.
-
-    let split = |n| match *g.op(n) {
-        Op::Binary(Binary::Multiply, color, k) if *g.ty(k) == Type::Float => (color, Some(k)),
-        _ => (n, None),
-    };
-    let ((x, p), (y, q)) = (split(a), split(b));
-    if x != y {
-        return None;
-    }
-    let p = p.unwrap_or_else(|| g.float(1.0));
-    let q = q.unwrap_or_else(|| g.float(1.0));
-    let scale = g.select(c, p, q);
-    Some(g.binary(Binary::Multiply, x, scale))
-}
-
 /// Associate products in the dimension shared by both factors. This
 /// moves uniform scales out of pixel loops and scalar weights out of RGB.
 fn scale_pair(g: &Graph, a: Node, b: Node) -> Option<(Node, Node)> {
@@ -235,36 +192,16 @@ fn reassociate(g: &mut Graph, value: Node, k: Node) -> Option<Node> {
         .then(|| g.binary(Binary::Multiply, x, factor))
 }
 
-fn combine(g: &mut Graph, op: Binary, a: Node, b: Node) -> Option<Node> {
-    let (Op::Binary(Binary::Multiply, x, y), Op::Binary(Binary::Multiply, u, v)) =
-        (g.op(a), g.op(b))
-    else {
+fn combine(g: &mut Graph, op: Binary, common: Node, t: Node, other: Node) -> Option<Node> {
+    let sum = g.binary(op, t, other);
+    if !g.annotation(sum).is_finite() {
         return None;
-    };
-    let (x, y, u, v) = (*x, *y, *u, *v);
-    for (common, t) in [(x, y), (y, x)] {
-        let other = if common == u {
-            v
-        } else if common == v {
-            u
-        } else {
-            continue;
-        };
-        if g.ty(t) == g.ty(other) && matches!(g.ty(t), Type::Color | Type::Float) {
-            if !g.annotation(a).is_finite() || !g.annotation(b).is_finite() {
-                continue;
-            }
-            let sum = g.binary(op, t, other);
-            if !g.annotation(sum).is_finite() {
-                continue;
-            }
-            if g.ty(common) == &Type::Float && g.ty(sum) == &Type::Color {
-                return Some(g.binary(Binary::Multiply, sum, common));
-            }
-            return Some(g.binary(Binary::Multiply, common, sum));
-        }
     }
-    None
+    Some(if g.ty(common) == &Type::Float && g.ty(sum) == &Type::Color {
+        g.binary(Binary::Multiply, sum, common)
+    } else {
+        g.binary(Binary::Multiply, common, sum)
+    })
 }
 
 /// Factor out a literal in the numerator or denominator without actually

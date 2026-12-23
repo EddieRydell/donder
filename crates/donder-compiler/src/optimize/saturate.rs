@@ -1,7 +1,7 @@
 //! Scoped equations run in egglog; concrete witnesses keep typed IR and binders.
 use super::{affine, rules};
 use crate::{semantics::Graph, show::Head};
-use donder_language::ir::{Binary, Node, Op, Ternary, structural_operands};
+use donder_language::ir::{Binary, Node, Op, Ternary, Unary, structural_operands};
 use donder_language::values::{Type, Value as IrValue};
 use egglog::Value;
 use egglog::prelude::*;
@@ -14,7 +14,8 @@ const LIMIT: usize = 64;
 #[derive(Default)]
 struct Witnesses {
     ids: Vec<Option<Value>>,
-    opaque: IndexSet<Head>,
+    heads: IndexSet<Head>,
+    types: IndexSet<Type>,
 }
 
 impl Witnesses {
@@ -34,6 +35,7 @@ impl Witnesses {
             .map(|x| self.intern(state, g, x))
             .collect::<Result<Vec<_>, _>>()?;
         let head = Head::of(g, n);
+        let (head_id, _) = self.heads.insert_full(head);
         let constructor = match head {
             Head::Binary(Binary::Power) => Some("Power"),
             Head::Ternary(Ternary::Mix) => Some("Mix"),
@@ -52,13 +54,68 @@ impl Witnesses {
         let id = if let Some(constructor) = constructor {
             state.add(constructor, egglog::RawValues(children))?
         } else {
-            let (head, _) = self.opaque.insert_full(head);
             let mut args = state.add("Nil", egglog::RawValues(vec![]))?;
             for child in children.into_iter().rev() {
                 args = state.add("Cons", (child, args))?;
             }
-            state.add("Opaque", (head as i64, args))?
+            state.add("Opaque", (head_id as i64, args))?
         };
+        let (ty, _) = self.types.insert_full(g.ty(n).clone());
+        state.add("TypeOf", (id, ty as i64))?;
+        if g.annotation(n).is_finite() {
+            state.add("Finite", (id,))?;
+        }
+        if g.domain(n).per_pixel() {
+            state.add("Pixel", (id,))?;
+        }
+        if matches!(g.ty(n), Type::Float | Type::Int | Type::Color) {
+            state.add("FloatIntColor", (id,))?;
+        }
+        if g.ty(n) == &Type::Color {
+            state.add("ColorType", (id,))?;
+        }
+        if g.ty(n) == &Type::Float {
+            state.add("FloatType", (id,))?;
+        }
+        // Only pure pointwise operations can be lifted through a choice.
+        match *g.op(n) {
+            Op::Unary(f, x)
+                if matches!(g.ty(x), Type::Float | Type::Int | Type::Color | Type::Bool)
+                    && !matches!(f, Unary::GroupMin | Unary::GroupMax | Unary::Live) =>
+            {
+                state.add(
+                    "UnaryForm",
+                    (id, head_id as i64, self.ids[x.index()].unwrap()),
+                )?;
+            }
+            Op::Binary(f, x, y)
+                if matches!(
+                    f,
+                    Binary::Add
+                        | Binary::Subtract
+                        | Binary::Multiply
+                        | Binary::Divide
+                        | Binary::Min
+                        | Binary::Max
+                        | Binary::GradientSample
+                        | Binary::CurveSample
+                        | Binary::Power
+                        | Binary::ValueOr
+                        | Binary::Atan2
+                ) =>
+            {
+                state.add(
+                    "BinaryForm",
+                    (
+                        id,
+                        head_id as i64,
+                        self.ids[x.index()].unwrap(),
+                        self.ids[y.index()].unwrap(),
+                    ),
+                )?;
+            }
+            _ => {}
+        }
         if matches!(g.ty(n), Type::Float | Type::Color) {
             state.add("FloatOrColor", (id,))?;
         }
@@ -213,20 +270,29 @@ pub(super) fn equations(mut g: Graph, root: Node) -> (Graph, Vec<Option<Node>>) 
     witnesses.add_pairs(&mut eg, &g, &pairs, &mut fuel);
 
     for _ in 0..ROUNDS {
-        eg.parse_and_run_program(None, "(run 1)")
+        eg.parse_and_run_program(None, "(run 2)")
             .expect("scope saturation");
         let classes = witnesses.classes(&eg, &g);
         if fuel == 0 || g.nodes().len() >= max_nodes {
             break;
         }
         pairs.clear();
-        for &(name, guard) in rules::GUARDED {
+        for &(name, has_head, guard) in rules::GUARDED {
             // The declarative matcher supplies equivalence classes, not a
             // single syntax tree. Bound Rust premise work as before.
             let mut matches = Vec::new();
             eg.constructor_enodes(name, |row| {
                 let root = classes[&row.children[0]][0];
-                let operands: Vec<_> = row.children[1..].iter().map(|id| &classes[id]).collect();
+                let (operands, head) = if has_head {
+                    let (head, operands) = row.children[1..].split_last().unwrap();
+                    (
+                        operands,
+                        Some(witnesses.heads[eg.value_to_base::<i64>(*head) as usize]),
+                    )
+                } else {
+                    (&row.children[1..], None)
+                };
+                let operands: Vec<_> = operands.iter().map(|id| &classes[id]).collect();
                 let variants = operands
                     .iter()
                     .fold(1, |count, values| (count * values.len().min(4)).min(16));
@@ -240,17 +306,17 @@ pub(super) fn equations(mut g: Graph, root: Node) -> (Graph, Vec<Option<Node>>) 
                             value
                         })
                         .collect::<Vec<_>>();
-                    matches.push((root, args));
+                    matches.push((root, head, args));
                 }
             })
             .expect("guarded matches");
             matches.sort_unstable();
             matches.dedup();
-            for (root, args) in matches {
+            for (root, head, args) in matches {
                 if pairs.len() >= fuel || g.nodes().len() >= max_nodes {
                     break;
                 }
-                if let Some(n) = guard(&mut g, root, &args) {
+                if let Some(n) = guard(&mut g, root, &args, head) {
                     if root != n
                         && witnesses.ids.get(n.index()).copied().flatten()
                             != witnesses.ids[root.index()]
