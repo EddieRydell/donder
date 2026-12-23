@@ -26,7 +26,7 @@ mod show;
 mod vm;
 #[cfg(feature = "tooling")]
 pub mod tooling {
-    pub use crate::experiment::{SearchConfig, SearchStats, profile, with_config};
+    pub use crate::experiment::{SearchConfig, SearchStats, profile, with_config, without_rule};
     pub use crate::vm::cost::{
         Bounds, Estimate, MemoryPolicy, Schedule, Storage, Strip, Target, Totals, Work,
     };
