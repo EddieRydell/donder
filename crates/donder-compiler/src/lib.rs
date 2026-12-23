@@ -17,6 +17,7 @@
 )]
 
 mod cache;
+mod equations;
 mod listing;
 mod optimize;
 mod script;

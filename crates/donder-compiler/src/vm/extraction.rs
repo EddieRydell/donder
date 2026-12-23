@@ -2,10 +2,11 @@
 //! remain exact and independent of the approximate score.
 use crate::show::Id;
 use crate::{
-    TargetError, VmTarget,
+    TargetError, VmTarget, equations,
     show::{Head, Module},
 };
 use donder_runtime::builder::ShowMemory;
+use egglog::prelude::*;
 use indexmap::IndexMap;
 use std::collections::HashMap;
 
@@ -23,42 +24,51 @@ impl Module {
         output: Id,
         options: &HashMap<Id, Vec<Id>>,
     ) -> Option<(u128, HashMap<Id, Id>)> {
-        let mut best = HashMap::<Id, (u128, Id)>::new();
-        loop {
-            let mut changed = false;
+        let root = self.graph.find(output);
+        let mut engine = equations::engine();
+        equations::cost_schema(&mut engine);
+        let root_value = equations::checked(engine.update(|mut state| {
+            let nil = state.add("Nil", egglog::RawValues(vec![]))?;
+            let value = |state: &mut FullState<'_, '_>, class: Id| {
+                state.add("Opaque", (usize::from(class) as i64, nil))
+            };
             for (&class, nodes) in options {
                 for &id in nodes {
-                    let e = self.node(id);
-                    if e.head == Head::Calls {
-                        continue;
-                    }
-                    let local = if e.head == Head::Apply {
-                        self.graph.bindings.functions[&e.children[0]].simple_score() + 1
-                    } else {
-                        1
+                    let expr = self.node(id);
+                    let weight = match expr.head {
+                        Head::Calls => continue,
+                        Head::Apply => {
+                            self.graph.bindings.functions[&expr.children[0]].simple_score() + 1
+                        }
+                        _ => 1,
                     };
-                    let Some(score) = e.signals().iter().try_fold(local, |sum, &child| {
-                        sum.checked_add(best.get(&self.graph.find(child))?.0)
-                    }) else {
-                        continue;
-                    };
-                    let choice = (score, id);
-                    if best.get(&class).is_none_or(|&previous| choice < previous) {
-                        best.insert(class, choice);
-                        changed = true;
-                    }
+                    let class = value(&mut state, class)?;
+                    let operands = expr
+                        .signals()
+                        .iter()
+                        .map(|&id| value(&mut state, self.graph.find(id)))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    equations::price(
+                        &mut state,
+                        usize::from(id),
+                        class,
+                        operands.into_iter(),
+                        weight,
+                    )?;
                 }
             }
-            if !changed {
-                break;
-            }
-        }
-        let root = self.graph.find(output);
-        let score = best.get(&root)?.0;
+            value(&mut state, root)
+        }));
+        let mut winners = HashMap::new();
+        equations::select(&mut engine, |_, id| {
+            let id = Id::from(id);
+            winners.insert(self.graph.find(id), id);
+        });
+        let score = equations::cost(&engine, root_value)?;
         let mut picks = HashMap::new();
         let mut pending = vec![root];
         while let Some(class) = pending.pop() {
-            let id = best.get(&class)?.1;
+            let id = winners[&class];
             if picks.insert(class, id).is_none() {
                 pending.extend(self.node(id).signals().iter().map(|&n| self.graph.find(n)));
             }

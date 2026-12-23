@@ -140,7 +140,7 @@ parsed and executed 24 real scopes per show (120 total); it did not
 implement full typed operations, binders, semantic premises, reconstruction
 or whole-show graphs, nor establish equivalence or comparative performance.
 A full Rust engine migration was not validated within this effort.
-The production compiler remains on egg; the parallel prototype and
+At that revision the production compiler still used egg. The parallel prototype and
 legacy detailed extraction are removed.
 
 ### Restored affine and product baseline, 2026-12-23

@@ -3,6 +3,7 @@ mod affine;
 pub(crate) mod normalize;
 mod realize;
 pub(crate) mod rebuild;
+mod recipe;
 mod rules;
 mod saturate;
 pub(crate) use realize::alternatives;

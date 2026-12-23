@@ -102,33 +102,21 @@ pnpm bench:effect-vm           # full set
 
 Timings are advisory. Device frame times decide; see [performance](performance.md).
 
-### Compiler search experiment (tooling feature)
+### Compiler and playback comparisons
 
-```bash
-cargo bench --locked -p donder-compiler --features tooling --bench compiler_search
+```powershell
+$env:DONDER_SEARCH_SHOW = 'layer_test'
+cargo bench --locked -p donder-compiler --features tooling --bench compiler_search -- --quick
 ```
 
-This dedicated benchmark uses Starter's `layer_test` and does not require
-uncommitted audio. It compares the existing search with greedy selection at
-the same limits and at a larger budget (20 rounds, 64 explicit unions,
-512 additional e-nodes). It reports search configuration and stop reasons,
-scope witnesses, scheduled candidates and complete show assignments in a
-separate instrumented run. Criterion times cold and reused compilation,
-uniformly sampled and dense playback on the same checked project. Actual
-prepared-image and playback-workspace bytes and sampled RGB8 differences are
-printed for every profile. Timings are not ESP32 measurements; sampled
-agreement does not establish equivalence on every input.
+The workload defaults to Starter's `layer_test`. The other workloads are
+`diamond_mine`, `most_wonderful_time_2026`, `ding_dong_2026` and `fein`.
+Criterion measures cold and reused compilation and spread and dense
+playback. The bench also reports encoded image and workspace bytes.
 
-The experimental greedy path uses positive stage-weighted tree costs for
-scoped witness selection and independently chooses the lowest weighted work
-at each clip site. Signal alternatives are still enumerated; final memory
-admission, VM lowering, and whole-show measurements remain in place. The
-default compiler does not enable greedy selection. Do not use the reported
-cost alone as evidence of faster execution.
-
-The standalone `crates/donder-compiler/benches/egglog_scope.egg` sketch
-can be run using the egglog CLI. It demonstrates subsumption, algebraic
-equations and a uniform-domain analysis together, without introducing a
-production dependency. It is a small integer example, not the Donder
-semantics; porting the typed arena and binder rules requires a separate
-design and equivalence assessment.
+To compare sampled RGB8 output, set `DONDER_REFERENCE` to a temporary image
+path under `target/` and set `DONDER_RECORD=1` for the baseline. Clear
+`DONDER_RECORD` for the candidate. Use the same workload and machine for both
+runs. The comparison reports spread and dense samples, including the known
+rounding-sensitive meteor window in Most Wonderful Time. These are host
+measurements of sampled frames.

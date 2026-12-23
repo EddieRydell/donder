@@ -1,7 +1,7 @@
 //! One language for scoped equations, execution alternatives and show roots.
 //! Scoped roots reference their canonical arena. Each body gets its own
 //! egglog run, so its binders and local constants cannot escape into another.
-use crate::semantics::Graph;
+use crate::{equations, semantics::Graph};
 mod expr;
 use donder_language::ir::Node;
 pub(crate) use expr::{Expr, Head};
@@ -187,16 +187,12 @@ pub(crate) struct Arena {
 
 impl Default for Arena {
     fn default() -> Self {
-        let mut engine = egglog::EGraph::default();
-        engine
-            .parse_and_run_program(None, include_str!("optimize/term.egg"))
-            .expect("show term schema");
         Self {
             nodes: IndexSet::new(),
             sorts: Vec::new(),
             classes: Vec::new(),
             members: Vec::new(),
-            engine,
+            engine: equations::engine(),
             heads: IndexSet::new(),
             ids: Vec::new(),
             bindings: Sorts::default(),
@@ -237,32 +233,25 @@ impl Arena {
     /// immutable class view uses the first source witness as the stable key.
     pub(crate) fn rebuild(&mut self, pairs: &[(Id, Id)]) {
         use egglog::prelude::*;
-        self.engine
-            .update(|mut state| {
-                for i in self.ids.len()..self.nodes.len() {
-                    let expr = &self.nodes[i];
-                    let (head, _) = self.heads.insert_full(expr.head);
-                    let mut args = state.add("Nil", egglog::RawValues(vec![]))?;
-                    for child in expr.children.iter().rev() {
-                        args = state.add("Cons", (self.ids[child.0], args))?;
-                    }
-                    let value = state.add("Opaque", (head as i64, args))?;
-                    state.set("witness", (i as i64,), value)?;
-                    self.ids.push(value);
-                }
-                for &(a, b) in pairs {
-                    assert_eq!(self.sorts[a.0], self.sorts[b.0]);
-                    state.union(self.ids[a.0], self.ids[b.0])?;
-                }
-                Ok(())
-            })
-            .expect("typed show equations");
-        self.engine
-            .function_entries("witness", |row| {
-                let i = self.engine.value_to_base::<i64>(row.inputs[0]) as usize;
-                self.ids[i] = row.output;
-            })
-            .expect("show witnesses");
+        equations::checked(self.engine.update(|mut state| {
+            for i in self.ids.len()..self.nodes.len() {
+                let expr = &self.nodes[i];
+                let (head, _) = self.heads.insert_full(expr.head);
+                let args = equations::arguments(
+                    &mut state,
+                    expr.children.iter().map(|child| self.ids[child.0]),
+                )?;
+                let value = state.add("Opaque", (head as i64, args))?;
+                state.set("witness", (i as i64,), value)?;
+                self.ids.push(value);
+            }
+            for &(a, b) in pairs {
+                assert_eq!(self.sorts[a.0], self.sorts[b.0]);
+                state.union(self.ids[a.0], self.ids[b.0])?;
+            }
+            Ok(())
+        }));
+        equations::witnesses(&self.engine, |i, value| self.ids[i] = value);
         let mut first = HashMap::new();
         for members in &mut self.members {
             members.clear();

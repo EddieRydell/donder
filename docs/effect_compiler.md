@@ -11,7 +11,7 @@ each referenced definition and chooses implementations for retained roots.
 | Surface to IR | [Lowering](../crates/donder-compiler/src/lower.rs) |
 | Checked invocations to a show | [Sites](../crates/donder-model/src/selection/stage.rs) and [signals](../crates/donder-model/src/selection/composition.rs) |
 | IR to equivalent IR | [Substitution and equality saturation](../crates/donder-compiler/src/optimize/mod.rs) |
-| IR to VM | [Scheduling](../crates/donder-compiler/src/vm/schedule.rs), [cost](../crates/donder-compiler/src/vm/cost/function.rs) and [encoding](../crates/donder-compiler/src/vm/emit.rs) |
+| IR to VM | [Scheduling](../crates/donder-compiler/src/vm/schedule.rs), [cost](../crates/donder-compiler/src/vm/cost/standalone.rs) and [encoding](../crates/donder-compiler/src/vm/emit.rs) |
 | VM words | [Instruction codec](../crates/donder-language/src/vm/word.rs) |
 
 `Compiler::compile` takes a `CheckedShow` from `project.show(id, retain)?.program()`. A compiler keeps lowered clips across edits when the invocation,
@@ -39,10 +39,10 @@ more values live than the target can address.
 | Decision | Owner | Evidence |
 | --- | --- | --- |
 | What does the source compute? | `donder_frontend::check_script` and `semantics.rs` | Direct evaluation of unsimplified terms in a supplied environment |
-| Can this VM express it? | Admission in `vm/cost/function.rs` | Bounds, allowed access patterns and available storage |
+| Can this VM express it? | Admission in `vm/function.rs` and `vm/extraction.rs` | Bounds, allowed access patterns and available storage |
 | What can be replaced immediately? | `optimize/normalize.rs`, `semantics/interval.rs` and `optimize/rebuild.rs` | Types, domains, ranges and known bindings |
-| What should compete? | `optimize/rules.rs` and `optimize/saturate.rs` | Equivalent typed expressions with finite search budgets |
-| What should run? | `optimize/realize.rs`, `vm/extraction.rs` and `vm/cost/function.rs` | Additive score and exact admission |
+| What should compete? | `optimize/scope.egg` and `optimize/saturate.rs` | Equivalent typed expressions with finite search budgets |
+| What should run? | `optimize/extract.egg` and `vm/extraction.rs` | Additive score and exact admission |
 | What does the chosen program encode? | `vm/emit.rs` and `vm/word.rs` | Operand layouts, slot lifetimes and instruction words |
 
 The editor checks open terms. A request for bytecode adds VM admission. A reference
@@ -417,38 +417,29 @@ values interpolates inside that range under the real arithmetic policy.
 Exact coefficients remain binding slots. Template equality includes the
 facts. Partial applications can additionally substitute fixed numbers. Range proofs and folding apply to both forms.
 
-The compiler explores equivalent expressions in four steps.
+The [scoped egglog rules](../crates/donder-compiler/src/optimize/scope.egg)
+match expression shapes against facts from typed IR. They can equate
+existing expressions or propose a recipe for new IR. Ordinary typed
+constructors realize the recipe before the compiler accepts the equality.
+They fold constants and intern equivalent syntax. Interval checks still
+govern representability and the elimination of possibly missing values.
 
-1. `optimize/rules.rs` builds witnesses with the ordinary typed IR
-   constructors. They fold constants and intern equal subexpressions.
-   A pixel choice can factor out a common pointwise primitive or
-   operand. Nested clamps and extrema with repeated bounds are idempotent.
-   Literal integer powers compete with a shared chain of products. A strict comparison can
-   disappear when the other arm evaluates to the same value on that tail of
-   a clamp. A zero range alone does not justify removing a potentially
-   missing term. For `x - z` the compiler can discard an always-zero `z` if
-   it proves that `z` is defined whenever `x` is defined.
-2. The [egg runner](../crates/donder-compiler/src/optimize/saturate.rs) interns the scope
-   with the same heads and ordered edges as the module. Sibling exponent and
-   affine-region equations and typed scalar patterns share a budget of 64 explicit unions per
-   binder and 20 iterations. The node limit is the initial arena length
-   plus 512. A Rust premise can inspect four witnesses per operand and
-   sixteen combinations per substitution. There is no elapsed-time cutoff.
-   Sibling matches visit pixel expressions first, preferring those inside a
-   loop in each group. Affine regions offer one collected witness per maximal
-   eligible region. The pattern list puts integer powers and eliminating
-   mixes ahead of sum factoring and product reassociation. Ordering matters when the union budget
-   runs out.
-3. The [function rule](../crates/donder-compiler/src/optimize/realize.rs)
-   relaxes additive tree costs over all concrete witnesses, selecting one
-   acyclic representative per demanded class within the binder. Rebuilding
-   preserves sharing. The backend derives a schedule for each candidate
-   placement of literals; standalone compilation selects the feasible
-   candidate with minimum reachable-DAG score.
-4. The [whole-show extractor](../crates/donder-compiler/src/vm/extraction.rs)
-   selects signal and clip product representatives using the same additive
-   score after the last rebuild, and computes exact VM resource demand
-   for the selected closed show.
+The [scope driver](../crates/donder-compiler/src/optimize/saturate.rs)
+offers one collected candidate per eligible maximal affine region. Each
+binder has a separate database. The driver processes recipes in priority
+order with up to 20 rounds, 64 explicit unions and a budget of 512 additional
+typed nodes.
+
+The [cost rules](../crates/donder-compiler/src/optimize/extract.egg) relax
+positive additive costs over concrete witnesses, preferring the lowest
+witness ID on a tie. Scoped prices include structural binder dependencies.
+The [rebuild](../crates/donder-compiler/src/optimize/realize.rs) follows the
+chosen witnesses and preserves sharing. Standalone compilation schedules
+legal literal placements and selects the lowest reachable-DAG score. The
+[whole-show extractor](../crates/donder-compiler/src/vm/extraction.rs)
+feeds admissible signal alternatives to the same cost rules, chooses one
+implementation per demanded clip product, then accounts for the exact VM
+resource demand.
 
 For example, let `h = exp(-d² / (6r²))`. The same numerator and denominator
 base occur with factors 1 and 0.12. Their exponential values are `h^6` and
