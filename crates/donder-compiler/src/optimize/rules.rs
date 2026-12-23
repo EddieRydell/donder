@@ -70,6 +70,10 @@ equations! {
     },
     add(g, n; x,z) [Binary::Add; x z] => sum(g, n, Binary::Add, x, z),
     subtract(g, n; x,z) [Binary::Subtract; x z] => sum(g, n, Binary::Subtract, x, z),
+    product(g, _n; a,b) [Binary::Multiply; a b] => {
+        let (x,k) = scale_pair(g,a,b)?;
+        reassociate(g,x,k)
+    },
 }
 
 fn sum(g: &mut Graph, n: Node, op: Binary, x: Node, z: Node) -> Option<Node> {
@@ -226,6 +230,38 @@ fn factor_choice(g: &mut Graph, c: Node, a: Node, b: Node) -> Option<Node> {
     let q = q.unwrap_or_else(|| g.float(1.0));
     let scale = g.select(c, p, q);
     Some(g.binary(Binary::Multiply, x, scale))
+}
+
+/// Associate products in the dimension shared by both factors. This
+/// moves uniform scales out of pixel loops and scalar weights out of RGB.
+fn scale_pair(g: &Graph, a: Node, b: Node) -> Option<(Node, Node)> {
+    match (g.ty(a), g.ty(b)) {
+        (Type::Color, Type::Float) => Some((a, b)),
+        (Type::Float, Type::Float) if g.domain(a).per_pixel() != g.domain(b).per_pixel() => {
+            Some(if g.domain(a).per_pixel() {
+                (a, b)
+            } else {
+                (b, a)
+            })
+        }
+        _ => None,
+    }
+}
+
+fn reassociate(g: &mut Graph, value: Node, k: Node) -> Option<Node> {
+    let Op::Binary(Binary::Multiply, a, b) = *g.op(value) else {
+        return None;
+    };
+    let (x, t) = scale_pair(g, a, b)?;
+    // Both intermediate products must be representable. Otherwise an
+    // outer zero could conceal an overflow in one association only.
+    if !g.annotation(value).is_finite() {
+        return None;
+    }
+    let factor = g.binary(Binary::Multiply, t, k);
+    g.annotation(factor)
+        .is_finite()
+        .then(|| g.binary(Binary::Multiply, x, factor))
 }
 
 fn combine(g: &mut Graph, op: Binary, a: Node, b: Node) -> Option<Node> {

@@ -1,0 +1,101 @@
+name: Compiler search experiment
+on:
+  push:
+    branches: [experiments/compiler-search]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/experiments/compiler-search'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        show: [layer_test, diamond_mine, most_wonderful_time_2026, ding_dong_2026, fein]
+    env:
+      DONDER_SEARCH_SHOW: ${{ matrix.show }}
+      DONDER_REFERENCE: ${{ github.workspace }}/target/reference.dondershow
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: 6efb3254893f0fcac27a5642cd4285b635eb910e
+          path: target/reference
+      - name: Install native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libudev-dev libclang-dev
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Format and check
+        run: |
+          cargo fmt --all
+          git diff --exit-code
+          cargo fmt --all --check
+          cargo check --locked -p donder-compiler
+          cargo check --locked -p donder-compiler --features tooling --benches
+      - name: Benchmark main on identical harness
+        env:
+          DONDER_RECORD: "1"
+        run: |
+          cp crates/donder-compiler/benches/compiler_search.rs target/reference/crates/donder-compiler/benches/
+          printf '\n[[bench]]\nname = "compiler_search"\nharness = false\nrequired-features = ["tooling"]\n' >> target/reference/crates/donder-compiler/Cargo.toml
+          cd target/reference
+          cargo bench --locked -p donder-compiler --features tooling --bench compiler_search -- --quick --save-baseline main
+      - name: Benchmark additive compiler and compare reference RGB
+        run: cargo bench --locked -p donder-compiler --features tooling --bench compiler_search -- --quick --baseline main
+  compiler-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: branch
+            ref: ${{ github.sha }}
+          - label: main
+            ref: 6efb3254893f0fcac27a5642cd4285b635eb910e
+    name: compiler tests (${{ matrix.label }})
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref }}
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libudev-dev libclang-dev
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked -p donder-compiler --no-fail-fast
+      - name: Clippy
+        if: always() && matrix.label == 'branch'
+        run: cargo clippy --locked -p donder-compiler --features tooling --all-targets -- -D warnings
+  workspace-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libudev-dev libclang-dev
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '26.8.1'
+      - run: npm install --global pnpm@12.3.4
+      - run: pnpm install --frozen-lockfile
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-hakari --locked
+      - run: |
+          cargo fmt --all
+          git diff --exit-code
+          cargo fmt --all --check
+      - name: Configure host libclang for storage tests
+        run: |
+          library=$(find /usr/lib/llvm-*/lib -name libclang.so -print -quit)
+          test -f "$library"
+          echo "DONDER_HOST_LIBCLANG_PATH=$library" >> "$GITHUB_ENV"
+      - run: pnpm check

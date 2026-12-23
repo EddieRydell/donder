@@ -114,16 +114,25 @@ found two existing Chase tests exceeding their unchanged intensity
 tolerance: 0.51954615 versus 0.51956505. Omitting either product
 reassociation or zero-origin mix made all four mark tests pass. Product
 reassociation is removed; the remaining 33 one-step RGB8 differences
-in Diamond Mine also disappeared. The final branch passed all compiler
+in Diamond Mine also disappeared. The branch with those two optimizations removed passed all compiler
 tests and compiler Clippy, formatting and build checks. No Chase test
 tolerance has changed.
+
+On 2026-12-23 the user approved restoring both affine collection and product
+reassociation, accepting rounding-driven random-pattern changes. The earlier
+benchmark figures above describe the branch before restoration. A new
+workspace check and five-workload A/B comparison are required; the Chase
+failure must be checked independently at its existing tolerance. The RGB
+comparison still counts every changed channel, prints maximum difference and
+large examples, and samples the known sensitive interval; exact RGB equality
+is no longer required for Most Wonderful Time.
 
 The workspace gate reached the runtime tests and failed an exact
 filtered-reduction assertion at pixel 10: 0.19230771 versus 0.1923077.
 Its expected expression explicitly assumed reassociation to a single
 coefficient. The expected expression now preserves the source grouping
 and the compiler's reciprocal normalization, keeping exact equality and
-all strip/filter checks. [Run 51360694034](https://github.com/EddieRydell/donder/actions/runs/51360694034) passed formatting, workspace Clippy and all workspace Rust tests (including all 90 runtime tests), frontend lint, knip, production build, and all three frontend tests. The final firmware host storage-test command could not start: the CI job had not set DONDER_HOST_LIBCLANG_PATH. The host libclang configuration succeeded in [run 51373444080](https://github.com/EddieRydell/donder/actions/runs/51373444080), but the workspace gate stopped earlier at the desktop output-test assertion in `output_test.rs:219`: the observed state was `Disabled` instead of `Stopping`. This unchanged test (same blob as main) passed in the preceding run. Its transient state assertion appears timing-sensitive; causality is unproven. No desktop code or test was changed to hide the failure. A retry of the same run was requested; the complete green pnpm check and host storage tests remain outstanding at the morning review.
+all strip/filter checks. [Run 51360694034](https://github.com/EddieRydell/donder/actions/runs/51360694034) passed formatting, workspace Clippy and all workspace Rust tests (including all 90 runtime tests), frontend lint, knip, production build, and all three frontend tests. The final firmware host storage-test command could not start: the CI job had not set DONDER_HOST_LIBCLANG_PATH. The host libclang configuration succeeded in [run 51373444080](https://github.com/EddieRydell/donder/actions/runs/51373444080), but the workspace gate stopped earlier at the desktop output-test assertion in `output_test.rs:219`: the observed state was `Disabled` instead of `Stopping`. This unchanged test (same blob as main) passed in the preceding run. Its transient state assertion appears timing-sensitive; causality is unproven. No desktop code or test was changed to hide the failure. A retry of the same run completed successfully; that workspace check predates the restoration.
 
 The scalar egglog experiment in
 [run 51302415166](https://github.com/EddieRydell/donder/actions/runs/51302415166)

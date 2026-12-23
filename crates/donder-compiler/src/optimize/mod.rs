@@ -1,4 +1,5 @@
 //! Rebuild typed terms and extract equivalent bodies without scheduling them.
+mod affine;
 pub(crate) mod normalize;
 mod realize;
 pub(crate) mod rebuild;

@@ -188,12 +188,11 @@ The [optional number rules](effect_calculus.md#optional-numbers-and-optional-con
 track bounds and possible absence together. Component queries reuse the
 same transfer functions with the relevant RGB projection. A guard or
 branch can refine these facts locally. Branch facts never become global
-facts about shared nodes. General affine-region collection is no longer
-an optional rewrite: real-show comparisons revealed persistent large RGB
-differences when the collected witness was selected. Product reassociation
-is also omitted because it exceeded the existing Chase comparison tolerance.
-Smaller guarded equations remain, and floating-point rounding is not
-guaranteed bitwise identical.
+facts about shared nodes. Affine-region collection and guarded product
+reassociation move uniform arithmetic out of pixel loops. Real-number
+algebra may change floating-point rounding, including the bits of random
+seeds and the decisions of discontinuous operations. Exact visual identity
+with a differently optimized program is not guaranteed.
 
 The [normalizer](../crates/donder-compiler/src/optimize/normalize.rs) sees
 already normalized operands. An IR graph built with this rule interns each
@@ -430,14 +429,15 @@ The compiler explores equivalent expressions in four steps.
    missing term. For `x - z` the compiler can discard an always-zero `z` if
    it proves that `z` is defined whenever `x` is defined.
 2. The [egg runner](../crates/donder-compiler/src/optimize/saturate.rs) interns the scope
-   with the same heads and ordered edges as the module. Sibling exponent equations
-   and typed scalar patterns share a budget of 64 explicit unions per
+   with the same heads and ordered edges as the module. Sibling exponent and
+   affine-region equations and typed scalar patterns share a budget of 64 explicit unions per
    binder and 20 iterations. The node limit is the initial arena length
    plus 512. A Rust premise can inspect four witnesses per operand and
    sixteen combinations per substitution. There is no elapsed-time cutoff.
    Sibling matches visit pixel expressions first, preferring those inside a
-   loop in each group. The pattern list puts integer powers and eliminating
-   mixes ahead of sum factoring. Ordering matters when the union budget
+   loop in each group. Affine regions offer one collected witness per maximal
+   eligible region. The pattern list puts integer powers and eliminating
+   mixes ahead of sum factoring and product reassociation. Ordering matters when the union budget
    runs out.
 3. The [function rule](../crates/donder-compiler/src/optimize/realize.rs)
    relaxes additive tree costs over all concrete witnesses, selecting one

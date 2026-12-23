@@ -1,6 +1,6 @@
 //! egg runs the equations over a lexical scope of the typed IR.
 //! Concrete witnesses share the compiler arena and its smart constructors.
-use super::rules;
+use super::{affine, rules};
 use crate::semantics::Graph;
 use donder_language::ir::Node;
 use egg::{Analysis, Applier, DidMerge, EGraph, Id, PatternAst, Runner, Subst, Symbol, Var};
@@ -125,8 +125,8 @@ pub(super) fn equations(g: Graph, root: Node) -> (Graph, Vec<Vec<Node>>) {
     }
     intern(eg, root);
     eg.rebuild();
-    // Sibling exponent identities depend on the whole lexical scope.
-    let mut nodes = nodes;
+    // Sibling exponent identities and affine regions depend on the whole lexical scope.
+    let (mut nodes, users) = affine::regions(&eg.analysis.graph, root);
     nodes.sort_by_key(|&n| {
         std::cmp::Reverse((
             eg.analysis.graph.domain(n).per_pixel(),
@@ -135,6 +135,7 @@ pub(super) fn equations(g: Graph, root: Node) -> (Graph, Vec<Vec<Node>>) {
     });
     let mut pairs = Vec::new();
     rules::seed(&mut eg.analysis.graph, &nodes, &mut pairs, limit);
+    affine::alternatives(&mut eg.analysis.graph, &nodes, users, &mut pairs, limit);
     for (a, b) in pairs {
         let x = intern(eg, a);
         let y = intern(eg, b);
