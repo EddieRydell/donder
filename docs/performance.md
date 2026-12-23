@@ -43,6 +43,40 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 - Keep captures, profiles and Criterion output under `target/`; commit only a
   short dated summary here.
 
+## Compiler extraction search comparison, 2026-12-23
+
+Linux x64 GitHub Actions, release Criterion `--quick`, [run 51297880765](https://github.com/EddieRydell/donder/actions/runs/51297880765). Same source and frame samples within each job. Compared the former detailed selector (3 iterations, 6 successful scoped unions, 48 extra nodes) with additive selection (20, 64, 512). Times are central estimates in milliseconds; playback is total time over the specified samples. Image and workspace bytes are emitted/runtime-reported sizes, not host peak RSS. These are exploratory measurements, not a validated migration or device results.
+
+| Workload | Cold compile old / additive | Warm compile old / additive | 64 spread frames old / additive | 60 adjacent frames old / additive | Image bytes old / additive | Workspace bytes old / additive |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Starter | 7.885 / 6.361 | 4.548 / 2.799 | 2.057 / 1.999 | 2.504 / 2.509 | 51904 / 51716 | 143364 / 142720 |
+| Diamond Mine | 379.15 / 307.76 | 58.951 / 40.914 | 297.83 / 292.84 | 258.38 / 257.35 | 1196288 / 1196376 | 1543992 / 1543996 |
+| Most Wonderful Time | 520.81 / 438.42 | 150.13 / 115.75 | 91.862 / 91.220 | 64.914 / 67.086 | 855608 / 854840 | 1188796 / 1188796 |
+| Ding Dong | 327.35 / 289.62 | 165.45 / 134.44 | 45.341 / 44.339 | 41.711 / 41.074 | 806276 / 805876 | 826860 / 826856 |
+| FE!N | 206.83 / 179.91 | 81.271 / 57.680 | 93.287 / 93.008 | 95.554 / 95.325 | 1307620 / 1309076 | 1182472 / 1182472 |
+
+The separate profiled extraction times went from 2.061 to 0.360 ms,
+26.982 to 11.128 ms, 50.220 to 12.363 ms, 26.425 to 11.103 ms, and
+25.957 to 4.538 ms respectively. Whole-show assignments considered fell
+from 336, 64, 32, 32, 32 to one each. No broad playback improvement is
+established by these short runs; most timings are close.
+
+Starter, Ding Dong and FE!N matched sampled RGB8 exactly. Diamond Mine
+had 19 changed channels out of 11,013,804 spread-frame channels (maximum
+difference 9), Most Wonderful Time 176 (maximum 255), including large
+differences at frame 14518, fixtures 299 and 393. The intermediate
+expanded-budget greedy detailed-score profile exhibited the same
+differences, so additive scoring alone does not explain them. The cause
+is not yet established; proximity to a discontinuity is only a hypothesis.
+Do not interpret these numbers as a proof of rewrite correctness.
+
+Rust checks (normal compiler and tooling benchmarks) and all Criterion
+comparisons completed, but the CI jobs failed their egglog corpus
+validation: no exported scopes were found at the expected path. The
+scalar Python egglog prototype is not a production Rust engine. No
+egglog performance comparison or migration result is claimed yet.
+The full `pnpm check` and embedded-device measurements were not run.
+
 ## Checked surface and compiler boundaries, 2026-12-19
 
 Windows x64, default target, release builds. The comparison starts with
