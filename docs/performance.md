@@ -143,6 +143,32 @@ A full Rust engine migration was not validated within this effort.
 The production compiler remains on egg; the parallel prototype and
 legacy detailed extraction are removed.
 
+### Restored affine and product baseline, 2026-12-23
+
+[Run 51402151667](https://github.com/EddieRydell/donder/actions/runs/51402151667)
+compared main (6efb3254) with restored additive compiler (cc65e299)
+on the same runner for each workload, using release Criterion quick estimates
+in ms. All five jobs, compiler tests on both refs, formatting, compiler Clippy
+and the workspace pnpm check passed. This is the pre-egglog baseline, not
+a measurement of egglog.
+
+| Workload | Cold main / branch | Warm main / branch | Spread main / branch | Dense main / branch | Image bytes main / branch | Workspace bytes main / branch |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Starter | 4.9783 / 4.0570 | 2.8885 / 1.7955 | 1.2420 / 1.2359 | 1.6180 / 1.6344 | 51904 / 51716 | 143364 / 142720 |
+| Diamond Mine | 397.85 / 317.13 | 73.242 / 51.293 | 304.51 / 301.87 | 265.37 / 265.33 | 1196288 / 1196376 | 1543992 / 1543996 |
+| Most Wonderful Time | 719.38 / 601.22 | 208.34 / 154.24 | 124.57 / 128.87 | 88.863 / 92.131 | 855608 / 854840 | 1188796 / 1188796 |
+| Ding Dong | 365.06 / 348.60 | 148.76 / 133.22 | 52.636 / 52.993 | 48.405 / 48.883 | 806276 / 805876 | 826860 / 826856 |
+| FE!N | 212.72 / 187.99 | 82.484 / 57.302 | 100.90 / 101.92 | 103.65 / 104.04 | 1307620 / 1309076 | 1182472 / 1182472 |
+
+RGB8 differences: Starter, Ding Dong and FE!N matched every sampled channel.
+Diamond Mine had 19 changed spread channels out of 5,684,544, max 9;
+Most Wonderful Time had 176 changed spread channels out of 5,684,544 and
+2,281 changed interval channels out of 1,509,957, max 255, consistent with
+the known random-seed discrepancy. All adjacent samples matched.
+Diamond Mine's 19 differing channels have not been individually traced.
+The Chase tests passed at unchanged tolerance. Runtime-reported memory
+does not measure host peak RSS or physical device performance.
+
 ## Checked surface and compiler boundaries, 2026-12-19
 
 Windows x64, default target, release builds. The comparison starts with
