@@ -190,9 +190,10 @@ same transfer functions with the relevant RGB projection. A guard or
 branch can refine these facts locally. Branch facts never become global
 facts about shared nodes. General affine-region collection is no longer
 an optional rewrite: real-show comparisons revealed persistent large RGB
-differences when the collected witness was selected. Smaller guarded
-equations remain, and floating-point rounding is not guaranteed bitwise
-identical.
+differences when the collected witness was selected. Product reassociation
+is also omitted because it exceeded the existing Chase comparison tolerance.
+Smaller guarded equations remain, and floating-point rounding is not
+guaranteed bitwise identical.
 
 The [normalizer](../crates/donder-compiler/src/optimize/normalize.rs) sees
 already normalized operands. An IR graph built with this rule interns each
@@ -436,9 +437,8 @@ The compiler explores equivalent expressions in four steps.
    sixteen combinations per substitution. There is no elapsed-time cutoff.
    Sibling matches visit pixel expressions first, preferring those inside a
    loop in each group. The pattern list puts integer powers and eliminating
-   mixes ahead of reassociation. Ordering matters when the union budget
-   runs out. [Application priority](cost_semantics.md#whole-show-extraction)
-   separately decides which alternatives reach a large show.
+   mixes ahead of sum factoring. Ordering matters when the union budget
+   runs out.
 3. The [function rule](../crates/donder-compiler/src/optimize/realize.rs)
    relaxes additive tree costs over all concrete witnesses, selecting one
    acyclic representative per demanded class within the binder. Rebuilding
@@ -799,9 +799,7 @@ The [emitter](../crates/donder-compiler/src/vm/emit.rs) encodes
   literals used exclusively by the strip body in the common enclosing
   region of their uses. This trades repeated loads for shorter lifetimes.
   Flags use a separate file, and constants used only as table entries
-  already live in the table. The estimate excludes both. If the preloads
-  alone exceed capacity, the bounded show search starts with the local
-  placement. The [allocator](../crates/donder-compiler/src/vm/cost/lifetimes.rs)
+  already live in the table. The estimate excludes both. Each placement must satisfy the VM's limits. The [allocator](../crates/donder-compiler/src/vm/cost/lifetimes.rs)
   checks actual live ranges for every candidate considered for execution.
 - Control flow is structured. A branch is an instruction followed by its arms:
   on a scalar condition one arm runs, on a row condition each arm runs for its
