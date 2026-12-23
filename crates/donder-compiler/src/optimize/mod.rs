@@ -15,7 +15,10 @@ pub(crate) fn node_weight(graph: &crate::semantics::Graph, n: donder_language::i
         _ => 1,
     };
     let op = match graph.op(n) {
-        Op::Unary(Unary::Sin | Unary::Cos | Unary::Tan | Unary::Exp | Unary::Log | Unary::Sqrt, _)
+        Op::Unary(
+            Unary::Sin | Unary::Cos | Unary::Tan | Unary::Exp | Unary::Log | Unary::Sqrt,
+            _,
+        )
         | Op::Binary(Binary::Power | Binary::Atan2, ..) => 16,
         _ => 1,
     };
