@@ -10,6 +10,13 @@ jobs:
     if: github.ref == 'refs/heads/experiments/compiler-search'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        show: [diamond_mine, most_wonderful_time_2026, ding_dong_2026, fein]
+    env:
+      DONDER_SEARCH_SHOW: ${{ matrix.show }}
     steps:
       - uses: actions/checkout@v7
       - name: Install native build dependencies
