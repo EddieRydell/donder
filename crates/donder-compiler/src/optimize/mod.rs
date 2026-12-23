@@ -25,13 +25,13 @@ pub(crate) fn node_weight(graph: &crate::semantics::Graph, n: donder_language::i
     stage * op
 }
 
-/// Legacy extraction remains available only for controlled comparisons in tooling.
-/// Unit tests retain the legacy reference until the migration is validated.
+/// The new default is additive extraction, including in ordinary unit tests.
+/// Legacy extraction is available explicitly for controlled comparison.
 pub(crate) fn simple_extraction() -> bool {
     #[cfg(feature = "tooling")]
     { crate::experiment::config().simple }
     #[cfg(not(feature = "tooling"))]
-    { !cfg!(test) }
+    { true }
 }
 
 pub(crate) fn greedy_extraction() -> bool {
