@@ -94,6 +94,27 @@ fn compiler_search(c: &mut Criterion) {
         ("greedy_expanded", SearchConfig { rounds: 20, unions: 64, extra_nodes: 512, greedy: true, simple: false }),
         ("simple_expanded", SearchConfig { rounds: 20, unions: 64, extra_nodes: 512, greedy: true, simple: true }),
     ];
+    // Isolate the large observed RGB discontinuity from the scoring change
+    // and the increased rewrite budget without affecting Criterion timing.
+    if workload == "most_wonderful_time_2026" {
+        let frame = 14518;
+        let nearby: Vec<_> = (frame - 8..=frame + 8)
+            .filter(|&i| i < baseline.frame_count()).collect();
+        let diagnostic_cases = [
+            ("simple_legacy_budget", SearchConfig { simple: true, greedy: true, ..legacy }),
+            ("legacy_expanded_budget", SearchConfig { rounds: 20, unions: 64, extra_nodes: 512, ..legacy }),
+            ("simple_no_scope_unions", SearchConfig { rounds: 20, unions: 0, extra_nodes: 512, greedy: true, simple: true }),
+            ("simple_expanded", cases[2].1),
+        ];
+        for (name, config) in diagnostic_cases {
+            let show = with_config(config, || compile(&mut Compiler::default()));
+            println!("diagnostic {name}");
+            for &i in &nearby {
+                println!("diagnostic frame={i}");
+                compare(&baseline, &show, &[i]);
+            }
+        }
+    }
     for (name, config) in cases {
         let (show, stats) = with_config(config, || profile(|| compile(&mut Compiler::default())));
         println!("{name} {config:?} image_bytes={} workspace_bytes={} {stats:?}", show.image_bytes(), show.workspace_bytes());
