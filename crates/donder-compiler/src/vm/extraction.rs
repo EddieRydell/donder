@@ -1,6 +1,9 @@
 //! Extract a single additive-cost show derivation. Resource judgments
 //! remain exact and independent of the approximate score.
-use crate::{TargetError, VmTarget, show::{Head, Module}};
+use crate::{
+    TargetError, VmTarget,
+    show::{Head, Module},
+};
 use donder_runtime::builder::ShowMemory;
 use egg::Id;
 use indexmap::IndexMap;
@@ -15,20 +18,30 @@ pub(crate) struct Plan {
 impl Module {
     /// Minimum additive-cost signal derivation, independent of the timeline.
     /// Positive edge costs make the selected dependency graph acyclic.
-    fn cheap_signal(&self, output: Id, options: &HashMap<Id, Vec<Id>>) -> Option<(u128, HashMap<Id, Id>)> {
+    fn cheap_signal(
+        &self,
+        output: Id,
+        options: &HashMap<Id, Vec<Id>>,
+    ) -> Option<(u128, HashMap<Id, Id>)> {
         let mut best = HashMap::<Id, (u128, Id)>::new();
         loop {
             let mut changed = false;
             for (&class, nodes) in options {
                 for &id in nodes {
                     let e = self.node(id);
-                    if e.head == Head::Calls { continue; }
+                    if e.head == Head::Calls {
+                        continue;
+                    }
                     let local = if e.head == Head::Apply {
                         self.graph.analysis.functions[&e.children[0]].simple_score() + 1
-                    } else { 1 };
+                    } else {
+                        1
+                    };
                     let Some(score) = e.signals().iter().try_fold(local, |sum, &child| {
                         sum.checked_add(best.get(&self.graph.find(child))?.0)
-                    }) else { continue; };
+                    }) else {
+                        continue;
+                    };
                     let choice = (score, id);
                     if best.get(&class).is_none_or(|&previous| choice < previous) {
                         best.insert(class, choice);
@@ -36,7 +49,9 @@ impl Module {
                     }
                 }
             }
-            if !changed { break; }
+            if !changed {
+                break;
+            }
         }
         let root = self.graph.find(output);
         let score = best.get(&root)?.0;
@@ -152,7 +167,10 @@ impl crate::vm::pipeline::Show<'_, '_> {
                     }));
                     simple_score += choice.simple_score();
                 }
-                if best.as_ref().is_none_or(|(score, id, _)| (simple_score, node) < (*score, *id)) {
+                if best
+                    .as_ref()
+                    .is_none_or(|(score, id, _)| (simple_score, node) < (*score, *id))
+                {
                     best = Some((simple_score, node, required));
                 }
             }
@@ -181,16 +199,28 @@ impl crate::vm::pipeline::Show<'_, '_> {
             return Err(TargetError::limit(definition, error));
         };
         picks.extend(signal_picks);
-        let view = crate::show::View { module, selected: &picks };
+        let view = crate::show::View {
+            module,
+            selected: &picks,
+        };
         let fixed = view.signal_cost(roots[0], self.placement, &mut image);
         let memory = image.total(
             fixed.widths.iter().copied(),
             calls.into_iter().chain(fixed.bindings.iter().copied()),
         );
-        if target_model.image_limit.is_some_and(|limit| memory.image > limit)
-            || target_model.workspace_limit.is_some_and(|limit| memory.workspace > limit) {
+        if target_model
+            .image_limit
+            .is_some_and(|limit| memory.image > limit)
+            || target_model
+                .workspace_limit
+                .is_some_and(|limit| memory.workspace > limit)
+        {
             return Err(TargetError::capacity(target_model));
         }
-        Ok(Plan { score: work + tuple_score, memory, picks })
+        Ok(Plan {
+            score: work + tuple_score,
+            memory,
+            picks,
+        })
     }
 }
