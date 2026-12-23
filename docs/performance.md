@@ -198,6 +198,25 @@ Cold compilation took 1.93–12.01 times as long as the restored compiler.
 A Windows debug profile of the Starter checksum test attributed most
 scoped optimizer time to running and consuming the egglog matches.
 
+[Run 51434039776](https://github.com/EddieRydell/donder/actions/runs/51434039776)
+compared that first egglog version with native rule steps and reused empty
+rule databases (`4bf65921`). The following pairs are from the same runner
+per workload, in milliseconds.
+
+| Workload | Cold first / native | Warm first / native | Spread first / native | Dense first / native |
+| --- | ---: | ---: | ---: | ---: |
+| Starter | 80.74 / 74.83 | 4.76 / 4.11 | 2.33 / 2.08 | 2.88 / 2.71 |
+| Diamond Mine | 2356.70 / 2351.40 | 47.16 / 47.04 | 302.92 / 292.49 | 258.44 / 256.02 |
+| Most Wonderful Time | 1271.00 / 1201.80 | 246.51 / 242.32 | 126.74 / 126.37 | 90.41 / 90.22 |
+| Ding Dong | 735.76 / 783.85 | 281.28 / 287.05 | 56.03 / 55.16 | 51.98 / 51.89 |
+| FE!N | 595.46 / 587.68 | 89.35 / 89.29 | 129.19 / 121.99 | 135.17 / 126.22 |
+
+The rule-step change preserves sampled RGB8 output, image size and
+workspace size. It recovered some compile time, especially Starter's
+warm compile, while leaving the large cold-compile gap to the restored
+compiler. A headless Chrome smoke test compiled Starter's 35,965-frame
+sequence and sampled rendered RGB from its 30 fixtures.
+
 ## Checked surface and compiler boundaries, 2026-12-19
 
 Windows x64, default target, release builds. The comparison starts with
