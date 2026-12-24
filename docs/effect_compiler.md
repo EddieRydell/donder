@@ -83,7 +83,8 @@ value. A skipped branch has no value at all, so a reduction filter reads the
 guarded value without a redundant choice, and a `sample` block chooses black.
 Array literals exist only while they are indexed or measured.
 
-The surface vocabulary lives in `script/words.rs` and `reducer.rs`. The frontend's\n`builtins.rs` connects typed identities to signatures and operations. These tables drive name
+The surface vocabulary lives in `script/words.rs` and `reducer.rs`. The frontend's
+`builtins.rs` connects typed identities to signatures and operations. These tables drive name
 resolution, type checking, editor analysis and the generated [builtin
 reference](effect_builtins.md). A builtin function lists its signatures with
 real argument and result types, each naming the IR operation it lowers to.
@@ -211,10 +212,11 @@ build a multiply with the reciprocal of its divisor. Rust supplies types,
 range proofs and scalar semantics, traverses binders and constructs the
 requested result. See the [rule directory](spec.md#adding-an-equality).
 
-The compiler shares one directed rule program across threads. Only a new
-row needs to run egglog. Each worker remembers a reference to the recipe
-for each row it has seen, including the decision to leave a term alone.
-These tables hold no graph identifiers, project values or selected bodies.
+Each directed rule file is an independent egglog program. Rayon loads
+the files in parallel on the first show compile. All workers share each
+program. Each new row runs once, then each worker can reuse its recipe,
+including the decision to leave a term alone. These tables hold no graph
+identifiers, project values or selected bodies.
 
 The [clip cache](../crates/donder-compiler/src/cache.rs) belongs to a
 `Compiler` instance. It reuses bindings, templates and specialized bodies

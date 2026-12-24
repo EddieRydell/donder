@@ -68,6 +68,15 @@ A show rewrite can specialize a tuple of calls together. Each projection
 retains its own arguments, timing and target. The rewrite budgets
 constrain which alternatives enter the show graph.
 
+The signal, fusion and specialization rules all match the original
+environment. The compiler submits their equations together and runs
+`show.egg` to a fixed point. An interned expression whose operands cannot
+merge is a `ShowAtom` keyed by its source ID. The atom can itself merge.
+For example, two applications with fixed arguments can share a class,
+and their parents must then see that equality. Every term with a mergeable
+operand keeps all its children in order. The compiler reads back the
+resulting classes once and releases the show e-graph before pricing.
+
 ## What counts as a generated implementation
 
 The final egglog rebuild freezes the options for a show. Start at the output,

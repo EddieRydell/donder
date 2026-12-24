@@ -1,3 +1,7 @@
+; An interned expression whose operands have immutable identities.
+; The atom itself can still be the source or result of an equality.
+(constructor ShowAtom (i64) Expr)
+
 ; Congruence for the closed show. Join a clip's closure to its row in
 ; the shared calls tuple by the identity of the original environment.
 ; A value equality must never change the key of a second substitution.

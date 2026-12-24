@@ -80,6 +80,21 @@ pub(crate) enum Sort {
     Show,
 }
 impl Sort {
+    /// Only these sorts can be equated by show.egg or contain such a child.
+    fn can_merge(self) -> bool {
+        match self {
+            Self::Signal | Self::Signals(_) | Self::Clip | Self::Show => true,
+            Self::Definition(..)
+            | Self::Argument
+            | Self::Placement
+            | Self::Timing
+            | Self::Capture
+            | Self::Environment(_)
+            | Self::Function(..)
+            | Self::Arguments(_) => false,
+        }
+    }
+
     fn of(sorts: &[Sort], e: &Expr) -> Sort {
         use Sort::*;
         let child = |i: usize| sorts[usize::from(e.children[i])];
@@ -185,30 +200,13 @@ pub(crate) enum Equation {
     Projection(Id, Id),
 }
 
+#[derive(Default)]
 pub(crate) struct Arena {
     nodes: IndexSet<Expr>,
     sorts: Vec<Sort>,
     classes: Vec<Id>,
     members: Vec<Vec<Id>>,
-    engine: egglog::EGraph,
-    heads: IndexSet<Head>,
-    ids: Vec<egglog::Value>,
     pub(crate) bindings: Sorts,
-}
-
-impl Default for Arena {
-    fn default() -> Self {
-        Self {
-            nodes: IndexSet::new(),
-            sorts: Vec::new(),
-            classes: Vec::new(),
-            members: Vec::new(),
-            engine: equations::show_engine(),
-            heads: IndexSet::new(),
-            ids: Vec::new(),
-            bindings: Sorts::default(),
-        }
-    }
 }
 
 impl Arena {
@@ -219,7 +217,7 @@ impl Arena {
         if added {
             self.sorts.push(sort);
             self.classes.push(id);
-            self.members.push(vec![id]);
+            self.members.push(Vec::new());
         }
         id
     }
@@ -234,28 +232,47 @@ impl Arena {
         self.classes[id.0]
     }
     pub(crate) fn members(&self, id: Id) -> &[Id] {
-        &self.members[self.find(id).0]
+        let class = &self.classes[id.0];
+        match &self.members[class.0][..] {
+            [] => std::slice::from_ref(class),
+            members => members,
+        }
     }
     pub(crate) fn lookup(&self, expr: Expr) -> Option<Id> {
         self.nodes.get_index_of(&expr).map(|i| self.find(Id(i)))
     }
 
-    /// Submit new witnesses and equalities in one batch. The resulting
-    /// immutable class view uses the first source witness as the stable key.
+    /// A closed show's constraints only merge classes. Egglog runs them
+    /// to a fixed point, then the earliest witness names each class.
     pub(crate) fn rebuild(&mut self, facts: &[Equation]) {
         use egglog::prelude::*;
-        equations::checked(self.engine.update(|mut state| {
-            for i in self.ids.len()..self.nodes.len() {
-                let expr = &self.nodes[i];
-                let (head, _) = self.heads.insert_full(expr.head);
-                let children = expr
-                    .children
-                    .iter()
-                    .map(|child| self.ids[child.0])
-                    .collect();
-                let value = equations::opaque(&mut state, head, children)?;
+        let mut engine = equations::show_engine();
+        let mut ids = vec![None; self.nodes.len()];
+        equations::checked(engine.update(|mut state| {
+            let mut heads = IndexSet::new();
+            for (i, expr) in self.nodes.iter().enumerate() {
+                if !self.sorts[i].can_merge() {
+                    continue;
+                }
+                // The arena interns exact expressions. Where no operand can
+                // merge, the source ID is the complete congruence key. Keep
+                // the full ordered children for every other expression.
+                let value = if expr.children.iter().any(|c| ids[c.0].is_some()) {
+                    let (head, _) = heads.insert_full(expr.head);
+                    let children = expr
+                        .children
+                        .iter()
+                        .map(|c| match ids[c.0] {
+                            Some(id) => Ok(id),
+                            None => state.add("ShowAtom", (c.0 as i64,)),
+                        })
+                        .collect::<Result<Vec<_>, _>>()?;
+                    equations::opaque(&mut state, head, children)?
+                } else {
+                    state.add("ShowAtom", (i as i64,))?
+                };
                 state.set("witness", (i as i64,), value)?;
-                self.ids.push(value);
+                ids[i] = Some(value);
             }
             for &fact in facts {
                 let (a, b) = match fact {
@@ -266,40 +283,44 @@ impl Arena {
                     | Equation::Projection(a, b) => (a, b),
                 };
                 assert_eq!(self.sorts[a.0], self.sorts[b.0]);
-                let pair = (self.ids[a.0], self.ids[b.0]);
+                let (Some(x), Some(y)) = (ids[a.0], ids[b.0]) else {
+                    unreachable!("equation on an immutable sort")
+                };
                 match fact {
                     Equation::Signal(..) => {
-                        state.add("SignalNormal", pair)?;
+                        state.add("SignalNormal", (x, y))?;
                     }
                     Equation::Fusion(..) => {
-                        state.add("Fused", pair)?;
+                        state.add("Fused", (x, y))?;
                     }
                     Equation::Implementation(..) => {
-                        state.add("Implementation", pair)?;
+                        state.add("Implementation", (x, y))?;
                     }
                     Equation::Closed(..) => {
-                        state.add("Closed", (pair.0, b.0 as i64))?;
+                        state.add("Closed", (x, b.0 as i64))?;
                     }
                     Equation::Projection(..) => {
-                        state.set("projection", (a.0 as i64,), pair.1)?;
+                        state.set("projection", (a.0 as i64,), y)?;
                     }
                 }
             }
             Ok(())
         }));
-        if !facts.is_empty() {
-            equations::checked(self.engine.step_rules("show"));
-        }
-        equations::witnesses(&self.engine, |i, value| self.ids[i] = value);
+        while equations::checked(engine.step_rules("show")).updated {}
+        equations::witnesses(&engine, |i, value| ids[i] = Some(value));
         let mut first = HashMap::new();
-        for members in &mut self.members {
-            members.clear();
-        }
-        for (i, &value) in self.ids.iter().enumerate() {
+        for (i, value) in ids.into_iter().enumerate() {
+            let Some(value) = value else { continue };
             let class = *first.entry(value).or_insert(Id(i));
-            assert_eq!(self.sorts[i], self.sorts[class.0]);
-            self.classes[i] = class;
-            self.members[class.0].push(Id(i));
+            if class != Id(i) {
+                assert_eq!(self.sorts[i], self.sorts[class.0]);
+                self.classes[i] = class;
+                let members = &mut self.members[class.0];
+                if members.is_empty() {
+                    members.push(class);
+                }
+                members.push(Id(i));
+            }
         }
     }
 }

@@ -3,9 +3,9 @@
 //! returns a recipe over its operands. Only the result is interned in the IR.
 //! Competing alternatives instead belong in the scoped and show e-graphs.
 //!
-//! All workers share one rule program. A thread borrows the engine only for
-//! a new shape, then remembers the immutable recipe, including misses. Release
-//! the borrow before construction, which can immediately ask another question.
+//! Each file is an independent rule program. Workers ask the shared program
+//! about new shapes and remember the immutable recipes, including misses.
+//! Release the lock before building, since construction can nest queries.
 use crate::equations::checked;
 use crate::semantics::Graph;
 use donder_language::ir::{Binary, Context, Node, Op, Reducer, Ternary, Unary};
@@ -13,75 +13,49 @@ use donder_language::values::{Color, Type, Value};
 use egglog::RawValues;
 use egglog::ast::{Action, Command, Expr, Fact as Atom, Literal};
 use egglog::prelude::*;
+use rayon::prelude::*;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::{LazyLock, Mutex};
 
+// Tags travel as integers, including the operation names shared with IR.
+// Reserve Other for observations no directed rule distinguishes.
 macro_rules! kinds {
-    ($($name:ident),* $(,)?) => {
+    ($($ty:ident [$($op:ident),+])+
+     ; $($name:ident),* $(,)?) => {
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-        pub(crate) enum Kind { $($name),* }
+        pub(crate) enum Kind { $($($op,)+)+ $($name),* }
         impl Kind {
             fn named(name: &str) -> Option<Self> {
                 match name {
+                    $($(concat!("$", stringify!($op)) => Some(Self::$op),)+)+
                     $(concat!("$", stringify!($name)) => Some(Self::$name),)*
                     _ => None,
                 }
             }
         }
+
+        $(impl From<$ty> for Kind {
+            fn from(op: $ty) -> Self {
+                match op { $($ty::$op => Self::$op,)+ _ => Self::Other }
+            }
+        })+
     };
 }
 
 kinds! {
-    Coordinate, IntToFloat, Floor, Ceil, Round, Abs, Sin, Cos, Clamp,
-    Joint, Full, Layer, Apply,
-    Param, Pick, Enum, CurveIntegral, FirstCrossing, LastCrossing, Duration, TargetCount,
-    Other, Int, Float, Color, True, False, Black, Zero, One, IntZero, IntOne,
-    Add, Subtract, Multiply, Divide, Min, Max, Power, ValueOr, Less, LessEqual,
-    Greater, GreaterEqual, Equal, NotEqual, Index, Len, Negate, Not, Sqrt,
-    Red, Green, Blue, Rgb, Hsv, Mix, Select, Switch, PixelIndex, LoopIndex,
-    Items, Table, RunningSum, Sum, Any, All, First, Last,
-    Bool, GroupMin, GroupMax, Live, GradientSample, CurveSample,
-    Remainder, Atan2, Log, Unused, Inline, Shared, Preserve,
+    Unary [IntToFloat, Floor, Ceil, Round, Abs, Sin, Cos, GroupMin, GroupMax, Live,
+           Log, Len, Negate, Not, Sqrt, Red, Green, Blue]
+    Binary [GradientSample, CurveSample, Atan2, Remainder, Add, Subtract, Multiply,
+            Divide, Min, Max, Power, ValueOr, Less, LessEqual, Greater, GreaterEqual,
+            Equal, NotEqual, Index]
+    Ternary [Clamp, Rgb, Hsv, Mix];
+    Coordinate, Joint, Full, Layer, Apply, Param, Pick, Enum, CurveIntegral,
+    FirstCrossing, LastCrossing, Duration, TargetCount, Other, Int, Float, Color,
+    True, False, Black, Zero, One, IntZero, IntOne, Select, Switch, PixelIndex,
+    Items, Table, RunningSum, Sum, Any, All, First, Last, Bool, Unused, Inline,
+    Shared, Preserve,
 }
-
-macro_rules! classify {
-    ($ty:ident, $($name:ident),*) => {
-        impl From<$ty> for Kind {
-            fn from(op: $ty) -> Self {
-                match op { $($ty::$name => Self::$name,)* _ => Self::Other }
-            }
-        }
-    };
-}
-
-classify!(
-    Unary, IntToFloat, Floor, Ceil, Round, Abs, Sin, Cos, GroupMin, GroupMax, Live, Log, Len,
-    Negate, Not, Sqrt, Red, Green, Blue
-);
-classify!(
-    Binary,
-    GradientSample,
-    CurveSample,
-    Atan2,
-    Remainder,
-    Add,
-    Subtract,
-    Multiply,
-    Divide,
-    Min,
-    Max,
-    Power,
-    ValueOr,
-    Less,
-    LessEqual,
-    Greater,
-    GreaterEqual,
-    Equal,
-    NotEqual,
-    Index
-);
-classify!(Ternary, Clamp, Rgb, Hsv, Mix);
 
 impl From<Context> for Kind {
     fn from(context: Context) -> Self {
@@ -153,7 +127,6 @@ impl Kind {
             Op::Ternary(op, ..) => op.into(),
             Op::Select(..) => Self::Select,
             Op::Switch { .. } => Self::Switch,
-            Op::LoopIndex(_) => Self::LoopIndex,
             Op::Items(_) => Self::Items,
             Op::Reduce(id) if g.loop_(id).reducer.tabulates() => g.loop_(id).reducer.into(),
             _ => Self::Other,
@@ -164,15 +137,31 @@ impl Kind {
 // The bindings below declare both sides of the egglog interface. That keeps
 // the column order of each relation and arity of each recipe in one place.
 macro_rules! facts {
-    ($($file:literal { $($name:ident { $($field:ident: $ty:ident),+ }),* $(,)? })*) => {
+    ($($family:ident $file:literal { $($name:ident { $($field:ident: $ty:ident),+ }),* $(,)? })*) => {
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
         pub(crate) enum Fact { $($( $name { $($field: $ty),+ }, )*)* }
 
+        $(static $family: LazyLock<Program> = LazyLock::new(|| Program::new(concat!(
+            $("(ruleset on-", stringify!($name), ")\n",)*
+            $("(relation ", stringify!($name), " (i64", $(" ", facts!(@sort $ty),)+ "))\n",)*
+            include_str!("directed.egg"), include_str!($file),
+        )));)*
+
+        /// Load independent rule files together on first show compilation.
+        /// Each initializer owns its engine. No lock spans a parallel join.
+        pub(crate) fn prepare() {
+            let programs = [$(&$family),*];
+            if programs.iter().any(|p| LazyLock::get(p).is_none()) {
+                programs.into_par_iter().for_each(|p| { LazyLock::force(p); });
+            }
+        }
+
         impl Fact {
-            const SOURCE: &'static str = concat!($(
-                $("(ruleset on-", stringify!($name), ")\n",)*
-                $("(relation ", stringify!($name), " (i64", $(" ", facts!(@sort $ty),)+ "))\n",)*
-            )* include_str!("directed.egg"), $(include_str!($file),)*);
+            fn program(self) -> &'static Program {
+                match self {
+                    $($(Self::$name { .. })|* => &$family,)*
+                }
+            }
 
             fn insert(self, eg: &mut EGraph, id: i64) -> &'static str {
                 match self {
@@ -192,7 +181,7 @@ macro_rules! facts {
 }
 
 facts! {
-    "strip.egg" {
+    STRIP "strip.egg" {
         PairFactors { looped: bool, pixel: bool, op: Kind },
         PackFilter { reducer: Kind, free: bool, default: bool },
         PackArms { yes: Kind, no: Kind },
@@ -212,7 +201,7 @@ facts! {
         StripBounds { pixel: bool, op: Kind, ty: Kind, same: bool, varying_rhs: bool, pixel_test: bool },
         Endpoints { op: Kind, uniform: bool },
     }
-    "specialize.egg" {
+    SPECIALIZE "specialize.egg" {
         Assignment { parameter: bool, ty: Kind, finite: bool, value: Kind },
         Support { several: bool, reused: bool },
         Candidate { class: Kind, empty: bool, joint: bool, shared: bool, room: bool },
@@ -220,7 +209,7 @@ facts! {
         Family { clip: bool },
         ProjectCall { specialized: bool },
     }
-    "signals.egg" {
+    SIGNALS "signals.egg" {
         Layer { enabled: bool, empty: bool },
         SignalWitness { op: Kind, black: bool, black_input: bool, enabled: bool, empty: bool, pair: bool },
         SignalMix { empty: bool, black: bool },
@@ -232,7 +221,7 @@ facts! {
         Tighten { fixed: bool, ty: Kind },
         PortMap { live: bool, seen: bool },
     }
-    "binding.egg" {
+    BINDING "binding.egg" {
         Resource { curve: bool, gradient: bool, playback: bool, driven: bool },
         CoefficientValue { zero: bool, one: bool, negative_one: bool },
         CurveShape { constant: bool, pair: bool, ordered: bool },
@@ -249,7 +238,7 @@ facts! {
         Integral { driven: bool, live: bool, snapshot: bool },
         WindowQuery { live: bool, query: Kind },
     }
-    "rebuild.egg" {
+    REBUILD "rebuild.egg" {
         Prune { enabled: bool, value: Kind },
         PruneSwitch { enabled: bool, known: bool },
         Control { defer: bool, fixed: bool, closed: bool },
@@ -270,7 +259,7 @@ facts! {
         EdgeMask { present: bool, filtered: bool, always: bool },
         TapFactor { reads: bool, source: bool, local: bool, varies: bool },
     }
-    "guards.egg" {
+    GUARDS "guards.egg" {
         LiftUnary { op: Kind, ty: Kind },
         LiftBinary { op: Kind },
         Exponent { one: bool, even: bool },
@@ -278,7 +267,7 @@ facts! {
         Edge { side: Kind, same_input: bool, low: bool, high: bool, finite: bool, ordered: bool },
         EdgeBinary { op: Kind },
     }
-    "affine.egg" {
+    AFFINE "affine.egg" {
         Linear { op: Kind, float: bool, pixel: bool, floats: bool, left_pixel: bool, right_pixel: bool },
         UseOf { op: Kind, rhs: bool, link: bool, parent: Kind, previous: Kind },
         Region { usage: Kind, root: bool, link: bool, pixel: bool },
@@ -287,7 +276,7 @@ facts! {
         Coefficient { single: bool, scaled: bool },
         Accumulate { sum: bool, negative: bool },
     }
-    "normalize.egg" {
+    NORMALIZE "normalize.egg" {
         Order { commutative: bool, same_type: bool, left_const: bool, right_const: bool, reversed: bool },
         LocalRead { op: Kind, left: Kind, right: Kind },
         Observe { op: Kind, source: Kind, local: bool },
@@ -373,8 +362,6 @@ plans! {
     CheckDefault, CompareRoot(a,b,op), CheckRoot, CheckSquare(squared), CheckBody(empty), Seed, Invariant(expr),
 }
 
-static PROGRAM: LazyLock<Program> = LazyLock::new(Program::new);
-
 thread_local! {
     static ANSWERS: RefCell<HashMap<Fact, &'static Plan>> = RefCell::default();
 }
@@ -390,7 +377,7 @@ struct Rules {
 }
 
 impl Program {
-    fn new() -> Self {
+    fn new(source: &str) -> Self {
         let mut eg = EGraph::default();
         // Each rule consumes one independent row. Ground expressions are
         // interned once, so a match only has to write two integers. Egglog
@@ -398,7 +385,7 @@ impl Program {
         let mut constants = HashMap::<String, Expr>::new();
         let mut recipes = vec![Plan::Keep];
         let mut program = Vec::new();
-        for cmd in checked(eg.parse_program(None, Fact::SOURCE)) {
+        for cmd in checked(eg.parse_program(None, source)) {
             let mut cmd = cmd.visit_exprs(&mut |expr| {
                 if let Expr::Var(span, name) = &expr {
                     if let Some(kind) = Kind::named(name) {
@@ -502,7 +489,11 @@ impl Fact {
     }
 
     pub(crate) fn plan(self) -> &'static Plan {
-        ANSWERS.with_borrow_mut(|cache| *cache.entry(self).or_insert_with(|| PROGRAM.query(self)))
+        ANSWERS.with_borrow_mut(|cache| {
+            *cache
+                .entry(self)
+                .or_insert_with(|| self.program().query(self))
+        })
     }
 }
 

@@ -17,9 +17,8 @@ impl Module {
     ) -> Result<(), TargetError> {
         assert_eq!(self.node(root).head, Head::Show);
         let output = self.node(root).children[0];
-        self.graph.rebuild(&[]);
+        crate::optimize::directed::prepare();
         let fusions = self.signals(output, &mut compiler.templates)?;
-        self.commit_equations();
         let (sources, ticks) = self.close_clips(root, compiler)?;
         self.specialize(&mut compiler.templates, &ticks, fusions, listing);
         self.equations.extend(
@@ -27,11 +26,11 @@ impl Module {
                 .into_iter()
                 .map(|(call, plain)| Equation::Closed(call, plain)),
         );
-        self.commit_equations();
-        Ok(())
-    }
-    fn commit_equations(&mut self) {
+        // The matching domain for every phase is the original environment.
+        // All equations are now available. Close the show to a fixed point
+        // before exposing any classes to extraction.
         self.graph.rebuild(&std::mem::take(&mut self.equations));
+        Ok(())
     }
 
     fn close_clips(&mut self, root: Id, compiler: &mut Compiler) -> Result<Calls, TargetError> {
