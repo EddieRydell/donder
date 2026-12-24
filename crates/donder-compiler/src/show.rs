@@ -80,11 +80,15 @@ pub(crate) enum Sort {
     Show,
 }
 impl Sort {
-    /// Only these sorts can be equated by show.egg or contain such a child.
+    /// Only signals and tuples of signals have equations. Every clip has
+    /// a unique occurrence in its head, even when its application merges.
+    /// The single show root has no sibling. Both retain their own IDs.
     fn can_merge(self) -> bool {
         match self {
-            Self::Signal | Self::Signals(_) | Self::Clip | Self::Show => true,
-            Self::Definition(..)
+            Self::Signal | Self::Signals(_) => true,
+            Self::Clip
+            | Self::Show
+            | Self::Definition(..)
             | Self::Argument
             | Self::Placement
             | Self::Timing
@@ -267,11 +271,12 @@ impl Arena {
                             None => state.add("ShowAtom", (c.0 as i64,)),
                         })
                         .collect::<Result<Vec<_>, _>>()?;
-                    equations::opaque(&mut state, head, children)?
+                    let value = equations::opaque(&mut state, head, children)?;
+                    state.set("witness", (i as i64,), value)?;
+                    value
                 } else {
                     state.add("ShowAtom", (i as i64,))?
                 };
-                state.set("witness", (i as i64,), value)?;
                 ids[i] = Some(value);
             }
             for &fact in facts {
@@ -307,6 +312,14 @@ impl Arena {
             Ok(())
         }));
         while equations::checked(engine.step_rules("show")).updated {}
+        // A ShowAtom already has its source ID in the constructor key.
+        // Only compound terms need a separate witness table.
+        equations::checked(engine.constructor_enodes("ShowAtom", |row| {
+            let i = engine.value_to_base::<i64>(row.children[0]) as usize;
+            if ids[i].is_some() {
+                ids[i] = Some(row.eclass);
+            }
+        }));
         equations::witnesses(&engine, |i, value| ids[i] = Some(value));
         let mut first = HashMap::new();
         for (i, value) in ids.into_iter().enumerate() {

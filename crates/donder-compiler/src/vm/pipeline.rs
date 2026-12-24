@@ -1,5 +1,5 @@
-//! The complete ordering of whole-show compilation. After saturation the
-//! e-graph is borrowed read-only until emission has consumed the winner.
+//! Whole-show compilation. After saturation, extraction and emission
+//! read the same frozen classes.
 use crate::show::Id;
 use crate::{
     Compiler, TargetError,

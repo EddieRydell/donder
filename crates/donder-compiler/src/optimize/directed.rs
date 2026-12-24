@@ -147,7 +147,7 @@ macro_rules! facts {
             include_str!("directed.egg"), include_str!($file),
         )));)*
 
-        /// Load independent rule files together on first show compilation.
+        /// Initialize independent rule files before a parallel batch needs them.
         /// Each initializer owns its engine. No lock spans a parallel join.
         pub(crate) fn prepare() {
             let programs = [$(&$family),*];

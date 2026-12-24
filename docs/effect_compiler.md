@@ -212,19 +212,21 @@ build a multiply with the reciprocal of its divisor. Rust supplies types,
 range proofs and scalar semantics, traverses binders and constructs the
 requested result. See the [rule directory](spec.md#adding-an-equality).
 
-Each directed rule file is an independent egglog program. Rayon loads
-the files in parallel on the first show compile. All workers share each
-program. Each new row runs once, then each worker can reuse its recipe,
+Each directed rule file is an independent egglog program. Small shows
+load these programs on demand. Before binding a large batch of new clips,
+Rayon initializes any remaining programs in parallel. All workers share
+the programs. Each new row runs once, then workers can reuse its recipe,
 including the decision to leave a term alone. These tables hold no graph
 identifiers, project values or selected bodies.
 
 The [clip cache](../crates/donder-compiler/src/cache.rs) belongs to a
 `Compiler` instance. It reuses bindings, templates and specialized bodies
 across edits. Within a compile, duplicate requests share their first
-occurrence. Workers bind independent clips in bounded batches. The
-compiler assigns template keys in source order, checks graph equality on
-digest hits and solves each distinct new template once. Independent scopes
-can run concurrently. Results and diagnostics follow source order.
+occurrence. The compiler binds independent clips in bounded batches,
+assigns template keys in source order, checks graph equality on digest
+hits and solves each distinct new template once. Small batches stay on
+the calling thread. Rayon can distribute larger batches down to individual
+calls and templates. Results and diagnostics follow source order.
 
 The rules cover the following cases.
 
@@ -424,9 +426,10 @@ changes these resource judgments. The compiler reports a capacity error
 if the selected show exceeds a limit, even if another derivation would fit.
 
 Only the winning definitions need an instruction stream. On edits the
-compiler reuses unchanged clips' cached witnesses and demand, discards
-show-specific equalities and prunes unused clip entries. Listings include
-the additive score and diagnostic work estimates.
+compiler can reuse a body's VM resource counts and its encoded words.
+It recomputes show demand and placement, discards show-specific equalities
+and prunes unused clip entries. Listings include the additive score and
+diagnostic work estimates.
 
 ### Bounded equality saturation
 
@@ -458,7 +461,11 @@ priority order with up to 20 rounds, 64 explicit unions and a budget of
 then runs the scoped equalities. After extraction the compiler clears
 every table, including constructors, before reusing the compiled rules.
 It also periodically discards the underlying union-find and literal
-storage between scopes.
+storage between scopes. Each worker builds its own empty database.
+Egglog 3.0 [database clones](https://github.com/egraphs-good/egglog/blob/8879605cafad303db25787406163a7e5bc845f5d/core-relations/src/free_join/mod.rs#L289-L305)
+share [pending notifications](https://github.com/egraphs-good/egglog/blob/8879605cafad303db25787406163a7e5bc845f5d/concurrency/src/notification_list.rs#L20-L69).
+Keeping those clones on one worker prevents another rebuild from consuming
+updates to an unrelated scope.
 
 The [cost rules](../crates/donder-compiler/src/optimize/extract.egg) relax
 positive additive costs over concrete witnesses, preferring the lowest

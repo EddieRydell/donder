@@ -70,12 +70,17 @@ constrain which alternatives enter the show graph.
 
 The signal, fusion and specialization rules all match the original
 environment. The compiler submits their equations together and runs
-`show.egg` to a fixed point. An interned expression whose operands cannot
+`show.egg` to a fixed point. Only signals and tuples of signals can
+merge. Each clip has a unique occurrence ID. Two clips stay distinct
+even if their applications become equal. The show has one root.
+
+Within the signal graph, an interned expression whose operands cannot
 merge is a `ShowAtom` keyed by its source ID. The atom can itself merge.
 For example, two applications with fixed arguments can share a class,
-and their parents must then see that equality. Every term with a mergeable
-operand keeps all its children in order. The compiler reads back the
-resulting classes once and releases the show e-graph before pricing.
+and their parents must then see that equality. Every signal term with a
+mergeable operand keeps all its children in order. The compiler reads
+back the resulting classes once and releases the show e-graph before
+pricing.
 
 ## What counts as a generated implementation
 

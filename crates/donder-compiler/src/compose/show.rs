@@ -17,7 +17,6 @@ impl Module {
     ) -> Result<(), TargetError> {
         assert_eq!(self.node(root).head, Head::Show);
         let output = self.node(root).children[0];
-        crate::optimize::directed::prepare();
         let fusions = self.signals(output, &mut compiler.templates)?;
         let (sources, ticks) = self.close_clips(root, compiler)?;
         self.specialize(&mut compiler.templates, &ticks, fusions, listing);

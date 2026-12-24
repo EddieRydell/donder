@@ -1,4 +1,6 @@
 //! Measure the compiler and playback on real shows, optionally compare a saved reference image.
+mod support;
+
 use camino::Utf8PathBuf;
 use criterion::{Criterion, criterion_group, criterion_main};
 use donder_compiler::Compiler;
@@ -62,9 +64,11 @@ fn compare(reference: &PreparedShow, candidate: &PreparedShow, frames: &[u32]) {
 }
 
 fn compiler_search(c: &mut Criterion) {
+    support::pin_benchmark_thread();
     let workload = std::env::var("DONDER_SEARCH_SHOW").unwrap_or_else(|_| "layer_test".into());
     let (project, document) = match workload.as_str() {
         "layer_test" => ("starter", "sequences/layer_test.data.donder"),
+        "hero" => ("stanford_room", "sequences/hero.data.donder"),
         "diamond_mine" => (
             "rydell_house",
             "sequences/christmas/diamond_mine.data.donder",
@@ -120,6 +124,8 @@ fn compiler_search(c: &mut Criterion) {
             )
             .expect("compiled show")
     };
+    // Load the rules, then benchmark a fresh compiler and a reused one
+    // in this same process. Project loading never enters a Criterion sample.
     let show = compile(&mut Compiler::default());
     println!(
         "image_bytes={} workspace_bytes={}",

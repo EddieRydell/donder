@@ -91,9 +91,10 @@ impl Templates {
             entries[index].used = true;
             bindings.push((Key(hash, index), values));
         }
+        let grain = super::min_job_size(pending.len());
         let solved = pending
             .into_par_iter()
-            .with_min_len(12)
+            .with_min_len(grain)
             .map(|(key, graph, root)| (key, implementations(graph, root)))
             .collect::<Vec<_>>();
         for (key, choices) in solved {

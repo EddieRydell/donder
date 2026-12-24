@@ -81,6 +81,16 @@ jobs:
           "$exe" --test __compare_only__
           cmp target/previous.dondershow target/current.dondershow
           sha256sum target/previous.dondershow target/current.dondershow
+      - name: Compare fresh compilation with one worker and check the exact program
+        env:
+          RAYON_NUM_THREADS: "1"
+          DONDER_RECORD: "1"
+          DONDER_REFERENCE: ${{ github.workspace }}/target/single.dondershow
+        run: |
+          exe=$(find target/compare/egglog/release/deps -maxdepth 1 -type f -name 'compiler_search-*' -executable -print -quit)
+          test -n "$exe"
+          python3 target/observe.py "$exe" --bench --quick --save-baseline single cold_compile
+          cmp target/current.dondershow target/single.dondershow
   compiler-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 55

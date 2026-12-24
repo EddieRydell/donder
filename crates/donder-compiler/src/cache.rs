@@ -37,6 +37,14 @@ enum Request {
     Pending(usize),
 }
 
+// Small batches run on the caller and lazily load the rules they use.
+// With enough work to share, let Rayon steal individual calls or templates.
+const PARALLEL_AT: usize = 64;
+
+fn min_job_size(count: usize) -> usize {
+    if count < PARALLEL_AT { PARALLEL_AT } else { 1 }
+}
+
 impl Compiler {
     pub fn new(target: VmTarget) -> Self {
         Self {
@@ -72,11 +80,14 @@ impl Compiler {
             })
             .collect::<Vec<_>>();
         let work = missing.into_iter().collect::<Vec<_>>();
+        if work.len() >= PARALLEL_AT {
+            crate::optimize::directed::prepare();
+        }
         let mut bound = Vec::with_capacity(work.len());
         for batch in work.chunks(512) {
             let prepared = batch
                 .par_iter()
-                .with_min_len(32)
+                .with_min_len(min_job_size(batch.len()))
                 .map(|(call, event)| {
                     let expr = call.reduce().map_err(|e| e.at(*event))?;
                     frontier(&expr)
