@@ -1,21 +1,14 @@
 (constructor Label (i64) Expr)
-; The two most common arities fit in one step. Pad missing operands with
-; zero and add any further operands in an explicit sum. Repeated edges
-; contribute repeatedly, even when both name the same class.
-(constructor NoCost () Expr)
+; Merge by (total price, witness id). A subtotal has no witness of its
+; own. Repeated edges each contribute the full price of the child.
+(relation PricedOne (i64 Expr Expr BigInt))
 (constructor SumCost (Expr Expr) Expr)
 (relation Priced (i64 Expr Expr Expr BigInt))
-(function best (Expr) BigInt :merge (min old new))
-(function winner (Expr) i64 :merge (min old new))
+(function best (Expr) Bid :merge (min old new))
 (ruleset price)
-(rule ((= z (NoCost))) ((set (best z) (bigint 0))) :ruleset price)
+(rule ((PricedOne id z a weight) (= x (best a)))
+      ((set (best z) (bid (+ weight (amount x)) id))) :ruleset price)
 (rule ((= z (SumCost a b)) (= x (best a)) (= y (best b)))
-      ((set (best z) (+ x y))) :ruleset price)
+      ((set (best z) (bid (+ (amount x) (amount y)) -1))) :ruleset price)
 (rule ((Priced id z a b weight) (= x (best a)) (= y (best b)))
-      ((set (best z) (+ weight (+ x y)))) :ruleset price)
-
-; Break ties only after reaching the least cost.
-(ruleset select-best)
-(rule ((Priced id z a b weight) (= x (best a)) (= y (best b))
-       (= optimum (best z)) (= optimum (+ weight (+ x y))))
-      ((set (winner z) id)) :ruleset select-best)
+      ((set (best z) (bid (+ weight (+ (amount x) (amount y))) id))) :ruleset price)

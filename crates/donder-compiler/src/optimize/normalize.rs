@@ -1,14 +1,17 @@
-//! Normal forms for graph reconstruction. Every rewrite preserves the value of the
+//! Directed normalization of ground terms. Every rewrite preserves the value of the
 //! expression, except where the float policy allows: real-number algebra may
 //! change rounding and signed zero, but never hides a missing (NaN) value.
 //! Value ranges (see [`crate::semantics::interval`]) fold what they decide: a number they
 //! pin to one value, and a comparison every value in them agrees on.
+#[cfg(test)]
+use super::Scope as Graph;
 use super::directed::{Fact, Kind, Plan};
-use crate::semantics::Graph;
-use crate::semantics::interval::{self, Interval};
+use crate::optimize::Scope;
+use crate::semantics::Graph as Body;
+use crate::semantics::interval::Interval;
 #[cfg(test)]
 use donder_language::ir::Context;
-use donder_language::ir::{Binary, LoopId, Node, Op, Reducer, Unary, chosen};
+use donder_language::ir::{Binary, LoopId, Node, Op, Unary, chosen};
 use donder_language::scalar::{self as eval, as_bool, as_float, as_int};
 use donder_language::{Edges, SignalPixel};
 use donder_language::{values::Type, values::Value};
@@ -23,7 +26,7 @@ pub(crate) fn reciprocal(value: Option<&Value>) -> Option<f32> {
     (divisor.is_finite() && *divisor != 0.0 && inverse.is_normal()).then_some(inverse)
 }
 
-fn canonical(g: &mut Graph, op: &Op) -> Option<Node> {
+fn canonical(g: &mut Scope, op: &Op) -> Option<Node> {
     match *op {
         Op::Binary(binary, a, b) => {
             let order = Fact::Order {
@@ -69,7 +72,7 @@ fn canonical(g: &mut Graph, op: &Op) -> Option<Node> {
 
 /// Local arrays must be eliminated even when compiling the unoptimized
 /// baseline. Only this family of directed rules runs on that path.
-pub(crate) fn legalize(g: &mut Graph, operation: &Op) -> Option<Node> {
+pub(crate) fn legalize(g: &mut Scope, operation: &Op) -> Option<Node> {
     let (op, field, index) = match *operation {
         Op::Unary(Unary::Len, field) => (Kind::Len, field, None),
         Op::Binary(Binary::Index, field, i) => (Kind::Index, field, Some(i)),
@@ -80,7 +83,7 @@ pub(crate) fn legalize(g: &mut Graph, operation: &Op) -> Option<Node> {
         source: Kind::of(g, field),
         local: has_local_array(g, field),
     };
-    let observe = |g: &mut Graph, arm| match index {
+    let observe = |g: &mut Scope, arm| match index {
         None => g.unary(Unary::Len, arm),
         Some(i) => g.binary(Binary::Index, arm, i),
     };
@@ -115,11 +118,11 @@ pub(crate) fn legalize(g: &mut Graph, operation: &Op) -> Option<Node> {
     })
 }
 
-fn lit(g: &Graph, n: Node) -> Kind {
+fn lit(g: &Body, n: Node) -> Kind {
     Kind::literal(g.constant_value(n))
 }
 
-fn structural(g: &mut Graph, op: &Op, ty: &Type) -> Option<Node> {
+fn structural(g: &mut Scope, op: &Op, ty: &Type) -> Option<Node> {
     let known = |n| g.constant_value(n).is_some();
     let finite = |n| g.annotation(n).is_finite();
     let (plan, args): (_, &[Node]) = match *op {
@@ -231,7 +234,7 @@ fn structural(g: &mut Graph, op: &Op, ty: &Type) -> Option<Node> {
     }
 }
 
-fn nested(g: &Graph, test: Node, yes: Node, no: Node) -> Fact {
+fn nested(g: &Body, test: Node, yes: Node, no: Node) -> Fact {
     let varies = |arm| {
         (!g.domain(test).per_pixel() && g.domain(arm).per_pixel())
             || (g.loops_of(test).is_empty() && !g.loops_of(arm).is_empty())
@@ -251,8 +254,14 @@ fn nested(g: &Graph, test: Node, yes: Node, no: Node) -> Fact {
     }
 }
 
-fn decided(g: &mut Graph, op: &Op, ty: &Type) -> Option<Node> {
-    if let Op::Binary(binary, a, b) = *op {
+fn decided(g: &mut Scope, term: &super::Ground) -> Option<Node> {
+    let op = term.op();
+    let ty = term.ty();
+    // A bound comparison produces a Boolean. Only request its proofs
+    // for an operation of that result type.
+    if *ty == Type::Bool
+        && let Op::Binary(binary, a, b) = *op
+    {
         let (x, y) = (compared(g, a), compared(g, b));
         let facts = Fact::Bounds {
             op: binary.into(),
@@ -268,22 +277,19 @@ fn decided(g: &mut Graph, op: &Op, ty: &Type) -> Option<Node> {
             expr => return Some(expr.build(g, &[])),
         }
     }
-    let single = interval::recorded(g, op).single();
-    let fact = Fact::Range {
-        ty: ty.into(),
-        single: single.is_some(),
-    };
+    let single = term.annotation().single()?;
+    let fact = Fact::PointRange { ty: ty.into() };
     match (fact.plan(), ty) {
         (Plan::Keep, _) => None,
-        (Plan::Singleton, Type::Float) => Some(g.float(single? as f32)),
-        (Plan::Singleton, Type::Int) => Some(g.int(single? as i32)),
+        (Plan::Singleton, Type::Float) => Some(g.float(single as f32)),
+        (Plan::Singleton, Type::Int) => Some(g.int(single as i32)),
         _ => unreachable!("singleton type"),
     }
 }
 
 /// `node`'s range for a comparison. Float arithmetic rounds to 32 bits after
 /// every operation, which the range, kept in 64, does not; a margin covers it.
-fn compared(graph: &Graph, node: Node) -> Interval {
+fn compared(graph: &Body, node: Node) -> Interval {
     let range = graph.annotation(node);
     // x - floor(x) can round up to 1 but cannot cross either endpoint.
     // Keep the missing bit so comparisons still require a present operand.
@@ -300,7 +306,7 @@ fn compared(graph: &Graph, node: Node) -> Interval {
     if rounds { range.widened() } else { range }
 }
 
-fn clamp(g: &mut Graph, op: Binary, a: Node, b: Node) -> Option<Node> {
+fn clamp(g: &mut Scope, op: Binary, a: Node, b: Node) -> Option<Node> {
     for (index, bound) in [(a, b), (b, a)] {
         if let Op::LoopIndex(id) = *g.op(index)
             && let Some(Value::Int(limit)) = g.constant_value(bound)
@@ -319,7 +325,7 @@ fn clamp(g: &mut Graph, op: Binary, a: Node, b: Node) -> Option<Node> {
     None
 }
 
-fn root(g: &mut Graph, op: Binary, a: Node, b: Node) -> Option<Node> {
+fn root(g: &mut Scope, op: Binary, a: Node, b: Node) -> Option<Node> {
     let fact = Fact::RootComparison {
         op: op.into(),
         left: Kind::of(g, a),
@@ -360,13 +366,13 @@ fn root(g: &mut Graph, op: Binary, a: Node, b: Node) -> Option<Node> {
 
 /// Whether `node` is computed in an earlier stage than `other`, inside no
 /// reduction `other` is not inside.
-fn varies_less(graph: &Graph, node: Node, other: Node) -> bool {
+fn varies_less(graph: &Body, node: Node, other: Node) -> bool {
     graph.domain(node).stage() < graph.domain(other).stage()
         && graph.loops_of(other).covers(graph.loops_of(node))
 }
 
 /// Whether every choice `node` makes is `value` or a missing (NaN) float.
-fn value_or_missing(graph: &Graph, node: Node, value: Node) -> bool {
+fn value_or_missing(graph: &Body, node: Node, value: Node) -> bool {
     node == value
         || graph
             .constant_value(node)
@@ -376,10 +382,10 @@ fn value_or_missing(graph: &Graph, node: Node, value: Node) -> bool {
             if value_or_missing(graph, yes, value) && value_or_missing(graph, no, value))
 }
 
-fn reduction(g: &mut Graph, id: LoopId) -> Option<Node> {
+fn reduction(g: &mut Scope, id: LoopId) -> Option<Node> {
     let data = g.loop_(id).clone();
     let ty = g.ty(data.body).clone();
-    let seed = |g: &mut Graph| {
+    let seed = |g: &mut Scope| {
         data.default.unwrap_or_else(|| {
             g.constant(
                 eval::reduce_identity(data.reducer, &ty)
@@ -428,7 +434,7 @@ fn reduction(g: &mut Graph, id: LoopId) -> Option<Node> {
 /// Literals and computed tables have no resource handle. Push length
 /// and indexing through choices involving either, so only the resulting
 /// values need a common representation.
-fn has_local_array(graph: &Graph, node: Node) -> bool {
+fn has_local_array(graph: &Body, node: Node) -> bool {
     match *graph.op(node) {
         Op::Items(_) => true,
         Op::Reduce(id) => graph.loop_(id).reducer.tabulates(),
@@ -438,10 +444,11 @@ fn has_local_array(graph: &Graph, node: Node) -> bool {
     }
 }
 
-pub(crate) fn graph(params: Vec<donder_language::ir::Param>, inputs: u32) -> Graph {
-    Graph::with_rewrite(params, inputs, simplify)
+pub(crate) fn graph(params: Vec<donder_language::ir::Param>, inputs: u32) -> Scope {
+    Scope::with_rewrite(params, inputs, simplify)
 }
-fn simplify(graph: &mut Graph, op: &Op) -> Option<Node> {
+fn simplify(graph: &mut Scope, term: &super::Ground) -> Option<Node> {
+    let op = term.op();
     if let Some(other) = canonical(graph, op) {
         return Some(other);
     }
@@ -462,19 +469,21 @@ fn simplify(graph: &mut Graph, op: &Op) -> Option<Node> {
     if let Some(node) = legalize(graph, op) {
         return Some(node);
     }
-    let ty = graph.result_type(op);
-    structural(graph, op, &ty).or_else(|| decided(graph, op, &ty))
+    graph.analyze(term);
+    structural(graph, op, term.ty()).or_else(|| decided(graph, term))
 }
 
 /// A center tap proves a nonempty sum only under the exact neighborhood
 /// predicate. Record the fact for the range judgment before normalizing.
-fn finish(graph: &mut Graph, id: LoopId) -> Option<Node> {
+fn finish(graph: &mut Scope, id: LoopId) -> Option<Node> {
     let data = graph.loop_(id);
     let index = data.index;
-    let keeps_center = data.reducer == Reducer::Sum
-        && *graph.ty(data.body) == Type::Int
-        && data.filter.is_some_and(|f| f == graph.present(index));
-    if keeps_center {
+    let check = Fact::CheckCenter {
+        reducer: data.reducer.into(),
+        ty: graph.ty(data.body).into(),
+        filtered: data.filter.is_some(),
+    };
+    if check.admitted() && data.filter.is_some_and(|f| f == graph.present(index)) {
         graph.mark_center(id);
     }
     reduction(graph, id)

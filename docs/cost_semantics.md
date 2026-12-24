@@ -427,9 +427,11 @@ A closed function's weight counts each reachable typed node once.
 Each signal costs one plus the cost of its signal inputs and, for a
 function application, its function weight. Repeated inputs count once
 per occurrence. A clip product contributes one weight summed over its
-demanded projections. The [extractor](../crates/donder-compiler/src/optimize/extract.rs)
-starts at the output and each demanded product. It prices all admissible
-alternatives of each reachable class, following their signal inputs.
+demanded projections. The [show rules](../crates/donder-compiler/src/optimize/show.egg)
+derive prices for eligible classes from their signal inputs. The
+[extractor](../crates/donder-compiler/src/optimize/extract.rs) supplies
+admitted local costs and demanded product costs. Only choices reachable
+from the output and demanded products contribute to the score.
 The same minimum and tie rule select closed, signal and tuple witnesses.
 The score is a work estimate. Sharing in the final DAG and actual hardware
 can change relative runtime.
@@ -469,9 +471,10 @@ assignment. Substitution, folding and projection preserve evaluation in
 the original environment. Only the two closed applications are equal.
 Unifying the open definitions would let one caller change another.
 
-The [specialization driver](../crates/donder-compiler/src/compose/specialize.rs) visits the show binder once. For calls to the same
-template form a product `Calls`. An event refers to one component by
-`CallAt`. Match a common set of formal indices across the product.
+The [specialization driver](../crates/donder-compiler/src/compose/specialize.rs)
+visits the show binder once. Calls to the same template form a product
+`Calls`. The `Projected` relation links a source application to a row
+of this product. Match a common set of formal indices across the product.
 The substitution Si can have different values for every component,
 and is empty for an unmatched call. Ki is the surviving argument list
 for row i. The componentwise rule is
@@ -479,7 +482,7 @@ for row i. The componentwise rule is
 ~~~text
     for each i, Si is a subset of fixed(Ai)
     for each i, Apply(F,Ai) = Apply(F[Si],project(Ki,Ai))
-    -------------------------------------------------------------
+    -----------------------------------------------------------------
     Calls(Apply(F,Ai) for i) = Calls(Apply(F[Si],project(Ki,Ai)) for i)
 ~~~
 

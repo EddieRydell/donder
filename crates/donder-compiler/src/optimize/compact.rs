@@ -4,12 +4,13 @@
 //! P[j] <= r is exactly the r-th accepted index. Partition returns j+1.
 //! The prefix, including its seed, fits one strip, so f32 counts are exact.
 use super::directed::{Fact, Kind, Plan};
+use crate::optimize::Scope;
 use crate::optimize::rebuild::{Rebuild, Substitute};
 use crate::semantics::Graph;
 use donder_language::ir::{Node, Op, Reducer, TooManyLoops, reachable};
 use donder_language::{values::Value, vm::STRIP};
 
-pub(super) fn compact(graph: &Graph, root: Node) -> Result<Option<(Graph, Node)>, TooManyLoops> {
+pub(super) fn compact(graph: &Graph, root: Node) -> Result<Option<(Scope, Node)>, TooManyLoops> {
     if !graph
         .nodes()
         .any(|n| matches!(graph.op(n), Op::Reduce(id) if graph.loop_(*id).filter.is_some()))

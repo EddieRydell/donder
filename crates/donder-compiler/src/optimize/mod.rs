@@ -1,6 +1,5 @@
-//! Optimize typed bodies before VM scheduling. The directed rules return
-//! a single construction recipe. Scoped and show equations retain competing
-//! witnesses for additive extraction.
+//! Typed egglog terms, directed normalization and equality saturation.
+//! The VM consumes immutable bodies chosen by additive extraction.
 mod affine;
 mod compact;
 mod cull;
@@ -8,17 +7,20 @@ pub(crate) mod directed;
 pub(crate) mod extract;
 mod fixed;
 pub(crate) mod normalize;
+mod primitives;
 mod realize;
 pub(crate) mod rebuild;
-mod recipe;
-mod rules;
 mod saturate;
 mod stencil;
 mod substitution;
 mod support;
+mod terms;
+pub(crate) use terms::{Ground, Scope};
 
-pub(crate) use fixed::frontier;
-pub(crate) use realize::alternatives;
+pub(crate) use fixed::{Projection, Projections, frontier};
+#[cfg(any(test, feature = "tooling"))]
+pub(crate) use realize::implementations;
+pub(crate) use saturate::solve;
 pub(crate) use substitution::Pattern;
 #[cfg(test)]
 pub(crate) use substitution::Scalar;

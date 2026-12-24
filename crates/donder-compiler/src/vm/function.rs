@@ -49,10 +49,18 @@ impl Choice {
     /// Offer the cheapest admissible sibling when it improves the score.
     /// Equal scores retain the existing scheduled witness.
     pub(crate) fn sibling(choices: &[Shared<Choice>]) -> Option<usize> {
+        let first = choices.first()?;
+        // Different literal placements of the same body have identical
+        // scores. Keep them in the generic schedule, with a single bid
+        // for that expression when ordering substitutions.
         let candidates = choices
             .iter()
             .enumerate()
-            .filter(|(i, term)| *i == 0 || term.infer().is_ok())
+            .filter(|(i, term)| {
+                *i == 0
+                    || ((first.root != term.root || !Shared::ptr_eq(&first.graph, &term.graph))
+                        && term.infer().is_ok())
+            })
             .map(|(i, term)| (i, term.simple_score()));
         crate::equations::minimum(candidates).filter(|&i| i != 0)
     }

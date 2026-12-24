@@ -1,10 +1,11 @@
 //! Scheduled beta reduction of closed applications. The matching domain
 //! is the original environment. One subset substitution represents any
 //! order of single-slot reductions, without the factorial permutations.
+use super::show::Calls;
 use crate::show::Id;
 use crate::show::{Equation, Head};
 use crate::{
-    cache::Templates,
+    cache::{Key, Templates},
     optimize::{
         Pattern,
         directed::{Fact, Kind, Plan},
@@ -13,7 +14,8 @@ use crate::{
 };
 use donder_language::ir::Op;
 use donder_language::values::Value;
-use indexmap::IndexMap;
+use egglog::util::IndexMap;
+#[cfg(test)]
 use std::collections::HashMap;
 
 const WIDTH: usize = 8;
@@ -24,8 +26,8 @@ fn candidates(
     ticks: &[u128],
     uses: &[usize],
 ) -> Vec<(Pattern, Vec<usize>, bool)> {
-    let mut identities = IndexMap::<Pattern, Vec<usize>>::new();
-    let mut groups = IndexMap::<_, Vec<usize>>::new();
+    let mut identities = IndexMap::<Pattern, Vec<usize>>::default();
+    let mut groups = IndexMap::<_, Vec<usize>>::default();
     for (i, p) in fixed.iter().enumerate() {
         let key = p.identities();
         if (Fact::Candidate {
@@ -43,7 +45,7 @@ fn candidates(
             groups.entry(slot).or_default().push(i);
         }
     }
-    let mut shared = IndexMap::<Vec<usize>, Pattern>::new();
+    let mut shared = IndexMap::<Vec<usize>, Pattern>::default();
     for (slot, rows) in groups {
         if !(Fact::Support {
             several: rows.len() > 1,
@@ -84,7 +86,7 @@ fn candidates(
     // values of the same set together when the shortlist is full.
     if common.len() > WIDTH {
         common.sort_unstable();
-        let mut sets = IndexMap::new();
+        let mut sets = IndexMap::default();
         for entry in common {
             sets.entry(entry.1.formals())
                 .or_insert_with(Vec::new)
@@ -94,7 +96,7 @@ fn candidates(
     }
     // Single-use applications can lose their entire environment. Use
     // unfilled shared slots for full tuples in deterministic demand order.
-    let mut tuples = IndexMap::<Pattern, Vec<usize>>::new();
+    let mut tuples = IndexMap::<Pattern, Vec<usize>>::default();
     for (i, p) in fixed.iter().enumerate() {
         tuples.entry(p.clone()).or_default().push(i);
     }
@@ -135,6 +137,20 @@ fn candidates(
     result
 }
 
+struct Family {
+    key: Key,
+    operator: Option<Id>,
+    apps: Vec<Id>,
+}
+
+/// Substitutions on disjoint rows with the same set of formals.
+type Assignments = Vec<(Pattern, Vec<usize>)>;
+
+enum Schedule {
+    Generic(Vec<usize>),
+    Substitute(Assignments),
+}
+
 impl Module {
     /// Preserve the domain, optional black response and signal ports.
     /// Only the projected operands and the function can change.
@@ -171,13 +187,13 @@ impl Module {
     pub(crate) fn specialize(
         &mut self,
         templates: &mut Templates,
-        ticks: &HashMap<Id, (u128, usize)>,
+        ticks: &Calls,
         fusions: usize,
         mut listing: Option<&mut String>,
     ) {
         // The product is the whole demand for one template. Operators
         // have their own classes because their inputs can be rewritten.
-        let mut families = IndexMap::new();
+        let mut families = IndexMap::default();
         for &(app, key) in &self.seeds {
             let operator = match (Fact::Family {
                 clip: ticks.contains_key(&app),
@@ -198,16 +214,6 @@ impl Module {
         // repeated work. Weight by active pixel-ticks and the static trip
         // counts of pixel reductions. This orders matches only. The whole
         // show cost judgment still chooses among all admitted alternatives.
-        let demand = |m: &Self, id: &Id| {
-            let (duration, uses) = ticks.get(id).copied().unwrap_or((1, 1));
-            let Head::Domain(_, count, _) = m.node(m.domain(*id)).head else {
-                unreachable!()
-            };
-            (
-                duration * u128::from(count.unwrap_or(1).max(1) as u32),
-                uses,
-            )
-        };
         groups.sort_by_cached_key(|((key, _), apps)| {
             let graph = &templates.get(*key).graph;
             let repeats = graph
@@ -231,7 +237,7 @@ impl Module {
                 .sum::<u128>();
             std::cmp::Reverse(
                 apps.iter()
-                    .map(|a| demand(self, a).0)
+                    .map(|a| self.demand(ticks, a).0)
                     .sum::<u128>()
                     .saturating_mul(1 + repeats),
             )
@@ -243,103 +249,196 @@ impl Module {
             n if n >= remaining.ilog2() as usize => 2,
             _ => WIDTH,
         };
-        for ((key, operator), apps) in groups {
-            let class = if let Some(id) = operator {
-                id
-            } else {
-                let tuple = self.add(Head::Calls, apps.clone());
-                for (i, app) in apps.iter().enumerate() {
-                    let projection = self.add(Head::CallAt(i), [tuple]);
-                    self.equations.push(Equation::Projection(*app, projection));
+        let mut groups = groups.into_iter();
+        loop {
+            // Batch a new generic with its first competitors. Until it
+            // has a schedule, estimate one competing implementation for
+            // planning the next family's work. A cached template can
+            // reserve its whole share. Only admission below spends budget.
+            let mut capacity = remaining;
+            let mut ready = Vec::new();
+            for ((key, operator), apps) in groups.by_ref() {
+                let family = Family {
+                    key,
+                    operator,
+                    apps,
+                };
+                let cap = capacity.min(width);
+                let matches = if cap > 1 {
+                    let matches = self.assignments(templates, &family, ticks);
+                    for (pattern, _) in matches.iter().take(cap - 1).flatten() {
+                        templates.prepare(key, pattern);
+                    }
+                    capacity /= if templates.get(key).choices.is_empty() {
+                        2
+                    } else {
+                        cap
+                    };
+                    matches
+                } else {
+                    Vec::new()
+                };
+                ready.push((family, matches));
+                if cap > 1 && capacity <= 1 {
+                    break;
                 }
-                tuple
-            };
-            if remaining <= 1 {
-                continue;
             }
-            let template = templates.get(key);
-            let fixed = apps
-                .iter()
-                .map(|&app| {
-                    let slots = self.node(self.node(app).children[1]);
-                    let start = 1 + usize::from(matches!(slots.head, Head::Slots(true)));
-                    let values = slots.children[start..]
-                        .iter()
-                        .map(|&id| self.value(id).clone())
-                        .collect::<Vec<_>>();
-                    Pattern::fixed(&template.graph, &values)
-                })
-                .collect::<Vec<_>>();
-            let (durations, counts): (Vec<_>, Vec<_>) =
-                apps.iter().map(|id| demand(self, id)).unzip();
-            // Disjoint substitutions of the same formals commute. Expose
-            // their product as one equality. Each row keeps its own fixed
-            // values and its own list of live residual parameters.
-            let mut matches = IndexMap::new();
-            for (pattern, rows, _) in candidates(&fixed, &durations, &counts) {
-                if let Some(out) = listing.as_deref_mut() {
-                    use std::fmt::Write;
-                    let f = self.node(apps[0]).children[0];
-                    let _ = writeln!(
-                        out,
-                        "specialization {f} {:?}  {} applications",
-                        pattern.0,
-                        rows.len()
-                    );
-                }
-                let formals = pattern.formals();
-                matches
-                    .entry(formals)
-                    .or_insert_with(Vec::new)
-                    .push((pattern, rows));
+            templates.solve();
+            for (family, matches) in ready {
+                remaining /= self.introduce(
+                    templates,
+                    family,
+                    matches,
+                    remaining.min(width),
+                    listing.as_deref_mut(),
+                );
             }
-            let mut matches: Vec<_> = matches.into_values().collect();
-            matches.sort_by_cached_key(|group| {
-                std::cmp::Reverse(
-                    group
-                        .iter()
-                        .flat_map(|(_, rows)| rows)
-                        .map(|&i| durations[i])
-                        .sum::<u128>(),
-                )
-            });
-            let cap = remaining.min(width);
-            let mut alternatives = vec![class];
-            // Reserve the first competing witness for a hot-loop algebraic
-            // change. Individual constant substitutions otherwise consume
-            // the entire beam.
-            let promote = template.sibling();
-            let mut generic = (1..template.choices.len()).collect::<Vec<_>>();
-            let mut schedules = matches.iter().map(Some).collect::<Vec<_>>();
-            if let Some(i) = promote {
-                generic.swap(0, i - 1);
-                schedules.insert(0, None);
-            } else {
-                schedules.push(None);
+            if groups.len() == 0 {
+                break;
             }
-            // Round robin over substitutions and generic bodies.
-            // Stop when the rule has no further witnesses to introduce.
-            'round: for round in 0..cap {
-                let mut any = false;
-                for &group in &schedules {
-                    let rows = if let Some(group) = group {
-                        let mut rows = apps.clone();
+        }
+    }
+
+    fn demand(&self, ticks: &Calls, id: &Id) -> (u128, usize) {
+        let (duration, uses) = ticks.get(id).copied().unwrap_or((1, 1));
+        let Head::Domain(_, count, ..) = self.node(self.domain(*id)).head else {
+            unreachable!()
+        };
+        (
+            duration * u128::from(count.unwrap_or(1).max(1) as u32),
+            uses,
+        )
+    }
+
+    fn assignments(
+        &self,
+        templates: &mut Templates,
+        family: &Family,
+        ticks: &Calls,
+    ) -> Vec<Assignments> {
+        let apps = &family.apps;
+        let key = family.key;
+        let template = templates.get(key);
+        let fixed = apps
+            .iter()
+            .map(|&app| {
+                let slots = self.node(self.node(app).children[1]);
+                let start = 1 + usize::from(matches!(slots.head, Head::Slots(true)));
+                let values = slots.children[start..].iter().map(|&id| self.value(id));
+                Pattern::fixed(&template.graph, values)
+            })
+            .collect::<Vec<_>>();
+        let (durations, counts): (Vec<_>, Vec<_>) =
+            apps.iter().map(|id| self.demand(ticks, id)).unzip();
+        // Disjoint substitutions of the same formals commute. Expose
+        // their product as one equality. Each row keeps its own fixed
+        // values and its own list of live residual parameters.
+        let mut matches = IndexMap::default();
+        for (pattern, rows, _) in candidates(&fixed, &durations, &counts) {
+            assert!(rows.iter().all(|&i| {
+                pattern
+                    .0
+                    .iter()
+                    .all(|v| fixed[i].0.binary_search(v).is_ok())
+            }));
+            let formals = pattern.formals();
+            matches
+                .entry(formals)
+                .or_insert_with(Vec::new)
+                .push((pattern, rows));
+        }
+        let mut matches: Vec<_> = matches.into_values().collect();
+        matches.sort_by_cached_key(|group| {
+            std::cmp::Reverse(
+                group
+                    .iter()
+                    .flat_map(|(_, rows)| rows)
+                    .map(|&i| durations[i])
+                    .sum::<u128>(),
+            )
+        });
+        matches
+    }
+
+    fn introduce(
+        &mut self,
+        templates: &mut Templates,
+        family: Family,
+        matches: Vec<Assignments>,
+        cap: usize,
+        mut listing: Option<&mut String>,
+    ) -> usize {
+        let Family {
+            key,
+            operator,
+            apps,
+        } = family;
+        let f = self.execute(templates.get(key).choices[0].clone());
+        let base = apps
+            .iter()
+            .map(|&app| self.project_call(app, f, None))
+            .collect::<Vec<_>>();
+        let class = if let Some(id) = operator {
+            self.equations.push(Equation::Implementation(id, base[0]));
+            base[0]
+        } else {
+            let tuple = self.add(Head::Calls, base);
+            for (index, &call) in apps.iter().enumerate() {
+                self.equations.push(Equation::Position(call, tuple, index));
+            }
+            tuple
+        };
+        if cap <= 1 {
+            return 1;
+        }
+        let template = templates.get(key);
+        // Reserve the first competing witness for a hot-loop algebraic
+        // change. Individual substitutions could otherwise take the entire beam.
+        let mut schedules = matches
+            .into_iter()
+            .map(Schedule::Substitute)
+            .collect::<Vec<_>>();
+        let mut generic = (1..template.choices.len()).collect::<Vec<_>>();
+        if let Some(i) = template.sibling() {
+            generic.swap(0, i - 1);
+            schedules.insert(0, Schedule::Generic(generic));
+        } else {
+            schedules.push(Schedule::Generic(generic));
+        }
+        let mut alternatives = vec![class];
+        // Round robin over substitutions and generic bodies.
+        // Stop when the rule has no further witnesses to introduce.
+        'round: for round in 0..cap {
+            let mut any = false;
+            for schedule in &schedules {
+                let rows = match schedule {
+                    Schedule::Substitute(group) => {
+                        let mut rows = if operator.is_some() {
+                            vec![class]
+                        } else {
+                            self.node(class).children.to_vec()
+                        };
                         let mut active = false;
                         for (pattern, indices) in group {
                             let Some(variant) = template.variant(pattern) else {
                                 continue;
                             };
-                            let r = round;
-                            active |= r < variant.choices.len();
-                            let choice = variant.choices.get(r).unwrap_or(&variant.choices[0]);
+                            if round == 0
+                                && let Some(out) = listing.as_deref_mut()
+                            {
+                                use std::fmt::Write;
+                                let f = self.node(apps[0]).children[0];
+                                let _ = writeln!(
+                                    out,
+                                    "specialization {f} {:?}  {} applications",
+                                    pattern.0,
+                                    indices.len()
+                                );
+                            }
+                            active |= round < variant.choices.len();
+                            let choice = variant.choices.get(round).unwrap_or(&variant.choices[0]);
                             let f = self.execute(choice.clone());
                             for &i in indices {
-                                assert!(
-                                    pattern
-                                        .0
-                                        .iter()
-                                        .all(|v| fixed[i].0.binary_search(v).is_ok())
-                                );
                                 rows[i] = self.project_call(apps[i], f, Some(&variant.keep));
                             }
                         }
@@ -347,7 +446,8 @@ impl Module {
                             continue;
                         }
                         rows
-                    } else {
+                    }
+                    Schedule::Generic(generic) => {
                         let Some(&index) = generic.get(round) else {
                             continue;
                         };
@@ -356,29 +456,30 @@ impl Module {
                         apps.iter()
                             .map(|&id| self.project_call(id, f, None))
                             .collect()
-                    };
-                    any = true;
-                    let other = if operator.is_some() {
-                        rows[0]
-                    } else {
-                        self.add(Head::Calls, rows)
-                    };
-                    if !alternatives.contains(&other) {
-                        self.equations.push(Equation::Implementation(class, other));
-                        alternatives.push(other);
-                        if alternatives.len() >= cap {
-                            break 'round;
-                        }
+                    }
+                };
+                any = true;
+                let other = if operator.is_some() {
+                    rows[0]
+                } else {
+                    self.add(Head::Calls, rows)
+                };
+                if !alternatives.contains(&other) {
+                    self.equations.push(Equation::Implementation(class, other));
+                    alternatives.push(other);
+                    if alternatives.len() >= cap {
+                        break 'round;
                     }
                 }
-                if !any {
-                    break;
-                }
             }
-            remaining /= alternatives.len();
+            if !any {
+                break;
+            }
         }
+        alternatives.len()
     }
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;

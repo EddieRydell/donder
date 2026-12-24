@@ -83,8 +83,8 @@
 (rule ((TernaryForm q op same last a b c true)) ((Offer q 1 (Evaluate))))
 (rule ((Indexed q true uniform)) ((Offer q 0 (Chosen))))
 (rule ((Indexed q known true)) ((Offer q 1 (Head))))
-(rule ((Range q $Float true)) ((Offer q 0 (Singleton))))
-(rule ((Range q $Int true)) ((Offer q 0 (Singleton))))
+(rule ((PointRange q $Float)) ((Offer q 0 (Singleton))))
+(rule ((PointRange q $Int)) ((Offer q 0 (Singleton))))
 
 ; The bounds are universal comparisons over both ranges. Missing operands
 ; forbid these proofs, including reflexivity. An empty loop can have
@@ -167,3 +167,7 @@
 (rule ((FoldLoop q $Last e z true ty)) ((Offer q 2 $once)))
 (rule ((FoldLoop q $Min e z true ty)) ((Offer q 3 (Invariant (Select (A) (Min (C) (B)) (C))))))
 (rule ((FoldLoop q $Max e z true ty)) ((Offer q 3 (Invariant (Select (A) (Max (C) (B)) (C))))))
+
+; A neighborhood sum of integers can prove it includes the center.
+; Ask for the exact presence test only in a filtered reduction.
+(rule ((CheckCenter q $Sum $Int true)) ((Offer q 0 (Admit))))

@@ -5,6 +5,11 @@
 (rule ((PruneSwitch q true true)) ((Offer q 0 (Chosen))))
 (rule ((Control q false true true)) ((Offer q 0 (Evaluate))))
 
+; Retain the first occurrence of a shared value. A reduction or
+; neighbor binder must be entered as a unit. The remaining operations
+; of an inactive arm need no result.
+(rule ((Inactive q false false)) ((Offer q 0 (Descend))))
+
 ; Intersect i < bound with a known interval. Float guards require exact
 ; conversion. A singleton still needs its bounds and empty seed.
 (rule ((LoopGuard q $Less true cast exact true true)) ((Offer q 0 (Intersect))))
@@ -34,7 +39,7 @@
 (rule ((Partial q true true false false)) ((Offer q 0 (Evaluate))))
 (rule ((Frontier q $Divide true true true)) ((Offer q 0 (Reciprocal))))
 (rule ((Frontier q op rhs true normal)) ((Offer q 1 (Slot))))
-(rule ((UseReciprocal q $Divide true)) ((Offer q 0 (Multiply (A) (B)))))
+(rule ((UseReciprocal q $Divide)) ((Offer q 0 (Multiply (A) (B)))))
 
 ; A stencil must use this loop's index, fit the strip and consume exactly
 ; its own edge predicate. Never reassociate the factors of a weight.

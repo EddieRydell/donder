@@ -2,17 +2,24 @@
 //! are grouped by pixel atom in first-visit order. Keep this order when
 //! building coefficients and accumulating the result.
 use super::directed::{Fact, Kind, Plan};
-use crate::semantics::Graph;
+use crate::optimize::Scope;
 use donder_language::ir::{Node, Op, structural_operands};
 use donder_language::values::Type;
 
 #[derive(Clone)]
-pub(super) struct Region {
+struct Region {
     usage: Kind,
     link: &'static Plan,
 }
 
-pub(super) fn regions(g: &Graph, root: Node) -> (Vec<Node>, Vec<Region>) {
+/// Publish every reachable term in lexical order. Only linear links can
+/// head a region, so order that smaller set for the affine search.
+pub(super) fn alternatives(
+    g: &mut Scope,
+    root: Node,
+    choices: &mut Vec<(Node, Node)>,
+    limit: usize,
+) -> Vec<Node> {
     let mut regions = vec![
         Region {
             usage: Kind::Unused,
@@ -22,6 +29,7 @@ pub(super) fn regions(g: &Graph, root: Node) -> (Vec<Node>, Vec<Region>) {
     ];
     regions[root.index()].usage = Kind::Shared;
     let mut nodes = Vec::new();
+    let mut links = Vec::new();
     for n in g.nodes().rev() {
         let parent = regions[n.index()].usage;
         if parent == Kind::Unused {
@@ -45,12 +53,16 @@ pub(super) fn regions(g: &Graph, root: Node) -> (Vec<Node>, Vec<Region>) {
             right_pixel,
         }
         .plan();
+        let linear = !matches!(*link, Plan::Keep);
+        if linear {
+            links.push(n);
+        }
         for child in structural_operands(g, n) {
             let previous = &mut regions[child.index()].usage;
             let fact = Fact::UseOf {
                 op,
                 rhs: matches!(*g.op(n),Op::Binary(_,_,rhs) if rhs==child),
-                link: !matches!(*link, Plan::Keep),
+                link: linear,
                 parent,
                 previous: *previous,
             };
@@ -65,17 +77,9 @@ pub(super) fn regions(g: &Graph, root: Node) -> (Vec<Node>, Vec<Region>) {
         regions[n.index()].link = link;
     }
     nodes.reverse();
-    (nodes, regions)
-}
-
-pub(super) fn alternatives(
-    g: &mut Graph,
-    nodes: &[Node],
-    regions: Vec<Region>,
-    choices: &mut Vec<(Node, Node)>,
-    limit: usize,
-) {
-    for &node in nodes {
+    links.reverse();
+    links.sort_by_key(|&n| std::cmp::Reverse((g.domain(n).per_pixel(), !g.loops_of(n).is_empty())));
+    for node in links {
         if choices.len() >= limit {
             break;
         }
@@ -103,6 +107,7 @@ pub(super) fn alternatives(
             }
         }
     }
+    nodes
 }
 
 struct Term {
@@ -121,7 +126,7 @@ struct Form {
 impl Form {
     fn collect(
         &mut self,
-        g: &mut Graph,
+        g: &mut Scope,
         regions: &[Region],
         node: Node,
         factors: &mut Vec<Node>,
@@ -175,7 +180,7 @@ impl Form {
         }
     }
 
-    fn build(&self, g: &mut Graph, product: &Plan) -> Node {
+    fn build(&self, g: &mut Scope, product: &Plan) -> Node {
         let mut sum = None;
         for (atom, terms) in &self.atoms {
             let fact = Fact::Coefficient {
@@ -201,7 +206,7 @@ impl Form {
     }
 }
 
-fn accumulate(g: &mut Graph, sum: Option<Node>, value: Node, negative: bool) -> Node {
+fn accumulate(g: &mut Scope, sum: Option<Node>, value: Node, negative: bool) -> Node {
     Fact::Accumulate {
         sum: sum.is_some(),
         negative,
@@ -210,7 +215,7 @@ fn accumulate(g: &mut Graph, sum: Option<Node>, value: Node, negative: bool) -> 
     .build(g, &[sum.unwrap_or(value), value])
 }
 
-fn scalar_sum(g: &mut Graph, terms: &[Term], unit: Option<Node>, product: &Plan) -> Node {
+fn scalar_sum(g: &mut Scope, terms: &[Term], unit: Option<Node>, product: &Plan) -> Node {
     let mut sum = None;
     for term in terms {
         let value = term

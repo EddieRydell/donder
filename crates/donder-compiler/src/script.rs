@@ -221,12 +221,8 @@ impl Residual {
         self.lower_for(&crate::VmTarget::default())
     }
     fn lower_for(&self, target: &crate::VmTarget) -> Result<Lowered, LowerError> {
-        let Residual {
-            graph,
-            root,
-            values,
-        } = crate::optimize::frontier(self)?;
-        let choices = candidates::implementations(graph, root);
+        let (graph, root, values) = crate::optimize::frontier(self)?;
+        let choices = crate::optimize::implementations(graph, root);
         Ok(Lowered {
             program: standalone::minimum_for(&choices, target)?.encode(),
             values,

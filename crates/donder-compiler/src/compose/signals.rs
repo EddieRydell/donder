@@ -145,14 +145,12 @@ impl Module {
         templates: &mut Templates,
     ) -> Result<Id, crate::LowerError> {
         let (key, values) = templates.intern(body)?;
-        let f = self.execute(templates.get(key).choices[0].clone());
-        let args = self.arguments(f, domain, &values, body.black_input_color());
-        let app = self.add(
-            Head::Apply,
-            [f, args]
-                .into_iter()
-                .chain(inputs.iter().copied())
-                .collect::<Vec<_>>(),
+        let app = self.closure(
+            templates.get(key),
+            domain,
+            &values,
+            body.black_input_color(),
+            inputs,
         );
         self.seeds.push((app, key));
         Ok(app)

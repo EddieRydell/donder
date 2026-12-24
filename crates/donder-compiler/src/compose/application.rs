@@ -5,7 +5,8 @@ use crate::TargetError;
 use crate::lower::Body;
 use crate::optimize::directed::{Arg, Fact, Kind, Plan};
 use crate::optimize::rebuild::{CurveQuery, Rebuild, Substitute};
-use crate::semantics::Graph;
+use crate::optimize::{Projection, Projections, Scope};
+use crate::semantics::{Graph, Literal};
 use crate::show::Head;
 use crate::show::Id;
 use crate::show::{Binding, Module};
@@ -53,14 +54,14 @@ use crate::show::LiveInput;
 /// A scoped IR expression with residual parameters and ordered signal ports.
 #[derive(Clone, Debug)]
 pub struct Residual {
-    pub(crate) graph: Graph,
+    pub(crate) graph: Shared<Graph>,
     pub(crate) root: Node,
     /// The value of every parameter slot. A slot left to playback holds its
     /// bound value, which playback reads in place.
     pub(crate) values: Vec<Value>,
 }
 
-/// Projection of an Apply node for memoization across module lifetimes.
+/// Checked invocation for memoization across module lifetimes.
 /// Only stable typed values, never e-class IDs or target addresses.
 pub(crate) struct Call {
     function: Shared<crate::lower::Function>,
@@ -150,7 +151,8 @@ impl Residual {
             },
             crate::lower::lower(&invocation.definition()),
         )
-        .reduce_with(dynamic)
+        .reduce_with(dynamic, &mut Bindings::default())
+        .map(|(expr, _)| expr)
     }
 }
 
@@ -168,9 +170,14 @@ impl Call {
 }
 impl Call {
     pub(crate) fn reduce(&self) -> Result<Residual, TargetError> {
-        self.reduce_with(&[])
+        self.reduce_with(&[], &mut Bindings::default())
+            .map(|(expr, _)| expr)
     }
-    fn reduce_with(&self, dynamic: &[usize]) -> Result<Residual, TargetError> {
+    fn reduce_with<'a>(
+        &self,
+        dynamic: &[usize],
+        bindings: &'a mut Bindings,
+    ) -> Result<(Residual, &'a mut Projections), TargetError> {
         let playback = |i: usize| {
             dynamic.contains(&i)
                 || self.automation.iter().any(|a| {
@@ -184,20 +191,22 @@ impl Call {
             self.constants,
             &self.live,
             playback,
+            bindings,
         )
         .map_err(|_| TargetError::limit(&self.definition, crate::LowerError::Loops))
     }
 }
 
 impl Residual {
-    fn substitute(
+    fn substitute<'a>(
         definition: Body<'_>,
         mut values: Vec<Value>,
         automation: &[AutomationBinding],
         constants: ProgramConstants,
         live: &[LiveInput],
         playback: impl Fn(usize) -> bool,
-    ) -> Result<Self, TooManyLoops> {
+        bindings: &'a mut Bindings,
+    ) -> Result<(Self, &'a mut Projections), TooManyLoops> {
         let mut slots: Vec<Param> = definition
             .graph
             .params()
@@ -338,29 +347,57 @@ impl Residual {
                 fixed(&mut slots, ty, coefficient)
             });
         }
-        let mut graph = crate::optimize::normalize::graph(slots, definition.graph.inputs());
-        let driven_param =
-            |index: usize| driven.iter().any(|driven| driven.param as usize == index);
-        let mut substitute = Bind {
-            values: values
-                .iter()
-                .enumerate()
-                .map(|(index, value)| {
-                    (!(playback(index) || driven_param(index))).then(|| value.clone())
-                })
-                .collect(),
+        let layout = Layout {
             duration,
             pixel_count,
             driven,
             shapes,
         };
+        let Bindings { forms, uses } = bindings;
+        let mut substitute = Bind {
+            uses,
+            values: values
+                .iter()
+                .enumerate()
+                .map(|(index, v)| {
+                    (!(playback(index) || layout.driven(index as u32).is_some())).then(|| v.clone())
+                })
+                .collect(),
+            layout: &layout,
+            controls: Vec::new(),
+        };
+        // Slots describe the environment. Values affect construction only
+        // where the binder actually observes a control or a loop bound.
+        if let Some(index) = Form::find(forms, &slots, &layout, &substitute.values) {
+            let form = &mut forms[index];
+            return Ok((
+                Self {
+                    graph: form.graph.clone(),
+                    root: form.root,
+                    values,
+                },
+                &mut form.projections,
+            ));
+        }
+        let mut graph = crate::optimize::normalize::graph(slots, definition.graph.inputs());
         let root =
             Rebuild::new(definition.graph).node(&mut graph, definition.root, &mut substitute)?;
-        Ok(Self {
-            graph,
+        let graph = Shared::new(graph.close());
+        let form = forms.push_mut(Form {
+            graph: graph.clone(),
             root,
-            values,
-        })
+            controls: substitute.controls,
+            layout,
+            projections: Projections::default(),
+        });
+        Ok((
+            Self {
+                graph,
+                root,
+                values,
+            },
+            &mut form.projections,
+        ))
     }
 
     pub fn inputs(&self) -> usize {
@@ -448,7 +485,7 @@ impl Residual {
             .node(&mut graph, self.root, &mut substitute)
             .unwrap_or_else(|_| unreachable!("substitution keeps the reductions"));
         Self {
-            graph,
+            graph: Shared::new(graph.close()),
             root,
             values: self.values.clone(),
         }
@@ -504,7 +541,7 @@ impl Residual {
         let mut values = self.values.clone();
         values.extend(upstream.values.iter().cloned());
         Some(Self {
-            graph,
+            graph: Shared::new(graph.close()),
             root,
             values,
         })
@@ -563,7 +600,7 @@ impl Residual {
             .node(&mut graph, self.root, &mut Ports(map))
             .unwrap_or_else(|_| unreachable!("port projection keeps the reductions"));
         Self {
-            graph,
+            graph: Shared::new(graph.close()),
             root,
             values: self.values,
         }
@@ -574,7 +611,7 @@ struct Ports(Vec<u32>);
 impl Substitute for Ports {
     fn read(
         &mut self,
-        target: &mut Graph,
+        target: &mut Scope,
         input: u32,
         pixel: SignalPixel<Node>,
     ) -> Result<Node, TooManyLoops> {
@@ -587,15 +624,89 @@ impl Substitute for Ports {
 
 /// Fixed values decide control flow; context values known to the instance
 /// become their slots; automated parameters become their bindings' values.
-struct Bind {
+struct Bind<'a> {
+    uses: &'a mut Vec<usize>,
     values: Vec<Option<Value>>,
+    layout: &'a Layout,
+    controls: Vec<(Node, Option<Literal>)>,
+}
+
+#[derive(PartialEq)]
+struct Layout {
     duration: Option<u32>,
     pixel_count: Option<u32>,
     driven: Vec<Driven>,
     shapes: Shapes,
 }
 
+/// One normal form can serve distinct calls in a batch. Recheck exactly
+/// the observations made during substitution, including missing results.
+/// A form never captures another invocation's operands.
+struct Form {
+    layout: Layout,
+    projections: Projections,
+    controls: Vec<(Node, Option<Literal>)>,
+    graph: Shared<Graph>,
+    root: Node,
+}
+
+impl Form {
+    /// Matching observations imply identical substitutions up to the next
+    /// query. Evaluate that query once for the whole remaining prefix.
+    fn find(
+        forms: &[Self],
+        slots: &[Param],
+        layout: &Layout,
+        values: &[Option<Value>],
+    ) -> Option<usize> {
+        let mut possible = forms
+            .iter()
+            .enumerate()
+            .filter(|(_, form)| form.graph.params() == slots && form.layout == *layout)
+            .map(|(i, _)| i)
+            .collect::<Vec<_>>();
+        let mut step = 0;
+        while let Some(&first) = possible.first() {
+            let form = &forms[first];
+            let Some(&(n, _)) = form.controls.get(step) else {
+                return Some(first);
+            };
+            let result = crate::semantics::evaluate(&form.graph, n, values).map(Literal);
+            possible.retain(|&i| {
+                let (node, expected) = &forms[i].controls[step];
+                assert_eq!(*node, n);
+                &result == expected
+            });
+            step += 1;
+        }
+        None
+    }
+}
+
+#[derive(Default)]
+struct Bindings {
+    forms: Vec<Form>,
+    uses: Vec<usize>,
+}
+
+#[derive(Default)]
+pub(crate) struct Applications(std::collections::HashMap<CheckedDefinition, Bindings>);
+impl Applications {
+    pub(crate) fn bind(
+        &mut self,
+        call: &Call,
+        row: usize,
+    ) -> Result<(Projection, Vec<Value>), TargetError> {
+        let (instance, projections) =
+            call.reduce_with(&[], self.0.entry(call.definition.clone()).or_default())?;
+        projections
+            .project(&instance, row)
+            .map_err(|e| TargetError::limit(&call.definition, e.into()))
+    }
+}
+
 /// An automated parameter, the slots of its range and what drives it.
+#[derive(PartialEq)]
 struct Driven {
     param: u32,
     mapping: AutomationMapping,
@@ -605,7 +716,7 @@ struct Driven {
 }
 
 /// The time a curve runs over.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 enum Span {
     /// Its start and duration in show seconds, and the inverse of the
     /// duration.
@@ -619,6 +730,7 @@ enum Span {
 }
 
 /// The slots of a binding's source.
+#[derive(PartialEq)]
 enum Source {
     /// The time it runs over, and its curve, which a curve parameter's window
     /// holds already in its range.
@@ -633,7 +745,7 @@ enum Source {
 }
 
 impl Driven {
-    fn range(&self, target: &mut Graph) -> (Node, Node) {
+    fn range(&self, target: &mut Scope) -> (Node, Node) {
         (
             target.add(Op::Param(self.min)),
             target.add(Op::Param(self.max)),
@@ -649,7 +761,7 @@ impl Driven {
         }
     }
 
-    fn positions(target: &mut Graph, span: Span) -> (Node, Node) {
+    fn positions(target: &mut Scope, span: Span) -> (Node, Node) {
         let fact = Fact::Position {
             own: matches!(span, Span::Own),
         };
@@ -677,7 +789,7 @@ impl Driven {
         }
     }
 
-    fn amount(&self, target: &mut Graph) -> Node {
+    fn amount(&self, target: &mut Scope) -> Node {
         let plan = Fact::Amount {
             live: matches!(self.source, Source::Live { .. }),
         }
@@ -691,7 +803,7 @@ impl Driven {
         }
     }
 
-    fn value(&self, target: &mut Graph, ty: &Type) -> Node {
+    fn value(&self, target: &mut Scope, ty: &Type) -> Node {
         let amount = self.amount(target);
         let (min, max) = self.range(target);
         let mapping = match self.mapping {
@@ -724,7 +836,7 @@ impl Driven {
         }
     }
 
-    fn integral(&self, target: &mut Graph) -> Node {
+    fn integral(&self, target: &mut Scope) -> Node {
         let plan = Fact::Integral {
             driven: true,
             live: matches!(self.source, Source::Live { .. }),
@@ -773,7 +885,7 @@ impl Driven {
         result.build(target, &[min, max, time, area])
     }
 
-    fn query(&self, target: &mut Graph, query: CurveQuery, shapes: &Shapes) -> Node {
+    fn query(&self, target: &mut Scope, query: CurveQuery, shapes: &Shapes) -> Node {
         let plan = Fact::WindowQuery {
             live: matches!(self.source, Source::Live { .. }),
             query: query.kind(),
@@ -806,7 +918,7 @@ impl Driven {
     }
 }
 
-impl Bind {
+impl Layout {
     /// What drives parameter `param`; the last binding of a parameter wins.
     fn driven(&self, param: u32) -> Option<&Driven> {
         self.driven
@@ -838,7 +950,7 @@ impl Bind {
     }
 
     /// `query` of `curve`, pushed through choices into each automated curve.
-    fn query(&self, target: &mut Graph, curve: Node, query: CurveQuery) -> Node {
+    fn query(&self, target: &mut Scope, curve: Node, query: CurveQuery) -> Node {
         let driver = match *target.op(curve) {
             Op::Param(slot) => self.curve(slot),
             _ => None,
@@ -875,7 +987,7 @@ impl Bind {
     }
 }
 
-pub(crate) fn constant_integral(target: &mut Graph, index: u32) -> Node {
+pub(crate) fn constant_integral(target: &mut Scope, index: u32) -> Node {
     Fact::Integral {
         driven: false,
         live: false,
@@ -885,9 +997,21 @@ pub(crate) fn constant_integral(target: &mut Graph, index: u32) -> Node {
     .apply(target, &[Arg::Slot(index)])
 }
 
-impl Substitute for Bind {
-    fn param(&mut self, target: &mut Graph, index: u32) -> Node {
-        let driver = self.driven(index);
+impl Substitute for Bind<'_> {
+    fn shared(&mut self, source: &Graph, node: Node) -> bool {
+        if self.uses.is_empty() {
+            self.uses.resize(source.nodes().len(), 0);
+            for n in source.nodes() {
+                for child in source.op(n).children(source) {
+                    self.uses[child.index()] += 1;
+                }
+            }
+        }
+        self.uses[node.index()] > 1
+    }
+
+    fn param(&mut self, target: &mut Scope, index: u32) -> Node {
+        let driver = self.layout.driven(index);
         let fact = Fact::Parameter {
             automated: driver.is_some(),
             curve: driver.is_some_and(|d| matches!(d.mapping, AutomationMapping::Curve { .. })),
@@ -904,32 +1028,32 @@ impl Substitute for Bind {
     }
 
     /// A parameter without automation integrates to `parameter * time`.
-    fn param_integral(&mut self, target: &mut Graph, index: u32) -> Node {
-        if let Some(driven) = self.driven(index) {
+    fn param_integral(&mut self, target: &mut Scope, index: u32) -> Node {
+        if let Some(driven) = self.layout.driven(index) {
             return driven.integral(target);
         }
         constant_integral(target, index)
     }
 
-    fn curve_query(&mut self, target: &mut Graph, curve: Node, query: CurveQuery) -> Option<Node> {
+    fn curve_query(&mut self, target: &mut Scope, curve: Node, query: CurveQuery) -> Option<Node> {
         Fact::CurveTraversal {
-            reaches: self.reaches_curve(target, curve),
+            reaches: self.layout.reaches_curve(target, curve),
         }
         .admitted()
-        .then(|| self.query(target, curve, query))
+        .then(|| self.layout.query(target, curve, query))
     }
 
-    fn gradient_sample(&mut self, target: &mut Graph, gradient: Node, at: Node) -> Option<Node> {
-        self.shapes.gradient_sample(target, gradient, at)
+    fn gradient_sample(&mut self, target: &mut Scope, gradient: Node, at: Node) -> Option<Node> {
+        self.layout.shapes.gradient_sample(target, gradient, at)
     }
 
-    fn context(&mut self, target: &mut Graph, context: Context) -> Node {
+    fn context(&mut self, target: &mut Scope, context: Context) -> Node {
         let fact = Fact::ContextSlot {
             context: context.into(),
-            duration: self.duration.is_some(),
-            count: self.pixel_count.is_some(),
+            duration: self.layout.duration.is_some(),
+            count: self.layout.pixel_count.is_some(),
         };
-        match (fact.plan(), self.duration, self.pixel_count) {
+        match (fact.plan(), self.layout.duration, self.layout.pixel_count) {
             (Plan::DurationSlot, Some(slot), _) | (Plan::CountSlot, _, Some(slot)) => {
                 target.add(Op::Param(slot))
             }
@@ -939,7 +1063,9 @@ impl Substitute for Bind {
     }
 
     fn decide(&mut self, target: &Graph, node: Node) -> Option<Value> {
-        crate::semantics::evaluate(target, node, &self.values)
+        let result = crate::semantics::evaluate(target, node, &self.values);
+        self.controls.push((node, result.clone().map(Literal)));
+        result
     }
 }
 
@@ -950,7 +1076,7 @@ struct BlackInput {
 impl Substitute for BlackInput {
     fn read(
         &mut self,
-        target: &mut Graph,
+        target: &mut Scope,
         input: u32,
         pixel: SignalPixel<Node>,
     ) -> Result<Node, TooManyLoops> {
@@ -967,7 +1093,7 @@ impl Substitute for BlackInput {
     }
 }
 
-fn remaining_port(target: &mut Graph, input: u32, removed: u32, pixel: SignalPixel<Node>) -> Node {
+fn remaining_port(target: &mut Scope, input: u32, removed: u32, pixel: SignalPixel<Node>) -> Node {
     target.add(Op::Read {
         input: input - u32::from(input > removed),
         pixel,
@@ -985,7 +1111,7 @@ struct Fuse<'a> {
 impl Substitute for Fuse<'_> {
     fn read(
         &mut self,
-        target: &mut Graph,
+        target: &mut Scope,
         input: u32,
         pixel: SignalPixel<Node>,
     ) -> Result<Node, TooManyLoops> {
@@ -1015,13 +1141,13 @@ struct Leaves {
 }
 
 impl Substitute for Leaves {
-    fn param(&mut self, target: &mut Graph, index: u32) -> Node {
+    fn param(&mut self, target: &mut Scope, index: u32) -> Node {
         target.add(Op::Param(index + self.offset))
     }
 
     fn read(
         &mut self,
-        target: &mut Graph,
+        target: &mut Scope,
         input: u32,
         pixel: SignalPixel<Node>,
     ) -> Result<Node, TooManyLoops> {

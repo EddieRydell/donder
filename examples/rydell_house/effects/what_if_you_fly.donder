@@ -1,0 +1,220 @@
+-- What If You Fly / one sky across the whole property
+-- Effects send three masks: deep sky, illuminated silk and sunlit edges.
+-- All props pass through the same three moving dye baths in Daylight.
+fn stripe(z: float, width: float) -> float { 1-smoothstep(0.14*width,width,abs(z)) }
+fn rail(z: float, width: float) -> float { stripe(fract(z+0.5)-0.5,width) }
+fn east() -> float { (pixel.x-1.1)/16 }
+fn high() -> float { (pixel.y+1.5)/25 }
+fn u() -> float { (pixel.x-target.min_x)/max(0.01,target.max_x-target.min_x) }
+fn v() -> float { (pixel.y-target.min_y)/max(0.01,target.max_y-target.min_y) }
+fn edge() -> float { smoothstep(0,0.045,time)*smoothstep(0,0.085,duration-time) }
+fn tail(z: float) -> float { smoothstep(0,0.028,z)*(1-smoothstep(0.08,1,z)) }
+
+operator Daylight "One sky. The wing, the wake and the rhythm share a palette. The band above the voice breaks the light into flecks." {
+  input air;
+  input song;
+  input drums;
+  input sparks;
+  param shadow: gradient;
+  param silk: gradient;
+  param sun: gradient;
+  param exposure: curve in 0..1;
+  param fizz: float in 0..1;
+  sample {
+    let a = shadow[progress];
+    let b = silk[progress];
+    let c = sun[progress];
+    let glint = intensity(sparks)*(0.46+0.54*fizz);
+    let soft = max(air,song);
+    let ink = max(soft,drums);
+    let low = red(ink);
+    let mid = min(1,1.23*green(ink));
+    let fire = max(blue(ink),glint);
+    let base = mix(a,b,smoothstep(0.02,0.9,mid))*min(1,1.18*max(low,mid));
+    let lit = mix(base,c*fire,smoothstep(0.02,0.82,fire));
+    let ice = max(blue(drums)*green(drums),glint*glint);
+    max(lit,max(c*fire*0.84,#fffafa*ice))*exposure[progress]
+  }
+}
+
+-- The strands meet along a moving backbone. At the crest, two thin
+-- caustics pull apart and leave the darker pleats of the wing exposed.
+effect Canopy "A single sheet of silk across the street. Its folds start to beat like wings." {
+  param figure: enum { Mist, Span, Folding, Wind, Halo, Plunge, Fan, Crown };
+  param turns: float in -16..16;
+  param phase: float in -4..4;
+  param lift: curve in 0..1;
+  param level: curve in 0..1;
+  sample {
+    let x = east();
+    let y = high();
+    let h = lift[progress];
+    let z = abs(x);
+    let k = phase+turns*progress;
+    let w = TAU*k;
+    let p = 1.45*(y-h);
+    let r = length((x,p));
+    let angle = atan2(p,x);
+    let wing = p-z*(0.32+0.48*sin(w-2.7*z))+0.13*sin(8*z+w);
+    let d = match figure {
+      Mist => p+0.24*sin(4*x+w)+0.09*sin(8*x-1.7*w),
+      Span => wing,
+      Folding => abs(wing)-0.27-0.125*cos(w+z*9),
+      Wind => fract(0.57*x+0.24*sin(5*y-w*0.5)-k+0.5)-0.5,
+      Halo => fract(r+0.08*sin(5*angle+w)-k+0.5)-0.5,
+      Plunge => fract(y-0.35*z*z-k+0.5)-0.5,
+      Fan => 0.41*sin(4*angle+3*r+w),
+      Crown => r-0.46-0.22*cos(6*angle+w)-0.075*sin(w*2)
+    };
+    let pleat = rail(2.3*d+0.82*sin(2.7*x-w*0.32)+0.64*y,0.36);
+    let velvet = stripe(d,0.54)*(0.53+0.47*pleat);
+    let flare = stripe(d,0.154)+0.37*stripe(d+0.24,0.074);
+    let seam = stripe(d,0.036)*(0.66+0.34*cos(w-6*x));
+    rgb(velvet,flare*0.92,seam)*level[progress]*edge()
+  }
+}
+
+effect Origami "One paper bird. A cut along the leading edge opens into a fan of flight feathers." {
+  param cone: bool = false;
+  param flight: float in 0..32;
+  param travel: float in -1..1;
+  param scale: float in 0.25..2;
+  param climb: curve in 0..1;
+  param power: curve in 0..1;
+  sample {
+    let y = v();
+    let across = (2*u()-1)/(if cone { max(0.1,1-0.86*y) } else { 1 });
+    let t = TAU*progress*flight;
+    let x = abs(across-travel*(2*progress-1))/scale;
+    let b = sin(t-1.29*x);
+    let spine = climb[progress]+0.11*sin(t-2)+0.21*sin(3.4*x)+x*b*0.28;
+    let gap = spine-y;
+    let reach = 1-smoothstep(0.82,0.98,x);
+    let fringe = rail(7.4*x+1.1*gap+0.14*sin(t),0.44);
+    let chord = 0.08+0.32*sin(3.19*x)*(0.63+0.37*fringe);
+    let blade = smoothstep(-0.06,0.03,gap)*(1-smoothstep(chord,chord+0.09,gap));
+    let rim = stripe(gap,0.136);
+    let body = stripe(x,0.12)*stripe(gap,0.21);
+    rgb(blade,max(blade*(0.52+0.48*fringe),rim),max(body,rim*0.95))*power[progress]*reach*edge()
+  }
+}
+
+effect Drift "A loose constellation with a slowly migrating patch of bright stars." {
+  param density: float in 0..1;
+  param flow: float in -6..6;
+  param power: curve in 0..1;
+  sample {
+    let a = rand(pixel.index // 3,floor(10*pixel.x),floor(10*pixel.y));
+    guard a < density;
+    let b = rand(pixel.index // 3, 206);
+    let pulse = rail(time*(0.28+0.61*b)+a*17,0.24);
+    let patch = rail(high()*0.69+flow*progress+sin(east()*4+time)*0.16,0.42);
+    #ffffff*(pulse*(0.25+0.75*patch)*power[progress]*edge())
+  }
+}
+
+effect Lift "A luminous front crosses the selected architecture and breaks into a trailing doublet." {
+  param course: enum { Rise, Fall, West, East, Unfold, Gather, Along, Flare, Fold, Fountain };
+  param breadth: float in 0.04..1;
+  param light: float in 0..1;
+  param heat: float in 0..1;
+  sample {
+    let x = u();
+    let y = v();
+    let z = abs(2*x-1);
+    let travel = match course {
+      Rise => y,
+      Fall => 1-y,
+      West => 1-x,
+      East => x,
+      Unfold => z,
+      Gather => 1-z,
+      Along => pixel.fraction,
+      Flare => 0.33*y+0.12*z,
+      Fold => abs(2*y-1)*0.67+z*0.33,
+      Fountain => 0.67*y+0.33*z
+    };
+    let d = progress*(1+1.4*breadth)-travel;
+    let sail = stripe(d-0.36*breadth,breadth);
+    let lip = stripe(d,0.31*breadth);
+    let wake = stripe(d-0.9*breadth,0.2*breadth);
+    rgb(sail,max(sail*0.81,lip),max(lip,0.68*wake)*heat)*light*tail(progress*0.82)
+  }
+}
+
+effect Slipstream "A vanishing point on the ground, the garage or the cone. Spiral, streak or rush into it." {
+  param path: enum { Orbit, Chase, Spiral, Compass, Rays, Tide };
+  param turns: float in -48..48;
+  param folds: float in 1..12;
+  param level: curve in 0..1;
+  sample {
+    let x = 2*u()-1;
+    let y = v();
+    let t = turns*progress;
+    let a = atan2(y*2-1,x)/TAU;
+    let r = length((x,2*y-1));
+    let q = match path {
+      Orbit => folds*r-t+0.21*sin(a*3*TAU+TAU*t*0.25),
+      Chase => folds*pixel.fraction-t,
+      Spiral => folds*(0.77*y+0.17*x)-t,
+      Compass => folds*a+r-t,
+      Rays => folds*(abs(x)/(0.51+y))+y*0.41-t,
+      Tide => folds*(0.51*y+0.24*cos(3.2*x+TAU*t*0.25))-t
+    };
+    let l = rail(q,0.295);
+    let blaze = rail(q,0.083);
+    let ribbon = rail(q-0.14,0.34);
+    rgb(ribbon,l,blaze*0.85)*level[progress]*edge()
+  }
+}
+
+effect Breakbeat "The two different kicks trade places. Snare ribbons slice across the advancing bass ring." {
+  param pattern: marks;
+  param voice: enum { Floor, Clap, Tip, Echo };
+  param strength: float in 0..1;
+  sample {
+    let i = mark_last_index(pattern,time);
+    guard i>=0;
+    let p = (time-mark_at(pattern,i))/mark_duration(pattern,i);
+    guard p>=0 && p<1;
+    let x = east();
+    let y = high();
+    let side = if i%2==0 { 1 } else { -1 };
+    let b = i // 2;
+    let z = abs(x);
+    let t = atan2(y-0.38,x);
+    let shape = if voice == Clap {
+      if b%4<2 { abs(y-0.52+side*x*0.33) } else { abs(z-0.48+side*(y-0.35)*0.57) }
+    } else if voice == Tip { abs(pixel.fraction-(0.5+side*0.32)) }
+      else if voice == Echo { abs(1.22*(y-0.45)+side*0.27*sin(3*x+i)) }
+      else if b%8<2 { length((x-side*0.31,1.34*(y-0.23))) }
+      else if b%8<4 { abs(z-0.68+0.34*y) }
+      else if b%8<6 { abs(y-0.27-0.4*z) }
+      else { abs(length((x,1.45*(y-0.52)))-0.6+0.14*cos(t*4)) };
+    let d = shape-0.97*p;
+    let w = if voice==Clap { 0.16 } else { 0.32 };
+    let sheet = stripe(d,w);
+    let front = stripe(d,0.37*w);
+    let hit = stripe(p,0.37);
+    let shadow = if voice==Clap { 0.14 } else { 0.28 };
+    let fire = if voice==Floor { 0.52 } else { 1 };
+    let energy = strength*(1-smoothstep(0.16,1,p));
+    rgb(sheet,max(sheet,hit*shadow),front*fire)*energy
+  }
+}
+
+effect Seed "One fleck falls, hovers, then climbs through the canopy." {
+  param x_path: curve in 0..1;
+  param y_path: curve in 0..1;
+  param glow: curve in 0..1;
+  param size: float in 0.05..1;
+  sample {
+    let x = east()-(2*x_path[progress]-1);
+    let y = 1.5*(high()-y_path[progress]);
+    let r = length((x,y));
+    let core = stripe(r,0.33*size);
+    let beam = max(stripe(x,0.032)*stripe(y,size),stripe(y,0.025)*stripe(x,size));
+    let halo = stripe(r,size);
+    rgb(halo*0.64,max(halo*halo,beam),max(core,beam))*glow[progress]
+  }
+}

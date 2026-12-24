@@ -3,13 +3,14 @@
 //! Keep the scalar operand intact: moving a multiply across a conditional
 //! or regrouping factors can change which channels are missing.
 use super::directed::{Fact, Kind, Plan};
+use crate::optimize::Scope;
 use crate::semantics::Graph;
 use donder_language::ir::{Domain, LoopId, Node, Op, Reducer};
 use donder_language::{Edges, SignalPixel, vm::STRIP};
 use std::collections::HashMap;
 
 pub(crate) fn tap(
-    graph: &mut Graph,
+    graph: &mut Scope,
     id: LoopId,
     reducer: Reducer,
     body: Node,
@@ -155,7 +156,7 @@ impl Reads {
 
 /// `node` with the sample replaced by the stencil's or scan's neighbor.
 fn weight_of(
-    graph: &mut Graph,
+    graph: &mut Scope,
     node: Node,
     reads: &mut Reads,
     memo: &mut HashMap<Node, Node>,

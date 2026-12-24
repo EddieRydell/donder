@@ -1,19 +1,25 @@
-//! One language for scoped equations, execution alternatives and show roots.
-//! Scoped roots reference their canonical arena. Each body gets its own
-//! egglog run, so its binders and local constants cannot escape into another.
-use crate::{equations, semantics::Graph};
+//! Closed applications, execution alternatives and show roots share one
+//! egglog database. A function references a typed body in its own scope.
+use crate::{
+    equations,
+    semantics::{Graph, Literal},
+};
 mod expr;
 use donder_language::ir::Node;
 pub(crate) use expr::{Expr, Head};
 
 use crate::ProgramConstants;
 use crate::vm::Choice;
-use donder_language::surface::{CheckedDefinition, Invocation};
+use donder_language::surface::{CheckedDefinition, DeclarationKind, Invocation};
 use donder_language::{
     Shared, time::SampleDuration, time::SampleTime, values::Color, values::Value,
 };
-use indexmap::IndexSet;
+use egglog::Value as Class;
+use egglog::prelude::*;
+use egglog::util::{IndexMap, IndexSet};
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 /// Logical observations of one live control. IDs are local to a show.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
@@ -29,20 +35,6 @@ pub(crate) struct Binding<'p> {
     pub(crate) invocation: &'p Invocation,
     pub(crate) constants: ProgramConstants,
     pub(crate) live: Vec<LiveInput>,
-}
-
-#[derive(Clone)]
-struct Literal(Value);
-impl PartialEq for Literal {
-    fn eq(&self, other: &Self) -> bool {
-        self.0.same(&other.0)
-    }
-}
-impl Eq for Literal {}
-impl std::hash::Hash for Literal {
-    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
-        self.0.hash_same(h);
-    }
 }
 
 /// Target and event references are relocations: they belong to the
@@ -68,34 +60,36 @@ pub(crate) struct Sorts {
 pub(crate) enum Sort {
     Definition(u32, u32),
     Argument,
-    Placement,
+    Placement(DeclarationKind),
     Timing,
     Capture,
-    Environment(u32),
+    Environment(DeclarationKind, u32),
     Function(u32, u32),
-    Arguments(u32),
+    Arguments(DeclarationKind, u32),
     Signal,
-    Signals(usize),
+    Call,
+    Calls(usize),
     Clip,
     Show,
 }
 impl Sort {
-    /// Only signals and tuples of signals have equations. Every clip has
-    /// a unique occurrence in its head, even when its application merges.
+    /// Only signals and tuples of calls have equations. Every clip has
+    /// a unique occurrence in its head, even when it shares its call.
     /// The single show root has no sibling. Both retain their own IDs.
     fn can_merge(self) -> bool {
         match self {
-            Self::Signal | Self::Signals(_) => true,
-            Self::Clip
+            Self::Signal | Self::Calls(_) => true,
+            Self::Call
+            | Self::Clip
             | Self::Show
             | Self::Definition(..)
             | Self::Argument
-            | Self::Placement
+            | Self::Placement(_)
             | Self::Timing
             | Self::Capture
-            | Self::Environment(_)
+            | Self::Environment(..)
             | Self::Function(..)
-            | Self::Arguments(_) => false,
+            | Self::Arguments(..) => false,
         }
     }
 
@@ -110,16 +104,22 @@ impl Sort {
         match e.head {
             Head::Function(_, args, ports) => Definition(args, ports),
             Head::Literal(_) => Argument,
-            Head::Domain(..) => Placement,
+            Head::Domain(.., kind) => Placement(kind),
             Head::At(..) => Timing,
             Head::Snapshot(..) => Capture,
             Head::BoundArguments(_, arity) => {
-                assert!(e.children.len() == 1 && child(0) == Placement);
-                Environment(arity)
+                let Placement(kind) = child(0) else {
+                    unreachable!("call domain")
+                };
+                assert_eq!(e.children.len(), 1);
+                Environment(kind, arity)
             }
             Head::Slots(black) => {
-                assert!(child(0) == Placement && all(1, Argument));
-                Arguments(e.children.len() as u32 - 1 - u32::from(black))
+                let Placement(kind) = child(0) else {
+                    unreachable!("slot domain")
+                };
+                assert!(all(1, Argument));
+                Arguments(kind, e.children.len() as u32 - 1 - u32::from(black))
             }
             Head::Candidate(_) => {
                 let Definition(args, ports) = child(0) else {
@@ -128,26 +128,27 @@ impl Sort {
                 Function(args, ports)
             }
             Head::Calls => {
-                assert!(!e.children.is_empty() && all(0, Signal));
-                Signals(e.children.len())
-            }
-            Head::CallAt(i) => {
-                assert!(e.children.len() == 1 && matches!(child(0),Signals(n) if i<n));
-                Signal
+                assert!(!e.children.is_empty() && all(0, Call));
+                Calls(e.children.len())
             }
             Head::Apply => {
-                let (arity, ports, actual) = match (child(0), child(1)) {
-                    (Definition(n, k), Environment(m)) | (Function(n, k), Arguments(m)) => {
-                        (n, k, m)
-                    }
+                let (arity, ports, kind, actual) = match (child(0), child(1)) {
+                    (Definition(n, k), Environment(kind, m) | Arguments(kind, m))
+                    | (Function(n, k), Arguments(kind, m)) => (n, k, kind, m),
                     _ => unreachable!("application signature"),
                 };
                 assert_eq!(arity, actual);
                 assert!(ports as usize + 2 == e.children.len() && all(2, Signal));
-                Signal
+                match kind {
+                    DeclarationKind::Effect => {
+                        assert_eq!(ports, 0);
+                        Call
+                    }
+                    DeclarationKind::Operator => Signal,
+                }
             }
             Head::Clip(..) => {
-                assert!(child(0) == Signal && child(1) == Timing && all(2, Capture));
+                assert!(child(0) == Call && child(1) == Timing && all(2, Capture));
                 Clip
             }
             Head::Layer(..) => {
@@ -167,13 +168,12 @@ impl Sort {
                 );
                 Show
             }
-            _ => unreachable!("scalar term escaped its lexical scope"),
         }
     }
 }
 
-/// Stable IDs for concrete show witnesses. Equality belongs to egglog,
-/// not the source arena: one canonical class may contain many witnesses.
+/// A stable ID for a concrete show witness. Egglog may group many
+/// witnesses in one equivalence class.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
 pub(crate) struct Id(usize);
 
@@ -201,113 +201,191 @@ pub(crate) enum Equation {
     Fusion(Id, Id),
     Implementation(Id, Id),
     Closed(Id, Id),
-    Projection(Id, Id),
+    Position(Id, Id, usize),
 }
 
-#[derive(Default)]
+/// Ground show terms have stable identities. The base sort interns the
+/// complete ordered expression, including repeated occurrences, before
+/// congruence is enabled on signals. This keeps a closure's original key
+/// usable after its result has merged with a different implementation.
+#[derive(Clone, Debug)]
+struct Ground {
+    id: Id,
+    expr: Arc<Expr>,
+}
+impl PartialEq for Ground {
+    fn eq(&self, other: &Self) -> bool {
+        self.expr == other.expr
+    }
+}
+impl Eq for Ground {}
+impl std::hash::Hash for Ground {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.expr.hash(state);
+    }
+}
+impl egglog::BaseValue for Ground {}
+
 pub(crate) struct Arena {
-    nodes: IndexSet<Expr>,
+    pub(crate) engine: RefCell<EGraph>,
+    // Borrowable handles to the base values in insertion order.
+    nodes: Vec<Arc<Expr>>,
+    terms: Vec<Class>,
     sorts: Vec<Sort>,
     classes: Vec<Id>,
-    members: Vec<Vec<Id>>,
+    members: HashMap<Id, Vec<Id>>,
+    projections: HashMap<Id, (Id, usize)>,
     pub(crate) bindings: Sorts,
+}
+
+impl Default for Arena {
+    fn default() -> Self {
+        let mut engine = equations::show_engine();
+        // Egglog shares base tables when cloning a compiled rule program.
+        // Allocate this sort in the new show, so IDs are local and the
+        // entire constant pool is released with its database.
+        equations::Native::<Ground>::new("ShowTerm").register(&mut engine);
+        equations::schema(&mut engine, "(constructor ShowAtom (ShowTerm) Expr)");
+        Self {
+            engine: RefCell::new(engine),
+            nodes: Vec::new(),
+            terms: Vec::new(),
+            sorts: Vec::new(),
+            classes: Vec::new(),
+            members: HashMap::new(),
+            projections: HashMap::new(),
+            bindings: Sorts::default(),
+        }
+    }
 }
 
 impl Arena {
     fn add(&mut self, expr: Expr) -> Id {
-        let sort = Sort::of(&self.sorts, &expr);
-        let (index, added) = self.nodes.insert_full(expr);
-        let id = Id(index);
-        if added {
-            self.sorts.push(sort);
-            self.classes.push(id);
-            self.members.push(Vec::new());
+        let db = self.engine.get_mut();
+        let next = Id(self.nodes.len());
+        let value = db.base_to_value(Ground {
+            id: next,
+            expr: Arc::new(expr),
+        });
+        let term = db.value_to_base::<Ground>(value);
+        if term.id == next {
+            self.sorts.push(Sort::of(&self.sorts, &term.expr));
+            self.classes.push(next);
+            self.nodes.push(term.expr);
+            self.terms.push(value);
         }
-        id
+        term.id
     }
 
-    pub(crate) fn nodes(&self) -> &IndexSet<Expr> {
+    pub(crate) fn nodes(&self) -> &[Arc<Expr>] {
         &self.nodes
     }
     fn id_to_node(&self, id: Id) -> &Expr {
         &self.nodes[id.0]
+    }
+    pub(crate) fn class(&self, id: Id) -> Class {
+        debug_assert!(self.sorts[id.0].can_merge());
+        self.terms[id.0]
     }
     pub(crate) fn find(&self, id: Id) -> Id {
         self.classes[id.0]
     }
     pub(crate) fn members(&self, id: Id) -> &[Id] {
         let class = &self.classes[id.0];
-        match &self.members[class.0][..] {
-            [] => std::slice::from_ref(class),
-            members => members,
-        }
+        self.members
+            .get(class)
+            .map_or(std::slice::from_ref(class), Vec::as_slice)
     }
-    pub(crate) fn lookup(&self, expr: Expr) -> Option<Id> {
-        self.nodes.get_index_of(&expr).map(|i| self.find(Id(i)))
-    }
-
     /// A closed show's constraints only merge classes. Egglog runs them
     /// to a fixed point, then the earliest witness names each class.
     pub(crate) fn rebuild(&mut self, facts: &[Equation]) {
-        use egglog::prelude::*;
-        let mut engine = equations::show_engine();
-        let mut ids = vec![None; self.nodes.len()];
+        let engine = self.engine.get_mut();
         equations::checked(engine.update(|mut state| {
-            let mut heads = IndexSet::new();
+            // A non-mergeable operand has a stable identity. A reference
+            // to a signal must instead participate in congruence.
             for (i, expr) in self.nodes.iter().enumerate() {
                 if !self.sorts[i].can_merge() {
                     continue;
                 }
-                // The arena interns exact expressions. Where no operand can
-                // merge, the source ID is the complete congruence key. Keep
-                // the full ordered children for every other expression.
-                let value = if expr.children.iter().any(|c| ids[c.0].is_some()) {
-                    let (head, _) = heads.insert_full(expr.head);
-                    let children = expr
-                        .children
-                        .iter()
-                        .map(|c| match ids[c.0] {
-                            Some(id) => Ok(id),
-                            None => state.add("ShowAtom", (c.0 as i64,)),
-                        })
-                        .collect::<Result<Vec<_>, _>>()?;
-                    let value = equations::opaque(&mut state, head, children)?;
-                    state.set("witness", (i as i64,), value)?;
-                    value
-                } else {
-                    state.add("ShowAtom", (i as i64,))?
+                let children = |operands: &[Id]| egglog::sort::VecContainer {
+                    do_rebuild: true,
+                    data: operands.iter().map(|n| self.terms[n.0]).collect(),
                 };
-                ids[i] = Some(value);
+                let class = match expr.head {
+                    Head::Mix => {
+                        let list = state.container_to_value(children(&expr.children));
+                        let n = state.add("SignalMix", (list,))?;
+                        state.add("MixSite", (n, i as i64, list))?;
+                        n
+                    }
+                    Head::Apply => {
+                        let list = state.container_to_value(children(expr.signals()));
+                        let function = expr.children[0];
+                        let n = state.add(
+                            "Apply",
+                            (function.0 as i64, expr.children[1].0 as i64, list),
+                        )?;
+                        // Source applications and physical witnesses share
+                        // congruence. Only the latter can supply a price.
+                        if let Some(choice) = self.bindings.functions.get(&function) {
+                            state.add("OperatorSite", (n, i as i64, list))?;
+                            if choice.infer().is_ok() {
+                                let label = state.add("Label", (i as i64,))?;
+                                let inputs = expr.signals().iter().map(|id| self.terms[id.0]);
+                                equations::price(
+                                    &mut state,
+                                    None,
+                                    label,
+                                    inputs,
+                                    choice.simple_score() + 1,
+                                )?;
+                            }
+                        }
+                        n
+                    }
+                    _ => {
+                        let n = state.add("ShowAtom", (self.terms[i],))?;
+                        match expr.head {
+                            Head::Black => {
+                                state.add("BlackSignal", (n, i as i64))?;
+                            }
+                            Head::Layer(_, enabled) => {
+                                state.add(
+                                    "LayerSite",
+                                    (n, i as i64, enabled, expr.children.is_empty()),
+                                )?;
+                            }
+                            _ => {}
+                        }
+                        self.terms[i] = n;
+                        continue;
+                    }
+                };
+                state.set("witness", (i as i64,), class)?;
+                self.terms[i] = class;
             }
             for &fact in facts {
-                let (a, b) = match fact {
-                    Equation::Signal(a, b)
-                    | Equation::Fusion(a, b)
-                    | Equation::Implementation(a, b)
-                    | Equation::Closed(a, b)
-                    | Equation::Projection(a, b) => (a, b),
+                let (relation, a, b) = match fact {
+                    Equation::Position(call, tuple, index) => {
+                        state.add(
+                            "Position",
+                            (call.0 as i64, self.terms[tuple.0], index as i64),
+                        )?;
+                        continue;
+                    }
+                    Equation::Closed(source, call) => {
+                        assert_eq!(self.sorts[source.0], Sort::Call);
+                        assert_eq!(self.sorts[call.0], Sort::Call);
+                        state.add("Closed", (source.0 as i64, call.0 as i64))?;
+                        continue;
+                    }
+                    Equation::Signal(a, b) => ("SignalNormal", a, b),
+                    Equation::Fusion(a, b) => ("Fused", a, b),
+                    Equation::Implementation(a, b) => ("Implementation", a, b),
                 };
                 assert_eq!(self.sorts[a.0], self.sorts[b.0]);
-                let (Some(x), Some(y)) = (ids[a.0], ids[b.0]) else {
-                    unreachable!("equation on an immutable sort")
-                };
-                match fact {
-                    Equation::Signal(..) => {
-                        state.add("SignalNormal", (x, y))?;
-                    }
-                    Equation::Fusion(..) => {
-                        state.add("Fused", (x, y))?;
-                    }
-                    Equation::Implementation(..) => {
-                        state.add("Implementation", (x, y))?;
-                    }
-                    Equation::Closed(..) => {
-                        state.add("Closed", (x, b.0 as i64))?;
-                    }
-                    Equation::Projection(..) => {
-                        state.set("projection", (a.0 as i64,), y)?;
-                    }
-                }
+                assert!(self.sorts[a.0].can_merge());
+                state.add(relation, (self.terms[a.0], self.terms[b.0]))?;
             }
             Ok(())
         }));
@@ -315,26 +393,37 @@ impl Arena {
         // A ShowAtom already has its source ID in the constructor key.
         // Only compound terms need a separate witness table.
         equations::checked(engine.constructor_enodes("ShowAtom", |row| {
-            let i = engine.value_to_base::<i64>(row.children[0]) as usize;
-            if ids[i].is_some() {
-                ids[i] = Some(row.eclass);
-            }
+            let i = engine.value_to_base::<Ground>(row.children[0]).id.0;
+            self.terms[i] = row.eclass;
         }));
-        equations::witnesses(&engine, |i, value| ids[i] = Some(value));
-        let mut first = HashMap::new();
-        for (i, value) in ids.into_iter().enumerate() {
-            let Some(value) = value else { continue };
+        equations::checked(engine.function_entries("witness", |row| {
+            let i = engine.value_to_base::<i64>(row.inputs[0]) as usize;
+            self.terms[i] = row.output;
+        }));
+        let mut first = IndexMap::default();
+        for (i, &value) in self.terms.iter().enumerate() {
+            if !self.sorts[i].can_merge() {
+                continue;
+            }
             let class = *first.entry(value).or_insert(Id(i));
             if class != Id(i) {
                 assert_eq!(self.sorts[i], self.sorts[class.0]);
                 self.classes[i] = class;
-                let members = &mut self.members[class.0];
+                let members = self.members.entry(class).or_default();
                 if members.is_empty() {
                     members.push(class);
                 }
                 members.push(Id(i));
             }
         }
+        equations::checked(engine.constructor_enodes("Projected", |row| {
+            let [source, tuple, index] = *row.children else {
+                unreachable!("projection columns")
+            };
+            let source = Id(engine.value_to_base::<i64>(source) as usize);
+            let projection = (first[&tuple], engine.value_to_base::<i64>(index) as usize);
+            assert!(self.projections.insert(source, projection).is_none());
+        }));
     }
 }
 
@@ -344,7 +433,7 @@ impl Arena {
 pub(crate) struct Module {
     pub(crate) library: crate::lower::Library,
     pub(crate) graph: Arena,
-    literals: IndexSet<Literal>,
+    literals: IndexMap<Literal, Id>,
     pub(crate) calls: IndexSet<Shared<crate::compose::application::Call>>,
     pub(crate) seeds: Vec<(Id, crate::cache::Key)>,
     pub(crate) definitions: HashMap<Id, CheckedDefinition>,
@@ -359,27 +448,26 @@ impl Module {
         self.graph.id_to_node(id)
     }
     pub(crate) fn projection(&self, id: Id) -> Option<(Id, usize)> {
-        self.graph
-            .members(id)
-            .iter()
-            .map(|&id| self.node(id))
-            .find_map(|e| match e.head {
-                Head::CallAt(i) => Some((self.graph.find(e.children[0]), i)),
-                _ => None,
-            })
+        self.graph.projections.get(&id).copied()
     }
     pub(crate) fn function(&mut self, g: &Graph, root: Node) -> Id {
         scope(&mut self.graph, g, root)
     }
     pub(crate) fn literal(&mut self, v: Value) -> Id {
-        let (i, _) = self.literals.insert_full(Literal(v));
-        self.add(Head::Literal(i), [])
+        let index = self.literals.len();
+        *self
+            .literals
+            .entry(Literal(v))
+            .or_insert_with(|| self.graph.add(Expr::new(Head::Literal(index), [])))
     }
     pub(crate) fn value(&self, id: Id) -> &Value {
         let Head::Literal(i) = self.node(id).head else {
             unreachable!("expected literal")
         };
-        &self.literals[i].0
+        let Some((Literal(value), _)) = self.literals.get_index(i) else {
+            unreachable!("unknown literal")
+        };
+        value
     }
     pub(crate) fn domain(&self, app: Id) -> Id {
         self.node(self.node(app).children[1]).children[0]
@@ -402,31 +490,34 @@ impl Module {
     pub(crate) fn execute(&mut self, choice: Shared<Choice>) -> Id {
         execute(&mut self.graph, choice)
     }
-    pub(crate) fn arguments(
+    /// Close a lexical function on its domain, arguments and signal ports.
+    /// The key remains independent of every executable chosen for it.
+    pub(crate) fn closure(
         &mut self,
-        f: Id,
+        template: &crate::cache::Template,
         domain: Id,
         values: &[Value],
         black: Option<Color>,
+        signals: &[Id],
     ) -> Id {
-        // Normalize numeric coercions (including arrays) once. Specialization
-        // only projects this tuple, so every layout can borrow its values.
-        let params = self.graph.bindings.functions[&f].graph.params();
-        assert_eq!(params.len(), values.len());
-        let types = params.iter().map(|p| p.ty.clone()).collect::<Vec<_>>();
-        let Ok(bound) = donder_language::BoundParams::bind_values(&types, values.to_vec()) else {
-            unreachable!("invalid residual parameters")
-        };
+        let graph = &template.graph;
+        let function = self.function(graph, template.root);
+        assert_eq!(graph.params().len(), values.len());
         let args = std::iter::once(domain)
             .chain(
                 black
                     .map(Value::Color)
                     .into_iter()
-                    .chain(bound.values().iter().cloned())
+                    .chain(values.iter().cloned())
                     .map(|v| self.literal(v)),
             )
             .collect::<Vec<_>>();
-        self.add(Head::Slots(black.is_some()), args)
+        let slots = self.add(Head::Slots(black.is_some()), args);
+        let operands = [function, slots]
+            .into_iter()
+            .chain(signals.iter().copied())
+            .collect::<Vec<_>>();
+        self.add(Head::Apply, operands)
     }
 }
 

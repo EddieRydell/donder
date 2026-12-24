@@ -1,15 +1,16 @@
-; An interned expression whose operands have immutable identities.
-; The atom itself can still be the source or result of an equality.
-(constructor ShowAtom (i64) Expr)
-
 ; Congruence for the closed show. Join a clip's closure to its row in
 ; the shared calls tuple by the identity of the original environment.
+; Each row is a ground effect call. Only the tuple has alternatives.
 ; A value equality must never change the key of a second substitution.
+(constructor SignalMix (Children) Expr)
+(constructor Apply (i64 i64 Children) Expr)
+(function witness (i64) Expr :no-merge)
+(relation Closed (i64 i64))
+(relation Position (i64 Expr i64))
+(relation Projected (i64 Expr i64))
 (ruleset show)
-(relation Closed (Expr i64))
-(function projection (i64) Expr :no-merge)
-(rule ((Closed source call) (= result (projection call)))
-      ((union source result)) :ruleset show)
+(rule ((Closed source call) (Position call tuple index))
+      ((Projected source tuple index)) :ruleset show)
 
 ; Directed normalization and proposed implementations contribute distinct
 ; witnesses. Fusion and specialization keep the original alternatives live.
@@ -19,3 +20,31 @@
 (rule ((SignalNormal s result)) ((union s result)) :ruleset show)
 (rule ((Fused s result)) ((union s result)) :ruleset show)
 (rule ((Implementation s result)) ((union s result)) :ruleset show)
+
+; Price the canonical signal classes after closure. A black signal
+; must use its normal form. No mix or operator with a black input is
+; eligible. Only implementations admitted by the VM have a price for
+; their label. Repeated edges still contribute separately.
+(relation BlackSignal (Expr i64))
+(relation LayerSite (Expr i64 bool bool))
+(relation MixSite (Expr i64 Children))
+(relation OperatorSite (Expr i64 Children))
+(rule ((BlackSignal n i))
+      ((set (best n) (bid (bigint 1) i))) :ruleset price)
+(rule ((LayerSite n i true false) (BlackSignal b j) (!= n b))
+      ((set (best n) (bid (bigint 1) i))) :ruleset price)
+(rule ((MixSite n i xs) (= 2 (vec-length xs))
+       (BlackSignal b j) (!= n b) (vec-not-contains xs b))
+      ((Priced i n (vec-get xs 0) (vec-get xs 1) (bigint 1))) :ruleset price)
+(rule ((OperatorSite n i xs) (BlackSignal b j) (!= n b) (vec-not-contains xs b))
+      ((PricedOne i n (Label i) (bigint 0))) :ruleset price)
+
+; On failure follow the same equations backwards from the requested
+; output. A missing price on an invalid label terminates that path.
+(ruleset explain)
+(relation Need (Expr))
+(relation Required (i64))
+(rule ((Need n) (PricedOne i n a w)) ((Need a)) :ruleset explain)
+(rule ((Need n) (Priced i n a b w)) ((Need a) (Need b)) :ruleset explain)
+(rule ((Need (SumCost a b))) ((Need a) (Need b)) :ruleset explain)
+(rule ((Need (Label i))) ((Required i)) :ruleset explain)

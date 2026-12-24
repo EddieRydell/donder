@@ -24,7 +24,7 @@ impl crate::vm::pipeline::Show<'_, '_> {
         }
         // Every projection retains its own demand. A tuple has a
         // single implementation choice shared by all of its projections.
-        let mut demands = Demands::new();
+        let mut demands = Demands::default();
         for &id in &roots[1..] {
             let decl = module.node(id);
             let event = match decl.head {

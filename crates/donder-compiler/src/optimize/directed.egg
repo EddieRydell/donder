@@ -1,5 +1,8 @@
-; A rule (rule ((Input q ...)) ((Offer q rank (Recipe ...)))) sets
-; (priority q) to rank and (decision q rank) to the ground recipe's id.
-; The lowest rank wins. Conflicting recipes of equal rank are errors.
+; Ground rule results are values of the Action sort. Keep the
+; lowest rank and reject conflicting results at the same priority.
+(relation Offer (i64 i64 Action))
 (function priority (i64) i64 :merge (min old new))
-(function decision (i64 i64) i64 :no-merge)
+(function decision (i64 i64) Action :no-merge)
+(ruleset prefer)
+(rule ((Offer q rank answer))
+      ((set (priority q) rank) (set (decision q rank) answer)) :ruleset prefer)

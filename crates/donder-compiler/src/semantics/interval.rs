@@ -135,21 +135,22 @@ impl Interval {
     }
 }
 
-/// What is known about parameters: declared numeric ranges, and the lengths of
-/// arrays and marks once an instance supplies them.
-pub(crate) struct Bounds<'a> {
-    pub ranges: &'a [Option<(f64, f64)>],
-    pub lengths: &'a [Option<usize>],
-}
-
-/// `node`'s interval with `bounds` in place of its graph's parameter ranges.
-pub(crate) fn interval(graph: &Graph, node: Node, bounds: &Bounds<'_>) -> Interval {
-    Analysis {
+/// Bound a loop under the actual fixed values. The first slots are
+/// automated, so neither their values nor their lengths are known.
+pub(crate) fn index_span(
+    graph: &Graph,
+    start: Node,
+    end: Node,
+    values: &[Value],
+    automated: usize,
+) -> f64 {
+    let mut analysis = Analysis {
         graph,
-        bounds: Some(bounds),
+        bindings: Some((values, automated)),
         memo: HashMap::new(),
-    }
-    .of(node)
+    };
+    let first = analysis.of(start).min;
+    analysis.of(end).max - first
 }
 
 /// Reuse the transfer functions under local hypotheses. The result is
@@ -161,7 +162,7 @@ pub(crate) fn assuming(
 ) -> Interval {
     Analysis {
         graph,
-        bounds: None,
+        bindings: None,
         memo: facts.into_iter().collect(),
     }
     .of(node)
@@ -202,8 +203,16 @@ impl Known for Recorded<'_> {
 
 struct Analysis<'a> {
     graph: &'a Graph,
-    bounds: Option<&'a Bounds<'a>>,
+    bindings: Option<(&'a [Value], usize)>,
     memo: HashMap<Node, Interval>,
+}
+
+impl Analysis<'_> {
+    fn fixed(&self, index: u32) -> Option<&Value> {
+        let (values, automated) = self.bindings?;
+        let i = index as usize;
+        (i >= automated).then(|| &values[i])
+    }
 }
 
 impl Known for Analysis<'_> {
@@ -218,17 +227,22 @@ impl Known for Analysis<'_> {
     }
 
     fn param(&self, index: u32) -> Interval {
-        let Some(bounds) = self.bounds else {
+        if self.bindings.is_none() {
             return Recorded(self.graph).param(index);
-        };
-        match bounds.ranges.get(index as usize) {
-            Some(Some((min, max))) => Interval::new(*min, *max, false),
+        }
+        match self.fixed(index) {
+            Some(Value::Int(n)) => Interval::exact(f64::from(*n)),
+            Some(Value::Float(x)) if x.is_finite() => Interval::exact(f64::from(*x)),
             _ => Interval::ANY,
         }
     }
 
     fn param_length(&self, index: u32) -> Option<usize> {
-        self.bounds?.lengths.get(index as usize).copied().flatten()
+        match self.fixed(index)? {
+            Value::Array(items) => Some(items.len()),
+            Value::Marks(marks) => Some(marks.len()),
+            _ => None,
+        }
     }
 }
 

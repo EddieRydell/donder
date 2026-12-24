@@ -1,6 +1,7 @@
 //! Partial application specializes a subset of the fixed frontier. All
 //! residual calls pass exactly the surviving formals in declaration order.
 use super::directed::{Fact, Kind, Plan};
+use crate::optimize::Scope;
 use crate::optimize::rebuild::{Rebuild, Substitute};
 use crate::semantics::Graph;
 use donder_language::ir::{Domain, Node, Op};
@@ -35,7 +36,7 @@ impl Scalar {
 pub(crate) struct Pattern(pub(crate) Vec<(u32, Scalar)>);
 
 impl Pattern {
-    pub(crate) fn fixed(graph: &Graph, values: &[Value]) -> Self {
+    pub(crate) fn fixed<'a>(graph: &Graph, values: impl IntoIterator<Item = &'a Value>) -> Self {
         Self(
             graph
                 .params()
@@ -68,15 +69,18 @@ impl Pattern {
         )
     }
     pub(crate) fn specialize(
-        &mut self,
+        &self,
         graph: &Graph,
         root: Node,
-    ) -> Option<(Graph, Node, Vec<usize>)> {
+    ) -> Option<(Scope, Node, Vec<usize>)> {
         if self.0.is_empty() {
             return None;
         }
         let mut target = crate::optimize::normalize::graph(graph.params().to_vec(), graph.inputs());
-        let result = Rebuild::new(graph).node(&mut target, root, self).ok()?;
+        let mut assignment = self;
+        let result = Rebuild::new(graph)
+            .node(&mut target, root, &mut assignment)
+            .ok()?;
         // Substitution can make other arguments dead, e.g. an untaken
         // branch. Compact after folding, including integral-only uses.
         let mut live = vec![false; target.params().len()];
@@ -97,33 +101,12 @@ impl Pattern {
                 )
             })
             .collect::<Vec<_>>();
-        let params = keep.iter().map(|&i| target.params()[i].clone()).collect();
-        let mut compact = crate::optimize::normalize::graph(params, graph.inputs());
-        let root = Rebuild::new(&target)
-            .node(&mut compact, result, &mut Compact(&keep))
-            .ok()?;
-        Some((compact, root, keep))
-    }
-}
-struct Compact<'a>(&'a [usize]);
-impl Compact<'_> {
-    fn index(&self, i: u32) -> u32 {
-        self.0
-            .binary_search(&(i as usize))
-            .unwrap_or_else(|_| unreachable!("missing live parameter")) as u32
-    }
-}
-impl Substitute for Compact<'_> {
-    fn param(&mut self, target: &mut Graph, i: u32) -> Node {
-        target.add(Op::Param(self.index(i)))
-    }
-    fn param_integral(&mut self, target: &mut Graph, i: u32) -> Node {
-        target.add(Op::ParamIntegral(self.index(i)))
+        Some((target, result, keep))
     }
 }
 
-impl Substitute for Pattern {
-    fn param(&mut self, target: &mut Graph, index: u32) -> Node {
+impl Substitute for &Pattern {
+    fn param(&mut self, target: &mut Scope, index: u32) -> Node {
         let slot = self.0.binary_search_by_key(&index, |(slot, _)| *slot);
         let binding = Fact::Rebind {
             assigned: slot.is_ok(),

@@ -44,203 +44,249 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 - Keep captures, profiles and Criterion output under `target/`; commit only a
   short dated summary here.
 
-## Egglog compiler and playback, 2026-12-23
+## Compiler and playback, 2026-12-24
 
-The [six-show comparison](https://github.com/EddieRydell/donder/actions/runs/51525325499/attempts/1)
-ran on Linux x64 with four virtual CPUs, Rust 1.99.1 and release Criterion
-`--quick`. For each show, one Ubuntu runner compared the four
-compilers with a common benchmark driver and separate build directories.
-The CPU model varied between shows. The projects used the checked-in
-files with no added local media.
+All three compilers ran with **one compiler worker**. Each timing or
+storage cell reads **additive / main / native terms**. Additive is
+`cc65e299` (`egg` with real arithmetic), main is `72dea5a5` (the merged
+egglog compiler) and [native terms](effect_compiler.md#ir) is the
+current design. We linked one [Criterion harness](testing.md#compiler-and-playback-comparisons)
+to each revision's release library. All three used the examples at `72dea5a5`,
+without local media. Project checks reported 0, 4 and 205 nonblocking
+diagnostics in Starter, Stanford Room and Rydell House respectively.
+All runs used Windows x64, Core i9-13980HX, Rust 1.99.1, mimalloc 0.1.52
+and one compiler thread pinned to logical CPU 2. The harness created a
+one-thread Rayon pool. The additive optimizer runs serially.
 
-Each group of four timings is in milliseconds, in the following order.
+A separate Windows CPU check over 12 fresh Diamond Mine compiles attributed
+all process CPU time to the caller in each one-worker build. With four
+workers on native terms the caller accounted for 28%. Production
+can distribute independent applications and bodies across workers.
 
-1. **Main** (`6efb3254`) used the original compiler.
-2. **Pre-egglog** (`cc65e299`) used `egg` with additive extraction and
-   the restored arithmetic rules.
-3. **Previous draft** (`2453b849`) used egglog for scoped and show
-   equality with the faster factoring queries.
-4. **Consolidated** (`14f173e7`) used egglog for all IR rewrites and
-   extraction. Rayon distributed independent calls and templates across workers.
+Each of three passes rotated compiler order and started a new process
+per compiler and show. Times in milliseconds are medians of three
+first-use observations or three Criterion `--quick` central estimates.
+Small differences can fall within the variation between runs.
 
-### Compiler
+### First use
 
-Each measurement includes show selection and excludes project loading.
-The first compile is a single wall-clock observation in a new process,
-between the benchmark's `workload` and `image_bytes` messages. It includes
-one-time rule setup. Other columns give Criterion central estimates.
+Launch estimates process and Criterion startup from the time to the first
+setup report less the reported setup time. It includes scheduling and pipe
+latency. Setup covers pinning, loading, checking, sequence lookup and pool
+creation. Project I/O uses its normal global pool. The first compile covers
+selection, lazy initialization and compilation in the dedicated pool.
 
-A fresh `Compiler` has empty lowering, clip and template caches. Its
-process already has compiled rules and answers to queries about operator
-shapes. A reused `Compiler` has seen this exact input and keeps its
-bindings and template implementations. These caches live in memory.
-In a Windows trace, Diamond Mine introduced 1,101 distinct directed queries.
-A second fresh compiler in the same process introduced zero new queries
-and repeated all 224 scoped searches.
+| Show | Launch | Setup | First compile |
+| --- | ---: | ---: | ---: |
+| Starter | 32.4 / 37.4 / 47.4 | 37.3 / 35.3 / 37.7 | 205.1 / 34.3 / 34.1 |
+| Hero | 34.9 / 24.8 / 32.9 | 30.7 / 27.7 / 29.1 | 207.2 / 42.2 / 35.5 |
+| Diamond Mine | 46.9 / 42.7 / 41.1 | 12464.3 / 12585.1 / 12082.4 | 409.3 / 329.2 / 196.9 |
+| Most Wonderful Time | 51.0 / 47.6 / 38.0 | 12756.2 / 13203.9 / 12840.7 | 565.1 / 510.9 / 161.0 |
+| Ding Dong | 50.4 / 49.2 / 49.9 | 12343.8 / 12516.3 / 12537.3 | 403.4 / 277.4 / 107.0 |
+| FE!N | 39.8 / 44.8 / 54.2 | 12557.6 / 12290.7 / 12452.2 | 347.0 / 204.9 / 96.1 |
 
-The last column repeats the fresh run on the consolidated binary with
-`RAYON_NUM_THREADS=1`. See the [benchmark procedure](testing.md#compiler-and-playback-comparisons).
+First-use costs varied across launches. The three additive Diamond Mine
+compiles took 409.3, 1,049.7 and 401.9 ms, for a median of 409.3 ms.
 
-| Show | First in process | Fresh compiler | Reused compiler | Fresh, one worker |
-| --- | ---: | ---: | ---: | ---: |
-| Starter | 9.41 / 7.64 / 43.36 / 60.57 | 8.08 / 6.52 / 37.55 / 22.13 | 4.71 / 2.88 / 3.74 / 3.30 | 21.93 |
-| Hero | 14.85 / 9.37 / 53.49 / 52.66 | 13.59 / 8.40 / 47.62 / 22.52 | 6.12 / 1.55 / 2.57 / 2.09 | 23.47 |
-| Diamond Mine | 344.58 / 265.10 / 669.97 / 267.68 | 314.05 / 246.50 / 642.88 / 213.64 | 54.47 / 34.73 / 41.87 / 35.45 | 511.18 |
-| Most Wonderful Time | 776.26 / 628.69 / 883.28 / 613.61 | 742.92 / 619.17 / 874.07 / 576.22 | 245.38 / 180.39 / 255.06 / 145.83 | 879.82 |
-| Ding Dong | 315.80 / 311.09 / 479.45 / 272.07 | 301.56 / 272.35 / 445.70 / 231.99 | 147.57 / 113.36 / 198.47 / 92.82 | 365.09 |
-| FE!N | 225.84 / 221.75 / 326.85 / 209.04 | 219.35 / 196.06 / 265.47 / 169.54 | 83.18 / 59.03 / 84.76 / 58.23 | 256.29 |
+The additive implementation uses `quanta` for its search clock. Calling
+`quanta::Instant::now()` once before compiling in three separate diagnostic
+processes took 200.01 ms each. The subsequent first compile took 4.77–5.08 ms
+on Starter and 7.58 ms on Hero. The comparison above leaves that clock
+initialization and egglog's first-use costs in the respective measurements.
 
-Fresh compilation took 34–67% less time than the previous draft.
-For the four house shows it took 22–32% less time than main and
-7–15% less than before egglog. Parallel compilation of large batches saved 34–58%
-compared with the same binary using one worker. Batches below 64
-calls or templates stay on the caller. Reusing a compiler saved
-30–66% relative to reuse on main.
+### Compilation after initialization
 
-The small shows still pay for egglog setup and scoped optimization.
-Starter's first compile took 17 ms longer than the previous draft.
-Fresh compiles took 14 ms more than main for Starter and 9 ms more for
-Stanford Room's Hero. Both showed little benefit from additional workers.
+Fresh creates an empty `Compiler`. Only process state such as compiled
+rules and answers to operator shape queries can persist. Unchanged reuses
+a `Compiler` with the original show. Edit alternates the original with a
+version that shortens the first eligible fixed clip by 1 ms, validating
+the edited show. All three include selection and exclude project loading.
 
-### Emitted programs
+| Show | Fresh | Unchanged | Edit |
+| --- | ---: | ---: | ---: |
+| Starter | 3.90 / 12.4 / 5.20 | 1.89 / 2.18 / 2.18 | 2.25 / 3.69 / 2.85 |
+| Hero | 6.42 / 18.1 / 6.31 | 1.15 / 1.61 / 1.59 | 1.22 / 1.68 / 1.63 |
+| Diamond Mine | 209.6 / 315.9 / 165.7 | 29.5 / 28.4 / 26.8 | 27.4 / 29.5 / 27.1 |
+| Most Wonderful Time | 356.8 / 487.8 / 128.4 | 78.8 / 73.5 / 58.8 | 77.9 / 74.5 / 60.5 |
+| Ding Dong | 197.7 / 265.3 / 77.7 | 72.2 / 66.1 / 54.8 | 71.6 / 66.9 / 54.7 |
+| FE!N | 143.2 / 182.7 / 70.5 | 40.5 / 39.5 / 36.0 | 41.1 / 38.8 / 37.1 |
 
-Playback columns give the total host time per batch in milliseconds,
-ordered main / pre-egglog / previous draft / consolidated.
-Image and VM workspace sizes in bytes apply to both egglog versions.
+Here Criterion prepares one checked input per sample outside the timer,
+isolating `Compiler::compile` with the same cache conditions. Both sets of
+measurements include dropping the resulting program.
 
-| Show | 64 spread frames | 60 adjacent frames | Image | Workspace |
-| --- | ---: | ---: | ---: | ---: |
-| Starter | 2.00 / 2.02 / 2.00 / 2.04 | 2.51 / 2.52 / 2.60 / 2.59 | 51,716 | 142,720 |
-| Hero | 0.4782 / 0.4811 / 0.4765 / 0.4739 | 0.2840 / 0.2859 / 0.2853 / 0.2818 | 27,128 | 27,972 |
-| Diamond Mine | 246.69 / 240.75 / 241.19 / 241.32 | 213.62 / 212.32 / 211.17 / 209.14 | 1,196,472 | 1,543,996 |
-| Most Wonderful Time | 126.92 / 126.24 / 125.74 / 126.12 | 88.40 / 91.25 / 88.59 / 88.36 | 854,840 | 1,188,796 |
-| Ding Dong | 45.07 / 44.26 / 44.10 / 45.09 | 41.70 / 40.91 / 40.85 / 41.01 | 805,876 | 826,856 |
-| FE!N | 100.92 / 102.07 / 102.02 / 101.98 | 103.69 / 104.29 / 104.53 / 104.97 | 1,309,108 | 1,182,476 |
+| Show | Fresh | Unchanged | Edit |
+| --- | ---: | ---: | ---: |
+| Starter | 3.11 / 11.6 / 4.51 | 1.14 / 1.42 / 1.38 | 1.49 / 2.89 / 2.02 |
+| Hero | 6.34 / 18.6 / 6.38 | 1.11 / 1.56 / 1.52 | 1.17 / 1.63 / 1.59 |
+| Diamond Mine | 191.3 / 298.7 / 160.5 | 17.6 / 18.4 / 17.8 | 17.5 / 18.8 / 17.0 |
+| Most Wonderful Time | 346.0 / 471.2 / 115.8 | 65.9 / 60.5 / 46.6 | 65.7 / 59.6 / 44.7 |
+| Ding Dong | 188.1 / 250.8 / 68.0 | 59.8 / 54.5 / 43.1 | 62.8 / 54.7 / 44.9 |
+| FE!N | 129.4 / 170.0 / 56.5 | 27.3 / 25.3 / 21.3 | 26.2 / 25.3 / 23.7 |
 
-All six consolidated programs matched the previous draft and the
-one-worker run byte for byte. The VM interpreter was unchanged. Host playback
-estimates were within 2.3% of the previous draft and 3.2% of main.
-Measurements of identical programs varied by a similar amount.
-Relative to pre-egglog, Diamond Mine's image grew by
-96 bytes and FE!N's by 32 bytes. FE!N's workspace grew by four bytes.
-Other sizes matched. No ESP32 frame times, missed deadlines or physical
-output were measured.
+Fresh compilation including selection took 48–74% less time than main.
+The four Rydell House shows took 21–64% less time than additive. Hero
+was effectively tied. Its three fresh estimates spanned 6.29–6.49 ms for
+additive and 6.30–6.48 ms for native terms. Starter was consistently
+slower than additive at 5.16–5.24 ms versus 3.89–3.95 ms.
 
-All 46,882,053 sampled RGB8 channels matched the pre-egglog compiler.
-The [pre-egglog comparison](https://github.com/EddieRydell/donder/actions/runs/51402151667)
-already had the same 2,476 differences from main. There were 19 spread
-samples in Diamond Mine (maximum delta 9), 176 spread samples in Most
-Wonderful Time and 2,281 in its interval at frames 14510–14526 (maximum
-delta 255). All adjacent samples and the other four shows matched.
-A [meteor example](https://github.com/EddieRydell/donder/actions/runs/51398579545)
-illustrates how [reassociation](effect_compiler.md#ir) can change the
-bits of a random seed.
+On the two small shows, both unchanged and edited builds still cost more
+than additive. The edit added 0.60 ms on Starter and 0.41 ms on Hero
+relative to additive. Diamond Mine edits took about the same time.
+Edits on the other three house shows took 10–24% less time than additive.
 
-### Windows comparison with main
+### Search cost
 
-Windows x64 used the same six shows, Rust 1.99.1 and release Criterion
-`--quick`. Both compilers used `mimalloc`, as in the desktop app and CLI.
-The measuring thread ran on logical CPU 2 of a Core i9-13980HX
-(32 logical processors, Balanced power plan). Each pair gives
-**main / consolidated** in milliseconds. Main used the same driver compiled against
-the original compiler at `6efb3254`. The consolidated figures come from
-the Windows `compiler_search` benchmark at `8371df8a`.
+The [scope rules](../crates/donder-compiler/src/optimize/scope.egg) use
+the same typed terms as lowering and substitution. Each round matches
+classes, derives guard facts and constructs normalized alternatives.
+A batch shares the rule engine across independent bodies. All three
+revisions allow up to 20 rounds, 64 explicit unions and a growth threshold
+of 512 new terms per body. Main charged speculative terms when they were
+built. The current counter charges a term when it enters equality search.
+The specialization width of eight, demand budget and four-fusion limit
+are unchanged.
+See [implementation selection](effect_compiler.md#bounded-equality-saturation).
 
-| Show | First in process | Fresh compiler | Reused compiler | 64 spread frames | 60 adjacent frames |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Starter | 205.34 / 31.45 | 4.89 / 12.46 | 2.96 / 2.14 | 1.41 / 1.58 | 1.79 / 1.80 |
-| Hero | 212.85 / 41.35 | 11.53 / 19.78 | 5.38 / 1.64 | 0.492 / 0.508 | 0.328 / 0.295 |
-| Diamond Mine | 450.72 / 284.37 | 250.08 / 157.18 | 39.87 / 29.95 | 220.41 / 220.92 | 188.88 / 188.24 |
-| Most Wonderful Time | 649.17 / 383.74 | 450.14 / 293.64 | 117.72 / 80.93 | 91.14 / 93.83 | 65.48 / 63.80 |
-| Ding Dong | 428.50 / 255.70 | 216.60 / 178.36 | 81.75 / 67.90 | 39.14 / 39.46 | 38.19 / 35.31 |
-| FE!N | 371.58 / 169.56 | 169.22 / 112.93 | 59.13 / 41.00 | 95.35 / 96.31 | 95.08 / 92.92 |
+These are separate instrumented one-worker runs. The two counts in each
+cell are main / native terms. A body is a scoped search, including any
+candidate prepared before admission. A batch is one solver invocation.
 
-Fresh compilation took 18–37% less time than main for the four house
-shows. For Starter and Hero it took about 8 ms longer. All six shows
-compiled faster when reusing a compiler. The house shows took between
-7.5% less and 3.0% more playback time. The largest relative differences
-were on small shows. Starter's spread batch took 0.176 ms longer (12.5%)
-and Hero's adjacent batch took 0.033 ms less (10.2%). These quick
-estimates varied more on Windows than on Linux.
+| Show | Bodies | Explicit unions | Batches |
+| --- | ---: | ---: | ---: |
+| Starter | 19 / 21 | 26 / 30 | 19 / 1 |
+| Hero | 29 / 29 | 18 / 18 | 29 / 1 |
+| Diamond Mine | 224 / 224 | 315 / 315 | 224 / 8 |
+| Most Wonderful Time | 98 / 98 | 73 / 73 | 98 / 4 |
+| Ding Dong | 74 / 74 | 53 / 53 | 74 / 4 |
+| FE!N | 54 / 54 | 23 / 24 | 54 / 2 |
 
-To isolate the allocator cost, we also ran the consolidated compiler
-on Diamond Mine with the Windows system heap and with `mimalloc`.
-Both release builds used the same compiler logic. Their image sizes,
-workspace sizes and sampled RGB8 channels matched. Times are in
-milliseconds and exclude project loading.
+The profile separates the cost of optimizing bodies from the cost of
+binding calls. Body time sums scoped search, additive extraction,
+preparing the selected terms and generating VM schedules. Binding covers
+the substitution of checked arguments and automation. Each entry is a
+median over three fresh compiles in ms, in additive / main / native order.
+These timers add overhead. Use the Criterion results for end-to-end speed.
 
-| Allocator | First in process | Fresh compiler | First, one worker | Fresh, one worker |
-| --- | ---: | ---: | ---: | ---: |
-| Windows default | 3435.11 | 1328.20 | 2627.26 | 2465.90 |
-| `mimalloc` | 286.65 | 158.45 | 1729.95 | 1362.70 |
+| Show | Bodies through VM scheduling | Binding |
+| --- | ---: | ---: |
+| Starter | 0.91 / 8.96 / 1.92 | 0.20 / 0.24 / 0.22 |
+| Hero | 1.65 / 12.1 / 2.73 | 1.19 / 1.48 / 0.54 |
+| Diamond Mine | 29.1 / 122.7 / 55.9 | 93.2 / 108.1 / 50.6 |
 
-With the default thread pool the Windows heap took 8.4 times as long
-for a fresh compile. With one worker the ratio was only 1.8.
-The desktop and CLI already used `mimalloc`.
-Only the Windows benchmark changed its allocator.
+Optimizing and scheduling bodies still takes longer than with additive.
+Starter has only nine calls to bind. Diamond Mine has 432. Calls with
+matching control observations and resource shapes share substitutions
+while keeping their own arguments. On Diamond Mine those savings exceed
+the extra time spent optimizing bodies.
 
-On main, `egg` [times each rebuild](https://github.com/egraphs-good/egg/blob/fb6167957beb5dd7c784121459e08ebd1ccb1a00/src/egraph.rs#L1402-L1412)
-with a [clock](https://github.com/egraphs-good/egg/blob/fb6167957beb5dd7c784121459e08ebd1ccb1a00/src/util.rs#L71)
-that can spend [up to 200 ms on initial calibration](https://docs.rs/quanta/0.12.6/quanta/).
-On this Windows host, two new processes compiled Starter on main in
-206 ms each. In three more processes, first rebuilding an empty `egg`
-graph took 200, 3 and 200 ms. The following first Starter compile took
-5.7–6.0 ms each time. Calibration makes single startup samples on main
-particularly variable.
+Of Diamond Mine's 45.7 ms in scoped search and extraction, 12.1 ms went to
+publishing terms and accepting unions, 12.6 ms to deriving guard and
+shape facts, 9.8 ms to the main rules and 3.1 ms to choosing witnesses.
 
-### Search and compiler costs
+### Compiler allocations
 
-A Windows release trace compared the previous draft and the consolidated
-compiler on all 217 checked-in sequences (2 Starter, 4 Stanford Room,
-211 Rydell House). Their 12,467 scoped searches made the same ordered
-proposals and selected the same expressions. Both recorded 16,594 rounds,
-23,976 proposals and 7,243 explicit unions. One search used all 20 rounds.
-Class membership matched when read directly from egglog after the last
-union. The 746,510 whole-show equations and 6,649,615 final class
-assignments also matched in order.
+A separate run counted allocation and reallocation requests at Rust's
+global allocator. Peak is the maximum additional live payload during
+first compilation, in MiB above the loaded project. These counters
+exclude allocator overhead and process memory outside that allocator.
+The speed measurements use uninstrumented binaries.
 
-All 217 programs matched the previous draft byte for byte, totaling
-176,920,848 bytes. This held both with a new compiler for each sequence
-and with one compiler reused across each project.
+| Show | Requests, thousands | Peak MiB |
+| --- | ---: | ---: |
+| Starter | 34 / 479 / 497 | 3.3 / 11.1 / 12.8 |
+| Hero | 69 / 555 / 542 | 1.8 / 10.0 / 12.0 |
+| Diamond Mine | 1,392 / 2,548 / 1,514 | 46.2 / 56.5 / 55.7 |
+| Most Wonderful Time | 2,881 / 3,566 / 1,418 | 58.9 / 60.1 / 56.3 |
+| Ding Dong | 1,582 / 2,058 / 1,046 | 45.0 / 46.6 / 41.6 |
+| FE!N | 1,031 / 1,414 / 865 | 38.4 / 45.9 / 45.1 |
 
-The [scope driver](../crates/donder-compiler/src/optimize/saturate.rs)
-keeps the previous draft's budgets of 20 rounds, 64 explicit unions
-and 512 additional typed nodes per scope. Fusion and specialization
-have the same limits. Whole-show equations run to a fixed point.
+On the four house shows, first compilation made 39–60% fewer allocation
+requests than main. Starter and Hero paid for a larger rule database.
+Their peaks exceeded main by 1.7–2.0 MiB and additive by 9.5–10.2 MiB.
 
-Before [query tuning](https://github.com/EddieRydell/donder/actions/runs/51488466164/attempts/1),
-two factoring rules spent 22.93 seconds on zero matches across 448
-Diamond Mine scopes in an instrumented Windows release build of
-`416a3a64`. Deriving finite, typed factors before joining reduced total
-rule search and application from 25.21 to 0.47 seconds. Similar
-sensitivity to query decomposition appears in
-[egglog issue #872](https://github.com/egraphs-good/egglog/issues/872).
-Database cloning (1.23 s), inserting terms and facts (2.50 s) and
-extraction (1.75 s) then dominated scope time. The compiler now reuses
-worker-local databases, stores ordered operands in egglog vectors and
-builds whole-show classes once. It prices every contested expression and
-its dependencies, skipping only singletons that cannot affect a choice.
+Over 544 alternating edits of Most Wonderful Time, additional live
+storage measured 26.7 MiB at each checkpoint from edit 16 through 384,
+22.3 MiB at edit 511 and 29.4 MiB at edit 544. Dropping the compiler
+left 19.9 MiB in the process, including compiled rules and worker-local
+tables. The images also remained stable throughout 1,088 alternating
+edits each of Starter and Hero.
 
-A separate instrumented Windows release build with the app allocator timed `Compiler::compile`
-itself. These are single wall-clock observations in milliseconds. Show
-selection and compiler destruction fall outside the measurements. Each
-process compiled the show twice using two fresh compiler instances.
+### Playback and target storage
 
-| Show | Run | Total | Bind clips | Solve templates | Specialize | Rebuild show | Select and plan storage | Emit |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Starter | Second | 12.65 | 0.51 | 3.66 | 6.46 | 0.26 | 0.39 | 0.10 |
-| Hero | Second | 19.26 | 3.21 | 7.40 | 5.10 | 0.36 | 0.64 | 0.27 |
-| Diamond Mine | First | 289.48 | 134.04 | 99.47 | 7.31 | 1.42 | 6.63 | 4.96 |
-| Diamond Mine | Second | 127.39 | 39.97 | 46.47 | 8.45 | 1.42 | 7.44 | 5.42 |
-| Most Wonderful Time | Second | 336.40 | 135.16 | 123.74 | 8.41 | 15.11 | 5.69 | 4.94 |
-| Ding Dong | Second | 169.85 | 66.15 | 21.31 | 25.62 | 13.66 | 3.44 | 3.68 |
-| FE!N | Second | 98.94 | 50.15 | 17.90 | 4.29 | 3.51 | 2.38 | 1.70 |
+Each case restarts the same prepared show. Spread samples 64 frame indices
+throughout the show. Consecutive samples 60 frames at the midpoint, or from
+frame 8,420 for Starter. These are total host evaluation times for the
+frame set. They exclude output transport and do not measure ESP32 deadlines.
 
-Clip binding and new templates accounted for 81% of Diamond Mine's
-first compile and 68% of its second. Solving templates includes scoped
-search and VM scheduling. Specialization can run additional scoped
-searches for new arguments. Other work includes reading the show,
-constructing signals, setting up rules and allocating the final image.
+| Show | Spread | Consecutive |
+| --- | ---: | ---: |
+| Starter | 1.44 / 1.45 / 1.49 | 1.82 / 1.89 / 1.92 |
+| Hero | 0.479 / 0.477 / 0.477 | 0.290 / 0.294 / 0.290 |
+| Diamond Mine | 208.2 / 208.0 / 203.8 | 180.6 / 182.8 / 179.2 |
+| Most Wonderful Time | 88.5 / 86.5 / 86.4 | 62.6 / 61.2 / 63.1 |
+| Ding Dong | 37.4 / 38.2 / 37.5 | 33.9 / 35.4 / 34.3 |
+| FE!N | 89.0 / 89.1 / 92.8 | 91.6 / 93.6 / 92.6 |
+
+Image is the encoded program in bytes. Workspace is the VM's required
+playback memory in bytes. Each compiler applies its target constraints
+before encoding. The six native-term programs matched main byte for byte.
+
+| Show | Image | Workspace |
+| --- | ---: | ---: |
+| Starter | 51,716 / 51,716 / 51,716 | 142,720 / 142,720 / 142,720 |
+| Hero | 27,128 / 27,128 / 27,128 | 27,972 / 27,972 / 27,972 |
+| Diamond Mine | 1,196,376 / 1,196,472 / 1,196,472 | 1,543,996 / 1,543,996 / 1,543,996 |
+| Most Wonderful Time | 854,840 / 854,840 / 854,840 | 1,188,796 / 1,188,796 / 1,188,796 |
+| Ding Dong | 805,876 / 805,876 / 805,876 | 826,856 / 826,856 / 826,856 |
+| FE!N | 1,309,076 / 1,309,108 / 1,309,108 | 1,182,472 / 1,182,476 / 1,182,476 |
+
+### Whole-show correctness
+
+The six workloads agreed with additive across 46,882,053 sampled RGB8
+channels, including frames 14,510 through 14,526 of Most Wonderful Time.
+In a separate check, edited images matched main on all six workloads.
+Repeating, undoing and redoing each edit produced the same bytes as fresh
+compilation on both one and four workers.
+
+To check failure reporting, we replaced each of Grit, Dim and HueMap in
+a temporary copy of Hero with an operator that reads a table indexed by
+pixel. Main and the current compiler admitted 16 entries, produced the
+same image sizes and rejected 200 entries with the correct operator
+name and 128-entry limit.
+
+We also compiled all 217 checked-in sequences in Starter, Stanford Room
+and Rydell House, covering 2,528,688 frames. Each native-term image was
+identical across a debug build, a fresh release compiler with one worker
+and a reused release compiler with four workers. Disabling reuse of bound
+forms and their projections and starting every solver batch from an empty
+schema also reproduced every image. For each baseline we compared all
+frames of every different image with the same VM, including fixture
+identities, pixel counts, timing and RGB8 values.
+
+Against main, 215 images were identical. Of 2,762,155,458 channels across
+the other 31,098 frames, nine changed by one level. Eight were in
+Dangerzone and one in We Are Charlie Kirk. Only Dangerzone's image grew
+(336 bytes). No sequence changed its workspace requirement. The scoped
+rules now also match a nested scalar product when the inner product is
+the right operand. Removing just this match in an isolated diagnostic
+restored the original choices in both shows.
+
+Against additive, 175 images were identical. The other 42 covered 493,394
+frames and 43,823,748,474 channels. Of 15,450 changed channels, eight
+differed by more than one level. All eight also occur
+in main. VM traces located them at rounding boundaries in two effects.
+
+- Diamond Mine had three changes of up to 25 levels. At frames 5,135,
+  11,352 and 14,305, [Grit](../examples/rydell_house/operators/standard.donder)
+  rounded to adjacent steps. The first pair was 0.49999285 and 0.50000113.
+- Rainbow Glass had five changes of up to 75 levels. At frames 794,
+  1,099 and 1,101, [Vault](../examples/rydell_house/effects/prism.donder)
+  chose adjacent sectors or wrapped around the color wheel. A phase of
+  1.0 versus 0.9999999 crossed the wrap boundary.
+
+These results are consistent with the compiler's [real arithmetic
+assumptions](effect_compiler.md#ir).
 
 ## Checked surface and compiler boundaries, 2026-12-19
 

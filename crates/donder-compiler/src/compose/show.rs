@@ -3,10 +3,10 @@
 use crate::show::Id;
 use crate::show::{Equation, Head};
 use crate::{Compiler, TargetError, show::Module};
-use indexmap::IndexMap;
-use std::collections::HashMap;
+use egglog::util::IndexMap;
 
-type Calls = (Vec<(Id, Id)>, HashMap<Id, (u128, usize)>);
+/// Total active ticks and multiplicity per closed application.
+pub(super) type Calls = IndexMap<Id, (u128, usize)>;
 
 impl Module {
     pub(crate) fn saturate(
@@ -18,13 +18,8 @@ impl Module {
         assert_eq!(self.node(root).head, Head::Show);
         let output = self.node(root).children[0];
         let fusions = self.signals(output, &mut compiler.templates)?;
-        let (sources, ticks) = self.close_clips(root, compiler)?;
+        let ticks = self.close_clips(root, compiler)?;
         self.specialize(&mut compiler.templates, &ticks, fusions, listing);
-        self.equations.extend(
-            sources
-                .into_iter()
-                .map(|(call, plain)| Equation::Closed(call, plain)),
-        );
         // The matching domain for every phase is the original environment.
         // All equations are now available. Close the show to a fixed point
         // before exposing any classes to extraction.
@@ -34,7 +29,7 @@ impl Module {
 
     fn close_clips(&mut self, root: Id, compiler: &mut Compiler) -> Result<Calls, TargetError> {
         let roots = self.node(root).children.clone();
-        let mut calls = IndexMap::new();
+        let mut calls = IndexMap::default();
         for &id in &roots[1..] {
             let Head::Clip(_, event, _) = self.node(id).head else {
                 continue;
@@ -44,26 +39,29 @@ impl Module {
             *count += 1;
             *ticks += u128::from(self.timing(id).1.as_ticks());
         }
-        let mut ticks = HashMap::<Id, (u128, usize)>::new();
-        let mut sources = Vec::new();
+        let mut ticks = Calls::default();
         let residuals = compiler.residuals(
             calls
                 .iter()
                 .map(|(&call, &(event, ..))| (self.application(call), event)),
         )?;
         for ((call, (_, duration, count)), (key, values)) in calls.into_iter().zip(residuals) {
-            let f = self.execute(compiler.templates.get(key).choices[0].clone());
-            let args = self.arguments(f, self.domain(call), &values, None);
-            let plain = self.add(Head::Apply, [f, args]);
-            sources.push((call, plain));
-            if !ticks.contains_key(&plain) {
+            let plain = self.closure(
+                compiler.templates.get(key),
+                self.domain(call),
+                &values,
+                None,
+                &[],
+            );
+            self.equations.push(Equation::Closed(call, plain));
+            let item = ticks.entry(plain).or_insert_with(|| {
                 self.seeds.push((plain, key));
-            }
-            let item = ticks.entry(plain).or_default();
+                (0, 0)
+            });
             item.0 += duration;
             item.1 += count;
         }
 
-        Ok((sources, ticks))
+        Ok(ticks)
     }
 }

@@ -1,297 +1,447 @@
-//! Scoped equations run in egglog; concrete witnesses keep typed IR and binders.
-use super::{affine, directed::Fact, recipe, rules};
-use crate::{equations as engine, semantics::Graph, show::Head};
-use donder_language::ir::{Binary, Node, Op, Ternary, Unary, structural_operands};
-use donder_language::values::{Type, Value as IrValue};
+//! Congruence is local to a binder. The ground sort and its analyses
+//! remain live during saturation. The only scheduled work is admission of
+//! equalities in priority order under the per-binder fuel budget.
+use super::realize::Extraction;
+use super::{
+    Scope, affine,
+    directed::Kind,
+    primitives::{Address, Binder, Operator},
+};
+use crate::{equations as engine, semantics::Graph};
+use donder_language::SignalPixel;
+use donder_language::ir::{Node, Op, structural_operands};
+use donder_language::values::Value as Literal;
 use egglog::Value;
-use egglog::add_primitive;
 use egglog::prelude::*;
 use egglog::sort::F;
-use indexmap::IndexSet;
-use std::collections::{HashMap, HashSet};
+use egglog::util::{IndexMap, IndexSet};
 
 const ROUNDS: usize = 20;
 const LIMIT: usize = 64;
 
-#[derive(Default)]
-struct Witnesses {
+/// The constructor keys admitted by this single egglog update. Never
+/// retain an e-class ID across a union or a rule step.
+struct Batch {
+    body: usize,
     ids: Vec<Option<Value>>,
-    heads: IndexSet<Head>,
-    types: IndexSet<Type>,
+    initial: bool,
+    source_len: usize,
+    published: usize,
 }
 
-impl Witnesses {
-    fn intern(
+impl Batch {
+    fn publish(
         &mut self,
         state: &mut FullState<'_, '_>,
         g: &Graph,
         n: Node,
     ) -> Result<Value, egglog::Error> {
-        if let Some(&Some(id)) = self.ids.get(n.index()) {
+        if let Some(id) = self.ids[n.index()] {
             return Ok(id);
         }
-        let children = g
-            .op(n)
-            .children(g)
-            .into_iter()
-            .map(|x| self.intern(state, g, x))
-            .collect::<Result<Vec<_>, _>>()?;
-        let head = Head::of(g, n);
-        let (head_id, _) = self.heads.insert_full(head);
-        let constructor = match head {
-            Head::Binary(Binary::Power) => Some("Power"),
-            Head::Ternary(Ternary::Mix) => Some("Mix"),
-            Head::Ternary(Ternary::Clamp) => Some("Clamp"),
-            Head::Binary(Binary::Min) => Some("Min"),
-            Head::Binary(Binary::Max) => Some("Max"),
-            Head::Binary(Binary::Less) => Some("Less"),
-            Head::Binary(Binary::Greater) => Some("Greater"),
-            Head::Select => Some("Select"),
-            Head::Binary(Binary::GradientSample) => Some("GradientSample"),
-            Head::Binary(Binary::Add) => Some("Add"),
-            Head::Binary(Binary::Subtract) => Some("Subtract"),
-            Head::Binary(Binary::Multiply) => Some("Multiply"),
-            _ => None,
-        };
-        let id = if let Some(constructor) = constructor {
-            state.add(constructor, egglog::RawValues(children))?
-        } else {
-            engine::opaque(state, head_id, children)?
-        };
-        let (ty, _) = self.types.insert_full(g.ty(n).clone());
-        state.add(
-            "Analysis",
-            (
-                id,
-                ty as i64,
-                g.annotation(n).is_finite(),
-                g.domain(n).per_pixel(),
-            ),
-        )?;
-        if g.ty(n) == &Type::Float {
-            let range = g.annotation(n);
-            if range.min == 0.0 && range.max == 0.0 {
-                state.add("Zero", (id, n.index() as i64))?;
-            }
-        }
-        match *g.op(n) {
-            Op::Unary(f, x)
-                if (Fact::LiftUnary {
-                    op: f.into(),
-                    ty: g.ty(x).into(),
-                })
-                .admitted() =>
-            {
-                state.add("UnaryForm", (id, head_id as i64, self.id(x)))?;
-            }
-            Op::Binary(f, x, y) if (Fact::LiftBinary { op: f.into() }).admitted() => {
-                state.add("BinaryForm", (id, head_id as i64, self.id(x), self.id(y)))?;
-            }
-            _ => {}
-        }
-        if let Op::Unary(Unary::Exp, x) = *g.op(n) {
-            let (numerator, denominator, coefficient) = rules::exponential_scale(g, x);
-            state.add("Exponential", (id, numerator, denominator, coefficient))?;
-        }
-        if let Some(IrValue::Float(k)) = g.constant_value(n)
-            && !k.is_nan()
+        let key = state.base_to_value(Address {
+            body: self.body,
+            node: n,
+        });
+        if !self.initial
+            && let Some(id) = state.lookup("member", (key,))?
         {
-            state.add("FloatConstant", (id, f64::from(*k)))?;
+            self.ids[n.index()] = Some(id);
+            return Ok(id);
         }
-        if let Op::Param(i) = *g.op(n)
-            && let Some((lo, hi)) = g.params()[i as usize].range
-            && !lo.is_nan()
-            && !hi.is_nan()
-        {
-            state.add("ParameterRange", (id, lo, hi))?;
-        }
-        state.set("witness", (n.index() as i64,), id)?;
-        self.ids.resize(g.nodes().len(), None);
+        let mut child = |n| self.publish(state, g, n);
+        let id = match *g.op(n) {
+            Op::Unary(op, x) => {
+                let input = child(x)?;
+                let code = Kind::from(op) as i64;
+                state.add("UnaryOp", (code, input))?
+            }
+            Op::Binary(op, x, y) => {
+                let (x, y) = (child(x)?, child(y)?);
+                let code = Kind::from(op) as i64;
+                state.add("BinaryOp", (code, x, y))?
+            }
+            Op::Ternary(op, x, y, z) => {
+                let (x, y, z) = (child(x)?, child(y)?, child(z)?);
+                let code = Kind::from(op) as i64;
+                state.add("TernaryOp", (code, x, y, z))?
+            }
+            Op::Select(c, x, y) => {
+                let (c, x, y) = (child(c)?, child(x)?, child(y)?);
+                state.add("Select", (c, x, y))?
+            }
+            // A reduction has a unique binder with immutable bounds and
+            // parts. All parts are published in topological order.
+            Op::Constant(_) => match g.constant_value(n) {
+                Some(Literal::Float(k)) if !k.is_nan() => {
+                    state.add("FloatLiteral", (key, F::new(f64::from(*k).into())))?
+                }
+                _ => state.add("Atom", (key,))?,
+            },
+            Op::Context(_)
+            | Op::Neighbor
+            | Op::Param(_)
+            | Op::ParamIntegral(_)
+            | Op::LoopIndex(_)
+            | Op::Reduce(_)
+            // Without a factor the tap has no child whose class identifies
+            // this body. Its implicit loop number is only locally unique.
+            | Op::Tap { weight: None, scale: None, pixel: None, .. }
+            | Op::Read {
+                pixel: SignalPixel::Current,
+                ..
+            } => state.add("Atom", (key,))?,
+            ref op => {
+                let code = match *op {
+                    Op::Quaternary(op, ..) => Operator::Quaternary(op),
+                    Op::Read {
+                        input,
+                        pixel: SignalPixel::Local(_),
+                    } => Operator::Local(input),
+                    Op::Read {
+                        input,
+                        pixel: SignalPixel::Shifted(_, edges),
+                    } => Operator::Shifted(input, edges),
+                    Op::Switch { .. } => Operator::Switch,
+                    Op::Pick { .. } => Operator::Pick,
+                    Op::Items(..) => Operator::Items,
+                    Op::Scan {
+                        direction, input, ..
+                    } => Operator::Scan(direction, input),
+                    Op::Tap {
+                        id,
+                        input,
+                        edges,
+                        weight,
+                        scale,
+                        pixel,
+                    } => Operator::Tap(
+                        id,
+                        input,
+                        edges,
+                        [weight.is_some(), scale.is_some(), pixel.is_some()],
+                    ),
+                    _ => unreachable!("compound operator"),
+                };
+                let data = op
+                    .children(g)
+                    .into_iter()
+                    .map(child)
+                    .collect::<Result<Vec<_>, _>>()?;
+                let children = state.container_to_value(egglog::sort::VecContainer {
+                    do_rebuild: true,
+                    data,
+                });
+                let code = state.base_to_value(code);
+                state.add("Compound", (code, children))?
+            }
+        };
+        state.set("member", (key,), id)?;
+        self.published += usize::from(n.index() >= self.source_len);
         self.ids[n.index()] = Some(id);
         Ok(id)
     }
+}
 
-    // Rebuild canonicalizes the values stored in the witness table. Never
-    // keep pre-union values as keys when processing the next rule iteration.
-    fn refresh(&mut self, eg: &EGraph) {
-        engine::witnesses(eg, |index, value| self.ids[index] = Some(value));
+/// Build one system of prices over independent components. A tie is
+/// resolved by the original term order within the respective binder.
+fn choose(eg: &mut EGraph, bodies: &[Scope]) -> Vec<Vec<Option<Node>>> {
+    let mut members = bodies
+        .iter()
+        .map(|b| vec![None; b.nodes().len()])
+        .collect::<Vec<_>>();
+    engine::checked(eg.function_entries("member", |row| {
+        let t = eg.value_to_base::<Address>(row.inputs[0]);
+        members[t.body][t.node.index()] = Some(row.output);
+    }));
+    let mut contested = IndexSet::default();
+    engine::checked(eg.update(|mut state| {
+        for (body, rows) in bodies.iter().zip(&members) {
+            price(&mut state, body, rows, &mut contested)?;
+        }
+        Ok(())
+    }));
+    let mut winners = IndexMap::default();
+    if !contested.is_empty() {
+        engine::select(eg, |class, id, _| {
+            winners.insert(class, id);
+        });
     }
+    bodies
+        .iter()
+        .zip(members)
+        .map(|(g, rows)| {
+            g.nodes()
+                .zip(rows)
+                .map(|(n, class)| {
+                    let class = class.filter(|c| contested.contains(c))?;
+                    let winner = g
+                        .nodes()
+                        .nth(winners[&class])
+                        .unwrap_or_else(|| unreachable!("missing witness"));
+                    assert_eq!(g.ty(n), g.ty(winner));
+                    (n != winner).then_some(winner)
+                })
+                .collect()
+        })
+        .collect()
+}
 
-    fn id(&self, n: Node) -> Value {
-        self.ids[n.index()].unwrap_or_else(|| unreachable!("unregistered witness"))
-    }
-
-    fn representatives(&self, g: &Graph) -> HashMap<Value, Node> {
-        let mut first = HashMap::new();
-        for (n, &id) in g.nodes().zip(&self.ids) {
-            if let Some(id) = id {
-                first.entry(id).or_insert(n);
+fn price(
+    state: &mut FullState<'_, '_>,
+    g: &Graph,
+    members: &[Option<Value>],
+    contested: &mut IndexSet<Value>,
+) -> Result<(), egglog::Error> {
+    let class_of =
+        |n: Node| members[n.index()].unwrap_or_else(|| unreachable!("operand outside scope"));
+    // Every singleton already has its winner. Only choices and their
+    // full dependency closure can affect a cost comparison. Seed all
+    // alternatives, including cyclic ones, before following operands.
+    let mut first = IndexMap::default();
+    let mut work = Vec::new();
+    for (n, &class) in g.nodes().zip(members) {
+        if let Some(class) = class
+            && let Some(previous) = first.insert(class, n)
+        {
+            if contested.insert(class) {
+                work.push(previous);
             }
+            work.push(n);
         }
-        first
+    }
+    if work.is_empty() {
+        return Ok(());
     }
 
-    /// Price concrete, typed witnesses. The initial reachable set includes
-    /// structural operands such as index bounds. Scoped recipes add no binders.
-    fn choose(&mut self, eg: &mut EGraph, g: &Graph) -> Vec<Option<Node>> {
-        let mut chosen = vec![None; g.nodes().len()];
-        // Every singleton already has its winner. Only choices and their
-        // full dependency closure can affect a cost comparison. Seed all
-        // alternatives, including cyclic ones, before following operands.
-        let mut first = HashMap::new();
-        let mut contested = HashSet::new();
-        let mut work = Vec::new();
-        for (n, &class) in g.nodes().zip(&self.ids) {
-            if let Some(class) = class
-                && let Some(previous) = first.insert(class, n)
-            {
-                if contested.insert(class) {
-                    work.push(previous);
-                }
-                work.push(n);
+    // A fixed subtree contributes the same scalar to every derivation.
+    // Contract it into its parent's weight, once per edge. Keep the
+    // arbitrary-precision equation if even a subtotal would overflow.
+    let mut fixed = vec![None; g.nodes().len()];
+    for (n, &class) in g.nodes().zip(members) {
+        if class.is_some_and(|c| !contested.contains(&c)) {
+            fixed[n.index()] = structural_operands(g, n)
+                .into_iter()
+                .try_fold(super::node_weight(g, n), |sum, child| {
+                    sum.checked_add(fixed[child.index()]?)
+                });
+        }
+    }
+    let mut priced = vec![false; g.nodes().len()];
+    while let Some(n) = work.pop() {
+        if std::mem::replace(&mut priced[n.index()], true) {
+            continue;
+        }
+        let mut operands = structural_operands(g, n);
+        let mut weight = super::node_weight(g, n);
+        operands.retain(|child| {
+            if let Some(sum) = fixed[child.index()].and_then(|v| weight.checked_add(v)) {
+                weight = sum;
+                false
+            } else {
+                true
             }
+        });
+        work.extend_from_slice(&operands);
+        engine::price(
+            state,
+            Some(n.index()),
+            class_of(n),
+            operands.into_iter().map(&class_of),
+            weight,
+        )?;
+    }
+    Ok(())
+}
+
+/// Work and limits are per lexical body, even when the same query
+/// processes a batch of unrelated functions.
+struct Search {
+    root: Node,
+    original: Vec<Node>,
+    source_len: usize,
+    fuel: usize,
+    room: usize,
+    pairs: Vec<(i64, Node, Node)>,
+}
+
+impl Search {
+    fn new(g: &mut Scope, root: Node) -> Self {
+        let mut pairs = Vec::new();
+        let source_len = g.nodes().len();
+        let original = affine::alternatives(g, root, &mut pairs, LIMIT);
+        Self {
+            root,
+            original,
+            source_len,
+            fuel: LIMIT,
+            // Charge new ground terms on admission. Existing terms, even
+            // if unreachable in the source, cannot spend the growth budget.
+            room: 8 * LIMIT,
+            pairs: pairs.into_iter().map(|(a, b)| (0, a, b)).collect(),
         }
-        if work.is_empty() {
-            return chosen;
+    }
+}
+
+#[derive(Clone)]
+struct Database {
+    eg: EGraph,
+    // Only empty tables accept per-scope data. The rest declare operator sets.
+    dynamic: Vec<String>,
+    binder: Binder,
+    used: usize,
+}
+
+impl Database {
+    fn new() -> Self {
+        let mut eg = engine::cost_engine();
+        let binder = Binder::default();
+        binder.register(&mut eg);
+        let program = super::directed::tagged(&mut eg, include_str!("scope.egg"));
+        engine::checked(eg.run_program(program));
+        engine::prime(&mut eg, &["analyze", "shapes", "", "proofs", "validate"]);
+        let mut dynamic = eg.get_function_names();
+        dynamic.retain(|name| eg.get_size(name) == 0);
+        Self {
+            eg,
+            dynamic,
+            binder,
+            used: 0,
         }
-        let nodes: Vec<_> = g.nodes().collect();
-        let mut priced = vec![false; nodes.len()];
-        engine::checked(eg.update(|mut state| {
-            while let Some(n) = work.pop() {
-                if std::mem::replace(&mut priced[n.index()], true) {
+    }
+
+    fn admit(&mut self, searches: &mut [Search], initial: bool) -> bool {
+        let mut changed = false;
+        engine::checked(self.eg.update(|mut state| {
+            // Drop the guard before egglog merges Ref entries.
+            let bodies = self.binder.storage();
+            for (body, (g, search)) in bodies.iter().zip(searches).enumerate() {
+                if !initial && search.pairs.is_empty() {
                     continue;
                 }
-                let operands = structural_operands(g, n);
-                work.extend_from_slice(&operands);
-                engine::price(
-                    &mut state,
-                    n.index(),
-                    self.id(n),
-                    operands.into_iter().map(|n| self.id(n)),
-                    super::node_weight(g, n),
-                )?;
+                let mut batch = Batch {
+                    body,
+                    ids: vec![None; g.nodes().len()],
+                    initial,
+                    source_len: search.source_len,
+                    published: 0,
+                };
+                if initial {
+                    for n in search.original.drain(..) {
+                        batch.publish(&mut state, g, n)?;
+                    }
+                } else {
+                    search.pairs.sort_unstable();
+                }
+                for (_, a, b) in search.pairs.drain(..) {
+                    if search.fuel == 0 || (!initial && batch.published >= search.room) {
+                        break;
+                    }
+                    assert_eq!(g.ty(a), g.ty(b));
+                    let x = batch.publish(&mut state, g, a)?;
+                    let y = batch.publish(&mut state, g, b)?;
+                    if x != y {
+                        state.union(x, y)?;
+                        search.fuel -= 1;
+                        changed = true;
+                    }
+                }
+                search.room = search.room.saturating_sub(batch.published);
             }
             Ok(())
         }));
-        let mut winners = HashMap::new();
-        engine::select(eg, |class, id| {
-            winners.insert(class, nodes[id]);
-        });
-        for (n, &class) in g.nodes().zip(&self.ids) {
-            if let Some(class) = class
-                && contested.contains(&class)
-            {
-                let winner = winners[&class];
-                assert_eq!(g.ty(n), g.ty(winner));
-                if n != winner {
-                    chosen[n.index()] = Some(winner);
-                }
-            }
-        }
-        chosen
+        changed
     }
 
-    fn union(
-        &mut self,
-        state: &mut FullState<'_, '_>,
-        g: &Graph,
-        pairs: &[(Node, Node)],
-        fuel: &mut usize,
-    ) -> Result<(), egglog::Error> {
-        for &(a, b) in pairs {
-            if *fuel == 0 {
-                break;
-            }
-            assert_eq!(g.ty(a), g.ty(b));
-            let x = self.intern(state, g, a)?;
-            let y = self.intern(state, g, b)?;
-            if x != y {
-                state.union(x, y)?;
-                *fuel -= 1;
+    fn run(&mut self, inputs: Vec<(Scope, Node)>) -> Vec<Extraction> {
+        let mut searches = Vec::with_capacity(inputs.len());
+        {
+            let mut bodies = self.binder.storage();
+            assert!(
+                bodies.is_empty(),
+                "an active binder cannot serve a second batch"
+            );
+            for (mut graph, root) in inputs {
+                searches.push(Search::new(&mut graph, root));
+                bodies.push(graph);
             }
         }
-        Ok(())
+        self.admit(&mut searches, true);
+        for _ in 0..ROUNDS {
+            engine::checked(self.eg.step_rules("analyze"));
+            engine::checked(self.eg.step_rules("shapes"));
+            let changed = engine::checked(self.eg.step_rules("")).updated;
+            // These recursions decrease the exponent or the remaining
+            // depth. Finish them before charging an equality round.
+            while engine::checked(self.eg.step_rules("proofs")).updated {}
+            engine::checked(self.eg.step_rules("validate"));
+            let mut pending = false;
+            self.eg.read(|db| {
+                engine::checked(db.constructor_enodes("Candidate", |row| {
+                    let [class, rhs, rank] = *row.children else {
+                        unreachable!("equation columns")
+                    };
+                    if engine::checked(db.lookup("member", (rhs,))) == Some(class) {
+                        return;
+                    }
+                    let candidate = db.value_to_base::<Address>(rhs);
+                    let search = &mut searches[candidate.body];
+                    if search.fuel == 0 || search.room == 0 {
+                        return;
+                    }
+                    let first = engine::checked(db.lookup("Ref", (class,)))
+                        .unwrap_or_else(|| unreachable!("unknown equation source"));
+                    let origin = db.value_to_base::<Address>(first);
+                    assert_eq!(origin.body, candidate.body);
+                    search
+                        .pairs
+                        .push((db.value_to_base::<i64>(rank), origin.node, candidate.node));
+                    pending = true;
+                }));
+            });
+            if !(pending && self.admit(&mut searches, false)) && !changed {
+                break;
+            }
+        }
+        let bodies = std::mem::take(&mut *self.binder.storage());
+        let chosen = choose(&mut self.eg, &bodies);
+        bodies
+            .into_iter()
+            .zip(searches)
+            .zip(chosen)
+            .map(|((body, search), chosen)| {
+                self.used += body.nodes().len();
+                Extraction {
+                    graph: body,
+                    root: search.root,
+                    chosen,
+                }
+            })
+            .collect()
     }
 }
 
 thread_local! {
-    // The program has no persistent facts. Reuse the compiled rules
-    // after clearing every table, including all constructors.
-    static CLEAN: std::cell::Cell<Option<(EGraph, usize)>> = const { std::cell::Cell::new(None) };
-    static SCOPE: EGraph = {
-        let mut eg = engine::cost_engine();
-        add_primitive!(&mut eg, "integral-exponent" = |a: F| -?> i64 {{
-            let k = a.0.0 as f32;
-            ((2.0..=64.0).contains(&k) && k.round() == k).then_some(k as i64)
-        }});
-        engine::schema(&mut eg, include_str!("scope.egg"));
-        engine::prime(&mut eg, &["shapes", ""]);
-        eg
-    };
+    // A schema holds compiled rules and shared base tables. CLEAN also
+    // reuses query indexes and the union-find between small batches.
+    static SCHEMA: engine::Schema<Database> = const { engine::Schema::new(64, Database::new) };
+    static CLEAN: std::cell::Cell<Option<Database>> = const { std::cell::Cell::new(None) };
 }
 
-pub(super) fn equations(mut g: Graph, root: Node) -> (Graph, Vec<Option<Node>>) {
-    let (mut eg, used) = CLEAN
+pub(crate) fn solve(inputs: Vec<(Scope, Node)>) -> Vec<Extraction> {
+    let mut db = CLEAN
         .take()
-        .unwrap_or_else(|| (SCOPE.with(Clone::clone), 0));
-    // The first three keys are the numeric sorts used by scope.egg.
-    let mut witnesses = Witnesses {
-        types: IndexSet::from([Type::Float, Type::Color, Type::Int]),
-        ..Witnesses::default()
-    };
-    let mut fuel = LIMIT;
-    let max_nodes = g.nodes().len().saturating_add(8 * LIMIT);
-    let (mut nodes, users) = affine::regions(&g, root);
-    nodes.sort_by_key(|&n| std::cmp::Reverse((g.domain(n).per_pixel(), !g.loops_of(n).is_empty())));
-    let mut pairs = Vec::new();
-    affine::alternatives(&mut g, &nodes, users, &mut pairs, fuel);
-    engine::checked(eg.update(|mut state| {
-        for n in donder_language::ir::reachable(&g, root) {
-            witnesses.intern(&mut state, &g, n)?;
-        }
-        witnesses.union(&mut state, &g, &pairs, &mut fuel)
-    }));
-
-    for _ in 0..ROUNDS {
-        engine::checked(eg.step_rules("shapes"));
-        engine::checked(eg.step_rules(""));
-        witnesses.refresh(&eg);
-        if fuel == 0 || g.nodes().len() >= max_nodes {
-            break;
-        }
-        pairs.clear();
-        let classes = witnesses.representatives(&g);
-        let nodes = g.nodes().collect::<Vec<_>>();
-        for (_, root, recipe) in recipe::proposals(&eg, &classes, &nodes, &witnesses.heads) {
-            if pairs.len() >= fuel || g.nodes().len() >= max_nodes {
-                break;
-            }
-            if let Some(n) = recipe.build(&mut g)
-                && root != n
-                && witnesses.ids.get(n.index()).copied().flatten() != witnesses.ids[root.index()]
-            {
-                pairs.push((root, n));
+        .unwrap_or_else(|| SCHEMA.with(engine::Schema::instance));
+    let solution = db.run(inputs);
+    // Clear every relation containing batch-local references before
+    // reusing their addresses. Periodically retire the union-find too.
+    if db.used < 16 * 1024 {
+        for name in &db.dynamic {
+            if db.eg.get_size(name) != 0 {
+                engine::checked(db.eg.clear_function(name));
             }
         }
-        if pairs.is_empty() {
-            break;
-        }
-        engine::checked(eg.update(|mut state| witnesses.union(&mut state, &g, &pairs, &mut fuel)));
+        CLEAN.set(Some(db));
     }
-    // A final admitted pair can be on the very last allowed round.
-    if !pairs.is_empty() {
-        witnesses.refresh(&eg);
-    }
-    let chosen = witnesses.choose(&mut eg, &g);
-
-    // Clearing tables does not reclaim the backing union-find or literal
-    // interner. Periodically retire those too, only between complete scopes.
-    let used = used + g.nodes().len();
-    if used < 16 * 1024 {
-        for name in eg.get_function_names() {
-            engine::checked(eg.clear_function(&name));
-        }
-        CLEAN.set(Some((eg, used)));
-    }
-    (g, chosen)
+    solution
 }

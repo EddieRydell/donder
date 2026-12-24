@@ -7,7 +7,7 @@ pub mod keywords;
 
 pub use audio::{AudioSpec, Setting};
 pub use declarations::{OperatorInputDecl, ParamDecl, ParamRange, program_params, program_values};
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub enum DeclarationKind {
     Effect,
     Operator,

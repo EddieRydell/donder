@@ -220,6 +220,7 @@ import angels from <sequences/christmas/angels.data.donder>;
 import going_down from <sequences/other_music/going_down.data.donder>;
 import diamond_mine from <sequences/christmas/diamond_mine.data.donder>;
 import moonlight from <sequences/other_music/moonlight_sonata.data.donder>;
+import what_if_you_fly from <sequences/other_music/what_if_you_fly.data.donder>;
 
 Project rydell_house {
   format: 10,

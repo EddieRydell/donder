@@ -1,5 +1,6 @@
 //! Lower in declaration order. Each lexical index is assigned once. Helper
 //! applications already resolve their parameters to the caller's arguments.
+use crate::optimize::Scope;
 use crate::semantics::Graph;
 use donder_language::{
     Shared,
@@ -32,7 +33,7 @@ pub(crate) type Library = HashMap<CheckedDefinition, Shared<Function>>;
 pub(crate) fn lower(d: &CheckedDefinition) -> Shared<Function> {
     let source = d.body();
     let g = source.graph;
-    let mut target = Graph::new(g.params().to_vec(), g.inputs());
+    let mut target = Scope::new(g.params().to_vec(), g.inputs());
     let mut nodes = Vec::with_capacity(g.nodes().len());
     let mut binders = Vec::new();
     for n in g.nodes() {
@@ -94,7 +95,7 @@ pub(crate) fn lower(d: &CheckedDefinition) -> Shared<Function> {
         nodes.push(node);
     }
     Shared::new(Function {
-        graph: target,
+        graph: target.close(),
         root: nodes[source.root.index()],
     })
 }

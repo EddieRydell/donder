@@ -10,13 +10,14 @@ use super::{
     directed::{Arg, Fact, Kind, Plan},
     support,
 };
+use crate::optimize::Scope;
 use crate::optimize::rebuild::{Rebuild, Substitute};
 use crate::semantics::Graph;
 use donder_language::ir::{Binary, Node, Op, Reducer, Ternary, TooManyLoops, Unary};
 use donder_language::{values::Type, values::Value};
 
 /// `graph` with each reduction's per-pixel filter culled by strip.
-pub(super) fn cull(graph: &Graph, root: Node) -> Result<Option<(Graph, Node)>, TooManyLoops> {
+pub(super) fn cull(graph: &Graph, root: Node) -> Result<Option<(Scope, Node)>, TooManyLoops> {
     let filtered = graph.nodes().any(|node| {
         let Op::Reduce(id) = *graph.op(node) else {
             return false;
@@ -122,7 +123,7 @@ struct Cull;
 impl Substitute for Cull {
     fn loop_filter(
         &mut self,
-        target: &mut Graph,
+        target: &mut Scope,
         reducer: Reducer,
         body: Node,
         filter: Option<Node>,
@@ -237,7 +238,7 @@ impl Substitute for Cull {
 
 /// Whether some pixel of the strip may make the bool `node` true, or `None`
 /// when nothing rules any out.
-fn may(graph: &mut Graph, node: Node) -> Option<Node> {
+fn may(graph: &mut Scope, node: Node) -> Option<Node> {
     let (yes, no) = match *graph.op(node) {
         Op::Select(_, a, b) => (
             Kind::literal(graph.constant_value(a)),
@@ -278,9 +279,9 @@ fn may(graph: &mut Graph, node: Node) -> Option<Node> {
     }
 }
 
-/// Instantiate the interval recipe after its requested children. All
+/// Apply the interval rule after visiting its requested children. All
 /// arithmetic here becomes typed IR, with exactly the rounding of a lane.
-fn bounds(g: &mut Graph, n: Node) -> Option<(Node, Node)> {
+fn bounds(g: &mut Scope, n: Node) -> Option<(Node, Node)> {
     let op = Kind::of(g, n);
     let (same, varying_rhs, pixel_test) = match *g.op(n) {
         Op::Binary(_, a, b) => (a == b, g.domain(b).per_pixel(), false),

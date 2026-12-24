@@ -41,12 +41,18 @@ rounding and scope rules.
   are errors, even if another priority wins. For example, both order
   proofs can hold on an empty loop interval. Give overlapping rules
   distinct ranks when their replacements differ. For a new fact or
-  recipe, add the typed binding in
+  action constructor, add the typed binding in
   [directed.rs](../crates/donder-compiler/src/optimize/directed.rs).
 - **Competing expressions.** In [scope.egg](../crates/donder-compiler/src/optimize/scope.egg),
-  equate existing terms with `rewrite` or propose a `Rewrite` recipe.
-  Repeated variables match the same class. [Typed construction](../crates/donder-compiler/src/optimize/recipe.rs)
-  checks the result in its original binder. The [cost rules](../crates/donder-compiler/src/optimize/extract.egg)
+  equate existing terms with `rewrite` or produce a `Candidate` with a
+  priority and a normalized ground term. Repeated variables match the same
+  class. A scalar constructor carries the exact operator tag. For example
+  `(BinaryOp $Add x y)` matches addition. `proofs` runs to a fixed point
+  within a round. Any recursion there must have a decreasing measure.
+  [Native primitives](../crates/donder-compiler/src/optimize/primitives.rs)
+  build results in their original binder. Use `Ref` to fetch a term only
+  after the structural match. Put any operation that may fail in a guard.
+  The [cost rules](../crates/donder-compiler/src/optimize/extract.egg)
   decide which admissible witness wins.
 - **Whole-show equivalence.** Add a typed fact in [show.rs](../crates/donder-compiler/src/show.rs)
   and its equality to [show.egg](../crates/donder-compiler/src/optimize/show.egg).
@@ -56,15 +62,17 @@ rounding and scope rules.
 | --- | --- |
 | Show | [Signals and fusion](../crates/donder-compiler/src/optimize/signals.egg), [shared applications](../crates/donder-compiler/src/optimize/specialize.egg), [closure and congruence](../crates/donder-compiler/src/optimize/show.egg) |
 | Function | [Arguments, automation and resource shapes](../crates/donder-compiler/src/optimize/binding.egg), [branch pruning, fixed frontier and stencils](../crates/donder-compiler/src/optimize/rebuild.egg), [residual formals](../crates/donder-compiler/src/optimize/specialize.egg) and [typed substitution](../crates/donder-compiler/src/optimize/substitution.rs) |
-| Scalar | [Normal forms](../crates/donder-compiler/src/optimize/normalize.egg), [affine regions](../crates/donder-compiler/src/optimize/affine.egg), [guarded construction](../crates/donder-compiler/src/optimize/guards.egg), [scoped equations](../crates/donder-compiler/src/optimize/scope.egg) |
+| Scalar | [Normal forms](../crates/donder-compiler/src/optimize/normalize.egg), [affine regions](../crates/donder-compiler/src/optimize/affine.egg), [numeric proofs and scoped equations](../crates/donder-compiler/src/optimize/scope.egg) |
 | Ordered folds | [Support, masking and stable compaction](../crates/donder-compiler/src/optimize/strip.egg), [numeric proofs](../crates/donder-compiler/src/optimize/support.rs) |
 | VM | [placement](../crates/donder-compiler/src/vm/schedule.rs), [fields](../crates/donder-compiler/src/vm/fields.rs), [covers](../crates/donder-compiler/src/vm/kernel.rs), [spatial search](../crates/donder-compiler/src/vm/search.rs), [indexed disks](../crates/donder-compiler/src/vm/spatial.rs), [key projection and offset tiling](../crates/donder-compiler/src/vm/projection.rs), [premises](../crates/donder-compiler/src/vm/premises.rs) |
 
-Source graphs intern terms exactly. During reconstruction the compiler
-[normalizes](../crates/donder-compiler/src/optimize/normalize.rs) after
-building the operands. It interns only the replacement as a node.
+[Lowering](../crates/donder-compiler/src/lower.rs) interns source operations
+as [native egglog values](../crates/donder-compiler/src/optimize/terms.rs).
+A substitution binds the operands in their new lexical scope before
+[normalizing](../crates/donder-compiler/src/optimize/normalize.rs) each
+application. Only the result gets an address in the ordered view.
 The [scope driver](../crates/donder-compiler/src/optimize/saturate.rs)
-then runs bounded equality saturation over the resulting graph.
+indexes these values for bounded saturation and additive selection.
 The VM schedules closed bodies and checks target constraints before
 emission. Instruction selection may cover several IR nodes with one
 instruction. It leaves the closed IR unchanged.
@@ -75,24 +83,30 @@ constrain which alternatives enter the show graph.
 
 The signal, fusion and specialization rules all match the original
 environment. The compiler submits their equations together and runs
-`show.egg` to a fixed point. Only signals and tuples of signals can
+`show.egg` to a fixed point. Only signals and tuples of calls can
 merge. Each clip has a unique occurrence ID. Two clips stay distinct
 even if their applications become equal. The show has one root.
 
-Within the signal graph, an interned expression whose operands cannot
-merge is a `ShowAtom` keyed by its source ID. The atom can itself merge.
-For example, two applications with fixed arguments can share a class,
-and their parents must then see that equality. Every signal term with a
-mergeable operand keeps all its children in order. The compiler reads
-back the resulting classes once and releases the show e-graph before
-pricing.
+The domain of an `Apply` retains the checked declaration kind. An operator
+remains a signal even if specialization removes its last input. An effect
+takes no signal inputs and has sort `Call`. The compiler interns each such
+row as a ground value with all its arguments in order. The `Closed` and
+`Position` relations join on the original environment. The resulting
+`Projected(source, tuple, i)` identifies the row to use for a clip.
+Egglog selects one implementation for the whole tuple.
+
+A tuple, a layer and black each use a `ShowAtom` keyed by the interned
+expression. The atom itself can merge. A mix or operator uses the classes
+of its signal inputs in order, so a parent can see its children's
+equalities. The compiler reads the resulting classes once and prices
+admissible witnesses in the same database.
 
 ## What counts as a generated implementation
 
 The final egglog rebuild freezes the options for a show. Start at the output,
 pick one executable member for each reachable signal class, and pick one
-tuple per demanded `Calls` class. For example, if two clips both use
-`CallAt(0, t)`, both use the same implementation of row zero of `t`.
+tuple per demanded `Calls` class. For example, if two clips project row
+zero of the same tuple, both use the same implementation of that row.
 They still contribute their separate durations. If a fused operator
 removes its sole producer, the producer no longer requires a choice.
 A template that was never applied to this show cannot be selected.

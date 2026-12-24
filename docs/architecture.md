@@ -278,12 +278,17 @@ connects those calls to clip clocks, layer mixes, operator ports and console
 inputs. The show graph uses logical identities. A separate placement table
 owns builder handles and maps live inputs to the console store.
 
-One equality saturation stage explores typed expressions. The VM backend
-schedules each candidate once. Whole-show extraction accounts for shared
-producers, active intervals, resource pooling and buffer lifetimes. It rejects
-infeasible layouts before comparing scores. Only selected functions reach the
-encoder. Every successful build compares predicted image and workspace sizes
-with the finished show. See the [source index](spec.md).
+The [compiler](effect_compiler.md#ir) lowers checked syntax to typed egglog
+values. Directed rules give one normal form to an expression in a lexical
+environment. Scoped equality saturation adds alternatives to these terms.
+Additive extraction freezes the selected dependencies for VM scheduling.
+The show equations retain competing specializations and signal fusions.
+They use VM costs and admission results when choosing implementations.
+After selection, the backend checks the complete layout including shared
+producers, active intervals, resource pools and buffer lifetimes. Only
+selected functions reach the encoder. Every successful build compares
+predicted image and workspace sizes with the finished show.
+See the [source index](spec.md).
 
 `project.show(show_id, retain)` resolves the selection or returns `SelectionError`.
 `selected.controls()` maps console inputs. The editor reuses `Compiler` across snapshots

@@ -1,4 +1,4 @@
-; A link of a per-pixel float region. The recipes give the traversal,
+; A link of a per-pixel float region. The actions give the traversal,
 ; signs and factors of the distributed form in source order.
 (let $left (First (A)))
 (let $right (Second (A)))

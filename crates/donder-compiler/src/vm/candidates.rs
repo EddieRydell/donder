@@ -13,7 +13,7 @@ impl Candidates {
         {
             return;
         }
-        let graph = Shared::new(graph.close());
+        let graph = Shared::new(graph);
         self.schedules(graph, root, crate::vm::schedule);
     }
 
@@ -43,11 +43,14 @@ impl Candidates {
     }
 }
 
-pub(crate) fn implementations(graph: Graph, root: Node) -> Vec<Shared<Choice>> {
+pub(crate) fn schedule(bodies: impl Iterator<Item = (Graph, Node)>) -> Vec<Shared<Choice>> {
     let mut choices = Candidates::default();
-    crate::optimize::alternatives(graph, root, |g, n| choices.body(g, n));
+    for (graph, root) in bodies {
+        choices.body(graph, root);
+    }
     choices.0
 }
+
 #[cfg(any(test, feature = "tooling"))]
 /// A generic translation of the original Core with all parameters left
 /// in declaration order. The same target rules and allocator serve both paths.
@@ -63,7 +66,7 @@ pub(crate) fn open(
     }
     // Optimizations can increase storage even when they reduce work.
     // Rank the original Core alongside the transformed implementations.
-    let mut choices = implementations(graph, root);
+    let mut choices = crate::optimize::implementations(graph, root);
     choices.extend(open(body, true)?);
     Ok(choices)
 }

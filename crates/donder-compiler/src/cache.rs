@@ -1,15 +1,18 @@
 //! Memoize the rewrite of an application to a residual template and its
 //! operands. Recompute demand, placement prices and image decisions per show.
-use crate::{TargetError, compose::application::Call, optimize::frontier};
+use crate::{
+    TargetError,
+    compose::application::{Applications, Call},
+};
 mod templates;
 #[cfg(test)]
 pub(crate) use crate::optimize::Scalar;
 use donder_language::{Shared, values::Value};
-use indexmap::IndexMap;
+use egglog::util::IndexMap;
 use rayon::prelude::*;
 use std::collections::HashMap;
 
-pub(crate) use templates::{Key, Templates};
+pub(crate) use templates::{Key, Template, Templates};
 
 type Binding = (Key, Shared<Vec<Value>>);
 
@@ -64,7 +67,7 @@ impl Compiler {
         &mut self,
         calls: impl Iterator<Item = (Shared<Call>, Option<u32>)>,
     ) -> Result<Vec<Binding>, TargetError> {
-        let mut missing = IndexMap::new();
+        let mut missing = IndexMap::default();
         let order = calls
             .map(|(call, event)| {
                 if let Some(hit) = self.clips.get_mut(&call) {
@@ -87,26 +90,25 @@ impl Compiler {
         for batch in work.chunks(512) {
             let prepared = batch
                 .par_iter()
-                .with_min_len(min_job_size(batch.len()))
-                .map(|(call, event)| {
-                    let expr = call.reduce().map_err(|e| e.at(*event))?;
-                    frontier(&expr)
-                        .map_err(|e| TargetError::limit(&call.definition, e.into()).at(*event))
+                .with_min_len(min_job_size(batch.len()).max(16))
+                .enumerate()
+                .map_init(Applications::default, |applications, (i, (call, event))| {
+                    applications.bind(call, i).map_err(|e| e.at(*event))
                 })
                 .collect::<Vec<_>>();
             let prepared = prepared.into_iter().collect::<Result<Vec<_>, _>>()?;
-            let templates = self.templates.intern_all(prepared);
-            for ((call, _), (key, values)) in batch.iter().zip(templates) {
-                let binding = (key, Shared::new(values));
-                self.clips.insert(
-                    call.clone(),
-                    CachedClip {
-                        binding: binding.clone(),
-                        used: true,
-                    },
-                );
-                bound.push(binding);
-            }
+            bound.extend(self.templates.intern_all(prepared));
+        }
+        // These are semantic closures. Schedule the pending bodies together
+        // with the first substitutions after the whole demand is known.
+        for ((call, _), binding) in work.into_iter().zip(&bound) {
+            self.clips.insert(
+                call,
+                CachedClip {
+                    binding: binding.clone(),
+                    used: true,
+                },
+            );
         }
         Ok(order
             .into_iter()
@@ -120,6 +122,7 @@ impl Compiler {
     #[cfg(test)]
     pub(crate) fn residual(&mut self, call: Shared<Call>) -> Result<Binding, TargetError> {
         let mut bindings = self.residuals(std::iter::once((call, None)))?;
+        self.templates.solve();
         Ok(bindings.pop().unwrap_or_else(|| unreachable!("one clip")))
     }
 }

@@ -15,30 +15,30 @@ pub struct BoundParams {
     values: Box<[Value]>,
 }
 
+impl Type {
+    /// Check and normalize one argument, including numeric conversions
+    /// inside arrays. The resulting value has the declared playback type.
+    pub fn bind_value(&self, value: Value) -> Option<Value> {
+        self.accepts_value(&value).then(|| floats(self, value))
+    }
+}
+
 impl BoundParams {
     pub fn bind_values(types: &[Type], values: Vec<Value>) -> Result<Self, BindingError> {
-        if types.len() != values.len()
-            || types
-                .iter()
-                .zip(&values)
-                .any(|(ty, value)| !ty.accepts_value(value))
-        {
-            return Err(BindingError {
-                message: "parameter values do not match the admitted program".into(),
-            });
+        let mismatch = || BindingError {
+            message: "parameter values do not match the admitted program".into(),
+        };
+        if types.len() != values.len() {
+            return Err(mismatch());
         }
-        Ok(Self::from_values(types.iter().zip(values)))
-    }
-
-    fn from_values<'a>(values: impl IntoIterator<Item = (&'a Type, Value)>) -> Self {
-        let (types, values): (Vec<_>, Vec<_>) = values
-            .into_iter()
-            .map(|(ty, value)| (ty.clone(), floats(ty, value)))
-            .unzip();
-        Self {
+        let mut bound = Vec::with_capacity(types.len());
+        for (ty, value) in types.iter().zip(values) {
+            bound.push(ty.bind_value(value).ok_or_else(mismatch)?);
+        }
+        Ok(Self {
             types: types.into(),
-            values: values.into(),
-        }
+            values: bound.into(),
+        })
     }
 
     pub fn types(&self) -> &[Type] {

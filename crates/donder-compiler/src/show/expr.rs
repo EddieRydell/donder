@@ -1,36 +1,16 @@
-//! Egglog sees the same constructors in an open binder and at a show root.
-//! The owner of the e-graph supplies the lexical meaning of literal IDs.
-use crate::semantics::Graph;
-use donder_language::ir::{Binary, Context, LoopId, Node, Op, Quaternary, Reducer, Ternary, Unary};
-use donder_language::{Direction, Edges, SignalPixel};
+//! The show language. Scalar terms stay in the lexical scope of their definition.
+use donder_language::surface::DeclarationKind;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum Head {
-    Unary(Unary),
-    Binary(Binary),
-    Ternary(Ternary),
-    Quaternary(Quaternary),
-    Select,
-    Neighbor,
-    Constant(Node),
-    Param(u32),
-    ParamIntegral(u32),
-    Context(Context),
-    LoopIndex(LoopId),
-    Switch,
-    Reduce(LoopId, Reducer),
-    Read(u32, SignalPixel<()>),
-    Items,
-    Pick,
-    Scan(Direction, u32),
-    Tap(LoopId, u32, Edges, [bool; 3]),
     // Lexical scope and the arities of the argument and signal packs.
     Function(usize, u32, u32),
     // Literal IDs refer to the module's immutable constant pool.
     Literal(usize),
     BoundArguments(usize, u32),
     // Target relocation, known pixel count, duration in f32 bits.
-    Domain(Option<u32>, Option<i32>, Option<u32>),
+    // The original declaration kind survives removal of signal inputs.
+    Domain(Option<u32>, Option<i32>, Option<u32>, DeclarationKind),
     Slots(bool),
     At(u32, u32),
     Snapshot(usize),
@@ -39,7 +19,6 @@ pub(crate) enum Head {
     // shared specialization for the entire tuple. Each projection keeps
     // the caller's own arguments, target, placement and timing.
     Calls,
-    CallAt(usize),
     Candidate(usize),
     Clip(usize, Option<u32>, bool),
     Layer(usize, bool),
@@ -47,54 +26,8 @@ pub(crate) enum Head {
     Black,
     Show,
 }
-impl Head {
-    pub(crate) fn of(graph: &Graph, n: Node) -> Self {
-        match *graph.op(n) {
-            Op::Unary(f, ..) => Head::Unary(f),
-            Op::Binary(f, ..) => Head::Binary(f),
-            Op::Ternary(f, ..) => Head::Ternary(f),
-            Op::Quaternary(f, ..) => Head::Quaternary(f),
-            Op::Select(..) => Head::Select,
-            Op::Constant(_) => Head::Constant(n),
-            Op::Param(p) => Head::Param(p),
-            Op::ParamIntegral(p) => Head::ParamIntegral(p),
-            Op::Context(c) => Head::Context(c),
-            Op::LoopIndex(id) => Head::LoopIndex(id),
-            Op::Reduce(id) => Head::Reduce(id, graph.loop_(id).reducer),
-            Op::Switch { .. } => Head::Switch,
-            Op::Read { input, pixel } => Head::Read(
-                input,
-                match pixel {
-                    SignalPixel::Current => SignalPixel::Current,
-                    SignalPixel::Local(_) => SignalPixel::Local(()),
-                    SignalPixel::Shifted(_, edges) => SignalPixel::Shifted((), edges),
-                },
-            ),
-            Op::Items(_) => Head::Items,
-            Op::Pick { .. } => Head::Pick,
-            Op::Neighbor => Head::Neighbor,
-            Op::Scan {
-                direction, input, ..
-            } => Head::Scan(direction, input),
-            Op::Tap {
-                id,
-                input,
-                edges,
-                weight,
-                scale,
-                pixel,
-            } => Head::Tap(
-                id,
-                input,
-                edges,
-                [weight.is_some(), scale.is_some(), pixel.is_some()],
-            ),
-        }
-    }
-}
-
 use super::Id;
-#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct Expr {
     pub(crate) head: Head,
     pub(crate) children: Box<[Id]>,

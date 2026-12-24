@@ -2,7 +2,7 @@
 mod support;
 
 use camino::Utf8PathBuf;
-use criterion::{Criterion, criterion_group, criterion_main};
+use criterion::{BatchSize, Criterion, criterion_group, criterion_main};
 use donder_compiler::Compiler;
 use donder_model::{Retain, ShowId};
 use donder_project_io::check_project;
@@ -70,6 +70,7 @@ fn compare(reference: &PreparedShow, candidate: &PreparedShow, frames: &[u32]) {
 }
 
 fn compiler_search(c: &mut Criterion) {
+    let setup = std::time::Instant::now();
     support::pin_benchmark_thread();
     let workload = std::env::var("DONDER_SEARCH_SHOW").unwrap_or_else(|_| "layer_test".into());
     let (project, document) = match workload.as_str() {
@@ -119,20 +120,50 @@ fn compiler_search(c: &mut Criterion) {
                 })
         })
         .expect("selected sequence");
-    let compile = |compiler: &mut Compiler| {
-        compiler
-            .compile(
-                session
-                    .project()
-                    .show(ShowId::Sequence(sequence), Retain::All)
-                    .expect("selected show")
-                    .program(),
-            )
-            .expect("compiled show")
+    // Run on the pinned timing thread. The project loader may already
+    // have used the global pool. Keep its settings out of these samples.
+    let workers = std::env::var("DONDER_SEARCH_WORKERS")
+        .map_or(1, |n| n.parse::<usize>().expect("worker count"));
+    assert!(workers > 0);
+    let _pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(workers)
+        .use_current_thread()
+        .build()
+        .expect("benchmark worker pool");
+    assert_eq!(rayon::current_num_threads(), workers);
+    assert_eq!(rayon::current_thread_index(), Some(0));
+
+    let checked = |edit: bool| {
+        let mut program = session
+            .project()
+            .show(ShowId::Sequence(sequence), Retain::All)
+            .expect("selected show")
+            .program();
+        if edit {
+            let (mut show, timing, root) = program.into_parts();
+            let clip = show
+                .clips
+                .iter_mut()
+                .find(|clip| clip.fixed.is_some() && clip.duration.as_ticks() > 1000)
+                .expect("editable fixed clip");
+            clip.duration =
+                donder_language::time::SampleDuration::from_ticks(clip.duration.as_ticks() - 1000);
+            clip.fixed = Some(clip.duration);
+            program = show.finish(timing, root).expect("edited show");
+        }
+        program
     };
-    // Load the rules, then benchmark a fresh compiler and a reused one
-    // in this same process. Project loading never enters a Criterion sample.
-    let show = compile(&mut Compiler::default());
+    let compile =
+        |compiler: &mut Compiler, edit| compiler.compile(checked(edit)).expect("compiled show");
+    // The first invocation includes lazy compiler initialization. All
+    // Criterion cases below run after that invocation in the same process.
+    let setup_ms = setup.elapsed().as_secs_f64() * 1000.0;
+    let start = std::time::Instant::now();
+    let show = compile(&mut Compiler::default(), false);
+    println!(
+        "workers={workers} setup_ms={setup_ms:.3} first_compile_ms={:.3}",
+        start.elapsed().as_secs_f64() * 1000.0
+    );
     println!(
         "image_bytes={} workspace_bytes={}",
         show.image_bytes(),
@@ -168,37 +199,65 @@ fn compiler_search(c: &mut Criterion) {
             }
         }
     }
-    c.bench_function(&format!("compiler_search/{workload}/cold_compile"), |b| {
-        b.iter(|| black_box(compile(&mut Compiler::default())));
+    let prefix = format!("compiler_search/{workload}");
+    c.bench_function(&format!("{prefix}/fresh_compile"), |b| {
+        b.iter(|| black_box(compile(&mut Compiler::default(), false)));
     });
-    let mut compiler = Compiler::default();
-    compile(&mut compiler);
-    c.bench_function(&format!("compiler_search/{workload}/warm_compile"), |b| {
-        b.iter(|| black_box(compile(&mut compiler)));
+    // A checked show is consumed by the compiler. Supply a fresh input
+    // outside the clock, one at a time, and drop the output inside it.
+    c.bench_function(&format!("{prefix}/checked_fresh"), |b| {
+        b.iter_batched(
+            || checked(false),
+            |program| {
+                drop(black_box(
+                    Compiler::default().compile(program).expect("compiled show"),
+                ));
+            },
+            BatchSize::PerIteration,
+        );
     });
+    for (name, editing) in [("unchanged", false), ("incremental", true)] {
+        let mut compiler = Compiler::default();
+        compile(&mut compiler, false);
+        let mut edit = false;
+        c.bench_function(&format!("{prefix}/{name}_compile"), |b| {
+            b.iter(|| {
+                edit = editing && !edit;
+                black_box(compile(&mut compiler, edit))
+            });
+        });
+
+        let mut compiler = Compiler::default();
+        compile(&mut compiler, false);
+        let mut edit = false;
+        c.bench_function(&format!("{prefix}/checked_{name}"), |b| {
+            b.iter_batched(
+                || {
+                    edit = editing && !edit;
+                    checked(edit)
+                },
+                |program| drop(black_box(compiler.compile(program).expect("compiled show"))),
+                BatchSize::PerIteration,
+            );
+        });
+    }
     let mut playback = show.clone().into_playback();
-    c.bench_function(
-        &format!("compiler_search/{workload}/uniform_64_frames"),
-        |b| {
-            b.iter(|| {
-                playback.restart();
-                for &i in &frames {
-                    black_box(playback.evaluate(show.frame_time(i)));
-                }
-            });
-        },
-    );
-    c.bench_function(
-        &format!("compiler_search/{workload}/dense_60_frames"),
-        |b| {
-            b.iter(|| {
-                playback.restart();
-                for &i in &dense {
-                    black_box(playback.evaluate(show.frame_time(i)));
-                }
-            });
-        },
-    );
+    c.bench_function(&format!("{prefix}/uniform_64_frames"), |b| {
+        b.iter(|| {
+            playback.restart();
+            for &i in &frames {
+                black_box(playback.evaluate(show.frame_time(i)));
+            }
+        });
+    });
+    c.bench_function(&format!("{prefix}/dense_60_frames"), |b| {
+        b.iter(|| {
+            playback.restart();
+            for &i in &dense {
+                black_box(playback.evaluate(show.frame_time(i)));
+            }
+        });
+    });
 }
 criterion_group!(benches, compiler_search);
 criterion_main!(benches);

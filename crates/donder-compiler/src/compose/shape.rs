@@ -4,6 +4,7 @@
 //! linear RGB gradient a clamped mix. The coefficients become slots, so
 //! instances whose resources share a shape still share a program; a
 //! coefficient of 0, 1 or -1 is a constant, which folds.
+use crate::optimize::Scope;
 use crate::optimize::{
     directed::{Arg, Fact, Plan},
     rebuild::CurveQuery,
@@ -16,6 +17,7 @@ use donder_language::{
 };
 use std::collections::HashMap;
 
+#[derive(PartialEq)]
 enum CurveShape {
     Constant(Arg),
     /// `base + slope * clamp(position, start, end)`; a crossing of a value
@@ -32,11 +34,12 @@ enum CurveShape {
     },
 }
 
+#[derive(PartialEq)]
 enum GradientShape {
     Constant(u32),
     /// `mix(first, last, clamp((position - start) * inverse, 0, 1))`.
     Mix {
-        recipe: &'static Plan,
+        expr: &'static Plan,
         first: u32,
         last: u32,
         start: Arg,
@@ -45,7 +48,7 @@ enum GradientShape {
 }
 
 /// The shapes of an instance's fixed curve and gradient slots.
-#[derive(Default)]
+#[derive(Default, PartialEq)]
 pub(super) struct Shapes {
     curves: HashMap<u32, CurveShape>,
     gradients: HashMap<u32, GradientShape>,
@@ -76,7 +79,7 @@ impl Shapes {
     }
 
     /// `query` of `curve`: arithmetic for a shaped curve, otherwise the query.
-    pub(super) fn curve_query(&self, target: &mut Graph, curve: Node, query: CurveQuery) -> Node {
+    pub(super) fn curve_query(&self, target: &mut Scope, curve: Node, query: CurveQuery) -> Node {
         let shape = match target.op(curve) {
             Op::Param(slot) => self.curves.get(slot),
             _ => None,
@@ -89,7 +92,7 @@ impl Shapes {
     /// A sample of a shaped `gradient` at `at`.
     pub(super) fn gradient_sample(
         &self,
-        target: &mut Graph,
+        target: &mut Scope,
         gradient: Node,
         at: Node,
     ) -> Option<Node> {
@@ -99,7 +102,7 @@ impl Shapes {
         Some(match *self.gradients.get(slot)? {
             GradientShape::Constant(color) => target.add(Op::Param(color)),
             GradientShape::Mix {
-                recipe,
+                expr,
                 first,
                 last,
                 start,
@@ -107,9 +110,6 @@ impl Shapes {
             } => {
                 let start = start.node(target);
                 let inverse = inverse.node(target);
-                let Plan::Blend(expr) = recipe else {
-                    unreachable!("gradient shape")
-                };
                 expr.apply(
                     target,
                     &[
@@ -125,7 +125,7 @@ impl Shapes {
     }
 }
 
-fn shaped_query(target: &mut Graph, shape: &CurveShape, query: CurveQuery) -> Option<Node> {
+fn shaped_query(target: &mut Scope, shape: &CurveShape, query: CurveQuery) -> Option<Node> {
     let fact = Fact::ShapeQuery {
         constant: matches!(shape, CurveShape::Constant(_)),
         query: query.kind(),
@@ -214,23 +214,23 @@ fn gradient_shape(
 ) -> Option<GradientShape> {
     let stops = &gradient.stops;
     let color = |position| Value::Color(sample_gradient(gradient, position));
-    let recipe = Fact::GradientShape {
+    let shape = Fact::GradientShape {
         constant: stops.windows(2).all(|pair| pair[0].color == pair[1].color),
         pair: stops.len() == 2,
         ordered: stops.get(1).is_some_and(|p| stops[0].position < p.position),
         linear: gradient.space == GradientSpace::LinearRgb,
     }
     .plan();
-    match recipe {
+    match shape {
         Plan::Keep => None,
         Plan::Constant => {
             let position = stops.first().map_or(0.0, |stop| stop.position);
             Some(GradientShape::Constant(fixed(color(position))))
         }
-        Plan::Blend(_) => {
+        Plan::Blend(expr) => {
             let (start, end) = (stops[0].position, stops[1].position);
             Some(GradientShape::Mix {
-                recipe,
+                expr,
                 first: fixed(color(start)),
                 last: fixed(color(end)),
                 start: coefficient(start, fixed),

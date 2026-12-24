@@ -1,13 +1,5 @@
 pub(crate) mod interval;
-pub(crate) type Graph = donder_language::ir::Graph<interval::Interval>;
-impl donder_language::ir::Analysis for interval::Interval {
-    fn record(g: &Graph, op: &Op) -> Self {
-        interval::recorded(g, op)
-    }
-    fn max_span(self, end: Self) -> u32 {
-        self.iterations_to(end).max.ceil() as u32
-    }
-}
+pub(crate) type Graph = donder_language::ir::Graph<crate::optimize::Ground>;
 use donder_language::ir::{Binary, Context, Node, Op, Quaternary, Reducer, Unary};
 use donder_language::scalar::{
     as_bool, as_color, as_float, as_int, binary, combine, numeric, reduce_identity, ternary, unary,
@@ -17,6 +9,22 @@ use donder_language::{
     values::Value,
 };
 use std::collections::HashMap;
+
+/// Exact identity for literals, including missing values and signed zero.
+#[derive(Clone)]
+pub(crate) struct Literal(pub(crate) Value);
+impl PartialEq for Literal {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.same(&other.0)
+    }
+}
+impl Eq for Literal {}
+impl std::hash::Hash for Literal {
+    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
+        self.0.hash_same(h);
+    }
+}
+
 /// Evaluate `node` with the given parameter values; `None` where a value can
 /// only come from playback: context, signals, automated parameters (`None`
 /// entries) and functions the runtime must compute.
@@ -124,6 +132,9 @@ impl<'a> Evaluator<'a> {
     }
 
     pub(crate) fn value(&mut self, node: Node) -> Option<Value> {
+        if matches!(self.graph.op(node), Op::Constant(_) | Op::Param(_)) {
+            return self.compute(node).map(numeric);
+        }
         if let Some(value) = self.memo.get(&node) {
             return value.clone();
         }

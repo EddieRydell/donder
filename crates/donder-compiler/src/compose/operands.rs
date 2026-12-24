@@ -24,6 +24,7 @@ impl Module {
                 target,
                 b.constants.pixel_count,
                 b.constants.duration_seconds.map(f32::to_bits),
+                d.kind(),
             ),
             [],
         );

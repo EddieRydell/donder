@@ -1,25 +1,28 @@
-//! Directed egglog rules for construction and substitution. A fact describes
-//! one local match, without node ids, literal payloads or lifetimes. Egglog
-//! returns a recipe over its operands. Only the result is interned in the IR.
-//! Competing alternatives instead belong in the scoped and show e-graphs.
+//! Directed egglog programs operate on local facts and return values of
+//! the Action sort. An action is closed over formal operands. Its cache
+//! key has no node, literal payload or pointer into a user's program.
 //!
-//! Each file is an independent rule program. Workers ask the shared program
-//! about new shapes and remember the immutable recipes, including misses.
-//! Release the lock before building, since construction can nest queries.
+//! Workers share the compiled programs. Release the program lock before
+//! instantiating an action, since construction can nest queries.
 use crate::equations::checked;
+use crate::optimize::Scope;
 use crate::semantics::Graph;
 use donder_language::ir::{Binary, Context, Node, Op, Reducer, Ternary, Unary};
 use donder_language::values::{Color, Type, Value};
 use egglog::RawValues;
-use egglog::ast::{Action, Command, Expr, Fact as Atom, Literal};
+use egglog::ast::{Command, Expr, Fact as Atom, Literal};
+use egglog::constraint::{SimpleTypeConstraint, TypeConstraint};
 use egglog::prelude::*;
 use rayon::prelude::*;
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::sync::{LazyLock, Mutex};
+use std::sync::{LazyLock, Mutex, OnceLock};
 
 // Tags travel as integers, including the operation names shared with IR.
-// Reserve Other for observations no directed rule distinguishes.
+// Operators use a lossless encoding in both rule programs.
+pub(super) trait FromCode {
+    fn from_code(code: i64) -> Self;
+}
 macro_rules! kinds {
     ($($ty:ident [$($op:ident),+])+
      ; $($name:ident),* $(,)?) => {
@@ -37,7 +40,13 @@ macro_rules! kinds {
 
         $(impl From<$ty> for Kind {
             fn from(op: $ty) -> Self {
-                match op { $($ty::$op => Self::$op,)+ _ => Self::Other }
+                match op { $($ty::$op => Self::$op,)+ }
+            }
+        }
+        impl FromCode for $ty {
+            fn from_code(code: i64) -> Self {
+                $(if code == Kind::$op as i64 { return Self::$op; })+
+                unreachable!("wrong operator type")
             }
         })+
     };
@@ -45,12 +54,16 @@ macro_rules! kinds {
 
 kinds! {
     Unary [IntToFloat, Floor, Ceil, Round, Abs, Sin, Cos, GroupMin, GroupMax, Live,
-           Log, Len, Negate, Not, Sqrt, Red, Green, Blue]
+           Log, Len, Negate, Not, Sqrt, Red, Green, Blue, Tan, Exp, FloatToInt, Smoothstep,
+           Rand, Hue, Saturation, Intensity, Invert, FontHeight, ImageWidth, ImageHeight,
+           ImageRate, ImageFrames]
     Binary [GradientSample, CurveSample, Atan2, Remainder, Add, Subtract, Multiply,
             Divide, Min, Max, Power, ValueOr, Less, LessEqual, Greater, GreaterEqual,
-            Equal, NotEqual, Index]
-    Ternary [Clamp, Rgb, Hsv, Mix];
-    Coordinate, Joint, Full, Layer, Apply, Param, Pick, Enum, CurveIntegral,
+            Equal, NotEqual, Index, CurveIntegral, Entry, GlyphAdvance, MarkAt,
+            MarkDuration, MarkLastIndex]
+    Ternary [Clamp, Rgb, Hsv, Mix, CurveFirstCrossing, CurveLastCrossing, TrackAt, MarkText,
+             Partition];
+    Coordinate, Joint, Full, Param, Pick, Enum,
     FirstCrossing, LastCrossing, Duration, TargetCount, Other, Int, Float, Color,
     True, False, Black, Zero, One, IntZero, IntOne, Select, Switch, PixelIndex,
     Items, Table, RunningSum, Sum, Any, All, First, Last, Bool, Unused, Inline,
@@ -135,7 +148,7 @@ impl Kind {
 }
 
 // The bindings below declare both sides of the egglog interface. That keeps
-// the column order of each relation and arity of each recipe in one place.
+// the column order and types of each input relation in one place.
 macro_rules! facts {
     ($($family:ident $file:literal { $($name:ident { $($field:ident: $ty:ident),+ }),* $(,)? })*) => {
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -211,7 +224,6 @@ facts! {
     }
     SIGNALS "signals.egg" {
         Layer { enabled: bool, empty: bool },
-        SignalWitness { op: Kind, black: bool, black_input: bool, enabled: bool, empty: bool, pair: bool },
         SignalMix { empty: bool, black: bool },
         SignalPort { black: bool },
         CallResult { direct: bool, black: bool },
@@ -241,6 +253,7 @@ facts! {
     REBUILD "rebuild.egg" {
         Prune { enabled: bool, value: Kind },
         PruneSwitch { enabled: bool, known: bool },
+        Inactive { shared: bool, binder: bool },
         Control { defer: bool, fixed: bool, closed: bool },
         LoopGuard { op: Kind, index: bool, cast: bool, exact: bool, independent: bool, known: bool },
         ShareIndex { shared: bool, small: bool, pixels: bool },
@@ -253,19 +266,11 @@ facts! {
         Automated { time: bool, input: bool },
         Partial { fixed: bool, closed: bool, constant: bool, table: bool },
         Frontier { op: Kind, rhs: bool, fixed: bool, reciprocal: bool },
-        UseReciprocal { op: Kind, available: bool },
+        UseReciprocal { op: Kind },
         TapSource { reducer: Kind, op: Kind, rhs: Kind },
         Neighborhood { own: bool, pixel: bool, narrow: bool, skip: bool, reachable: bool, filtered: bool },
         EdgeMask { present: bool, filtered: bool, always: bool },
         TapFactor { reads: bool, source: bool, local: bool, varies: bool },
-    }
-    GUARDS "guards.egg" {
-        LiftUnary { op: Kind, ty: Kind },
-        LiftBinary { op: Kind },
-        Exponent { one: bool, even: bool },
-        ScaleValue { left: Kind, right: Kind },
-        Edge { side: Kind, same_input: bool, low: bool, high: bool, finite: bool, ordered: bool },
-        EdgeBinary { op: Kind },
     }
     AFFINE "affine.egg" {
         Linear { op: Kind, float: bool, pixel: bool, floats: bool, left_pixel: bool, right_pixel: bool },
@@ -285,7 +290,8 @@ facts! {
         BinaryForm { op: Kind, ty: Kind, result: Kind, a: Kind, b: Kind, same: bool, finite_a: bool, finite_b: bool, known: bool },
         TernaryForm { op: Kind, same: bool, last: Kind, finite_a: bool, finite_b: bool, finite_c: bool, known: bool },
         Indexed { known: bool, uniform: bool },
-        Range { ty: Kind, single: bool },
+        PointRange { ty: Kind },
+        CheckCenter { reducer: Kind, ty: Kind, filtered: bool },
         Bounds { op: Kind, finite: bool, lt: bool, le: bool, gt: bool, ge: bool, equal: bool },
 
         Divisor { literal: bool, normal_inverse: bool, ty: Kind, playback: bool, away_from_zero: bool, earlier: bool },
@@ -309,7 +315,7 @@ macro_rules! plans {
      binary [$($binary:ident),+]
      ternary [$($ternary:ident),+]
      $($name:ident $(($($child:ident),+))?),* $(,)?) => {
-        #[derive(Debug, PartialEq, Eq)]
+        #[derive(Clone, Debug, PartialEq, Eq, Hash)]
         pub(crate) enum Plan {
             Unary(Unary, Box<Self>),
             Binary(Binary, Box<Self>, Box<Self>),
@@ -317,21 +323,18 @@ macro_rules! plans {
             $($name $(($(plans!(@box $child)),+))?),*
         }
         impl Plan {
-            fn decode(expr: &Expr) -> Self {
-                let Expr::Call(_, name, children) = expr else {
-                    unreachable!("open replacement: {expr}")
-                };
-                let arg = |x| Box::new(Self::decode(x));
-                match (name.as_str(), children.as_slice()) {
-                    $((stringify!($unary), [x]) => Self::Unary(Unary::$unary, arg(x)),)*
-                    $((stringify!($binary), [x, y]) => Self::Binary(Binary::$binary, arg(x), arg(y)),)*
-                    $((stringify!($ternary), [x, y, z]) => Self::Ternary(Ternary::$ternary, arg(x), arg(y), arg(z)),)*
-                    $((stringify!($name), [$($($child),+)?]) => Self::$name $(( $(arg($child)),+ ))?,)*
-                    _ => unreachable!("invalid recipe: {expr}"),
-                }
+            fn register(eg: &mut EGraph) {
+                ACTION.register(eg);
+                let mut add = |name, arity, build| eg.add_pure_primitive(Constructor{name,arity,build}, None);
+                $(add(stringify!($unary), 1, |arg| Self::Unary(Unary::$unary, arg()));)*
+                $(add(stringify!($binary), 2, |arg| Self::Binary(Binary::$binary, arg(), arg()));)*
+                $(add(stringify!($ternary), 3, |arg| Self::Ternary(Ternary::$ternary, arg(), arg(), arg()));)*
+                $(add(stringify!($name), 0 $( $(+ plans!(@unit $child))+ )?, |_arg| Self::$name $(( $(plans!(@next $child _arg)),+ ))?);)*
             }
         }
     };
+    (@unit $arg:ident) => { 1 };
+    (@next $arg:ident $next:ident) => { $next() };
     (@box $arg:ident) => { Box<Self> };
 }
 
@@ -352,7 +355,7 @@ plans! {
     Constant, Line, Blend(expr), Sample(expr), Crossing(expr), Literal, Drive, Shape, CurveSlot,
     DurationSlot, CountSlot, Positions(offset,now,start), Enumerate(expr), Area(area,result), Window(shift,result),
     Intersect, OnBlack(previous,neighbor,result), BlackNeighbor(value), Slot, Reciprocal, CheckMask, NeighborWeight(value), Neighbor, Scale, Pixel,
-    Halve(expr), Preserve, Inline, Shared, Visit(left,right), Flip(x), Scaled(pixel,scale),
+    Preserve, Inline, Shared, Visit(left,right), Flip(x), Scaled(pixel,scale),
     Expand, Atom, Offset, Products(expr), Weighted(one,product), Admit,
     Keep, A, B, C, D, E, F, G, H, First(x), Second(x), Third(x),
     Black, Zero, One, MinusOne, Missing, True, False, IntZero, IntOne,
@@ -363,47 +366,84 @@ plans! {
 }
 
 thread_local! {
-    static ANSWERS: RefCell<HashMap<Fact, &'static Plan>> = RefCell::default();
+    static ANSWERS: RefCell<egglog::util::IndexMap<Fact, &'static Plan>> = RefCell::default();
+}
+
+impl egglog::BaseValue for Plan {}
+const ACTION: crate::equations::Native<Plan> = crate::equations::Native::new("Action");
+
+/// Native, typed constructors for the directed rules' closed results.
+/// The first argument to a matching rule selects a row, never an IR id.
+#[derive(Clone)]
+struct Constructor {
+    name: &'static str,
+    arity: usize,
+    build: fn(&mut dyn FnMut() -> Box<Plan>) -> Plan,
+}
+impl egglog::Primitive for Constructor {
+    fn name(&self) -> &str {
+        self.name
+    }
+    fn get_type_constraints(&self, span: &Span) -> Box<dyn TypeConstraint> {
+        SimpleTypeConstraint::new(
+            self.name,
+            vec![ACTION.to_arcsort(); self.arity + 1],
+            span.clone(),
+        )
+        .into_box()
+    }
+}
+impl egglog::PurePrim for Constructor {
+    fn apply(&self, state: PureState<'_, '_>, args: &[egglog::Value]) -> Option<egglog::Value> {
+        let mut args = args.iter();
+        let value = (self.build)(&mut || {
+            Box::new(
+                state.value_to_base(*args.next().unwrap_or_else(|| unreachable!("typed operand"))),
+            )
+        });
+        Some(state.base_to_value(value))
+    }
 }
 
 struct Program {
     rules: Mutex<Rules>,
-    recipes: Vec<Plan>,
+    // One closed result per clause at most. Its lifetime is that of the
+    // compiled rule program. No lexical terms or invocations are retained.
+    actions: Vec<OnceLock<Plan>>,
 }
 
 struct Rules {
     eg: EGraph,
     results: HashMap<Fact, usize>,
+    actions: egglog::util::IndexSet<egglog::Value>,
+}
+
+pub(super) fn tagged(eg: &mut EGraph, source: &str) -> Vec<Command> {
+    checked(eg.parse_program(None, source))
+        .into_iter()
+        .map(|cmd| {
+            cmd.visit_exprs(&mut |expr| {
+                if let Expr::Var(span, name) = &expr
+                    && let Some(kind) = Kind::named(name)
+                {
+                    return Expr::Lit(span.clone(), Literal::Int(kind as i64));
+                }
+                expr
+            })
+        })
+        .collect()
 }
 
 impl Program {
     fn new(source: &str) -> Self {
-        let mut eg = EGraph::default();
-        // Each rule consumes one independent row. Ground expressions are
-        // interned once, so a match only has to write two integers. Egglog
-        // still matches all guards and resolves priorities, including ties.
-        let mut constants = HashMap::<String, Expr>::new();
-        let mut recipes = vec![Plan::Keep];
+        let mut eg = EGraph::new(1);
+        Plan::register(&mut eg);
+        let mut actions = vec![OnceLock::new()];
         let mut program = Vec::new();
-        for cmd in checked(eg.parse_program(None, source)) {
-            let mut cmd = cmd.visit_exprs(&mut |expr| {
-                if let Expr::Var(span, name) = &expr {
-                    if let Some(kind) = Kind::named(name) {
-                        return Expr::Lit(span.clone(), Literal::Int(kind as i64));
-                    }
-                    if let Some(value) = constants.get(name) {
-                        return value.clone();
-                    }
-                }
-                expr
-            });
-            if let Command::Action(Action::Let(_, name, value)) = cmd {
-                assert!(constants.insert(name, value).is_none());
-                continue;
-            }
-            if let Command::Rule { rule } = &mut cmd {
-                // Dispatch by input relation. A second table lookup could
-                // invalidate an earlier answer and is not a directed rule.
+        for mut cmd in tagged(&mut eg, source) {
+            if let Command::Rule { rule } = &mut cmd
+                && rule.ruleset.is_empty()
+            {
                 let [Atom::Fact(Expr::Call(_, name, _)), guards @ ..] = &rule.body[..] else {
                     unreachable!("directed rule without input")
                 };
@@ -413,36 +453,7 @@ impl Program {
                         .all(|g| matches!(g, Atom::Fact(Expr::Call(_, op, _)) if op == "!="))
                 );
                 rule.ruleset = format!("on-{name}");
-                let [Action::Expr(span, Expr::Call(_, head, args))] = &rule.head.0[..] else {
-                    unreachable!("expected one offer per directed rule")
-                };
-                assert_eq!(head, "Offer");
-                let [key, rank, expression] = &args[..] else {
-                    unreachable!("offer arity")
-                };
-                let recipe = Plan::decode(expression);
-                let index = recipes
-                    .iter()
-                    .position(|p| *p == recipe)
-                    .unwrap_or_else(|| {
-                        recipes.push(recipe);
-                        recipes.len() - 1
-                    });
-                let id = Expr::Lit(span.clone(), Literal::Int(index as i64));
-                rule.head.0 = vec![
-                    Action::Set(
-                        span.clone(),
-                        "priority".into(),
-                        vec![key.clone()],
-                        rank.clone(),
-                    ),
-                    Action::Set(
-                        span.clone(),
-                        "decision".into(),
-                        vec![key.clone(), rank.clone()],
-                        id,
-                    ),
-                ];
+                actions.push(OnceLock::new());
             }
             program.push(cmd);
         }
@@ -451,8 +462,9 @@ impl Program {
             rules: Mutex::new(Rules {
                 eg,
                 results: HashMap::new(),
+                actions: Default::default(),
             }),
-            recipes,
+            actions,
         }
     }
 
@@ -461,21 +473,27 @@ impl Program {
             .rules
             .lock()
             .unwrap_or_else(|_| unreachable!("failed directed query"));
-        let Rules { eg, results } = &mut *rules;
+        let Rules {
+            eg,
+            results,
+            actions,
+        } = &mut *rules;
         let id = results.len() as i64;
         let index = results.entry(fact).or_insert_with(|| {
             let rules = fact.insert(eg, id);
             checked(eg.step_rules(rules));
-            let recipe = eg.read(|db| {
+            checked(eg.step_rules("prefer"));
+            let action = eg.read(|db| {
                 let rank = checked(db.lookup("priority", (id,)))?;
                 Some(
                     checked(db.lookup("decision", (id, rank)))
                         .unwrap_or_else(|| unreachable!("priority without a decision")),
                 )
             });
-            recipe.map_or(0, |x| eg.value_to_base::<i64>(x) as usize)
+            let action = action.unwrap_or_else(|| eg.base_to_value(Plan::Keep));
+            actions.insert_full(action).0
         });
-        &self.recipes[*index]
+        self.actions[*index].get_or_init(|| eg.value_to_base(actions[*index]))
     }
 }
 
@@ -497,9 +515,9 @@ impl Fact {
     }
 }
 
-/// Recipe operands may include a slot or literal that has not been
-/// materialized yet. In particular unused resource coefficients stay dead.
-#[derive(Clone, Copy)]
+/// Actions can reference a slot or literal before its first use.
+/// Unused resource coefficients stay out of the lexical scope.
+#[derive(Clone, Copy, PartialEq)]
 pub(crate) enum Arg {
     Node(Node),
     Slot(u32),
@@ -515,7 +533,7 @@ impl From<Node> for Arg {
 }
 
 impl Arg {
-    pub(crate) fn node(self, g: &mut Graph) -> Node {
+    pub(crate) fn node(self, g: &mut Scope) -> Node {
         match self {
             Self::Node(node) => node,
             Self::Slot(slot) => g.add(Op::Param(slot)),
@@ -527,15 +545,14 @@ impl Arg {
 }
 
 impl Plan {
-    /// Materialize an egglog expression in left-to-right operand order. A
-    /// recipe's leaves name operands in the local match, never graph ids.
-    pub(crate) fn build(&self, g: &mut Graph, args: &[Node]) -> Node {
+    /// Instantiate a directed result on the local match in operand order.
+    pub(crate) fn build(&self, g: &mut Scope, args: &[Node]) -> Node {
         self.apply(g, args)
     }
 
-    pub(crate) fn apply(&self, g: &mut Graph, args: &[impl Copy + Into<Arg>]) -> Node {
+    pub(crate) fn apply(&self, g: &mut Scope, args: &[impl Copy + Into<Arg>]) -> Node {
         use Plan::*;
-        let build = |g: &mut Graph, p: &Plan| p.apply(g, args);
+        let build = |g: &mut Scope, p: &Plan| p.apply(g, args);
         match self {
             A => args[0].into().node(g),
             B => args[1].into().node(g),
@@ -626,7 +643,7 @@ impl Plan {
         }
     }
 
-    pub(crate) fn pair(&self, g: &mut Graph, args: &[Node]) -> (Node, Node) {
+    pub(crate) fn pair(&self, g: &mut Scope, args: &[Node]) -> (Node, Node) {
         match self {
             Self::Pair(a, b) => (a.build(g, args), b.build(g, args)),
             Self::Let(value, body) => {
@@ -634,7 +651,7 @@ impl Plan {
                 nested.push(value.build(g, args));
                 body.pair(g, &nested)
             }
-            _ => unreachable!("pair recipe"),
+            _ => unreachable!("expected a pair"),
         }
     }
 }
