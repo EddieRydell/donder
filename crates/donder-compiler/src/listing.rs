@@ -1,8 +1,8 @@
 //! Inspection of a selected derivation. Only reachable programs are encoded.
-use crate::semantics::Graph;
 use crate::show::Head;
 use crate::show::Id;
 use crate::show::View;
+use crate::vm::Selection;
 use donder_language::ir::Node;
 use donder_language::values::Value;
 
@@ -23,9 +23,9 @@ impl View<'_> {
             out,
             "show {root}   * reachable   id = class -> representative   operation   operands"
         );
-        for (i, e) in self.graph.nodes().iter().enumerate() {
+        for (i, e) in self.graph.nodes().enumerate() {
             let id = Id::from(i);
-            let body = |out: &mut String, g: &Graph, root: Node| {
+            let body = |out: &mut String, g: &Selection, root: Node| {
                 let _ = writeln!(out, "  root {root:?}");
                 for n in donder_language::ir::reachable(g, root) {
                     let _ = writeln!(out, "  {n:?} = {:?}", g.op(n));
@@ -35,9 +35,8 @@ impl View<'_> {
                 body(out, &choice.graph, choice.root);
             }
             if let Some(d) = self.definitions.get(&id) {
-                let function = crate::lower::lower(d);
-                let lowered = function.body();
-                body(out, lowered.graph, lowered.root);
+                let (graph, root) = crate::lower::inspect(d);
+                body(out, &graph, root);
                 let _ = writeln!(
                     out,
                     "definition {id} {} {:?}",
@@ -68,7 +67,7 @@ impl View<'_> {
                 e.children
             );
         }
-        for (i, e) in self.graph.nodes().iter().enumerate() {
+        for (i, e) in self.graph.nodes().enumerate() {
             let id = Id::from(i);
             if matches!(e.head, Head::Candidate(_)) {
                 let choice = &self.graph.bindings.functions[&id];

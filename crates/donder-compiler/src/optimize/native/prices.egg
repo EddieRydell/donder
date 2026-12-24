@@ -1,0 +1,93 @@
+(ruleset extract-rules)
+(unstable-combined-ruleset extract traverse extract-rules)
+; Solve positive additive equations directly over the quotient. Sum
+; arbitrary-precision costs one dependency at a time, including repeated
+; edges. Cycles can lower a price only through an already priced witness.
+(ruleset pricing)
+(ruleset winners)
+; A singleton class has exactly one implementation. Only searches
+; with competing members need a price fixed point or reconstruction.
+(ruleset competition)
+(function competing (i64) bool :no-merge)
+(rule ((= n (member s t)) (= u (Ref n)) (!= t u)) ((set (competing s) true)) :ruleset competition)
+(function operands-for-cost (Term) Terms :no-merge)
+(relation PriceEdge (Term i64 Term))
+(relation PriceOrder (Term Terms i64))
+(rule ((= xs (operands-for-cost t))) ((PriceOrder t xs 0)) :ruleset pricing)
+(rule ((PriceOrder t xs i) (< i (vec-length xs)))
+      ((PriceEdge t i (vec-get xs i)) (PriceOrder t xs (+ i 1))) :ruleset pricing)
+(function prefix-cost (i64 Term i64) BigInt :merge (min old new))
+(function total (Expr) BigInt :merge (min old new))
+(function winner (Expr) Term :merge (set-get (set-of old new) 0))
+(constructor Extract (i64) Pass)
+(rule ((Publish s t) (= true (competing s)) (= k (form t)) (= xs (args t))
+       (!= k $Fold) (!= k $Tap) (!= k $Switch))
+      ((set (operands-for-cost t) xs)) :ruleset pricing)
+(rule ((Publish s t) (= true (competing s)) (= t (Fold op (Index e i a b share cap) body f d)))
+      ((set (operands-for-cost t) (vec-of a b body f d))) :ruleset pricing)
+(rule ((Publish s t) (= true (competing s)) (= t (Tap e p mode j a b c)))
+      ((set (operands-for-cost t) (vec-of a b c))) :ruleset pricing)
+; Several enum options can share the same executable branch.
+(relation UniqueArms (Term Terms i64 Terms))
+(rule ((Publish s t) (= true (competing s)) (= t (Switch x xs))) ((UniqueArms t xs 0 (vec-empty))) :ruleset pricing)
+(rule ((UniqueArms t xs i ys) (< i (vec-length xs)) (= x (vec-get xs i)) (vec-contains ys x))
+      ((UniqueArms t xs (+ i 1) ys)) :ruleset pricing)
+(rule ((UniqueArms t xs i ys) (< i (vec-length xs)) (= x (vec-get xs i)) (vec-not-contains ys x))
+      ((UniqueArms t xs (+ i 1) (vec-push ys x))) :ruleset pricing)
+(rule ((UniqueArms t xs i ys) (= t (Switch x xs)) (= i (vec-length xs)))
+      ((set (operands-for-cost t) (vec-append (vec-of x) ys))) :ruleset pricing)
+
+; Attach one additive weight to each term before pricing. The physical
+; scheduler uses the very same weights when it charges shared dependencies
+; only once. A missing optional operand costs nothing.
+(function stage-weight (i64) i64 :no-merge)
+(set (stage-weight 0) 1)
+(set (stage-weight 1) 1)
+(set (stage-weight 2) 4)
+(set (stage-weight 3) 4)
+(set (stage-weight 4) 128)
+(relation Expensive (i64))
+(Expensive $Sin)
+(Expensive $Cos)
+(Expensive $Tan)
+(Expensive $Exp)
+(Expensive $Log)
+(Expensive $Sqrt)
+(Expensive $Power)
+(Expensive $Atan2)
+(function term-weight (Term) i64 :merge (max old new))
+(set (term-weight $none) 0)
+(rule ((= d (domain t)) (!= t $none) (= w (stage-weight (stage d))))
+      ((set (term-weight t) w)) :ruleset types)
+(rule ((= k (tag t)) (Expensive k) (= d (domain t)) (= w (stage-weight (stage d))))
+      ((set (term-weight t) (* 16 w))) :ruleset types)
+(rule ((Publish s t) (= true (competing s)) (= n (term-weight t)))
+      ((set (prefix-cost s t 0) (bigint n))) :ruleset pricing)
+(rule ((= cost (prefix-cost s t i)) (PriceEdge t i x)
+       (= c (member s x)) (= sub (total c)))
+      ((set (prefix-cost s t (+ i 1)) (+ cost sub))) :ruleset pricing)
+(rule ((= xs (operands-for-cost t)) (= cost (prefix-cost s t (vec-length xs))) (= c (member s t)))
+      ((set (total c) cost)) :ruleset pricing)
+
+; Settle all prices before resolving ties. Follow the winner of each
+; operand class once, producing the selected expression in the same database.
+(rule ((= c (member s t)) (= xs (operands-for-cost t))
+       (= cost (prefix-cost s t (vec-length xs))) (= cost (total c)))
+      ((set (winner c) t)) :ruleset winners)
+
+; A choice affects only paths from that operand to the requested
+; root. Once winners have settled, the other dependencies can be used
+; directly, including an unchanged winner for a changed operand.
+(ruleset affected)
+(function choice (i64 Term) Term :no-merge)
+(function changed (i64 Term) bool :merge (or old new))
+(rule ((= c (member s t)) (= u (winner c)))
+      ((set (choice s t) u) (set (changed s t) (bool-!= t u))) :ruleset affected)
+(rule ((= true (changed s x)) (Child t _ x) (Publish s t))
+      ((set (changed s t) true)) :ruleset affected)
+(rule ((Visit p t) (= p (Extract s)) (= u (choice s t)) (= false (changed s u)))
+      ((set (mapped p t) u)) :ruleset extract-rules)
+(rule ((Visit p t) (= p (Extract s)) (= u (choice s t)) (= true (changed s u)))
+      ((Enter p u)) :ruleset extract-rules)
+(rule ((Visit p t) (= p (Extract s)) (= u (choice s t)) (Built p u v))
+      ((set (mapped p t) v)) :ruleset extract-rules)

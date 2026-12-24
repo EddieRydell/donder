@@ -2,7 +2,6 @@
 //! are subject to VM admission.
 #[cfg(any(test, feature = "tooling"))]
 use crate::{LiveWords, ProgramConstants, Residual, vm::candidates, vm::cost::standalone};
-use donder_language::ir::TooManyLoops;
 use donder_language::surface::CheckedDefinition;
 #[cfg(any(test, feature = "tooling"))]
 use donder_language::surface::Invocation;
@@ -84,7 +83,7 @@ impl std::error::Error for TargetError {}
 pub fn compile_definition(
     d: &CheckedDefinition,
 ) -> Result<donder_language::vm::Program, TargetError> {
-    open(crate::lower::lower(d).body(), false).map_err(|e| TargetError::limit(d, e))
+    open(d, false).map_err(|e| TargetError::limit(d, e))
 }
 
 #[cfg(any(test, feature = "tooling"))]
@@ -97,8 +96,7 @@ impl crate::Compiler {
     }
 
     pub fn compile_definition(&self, d: &CheckedDefinition) -> Result<Program, TargetError> {
-        let choices = candidates::open(crate::lower::lower(d).body(), false)
-            .map_err(|e| TargetError::limit(d, e))?;
+        let choices = candidates::open(d, false);
         standalone::minimum_for(&choices, &self.target)
             .map(|c| c.encode())
             .map_err(|e| self.standalone_error(d, e))
@@ -134,8 +132,7 @@ pub fn compile_application(
 pub fn compile_baseline(
     definition: &CheckedDefinition,
 ) -> Result<donder_language::vm::Program, TargetError> {
-    open(crate::lower::lower(definition).body(), true)
-        .map_err(|error| TargetError::limit(definition, error))
+    open(definition, true).map_err(|error| TargetError::limit(definition, error))
 }
 
 fn limit_message(name: &str, error: LowerError) -> String {
@@ -202,15 +199,9 @@ pub enum LowerError {
     Loops,
 }
 
-impl From<TooManyLoops> for LowerError {
-    fn from(_: TooManyLoops) -> Self {
-        Self::Loops
-    }
-}
-
 #[cfg(any(test, feature = "tooling"))]
-fn open(body: crate::lower::Body<'_>, baseline: bool) -> Result<Program, LowerError> {
-    Ok(standalone::minimum(&candidates::open(body, baseline)?)?.encode())
+fn open(body: &CheckedDefinition, baseline: bool) -> Result<Program, LowerError> {
+    Ok(standalone::minimum(&candidates::open(body, baseline))?.encode())
 }
 
 #[cfg(any(test, feature = "tooling"))]
@@ -219,13 +210,5 @@ impl Residual {
     /// and applications use exactly the same extraction and emission.
     pub fn lower(&self) -> Result<Lowered, LowerError> {
         self.lower_for(&crate::VmTarget::default())
-    }
-    fn lower_for(&self, target: &crate::VmTarget) -> Result<Lowered, LowerError> {
-        let (graph, root, values) = crate::optimize::frontier(self)?;
-        let choices = crate::optimize::implementations(graph, root);
-        Ok(Lowered {
-            program: standalone::minimum_for(&choices, target)?.encode(),
-            values,
-        })
     }
 }

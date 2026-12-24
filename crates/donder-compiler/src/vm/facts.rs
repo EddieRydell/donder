@@ -1,7 +1,7 @@
 //! Execution annotations of an IR function. These are the data that
 //! identify one scheduling choice for a typed lexical body. Rule bodies
 //! populate them before resource evaluation. Neither consumer changes them.
-use crate::semantics::Graph;
+use crate::vm::Selection;
 use donder_language::ir::{LoopId, Node, Op};
 use donder_language::{
     values::Type,
@@ -28,7 +28,7 @@ pub(crate) enum Axis {
 }
 
 impl Axis {
-    pub(crate) fn varies(self, graph: &Graph, node: Node) -> bool {
+    pub(crate) fn varies(self, graph: &Selection, node: Node) -> bool {
         match self {
             Self::Pixel => graph.domain(node).per_pixel(),
             Self::Index(id) => graph.loops_of(node).contains(id),
@@ -159,7 +159,7 @@ pub(crate) struct Guard {
 }
 
 /// Constants and resource handles load on first use.
-pub(crate) fn is_leaf(graph: &Graph, node: Node) -> bool {
+pub(crate) fn is_leaf(graph: &Selection, node: Node) -> bool {
     match graph.op(node) {
         Op::Constant(_) => true,
         Op::Param(_) => !matches!(

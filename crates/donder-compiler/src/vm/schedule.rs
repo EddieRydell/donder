@@ -6,7 +6,7 @@ use super::{
     premises::Terms,
     structural_operands,
 };
-use crate::semantics::Graph;
+use crate::vm::Selection;
 use donder_language::ir::{Domain, Loop, Node, Op, distinct};
 use donder_language::values::Value;
 use donder_language::vm::{Bank, Slot};
@@ -16,7 +16,7 @@ pub(super) struct BodyLiterals {
     pub(super) prefer_local: bool,
 }
 
-fn guard(graph: &Graph, data: &Loop) -> Option<Guard> {
+fn guard(graph: &Selection, data: &Loop) -> Option<Guard> {
     if graph.domain(data.index).per_pixel() {
         return None;
     }
@@ -47,7 +47,7 @@ impl Facts {
     /// which lanes participate, so leave those folds alone.
     pub(super) fn shared_loop(
         &self,
-        g: &Graph,
+        g: &Selection,
         owner: Node,
     ) -> Option<donder_language::ir::LoopId> {
         use super::facts::Kernel;
@@ -75,7 +75,7 @@ impl Facts {
     /// Estimate pressure without running the cost rules during saturation.
     /// Flags use a separate file. Table entries are packed into a resource
     /// and need no individual loads unless another instruction uses them.
-    pub(super) fn body_literals(&self, graph: &Graph) -> Option<BodyLiterals> {
+    pub(super) fn body_literals(&self, graph: &Selection) -> Option<BodyLiterals> {
         let limit = usize::from(Slot::SCALARS);
         if self.nodes.len() <= limit / usize::from(Bank::Color.width()) {
             return None;
@@ -117,7 +117,7 @@ impl Facts {
     }
 
     fn derive(
-        graph: &Graph,
+        graph: &Selection,
         root: Node,
         execution: crate::vm::Execution,
         literals: &[Node],
@@ -215,7 +215,7 @@ impl Facts {
         facts
     }
 
-    fn realize(&self, g: &Graph, node: Node, data: &Loop) -> Fold {
+    fn realize(&self, g: &Selection, node: Node, data: &Loop) -> Fold {
         use donder_language::ir::Reducer as Source;
         use donder_language::vm::Reducer;
         let combine = match data.reducer {
@@ -257,7 +257,7 @@ impl Facts {
         self[node].users.len()
     }
 
-    fn stage_for(&self, graph: &Graph, node: Node) -> Stage {
+    fn stage_for(&self, graph: &Selection, node: Node) -> Stage {
         let op = graph.op(node);
         let args = &self[node].args;
         // Table construction binds its index. Only the bounds order the table.
@@ -292,7 +292,7 @@ impl Facts {
 
     /// Send uses straight to their arguments. An unused term (including
     /// a filter join replaced by uniform guards) receives no demand.
-    fn place(&mut self, graph: &Graph, root: Node, nodes: &[Node]) {
+    fn place(&mut self, graph: &Selection, root: Node, nodes: &[Node]) {
         let mut binders = vec![0; graph.loop_count()];
         self[root].region = Some(0);
         for &node in nodes.iter().rev() {
@@ -392,7 +392,7 @@ impl Facts {
         }
     }
 
-    fn fold(&mut self, graph: &Graph, node: Node, at: RegionId, data: &Loop) -> RegionId {
+    fn fold(&mut self, graph: &Selection, node: Node, at: RegionId, data: &Loop) -> RegionId {
         for arg in [Some(data.start), Some(data.end), data.default]
             .into_iter()
             .flatten()
@@ -441,7 +441,7 @@ impl Facts {
 
     /// Charge each term once to its exclusive region. Collapse eager arms
     /// into their parents before writing the final topological order.
-    fn price_choices(&mut self, graph: &Graph, nodes: &[Node], place: &mut [usize]) {
+    fn price_choices(&mut self, graph: &Selection, nodes: &[Node], place: &mut [usize]) {
         let mut work = vec![Terms::default(); self.regions.len()];
         for &node in nodes {
             if let Some(r) = self[node].region {
@@ -483,7 +483,7 @@ impl Facts {
     /// A local single-use arm with the same shape as its parent can
     /// produce the result directly. Projections and borrowed inputs alias
     /// someone else's value. Only body regions branch, always on Pixel.
-    fn destinations(&mut self, graph: &Graph, nodes: &[Node]) {
+    fn destinations(&mut self, graph: &Selection, nodes: &[Node]) {
         use donder_language::ir::Unary;
         for &value in nodes {
             let [parent] = *self[value].users.as_slice() else {
@@ -512,7 +512,7 @@ impl Facts {
         }
     }
 
-    fn indexing(&mut self, graph: &Graph, nodes: &[Node]) {
+    fn indexing(&mut self, graph: &Selection, nodes: &[Node]) {
         use donder_language::values::Type;
         // Enum ordinals are local to a lexical program, including options
         // carried only by its signature. Fix them before tabulating a case.
@@ -627,7 +627,7 @@ impl Facts {
             .position(|n| n == name)
             .unwrap_or_else(|| unreachable!("undeclared option")) as u16
     }
-    fn option_indices(&self, graph: &Graph, index: Node) -> Vec<u16> {
+    fn option_indices(&self, graph: &Selection, index: Node) -> Vec<u16> {
         let donder_language::values::Type::Enum(options) = graph.ty(index) else {
             unreachable!("switches choose by an enum")
         };
@@ -641,7 +641,7 @@ impl Facts {
 /// Fix one placement before accounting. Keep a single producer for shared
 /// fields and batch compatible fields. A disk index owns its iteration space,
 /// so only try key projection when no disk was indexed.
-pub(crate) fn schedule(graph: &Graph, root: Node, literals: &[Node]) -> Facts {
+pub(crate) fn schedule(graph: &Selection, root: Node, literals: &[Node]) -> Facts {
     let mut facts = Facts::derive(
         graph,
         root,
@@ -661,7 +661,7 @@ pub(crate) fn schedule(graph: &Graph, root: Node, literals: &[Node]) -> Facts {
 }
 
 #[cfg(any(test, feature = "tooling"))]
-pub(crate) fn baseline(graph: &Graph, root: Node, literals: &[Node]) -> Facts {
+pub(crate) fn baseline(graph: &Selection, root: Node, literals: &[Node]) -> Facts {
     Facts::derive(
         graph,
         root,

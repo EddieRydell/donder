@@ -1,5 +1,5 @@
 //! Work, memory and admissibility of one scheduled term.
-use crate::semantics::Graph;
+use crate::vm::Selection;
 use crate::vm::cost::Strip;
 use donder_language::ir::{Node, Op};
 use donder_language::vm::STRIP;
@@ -17,7 +17,7 @@ pub(crate) const REFERENCE: [Strip; 4] = [Strip {
 /// The number of true predicates before a given index. A prefix of
 /// indicators, whether authored or inferred, has the same selectivity
 /// as a guard on the original range.
-fn is_indicator_count(g: &Graph, end: Node) -> bool {
+fn is_indicator_count(g: &Selection, end: Node) -> bool {
     use donder_language::ir::{Binary, Reducer, Unary};
     use donder_language::values::Value;
     if let Op::Unary(Unary::FloatToInt, total) = *g.op(end)
@@ -37,13 +37,13 @@ impl crate::vm::cost::LoopCost {
     /// A placement keeps the range proof and the depth of the accepting
     /// path. A joined boolean by itself would lose short-circuit structure.
     pub(crate) fn of(
-        graph: &Graph,
+        graph: &Selection,
         data: &donder_language::ir::Loop,
         end: Option<i32>,
         mut filter: Option<Node>,
     ) -> Self {
         use donder_language::values::Value;
-        let start = graph.annotation(data.start);
+        let start = graph.annotation(data.start).range;
         let limit = end.map_or(f64::from(data.max_span), |e| {
             (f64::from(e) - start.min).min(f64::from(data.max_span))
         });
@@ -87,14 +87,14 @@ pub(crate) struct Cost {
 }
 impl Cost {
     pub(crate) fn infer(
-        g: &Graph,
+        g: &Selection,
         root: Node,
         facts: &crate::vm::facts::Facts,
     ) -> Result<Self, super::LowerError> {
         use super::LowerError;
         use crate::vm::fold::Algebra;
         use donder_language::vm::{MAX_DEPTH, MAX_ROW_BYTES};
-        tables(crate::lower::Body { graph: g, root })?;
+        tables(g, root)?;
         let mut demand = crate::vm::fold::fold::<crate::vm::cost::Measure>(g, root, facts)?;
         demand.head.append(&mut demand.query);
         std::mem::swap(&mut demand.head, &mut demand.query);
@@ -188,11 +188,10 @@ impl Cost {
     }
 }
 
-pub(crate) fn tables(body: crate::lower::Body<'_>) -> Result<(), super::LowerError> {
+pub(crate) fn tables(g: &crate::vm::Selection, root: Node) -> Result<(), super::LowerError> {
     use donder_language::ir::{Op, Reducer};
     use donder_language::vm::STRIP;
-    let g = body.graph;
-    for node in donder_language::ir::reachable(g, body.root) {
+    for node in donder_language::ir::reachable(g, root) {
         let Op::Reduce(id) = *g.op(node) else {
             continue;
         };

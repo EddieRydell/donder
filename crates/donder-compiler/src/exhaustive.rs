@@ -82,7 +82,7 @@ fn example(choose: impl FnOnce(&Show<'_, '_>) -> Picks) -> PreparedShow {
             Head::Show,
             [output, layer].into_iter().chain(clips).collect::<Vec<_>>(),
         );
-        m.saturate(root, &mut Compiler::default(), None).unwrap();
+        m.saturate(root, &mut Compiler::default(), None);
         let selected = choose(&Show {
             module: &m,
             root,
@@ -105,7 +105,7 @@ fn example(choose: impl FnOnce(&Show<'_, '_>) -> Picks) -> PreparedShow {
 fn product(show: &Show<'_, '_>) -> Vec<Picks> {
     let m = show.module;
     let mut groups = BTreeMap::<Id, Vec<Id>>::new();
-    for (i, e) in m.graph.nodes().iter().enumerate() {
+    for (i, e) in m.graph.nodes().enumerate() {
         let id = Id::from(i);
         if matches!(e.head, Head::Calls | Head::Layer(..))
             || (e.head == Head::Apply
@@ -256,8 +256,7 @@ fn translated_keys_preserve_each_lane_and_iteration() {
     // Build the untiled control directly. Extraction only sees the deterministic
     // schedule, so changing a price cannot request a second lowering.
     for tile in [false, true] {
-        let mut choices =
-            crate::vm::candidates::open(crate::lower::lower(&d).body(), false).unwrap();
+        let mut choices = crate::vm::candidates::open(&d, false);
         if !tile {
             for choice in &mut choices {
                 let choice = donder_language::Shared::get_mut(choice).unwrap();

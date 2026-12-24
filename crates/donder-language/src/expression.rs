@@ -1,8 +1,6 @@
-//! Operations common to the checked surface and IR arenas. Handles remain
-//! distinct so a node from one arena cannot be used in the other.
+//! Checked surface constructors and ordered reachability.
 
-// Both arenas build the same scalar terms. Each owns its add method, which
-// checks the surface obligations or interns the IR node, respectively.
+#[cfg(feature = "surface")]
 macro_rules! constructors {
     () => {
         pub fn constant(&mut self, value: Value) -> Node {
@@ -68,9 +66,10 @@ macro_rules! constructors {
         }
     };
 }
+#[cfg(feature = "surface")]
 pub(crate) use constructors;
 
-/// Both arenas allocate operands before their users. Visit each live node
+/// Both checked expressions and selected dependencies put operands before users. Visit each live node
 /// once in reverse order, then return it in construction order.
 pub(crate) fn reachable<N: Copy>(
     nodes: impl DoubleEndedIterator<Item = N> + ExactSizeIterator,

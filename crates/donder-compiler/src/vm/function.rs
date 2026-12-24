@@ -1,14 +1,14 @@
 //! A closed Execute term. The annotations fix placement, sharing, masks,
 //! kernels and iteration domains before any resource judgment runs.
 use super::{LowerError, facts::Facts};
-use crate::semantics::Graph;
+use crate::vm::Selection;
 use crate::vm::cost::function::Cost;
 use donder_language::ir::Node;
 use donder_language::{Shared, vm::Program};
 use std::sync::OnceLock;
 
 pub(crate) struct Choice {
-    pub(crate) graph: Shared<Graph>,
+    pub(crate) graph: Shared<Selection>,
     pub(crate) root: Node,
     pub(crate) facts: Facts,
     pub(crate) demand: OnceLock<Result<Cost, LowerError>>,
@@ -17,7 +17,7 @@ pub(crate) struct Choice {
 }
 
 impl Choice {
-    pub(crate) fn new(graph: Shared<Graph>, root: Node, facts: Facts) -> Self {
+    pub(crate) fn new(graph: Shared<Selection>, root: Node, facts: Facts) -> Self {
         Self {
             graph,
             root,
@@ -33,7 +33,7 @@ impl Choice {
         *self.simple_score.get_or_init(|| {
             donder_language::ir::reachable(&self.graph, self.root)
                 .into_iter()
-                .map(|n| crate::optimize::node_weight(&self.graph, n))
+                .map(|n| u128::from(self.graph.annotation(n).weight))
                 .sum()
         })
     }

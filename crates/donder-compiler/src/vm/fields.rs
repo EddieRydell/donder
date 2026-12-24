@@ -1,7 +1,7 @@
 //! Storage rules for fields. A script table and an index-only subexpression
 //! of a fold have the same producer. Their consumers supply the coordinate.
 use super::facts::{Binding, Facts, Field, Stage, is_leaf};
-use crate::semantics::Graph;
+use crate::vm::Selection;
 use donder_language::ir::{Binary, Context, LoopId, Node, Op, Reducer};
 use donder_language::vm::STRIP;
 use donder_language::{values::Type, values::Value};
@@ -16,7 +16,7 @@ impl Facts {
 
     /// Bucket terms once by their sole free index. Taking a field out of
     /// the pixel loop requires independence from pixels and outer binders.
-    pub(super) fn fields(&mut self, g: &Graph, nodes: &[Node], materialize: bool) {
+    pub(super) fn fields(&mut self, g: &Selection, nodes: &[Node], materialize: bool) {
         let mut by_index = vec![Vec::new(); g.loop_count()];
         for &n in nodes {
             if let Some(id) = g.loops_of(n).only()
@@ -80,7 +80,7 @@ impl Facts {
     /// An entry reads a zero-based offset, even for a nonzero table origin.
     /// Only trim the producer. The logical length and indexing semantics stay
     /// those of the original table.
-    fn demand_end(&self, g: &Graph, table: Node, start: Node, end: Node) -> Option<i32> {
+    fn demand_end(&self, g: &Selection, table: Node, start: Node, end: Node) -> Option<i32> {
         let (Value::Int(start), Value::Int(end)) =
             (g.constant_value(start)?, g.constant_value(end)?)
         else {
@@ -111,7 +111,7 @@ impl Facts {
         (demand < *end).then_some(demand)
     }
 
-    fn infer(&mut self, g: &Graph, owner: Node, id: LoopId, terms: Vec<Node>) {
+    fn infer(&mut self, g: &Selection, owner: Node, id: LoopId, terms: Vec<Node>) {
         let data = g.loop_(id);
         let stencil = matches!(g.op(data.body), Op::Tap { .. });
         let mut at = self[data.start].stage.max(self[data.end].stage);
@@ -201,7 +201,7 @@ impl Facts {
 /// The pixel index and target count of a filter that holds where the pixel
 /// `index` offsets away is in the target, `0 <= pixel + index < count`, as
 /// checking writes it for an `around` that ignores its neighbor.
-fn present(graph: &Graph, filter: Option<Node>, index: Node) -> Option<(Node, Node)> {
+fn present(graph: &Selection, filter: Option<Node>, index: Node) -> Option<(Node, Node)> {
     let Op::Select(low, high, no) = *graph.op(filter?) else {
         return None;
     };

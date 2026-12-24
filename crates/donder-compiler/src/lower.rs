@@ -1,101 +1,108 @@
-//! Lower in declaration order. Each lexical index is assigned once. Helper
-//! applications already resolve their parameters to the caller's arguments.
-use crate::optimize::Scope;
-use crate::semantics::Graph;
-use donder_language::{
-    Shared,
-    ir::{Node, Op},
-    surface::{
-        CheckedDefinition,
-        expressions::{Node as Expr, Op as Term},
-    },
-};
+//! Checked declarations and calling conventions at the boundary of
+//! the native egglog database. Bodies identify roots, never host IR.
+use crate::equations::checked;
+use crate::optimize::native::{self, Term};
+use donder_language::{ir::Param, surface::CheckedDefinition};
+use egglog::EGraph;
 use std::collections::HashMap;
 
-#[derive(Clone, Copy)]
-pub(crate) struct Body<'a> {
-    pub(crate) graph: &'a Graph,
-    pub(crate) root: Node,
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct Body {
+    pub(crate) root: Term,
+    pub(crate) env: i64,
+    pub(crate) inputs: u32,
 }
-pub(crate) struct Function {
-    graph: Graph,
-    root: Node,
+
+pub(crate) struct Database {
+    pub(crate) eg: EGraph,
+    declarations: HashMap<CheckedDefinition, Body>,
+    signatures: Vec<Vec<Param>>,
+    conventions: HashMap<u64, Vec<i64>>,
 }
-impl Function {
-    pub(crate) fn body(&self) -> Body<'_> {
-        Body {
-            graph: &self.graph,
-            root: self.root,
+
+impl Default for Database {
+    fn default() -> Self {
+        Self {
+            eg: native::fresh(),
+            declarations: HashMap::new(),
+            signatures: Vec::new(),
+            conventions: HashMap::new(),
         }
     }
 }
-pub(crate) type Library = HashMap<CheckedDefinition, Shared<Function>>;
-pub(crate) fn lower(d: &CheckedDefinition) -> Shared<Function> {
-    let source = d.body();
-    let g = source.graph;
-    let mut target = Scope::new(g.params().to_vec(), g.inputs());
-    let mut nodes = Vec::with_capacity(g.nodes().len());
-    let mut binders = Vec::new();
-    for n in g.nodes() {
-        let get = |v: Expr| nodes[v.index()];
-        let node = match *g.op(n) {
-            Term::Unary(op, a) => target.unary(op, get(a)),
-            Term::Binary(op, a, b) => target.binary(op, get(a), get(b)),
-            Term::Ternary(op, a, b, c) => target.ternary(op, get(a), get(b), get(c)),
-            Term::Quaternary(op, a, b, c, d) => {
-                target.quaternary(op, get(a), get(b), get(c), get(d))
+
+impl Database {
+    pub(crate) fn definition(&mut self, d: &CheckedDefinition) -> Body {
+        *self.declarations.entry(d.clone()).or_insert_with(|| {
+            let g = d.body().graph;
+            let env = self.signatures.len() as i64;
+            self.signatures.push(g.params().to_vec());
+            let root = native::lower(&mut self.eg, env, d);
+            Body {
+                root,
+                env,
+                inputs: g.inputs(),
             }
-            Term::Select(c, a, b) => target.select(get(c), get(a), get(b)),
-            Term::Call { body, .. } => get(body),
-            Term::Constant(ref c) => target.add(Op::Constant(c.clone())),
-            Term::Param(i) => target.add(Op::Param(i)),
-            Term::ParamIntegral(i) => target.add(Op::ParamIntegral(i)),
-            Term::Context(c) => target.add(Op::Context(c)),
-            Term::LoopIndex(id) => {
-                let r = g.loop_(id);
-                let (binder, index) = target
-                    .begin_loop(get(r.start), get(r.end), false)
-                    .unwrap_or_else(|_| unreachable!("one binder per checked index"));
-                binders.push(binder);
-                index
-            }
-            Term::Reduce(id) => {
-                let r = g.loop_(id);
-                target.finish_loop(
-                    binders[id.index()],
-                    r.reducer,
-                    get(r.body),
-                    r.filter.map(get),
-                    r.default.map(get),
-                )
-            }
-            Term::Switch { index, ref arms } => {
-                target.switch(get(index), arms.iter().copied().map(get).collect())
-            }
-            Term::Items(ref items) => {
-                target.add(Op::Items(items.iter().copied().map(get).collect()))
-            }
-            Term::Read { input, pixel } => target.add(Op::Read {
-                input,
-                pixel: pixel.map(get),
-            }),
-            Term::Scan {
-                input,
-                direction,
-                decay,
-                contribution,
-            } => target.add(Op::Scan {
-                input,
-                direction,
-                decay: get(decay),
-                contribution: get(contribution),
-            }),
-            Term::Neighbor => target.add(Op::Neighbor),
-        };
-        nodes.push(node);
+        })
     }
-    Shared::new(Function {
-        graph: target.close(),
-        root: nodes[source.root.index()],
-    })
+    /// The caller owns the slot layout. Different layouts may have
+    /// different automation and resource facts even with identical types.
+    pub(crate) fn signature(&mut self, params: Vec<Param>) -> i64 {
+        let env = self.signatures.len() as i64;
+        checked(
+            self.eg
+                .update(|mut db| native::signature(&mut db, env, &params)),
+        );
+        self.signatures.push(params);
+        env
+    }
+    /// Residual calls with the same calling convention may share a body.
+    pub(crate) fn convention(&mut self, params: Vec<Param>) -> i64 {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        for p in &params {
+            p.ty.hash(&mut h);
+            p.domain.hash(&mut h);
+            p.range
+                .map(|(a, b)| ((a + 0.0).to_bits(), (b + 0.0).to_bits()))
+                .hash(&mut h);
+        }
+        let key = h.finish();
+        if let Some(env) = self
+            .conventions
+            .get(&key)
+            .and_then(|ids| ids.iter().find(|&&i| self.params(i) == params))
+        {
+            return *env;
+        }
+        let env = self.signature(params);
+        self.conventions.entry(key).or_default().push(env);
+        env
+    }
+    pub(crate) fn params(&self, env: i64) -> &[Param] {
+        &self.signatures[env as usize]
+    }
+
+    pub(crate) fn selected(
+        &self,
+        body: Body,
+        slots: Option<&[usize]>,
+    ) -> (crate::vm::Selection, donder_language::ir::Node) {
+        crate::vm::selection::select(
+            &self.eg,
+            body.root,
+            self.params(body.env),
+            body.inputs,
+            slots,
+        )
+    }
+}
+
+/// Observe the source program before any optional or required transformations.
+#[cfg(any(test, feature = "tooling"))]
+pub(crate) fn inspect(d: &CheckedDefinition) -> (crate::vm::Selection, donder_language::ir::Node) {
+    let mut db = Database::default();
+    let body = db.definition(d);
+    native::analyze(&mut db.eg);
+    db.selected(body, None)
 }

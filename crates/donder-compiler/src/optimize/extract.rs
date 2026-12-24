@@ -55,9 +55,15 @@ impl Module {
             Ok(())
         }));
         while equations::checked(engine.step_rules("explain")).updated {}
-        let mut failed = None;
+        let mut required = Vec::new();
         equations::checked(engine.constructor_enodes("Required", |row| {
-            let id = Id::from(engine.value_to_base::<i64>(row.children[0]) as usize);
+            required.push(Id::from(
+                engine.value_to_base::<i64>(row.children[0]) as usize
+            ));
+        }));
+        drop(engine);
+        let mut failed = None;
+        for id in required {
             let choice = &self.graph.bindings.functions[&self.node(id).children[0]];
             if let Err(error) = choice.infer() {
                 let key = (self.graph.find(id), std::cmp::Reverse(id));
@@ -65,7 +71,7 @@ impl Module {
                     failed = Some((key, error));
                 }
             }
-        }));
+        }
         let Some(((class, _), error)) = failed else {
             return Err(TargetError::capacity(target));
         };
@@ -107,6 +113,7 @@ impl Module {
             let id = Id::from(id);
             winners.insert(self.graph.find(id), (id, amount));
         });
+        drop(engine);
         let mut pending = std::iter::once(output)
             .chain(demands.keys().copied())
             .collect::<Vec<_>>();

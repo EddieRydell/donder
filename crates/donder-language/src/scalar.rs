@@ -6,7 +6,16 @@ use std::hash::{Hash, Hasher};
 pub struct Domain(u8);
 
 impl Domain {
-    pub(crate) const CONSTANT: Self = Self(0);
+    pub const CONSTANT: Self = Self(0);
+
+    pub fn bits(self) -> u8 {
+        self.0
+    }
+
+    pub fn from_bits(bits: u8) -> Self {
+        assert!(bits & 128 == 0);
+        Self(bits)
+    }
     /// Fixed for one instance: bound parameters, the clip duration.
     pub const PARAM: Self = Self(1);
     /// The query time: `time`, `progress`, automated parameters.
@@ -89,7 +98,7 @@ pub enum Context {
 }
 
 impl Context {
-    pub(crate) fn ty(self) -> Type {
+    pub fn ty(self) -> Type {
         match self {
             Self::PixelIndex
             | Self::PixelMember
@@ -115,7 +124,7 @@ impl Context {
         }
     }
 
-    pub(crate) fn domain(self) -> Domain {
+    pub fn domain(self) -> Domain {
         match self {
             Self::Time | Self::Origin => Domain::TIME,
             Self::Duration | Self::FrameRate => Domain::PARAM,
@@ -279,7 +288,7 @@ impl Hash for Constant {
     }
 }
 
-pub(crate) fn value_type(value: &Value) -> Type {
+pub fn value_type(value: &Value) -> Type {
     match value {
         Value::Void => Type::Void,
         Value::Int(_) => Type::Int,
@@ -297,7 +306,7 @@ pub(crate) fn value_type(value: &Value) -> Type {
     }
 }
 
-pub(crate) fn unary_type(op: Unary, operand: &Type) -> Type {
+pub fn unary_type(op: Unary, operand: &Type) -> Type {
     match op {
         Unary::Negate | Unary::Abs | Unary::GroupMin | Unary::GroupMax => operand.clone(),
         Unary::FloatToInt | Unary::Len | Unary::ImageFrames => Type::Int,
@@ -328,7 +337,7 @@ pub(crate) fn unary_type(op: Unary, operand: &Type) -> Type {
     }
 }
 
-pub(crate) fn binary_type(op: Binary, left: &Type) -> Type {
+pub fn binary_type(op: Binary, left: &Type) -> Type {
     match op {
         Binary::Add
         | Binary::Subtract
@@ -361,7 +370,7 @@ pub(crate) fn binary_type(op: Binary, left: &Type) -> Type {
     }
 }
 
-pub(crate) fn ternary_type(op: Ternary, first: &Type) -> Type {
+pub fn ternary_type(op: Ternary, first: &Type) -> Type {
     match op {
         Ternary::Mix => first.clone(),
         Ternary::Clamp

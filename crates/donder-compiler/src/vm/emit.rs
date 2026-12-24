@@ -1,6 +1,6 @@
 //! The sole concrete interpretation. Replay the selected execution choices,
 //! assign names to their addresses and encode the three sections.
-use crate::semantics::Graph;
+use crate::vm::Selection;
 use crate::vm::fold::Algebra;
 use crate::{
     vm::cost::{function::Cost, lifetimes},
@@ -15,7 +15,7 @@ use donder_language::{
 #[cfg(test)]
 std::thread_local! {static EMISSIONS:std::cell::Cell<usize>=const {std::cell::Cell::new(0)};}
 
-pub(crate) fn encode(graph: &Graph, root: Node, facts: &Facts, cost: &Cost) -> BytecodeProgram {
+pub(crate) fn encode(graph: &Selection, root: Node, facts: &Facts, cost: &Cost) -> BytecodeProgram {
     #[cfg(test)]
     EMISSIONS.set(EMISSIONS.get() + 1);
     let Ok(mut image) = fold::fold::<Vec<Instruction>>(graph, root, facts) else {
@@ -100,7 +100,13 @@ impl Choice {
 
 impl Algebra for Vec<Instruction> {
     type Bounds = ();
-    fn bind(_: &mut (), _: &Graph, _: &donder_language::ir::Loop, _: Option<i32>, _: Option<Node>) {
+    fn bind(
+        _: &mut (),
+        _: &Selection,
+        _: &donder_language::ir::Loop,
+        _: Option<i32>,
+        _: Option<Node>,
+    ) {
     }
     fn append(&mut self, other: &mut Self) {
         Vec::append(self, other)
@@ -115,9 +121,8 @@ fn analysis_does_not_emit_and_binding_is_checked() {
     let source = "effect Probe { param gain: float in 0.0..1.0 = 0.5; sample { rgb(gain * time, gain, 0.0) } }";
     let doc = donder_frontend::check_script(source).unwrap();
     let definition = doc.script.definitions().next().unwrap();
-    let lowered = crate::lower::lower(definition);
     EMISSIONS.set(0);
-    let options = super::candidates::open(lowered.body(), false).unwrap();
+    let options = super::candidates::open(definition, false);
     let selected = super::cost::standalone::minimum(&options).unwrap();
     assert_eq!(EMISSIONS.get(), 0);
     let program = selected.encode();

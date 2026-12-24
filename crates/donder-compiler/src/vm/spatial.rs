@@ -2,12 +2,12 @@
 //! order, probing a strip-local rectangle index for the participating pixels.
 //! The test and its continuation share the exact squared distance.
 use super::facts::{Disk, Facts, Kernel};
-use crate::semantics::Graph;
+use crate::vm::Selection;
 use donder_language::ir::{Binary, Node, Op};
 use donder_language::values::Value;
 
 impl Facts {
-    pub(super) fn index_disks(&mut self, g: &Graph) -> bool {
+    pub(super) fn index_disks(&mut self, g: &Selection) -> bool {
         for i in 0..self.nodes.len() {
             let owner = self.nodes[i];
             let Some((disk, region, test, filter)) = self.disk(g, owner) else {
@@ -30,7 +30,7 @@ impl Facts {
         self.execution.spatial
     }
 
-    fn disk(&self, g: &Graph, owner: Node) -> Option<(Disk, usize, Node, Node)> {
+    fn disk(&self, g: &Selection, owner: Node) -> Option<(Disk, usize, Node, Node)> {
         let id = self.shared_loop(g, owner)?;
         let data = g.loop_(id);
         let fold = &self[owner];

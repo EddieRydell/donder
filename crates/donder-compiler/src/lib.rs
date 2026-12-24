@@ -30,15 +30,16 @@ pub mod tooling {
 
 mod compose;
 mod lower;
+#[cfg(any(test, feature = "tooling"))]
 mod semantics;
 #[cfg(any(test, feature = "tooling"))]
 pub use semantics::{Observation, Reference, reference};
 
 pub use cache::{Compiler, VmTarget};
-#[cfg(any(test, feature = "tooling"))]
-pub use compose::application::{ProgramConstants, Residual};
 #[cfg(not(any(test, feature = "tooling")))]
-pub(crate) use compose::application::{ProgramConstants, Residual};
+pub(crate) use compose::application::ProgramConstants;
+#[cfg(any(test, feature = "tooling"))]
+pub use compose::{application::ProgramConstants, residual::Residual};
 pub use script::{LowerError, TargetError};
 #[cfg(any(test, feature = "tooling"))]
 pub use vm::LiveWords;

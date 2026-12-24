@@ -1,11 +1,11 @@
 use super::Choice;
-use crate::semantics::Graph;
+use crate::vm::Selection;
 use donder_language::{Shared, ir::Node};
 
 #[derive(Default)]
 struct Candidates(Vec<Shared<Choice>>);
 impl Candidates {
-    fn body(&mut self, graph: Graph, root: Node) {
+    fn body(&mut self, graph: Selection, root: Node) {
         if self
             .0
             .iter()
@@ -22,9 +22,9 @@ impl Candidates {
     /// ranges against repeating some loads per strip.
     fn schedules(
         &mut self,
-        graph: Shared<Graph>,
+        graph: Shared<Selection>,
         root: Node,
-        schedule: fn(&Graph, Node, &[Node]) -> super::facts::Facts,
+        schedule: fn(&Selection, Node, &[Node]) -> super::facts::Facts,
     ) {
         let facts = schedule(&graph, root, &[]);
         let placement = facts.body_literals(&graph);
@@ -43,7 +43,7 @@ impl Candidates {
     }
 }
 
-pub(crate) fn schedule(bodies: impl Iterator<Item = (Graph, Node)>) -> Vec<Shared<Choice>> {
+pub(crate) fn schedule(bodies: impl Iterator<Item = (Selection, Node)>) -> Vec<Shared<Choice>> {
     let mut choices = Candidates::default();
     for (graph, root) in bodies {
         choices.body(graph, root);
@@ -52,21 +52,23 @@ pub(crate) fn schedule(bodies: impl Iterator<Item = (Graph, Node)>) -> Vec<Share
 }
 
 #[cfg(any(test, feature = "tooling"))]
-/// A generic translation of the original Core with all parameters left
-/// in declaration order. The same target rules and allocator serve both paths.
+/// An open definition keeps all parameters in declaration order. The
+/// mandatory legalization of arrays and integrals also serves the baseline.
 pub(crate) fn open(
-    body: crate::lower::Body<'_>,
+    definition: &donder_language::surface::CheckedDefinition,
     baseline: bool,
-) -> Result<Vec<Shared<Choice>>, crate::LowerError> {
-    let (graph, root) = crate::optimize::rebuild::open(body, baseline)?;
-    if baseline {
-        let mut choices = Candidates::default();
-        choices.schedules(Shared::new(graph.close()), root, crate::vm::baseline);
-        return Ok(choices.0);
+) -> Vec<Shared<Choice>> {
+    let mut db = crate::lower::Database::default();
+    let mut body = db.definition(definition);
+    let original = body.root;
+    let mut choices = Candidates::default();
+    if !baseline {
+        body.root = crate::optimize::native::normalize(&mut db.eg, original, true);
+        choices.0 = db.implementations(body);
     }
-    // Optimizations can increase storage even when they reduce work.
-    // Rank the original Core alongside the transformed implementations.
-    let mut choices = crate::optimize::implementations(graph, root);
-    choices.extend(open(body, true)?);
-    Ok(choices)
+    // Consider the original as an independent storage witness.
+    body.root = crate::optimize::native::normalize(&mut db.eg, original, false);
+    let (graph, root) = db.selected(body, None);
+    choices.schedules(Shared::new(graph), root, crate::vm::baseline);
+    choices.0
 }

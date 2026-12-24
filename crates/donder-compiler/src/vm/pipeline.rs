@@ -70,7 +70,7 @@ impl Compiler {
         mut listing: Option<&mut String>,
     ) -> Result<Emission<'id>, TargetError> {
         let domain = builder.domain();
-        module.saturate(root, self, listing.as_deref_mut())?;
+        module.saturate(root, self, listing.as_deref_mut());
         let plan = Show {
             module: &module,
             root,

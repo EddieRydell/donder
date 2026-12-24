@@ -2,12 +2,12 @@
 //! Project the dependency cone, not a contiguous run of instructions.
 //! Every consumer keeps the original iteration order and lane selection.
 use super::facts::{Facts, Kernel, Projection, Stage};
-use crate::semantics::Graph;
+use crate::vm::Selection;
 use donder_language::ir::{Node, Op, Unary};
 use donder_language::values::Type;
 use std::collections::HashSet;
 
-pub(super) fn key_candidate(g: &Graph, n: Node) -> bool {
+pub(super) fn key_candidate(g: &Selection, n: Node) -> bool {
     g.domain(n).per_pixel()
         && g.loops_of(n).is_empty()
         && matches!(
@@ -22,7 +22,7 @@ impl Facts {
     /// Distinct over the image of a product domain. The map must factor
     /// through the translated pair alone. A raw key, loop index or any
     /// other varying operand would distinguish two equal translated keys.
-    pub(super) fn tile(&mut self, g: &Graph) -> bool {
+    pub(super) fn tile(&mut self, g: &Selection) -> bool {
         if !self.execution.fuse || !self.project(g) {
             return false;
         }
@@ -39,7 +39,7 @@ impl Facts {
         self.execution.tiled = fused;
         fused
     }
-    fn shifts(&self, g: &Graph, owner: Node, p: &Projection) -> Option<[(Node, Node); 2]> {
+    fn shifts(&self, g: &Selection, owner: Node, p: &Projection) -> Option<[(Node, Node); 2]> {
         use super::facts::Operand;
         use donder_language::FloatBinary;
         let data = g.loop_(self.shared_loop(g, owner)?);
@@ -67,7 +67,7 @@ impl Facts {
         Some([pair[0]?, pair[1]?])
     }
 
-    pub(super) fn project(&mut self, g: &Graph) -> bool {
+    pub(super) fn project(&mut self, g: &Selection) -> bool {
         for i in 0..self.nodes.len() {
             let owner = self.nodes[i];
             let Some(p) = self.projection(g, owner) else {
@@ -115,7 +115,7 @@ impl Facts {
     // Only admit substantial cones. Terms may move out of a filtered
     // region because every selected primitive is a pure pointwise map.
     // Calls, binding constructs and strip aggregates stay in place.
-    fn projection(&self, g: &Graph, owner: Node) -> Option<Projection> {
+    fn projection(&self, g: &Selection, owner: Node) -> Option<Projection> {
         let id = self.shared_loop(g, owner)?;
         let data = g.loop_(id);
         let fold = &self[owner];

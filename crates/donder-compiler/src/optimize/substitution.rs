@@ -1,11 +1,16 @@
-//! Partial application specializes a subset of the fixed frontier. All
-//! residual calls pass exactly the surviving formals in declaration order.
-use super::directed::{Fact, Kind, Plan};
-use crate::optimize::Scope;
-use crate::optimize::rebuild::{Rebuild, Substitute};
-use crate::semantics::Graph;
-use donder_language::ir::{Domain, Node, Op};
-use donder_language::values::Value;
+//! Expose the database's simultaneous substitutions to the finite
+//! specialization schedule. The pattern ID and live slots come from
+//! egglog. Values here are sort keys for deterministic beam ordering.
+use super::native::{self, Datum, Term};
+use crate::{
+    equations::checked,
+    lower::{Body, Database},
+};
+use donder_language::values::Value as Lit;
+use egglog::{
+    prelude::*,
+    sort::{SetContainer, VecContainer},
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum Scalar {
@@ -13,113 +18,218 @@ pub(crate) enum Scalar {
     Float(u32),
 }
 
+#[cfg(test)]
 impl Scalar {
-    fn classification(self, parameter: bool) -> Fact {
-        let (ty, finite, value) = match self {
-            Self::Int(i) => (Kind::Int, true, Value::Int(i)),
-            Self::Float(bits) => {
-                let f = f32::from_bits(bits);
-                (Kind::Float, f.is_finite(), Value::Float(f))
-            }
-        };
-        Fact::Assignment {
-            parameter,
-            ty,
-            finite,
-            value: Kind::literal(Some(&value)),
+    pub(crate) fn value(self) -> Lit {
+        match self {
+            Self::Int(x) => Lit::Int(x),
+            Self::Float(b) => Lit::Float(f32::from_bits(b)),
         }
     }
 }
 
-/// Sorted by formal index. Float bits retain signed zero.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) struct Pattern(pub(crate) Vec<(u32, Scalar)>);
+pub(crate) struct Pattern(pub(crate) Vec<(u32, Scalar)>, pub(crate) Term);
 
 impl Pattern {
-    pub(crate) fn fixed<'a>(graph: &Graph, values: impl IntoIterator<Item = &'a Value>) -> Self {
-        Self(
-            graph
-                .params()
-                .iter()
-                .zip(values)
-                .enumerate()
-                .filter_map(|(i, (p, v))| {
-                    let scalar = match v {
-                        Value::Int(n) => Scalar::Int(*n),
-                        Value::Float(n) => Scalar::Float(n.to_bits()),
-                        _ => return None,
-                    };
-                    let fact = scalar.classification(p.domain == Domain::PARAM);
-                    matches!(*fact.plan(), Plan::Identity | Plan::Literal)
-                        .then_some((i as u32, scalar))
-                })
-                .collect(),
-        )
-    }
     pub(crate) fn formals(&self) -> Vec<u32> {
-        self.0.iter().map(|&(index, _)| index).collect()
-    }
-    pub(crate) fn identities(&self) -> Self {
-        Self(
-            self.0
-                .iter()
-                .copied()
-                .filter(|(_, n)| matches!(*n.classification(true).plan(), Plan::Identity))
-                .collect(),
-        )
-    }
-    pub(crate) fn specialize(
-        &self,
-        graph: &Graph,
-        root: Node,
-    ) -> Option<(Scope, Node, Vec<usize>)> {
-        if self.0.is_empty() {
-            return None;
-        }
-        let mut target = crate::optimize::normalize::graph(graph.params().to_vec(), graph.inputs());
-        let mut assignment = self;
-        let result = Rebuild::new(graph)
-            .node(&mut target, root, &mut assignment)
-            .ok()?;
-        // Substitution can make other arguments dead, e.g. an untaken
-        // branch. Compact after folding, including integral-only uses.
-        let mut live = vec![false; target.params().len()];
-        for node in donder_language::ir::reachable(&target, result) {
-            if let Op::Param(i) | Op::ParamIntegral(i) = *target.op(node) {
-                live[i as usize] = true;
-            }
-        }
-        let keep = (0..live.len())
-            .filter(|&i| {
-                matches!(
-                    *(Fact::Rebind {
-                        assigned: false,
-                        live: live[i]
-                    })
-                    .plan(),
-                    Plan::Slot
-                )
-            })
-            .collect::<Vec<_>>();
-        Some((target, result, keep))
+        self.0.iter().map(|&(i, _)| i).collect()
     }
 }
 
-impl Substitute for &Pattern {
-    fn param(&mut self, target: &mut Scope, index: u32) -> Node {
-        let slot = self.0.binary_search_by_key(&index, |(slot, _)| *slot);
-        let binding = Fact::Rebind {
-            assigned: slot.is_ok(),
-            live: true,
-        };
-        let i = match (binding.plan(), slot) {
-            (Plan::Slot, Err(_)) => return target.add(Op::Param(index)),
-            (Plan::Literal, Ok(i)) => i,
-            _ => unreachable!("parameter binding"),
-        };
-        match self.0[i].1 {
-            Scalar::Int(n) => target.int(n),
-            Scalar::Float(n) => target.float(f32::from_bits(n)),
+pub(crate) const WIDTH: usize = 8;
+fn members(eg: &EGraph, p: Term) -> Vec<usize> {
+    let mut rows: Vec<_> = eg
+        .value_to_container::<SetContainer>(p)
+        .unwrap_or_else(|| unreachable!("row set"))
+        .data
+        .iter()
+        .map(|&i| eg.value_to_base::<i64>(i) as usize)
+        .collect();
+    rows.sort_unstable();
+    rows
+}
+
+impl Database {
+    pub(crate) fn repeats(&mut self, body: Body) -> u128 {
+        let r = body.root;
+        checked(self.eg.update(|mut db| db.add("Reach", (r, r))));
+        native::saturate(&mut self.eg, "reach");
+        native::get_set(&self.eg, "static-loops", r)
+            .iter()
+            .map(|&t| native::read::<i64>(&self.eg, "trips", t) as u128)
+            .sum()
+    }
+    pub(crate) fn specialize(
+        &mut self,
+        requests: &[(Body, Option<Term>)],
+    ) -> Vec<(Body, Option<Vec<usize>>)> {
+        let mut result: Vec<_> = requests.iter().map(|&(body, _)| (body, None)).collect();
+        let work: Vec<_> = requests
+            .iter()
+            .enumerate()
+            .filter_map(|(i, &(b, p))| p.map(|p| (i, b, p)))
+            .collect();
+        if work.is_empty() {
+            return result;
         }
+        checked(self.eg.update(|mut db| {
+            let empty = native::vector(&mut db, []);
+            for &(_, b, p) in &work {
+                db.add("BindPattern", (b.env, p, 0_i64, empty, empty))?;
+            }
+            Ok(())
+        }));
+        native::saturate(&mut self.eg, "candidates");
+        let passes = self.eg.read(|db| {
+            work.iter()
+                .map(|&(_, b, p)| {
+                    let pass = checked(db.lookup("specialization", (b.env, p)))
+                        .unwrap_or_else(|| unreachable!("complete pattern"));
+                    (pass, b.root)
+                })
+                .collect::<Vec<_>>()
+        });
+        let terms = native::traverse::run(&mut self.eg, "traverse", &passes);
+        let roots = native::normalize_all(&mut self.eg, &terms, true);
+        checked(self.eg.update(|mut db| {
+            for &r in &roots {
+                db.add("Reach", (r, r))?;
+            }
+            Ok(())
+        }));
+        native::saturate(&mut self.eg, "reach");
+        for ((i, b, _), root) in work.into_iter().zip(roots) {
+            let keep = members(&self.eg, native::get(&self.eg, "live-slots", root));
+            result[i] = (Body { root, ..b }, Some(keep));
+        }
+        result
+    }
+    pub(crate) fn patterns<'a>(
+        &mut self,
+        env: i64,
+        rows: impl IntoIterator<Item = impl IntoIterator<Item = &'a Lit>>,
+        ticks: &[u128],
+        uses: &[usize],
+    ) -> Vec<(Pattern, Vec<usize>, bool)> {
+        let params = self.params(env);
+        let rows: Vec<Vec<_>> = rows
+            .into_iter()
+            .map(|row| {
+                row.into_iter()
+                    .enumerate()
+                    .map(|(i, v)| {
+                        self.eg
+                            .base_to_value(Datum::typed(v.clone(), params[i].ty.clone()))
+                    })
+                    .collect()
+            })
+            .collect();
+        assert_eq!(rows.len(), uses.len());
+        let (batch, new) = checked(self.eg.update(|mut db| {
+            let many = uses
+                .iter()
+                .enumerate()
+                .filter(|&(_, count)| *count >= 2)
+                .map(|(i, _)| db.base_to_value(i as i64))
+                .collect();
+            let repeated = db.container_to_value(SetContainer {
+                do_rebuild: false,
+                data: many,
+            });
+            let data = rows
+                .iter()
+                .map(|args| {
+                    db.container_to_value(VecContainer {
+                        do_rebuild: false,
+                        data: args.clone(),
+                    })
+                })
+                .collect();
+            let values = db.container_to_value(VecContainer {
+                do_rebuild: false,
+                data,
+            });
+            let b = db.add("Family", (env, values, repeated))?;
+            if db.lookup("classified", (b,))?.is_some() {
+                return Ok((b, false));
+            }
+            for (i, args) in rows.into_iter().enumerate() {
+                for (k, v) in args.into_iter().enumerate() {
+                    db.add("ActualSlot", (b, i as i64, k as i64, v))?;
+                }
+            }
+            Ok((b, true))
+        }));
+        if new {
+            for rule in ["eligible", "group-rows", "candidates"] {
+                native::saturate(&mut self.eg, rule);
+            }
+        }
+        let mut groups = [Vec::new(), Vec::new(), Vec::new()];
+        self.eg.read(|db| {
+            checked(db.function_entries("family-rank", |row| {
+                let [b, p, users] = *row.inputs else {
+                    unreachable!("family")
+                };
+                if b != batch {
+                    return;
+                }
+                let mut key = Vec::new();
+                for &x in &db
+                    .value_to_container::<SetContainer>(p)
+                    .unwrap_or_else(|| unreachable!("assignment"))
+                    .data
+                {
+                    let i = native::read::<i64>(&self.eg, "formal", x) as u32;
+                    let n = match native::read::<Datum>(&self.eg, "actual", x).0.value {
+                        Lit::Int(n) => Scalar::Int(n),
+                        Lit::Float(f) => Scalar::Float(f.to_bits()),
+                        _ => unreachable!("ineligible carrier"),
+                    };
+                    key.push((i, n));
+                }
+                key.sort_unstable();
+                let rows = members(&self.eg, users);
+                let demand = rows.iter().map(|&i| ticks[i]).sum::<u128>();
+                let class = db.value_to_base::<i64>(row.output) as usize;
+                groups[class].push((
+                    std::cmp::Reverse((demand, key.len())),
+                    Pattern(key, p),
+                    rows,
+                ));
+            }))
+        });
+        // Matching and substitution live in egglog. The scheduler controls
+        // the width of the search, keeping competing values of one formal
+        // together. Any remaining shared slots may be used for full tuples.
+        let [mut joint, mut common, mut full] = groups;
+        if common.len() > WIDTH {
+            common.sort_unstable();
+            let mut sets = egglog::util::IndexMap::default();
+            for entry in common {
+                sets.entry(entry.1.formals())
+                    .or_insert_with(Vec::new)
+                    .push(entry);
+            }
+            common = sets.into_values().flatten().take(WIDTH).collect();
+        }
+        let room = WIDTH - common.len();
+        full.retain(|(_, p, _)| !common.iter().any(|(_, q, _)| p == q));
+        if full.len() > room {
+            full.select_nth_unstable(room);
+            full.truncate(room);
+        }
+        common.extend(full);
+        let mut result = Vec::new();
+        for (group, extra) in [(&mut joint, false), (&mut common, true)] {
+            if group.len() > WIDTH {
+                group.select_nth_unstable(WIDTH);
+                group.truncate(WIDTH);
+            }
+            group.sort_unstable();
+            result.extend(group.drain(..).map(|(_, p, rows)| (p, rows, extra)));
+        }
+        result
     }
 }

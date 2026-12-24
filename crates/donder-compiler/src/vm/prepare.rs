@@ -35,7 +35,6 @@ impl Compiler {
         let mut prediction = donder_runtime::builder::ShowMemory::default();
         let result = PreparedShow::try_build(timing, |builder| {
             let mut module = Module::default();
-            std::mem::swap(&mut module.library, &mut self.library);
             let mut placement = Placement::default();
             for (id, geometry) in show.fixtures {
                 builder.fixture(id, geometry)
@@ -162,9 +161,6 @@ impl Compiler {
                 }
                 builder.padding(port, out.width - cursor);
             }
-            self.library = std::mem::take(&mut module.library);
-            self.library
-                .retain(|_, f| donder_language::Shared::strong_count(f) > 1);
             let (signal, memory) = self.realize(module, placement, root, builder, listing)?;
             prediction = memory;
             Ok(signal)

@@ -1,6 +1,6 @@
 //! Per-operation facts for strip masking and VM scheduling. The masking
 //! rules live in optimize/strip.egg and extraction uses optimize/extract.egg.
-use crate::semantics::Graph;
+use crate::vm::Selection;
 use donder_language::ir::{Binary, Node, Op, Ternary, Unary};
 use donder_language::values::Type;
 
@@ -19,7 +19,7 @@ impl std::ops::AddAssign for Terms {
     }
 }
 
-fn channels(g: &Graph, n: Node) -> u32 {
+fn channels(g: &Selection, n: Node) -> u32 {
     if *g.ty(n) == Type::Color
         && matches!(
             g.op(n),
@@ -42,7 +42,7 @@ fn channels(g: &Graph, n: Node) -> u32 {
 }
 
 impl Terms {
-    pub(crate) fn of(g: &Graph, n: Node) -> Self {
+    pub(crate) fn of(g: &Selection, n: Node) -> Self {
         let op = g.op(n);
         Self {
             width: if g.domain(n).per_pixel() {
@@ -80,6 +80,6 @@ impl Terms {
     }
 }
 
-pub(super) fn batch(g: &Graph, terms: &[Node], span: usize) -> bool {
+pub(super) fn batch(g: &Selection, terms: &[Node], span: usize) -> bool {
     terms.len() * span > terms.len() + 2 && !terms.iter().any(|&n| Terms::of(g, n).ordered)
 }

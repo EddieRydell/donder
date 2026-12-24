@@ -1,25 +1,27 @@
 //! Closed applications, execution alternatives and show roots share one
 //! egglog database. A function references a typed body in its own scope.
 use crate::{
-    equations,
-    semantics::{Graph, Literal},
+    equations::{self, checked},
+    lower::Body,
 };
 mod expr;
-use donder_language::ir::Node;
+mod literal;
+use expr::Table;
 pub(crate) use expr::{Expr, Head};
+use literal::Literal;
 
 use crate::ProgramConstants;
 use crate::vm::Choice;
-use donder_language::surface::{CheckedDefinition, DeclarationKind, Invocation};
+use donder_language::surface::{CheckedDefinition, Invocation};
 use donder_language::{
     Shared, time::SampleDuration, time::SampleTime, values::Color, values::Value,
 };
 use egglog::Value as Class;
 use egglog::prelude::*;
+use egglog::sort::VecContainer;
 use egglog::util::{IndexMap, IndexSet};
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::sync::Arc;
 
 /// Logical observations of one live control. IDs are local to a show.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
@@ -48,130 +50,6 @@ pub(crate) struct Site {
     pub(crate) voice: bool,
 }
 
-/// The scoped arena checks value types. Check the remaining signatures
-/// here, including the boundary between open and residual applications.
-#[derive(Default)]
-pub(crate) struct Sorts {
-    pub(crate) functions: HashMap<Id, Shared<Choice>>,
-    scopes: HashMap<(*const Graph, Node), Id>,
-    canonical: HashMap<u64, Vec<Id>>,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Sort {
-    Definition(u32, u32),
-    Argument,
-    Placement(DeclarationKind),
-    Timing,
-    Capture,
-    Environment(DeclarationKind, u32),
-    Function(u32, u32),
-    Arguments(DeclarationKind, u32),
-    Signal,
-    Call,
-    Calls(usize),
-    Clip,
-    Show,
-}
-impl Sort {
-    /// Only signals and tuples of calls have equations. Every clip has
-    /// a unique occurrence in its head, even when it shares its call.
-    /// The single show root has no sibling. Both retain their own IDs.
-    fn can_merge(self) -> bool {
-        match self {
-            Self::Signal | Self::Calls(_) => true,
-            Self::Call
-            | Self::Clip
-            | Self::Show
-            | Self::Definition(..)
-            | Self::Argument
-            | Self::Placement(_)
-            | Self::Timing
-            | Self::Capture
-            | Self::Environment(..)
-            | Self::Function(..)
-            | Self::Arguments(..) => false,
-        }
-    }
-
-    fn of(sorts: &[Sort], e: &Expr) -> Sort {
-        use Sort::*;
-        let child = |i: usize| sorts[usize::from(e.children[i])];
-        let all = |from: usize, sort| {
-            e.children[from..]
-                .iter()
-                .all(|&n| sorts[usize::from(n)] == sort)
-        };
-        match e.head {
-            Head::Function(_, args, ports) => Definition(args, ports),
-            Head::Literal(_) => Argument,
-            Head::Domain(.., kind) => Placement(kind),
-            Head::At(..) => Timing,
-            Head::Snapshot(..) => Capture,
-            Head::BoundArguments(_, arity) => {
-                let Placement(kind) = child(0) else {
-                    unreachable!("call domain")
-                };
-                assert_eq!(e.children.len(), 1);
-                Environment(kind, arity)
-            }
-            Head::Slots(black) => {
-                let Placement(kind) = child(0) else {
-                    unreachable!("slot domain")
-                };
-                assert!(all(1, Argument));
-                Arguments(kind, e.children.len() as u32 - 1 - u32::from(black))
-            }
-            Head::Candidate(_) => {
-                let Definition(args, ports) = child(0) else {
-                    unreachable!("execute a definition")
-                };
-                Function(args, ports)
-            }
-            Head::Calls => {
-                assert!(!e.children.is_empty() && all(0, Call));
-                Calls(e.children.len())
-            }
-            Head::Apply => {
-                let (arity, ports, kind, actual) = match (child(0), child(1)) {
-                    (Definition(n, k), Environment(kind, m) | Arguments(kind, m))
-                    | (Function(n, k), Arguments(kind, m)) => (n, k, kind, m),
-                    _ => unreachable!("application signature"),
-                };
-                assert_eq!(arity, actual);
-                assert!(ports as usize + 2 == e.children.len() && all(2, Signal));
-                match kind {
-                    DeclarationKind::Effect => {
-                        assert_eq!(ports, 0);
-                        Call
-                    }
-                    DeclarationKind::Operator => Signal,
-                }
-            }
-            Head::Clip(..) => {
-                assert!(child(0) == Call && child(1) == Timing && all(2, Capture));
-                Clip
-            }
-            Head::Layer(..) => {
-                assert!(all(0, Clip));
-                Signal
-            }
-            Head::Black | Head::Mix => {
-                assert!(all(0, Signal));
-                Signal
-            }
-            Head::Show => {
-                assert!(
-                    child(0) == Signal
-                        && e.children[1..]
-                            .iter()
-                            .all(|&n| matches!(sorts[usize::from(n)], Signal | Clip))
-                );
-                Show
-            }
-        }
-    }
-}
-
 /// A stable ID for a concrete show witness. Egglog may group many
 /// witnesses in one equivalence class.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
@@ -193,99 +71,49 @@ impl std::fmt::Display for Id {
     }
 }
 
-/// Facts supplied by directed rules and the specialization schedule.
-/// Closure keys name the original application, even across unions.
-#[derive(Clone, Copy)]
-pub(crate) enum Equation {
-    Signal(Id, Id),
-    Fusion(Id, Id),
-    Implementation(Id, Id),
-    Closed(Id, Id),
-    Position(Id, Id, usize),
+/// Names address external declarations and immutable VM schedules. Only
+/// the native constructor tables contain signal and application edges.
+#[derive(Default)]
+pub(crate) struct Bindings {
+    pub(crate) functions: HashMap<Id, Shared<Choice>>,
+    canonical: HashMap<u64, Vec<Id>>,
 }
-
-/// Ground show terms have stable identities. The base sort interns the
-/// complete ordered expression, including repeated occurrences, before
-/// congruence is enabled on signals. This keeps a closure's original key
-/// usable after its result has merged with a different implementation.
-#[derive(Clone, Debug)]
-struct Ground {
-    id: Id,
-    expr: Arc<Expr>,
+#[derive(Clone, Hash, Eq, PartialEq)]
+pub(crate) enum Scope {
+    Source(CheckedDefinition),
+    Closed(Body),
 }
-impl PartialEq for Ground {
-    fn eq(&self, other: &Self) -> bool {
-        self.expr == other.expr
-    }
-}
-impl Eq for Ground {}
-impl std::hash::Hash for Ground {
-    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        self.expr.hash(state);
-    }
-}
-impl egglog::BaseValue for Ground {}
-
 pub(crate) struct Arena {
     pub(crate) engine: RefCell<EGraph>,
-    // Borrowable handles to the base values in insertion order.
-    nodes: Vec<Arc<Expr>>,
-    terms: Vec<Class>,
-    sorts: Vec<Sort>,
+    terms: IndexMap<Class, Table>,
+    // Each exact term starts in its own class. Freeze after congruence.
+    canonical: Vec<Class>,
     classes: Vec<Id>,
     members: HashMap<Id, Vec<Id>>,
     projections: HashMap<Id, (Id, usize)>,
-    pub(crate) bindings: Sorts,
+    pub(crate) bindings: Bindings,
 }
 
 impl Default for Arena {
     fn default() -> Self {
-        let mut engine = equations::show_engine();
-        // Egglog shares base tables when cloning a compiled rule program.
-        // Allocate this sort in the new show, so IDs are local and the
-        // entire constant pool is released with its database.
-        equations::Native::<Ground>::new("ShowTerm").register(&mut engine);
-        equations::schema(&mut engine, "(constructor ShowAtom (ShowTerm) Expr)");
         Self {
-            engine: RefCell::new(engine),
-            nodes: Vec::new(),
-            terms: Vec::new(),
-            sorts: Vec::new(),
+            engine: RefCell::new(equations::show_engine()),
+            terms: Default::default(),
+            canonical: Vec::new(),
             classes: Vec::new(),
             members: HashMap::new(),
             projections: HashMap::new(),
-            bindings: Sorts::default(),
+            bindings: Default::default(),
         }
     }
 }
 
 impl Arena {
-    fn add(&mut self, expr: Expr) -> Id {
-        let db = self.engine.get_mut();
-        let next = Id(self.nodes.len());
-        let value = db.base_to_value(Ground {
-            id: next,
-            expr: Arc::new(expr),
-        });
-        let term = db.value_to_base::<Ground>(value);
-        if term.id == next {
-            self.sorts.push(Sort::of(&self.sorts, &term.expr));
-            self.classes.push(next);
-            self.nodes.push(term.expr);
-            self.terms.push(value);
-        }
-        term.id
-    }
-
-    pub(crate) fn nodes(&self) -> &[Arc<Expr>] {
-        &self.nodes
-    }
-    fn id_to_node(&self, id: Id) -> &Expr {
-        &self.nodes[id.0]
+    pub(crate) fn nodes(&self) -> impl ExactSizeIterator<Item = Expr> + '_ {
+        (0..self.terms.len()).map(|i| self.node(Id(i)))
     }
     pub(crate) fn class(&self, id: Id) -> Class {
-        debug_assert!(self.sorts[id.0].can_merge());
-        self.terms[id.0]
+        self.canonical[id.0]
     }
     pub(crate) fn find(&self, id: Id) -> Id {
         self.classes[id.0]
@@ -296,169 +124,232 @@ impl Arena {
             .get(class)
             .map_or(std::slice::from_ref(class), Vec::as_slice)
     }
-    /// A closed show's constraints only merge classes. Egglog runs them
-    /// to a fixed point, then the earliest witness names each class.
-    pub(crate) fn rebuild(&mut self, facts: &[Equation]) {
+    /// Equal implementations share a VM identity. Confirm every digest hit.
+    fn execute(&mut self, choice: Shared<Choice>) -> Id {
+        let hash = choice.graph.fingerprint(choice.root);
+        if let Some(ids) = self.bindings.canonical.get(&hash)
+            && let Some(&id) = ids
+                .iter()
+                .find(|id| self.bindings.functions[id].same(&choice))
+        {
+            return id;
+        }
+        let f = self.add(
+            Head::Function(
+                self.terms.len(),
+                choice.graph.params().len() as u32,
+                choice.graph.inputs(),
+            ),
+            &[],
+        );
+        let id = self.add(Head::Candidate(self.bindings.functions.len()), &[f]);
+        self.bindings.canonical.entry(hash).or_default().push(id);
+        self.bindings.functions.insert(id, choice);
+        id
+    }
+    fn settle(&mut self, rules: &str) {
+        while checked(self.engine.get_mut().step_rules(rules)).updated {}
+    }
+    /// Resolve the exact syntax into its quotient once. Only executable,
+    /// individually admissible labels receive an additive VM price.
+    pub(crate) fn rebuild(&mut self) {
         let engine = self.engine.get_mut();
-        equations::checked(engine.update(|mut state| {
-            // A non-mergeable operand has a stable identity. A reference
-            // to a signal must instead participate in congruence.
-            for (i, expr) in self.nodes.iter().enumerate() {
-                if !self.sorts[i].can_merge() {
-                    continue;
-                }
-                let children = |operands: &[Id]| egglog::sort::VecContainer {
-                    do_rebuild: true,
-                    data: operands.iter().map(|n| self.terms[n.0]).collect(),
-                };
-                let class = match expr.head {
-                    Head::Mix => {
-                        let list = state.container_to_value(children(&expr.children));
-                        let n = state.add("SignalMix", (list,))?;
-                        state.add("MixSite", (n, i as i64, list))?;
-                        n
-                    }
-                    Head::Apply => {
-                        let list = state.container_to_value(children(expr.signals()));
-                        let function = expr.children[0];
-                        let n = state.add(
-                            "Apply",
-                            (function.0 as i64, expr.children[1].0 as i64, list),
-                        )?;
-                        // Source applications and physical witnesses share
-                        // congruence. Only the latter can supply a price.
-                        if let Some(choice) = self.bindings.functions.get(&function) {
-                            state.add("OperatorSite", (n, i as i64, list))?;
-                            if choice.infer().is_ok() {
-                                let label = state.add("Label", (i as i64,))?;
-                                let inputs = expr.signals().iter().map(|id| self.terms[id.0]);
-                                equations::price(
-                                    &mut state,
-                                    None,
-                                    label,
-                                    inputs,
-                                    choice.simple_score() + 1,
-                                )?;
-                            }
-                        }
-                        n
-                    }
-                    _ => {
-                        let n = state.add("ShowAtom", (self.terms[i],))?;
-                        match expr.head {
-                            Head::Black => {
-                                state.add("BlackSignal", (n, i as i64))?;
-                            }
-                            Head::Layer(_, enabled) => {
-                                state.add(
-                                    "LayerSite",
-                                    (n, i as i64, enabled, expr.children.is_empty()),
-                                )?;
-                            }
-                            _ => {}
-                        }
-                        self.terms[i] = n;
-                        continue;
-                    }
-                };
-                state.set("witness", (i as i64,), class)?;
-                self.terms[i] = class;
-            }
-            for &fact in facts {
-                let (relation, a, b) = match fact {
-                    Equation::Position(call, tuple, index) => {
-                        state.add(
-                            "Position",
-                            (call.0 as i64, self.terms[tuple.0], index as i64),
-                        )?;
-                        continue;
-                    }
-                    Equation::Closed(source, call) => {
-                        assert_eq!(self.sorts[source.0], Sort::Call);
-                        assert_eq!(self.sorts[call.0], Sort::Call);
-                        state.add("Closed", (source.0 as i64, call.0 as i64))?;
-                        continue;
-                    }
-                    Equation::Signal(a, b) => ("SignalNormal", a, b),
-                    Equation::Fusion(a, b) => ("Fused", a, b),
-                    Equation::Implementation(a, b) => ("Implementation", a, b),
-                };
-                assert_eq!(self.sorts[a.0], self.sorts[b.0]);
-                assert!(self.sorts[a.0].can_merge());
-                state.add(relation, (self.terms[a.0], self.terms[b.0]))?;
+        checked(engine.update(|mut db| {
+            for (i, &t) in self.terms.keys().enumerate() {
+                db.set("number", (t,), i as i64)?;
             }
             Ok(())
         }));
-        while equations::checked(engine.step_rules("show")).updated {}
-        // A ShowAtom already has its source ID in the constructor key.
-        // Only compound terms need a separate witness table.
-        equations::checked(engine.constructor_enodes("ShowAtom", |row| {
-            let i = engine.value_to_base::<Ground>(row.children[0]).id.0;
-            self.terms[i] = row.eclass;
-        }));
-        equations::checked(engine.function_entries("witness", |row| {
-            let i = engine.value_to_base::<i64>(row.inputs[0]) as usize;
-            self.terms[i] = row.output;
-        }));
+        self.settle("signature");
+        self.settle("show");
         let mut first = IndexMap::default();
-        for (i, &value) in self.terms.iter().enumerate() {
-            if !self.sorts[i].can_merge() {
-                continue;
-            }
-            let class = *first.entry(value).or_insert(Id(i));
-            if class != Id(i) {
-                assert_eq!(self.sorts[i], self.sorts[class.0]);
+        let mut prices = Vec::new();
+        let engine = self.engine.get_mut();
+        let mut valid = std::collections::HashSet::new();
+        checked(engine.constructor_enodes("WellFormed", |row| {
+            valid.insert(row.children[0]);
+        }));
+        engine.read(|db| {
+            for (i, &t) in self.terms.keys().enumerate() {
+                assert!(valid.contains(&t), "invalid show signature {i}");
+                let Some(value) = checked(db.lookup("witness", (t,))) else {
+                    self.canonical.push(t);
+                    continue;
+                };
+                self.canonical.push(value);
+                let class = *first.entry(value).or_insert(Id(i));
                 self.classes[i] = class;
-                let members = self.members.entry(class).or_default();
-                if members.is_empty() {
-                    members.push(class);
+                if class != Id(i) {
+                    self.members
+                        .entry(class)
+                        .or_insert_with(|| vec![class])
+                        .push(Id(i));
                 }
-                members.push(Id(i));
             }
-        }
-        equations::checked(engine.constructor_enodes("Projected", |row| {
+        });
+        checked(engine.constructor_enodes("Projected", |row| {
             let [source, tuple, index] = *row.children else {
                 unreachable!("projection columns")
             };
-            let source = Id(engine.value_to_base::<i64>(source) as usize);
+            let id = Id(engine.value_to_base::<i64>(source) as usize);
             let projection = (first[&tuple], engine.value_to_base::<i64>(index) as usize);
-            assert!(self.projections.insert(source, projection).is_none());
+            assert!(self.projections.insert(id, projection).is_none());
+        }));
+        checked(engine.constructor_enodes("OperatorSite", |row| {
+            let i = engine.value_to_base::<i64>(row.children[1]) as usize;
+            let inputs = engine
+                .value_to_container::<VecContainer>(row.children[2])
+                .unwrap_or_else(|| unreachable!("signal list"));
+            prices.push((i, inputs.data.clone()));
+        }));
+        let labels = prices
+            .into_iter()
+            .filter_map(|(i, inputs)| {
+                let function = self.node(Id(i)).children[0];
+                let choice = &self.bindings.functions[&function];
+                choice
+                    .infer()
+                    .ok()
+                    .map(|_| (i, inputs, choice.simple_score() + 1))
+            })
+            .collect::<Vec<_>>();
+        checked(self.engine.get_mut().update(|mut db| {
+            for (i, inputs, price) in labels {
+                let label = db.add("Label", (i as i64,))?;
+                equations::price(&mut db, None, label, inputs.into_iter(), price)?;
+            }
+            Ok(())
         }));
     }
 }
 
-/// Closed terms of one show. Topological source IDs remain valid witnesses
-/// across unions. Each invocation owns its environment, never its code.
 #[derive(Default)]
 pub(crate) struct Module {
-    pub(crate) library: crate::lower::Library,
     pub(crate) graph: Arena,
+    scopes: HashMap<Scope, Id>,
     literals: IndexMap<Literal, Id>,
     pub(crate) calls: IndexSet<Shared<crate::compose::application::Call>>,
-    pub(crate) seeds: Vec<(Id, crate::cache::Key)>,
+    pub(crate) seeds: Vec<(Id, Body)>,
     pub(crate) definitions: HashMap<Id, CheckedDefinition>,
-    pub(crate) equations: Vec<Equation>,
 }
 
 impl Module {
     pub(crate) fn add(&mut self, head: Head, children: impl Into<Box<[Id]>>) -> Id {
-        self.graph.add(Expr::new(head, children))
+        self.graph.add(head, &children.into())
     }
-    pub(crate) fn node(&self, id: Id) -> &Expr {
-        self.graph.id_to_node(id)
+    pub(crate) fn node(&self, id: Id) -> Expr {
+        self.graph.node(id)
     }
     pub(crate) fn projection(&self, id: Id) -> Option<(Id, usize)> {
         self.graph.projections.get(&id).copied()
     }
-    pub(crate) fn function(&mut self, g: &Graph, root: Node) -> Id {
-        scope(&mut self.graph, g, root)
+    pub(crate) fn scope(&mut self, key: Scope, args: u32, signals: u32) -> Id {
+        *self.scopes.entry(key).or_insert_with(|| {
+            self.graph
+                .add(Head::Function(self.graph.terms.len(), args, signals), &[])
+        })
+    }
+    pub(crate) fn equivalent(&mut self, a: Id, b: Id) {
+        let pair = (self.graph.term(a), self.graph.term(b));
+        checked(
+            self.graph
+                .engine
+                .get_mut()
+                .update(|mut db| db.add("Equivalent", pair)),
+        );
+    }
+    pub(crate) fn close_call(&mut self, source: Id, closure: Id) {
+        let pair = (self.graph.term(source), self.graph.term(closure));
+        checked(
+            self.graph
+                .engine
+                .get_mut()
+                .update(|mut db| db.add("Closed", pair)),
+        );
+    }
+    pub(crate) fn position(&mut self, call: Id, tuple: Id, index: usize) {
+        let position = (self.graph.term(call), self.graph.term(tuple), index as i64);
+        checked(
+            self.graph
+                .engine
+                .get_mut()
+                .update(|mut db| db.add("Position", position)),
+        );
+    }
+    pub(crate) fn project_call(&mut self, app: Id, function: Id, keep: Option<&[usize]>) -> Id {
+        let (a, f) = (self.graph.term(app), self.graph.term(function));
+        let keys = checked(self.graph.engine.get_mut().update(|mut db| {
+            if let Some(keep) = keep {
+                let data = keep.iter().map(|&i| db.base_to_value(i as i64)).collect();
+                let slots = db.container_to_value(VecContainer {
+                    do_rebuild: false,
+                    data,
+                });
+                db.add("ProjectSome", (a, f, slots))?;
+                Ok(Some(slots))
+            } else {
+                db.add("ProjectAll", (a, f))?;
+                Ok(None)
+            }
+        }));
+        self.graph.settle("implement");
+        let t = self
+            .graph
+            .engine
+            .get_mut()
+            .read(|db| match keys {
+                Some(ks) => checked(db.lookup("specialized", (a, f, ks))),
+                None => checked(db.lookup("generic", (a, f))),
+            })
+            .unwrap_or_else(|| unreachable!("missing projection"));
+        if keys.is_some() {
+            let slots = self.graph.fields(t, Table::Invoke)[1];
+            self.graph.index(slots, Table::Slots);
+        }
+        self.graph.index(t, Table::Invoke)
+    }
+    pub(crate) fn layer(&mut self, id: Id) -> Id {
+        self.graph.settle("implement");
+        let t = self.graph.term(id);
+        let result = checked(
+            self.graph
+                .engine
+                .get_mut()
+                .read(|db| db.lookup("layer", (t,))),
+        )
+        .unwrap_or_else(|| unreachable!("layer"));
+        self.graph.id(result)
+    }
+    pub(crate) fn combine(&mut self, left: Id, right: Id) -> Id {
+        let pair = (self.graph.term(left), self.graph.term(right));
+        checked(
+            self.graph
+                .engine
+                .get_mut()
+                .update(|mut db| db.add("Combine", pair)),
+        );
+        self.graph.settle("implement");
+        let t = checked(
+            self.graph
+                .engine
+                .get_mut()
+                .read(|db| db.lookup("combined", pair)),
+        )
+        .unwrap_or_else(|| unreachable!("mix"));
+        if t == pair.0 {
+            left
+        } else if t == pair.1 {
+            right
+        } else {
+            self.graph.index(t, Table::Mix)
+        }
     }
     pub(crate) fn literal(&mut self, v: Value) -> Id {
         let index = self.literals.len();
         *self
             .literals
             .entry(Literal(v))
-            .or_insert_with(|| self.graph.add(Expr::new(Head::Literal(index), [])))
+            .or_insert_with(|| self.graph.add(Head::Literal(index), &[]))
     }
     pub(crate) fn value(&self, id: Id) -> &Value {
         let Head::Literal(i) = self.node(id).head else {
@@ -488,21 +379,19 @@ impl Module {
         )
     }
     pub(crate) fn execute(&mut self, choice: Shared<Choice>) -> Id {
-        execute(&mut self.graph, choice)
+        self.graph.execute(choice)
     }
     /// Close a lexical function on its domain, arguments and signal ports.
     /// The key remains independent of every executable chosen for it.
     pub(crate) fn closure(
         &mut self,
-        template: &crate::cache::Template,
+        body: Body,
         domain: Id,
         values: &[Value],
         black: Option<Color>,
         signals: &[Id],
     ) -> Id {
-        let graph = &template.graph;
-        let function = self.function(graph, template.root);
-        assert_eq!(graph.params().len(), values.len());
+        let function = self.scope(Scope::Closed(body), values.len() as u32, body.inputs);
         let args = std::iter::once(domain)
             .chain(
                 black
@@ -547,7 +436,8 @@ impl Module {
         let Head::Slots(has_black) = self.node(app.children[1]).head else {
             unreachable!("unbound function")
         };
-        let slots = &self.node(app.children[1]).children[1..];
+        let args = self.node(app.children[1]);
+        let slots = &args.children[1..];
         let black = has_black.then(|| match self.value(slots[0]) {
             donder_language::values::Value::Color(c) => *c,
             _ => unreachable!("black response"),
@@ -559,7 +449,10 @@ impl Module {
         assert_eq!(params.len(), args.len());
         (
             black,
-            params.iter().zip(args).map(|(p, &x)| (p, self.value(x))),
+            params
+                .iter()
+                .zip(args.to_vec())
+                .map(|(p, x)| (p, self.value(x))),
         )
     }
 }
@@ -604,37 +497,4 @@ impl View<'_> {
         }
         result.into_iter().map(|id| (id, uses[&id])).collect()
     }
-}
-
-// The definition and function tables own all arena keys for this build.
-pub(crate) fn scope(eg: &mut Arena, g: &Graph, root: Node) -> Id {
-    let key = (std::ptr::from_ref(g), root);
-    if let Some(&id) = eg.bindings.scopes.get(&key) {
-        return id;
-    }
-    let scope = eg.bindings.scopes.len() + 1;
-    let id = eg.add(Expr::new(
-        Head::Function(scope, g.params().len() as u32, g.inputs()),
-        [],
-    ));
-    eg.bindings.scopes.insert(key, id);
-    id
-}
-
-/// Equal scoped implementations share one program identity, even when
-/// different substitutions reached it. Confirm structure on every digest hit.
-pub(crate) fn execute(eg: &mut Arena, choice: Shared<Choice>) -> Id {
-    let hash = choice.graph.fingerprint(choice.root);
-    if let Some(ids) = eg.bindings.canonical.get(&hash)
-        && let Some(&id) = ids
-            .iter()
-            .find(|id| eg.bindings.functions[id].same(&choice))
-    {
-        return id;
-    }
-    let f = scope(eg, &choice.graph, choice.root);
-    let id = eg.add(Expr::new(Head::Candidate(eg.bindings.functions.len()), [f]));
-    eg.bindings.canonical.entry(hash).or_default().push(id);
-    eg.bindings.functions.insert(id, choice);
-    id
 }

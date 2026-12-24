@@ -1,250 +1,123 @@
-//! Curves and gradients whose values make their queries arithmetic. An
-//! instance knows its fixed curve and gradient values, so a constant curve or
-//! gradient is its value, a two-point curve a clamped line and a two-stop
-//! linear RGB gradient a clamped mix. The coefficients become slots, so
-//! instances whose resources share a shape still share a program; a
-//! coefficient of 0, 1 or -1 is a constant, which folds.
-use crate::optimize::Scope;
-use crate::optimize::{
-    directed::{Arg, Fact, Plan},
-    rebuild::CurveQuery,
-};
-use crate::semantics::Graph;
-use donder_language::ir::{Node, Op};
-use donder_language::sampling::{CurveTables, sample_gradient};
+//! External resource tables. Endpoints, slopes and crossings are input
+//! data. The resource rules decide which expressions can use them.
 use donder_language::{
-    values::Curve, values::Gradient, values::GradientSpace, values::Type, values::Value,
+    ir::{Domain, Param},
+    sampling::{CurveTables, sample_gradient},
+    values::{GradientSpace, Type, Value},
 };
-use std::collections::HashMap;
+use egglog::prelude::*;
 
-#[derive(PartialEq)]
-enum CurveShape {
-    Constant(Arg),
-    /// `base + slope * clamp(position, start, end)`; a crossing of a value
-    /// from `low` to `high` is at `bias + value * scale`.
-    Line {
-        start: Arg,
-        end: Arg,
-        base: Arg,
-        slope: Arg,
-        bias: Arg,
-        scale: Arg,
-        low: Arg,
-        high: Arg,
-    },
-}
-
-#[derive(PartialEq)]
-enum GradientShape {
-    Constant(u32),
-    /// `mix(first, last, clamp((position - start) * inverse, 0, 1))`.
-    Mix {
-        expr: &'static Plan,
-        first: u32,
-        last: u32,
-        start: Arg,
-        inverse: Arg,
-    },
-}
-
-/// The shapes of an instance's fixed curve and gradient slots.
 #[derive(Default, PartialEq)]
 pub(super) struct Shapes {
-    curves: HashMap<u32, CurveShape>,
-    gradients: HashMap<u32, GradientShape>,
+    coefficients: Vec<i64>,
+    empty_curves: Vec<i64>,
+    curves: Vec<(i64, bool, i64)>,
+    segments: Vec<(i64, [i64; 4], [i64; 4])>,
+    gradients: Vec<(i64, bool, i64)>,
+    stops: Vec<(i64, bool, i64, i64, i64)>,
 }
-
 impl Shapes {
-    /// The shape of slot `slot` holding `value`, if it has one; `fixed`
-    /// makes a slot holding a coefficient.
-    pub(super) fn add(&mut self, slot: u32, value: &Value, fixed: &mut impl FnMut(Value) -> u32) {
-        match value {
-            Value::Curve(curve) => {
-                if let Some(shape) = curve_shape(curve, fixed) {
-                    self.curves.insert(slot, shape);
+    pub(super) fn add(
+        &mut self,
+        slot: u32,
+        source: &Value,
+        params: &mut Vec<Param>,
+        values: &mut Vec<Value>,
+    ) {
+        let mut append = |v: Value| {
+            let (ty, range) = match v {
+                Value::Float(x) => {
+                    self.coefficients.push(params.len() as i64);
+                    let y = f64::from(x);
+                    (Type::Float, matches!(x, -1.0 | 0.0 | 1.0).then_some((y, y)))
+                }
+                Value::Color(_) => (Type::Color, None),
+                _ => unreachable!("resource coefficient"),
+            };
+            let i = params.len() as i64;
+            params.push(Param {
+                ty,
+                domain: Domain::PARAM,
+                range,
+            });
+            values.push(v);
+            i
+        };
+        let slot = i64::from(slot);
+        match source {
+            Value::Curve(c) if c.points.is_empty() => self.empty_curves.push(slot),
+            Value::Curve(c) => {
+                let tables = CurveTables::new(&c.points);
+                let points = &tables.points;
+                let first = points[0];
+                self.curves.push((
+                    slot,
+                    points.iter().all(|p| p.value == first.value),
+                    append(Value::Float(first.value)),
+                ));
+                if points.len() == 2 && first.position < points[1].position {
+                    let slope = tables.slopes[1];
+                    let crossing = tables.crossings[0];
+                    let mut k = |x| append(Value::Float(x));
+                    self.segments.push((
+                        slot,
+                        [
+                            first.position,
+                            points[1].position,
+                            first.value - first.position * slope,
+                            slope,
+                        ]
+                        .map(&mut k),
+                        [
+                            crossing.position_bias,
+                            crossing.position_scale,
+                            crossing.min_value,
+                            crossing.max_value,
+                        ]
+                        .map(k),
+                    ));
                 }
             }
-            Value::Gradient(gradient) => {
-                if let Some(shape) = gradient_shape(gradient, fixed) {
-                    self.gradients.insert(slot, shape);
+            Value::Gradient(g) => {
+                let stops = &g.stops;
+                let first = stops.first().map_or(0.0, |p| p.position);
+                let flat = stops.windows(2).all(|p| p[0].color == p[1].color);
+                let sample = |p| Value::Color(sample_gradient(g, p));
+                self.gradients.push((slot, flat, append(sample(first))));
+                if stops.len() == 2 && first < stops[1].position {
+                    let end = stops[1].position;
+                    self.stops.push((
+                        slot,
+                        g.space == GradientSpace::LinearRgb,
+                        append(sample(end)),
+                        append(Value::Float(first)),
+                        append(Value::Float((end - first).recip())),
+                    ));
                 }
             }
-            _ => {}
+            _ => unreachable!("curve or gradient resource"),
         }
     }
-
-    /// Whether queries of `curve` have a shape.
-    pub(super) fn has_curve(&self, target: &Graph, curve: Node) -> bool {
-        matches!(target.op(curve), Op::Param(slot) if self.curves.contains_key(slot))
-    }
-
-    /// `query` of `curve`: arithmetic for a shaped curve, otherwise the query.
-    pub(super) fn curve_query(&self, target: &mut Scope, curve: Node, query: CurveQuery) -> Node {
-        let shape = match target.op(curve) {
-            Op::Param(slot) => self.curves.get(slot),
-            _ => None,
-        };
-        shape
-            .and_then(|shape| shaped_query(target, shape, query))
-            .unwrap_or_else(|| query.of(target, curve))
-    }
-
-    /// A sample of a shaped `gradient` at `at`.
-    pub(super) fn gradient_sample(
-        &self,
-        target: &mut Scope,
-        gradient: Node,
-        at: Node,
-    ) -> Option<Node> {
-        let Op::Param(slot) = target.op(gradient) else {
-            return None;
-        };
-        Some(match *self.gradients.get(slot)? {
-            GradientShape::Constant(color) => target.add(Op::Param(color)),
-            GradientShape::Mix {
-                expr,
-                first,
-                last,
-                start,
-                inverse,
-            } => {
-                let start = start.node(target);
-                let inverse = inverse.node(target);
-                expr.apply(
-                    target,
-                    &[
-                        at.into(),
-                        start.into(),
-                        inverse.into(),
-                        Arg::Slot(first),
-                        Arg::Slot(last),
-                    ],
-                )
-            }
-        })
-    }
-}
-
-fn shaped_query(target: &mut Scope, shape: &CurveShape, query: CurveQuery) -> Option<Node> {
-    let fact = Fact::ShapeQuery {
-        constant: matches!(shape, CurveShape::Constant(_)),
-        query: query.kind(),
-    };
-    match (fact.plan(), shape, query) {
-        (Plan::Keep, _, _) => None,
-        (Plan::Constant, CurveShape::Constant(value), _) => Some(value.node(target)),
-        (
-            Plan::Sample(expr),
-            CurveShape::Line {
-                start,
-                end,
-                base,
-                slope,
-                ..
-            },
-            CurveQuery::Sample(at),
-        ) => Some(expr.apply(target, &[at.into(), *start, *end, *base, *slope])),
-        (
-            Plan::Crossing(expr),
-            CurveShape::Line {
-                bias,
-                scale,
-                low,
-                high,
-                ..
-            },
-            CurveQuery::FirstCrossing(value, bound) | CurveQuery::LastCrossing(value, bound),
-        ) => Some(expr.apply(
-            target,
-            &[value.into(), bound.into(), *bias, *scale, *low, *high],
-        )),
-        _ => unreachable!("curve query"),
-    }
-}
-
-fn coefficient(value: f32, fixed: &mut impl FnMut(Value) -> u32) -> Arg {
-    let fact = Fact::CoefficientValue {
-        zero: value == 0.0,
-        one: value == 1.0,
-        negative_one: value == -1.0,
-    };
-    match fact.plan() {
-        Plan::Literal => Arg::Float(value),
-        Plan::Slot => Arg::Slot(fixed(Value::Float(value))),
-        _ => unreachable!("coefficient"),
-    }
-}
-
-fn curve_shape(curve: &Curve, fixed: &mut impl FnMut(Value) -> u32) -> Option<CurveShape> {
-    let tables = CurveTables::new(&curve.points);
-    let points = &tables.points;
-    let first = points[0];
-    let fact = Fact::CurveShape {
-        constant: points
-            .iter()
-            .all(|p| p.value.to_bits() == first.value.to_bits()),
-        pair: points.len() == 2,
-        ordered: points.get(1).is_some_and(|p| first.position < p.position),
-    };
-    match fact.plan() {
-        Plan::Keep => None,
-        Plan::Constant => Some(CurveShape::Constant(coefficient(first.value, fixed))),
-        Plan::Line => {
-            let slope = tables.slopes[1];
-            let crossing = tables.crossings[0];
-            let mut coefficient = |value| coefficient(value, fixed);
-            Some(CurveShape::Line {
-                start: coefficient(first.position),
-                end: coefficient(points[1].position),
-                base: coefficient(first.value - first.position * slope),
-                slope: coefficient(slope),
-                bias: coefficient(crossing.position_bias),
-                scale: coefficient(crossing.position_scale),
-                low: coefficient(crossing.min_value),
-                high: coefficient(crossing.max_value),
-            })
+    pub(super) fn insert(&self, db: &mut FullState<'_, '_>, e: i64) -> Result<(), egglog::Error> {
+        for &k in &self.coefficients {
+            db.add("Coefficient", (e, k))?;
         }
-        _ => unreachable!("curve shape"),
-    }
-}
-
-fn gradient_shape(
-    gradient: &Gradient,
-    fixed: &mut impl FnMut(Value) -> u32,
-) -> Option<GradientShape> {
-    let stops = &gradient.stops;
-    let color = |position| Value::Color(sample_gradient(gradient, position));
-    let shape = Fact::GradientShape {
-        constant: stops.windows(2).all(|pair| pair[0].color == pair[1].color),
-        pair: stops.len() == 2,
-        ordered: stops.get(1).is_some_and(|p| stops[0].position < p.position),
-        linear: gradient.space == GradientSpace::LinearRgb,
-    }
-    .plan();
-    match shape {
-        Plan::Keep => None,
-        Plan::Constant => {
-            let position = stops.first().map_or(0.0, |stop| stop.position);
-            Some(GradientShape::Constant(fixed(color(position))))
+        for &i in &self.empty_curves {
+            db.add("EmptyCurve", (e, i))?;
         }
-        Plan::Blend(expr) => {
-            let (start, end) = (stops[0].position, stops[1].position);
-            Some(GradientShape::Mix {
-                expr,
-                first: fixed(color(start)),
-                last: fixed(color(end)),
-                start: coefficient(start, fixed),
-                inverse: coefficient(1.0 / (end - start), fixed),
-            })
+        for &(i, flat, a) in &self.curves {
+            db.add("CurveData", (e, i, flat, a))?;
         }
-        _ => unreachable!("gradient shape"),
-    }
-}
-
-/// The type of a coefficient slot holding `value`.
-pub(super) fn coefficient_type(value: &Value) -> Type {
-    match value {
-        Value::Color(_) => Type::Color,
-        _ => Type::Float,
+        for &(i, [a, b, c, d], [h, k, l, m]) in &self.segments {
+            db.add("Segment", (e, i, a, b, c, d))?;
+            db.add("Crossing", (e, i, h, k, l, m))?;
+        }
+        for &(i, flat, a) in &self.gradients {
+            db.add("GradientData", (e, i, flat, a))?;
+        }
+        for &(i, linear, b, l, k) in &self.stops {
+            db.add("Stops", (e, i, linear, b, l, k))?;
+        }
+        Ok(())
     }
 }

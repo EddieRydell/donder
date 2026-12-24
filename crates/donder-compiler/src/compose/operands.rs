@@ -9,13 +9,12 @@ impl Module {
     pub(crate) fn apply(&mut self, b: Binding<'_>, target: Option<u32>, inputs: Vec<Id>) -> Id {
         let call = b.invocation;
         let d = call.definition();
-        let function = self
-            .library
-            .entry(d.clone())
-            .or_insert_with(|| crate::lower::lower(&d))
-            .clone();
-        let body = function.body();
-        let f = self.function(body.graph, body.root);
+        let g = d.body().graph;
+        let f = self.scope(
+            crate::show::Scope::Source(d.clone()),
+            g.params().len() as u32,
+            g.inputs(),
+        );
         self.definitions
             .entry(f)
             .or_insert_with(|| call.definition());
@@ -31,9 +30,7 @@ impl Module {
         let arity = call.params().values().len() as u32;
         let index = self
             .calls
-            .insert_full(Shared::new(crate::compose::application::Call::new(
-                b, function,
-            )))
+            .insert_full(Shared::new(crate::compose::application::Call::new(b)))
             .0;
         let args = self.add(Head::BoundArguments(index, arity), [domain]);
         self.add(
@@ -55,9 +52,16 @@ impl Module {
                     .map(|i| self.add(Head::Snapshot(i), [])),
             )
             .collect::<Vec<_>>();
-        self.add(
-            Head::Clip(self.graph.nodes().len(), site.id, site.voice),
-            children,
-        )
+        let serial = self.graph.nodes().len();
+        self.add(Head::Clip(serial, site.id, site.voice), children)
+    }
+}
+
+impl Module {
+    pub(crate) fn application(&self, id: Id) -> Shared<crate::compose::application::Call> {
+        let Head::BoundArguments(index, _) = self.node(self.node(id).children[1]).head else {
+            unreachable!("expected checked arguments")
+        };
+        self.calls[index].clone()
     }
 }

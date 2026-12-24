@@ -9,3 +9,6 @@ mod shape;
 mod show;
 mod signals;
 mod specialize;
+
+#[cfg(any(test, feature = "tooling"))]
+pub(crate) mod residual;

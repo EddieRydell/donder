@@ -1,7 +1,7 @@
 //! Target rewrites consume a producer only when its sole use is in the
 //! same execution region. The instruction writer receives the chosen operands.
 use super::facts::{Facts, Kernel, Operand, Product, is_leaf};
-use crate::semantics::Graph;
+use crate::vm::Selection;
 use donder_language::ir::{Binary, Node, Op, Ternary, Unary};
 use donder_language::{FloatBinary, vm::Colors};
 use donder_language::{values::Type, values::Value};
@@ -9,7 +9,7 @@ use donder_language::{values::Type, values::Value};
 impl Facts {
     /// Commit an entire cover or leave every producer available. Visit
     /// consumers first so nested patterns can try their largest form first.
-    fn cover(&mut self, g: &Graph, root: Node, kernel: Kernel, inputs: &[Node]) -> bool {
+    fn cover(&mut self, g: &Selection, root: Node, kernel: Kernel, inputs: &[Node]) -> bool {
         if !inputs.iter().all(|&n| {
             self.uses(n) == 1
                 && !is_leaf(g, n)
@@ -26,7 +26,7 @@ impl Facts {
         true
     }
 
-    pub(super) fn select(&mut self, g: &Graph, nodes: &[Node]) {
+    pub(super) fn select(&mut self, g: &Selection, nodes: &[Node]) {
         for &n in nodes.iter().rev() {
             if !matches!(self[n].kernel, Kernel::Direct) {
                 continue;
@@ -115,7 +115,7 @@ impl Facts {
     /// x*a +/- y = pair(x,a,y,+/-1). Multiplication by a unit is exact.
     /// In a repeated strip body keep the original roundings and broadcast
     /// the factors. Full two-product and squared-distance covers go first.
-    pub(super) fn scaled_sums(&mut self, g: &Graph, nodes: &[Node]) {
+    pub(super) fn scaled_sums(&mut self, g: &Selection, nodes: &[Node]) {
         let [plus, minus] = [1., -1.].map(|v| {
             g.nodes()
                 .find(|&n| g.constant_value(n) == Some(&Value::Float(v)))
@@ -160,7 +160,7 @@ impl Facts {
 
     /// Choose compound operands on the scheduled IR, before producing
     /// instructions. A hidden alias from a paired sum invalidates use counts.
-    pub(super) fn operands(&mut self, g: &Graph, nodes: &[Node]) {
+    pub(super) fn operands(&mut self, g: &Selection, nodes: &[Node]) {
         use super::facts::Stage;
         if !self.products.is_empty() {
             return;
@@ -211,7 +211,7 @@ impl Facts {
     }
 }
 
-fn recolored(graph: &Graph, saturation: Node, value: Node) -> Option<Node> {
+fn recolored(graph: &Selection, saturation: Node, value: Node) -> Option<Node> {
     match (graph.op(saturation), graph.op(value)) {
         (Op::Unary(Unary::Saturation, a), Op::Unary(Unary::Intensity, b)) if a == b => Some(*a),
         _ => None,
@@ -219,7 +219,7 @@ fn recolored(graph: &Graph, saturation: Node, value: Node) -> Option<Node> {
 }
 
 /// `hue(color) + turns`: the hue node and the turns.
-fn hue_shift(graph: &Graph, hue: Node, color: Node) -> Option<(Node, Node)> {
+fn hue_shift(graph: &Selection, hue: Node, color: Node) -> Option<(Node, Node)> {
     let Op::Binary(Binary::Add, a, b) = *graph.op(hue) else {
         return None;
     };
@@ -237,7 +237,7 @@ fn hue_shift(graph: &Graph, hue: Node, color: Node) -> Option<(Node, Node)> {
 /// A gradient instruction can absorb an explicit clamp or a mask that is
 /// already in range. Extraction and instruction selection must agree on
 /// this cover. Selection additionally checks placement and exclusive use.
-pub(super) fn gradient(g: &Graph, node: Node) -> Option<Kernel> {
+pub(super) fn gradient(g: &Selection, node: Node) -> Option<Kernel> {
     let Op::Binary(Binary::Multiply, sample, weight) = *g.op(node) else {
         return None;
     };
@@ -248,7 +248,7 @@ pub(super) fn gradient(g: &Graph, node: Node) -> Option<Kernel> {
         return None;
     }
     let scale = unit_clamp(g, weight).or_else(|| {
-        let range = g.annotation(weight);
+        let range = g.annotation(weight).range;
         (matches!(g.op(weight), Op::Select(..)) && range.min >= 0.0 && range.max <= 1.0)
             .then_some(weight)
     })?;
@@ -259,7 +259,7 @@ pub(super) fn gradient(g: &Graph, node: Node) -> Option<Kernel> {
     })
 }
 
-fn unit_clamp(graph: &Graph, node: Node) -> Option<Node> {
+fn unit_clamp(graph: &Selection, node: Node) -> Option<Node> {
     match *graph.op(node) {
         Op::Ternary(Ternary::Clamp, value, min, max)
             if graph.constant_value(min) == Some(&Value::Float(0.0))
@@ -275,7 +275,7 @@ fn unit_clamp(graph: &Graph, node: Node) -> Option<Node> {
 /// from the extremum itself. A strict update retains the first tie.
 /// A missing score poisons the extremum, in which
 /// case equality would never succeed. Apply the default at the projection.
-pub(super) fn winner(g: &Graph, node: Node) -> Option<(Node, Node)> {
+pub(super) fn winner(g: &Selection, node: Node) -> Option<(Node, Node)> {
     use donder_language::ir::Reducer;
     let Op::Reduce(id) = *g.op(node) else {
         return None;
@@ -309,7 +309,7 @@ pub(super) fn winner(g: &Graph, node: Node) -> Option<(Node, Node)> {
 
 /// Compare shared DAGs modulo renaming the two bound indices. Only
 /// descend through pointwise functions. Other free terms must be identical.
-fn same_function(g: &Graph, indices: (Node, Node), roots: (Node, Node)) -> bool {
+fn same_function(g: &Selection, indices: (Node, Node), roots: (Node, Node)) -> bool {
     let mut pending = vec![roots];
     let mut seen = std::collections::HashSet::new();
     while let Some((a, b)) = pending.pop() {
@@ -330,7 +330,7 @@ fn same_function(g: &Graph, indices: (Node, Node), roots: (Node, Node)) -> bool 
 }
 
 impl Facts {
-    pub(super) fn products(&mut self, g: &Graph) {
+    pub(super) fn products(&mut self, g: &Selection) {
         use donder_language::ir::Reducer;
         for region in &self.regions {
             let mut prior = std::collections::HashMap::new();

@@ -1,5 +1,6 @@
-pub(crate) mod interval;
-pub(crate) type Graph = donder_language::ir::Graph<crate::optimize::Ground>;
+//! The independent reference interpreter runs only on an unoptimized
+//! selection of a checked definition.
+use crate::vm::Selection;
 use donder_language::ir::{Binary, Context, Node, Op, Quaternary, Reducer, Unary};
 use donder_language::scalar::{
     as_bool, as_color, as_float, as_int, binary, combine, numeric, reduce_identity, ternary, unary,
@@ -10,34 +11,8 @@ use donder_language::{
 };
 use std::collections::HashMap;
 
-/// Exact identity for literals, including missing values and signed zero.
-#[derive(Clone)]
-pub(crate) struct Literal(pub(crate) Value);
-impl PartialEq for Literal {
-    fn eq(&self, other: &Self) -> bool {
-        self.0.same(&other.0)
-    }
-}
-impl Eq for Literal {}
-impl std::hash::Hash for Literal {
-    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
-        self.0.hash_same(h);
-    }
-}
-
-/// Evaluate `node` with the given parameter values; `None` where a value can
-/// only come from playback: context, signals, automated parameters (`None`
-/// entries) and functions the runtime must compute.
-pub(crate) fn evaluate(graph: &Graph, node: Node, params: &[Option<Value>]) -> Option<Value> {
-    Evaluator::new(graph, params).value(node)
-}
-
 /// External observations for one pixel of a source expression. A signal
 /// address is local to the observed fixture. Override integral for automation.
-#[cfg_attr(
-    not(any(test, feature = "tooling")),
-    expect(unreachable_pub, reason = "exported only by compiler tooling")
-)]
 pub trait Observation {
     /// Value of a live input in this observation, if available.
     fn live(&self, _id: u32) -> Option<f32> {
@@ -53,36 +28,33 @@ pub trait Observation {
 }
 
 /// An evaluator that keeps results across queries of one graph.
-pub(crate) struct Evaluator<'a> {
-    graph: &'a Graph,
-    params: &'a [Option<Value>],
+struct Evaluator<'a> {
+    graph: &'a Selection,
+    params: &'a [Value],
     memo: HashMap<Node, Option<Value>>,
-    remaining: usize,
     indices: Vec<Option<i32>>,
-    observation: Option<&'a dyn Observation>,
+    observation: &'a dyn Observation,
     neighbor: Option<Color>,
 }
 
 impl<'a> Evaluator<'a> {
-    pub(crate) fn new(graph: &'a Graph, params: &'a [Option<Value>]) -> Self {
+    fn new(graph: &'a Selection, params: &'a [Value], observation: &'a dyn Observation) -> Self {
         Self {
             graph,
             params,
             memo: HashMap::new(),
-            remaining: 32768,
             indices: vec![None; graph.loop_count()],
-            observation: None,
+            observation,
             neighbor: None,
         }
     }
 
-    pub(crate) fn observe(mut self, root: Node, observation: &'a dyn Observation) -> Option<Color> {
-        self.observation = Some(observation);
+    fn observe(mut self, root: Node) -> Option<Color> {
         as_color(&self.value(root)?)
     }
 
     fn position(&self) -> Option<(i32, i32)> {
-        let env = self.observation?;
+        let env = self.observation;
         let index = as_int(&env.context(Context::PixelIndex)?)?;
         let count = as_int(&env.context(Context::TargetCount)?)?;
         (0..count).contains(&index).then_some((index, count))
@@ -98,7 +70,7 @@ impl<'a> Evaluator<'a> {
             }
         };
         match local {
-            Some(i) if (0..count).contains(&i) => self.observation?.signal(input, i as usize),
+            Some(i) if (0..count).contains(&i) => self.observation.signal(input, i as usize),
             _ => Some(Color::BLACK),
         }
     }
@@ -112,7 +84,7 @@ impl<'a> Evaluator<'a> {
         decay: Node,
         light: Node,
     ) -> Option<Color> {
-        let env = self.observation?;
+        let env = self.observation;
         let (index, count) = self.position()?;
         let decay = as_float(&self.value(decay)?)?;
         let forward = direction == Direction::Forward;
@@ -121,9 +93,9 @@ impl<'a> Evaluator<'a> {
         for step in 0..steps {
             let at = if forward { step } else { count - 1 - step };
             let sample = env.signal(input, at as usize)?;
-            let mut nested = Self::new(self.graph, self.params);
+            let mut nested = Self::new(self.graph, self.params, env);
             nested.neighbor = Some(sample);
-            let contribution = nested.observe(light, env)?;
+            let contribution = nested.observe(light)?;
             result = sampling::per_channel(result, contribution, |prev, add| {
                 sampling::real(prev * decay + add)
             });
@@ -131,7 +103,7 @@ impl<'a> Evaluator<'a> {
         Some(result)
     }
 
-    pub(crate) fn value(&mut self, node: Node) -> Option<Value> {
+    fn value(&mut self, node: Node) -> Option<Value> {
         if matches!(self.graph.op(node), Op::Constant(_) | Op::Param(_)) {
             return self.compute(node).map(numeric);
         }
@@ -147,17 +119,16 @@ impl<'a> Evaluator<'a> {
         let graph = self.graph;
         match graph.op(node) {
             Op::Constant(constant) => Some(constant.value.clone()),
-            Op::Param(index) => self.params.get(*index as usize)?.clone(),
+            Op::Param(index) => self.params.get(*index as usize).cloned(),
             Op::ParamIntegral(i) => {
-                let env = self.observation?;
-                let current = as_float(self.params.get(*i as usize)?.as_ref()?)?;
+                let env = self.observation;
+                let current = as_float(self.params.get(*i as usize)?)?;
                 let time = as_float(&env.context(Context::Time)?)?;
                 env.integral(*i, current, time).map(Value::Float)
             }
-            Op::Context(name) => self.observation?.context(*name),
+            Op::Context(name) => self.observation.context(*name),
             Op::Read { input, pixel } => self.read(*input, *pixel).map(Value::Color),
             Op::Items(items) => {
-                self.observation?;
                 let items = items
                     .iter()
                     .map(|&n| self.value(n))
@@ -182,26 +153,23 @@ impl<'a> Evaluator<'a> {
             Op::LoopIndex(id) => self.indices[id.index()].map(Value::Int),
             Op::Unary(op, a) => {
                 let a = self.value(*a)?;
-                if self.observation.is_some() {
-                    let math = match op {
-                        Unary::GroupMin | Unary::GroupMax => return Some(a),
-                        Unary::Live => {
-                            return self.observation?.live(as_int(&a)? as u32).map(Value::Float);
-                        }
-                        Unary::Sin => FloatUnary::Sin,
-                        Unary::Cos => FloatUnary::Cos,
-                        Unary::Tan => FloatUnary::Tan,
-                        Unary::Exp => FloatUnary::Exp,
-                        Unary::Log => FloatUnary::Log,
-                        _ => return unary(*op, &a),
-                    };
-                    return Some(Value::Float(sampling::float_unary(math, as_float(&a)?)));
-                }
-                unary(*op, &a)
+                let math = match op {
+                    Unary::GroupMin | Unary::GroupMax => return Some(a),
+                    Unary::Live => {
+                        return self.observation.live(as_int(&a)? as u32).map(Value::Float);
+                    }
+                    Unary::Sin => FloatUnary::Sin,
+                    Unary::Cos => FloatUnary::Cos,
+                    Unary::Tan => FloatUnary::Tan,
+                    Unary::Exp => FloatUnary::Exp,
+                    Unary::Log => FloatUnary::Log,
+                    _ => return unary(*op, &a),
+                };
+                Some(Value::Float(sampling::float_unary(math, as_float(&a)?)))
             }
             Op::Binary(op, a, b) => {
                 let (a, b) = (self.value(*a)?, self.value(*b)?);
-                if self.observation.is_some() && matches!(op, Binary::Atan2 | Binary::Power) {
+                if matches!(op, Binary::Atan2 | Binary::Power) {
                     let math = if *op == Binary::Power {
                         FloatBinary::Power
                     } else {
@@ -276,9 +244,6 @@ impl<'a> Evaluator<'a> {
             entries.push(sum.clone()?);
         }
         for index in start..end {
-            if self.observation.is_none() {
-                self.remaining = self.remaining.checked_sub(1)?;
-            }
             self.indices[id.index()] = Some(index);
             let graph = self.graph;
             self.memo
@@ -315,9 +280,6 @@ impl<'a> Evaluator<'a> {
         } else {
             indices.next()
         } {
-            if self.observation.is_none() {
-                self.remaining = self.remaining.checked_sub(1)?;
-            }
             self.indices[id.index()] = Some(index);
             let graph = self.graph;
             self.memo
@@ -364,32 +326,25 @@ impl<'a> Evaluator<'a> {
     }
 }
 
-#[cfg(any(test, feature = "tooling"))]
 pub struct Reference {
-    function: donder_language::Shared<crate::lower::Function>,
-    params: Vec<Option<Value>>,
+    graph: Selection,
+    root: Node,
+    params: Vec<Value>,
 }
-#[cfg(any(test, feature = "tooling"))]
 pub fn reference(
     d: &donder_language::surface::CheckedDefinition,
     values: Vec<Value>,
 ) -> Result<Reference, donder_language::BindingError> {
     let invocation = d.invoke(values, Box::default())?;
+    let (graph, root) = crate::lower::inspect(d);
     Ok(Reference {
-        function: crate::lower::lower(d),
-        params: invocation
-            .params()
-            .values()
-            .iter()
-            .cloned()
-            .map(Some)
-            .collect(),
+        graph,
+        root,
+        params: invocation.params().values().to_vec(),
     })
 }
-#[cfg(any(test, feature = "tooling"))]
 impl Reference {
     pub fn sample(&self, observation: &dyn Observation) -> Option<Color> {
-        let body = self.function.body();
-        Evaluator::new(body.graph, &self.params).observe(body.root, observation)
+        Evaluator::new(&self.graph, &self.params, observation).observe(self.root)
     }
 }

@@ -16,7 +16,7 @@ impl crate::vm::fold::Algebra for Measure {
     type Bounds = Vec<super::LoopCost>;
     fn bind(
         bounds: &mut Self::Bounds,
-        graph: &crate::semantics::Graph,
+        graph: &crate::vm::Selection,
         data: &donder_language::ir::Loop,
         end: Option<i32>,
         filter: Option<donder_language::ir::Node>,

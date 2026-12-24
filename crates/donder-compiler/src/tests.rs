@@ -168,8 +168,8 @@ fn library_costs_match_baseline_and_optimized_bytecode() {
                     .script
                     .into_definitions();
                 for d in defs {
-                    let function = crate::lower::lower(&d);
-                    let g = function.body().graph;
+                    let (g, root) = crate::lower::inspect(&d);
+                    assert!(g.loops_of(root).is_empty());
                     assert!(g.nodes().all(|n| g.op(n).is_core()));
                     crate::compile_definition(&d)
                         .unwrap_or_else(|e| panic!("{path:?} {:?}: {e:?}", d.name()));
@@ -329,10 +329,12 @@ fn show_lists_applications_and_reuses_no_event_identity() {
     let cold = compiler
         .compile(project.show(id, Retain::All).unwrap().program())
         .unwrap();
+    let rows = compiler.templates.db.eg.num_tuples();
     let (warm, text) = compiler
         .compile_with_listing(project.show(id, Retain::All).unwrap().program())
         .unwrap();
     assert_eq!(cold.encode(), warm.encode());
+    assert_eq!(compiler.templates.db.eg.num_tuples(), rows);
     let exact = crate::VmTarget {
         image_limit: Some(warm.image_bytes()),
         workspace_limit: Some(warm.workspace_bytes()),
@@ -381,7 +383,7 @@ fn standalone_and_cached_applications_preserve_argument_identity() {
             None,
             vec![],
         );
-        let (key, args) = compiler.residual(module.application(id)).unwrap();
+        let (key, args) = compiler.residual(module.application(id));
         assert_eq!(*template.get_or_insert(key), key);
         let cached = crate::vm::cost::standalone::minimum(&compiler.templates.get(key).choices)
             .unwrap()

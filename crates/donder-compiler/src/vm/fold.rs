@@ -1,6 +1,6 @@
 //! Fold the scheduled IR into resource attributes or concrete bytecode.
 //! Both interpretations visit exactly the same binders, aliases and covers.
-use crate::semantics::Graph;
+use crate::vm::Selection;
 mod structured;
 use super::facts::{Axis, Facts, RegionId, Stage, is_leaf};
 use super::facts::{Indexing, Kernel};
@@ -19,7 +19,7 @@ use std::collections::HashMap;
 /// to define this traversal. Only a cost derivation needs range proofs.
 pub(crate) trait Algebra: InstructionSet + Default {
     type Bounds: Default;
-    fn bind(_: &mut Self::Bounds, _: &Graph, _: &ir::Loop, _: Option<i32>, _: Option<Node>);
+    fn bind(_: &mut Self::Bounds, _: &Selection, _: &ir::Loop, _: Option<i32>, _: Option<Node>);
     fn append(&mut self, other: &mut Self);
     fn words(&self) -> usize;
 }
@@ -38,7 +38,7 @@ pub(crate) struct ResultOf<B: Algebra> {
     pub enums: Vec<Identifier>,
 }
 pub(crate) fn fold<B: Algebra>(
-    graph: &Graph,
+    graph: &Selection,
     root: Node,
     facts: &Facts,
 ) -> Result<ResultOf<B>, LowerError> {
@@ -66,7 +66,7 @@ pub(crate) fn fold<B: Algebra>(
 }
 
 struct Interpret<'a, B: Algebra> {
-    graph: &'a Graph,
+    graph: &'a Selection,
     facts: &'a Facts,
     values: Vec<Slot>,
     axis: Axis,
@@ -91,7 +91,7 @@ struct Interpret<'a, B: Algebra> {
 }
 
 impl<'a, B: Algebra> Interpret<'a, B> {
-    fn new(graph: &'a Graph, facts: &'a Facts) -> Self {
+    fn new(graph: &'a Selection, facts: &'a Facts) -> Self {
         Self {
             graph,
             facts,

@@ -1,12 +1,12 @@
 //! First match between independent point and pixel domains. Keep the
 //! original predicate intact unless both closed intervals are recognized.
 use super::{facts::Search, premises};
-use crate::semantics::Graph;
+use crate::vm::Selection;
 use donder_language::ir::{Binary, LoopId, Node, Op, Reducer, Unary};
 use donder_language::{values::Type, values::Value, vm::STRIP};
 use std::collections::HashSet;
 
-fn axis(g: &Graph, id: LoopId, test: Node) -> Option<(Node, Node, Node)> {
+fn axis(g: &Selection, id: LoopId, test: Node) -> Option<(Node, Node, Node)> {
     let Op::Binary(Binary::LessEqual, abs, radius) = *g.op(test) else {
         return None;
     };
@@ -31,7 +31,7 @@ fn axis(g: &Graph, id: LoopId, test: Node) -> Option<(Node, Node, Node)> {
     .then_some((p, x, radius))
 }
 
-pub(super) fn find(g: &Graph, n: Node) -> Option<Search> {
+pub(super) fn find(g: &Selection, n: Node) -> Option<Search> {
     let Op::Reduce(id) = *g.op(n) else {
         return None;
     };

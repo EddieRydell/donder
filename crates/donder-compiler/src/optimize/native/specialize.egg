@@ -1,0 +1,72 @@
+; A family is a set of calls of one closed function. Concrete scalar
+; assignments and their supports are native data. Sets make simultaneous
+; specialization independent of the order of the individual substitutions.
+(sort Assignment)
+(constructor Fix (i64 Datum) Assignment)
+(sort Pattern (Set Assignment))
+(sort Rows (Set i64))
+; Families are content addressed. Re-evaluating demand can change the
+; ranking without creating another copy of the same matches.
+(sort Demand)
+(sort Arguments (Vec Values))
+(constructor Family (i64 Arguments Rows) Demand)
+(function classified (Demand) bool :no-merge)
+(relation ActualSlot (Demand i64 i64 Datum))
+(relation Eligible (Demand i64 Assignment))
+(function formal (Assignment) i64 :no-merge)
+(function actual (Assignment) Datum :no-merge)
+(function joint (Demand i64) Pattern :merge (set-union old new))
+(function tuple (Demand i64) Pattern :merge (set-union old new))
+(function support (Demand Assignment) Rows :merge (set-union old new))
+(function joint-rows (Demand Pattern) Rows :merge (set-union old new))
+(function tuple-rows (Demand Pattern) Rows :merge (set-union old new))
+(function common (Demand Rows) Pattern :merge (set-union old new))
+(function family-rank (Demand Pattern Rows) i64 :merge (min old new))
+(ruleset eligible)
+(ruleset group-rows)
+(ruleset candidates)
+
+(rule ((= b (Family _ _ _))) ((set (classified b) true)) :ruleset eligible)
+(rule ((= b (Family e _ _)) (ActualSlot b i k v) (= $fixed (param-domain e k))
+       (= ty-k (param-type e k)) (= true (or (not (bool-!= ty-k (int-ty))) (not (bool-!= ty-k (float-ty)))))
+       (= true (finite (value-bounds v))))
+      ((Eligible b i (Fix k v))) :ruleset eligible)
+(rule ((= x (Fix k v))) ((set (formal x) k) (set (actual x) v)) :ruleset eligible)
+(rule ((Eligible b i x))
+      ((set (tuple b i) (set-of x)) (set (support b x) (set-of i))) :ruleset eligible)
+(rule ((Eligible b i x) (= x (Fix k v)) (= true (or (or (not (bool-!= v (float 0))) (not (bool-!= v (float 1))))
+                                                         (or (not (bool-!= v (integer 0))) (not (bool-!= v (integer 1)))))))
+      ((set (joint b i) (set-of x))) :ruleset eligible)
+
+; The additional candidates are maximal assignments shared by one set
+; of callers and the complete tuples. A single caller counts as shared
+; if the show itself evaluates that application repeatedly.
+(rule ((= p (joint b i))) ((set (joint-rows b p) (set-of i))) :ruleset group-rows)
+(rule ((= p (tuple b i))) ((set (tuple-rows b p) (set-of i))) :ruleset group-rows)
+(rule ((= rows (support b x)) (> (set-length rows) 1))
+      ((set (common b rows) (set-of x))) :ruleset group-rows)
+(rule ((= rows (support b x)) (= 1 (set-length rows)) (= b (Family _ _ repeated)) (set-contains repeated (set-get rows 0)))
+      ((set (common b rows) (set-of x))) :ruleset group-rows)
+(rule ((= rows (joint-rows b p))) ((set (family-rank b p rows) 0)) :ruleset candidates)
+(rule ((= p (common b rows))) ((set (family-rank b p rows) 1)) :ruleset candidates)
+(rule ((= rows (tuple-rows b p))) ((set (family-rank b p rows) 2)) :ruleset candidates)
+
+; Turn the selected assignments into one simultaneous scoped substitution.
+(relation BindPattern (i64 Pattern i64 Terms Terms))
+(function specialization (i64 Pattern) Pass :no-merge)
+(rule ((BindPattern e p i xs ys) (< i (set-length p)) (= x (set-get p i)) (= x (Fix k v)))
+      ((BindPattern e p (+ i 1) (vec-push xs (Param e k)) (vec-push ys (Const v)))) :ruleset candidates)
+(rule ((BindPattern e p n xs ys) (= n (set-length p)))
+      ((set (specialization e p) (Substitute xs ys))) :ruleset candidates)
+
+; Liveness is a fact about the folded result. A static loop's multiplier
+; orders the specialization worklist, never the price of a witness.
+(function live-slots (Term) Rows :merge (set-union old new))
+(function static-loops (Term) Indices :merge (set-union old new))
+(function trips (Term) i64 :no-merge)
+(rule ((Reach r r)) ((set (live-slots r) (set-empty)) (set (static-loops r) (set-empty))) :ruleset reach)
+(rule ((Reach r (Param _ k))) ((set (live-slots r) (set-of k))) :ruleset reach)
+(rule ((Reach r (Integral _ k))) ((set (live-slots r) (set-of k))) :ruleset reach)
+(rule ((Reach r t) (= t (Fold op (Index _ _ (Const a) (Const b) _ _) x _ _))
+       (= 4 (stage (domain x))) (= l (integer-value a)) (= h (integer-value b)))
+      ((set (static-loops r) (set-of t)) (set (trips t) (max 0 (- h l)))) :ruleset reach)

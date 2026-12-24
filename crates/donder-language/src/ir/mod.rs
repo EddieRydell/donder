@@ -1,14 +1,17 @@
-//! The typed, pure term language of one lexical body. An interner owns
-//! the ground terms. Each term is bound once to its normal form. Graph
-//! indexes the immutable results for inspection, evaluation and scheduling.
-use crate::Color;
+//! Semantic constructors for egglog and the immutable dependency view
+//! of a selected implementation. The view contains the facts supplied by
+//! extraction. It has no interner, equivalence classes or rewrite API.
+
+/// Egglog constructors of the semantic language. The compiler registers
+/// external data sorts and supplies the analysis and optimization rules.
+pub const TERMS: &str = include_str!("terms.egg");
+
 use crate::{Direction, Edges, SignalPixel};
 use crate::{Type, Value};
 use std::hash::{Hash, Hasher};
-use std::sync::OnceLock;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct Node(u32);
+pub struct Node(pub u32);
 
 impl Node {
     pub fn index(self) -> usize {
@@ -17,7 +20,7 @@ impl Node {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub struct LoopId(u32);
+pub struct LoopId(pub u32);
 
 impl LoopId {
     pub fn index(self) -> usize {
@@ -29,17 +32,12 @@ impl LoopId {
 /// creation order, so the innermost is the highest identifier.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct LoopSet(std::collections::BTreeSet<LoopId>);
+impl FromIterator<LoopId> for LoopSet {
+    fn from_iter<I: IntoIterator<Item = LoopId>>(ids: I) -> Self {
+        Self(ids.into_iter().collect())
+    }
+}
 impl LoopSet {
-    fn single(id: LoopId) -> Self {
-        Self([id].into())
-    }
-    fn include(&mut self, other: &Self) {
-        self.0.extend(&other.0);
-    }
-    fn without(mut self, id: LoopId) -> Self {
-        self.0.remove(&id);
-        self
-    }
     pub fn contains(&self, id: LoopId) -> bool {
         self.0.contains(&id)
     }
@@ -60,7 +58,6 @@ impl LoopSet {
 pub use crate::scalar::{
     Binary, Constant, Context, Domain, Param, Quaternary, Reducer, Ternary, Unary,
 };
-use crate::scalar::{binary_type, ternary_type, unary_type};
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Op {
     Unary(Unary, Node),
@@ -148,22 +145,6 @@ impl Op {
         }
     }
 
-    /// Congruence preserves every case position, including repeated arms.
-    pub fn children<A: Binding>(&self, graph: &Graph<A>) -> Vec<Node> {
-        match self {
-            Self::Switch { index, arms } => std::iter::once(*index)
-                .chain(arms.iter().copied())
-                .collect(),
-            Self::Reduce(id) => {
-                let data = graph.loop_(*id);
-                let mut children = vec![data.start, data.end];
-                children.extend(data.parts());
-                children
-            }
-            _ => self.operands(),
-        }
-    }
-
     /// The operator input that a sample, scan or stencil reads.
     pub fn input(&self) -> Option<u32> {
         match *self {
@@ -181,7 +162,6 @@ impl Op {
         operands
     }
 
-    // Intrinsic term analysis needs only one pass over these operands.
     fn visit_operands(&self, mut visit: impl FnMut(Node)) {
         match *self {
             Self::Constant(_)
@@ -246,8 +226,6 @@ pub struct Loop {
     /// ranges, each pixel taking part in its own, so work that depends only
     /// on the index runs once per iteration rather than once per pixel.
     pub shared: bool,
-    /// The neighborhood check alone cannot reject offset zero.
-    pub keeps_center: bool,
 }
 
 impl Loop {
@@ -259,96 +237,55 @@ impl Loop {
     }
 }
 
-#[derive(Debug)]
-struct Facts<A> {
-    ty: Type,
-    domain: Domain,
-    loops: LoopSet,
-    annotation: A,
-}
-
-/// A ground expression in one lexical environment. A spelling binds to
-/// its normal form once. Only the terms retained by the view must outlive
-/// construction.
-#[derive(Debug)]
-pub struct Term<A> {
-    op: Op,
-    normal: OnceLock<Node>,
-    facts: OnceLock<Facts<A>>,
-}
-
-impl<A> Term<A> {
-    pub fn new(op: Op) -> Self {
-        Self {
-            op,
-            normal: OnceLock::new(),
-            facts: OnceLock::new(),
-        }
-    }
-    pub fn op(&self) -> &Op {
-        &self.op
-    }
-    pub fn ty(&self) -> &Type {
-        &self.facts().ty
-    }
-    pub fn domain(&self) -> Domain {
-        self.facts().domain
-    }
-    pub fn annotation(&self) -> &A {
-        &self.facts().annotation
-    }
-    fn facts(&self) -> &Facts<A> {
-        self.facts
-            .get()
-            .unwrap_or_else(|| unreachable!("untyped term"))
-    }
-}
-
-/// The host's native value and its lexical store. Both open and closed
-/// views contain these values directly. They never copy the operations.
-pub trait Binding: Clone + std::ops::Deref<Target = Term<Self::Annotation>> {
-    type Store: Default;
-    type Annotation: Copy;
-    fn intern(store: &Self::Store, op: Op) -> Self;
-    fn record(graph: &Graph<Self>, op: &Op) -> Self::Annotation;
-    fn max_span(start: Self::Annotation, end: Self::Annotation) -> u32;
+/// One entry in dependency order. All semantic facts come from egglog.
+#[derive(Clone, Debug)]
+pub struct Dependency<A> {
+    pub op: Op,
+    pub ty: Type,
+    pub domain: Domain,
+    pub loops: LoopSet,
+    pub annotation: A,
 }
 
 #[derive(Clone, Debug)]
-pub struct Graph<A> {
-    nodes: Vec<A>,
-    loops: Vec<Loop>,
-    params: Vec<Param>,
+pub struct Selection<A> {
+    nodes: Box<[Dependency<A>]>,
+    loops: Box<[Loop]>,
+    params: Box<[Param]>,
     inputs: u32,
 }
 
-impl<A: Binding> Graph<A> {
-    pub fn term(&self, node: Node) -> &A {
-        &self.nodes[node.index()]
+impl<A> Selection<A> {
+    pub fn new(
+        nodes: Vec<Dependency<A>>,
+        loops: Vec<Loop>,
+        params: Vec<Param>,
+        inputs: u32,
+    ) -> Self {
+        Self {
+            nodes: nodes.into(),
+            loops: loops.into(),
+            params: params.into(),
+            inputs,
+        }
     }
-    /// Every indexed term is fully defined and typed.
-    pub fn is_closed(&self) -> bool {
-        self.nodes
-            .iter()
-            .all(|term| term.normal.get().is_some() && term.facts.get().is_some())
-    }
-
     pub fn op(&self, node: Node) -> &Op {
-        &self.term(node).op
+        &self.nodes[node.index()].op
     }
-
-    /// The range `node`'s value lies in, from the declared parameter ranges.
-    pub fn annotation(&self, node: Node) -> A::Annotation {
-        *self.term(node).annotation()
+    pub fn annotation(&self, node: Node) -> A
+    where
+        A: Copy,
+    {
+        self.nodes[node.index()].annotation
     }
     pub fn ty(&self, node: Node) -> &Type {
-        self.term(node).ty()
+        &self.nodes[node.index()].ty
     }
     pub fn domain(&self, node: Node) -> Domain {
-        self.term(node).domain()
+        self.nodes[node.index()].domain
     }
     pub fn loops_of(&self, node: Node) -> &LoopSet {
-        &self.term(node).facts().loops
+        &self.nodes[node.index()].loops
     }
     pub fn loop_(&self, id: LoopId) -> &Loop {
         &self.loops[id.index()]
@@ -362,7 +299,7 @@ impl<A: Binding> Graph<A> {
     pub fn inputs(&self) -> u32 {
         self.inputs
     }
-    /// Exact typed graph equality for sharing a lowering after a digest match.
+    /// Exact typed dependency equality for sharing a lowering after a digest match.
     pub fn same_structure(&self, other: &Self) -> bool {
         self.inputs == other.inputs
             && self.params == other.params
@@ -372,15 +309,15 @@ impl<A: Binding> Graph<A> {
                 .nodes
                 .iter()
                 .zip(&other.nodes)
-                .all(|(a, b)| a.op == b.op && a.facts().ty == b.facts().ty)
+                .all(|(a, b)| a.op == b.op && a.ty == b.ty)
     }
 
-    /// Digest of the graph and chosen result. Always compare on a hit.
+    /// Digest of the dependencies and chosen result. Always compare on a hit.
     pub fn fingerprint(&self, root: Node) -> u64 {
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
         for data in &self.nodes {
             data.op.hash(&mut hasher);
-            data.facts().ty.hash(&mut hasher);
+            data.ty.hash(&mut hasher);
         }
         self.loops.hash(&mut hasher);
         for param in &self.params {
@@ -401,228 +338,6 @@ impl<A: Binding> Graph<A> {
             _ => None,
         }
     }
-
-    /// Type, intrinsic domain and loops of an operation, before its operands.
-    fn describe(&self, op: &Op) -> (Type, Domain, LoopSet) {
-        let none = (Domain::CONSTANT, LoopSet::default());
-        let (ty, (domain, loops)) = match op {
-            Op::Constant(constant) => (constant.ty.clone(), none),
-            Op::Param(index) => {
-                let param = &self.params[*index as usize];
-                (param.ty.clone(), (param.domain, LoopSet::default()))
-            }
-            Op::ParamIntegral(_) => (Type::Float, (Domain::TIME, LoopSet::default())),
-            Op::Context(context) => (context.ty(), (context.domain(), LoopSet::default())),
-            Op::LoopIndex(id) => {
-                let data = self.loop_(*id);
-                let bounds = if data.shared {
-                    Domain::CONSTANT
-                } else {
-                    self.domain(data.start).union(self.domain(data.end))
-                };
-                let mut loops = LoopSet::single(*id);
-                loops.include(self.loops_of(data.start));
-                loops.include(self.loops_of(data.end));
-                (Type::Int, (bounds, loops))
-            }
-            Op::Reduce(id) => {
-                let data = &self.loops[id.index()];
-                let mut domain = self.domain(data.start).union(self.domain(data.end));
-                let mut loops = self.loops_of(data.start).clone();
-                loops.include(self.loops_of(data.end));
-                for part in data.parts() {
-                    domain = domain.union(self.domain(part));
-                    loops.include(self.loops_of(part));
-                }
-                let body = self.ty(data.body).clone();
-                let ty = if data.reducer.tabulates() {
-                    Type::array(body)
-                } else {
-                    body
-                };
-                (ty, (domain, loops.without(*id)))
-            }
-            Op::Unary(Unary::Live, _) => (Type::Float, (Domain::TIME, LoopSet::default())),
-            Op::Unary(Unary::GroupMin | Unary::GroupMax, a) => {
-                (self.ty(*a).clone(), (Domain::GROUP, LoopSet::default()))
-            }
-            Op::Unary(op, a) => (unary_type(*op, self.ty(*a)), none),
-            Op::Binary(op, a, _) => (binary_type(*op, self.ty(*a)), none),
-            Op::Ternary(op, a, ..) => (ternary_type(*op, self.ty(*a)), none),
-            Op::Quaternary(Quaternary::GlyphCoverage, ..) => (Type::Float, none),
-            Op::Quaternary(Quaternary::ImageColor, ..) => (Type::Color, none),
-            Op::Select(_, a, _) => (self.ty(*a).clone(), none),
-            Op::Switch { arms, .. } => (self.ty(arms[0]).clone(), none),
-            Op::Items(items) => (Type::array(self.ty(items[0]).clone()), none),
-            Op::Pick { items, .. } => (self.ty(items[0]).clone(), none),
-            Op::Read { .. } => (
-                Type::Color,
-                (Domain::SIGNAL.union(Domain::PIXEL), LoopSet::default()),
-            ),
-            Op::Neighbor => (Type::Color, (Domain::SIGNAL, LoopSet::default())),
-            Op::Scan { .. } => (
-                Type::Color,
-                (Domain::SIGNAL.union(Domain::PIXEL), LoopSet::default()),
-            ),
-            Op::Tap { id, .. } => (
-                Type::Color,
-                (Domain::SIGNAL.union(Domain::PIXEL), LoopSet::single(*id)),
-            ),
-        };
-        (ty, domain, loops)
-    }
-}
-
-/// Exhausted the graph identifier space.
-#[derive(Debug)]
-pub struct TooManyLoops;
-
-pub struct Builder<I: Binding> {
-    view: Graph<I>,
-    terms: I::Store,
-    rewrite: Option<fn(&mut Self, &I) -> Option<Node>>,
-}
-
-impl<I: Binding> std::ops::Deref for Builder<I> {
-    type Target = Graph<I>;
-    fn deref(&self) -> &Self::Target {
-        &self.view
-    }
-}
-
-impl<I: Binding> Builder<I> {
-    pub fn new(params: Vec<Param>, inputs: u32) -> Self {
-        Self {
-            view: Graph {
-                nodes: Vec::new(),
-                loops: Vec::new(),
-                params,
-                inputs,
-            },
-            terms: I::Store::default(),
-            rewrite: None,
-        }
-    }
-
-    pub fn with_rewrite(
-        params: Vec<Param>,
-        inputs: u32,
-        rewrite: fn(&mut Self, &I) -> Option<Node>,
-    ) -> Self {
-        Self {
-            rewrite: Some(rewrite),
-            ..Self::new(params, inputs)
-        }
-    }
-
-    pub fn close(self) -> Graph<I> {
-        self.view
-    }
-
-    pub fn lookup(&self, op: &Op) -> Option<Node> {
-        I::intern(&self.terms, op.clone()).normal.get().copied()
-    }
-
-    /// A parameter slot after the declared ones, its index.
-    pub fn add_param(&mut self, param: Param) -> u32 {
-        self.view.params.push(param);
-        self.view.params.len() as u32 - 1
-    }
-
-    /// Record a proof that a filtered sum includes its center sample.
-    pub fn mark_center(&mut self, id: LoopId) {
-        self.view.loops[id.index()].keeps_center = true;
-    }
-    /// Record a proven upper bound for a dynamically sized reduction.
-    pub fn bound_loop(&mut self, id: LoopId, span: u32) {
-        self.view.loops[id.index()].max_span = span;
-    }
-
-    crate::expression::constructors!();
-
-    /// Derive intrinsic and inherited facts only on demand, once per
-    /// ground term. A directed rule can use them before choosing a result.
-    pub fn analyze(&self, term: &I) {
-        term.facts.get_or_init(|| {
-            let op = term.op();
-            let (ty, mut domain, mut loops) = self.describe(op);
-            if !matches!(op, Op::Unary(Unary::GroupMin | Unary::GroupMax, _)) {
-                op.visit_operands(|operand| {
-                    domain = domain.union(self.domain(operand));
-                    loops.include(self.loops_of(operand));
-                });
-            }
-            Facts {
-                ty,
-                domain,
-                loops,
-                annotation: I::record(self, op),
-            }
-        });
-    }
-
-    pub fn add(&mut self, op: Op) -> Node {
-        let term = I::intern(&self.terms, op);
-        if let Some(&node) = term.normal.get() {
-            return node;
-        }
-        if let Some(rewrite) = self.rewrite {
-            if let Some(n) = rewrite(self, &term) {
-                assert_eq!(*term.normal.get_or_init(|| n), n);
-                return n;
-            }
-        } else {
-            assert!(term.op.is_core(), "implementation term in Core");
-        }
-        self.analyze(&term);
-        let node = Node(self.view.nodes.len() as u32);
-        assert!(term.normal.set(node).is_ok());
-        self.view.nodes.push(term);
-        node
-    }
-
-    /// Start a reduction over `start..end`; its index is in scope for the body.
-    /// A `shared` index varies only with the loop, wherever the bounds vary.
-    pub fn begin_loop(
-        &mut self,
-        start: Node,
-        end: Node,
-        shared: bool,
-    ) -> Result<(LoopId, Node), TooManyLoops> {
-        let id = LoopId(u32::try_from(self.view.loops.len()).map_err(|_| TooManyLoops)?);
-        // A placeholder until the body exists; only `finish_loop` reads it.
-        self.view.loops.push(Loop {
-            reducer: Reducer::Max,
-            max_span: I::max_span(self.annotation(start), self.annotation(end)),
-            start,
-            end,
-            index: start,
-            body: start,
-            filter: None,
-            default: None,
-            keeps_center: false,
-            shared,
-        });
-        let index = self.add(Op::LoopIndex(id));
-        self.view.loops[id.index()].index = index;
-        Ok((id, index))
-    }
-
-    pub fn finish_loop(
-        &mut self,
-        id: LoopId,
-        reducer: Reducer,
-        body: Node,
-        filter: Option<Node>,
-        default: Option<Node>,
-    ) -> Node {
-        let data = &mut self.view.loops[id.index()];
-        data.reducer = reducer;
-        data.body = body;
-        data.filter = filter;
-        data.default = default;
-        self.add(Op::Reduce(id))
-    }
 }
 
 /// A switch's arms, each once, in the order of their first option.
@@ -637,7 +352,7 @@ pub fn distinct(arms: &[Node]) -> Vec<Node> {
 }
 
 /// The arm of a switch on `index` that the enum option `value` takes.
-pub fn chosen<A: Binding>(graph: &Graph<A>, index: Node, arms: &[Node], value: &Value) -> Node {
+pub fn chosen<A>(graph: &Selection<A>, index: Node, arms: &[Node], value: &Value) -> Node {
     let (Type::Enum(options), Value::Enum(name)) = (graph.ty(index), value) else {
         unreachable!("switches choose by an enum option")
     };
@@ -649,7 +364,7 @@ pub fn chosen<A: Binding>(graph: &Graph<A>, index: Node, arms: &[Node], value: &
 }
 
 /// Nodes reachable from `root`, through reductions, in node order.
-pub fn reachable<A: Binding>(graph: &Graph<A>, root: Node) -> Vec<Node> {
+pub fn reachable<A>(graph: &Selection<A>, root: Node) -> Vec<Node> {
     crate::expression::reachable(graph.nodes(), root, Node::index, |n| {
         structural_operands(graph, n)
     })
@@ -657,7 +372,7 @@ pub fn reachable<A: Binding>(graph: &Graph<A>, root: Node) -> Vec<Node> {
 
 /// A node's operands, including a reduction's bounds and parts and a loop
 /// index's bounds.
-pub fn structural_operands<A: Binding>(graph: &Graph<A>, node: Node) -> Vec<Node> {
+pub fn structural_operands<A>(graph: &Selection<A>, node: Node) -> Vec<Node> {
     match graph.op(node) {
         Op::Reduce(id) => {
             let data = graph.loop_(*id);
