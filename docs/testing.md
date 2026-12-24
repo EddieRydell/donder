@@ -101,3 +101,39 @@ pnpm bench:effect-vm           # full set
   Focused run: `cargo bench -p donder-compiler --bench render_bench -- controller_output_dense_60_frames`.
 
 Timings are advisory. Device frame times decide; see [performance](performance.md).
+
+### Compiler and playback comparisons
+
+```powershell
+$env:DONDER_SEARCH_SHOW = 'layer_test'
+cargo bench --locked -p donder-compiler --features tooling --bench compiler_search -- --quick
+```
+
+The workload defaults to Starter's `layer_test`. Select `hero` for
+Stanford Room, or `diamond_mine`, `most_wonderful_time_2026`,
+`ding_dong_2026` or `fein` for Rydell House.
+
+Both compile benchmarks select the show again. `cold_compile` creates a
+fresh `Compiler` each iteration, with empty lowering, binding and template
+caches. `warm_compile` reuses a compiler that has already seen this show.
+Both run after the process has loaded the rule programs and answered the
+first queries. To observe startup separately, time the first compile in a
+new benchmark process between the `workload` and `image_bytes` messages.
+This includes sequence selection and excludes project loading.
+
+On Windows `compiler_search` uses the same `mimalloc` allocator as
+the desktop and CLI. The timing thread is pinned. Worker threads are
+free to move. To measure the effect of parallel binding and template
+compilation, repeat the benchmark in a fresh process with
+`RAYON_NUM_THREADS=1` and compare `cold_compile`. The two runs should
+emit byte-identical shows.
+
+Criterion also measures playback of 64 spread frames and 60 consecutive
+frames. The bench prints encoded image bytes and VM workspace bytes.
+
+To compare sampled RGB8 output, set `DONDER_REFERENCE` to a temporary image
+path under `target/` and set `DONDER_RECORD=1` for the baseline. Clear
+`DONDER_RECORD` for the candidate. Use the same workload and machine for both
+runs. The comparison reports spread and dense samples, including the known
+rounding-sensitive meteor window in Most Wonderful Time. These are host
+measurements of sampled frames.

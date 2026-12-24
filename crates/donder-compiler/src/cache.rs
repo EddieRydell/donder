@@ -1,18 +1,17 @@
 //! Memoize the rewrite of an application to a residual template and its
 //! operands. Recompute demand, placement prices and image decisions per show.
-use crate::{TargetError, compose::application::Call};
+use crate::{TargetError, compose::application::Call, optimize::frontier};
 mod templates;
-use donder_language::{Shared, values::Value};
-use std::collections::HashMap;
 #[cfg(test)]
-pub(crate) use templates::Scalar;
-pub(crate) use templates::{Key, Pattern, Templates};
+pub(crate) use crate::optimize::Scalar;
+use donder_language::{Shared, values::Value};
+use indexmap::IndexMap;
+use rayon::prelude::*;
+use std::collections::HashMap;
 
-#[cfg_attr(
-    not(any(test, feature = "tooling")),
-    expect(unreachable_pub, reason = "exported only by compiler tooling")
-)]
-pub use crate::vm::extraction::ShowCost;
+pub(crate) use templates::{Key, Templates};
+
+type Binding = (Key, Shared<Vec<Value>>);
 
 /// Hard limits in bytes, inclusive. None leaves a resource unconstrained.
 #[derive(Clone, Copy, Debug, Default)]
@@ -24,65 +23,32 @@ pub struct VmTarget {
 #[derive(Default)]
 pub struct Compiler {
     pub(crate) library: crate::lower::Library,
-    pub(crate) target: crate::vm::cost::Target,
-    pub(crate) selected: Option<crate::vm::cost::Estimate>,
-    pub(crate) specialization_bytes: Option<usize>,
-    pub(crate) frontier: Vec<ShowCost>,
-    pub(crate) policy: Option<fn(&ShowCost) -> u128>,
+    pub(crate) target: VmTarget,
     pub(crate) templates: Templates,
     clips: HashMap<Shared<Call>, CachedClip>,
 }
 struct CachedClip {
-    key: Key,
-    values: Shared<Vec<Value>>,
+    binding: Binding,
     used: bool,
 }
+
+enum Request {
+    Hit(Binding),
+    Pending(usize),
+}
+
+// Small batches run on the caller and lazily load the rules they use.
+// With enough work to share, let Rayon steal individual calls or templates.
+const PARALLEL_AT: usize = 64;
+
+fn min_job_size(count: usize) -> usize {
+    if count < PARALLEL_AT { PARALLEL_AT } else { 1 }
+}
+
 impl Compiler {
-    pub fn new(config: VmTarget) -> Self {
-        let mut target = crate::vm::cost::Target::default();
-        target.image.limit = config.image_limit;
-        target.workspace.limit = config.workspace_limit;
+    pub fn new(target: VmTarget) -> Self {
         Self {
             target,
-            ..Default::default()
-        }
-    }
-    /// The previous winner, before converting counters to the target score.
-    #[cfg(any(test, feature = "tooling"))]
-    pub fn estimate(&self) -> Option<&crate::vm::cost::Estimate> {
-        self.selected.as_ref()
-    }
-    #[cfg(any(test, feature = "tooling"))]
-    pub fn set_target(&mut self, target: crate::vm::cost::Target) {
-        self.target = target;
-        self.frontier.clear();
-        self.selected = None;
-    }
-    #[cfg(any(test, feature = "tooling"))]
-    pub fn set_specialization_budget(&mut self, bytes: usize) {
-        self.specialization_bytes = Some(bytes);
-    }
-
-    /// Nondominated complete implementations from the last compilation.
-    #[cfg(any(test, feature = "tooling"))]
-    pub fn frontier(&self) -> &[ShowCost] {
-        &self.frontier
-    }
-
-    /// Choose a minimum of a target-specific monotone loss on the frontier.
-    #[cfg(any(test, feature = "tooling"))]
-    pub fn with_policy(loss: fn(&ShowCost) -> u128) -> Self {
-        Self {
-            policy: Some(loss),
-            ..Self::default()
-        }
-    }
-
-    /// Additional total image bytes over the reference implementation.
-    #[cfg(any(test, feature = "tooling"))]
-    pub fn with_specialization_budget(bytes: usize) -> Self {
-        Self {
-            specialization_bytes: Some(bytes),
             ..Self::default()
         }
     }
@@ -91,28 +57,69 @@ impl Compiler {
             .retain(|_, entry| std::mem::take(&mut entry.used));
         self.templates.finish();
     }
-    pub(crate) fn residual(
+    /// Deduplicate exact invocations before dispatch. Evaluate independent
+    /// bindings in bounded batches and consume the results in source order,
+    /// including the first error. No worker allocates a show or template ID.
+    pub(crate) fn residuals(
         &mut self,
-        call: Shared<Call>,
-    ) -> Result<(Key, Shared<Vec<Value>>), TargetError> {
-        if let Some(hit) = self.clips.get_mut(&call) {
-            hit.used = true;
-            self.templates.get(hit.key);
-            return Ok((hit.key, hit.values.clone()));
+        calls: impl Iterator<Item = (Shared<Call>, Option<u32>)>,
+    ) -> Result<Vec<Binding>, TargetError> {
+        let mut missing = IndexMap::new();
+        let order = calls
+            .map(|(call, event)| {
+                if let Some(hit) = self.clips.get_mut(&call) {
+                    hit.used = true;
+                    self.templates.get(hit.binding.0);
+                    Request::Hit(hit.binding.clone())
+                } else {
+                    let entry = missing.entry(call);
+                    let index = entry.index();
+                    entry.or_insert(event);
+                    Request::Pending(index)
+                }
+            })
+            .collect::<Vec<_>>();
+        let work = missing.into_iter().collect::<Vec<_>>();
+        if work.len() >= PARALLEL_AT {
+            crate::optimize::directed::prepare();
         }
-        let (key, values) = self
-            .templates
-            .intern(&call.reduce()?)
-            .map_err(|e| TargetError::limit(&call.definition, e))?;
-        let values = Shared::new(values);
-        self.clips.insert(
-            call,
-            CachedClip {
-                key,
-                values: values.clone(),
-                used: true,
-            },
-        );
-        Ok((key, values))
+        let mut bound = Vec::with_capacity(work.len());
+        for batch in work.chunks(512) {
+            let prepared = batch
+                .par_iter()
+                .with_min_len(min_job_size(batch.len()))
+                .map(|(call, event)| {
+                    let expr = call.reduce().map_err(|e| e.at(*event))?;
+                    frontier(&expr)
+                        .map_err(|e| TargetError::limit(&call.definition, e.into()).at(*event))
+                })
+                .collect::<Vec<_>>();
+            let prepared = prepared.into_iter().collect::<Result<Vec<_>, _>>()?;
+            let templates = self.templates.intern_all(prepared);
+            for ((call, _), (key, values)) in batch.iter().zip(templates) {
+                let binding = (key, Shared::new(values));
+                self.clips.insert(
+                    call.clone(),
+                    CachedClip {
+                        binding: binding.clone(),
+                        used: true,
+                    },
+                );
+                bound.push(binding);
+            }
+        }
+        Ok(order
+            .into_iter()
+            .map(|request| match request {
+                Request::Hit(hit) => hit,
+                Request::Pending(index) => bound[index].clone(),
+            })
+            .collect())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn residual(&mut self, call: Shared<Call>) -> Result<Binding, TargetError> {
+        let mut bindings = self.residuals(std::iter::once((call, None)))?;
+        Ok(bindings.pop().unwrap_or_else(|| unreachable!("one clip")))
     }
 }

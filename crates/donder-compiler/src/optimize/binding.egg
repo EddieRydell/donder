@@ -1,0 +1,89 @@
+; Let appends a local operand to the argument list. This preserves demand
+; order and sharing without introducing a binder in the resulting IR.
+
+; Fixed resource shapes. Other coefficients are slots shared by instances.
+(rule ((Resource q true gradient false false)) ((Offer q 0 (Admit))))
+(rule ((Resource q curve true false false)) ((Offer q 0 (Admit))))
+(rule ((CoefficientValue q true one neg)) ((Offer q 0 (Literal))))
+(rule ((CoefficientValue q zero true neg)) ((Offer q 0 (Literal))))
+(rule ((CoefficientValue q zero one true)) ((Offer q 0 (Literal))))
+(rule ((CoefficientValue q zero one neg)) ((Offer q 1 (Slot))))
+(rule ((CurveShape q true pair ordered)) ((Offer q 0 (Constant))))
+(rule ((CurveShape q false true true)) ((Offer q 0 (Line))))
+(rule ((GradientShape q true pair ordered linear)) ((Offer q 0 (Constant))))
+; A=position B=start C=inverse D=first E=last
+(rule ((GradientShape q false true true true))
+      ((Offer q 0 (Blend (Let (Clamp (Multiply (Subtract (A) (B)) (C)) (Zero) (One))
+                               (Mix (D) (E) (F)))))))
+(rule ((ShapeQuery q true $CurveSample)) ((Offer q 0 (Constant))))
+; A=position B=start C=end D=base E=slope
+(rule ((ShapeQuery q false $CurveSample))
+      ((Offer q 0 (Sample (Let (Clamp (A) (B) (C)) (Add (D) (Multiply (F) (E))))))))
+; A=value B=bound C=bias D=scale E=low F=high G=crossing
+(let $crossing (Add (C) (Multiply (A) (D))))
+(let $above (GreaterEqual (A) (E)))
+(let $below-max (LessEqual (A) (F)))
+(rule ((ShapeQuery q false $FirstCrossing))
+      ((Offer q 0 (Crossing (Let $crossing
+        (Select (And $above (And $below-max (GreaterEqual (G) (B)))) (G) (Missing)))))))
+(rule ((ShapeQuery q false $LastCrossing))
+      ((Offer q 0 (Crossing (Let $crossing
+        (Select (And $above (And $below-max (LessEqual (G) (B)))) (G) (Missing)))))))
+(rule ((CurveTraversal q true)) ((Offer q 0 (Admit))))
+(rule ((CurveRoute q $Param true)) ((Offer q 0 (Drive))))
+(rule ((CurveRoute q $Param false)) ((Offer q 0 (Shape))))
+(rule ((CurveRoute q $Select driven)) ((Offer q 0 (Distribute))))
+(rule ((CurveRoute q $Switch driven)) ((Offer q 0 (Distribute))))
+(rule ((CurveRoute q $Pick driven)) ((Offer q 0 (Distribute))))
+
+; Application of a definition to automation and context.
+(rule ((Parameter q true true)) ((Offer q 0 (CurveSlot))))
+(rule ((Parameter q true false)) ((Offer q 0 (Drive))))
+(rule ((ContextSlot q $Duration true has_pixels)) ((Offer q 0 (DurationSlot))))
+(rule ((ContextSlot q $TargetCount duration true)) ((Offer q 0 (CountSlot))))
+; Invocation time or A=origin B=start C=inverse D=offset in show time.
+(rule ((Position q true))
+      ((Offer q 0 (Positions (Time) (Divide (A) (Duration)) (Zero)))))
+(rule ((Position q false))
+      ((Offer q 0 (Positions (Subtract (A) (B)) (Multiply (Add (Time) (D)) (C))
+                             (Multiply (D) (C))))))
+(rule ((Amount q true)) ((Offer q 0 (Live (A)))))
+(rule ((Amount q false)) ((Offer q 0 (CurveSample (A) (B)))))
+; A=amount B=min C=max, or B=count C=last for enumerations.
+(rule ((Mapping q $Int)) ((Offer q 0 (FloatToInt (Round (Mix (B) (C) (A)))))))
+(rule ((Mapping q $Bool)) ((Offer q 0 (GreaterEqual (A) (Half)))))
+(rule ((Mapping q $Enum))
+      ((Offer q 0 (Enumerate (Min (FloatToInt (Floor (Multiply (A) (B)))) (C))))))
+(rule ((Mapping q $Float)) ((Offer q 0 (Mix (B) (C) (A)))))
+
+; Integral of a fixed parameter, or an automated range. Area takes the
+; integral of the amount, then maps it with A=min B=max C=time D=area.
+(let $integrate (Let (Multiply (Subtract (B) (A)) (D)) (Add (Multiply (A) (C)) (E))))
+; A=curve B=position C=origin D=duration
+(let $curve-area (Let (Subtract (CurveIntegral (A) (B)) (CurveIntegral (A) (C))) (Multiply (D) (E))))
+; A=value B=base C=since D=snapshot E=time
+(let $live-area
+  (Let (Live (A)) (Let (Live (B)) (Let (Live (C))
+    (Add (G) (Multiply (F) (Add (Subtract (Origin) (H)) (E))))))))
+(rule ((Integral q false live snapshot)) ((Offer q 0 (Multiply (A) (Time)))))
+(rule ((Integral q true false snapshot)) ((Offer q 0 (Area $curve-area $integrate))))
+(rule ((Integral q true true false)) ((Offer q 0 (Area $live-area $integrate))))
+(rule ((Integral q true true true))
+      ((Offer q 0 (Area (Subtract $live-area (Live (D))) $integrate))))
+
+; An automated curve is a window beginning at its current position.
+; A=curve B=position C=query position or bound D=result of the shifted query
+(rule ((WindowQuery q false $CurveSample)) ((Offer q 0 (Window (Add (C) (B)) (D)))))
+(rule ((WindowQuery q false $CurveIntegral))
+      ((Offer q 0 (Subtract (CurveIntegral (A) (Add (C) (B))) (CurveIntegral (A) (B))))))
+(rule ((WindowQuery q false $FirstCrossing))
+      ((Offer q 0 (Window (Add (Max (C) (Zero)) (B)) (Subtract (D) (B))))))
+(rule ((WindowQuery q false $LastCrossing))
+      ((Offer q 0 (Window (Add (C) (B)) (Subtract (D) (B))))))
+; Live control: A=current value B=position or sought value C=bound D=zero E=missing
+(rule ((WindowQuery q true $CurveSample)) ((Offer q 0 (A))))
+(rule ((WindowQuery q true $CurveIntegral)) ((Offer q 0 (Multiply (A) (B)))))
+(rule ((WindowQuery q true $FirstCrossing))
+      ((Offer q 0 (Let (Max (C) (D)) (Select (Equal (B) (A)) (F) (E))))))
+(rule ((WindowQuery q true $LastCrossing))
+      ((Offer q 0 (Select (Equal (B) (A)) (Select (GreaterEqual (C) (D)) (D) (E)) (E)))))

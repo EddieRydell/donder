@@ -12,12 +12,8 @@ pub(crate) mod standalone;
 use crate::LowerError;
 pub(crate) use algebra::Measure;
 mod domain;
-mod primitives;
-mod target;
-#[cfg(any(test, feature = "tooling"))]
-pub use target::MemoryPolicy;
-pub use target::{Estimate, Target};
 mod infer;
+mod primitives;
 #[cfg(any(test, feature = "tooling"))]
 pub use infer::Schedule;
 pub use infer::Strip;
@@ -62,24 +58,7 @@ macro_rules! counters {
         #[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
         pub struct Work { $(pub $name:u64),* }
 
-        /// Tick-integrated work of a whole show. For a standalone function
-        /// the unit is one query on the reference domain.
-        #[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
-        pub struct Totals { $(pub $name:u128),* }
-        impl Totals {
-            pub fn weighted(&self, weights:&Work)->u128 {
-                let mut score=0u128;
-                $(score=score.saturating_add(self.$name.saturating_mul(u128::from(weights.$name)));)*
-                score
-            }
-        }
-        impl std::ops::AddAssign for Totals {
-            fn add_assign(&mut self,b:Self){ $(self.$name=self.$name.saturating_add(b.$name);)* }
-        }
         impl Work {
-            pub fn integrate(self,ticks:u128)->Totals{
-                Totals { $($name:u128::from(self.$name).saturating_mul(ticks)),* }
-            }
             pub fn repeated(self, n:u64) -> Self {
                 Self { $($name: self.$name.saturating_mul(n)),* }
             }

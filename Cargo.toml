@@ -26,7 +26,7 @@ camino = "1.2.5"
 url = "2.5.8"
 clap = { version = "4.6.6", features = ["derive"] }
 criterion = "0.8.2"
-egg = "0.11.0"
+egglog = { version = "3.0.0", default-features = false }
 donder-frontend = { path = "crates/donder-frontend" }
 donder-compiler = { path = "crates/donder-compiler" }
 donder-audio-analysis = { path = "crates/donder-audio-analysis" }

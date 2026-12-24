@@ -141,8 +141,8 @@ impl Facts {
             producers: Vec::new(),
             nodes: Vec::new(),
         };
-        // Record uses as we lower from the result. A rewrite redirects
-        // demand before we reach its producers, eliminating dead subgraphs.
+        // Record VM operand uses from the result back to its producers.
+        // A specialized instruction can bypass nodes of the closed IR.
         let mut nodes = Vec::new();
         for node in graph.nodes().rev() {
             if node != root && facts[node].users.is_empty() {
@@ -658,15 +658,6 @@ pub(crate) fn schedule(graph: &Graph, root: Node, literals: &[Node]) -> Facts {
         facts.tile(graph);
     }
     facts
-}
-
-/// A single index can traverse the union of nearby per-pixel ranges.
-pub(crate) fn share_loop_index(graph: &Graph, start: Node, end: Node, span: f64) -> bool {
-    span <= donder_language::vm::STRIP as f64
-        && graph
-            .domain(start)
-            .union(graph.domain(end))
-            .contains(Domain::PIXEL)
 }
 
 #[cfg(any(test, feature = "tooling"))]

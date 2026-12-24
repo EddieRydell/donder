@@ -1,10 +1,10 @@
 //! Place the selected closed expressions. Only selected Execute nodes
 //! reach the binary encoder. IDs for clips and voices are issued in order.
 use crate::show::Head;
+use crate::show::Id;
 use crate::show::View;
 use donder_language::values::Color;
 use donder_runtime::builder::{ShowBuilder, SignalHandle};
-use egg::Id;
 use std::collections::HashMap;
 
 impl View<'_> {
@@ -17,7 +17,7 @@ impl View<'_> {
         let app = self.node(id);
         let (black, params) = self.slots(id);
         let f = app.children[0];
-        let function = &self.graph.analysis.functions[&f];
+        let function = &self.graph.bindings.functions[&f];
         let demand = function.cost().program(function.graph.inputs() as usize);
         (
             builder.bind_ir(

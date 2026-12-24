@@ -1,0 +1,5 @@
+; A rule (rule ((Input q ...)) ((Offer q rank (Recipe ...)))) sets
+; (priority q) to rank and (decision q rank) to the ground recipe's id.
+; The lowest rank wins. Conflicting recipes of equal rank are errors.
+(function priority (i64) i64 :merge (min old new))
+(function decision (i64 i64) i64 :no-merge)

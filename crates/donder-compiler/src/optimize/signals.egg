@@ -1,0 +1,32 @@
+; Normal forms of the signal DAG. Fold a mix in source order, dropping
+; black and releasing the prefix as soon as it has been consumed.
+(rule ((Layer q false empty)) ((Offer q 0 (Black))))
+(rule ((Layer q enabled true)) ((Offer q 0 (Black))))
+(rule ((SignalMix q empty true)) ((Offer q 0 (A))))
+(rule ((SignalMix q true false)) ((Offer q 0 (B))))
+(rule ((SignalMix q false false)) ((Offer q 0 (Combine))))
+(rule ((SignalPort q true)) ((Offer q 0 (Black))))
+(rule ((CallResult q true black)) ((Offer q 0 (Port))))
+(rule ((CallResult q false true)) ((Offer q 0 (Black))))
+(rule ((CallResult q false false)) ((Offer q 0 (Close))))
+
+; Price the normalized signal language. A black class has a single
+; executable form. Other inputs are nonblack, and a mix is binary.
+(rule ((SignalWitness q $Black b i e n p)) ((Offer q 0 (Admit))))
+(rule ((SignalWitness q $Layer false false true false p)) ((Offer q 0 (Admit))))
+(rule ((SignalWitness q $Mix false false e n true)) ((Offer q 0 (Admit))))
+(rule ((SignalWitness q $Apply false false e n p)) ((Offer q 0 (Admit))))
+
+; Inlining must remove the producer. A scan or stencil can read its input
+; at several other pixels even if there is only one occurrence.
+(rule ((Fusion q true true true)) ((Offer q 0 (Inline))))
+(rule ((ReadSites q true true)) ((Offer q 0 (Admit))))
+(rule ((Connect q true true)) ((Offer q 0 (Black))))
+(rule ((Connect q true false)) ((Offer q 0 (Inline))))
+
+; Replacing black can expose a positive sum at a fixture boundary.
+(rule ((Tighten q true $Int)) ((Offer q 0 (Admit))))
+; Allocate exactly one port per distinct live input, in first-use order.
+(rule ((PortMap q false seen)) ((Offer q 0 (Drop))))
+(rule ((PortMap q true false)) ((Offer q 0 (Slot))))
+(rule ((PortMap q true true)) ((Offer q 0 (Reuse))))

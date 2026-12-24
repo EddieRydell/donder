@@ -4,29 +4,6 @@ use crate::vm::cost::Strip;
 use donder_language::ir::{Node, Op};
 use donder_language::vm::STRIP;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) struct Loss(u128, u64);
-impl Cost {
-    pub(crate) fn rank(&self, target: &super::Target) -> Option<Loss> {
-        let w = self.estimate(REFERENCE);
-        let cost = super::Estimate {
-            events: w.integrate(1),
-            image: self.bytes(),
-            workspace: self.storage().arena_words * 4,
-        };
-        let traffic = [
-            w.scalar_reads,
-            w.scalar_writes,
-            w.row_reads,
-            w.row_writes,
-            w.input_reads,
-        ]
-        .into_iter()
-        .fold(0u64, u64::saturating_add);
-        target.loss(&cost).map(|score| Loss(score, traffic))
-    }
-}
-
 pub(crate) const REFERENCE: [Strip; 4] = [Strip {
     lanes: STRIP,
     first: None,
@@ -162,11 +139,6 @@ impl Cost {
             depth: self.demand.depth,
             scans: self.demand.scans,
         }
-    }
-    #[cfg(any(test, feature = "tooling"))]
-    pub(crate) fn footprint(&self) -> usize {
-        self.storage().arena_words * 4
-            + usize::from(self.words) * size_of::<donder_language::vm::InstructionWord>()
     }
     pub(crate) fn bytes(&self) -> usize {
         donder_runtime::PreparedShow::program_bytes(

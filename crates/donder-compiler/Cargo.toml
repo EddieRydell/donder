@@ -13,8 +13,9 @@ work-trace = ["tooling", "donder-runtime/work-trace"]
 [dependencies]
 donder-language = { workspace = true, features = ["surface", "ir", "vm"] }
 donder-runtime = { workspace = true, features = ["builder"] }
-egg.workspace = true
+egglog.workspace = true
 indexmap.workspace = true
+rayon.workspace = true
 donder-workspace-hack.workspace = true
 
 [dev-dependencies]
@@ -27,6 +28,10 @@ camino.workspace = true
 criterion.workspace = true
 donder-project-io.workspace = true
 
+[target.'cfg(windows)'.dev-dependencies]
+# Keep the compiler_search benchmark on the same allocator as the CLI and desktop.
+mimalloc.workspace = true
+
 [[example]]
 name = "explain_work"
 required-features = ["work-trace"]
@@ -34,6 +39,11 @@ required-features = ["work-trace"]
 [[bench]]
 name = "render_bench"
 harness = false
+
+[[bench]]
+name = "compiler_search"
+harness = false
+required-features = ["tooling"]
 
 [lints]
 workspace = true

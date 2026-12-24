@@ -1,13 +1,12 @@
 //! Partial evaluation and residual parameters.
 
+use super::directed::{Fact, Kind, Plan};
 use crate::Residual;
 use crate::optimize::rebuild::{Rebuild, Substitute};
 use crate::semantics::interval::{Bounds, interval};
-use donder_language::ir::{
-    Binary, Domain, Node, Op, Param, TooManyLoops, reachable, structural_operands,
-};
+use donder_language::ir::{Domain, Node, Op, Param, TooManyLoops, reachable, structural_operands};
 use donder_language::{values::Type, values::Value};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use crate::semantics::{Evaluator, Graph};
 /// Evaluate every value fixed for the instance. Those that a playback-time
@@ -16,66 +15,70 @@ use crate::semantics::{Evaluator, Graph};
 pub(crate) fn frontier(instance: &Residual) -> Result<Residual, TooManyLoops> {
     let graph = &instance.graph;
     // Parameters left to playback keep their slots, first.
-    let automated: HashSet<u32> = graph
+    let automated = graph
         .params()
         .iter()
         .enumerate()
-        .filter(|(_, param)| matches!(param.domain, Domain::TIME | Domain::INPUT))
-        .map(|(index, _)| index as u32)
-        .collect();
+        .filter(|(_, param)| {
+            Fact::Automated {
+                time: param.domain == Domain::TIME,
+                input: param.domain == Domain::INPUT,
+            }
+            .admitted()
+        })
+        .map(|(index, _)| index as u32);
     let known = instance.known_values();
     let reachable = reachable(graph, instance.root);
     let mut evaluator = Evaluator::new(graph, &known);
     let mut fixed: HashMap<Node, Value> = HashMap::new();
     for &node in &reachable {
-        if graph.domain(node).is_instance_fixed()
-            && graph.loops_of(node).is_empty()
-            && !matches!(graph.op(node), Op::Constant(_))
-            // Pixels read a table by its row, so playback fills it.
-            && !matches!(graph.op(node), Op::Reduce(id) if graph.loop_(*id).reducer.tabulates())
+        let fact = Fact::Partial {
+            fixed: graph.domain(node).is_instance_fixed(),
+            closed: graph.loops_of(node).is_empty(),
+            constant: matches!(graph.op(node), Op::Constant(_)),
+            table: matches!(graph.op(node), Op::Reduce(id) if graph.loop_(*id).reducer.tabulates()),
+        };
+        if matches!(*fact.plan(), Plan::Evaluate)
             && let Some(value) = evaluator.value(node)
         {
             fixed.insert(node, value);
         }
     }
-    // Fixed values read by playback-time nodes, or produced as the result.
-    let mut frontier: Vec<Node> = Vec::new();
-    let add = |node: Node, frontier: &mut Vec<Node>| {
-        if fixed.contains_key(&node) && !frontier.contains(&node) {
-            frontier.push(node);
-        }
+    let mut frontier = Vec::new();
+    let mut reciprocals = Vec::new();
+    let mut observe = |node: Node, op: Kind, rhs: bool| {
+        let fact = Fact::Frontier {
+            op,
+            rhs,
+            fixed: fixed.contains_key(&node),
+            reciprocal: super::normalize::reciprocal(fixed.get(&node)).is_some(),
+        };
+        let slots = match fact.plan() {
+            Plan::Slot => &mut frontier,
+            Plan::Reciprocal => &mut reciprocals,
+            Plan::Keep => return,
+            _ => unreachable!("fixed frontier"),
+        };
+        slots.push(node);
     };
-    add(instance.root, &mut frontier);
-    // Division by a fixed value multiplies by its prepared reciprocal.
-    let mut reciprocals: Vec<Node> = Vec::new();
+    observe(instance.root, Kind::Other, false);
     for &node in &reachable {
         if fixed.contains_key(&node) {
             continue;
         }
-        let divisor = match graph.op(node) {
-            Op::Binary(Binary::Divide, _, divisor) => Some(*divisor),
-            _ => None,
-        };
         for operand in structural_operands(graph, node) {
-            if Some(operand) == divisor
-                && crate::optimize::normalize::reciprocal(fixed.get(&operand)).is_some()
-            {
-                if !reciprocals.contains(&operand) {
-                    reciprocals.push(operand);
-                }
-            } else {
-                add(operand, &mut frontier);
-            }
+            let rhs = matches!(*graph.op(node),Op::Binary(_,_,b) if b==operand);
+            observe(operand, Kind::of(graph, node), rhs);
         }
     }
-    frontier.sort();
-    reciprocals.sort();
+    frontier.sort_unstable();
+    frontier.dedup();
+    reciprocals.sort_unstable();
+    reciprocals.dedup();
     let mut slots = Vec::new();
     let mut values = Vec::new();
     let mut remap = HashMap::new();
-    let mut ordered: Vec<u32> = automated.iter().copied().collect();
-    ordered.sort();
-    for index in ordered {
+    for index in automated {
         remap.insert(index, slots.len() as u32);
         slots.push(graph.params()[index as usize].clone());
         values.push(instance.values[index as usize].clone());
@@ -203,7 +206,7 @@ impl Substitute for Frontier {
         body: Node,
         filter: Option<Node>,
     ) -> Option<Node> {
-        crate::vm::tap(target, id, reducer, body, filter)
+        super::stencil::tap(target, id, reducer, body, filter)
     }
 
     fn replace(&mut self, target: &mut Graph, node: Node) -> Option<Node> {
@@ -216,9 +219,8 @@ impl Substitute for Frontier {
         target.add(Op::Param(slot))
     }
 
-    fn reciprocal(&mut self, target: &mut Graph, divisor: Node) -> Option<Node> {
-        let slot = *self.reciprocals.get(&divisor)?;
-        Some(target.add(Op::Param(slot)))
+    fn reciprocal(&self, divisor: Node) -> Option<u32> {
+        self.reciprocals.get(&divisor).copied()
     }
 
     fn upper_limit(&self, graph: &Graph, bound: Node) -> Option<i32> {
@@ -232,12 +234,7 @@ impl Substitute for Frontier {
         }
     }
 
-    fn index_plan(
-        &self,
-        target: &Graph,
-        start: Node,
-        end: Node,
-    ) -> crate::optimize::rebuild::IndexPlan {
+    fn index_span(&self, target: &Graph, start: Node, end: Node) -> Option<f64> {
         let bounds = Bounds {
             ranges: &self.ranges,
             lengths: &self.lengths,
@@ -246,10 +243,6 @@ impl Substitute for Frontier {
             interval(target, start, &bounds).min,
             interval(target, end, &bounds).max,
         );
-        let span = last - first;
-        crate::optimize::rebuild::IndexPlan {
-            singleton: span <= 1.0,
-            shared: crate::vm::share_loop_index(target, start, end, span),
-        }
+        Some(last - first)
     }
 }

@@ -1,0 +1,5 @@
+; Lexical scope: all atoms and binder identities are local to this database.
+(sort Expr)
+(sort Children (Vec Expr))
+(constructor Opaque (i64 Children) Expr)
+(function witness (i64) Expr :no-merge)

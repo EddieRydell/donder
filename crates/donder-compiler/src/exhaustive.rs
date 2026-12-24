@@ -1,16 +1,16 @@
 //! Independent, deliberately expensive oracle for the final show graph.
 //! Only the test emits the losing implementations.
 use crate::show::Head;
+use crate::show::Id;
 use crate::{
-    Compiler, ShowCost,
+    Compiler, VmTarget,
     show::{Binding, Module, Site, View},
     vm::pipeline::{Placement, Show},
 };
 use donder_frontend::check_script;
-use donder_language::{time::SampleDuration, time::SampleTime, values::Value, vm::STRIP};
+use donder_language::{time::SampleDuration, time::SampleTime, values::Value};
 use donder_runtime::PreparedShow;
 use donder_test_support::playback;
-use egg::Id;
 use std::collections::{BTreeMap, HashMap};
 
 type Picks = HashMap<Id, Id>;
@@ -91,7 +91,7 @@ fn example(choose: impl FnOnce(&Show<'_, '_>) -> Picks) -> PreparedShow {
         });
         assert!(
             m.graph
-                .analysis
+                .bindings
                 .functions
                 .values()
                 .all(|f| f.encoded.get().is_none())
@@ -145,172 +145,92 @@ fn product(show: &Show<'_, '_>) -> Vec<Picks> {
     unique
 }
 
-fn work(show: &Show<'_, '_>, selected: &Picks) -> crate::vm::cost::Totals {
+// Independently score complete witnesses from the emitted view. Count
+// repeated signal edges as tree edges and each demanded tuple projection once.
+fn score(show: &Show<'_, '_>, selected: &Picks) -> u128 {
     let m = show.module;
     let v = View {
         module: m,
         selected,
     };
-    let declarations = &m.node(show.root).children;
-    let mut total = crate::vm::cost::Work {
-        clip_checks: 1,
-        clip_calls: 1,
-        layer_visits: 1,
-        fills: PIXELS as u64,
-        signal_visits: 1,
-        ..Default::default()
+    fn signal(v: &View<'_>, id: Id) -> u128 {
+        let e = v.node(v.chosen(id));
+        let local = if e.head == Head::Apply {
+            v.graph.bindings.functions[&e.children[0]].simple_score() + 1
+        } else {
+            1
+        };
+        local
+            + e.signals()
+                .iter()
+                .map(|&child| signal(v, child))
+                .sum::<u128>()
     }
-    .integrate(TICKS.into());
+    let declarations = &m.node(show.root).children;
+    let mut score = signal(&v, declarations[0]);
+    let mut seen = std::collections::HashSet::new();
     for &id in &declarations[1..] {
         if let Head::Clip(..) = m.node(id).head {
-            let app = v.chosen(m.node(id).children[0]);
-            let f = &m.graph.analysis.functions[&m.node(app).children[0]];
-            let price = f.work_at(
-                &show.domain,
-                show.placement.targets[m.target(app) as usize],
-                &[],
-            );
-            total += price.integrate(m.timing(id).1.as_ticks().into());
+            let call = m.node(id).children[0];
+            if seen.insert(m.projection(call).unwrap()) {
+                let app = v.chosen(call);
+                score += m.graph.bindings.functions[&m.node(app).children[0]].simple_score();
+            }
         }
     }
-    for (id, _) in v.uses(v.chosen(declarations[0])) {
-        let e = m.node(id);
-        if e.head == Head::Apply {
-            let f = &m.graph.analysis.functions[&e.children[0]];
-            let strips = (0..PIXELS.div_ceil(STRIP)).map(|i| crate::vm::cost::Strip {
-                lanes: (PIXELS - i * STRIP).min(STRIP),
-                geometry: (PIXELS - i * STRIP).min(STRIP),
-                new_target: i == 0,
-                ..Default::default()
-            });
-            total += f.cost().estimate(strips).integrate(TICKS.into());
-            total.operator_calls += u128::from(TICKS);
-            total.signal_visits += u128::from(TICKS);
-        }
-    }
-    total
+    score
 }
 
 #[test]
-fn every_generated_show_competes_before_emission() {
+fn additive_selection_matches_independent_product() {
     let mut data = None;
-    example(|show| {
-        let costs = show.costs(&crate::vm::cost::Target::default()).unwrap();
+    let emitted = example(|show| {
+        let plan = show.plan(&VmTarget::default()).unwrap();
         let all = product(show);
-        let first = all[0].clone();
-        let mut predicted = vec![];
-        show.for_each_cost(&crate::vm::cost::Target::default(), |cost, picks| {
-            predicted.push((picks.clone(), cost))
-        })
-        .unwrap();
-        data = Some((costs, all, predicted));
-        first
+        assert!(all.len() > 1);
+        let best = all.iter().map(|p| score(show, p)).min().unwrap();
+        assert_eq!(plan.score, best);
+        assert_eq!(score(show, &plan.picks), best);
+        data = Some(plan.memory);
+        plan.picks
     });
-    let (costs, all, mut predicted) = data.unwrap();
-    println!(
-        "{} derivations, {} frontier points",
-        all.len(),
-        costs.plans.len()
-    );
-    assert!(all.len() >= 8);
-    assert_eq!(costs.visited, all.len());
-    let mut oracle = vec![];
-    for picks in all {
-        let mut cost = ShowCost::default();
-        let image = example(|show| {
-            cost.events = work(show, &picks);
-            cost.work = cost
-                .events
-                .weighted(&crate::vm::cost::Target::default().weights);
-            picks.clone()
-        });
-        cost.image = image.image_bytes();
-        cost.workspace = image.workspace_bytes();
-        let index = predicted.iter().position(|(p, _)| p == &picks).unwrap();
-        assert_eq!(cost, predicted.swap_remove(index).1);
-        oracle.push(cost);
-    }
-    assert!(predicted.is_empty());
-    let mut expected = oracle.clone();
-    expected.retain(|p| {
-        !oracle
-            .iter()
-            .any(|q| p != q && q.work <= p.work && q.image <= p.image && q.workspace <= p.workspace)
-    });
-    expected.sort_by_key(|p| (p.image, p.workspace, p.work));
-    expected.dedup();
-    assert_eq!(
-        expected,
-        costs.plans.iter().map(|p| p.cost).collect::<Vec<_>>()
-    );
-    for limit in [0, 128, 4096, usize::MAX] {
-        let key = |p: &ShowCost| {
-            (
-                p.image
-                    .saturating_sub(costs.reference.saturating_add(limit)),
-                p.work,
-            )
-        };
-        let chosen = Compiler::with_specialization_budget(limit).select(&costs, true, None);
-        assert_eq!(Some(key(&chosen.cost)), oracle.iter().map(key).min());
-    }
-    let loss = |p: &ShowCost| p.work + 1_000_000 * (p.image + 3 * p.workspace) as u128;
-    let chosen = Compiler::with_policy(loss).select(&costs, true, None);
-    assert_eq!(Some(loss(&chosen.cost)), oracle.iter().map(loss).min());
+    let expected = data.unwrap();
+    assert_eq!(expected.image, emitted.image_bytes());
+    assert_eq!(expected.workspace, emitted.workspace_bytes());
 }
 
 #[test]
-fn targets_score_complete_witnesses_before_dominance() {
-    use crate::vm::cost::{Estimate, MemoryPolicy, Target};
-    let target = Target {
-        objective: Some(|e| e.events.row_reads.saturating_mul(e.events.dispatches)),
-        ..Target::default()
-    };
+fn selected_plan_checks_exact_capacity() {
     example(|show| {
-        let mut all = vec![];
-        show.for_each_cost(&Target::default(), |c, _| all.push(c))
-            .unwrap();
-        let costs = show.costs(&target).unwrap();
-        assert_eq!(costs.visited, all.len());
-        assert_eq!(
-            costs.plans.iter().map(|p| p.cost.work).min(),
-            all.iter()
-                .map(|p| p.events.row_reads * p.events.dispatches)
-                .min()
-        );
-        let cap = all.iter().map(|p| p.workspace).min().unwrap();
-        let limited = Target {
-            workspace: MemoryPolicy {
-                limit: Some(cap),
-                pressure: 7,
+        let plan = show.plan(&VmTarget::default()).unwrap();
+        let exact = VmTarget {
+            image_limit: Some(plan.memory.image),
+            workspace_limit: Some(plan.memory.workspace),
+        };
+        let admitted = show.plan(&exact).unwrap();
+        assert_eq!(admitted.picks, plan.picks);
+        for limited in [
+            VmTarget {
+                image_limit: Some(plan.memory.image - 1),
+                ..exact
             },
-            ..target
-        };
-        let frontier = show.costs(&limited).unwrap();
-        assert!(frontier.plans.iter().all(|p| p.cost.workspace == cap));
-        let e = Estimate {
-            workspace: cap,
-            ..Estimate::default()
-        };
-        assert_eq!(limited.loss(&e), Some(7 * cap as u128));
-        let smaller = Target {
-            workspace: MemoryPolicy {
-                limit: Some(cap - 1),
-                pressure: 0,
+            VmTarget {
+                workspace_limit: Some(plan.memory.workspace - 1),
+                ..exact
             },
-            ..target
-        };
-        assert!(matches!(
-            show.costs(&smaller),
-            Err(crate::TargetError::Capacity { .. })
-        ));
-        frontier.plans[0].picks.clone()
+        ] {
+            assert!(matches!(
+                show.plan(&limited),
+                Err(crate::TargetError::Capacity { .. })
+            ));
+        }
+        plan.picks
     });
 }
 
 #[test]
 fn translated_keys_preserve_each_lane_and_iteration() {
-    use crate::vm::cost::Target;
+    use crate::VmTarget;
     use donder_language::vm::Instruction;
     let d = check_script(
         "
@@ -347,7 +267,7 @@ fn translated_keys_preserve_each_lane_and_iteration() {
                 choice.facts.execution.tiled = false;
             }
         }
-        let p = crate::vm::cost::standalone::minimum_for(&choices, &Target::default())
+        let p = crate::vm::cost::standalone::minimum_for(&choices, &VmTarget::default())
             .unwrap()
             .encode();
         assert!(

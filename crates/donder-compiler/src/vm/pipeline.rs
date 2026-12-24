@@ -1,11 +1,11 @@
-//! The complete ordering of whole-show compilation. After saturation the
-//! e-graph is borrowed read-only until emission has consumed the winner.
+//! Whole-show compilation. After saturation, extraction and emission
+//! read the same frozen classes.
+use crate::show::Id;
 use crate::{
     Compiler, TargetError,
     show::{Module, View},
 };
 use donder_runtime::builder::{ShowBuilder, ShowMemory, SignalHandle};
-use egg::Id;
 
 /// Builder handles and live storage are indexed by logical IDs in the show.
 #[derive(Default)]
@@ -71,17 +71,17 @@ impl Compiler {
     ) -> Result<Emission<'id>, TargetError> {
         let domain = builder.domain();
         module.saturate(root, self, listing.as_deref_mut())?;
-        let costs = Show {
+        let plan = Show {
             module: &module,
             root,
             domain,
             placement: &placement,
         }
-        .costs(&self.target)?;
-        let plan = self.select(&costs, placement.console.is_none(), listing.as_deref_mut());
+        .plan(&self.target)?;
         if let Some(text) = listing {
+            use std::fmt::Write;
+            let _ = writeln!(text, "selected additive score {}", plan.score);
             if let Some(console) = &placement.console {
-                use std::fmt::Write;
                 let _ = writeln!(text, "{console:#?}");
             }
             View {
@@ -91,12 +91,6 @@ impl Compiler {
             .listing(root, text);
         }
         let signal = module.place(root, &plan.picks, builder, placement);
-        Ok((
-            signal,
-            ShowMemory {
-                image: plan.cost.image,
-                workspace: plan.cost.workspace,
-            },
-        ))
+        Ok((signal, plan.memory))
     }
 }

@@ -6,19 +6,6 @@ use donder_language::ir::{Binary, Node, Op, Ternary, Unary};
 use donder_language::{FloatBinary, vm::Colors};
 use donder_language::{values::Type, values::Value};
 
-/// Make the unit coefficients available to Pair covers on a closed graph.
-/// Only referenced constants occupy storage in the selected program.
-pub(crate) fn pair_factors(g: &mut Graph) {
-    if g.nodes().any(|n| {
-        !g.loops_of(n).is_empty()
-            && g.domain(n).per_pixel()
-            && matches!(g.op(n), Op::Binary(Binary::Multiply, ..))
-    }) {
-        g.float(1.);
-        g.float(-1.);
-    }
-}
-
 impl Facts {
     /// Commit an entire cover or leave every producer available. Visit
     /// consumers first so nested patterns can try their largest form first.

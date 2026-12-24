@@ -1,178 +1,110 @@
-//! Affine forms. A per-pixel float that adds, subtracts, negates and scales
-//! by values of earlier stages is a sum of pixel-varying values (atoms), each
-//! times a coefficient, plus an offset; the coefficients and the offset are
-//! computed in their own stages. A region of such operations, each used once,
-//! is computed in that form when it takes fewer per-pixel operations, so
-//! `(pixel.x * dx - low) / span` costs a multiply-add per atom. Real-number
-//! algebra may change rounding.
+//! Interpret the signed product traversal in affine.egg. A region's terms
+//! are grouped by pixel atom in first-visit order. Keep this order when
+//! building coefficients and accumulating the result.
+use super::directed::{Fact, Kind, Plan};
 use crate::semantics::Graph;
-use donder_language::ir::structural_operands;
-use donder_language::ir::{Binary, Node, Op, Unary};
+use donder_language::ir::{Node, Op, structural_operands};
 use donder_language::values::Type;
 
-/// A single affine use can absorb its operand. A domain boundary keeps
-/// the source grouping, even when another use also consumes the value.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Use {
-    Unused,
-    Inline,
-    Shared,
-    Preserve,
+#[derive(Clone)]
+pub(super) struct Region {
+    usage: Kind,
+    link: &'static Plan,
 }
 
-fn domain_input(parent: &Op, operand: Node) -> bool {
-    match *parent {
-        Op::Binary(Binary::Divide | Binary::Remainder, _, denominator) => operand == denominator,
-        Op::Binary(Binary::Atan2 | Binary::Power, ..) | Op::Unary(Unary::Sqrt | Unary::Log, _) => {
-            true
-        }
-        _ => false,
-    }
-}
-
-pub(super) fn regions(graph: &Graph, root: Node) -> (Vec<Node>, Vec<Use>) {
-    let mut users = vec![Use::Unused; graph.nodes().len()];
-    users[root.index()] = Use::Shared;
+pub(super) fn regions(g: &Graph, root: Node) -> (Vec<Node>, Vec<Region>) {
+    let mut regions = vec![
+        Region {
+            usage: Kind::Unused,
+            link: &Plan::Keep
+        };
+        g.nodes().len()
+    ];
+    regions[root.index()].usage = Kind::Shared;
     let mut nodes = Vec::new();
-    for node in graph.nodes().rev() {
-        if users[node.index()] == Use::Unused {
+    for n in g.nodes().rev() {
+        let parent = regions[n.index()].usage;
+        if parent == Kind::Unused {
             continue;
         }
-        nodes.push(node);
-        let link = is_link(graph, node);
-        let preserve = link && users[node.index()] == Use::Preserve;
-        for operand in structural_operands(graph, node) {
-            let uses = &mut users[operand.index()];
-            *uses = if preserve || *uses == Use::Preserve || domain_input(graph.op(node), operand) {
-                Use::Preserve
-            } else if link && *uses == Use::Unused {
-                Use::Inline
-            } else {
-                Use::Shared
+        let op = Kind::of(g, n);
+        let (floats, left_pixel, right_pixel) = match *g.op(n) {
+            Op::Binary(_, a, b) => (
+                g.ty(a) == &Type::Float && g.ty(b) == &Type::Float,
+                g.domain(a).per_pixel(),
+                g.domain(b).per_pixel(),
+            ),
+            _ => (false, false, false),
+        };
+        let link = Fact::Linear {
+            op,
+            float: g.ty(n) == &Type::Float,
+            pixel: g.domain(n).per_pixel(),
+            floats,
+            left_pixel,
+            right_pixel,
+        }
+        .plan();
+        for child in structural_operands(g, n) {
+            let previous = &mut regions[child.index()].usage;
+            let fact = Fact::UseOf {
+                op,
+                rhs: matches!(*g.op(n),Op::Binary(_,_,rhs) if rhs==child),
+                link: !matches!(*link, Plan::Keep),
+                parent,
+                previous: *previous,
+            };
+            *previous = match fact.plan() {
+                Plan::Inline => Kind::Inline,
+                Plan::Shared => Kind::Shared,
+                Plan::Preserve => Kind::Preserve,
+                _ => unreachable!("affine use"),
             };
         }
+        nodes.push(n);
+        regions[n.index()].link = link;
     }
     nodes.reverse();
-    (nodes, users)
+    (nodes, regions)
 }
 
-/// Offer a single distributed form per maximal linear region. Never
-/// enumerate permutations of its summands.
 pub(super) fn alternatives(
-    graph: &mut Graph,
+    g: &mut Graph,
     nodes: &[Node],
-    users: Vec<Use>,
+    regions: Vec<Region>,
     choices: &mut Vec<(Node, Node)>,
+    limit: usize,
 ) {
-    let regions = Regions { users: &users };
     for &node in nodes {
-        if choices.len() >= super::saturate::LIMIT {
+        if choices.len() >= limit {
             break;
         }
-        if users[node.index()] != Use::Shared || !is_link(graph, node) {
+        let mut form = Form::default();
+        form.collect(g, &regions, node, &mut Vec::new(), false);
+        if form.links == 0 {
             continue;
         }
-        let mut form = Form::default();
-        regions.collect(graph, node, &mut Vec::new(), false, &mut form);
-        // Only distribute when coefficients can combine, an offset
-        // can be collected or a negation can be absorbed.
-        if form.links > 1
-            && (form.offset.len() > 1
-                || form.atoms.iter().any(|(_, terms)| {
-                    terms.len() > 1 || terms[0].factors.len() > 1 || terms[0].negative
-                }))
-        {
-            let built = form.build(graph);
-            if built != node
-                && graph.annotation(node).is_finite()
-                && graph.annotation(built).is_finite()
-            {
+        let shape = Fact::Distribution {
+            links: form.links > 1,
+            offsets: form.offset.len() > 1,
+            repeated: form.atoms.iter().any(|(_, ts)| ts.len() > 1),
+            factors: form.atoms.iter().any(|(_, ts)| ts[0].factors.len() > 1),
+            negative: form.atoms.iter().any(|(_, ts)| ts[0].negative),
+        };
+        if let Plan::Products(product) = shape.plan() {
+            let built = form.build(g, product);
+            let proof = Fact::Distributed {
+                different: built != node,
+                source_finite: g.annotation(node).is_finite(),
+                result_finite: g.annotation(built).is_finite(),
+            };
+            if matches!(*proof.plan(), Plan::Admit) {
                 choices.push((node, built));
             }
         }
     }
 }
 
-/// Whether `node` is a per-pixel float of the operations an affine form
-/// holds: a sum, a difference, a negation, or a product with one per-pixel
-/// factor.
-fn is_link(graph: &Graph, node: Node) -> bool {
-    let float = |node| *graph.ty(node) == Type::Float;
-    let per_pixel = |node| graph.domain(node).per_pixel();
-    if !float(node) || !per_pixel(node) {
-        return false;
-    }
-    match *graph.op(node) {
-        Op::Binary(Binary::Add | Binary::Subtract, a, b) => float(a) && float(b),
-        Op::Binary(Binary::Multiply, a, b) => float(a) && float(b) && per_pixel(a) != per_pixel(b),
-        Op::Unary(Unary::Negate, _) => true,
-        _ => false,
-    }
-}
-
-struct Regions<'a> {
-    users: &'a [Use],
-}
-
-impl Regions<'_> {
-    /// Whether `node` is part of its one user's region.
-    fn absorbed(&self, node: Node) -> bool {
-        self.users[node.index()] == Use::Inline
-    }
-
-    /// The terms of `node` times `factors`, negated when `negative`.
-    fn collect(
-        &self,
-        graph: &Graph,
-        node: Node,
-        factors: &mut Vec<Node>,
-        negative: bool,
-        form: &mut Form,
-    ) {
-        let inner = form.links == 0 || self.absorbed(node);
-        if inner && is_link(graph, node) {
-            form.links += 1;
-            match *graph.op(node) {
-                Op::Binary(Binary::Add, a, b) => {
-                    self.collect(graph, a, factors, negative, form);
-                    self.collect(graph, b, factors, negative, form);
-                }
-                Op::Binary(Binary::Subtract, a, b) => {
-                    self.collect(graph, a, factors, negative, form);
-                    self.collect(graph, b, factors, !negative, form);
-                }
-                Op::Unary(Unary::Negate, a) => self.collect(graph, a, factors, !negative, form),
-                Op::Binary(Binary::Multiply, a, b) => {
-                    let (pixel, scale) = if graph.domain(a).per_pixel() {
-                        (a, b)
-                    } else {
-                        (b, a)
-                    };
-                    factors.push(scale);
-                    self.collect(graph, pixel, factors, negative, form);
-                    factors.pop();
-                }
-                _ => unreachable!("a link is a sum, a difference, a negation or a product"),
-            }
-            return;
-        }
-        let term = Term {
-            value: node,
-            factors: factors.clone(),
-            negative,
-        };
-        if graph.domain(node).per_pixel() {
-            match form.atoms.iter_mut().find(|(atom, _)| *atom == node) {
-                Some((_, terms)) => terms.push(term),
-                None => form.atoms.push((node, vec![term])),
-            }
-        } else {
-            form.offset.push(term);
-        }
-    }
-}
-
-/// A value times factors, negated or not.
 struct Term {
     value: Node,
     factors: Vec<Node>,
@@ -181,69 +113,113 @@ struct Term {
 
 #[derive(Default)]
 struct Form {
-    /// Each atom, in the order the region reaches it, and its terms.
     atoms: Vec<(Node, Vec<Term>)>,
     offset: Vec<Term>,
-    /// Per-pixel operations of the region as written.
     links: usize,
 }
 
 impl Form {
-    /// Whether an atom's terms are the atom itself, added or subtracted.
-    fn unit(terms: &[Term]) -> Option<bool> {
-        match terms {
-            [term] if term.factors.is_empty() => Some(term.negative),
-            _ => None,
+    fn collect(
+        &mut self,
+        g: &mut Graph,
+        regions: &[Region],
+        node: Node,
+        factors: &mut Vec<Node>,
+        negative: bool,
+    ) {
+        let Region { usage, link } = &regions[node.index()];
+        let fact = Fact::Region {
+            usage: *usage,
+            root: self.links == 0,
+            link: !matches!(**link, Plan::Keep),
+            pixel: g.domain(node).per_pixel(),
+        };
+        let term = || Term {
+            value: node,
+            factors: factors.clone(),
+            negative,
+        };
+        match fact.plan() {
+            Plan::Keep => {}
+            Plan::Offset => self.offset.push(term()),
+            Plan::Atom => match self.atoms.iter_mut().find(|(atom, _)| *atom == node) {
+                Some((_, terms)) => terms.push(term()),
+                None => self.atoms.push((node, vec![term()])),
+            },
+            Plan::Expand => {
+                self.links += 1;
+                let mut descend = |p: &Plan, factors: &mut Vec<Node>| {
+                    let (operand, sign) = match p {
+                        Plan::Flip(inner) => (inner.as_ref(), !negative),
+                        _ => (p, negative),
+                    };
+                    let child = operand.build(g, &[node]);
+                    self.collect(g, regions, child, factors, sign);
+                };
+                match &**link {
+                    Plan::Visit(a, b) => {
+                        descend(a, factors);
+                        descend(b, factors);
+                    }
+                    Plan::Flip(_) => descend(link, factors),
+                    Plan::Scaled(pixel, scale) => {
+                        factors.push(scale.build(g, &[node]));
+                        let child = pixel.build(g, &[node]);
+                        self.collect(g, regions, child, factors, negative);
+                        factors.pop();
+                    }
+                    _ => unreachable!("affine traversal"),
+                }
+            }
+            _ => unreachable!("affine region"),
         }
     }
 
-    fn build(&self, graph: &mut Graph) -> Node {
-        let mut sum: Option<Node> = None;
+    fn build(&self, g: &mut Graph, product: &Plan) -> Node {
+        let mut sum = None;
         for (atom, terms) in &self.atoms {
-            let (piece, negative) = match Self::unit(terms) {
-                Some(negative) => (*atom, negative),
-                None => {
-                    let factors: Vec<Term> = terms
-                        .iter()
-                        .map(|term| Term {
-                            value: graph.float(1.0),
-                            factors: term.factors.clone(),
-                            negative: term.negative,
-                        })
-                        .collect();
-                    let coefficient = scalar_sum(graph, &factors);
-                    (graph.binary(Binary::Multiply, *atom, coefficient), false)
-                }
+            let fact = Fact::Coefficient {
+                single: terms.len() == 1,
+                scaled: !terms[0].factors.is_empty(),
             };
-            sum = Some(match (sum, negative) {
-                (None, false) => piece,
-                (None, true) => graph.unary(Unary::Negate, piece),
-                (Some(sum), false) => graph.binary(Binary::Add, sum, piece),
-                (Some(sum), true) => graph.binary(Binary::Subtract, sum, piece),
-            });
+            let (piece, negative) = match fact.plan() {
+                Plan::A => (*atom, terms[0].negative),
+                Plan::Weighted(unit, scale) => {
+                    let unit = unit.build(g, &[]);
+                    let coefficient = scalar_sum(g, terms, Some(unit), product);
+                    (scale.build(g, &[*atom, coefficient]), false)
+                }
+                _ => unreachable!("affine coefficient"),
+            };
+            sum = Some(accumulate(g, sum, piece, negative));
         }
-        let sum = sum.unwrap_or_else(|| unreachable!("a per-pixel region has an atom"));
-        if self.offset.is_empty() {
-            return sum;
+        if !self.offset.is_empty() {
+            let offset = scalar_sum(g, &self.offset, None, product);
+            sum = Some(accumulate(g, sum, offset, false));
         }
-        let offset = scalar_sum(graph, &self.offset);
-        graph.binary(Binary::Add, sum, offset)
+        sum.unwrap_or_else(|| unreachable!("a pixel region contains an atom"))
     }
 }
 
-/// The sum of `terms`, each its value times its factors.
-fn scalar_sum(graph: &mut Graph, terms: &[Term]) -> Node {
-    let mut sum: Option<Node> = None;
+fn accumulate(g: &mut Graph, sum: Option<Node>, value: Node, negative: bool) -> Node {
+    Fact::Accumulate {
+        sum: sum.is_some(),
+        negative,
+    }
+    .plan()
+    .build(g, &[sum.unwrap_or(value), value])
+}
+
+fn scalar_sum(g: &mut Graph, terms: &[Term], unit: Option<Node>, product: &Plan) -> Node {
+    let mut sum = None;
     for term in terms {
-        let product = term.factors.iter().fold(term.value, |product, &factor| {
-            graph.binary(Binary::Multiply, product, factor)
-        });
-        sum = Some(match (sum, term.negative) {
-            (None, false) => product,
-            (None, true) => graph.unary(Unary::Negate, product),
-            (Some(sum), false) => graph.binary(Binary::Add, sum, product),
-            (Some(sum), true) => graph.binary(Binary::Subtract, sum, product),
-        });
+        let value = term
+            .factors
+            .iter()
+            .fold(unit.unwrap_or(term.value), |a, &b| {
+                product.build(g, &[a, b])
+            });
+        sum = Some(accumulate(g, sum, value, term.negative));
     }
     sum.unwrap_or_else(|| unreachable!("a sum has a term"))
 }

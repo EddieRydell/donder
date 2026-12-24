@@ -1,0 +1,51 @@
+; Rebuild can demand only one branch, before visiting either child. Keep
+; choices fixed as a whole intact for preparation, to share their programs.
+(rule ((Prune q true $True)) ((Offer q 0 (B))))
+(rule ((Prune q true $False)) ((Offer q 0 (C))))
+(rule ((PruneSwitch q true true)) ((Offer q 0 (Chosen))))
+(rule ((Control q false true true)) ((Offer q 0 (Evaluate))))
+
+; Intersect i < bound with a known interval. Float guards require exact
+; conversion. A singleton still needs its bounds and empty seed.
+(rule ((LoopGuard q $Less true cast exact true true)) ((Offer q 0 (Intersect))))
+(rule ((LoopGuard q $Less index true true true true)) ((Offer q 0 (Intersect))))
+(rule ((ShareIndex q true small pixels)) ((Offer q 0 (Admit))))
+(rule ((ShareIndex q shared true true)) ((Offer q 0 (Admit))))
+(rule ((BindIndex q true false false)) ((Offer q 0 (A))))
+(rule ((BindIndex q singleton table tap)) ((Offer q 1 (B))))
+
+; The recurrence on black is stable after one step. A missing factor can
+; still turn a black channel into NaN. Keep the skip mask in that case.
+(rule ((ScanInput q true)) ((Offer q 0 (OnBlack (Multiply (Black) (A)) (Black) (Add (A) (B))))))
+(rule ((TapInput q true)) ((Offer q 0 (BlackNeighbor (Black)))))
+(rule ((BlackTap q false false false)) ((Offer q 0 (Black))))
+(rule ((BlackTap q true false false)) ((Offer q 0 (Multiply (Black) (A)))))
+(rule ((BlackTap q false true false)) ((Offer q 0 (Multiply (Black) (B)))))
+(rule ((BlackTap q false false true)) ((Offer q 0 (Multiply (Black) (C)))))
+(rule ((BlackTap q true true false)) ((Offer q 0 (Multiply (Black) (Multiply (A) (B))))))
+(rule ((BlackTap q true false true)) ((Offer q 0 (Multiply (Black) (Multiply (A) (C))))))
+(rule ((BlackTap q false true true)) ((Offer q 0 (Multiply (Black) (Multiply (B) (C))))))
+(rule ((BlackTap q true true true)) ((Offer q 0 (Multiply (Black) (Multiply (Multiply (A) (B)) (C))))))
+(rule ((BlackMask q true false)) ((Offer q 0 (Select (A) (B) (Black)))))
+
+; Materialize the fixed frontier. Playback fills tables row by row.
+(rule ((Automated q true input)) ((Offer q 0 (Admit))))
+(rule ((Automated q time true)) ((Offer q 0 (Admit))))
+(rule ((Partial q true true false false)) ((Offer q 0 (Evaluate))))
+(rule ((Frontier q $Divide true true true)) ((Offer q 0 (Reciprocal))))
+(rule ((Frontier q op rhs true normal)) ((Offer q 1 (Slot))))
+(rule ((UseReciprocal q $Divide true)) ((Offer q 0 (Multiply (A) (B)))))
+
+; A stencil must use this loop's index, fit the strip and consume exactly
+; its own edge predicate. Never reassociate the factors of a weight.
+(rule ((TapSource q $Sum $Multiply $Float)) ((Offer q 0 (Scaled (First (A)) (Second (A))))))
+(rule ((TapSource q $Max $Multiply $Float)) ((Offer q 0 (Scaled (First (A)) (Second (A))))))
+(rule ((TapSource q $Sum op ty)) ((Offer q 1 (A))))
+(rule ((TapSource q $Max op ty)) ((Offer q 1 (A))))
+(rule ((Neighborhood q true false true true reach filtered)) ((Offer q 0 (CheckMask))))
+(rule ((Neighborhood q true false true false true false)) ((Offer q 0 (Admit))))
+(rule ((EdgeMask q true filtered always)) ((Offer q 0 (Admit))))
+(rule ((EdgeMask q same false true)) ((Offer q 0 (Admit))))
+(rule ((TapFactor q true true local varies)) ((Offer q 0 (NeighborWeight (Neighbor)))))
+(rule ((TapFactor q false source true false)) ((Offer q 0 (Scale))))
+(rule ((TapFactor q false source false varies)) ((Offer q 0 (Pixel))))

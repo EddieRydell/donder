@@ -1,10 +1,10 @@
 //! Inspection of a selected derivation. Only reachable programs are encoded.
 use crate::semantics::Graph;
 use crate::show::Head;
+use crate::show::Id;
 use crate::show::View;
 use donder_language::ir::Node;
 use donder_language::values::Value;
-use egg::Id;
 
 impl View<'_> {
     /// Print source and residual witnesses using original child IDs. Follow
@@ -31,7 +31,7 @@ impl View<'_> {
                     let _ = writeln!(out, "  {n:?} = {:?}", g.op(n));
                 }
             };
-            if let Some(choice) = self.graph.analysis.functions.get(&id) {
+            if let Some(choice) = self.graph.bindings.functions.get(&id) {
                 body(out, &choice.graph, choice.root);
             }
             if let Some(d) = self.definitions.get(&id) {
@@ -71,15 +71,15 @@ impl View<'_> {
         for (i, e) in self.graph.nodes().iter().enumerate() {
             let id = Id::from(i);
             if matches!(e.head, Head::Candidate(_)) {
-                let choice = &self.graph.analysis.functions[&id];
+                let choice = &self.graph.bindings.functions[&id];
                 if let Err(reason) = choice.infer() {
                     let _ = writeln!(out, "program {id} infeasible {reason:?}");
                     continue;
                 }
                 let _ = writeln!(
                     out,
-                    "program {id}  reference {:?}  {} bytes  {:?}  {:?}",
-                    choice.price(),
+                    "program {id}  additive {}  {} bytes  {:?}  reference {:?}",
+                    choice.simple_score(),
                     choice.bytes(),
                     choice.cost().storage(),
                     choice.work()

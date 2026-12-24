@@ -1,14 +1,18 @@
 //! Scheduled beta reduction of closed applications. The matching domain
 //! is the original environment. One subset substitution represents any
 //! order of single-slot reductions, without the factorial permutations.
-use crate::show::Head;
+use crate::show::Id;
+use crate::show::{Equation, Head};
 use crate::{
-    cache::{Pattern, Templates},
+    cache::Templates,
+    optimize::{
+        Pattern,
+        directed::{Fact, Kind, Plan},
+    },
     show::Module,
 };
 use donder_language::ir::Op;
 use donder_language::values::Value;
-use egg::Id;
 use indexmap::IndexMap;
 use std::collections::HashMap;
 
@@ -24,7 +28,15 @@ fn candidates(
     let mut groups = IndexMap::<_, Vec<usize>>::new();
     for (i, p) in fixed.iter().enumerate() {
         let key = p.identities();
-        if !key.0.is_empty() {
+        if (Fact::Candidate {
+            class: Kind::Joint,
+            empty: key.0.is_empty(),
+            joint: false,
+            shared: false,
+            room: true,
+        })
+        .admitted()
+        {
             identities.entry(key).or_default().push(i);
         }
         for &slot in &p.0 {
@@ -33,7 +45,12 @@ fn candidates(
     }
     let mut shared = IndexMap::<Vec<usize>, Pattern>::new();
     for (slot, rows) in groups {
-        if rows.len() == 1 && uses[rows[0]] < 2 {
+        if !(Fact::Support {
+            several: rows.len() > 1,
+            reused: uses[rows[0]] >= 2,
+        })
+        .admitted()
+        {
             continue;
         }
         shared
@@ -52,7 +69,14 @@ fn candidates(
     let mut common = Vec::new();
     for (rows, mut p) in shared {
         p.0.sort_unstable();
-        if identities.get(&p) != Some(&rows) {
+        let fact = Fact::Candidate {
+            class: Kind::Shared,
+            empty: p.0.is_empty(),
+            joint: identities.get(&p) == Some(&rows),
+            shared: false,
+            room: true,
+        };
+        if fact.admitted() {
             common.push(rank(p, rows));
         }
     }
@@ -72,15 +96,20 @@ fn candidates(
     // unfilled shared slots for full tuples in deterministic demand order.
     let mut tuples = IndexMap::<Pattern, Vec<usize>>::new();
     for (i, p) in fixed.iter().enumerate() {
-        if !p.0.is_empty() {
-            tuples.entry(p.clone()).or_default().push(i);
-        }
+        tuples.entry(p.clone()).or_default().push(i);
     }
     let room = WIDTH.saturating_sub(common.len());
     let mut full = tuples
         .into_iter()
         .filter(|(p, rows)| {
-            room > 0 && identities.get(p) != Some(rows) && !common.iter().any(|(_, q, _)| q == p)
+            Fact::Candidate {
+                class: Kind::Full,
+                empty: p.0.is_empty(),
+                joint: identities.get(p) == Some(rows),
+                shared: common.iter().any(|(_, q, _)| q == p),
+                room: room > 0,
+            }
+            .admitted()
         })
         .map(|(p, rows)| rank(p, rows))
         .collect::<Vec<_>>();
@@ -111,20 +140,26 @@ impl Module {
     /// Only the projected operands and the function can change.
     fn project_call(&mut self, app: Id, function: Id, keep: Option<&[usize]>) -> Id {
         let args = self.node(app).children[1];
-        let pack = if let Some(keep) = keep {
-            let slots = self.node(args);
-            let Head::Slots(black) = slots.head else {
-                unreachable!("unbound arguments")
-            };
-            let first = 1 + usize::from(black);
-            let compact = slots.children[..first]
-                .iter()
-                .copied()
-                .chain(keep.iter().map(|i| slots.children[first + i]))
-                .collect::<Vec<_>>();
-            self.add(slots.head, compact)
-        } else {
-            args
+        let plan = Fact::ProjectCall {
+            specialized: keep.is_some(),
+        }
+        .plan();
+        let pack = match (plan, keep) {
+            (Plan::Project, Some(keep)) => {
+                let slots = self.node(args);
+                let Head::Slots(black) = slots.head else {
+                    unreachable!("unbound arguments")
+                };
+                let first = 1 + usize::from(black);
+                let compact = slots.children[..first]
+                    .iter()
+                    .copied()
+                    .chain(keep.iter().map(|i| slots.children[first + i]))
+                    .collect::<Vec<_>>();
+                self.add(slots.head, compact)
+            }
+            (Plan::Reuse, None) => args,
+            _ => unreachable!("call projection"),
         };
         let operands = [function, pack]
             .into_iter()
@@ -139,12 +174,20 @@ impl Module {
         ticks: &HashMap<Id, (u128, usize)>,
         fusions: usize,
         mut listing: Option<&mut String>,
-    ) -> HashMap<Id, Id> {
+    ) {
         // The product is the whole demand for one template. Operators
         // have their own classes because their inputs can be rewritten.
         let mut families = IndexMap::new();
         for &(app, key) in &self.seeds {
-            let operator = (!ticks.contains_key(&app)).then_some(app);
+            let operator = match (Fact::Family {
+                clip: ticks.contains_key(&app),
+            })
+            .plan()
+            {
+                Plan::Joint => None,
+                Plan::Individual => Some(app),
+                _ => unreachable!("application family"),
+            };
             families
                 .entry((key, operator))
                 .or_insert_with(Vec::new)
@@ -193,7 +236,6 @@ impl Module {
                     .saturating_mul(1 + repeats),
             )
         });
-        let mut projections = HashMap::new();
         // Every earlier fusion contributes at most one binary decision.
         let mut remaining = (32768 / self.seeds.len().max(1)).clamp(32, 512) >> fusions;
         let width = match groups.len() {
@@ -207,7 +249,8 @@ impl Module {
             } else {
                 let tuple = self.add(Head::Calls, apps.clone());
                 for (i, app) in apps.iter().enumerate() {
-                    projections.insert(*app, self.add(Head::CallAt(i), [tuple]));
+                    let projection = self.add(Head::CallAt(i), [tuple]);
+                    self.equations.push(Equation::Projection(*app, projection));
                 }
                 tuple
             };
@@ -263,8 +306,8 @@ impl Module {
             let cap = remaining.min(width);
             let mut alternatives = vec![class];
             // Reserve the first competing witness for a hot-loop algebraic
-            // change. Individual
-            // constant substitutions otherwise consume the entire beam.
+            // change. Individual constant substitutions otherwise consume
+            // the entire beam.
             let promote = template.sibling();
             let mut generic = (1..template.choices.len()).collect::<Vec<_>>();
             let mut schedules = matches.iter().map(Some).collect::<Vec<_>>();
@@ -321,7 +364,7 @@ impl Module {
                         self.add(Head::Calls, rows)
                     };
                     if !alternatives.contains(&other) {
-                        self.equate(class, other);
+                        self.equations.push(Equation::Implementation(class, other));
                         alternatives.push(other);
                         if alternatives.len() >= cap {
                             break 'round;
@@ -334,7 +377,6 @@ impl Module {
             }
             remaining /= alternatives.len();
         }
-        projections
     }
 }
 #[cfg(test)]
@@ -417,9 +459,11 @@ mod tests {
         for (i, &app) in calls.iter().enumerate() {
             assert_eq!(m.projection(app), Some((class, i)));
         }
-        let tuple = m.graph[class]
-            .nodes
+        let tuple = m
+            .graph
+            .members(class)
             .iter()
+            .map(|&id| m.node(id))
             .find(|t| {
                 let f = |i: usize| m.node(t.children[i]).children[0];
                 f(0) == f(1)
@@ -439,7 +483,7 @@ mod tests {
         }
         assert!(
             m.graph
-                .analysis
+                .bindings
                 .functions
                 .values()
                 .all(|t| t.demand.get().is_none() && t.encoded.get().is_none())

@@ -45,7 +45,7 @@ for (const { name, dependencies } of packages) {
     if (dep.name.startsWith('donder-') && !direct.includes(dep.name.slice(7))) {
       throw Error(name + ' directly depends on ' + dep.name)
     }
-    if (dep.name === 'egg' && name !== 'donder-compiler') throw Error(name + ' directly depends on egg')
+    if (dep.name === 'egglog' && name !== 'donder-compiler') throw Error(name + ' directly depends on egglog')
   }
 }
 
@@ -61,7 +61,7 @@ for (const root of Object.keys(roots)) {
   for (const line of tree.trim().split(/\r?\n/)) {
     const [spec, features] = line.split('|')
     const name = spec.split(' ')[0]
-    if (name === 'egg' && !allowed.has('compiler')) throw Error(pkg + ' depends on egg')
+    if (name === 'egglog' && !allowed.has('compiler')) throw Error(pkg + ' depends on egglog')
     if (!name.startsWith('donder-')) continue
     if (name !== 'donder-workspace-hack' && !allowed.has(name.slice(7))) {
       throw Error(pkg + ' depends on ' + name)

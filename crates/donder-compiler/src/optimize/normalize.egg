@@ -1,0 +1,169 @@
+; Put a constant last. Otherwise order operands by id.
+(rule ((Order q true true true false _)) ((Offer q 0 (Swap))))
+(rule ((Order q true true x x true)) ((Offer q 0 (Swap))))
+
+(rule ((LocalRead q $Add $PixelIndex _)) ((Offer q 0 (Shift (Second (A))))))
+(rule ((LocalRead q $Add _ $PixelIndex)) ((Offer q 1 (Shift (First (A))))))
+
+; Local arrays have no resource handle. Observe them inside a choice.
+(rule ((Observe q $Len $Items local)) ((Offer q 0 (Length))))
+(rule ((Observe q $Index $Items local)) ((Offer q 0 (Pick))))
+(rule ((Observe q op $Select true)) ((Offer q 0 (Distribute))))
+(rule ((Observe q op $Switch true)) ((Offer q 0 (Distribute))))
+
+; A=start B=end C=table D=index E=length. F=last G=zero H=entry. Clamp before
+; subtracting so an inverted range cannot wrap into a positive length.
+(let $count (Subtract (Max (B) (A)) (A)))
+(let $running (Add $count (IntOne)))
+(let $item
+  (Let (Subtract (E) (IntOne))
+    (Let (IntZero)
+      (Let (Entry (C) (Max (Min (D) (F)) (G)))
+        (Select (Greater (E) (G)) (H) (DefaultItem (C)))))))
+(rule ((Observe q $Len $Table local)) ((Offer q 0 (TableLength $count))))
+(rule ((Observe q $Len $RunningSum local)) ((Offer q 0 (TableLength $running))))
+(rule ((Observe q $Index $Table local)) ((Offer q 0 (TableItem $count $item))))
+(rule ((Observe q $Index $RunningSum local)) ((Offer q 0 (TableItem $running $item))))
+
+; Ordinary expressions bind A, B, C to their operands in source order.
+(rule ((UnaryForm q op input true)) ((Offer q -1 (Evaluate))))
+(rule ((BinaryForm q op t r a b same x y true)) ((Offer q -1 (Evaluate))))
+(rule ((UnaryForm q $Red $Rgb known)) ((Offer q 0 (First (A)))))
+(rule ((UnaryForm q $Green $Rgb known)) ((Offer q 0 (Second (A)))))
+(rule ((UnaryForm q $Blue $Rgb known)) ((Offer q 0 (Third (A)))))
+(rule ((UnaryForm q $Not $Not known)) ((Offer q 0 (First (A)))))
+(rule ((UnaryForm q $Negate $Negate known)) ((Offer q 0 (First (A)))))
+
+; BinaryForm q operator left-type result-type left-literal right-literal
+;              equal-operands left-finite right-finite all-known
+(rule ((BinaryForm q $Add t r a $Zero s x y known)) ((Offer q 0 (A))))
+(rule ((BinaryForm q $Subtract t r a $Zero s x y known)) ((Offer q 0 (A))))
+(rule ((BinaryForm q $Multiply t r a $One s x y known)) ((Offer q 0 (A))))
+(rule ((BinaryForm q $Divide t r a $One s x y known)) ((Offer q 0 (A))))
+(rule ((BinaryForm q $Add t r a $IntZero s x y known)) ((Offer q 0 (A))))
+(rule ((BinaryForm q $Subtract t r a $IntZero s x y known)) ((Offer q 0 (A))))
+(rule ((BinaryForm q $Multiply t $Int a $IntOne s x y known)) ((Offer q 0 (A))))
+(rule ((BinaryForm q $Divide t $Int a $IntOne s x y known)) ((Offer q 0 (A))))
+(rule ((BinaryForm q $Divide t r a b s x y known)) ((Offer q 1 (CheckDivisor))))
+(rule ((BinaryForm q $Min t r a b true x y known)) ((Offer q 0 (A))))
+(rule ((BinaryForm q $Max t r a b true x y known)) ((Offer q 0 (A))))
+(rule ((BinaryForm q $Min t $Int a b s x y known)) ((Offer q 1 (CheckClamp))))
+(rule ((BinaryForm q $Max t $Int a b s x y known)) ((Offer q 1 (CheckClamp))))
+
+; Even a shared color can contain a missing channel. Compare each channel.
+(let $same-color
+  (Let (Equal (Red (A)) (Red (B)))
+    (Let (Equal (Green (A)) (Green (B)))
+      (Let (Equal (Blue (A)) (Blue (B)))
+        (And (And (C) (D)) (E))))))
+(rule ((BinaryForm q $Equal $Color r a b s x y known)) ((Offer q 0 $same-color)))
+(rule ((BinaryForm q $NotEqual $Color r a b s x y known)) ((Offer q 0 (Not $same-color))))
+(rule ((BinaryForm q $Equal t r a b true x y known) (!= t $Float)) ((Offer q 1 (True))))
+(rule ((BinaryForm q $NotEqual t r a b true x y known) (!= t $Float)) ((Offer q 1 (False))))
+(rule ((BinaryForm q $Add t r a $Black s x y known)) ((Offer q 0 (A))))
+(rule ((BinaryForm q $Multiply t r $Black b s x true known)) ((Offer q 1 (A))))
+(rule ((BinaryForm q $Multiply $Color r a $Zero s true y known)) ((Offer q 2 (Black))))
+(rule ((BinaryForm q $Multiply t r a $Zero s true y known)) ((Offer q 3 (B))))
+(rule ((BinaryForm q $Power t r a $Zero s true y known)) ((Offer q 0 (One))))
+(rule ((BinaryForm q $Power t r a $One s x y known)) ((Offer q 0 (A))))
+(rule ((BinaryForm q $ValueOr t r a b s x y known)) ((Offer q 0 (CheckDefault))))
+(rule ((DefaultValue q true)) ((Offer q 0 (B))))
+
+; A normal reciprocal of a literal, or hoist a reciprocal into a less
+; varying domain. Do not turn a tiny nonzero divisor into a missing value.
+(rule ((Divisor q true true t p n e)) ((Offer q 0 (Multiply (A) (Inverse (B))))))
+(rule ((Divisor q false r $Float true true true))
+      ((Offer q 0 (Multiply (A) (Divide (One) (B))))))
+(rule ((ClampIndex q $Min true l)) ((Offer q 0 (A))))
+(rule ((ClampIndex q $Max u true)) ((Offer q 0 (A))))
+
+; Zero chroma ignores hue. A missing saturation still gives missing chroma.
+(rule ((TernaryForm q $Hsv same $Zero a true c known)) ((Offer q 0 (Black))))
+(rule ((TernaryForm q $Mix true last true b true known)) ((Offer q 0 (A))))
+(rule ((TernaryForm q op same last a b c true)) ((Offer q 1 (Evaluate))))
+(rule ((Indexed q true uniform)) ((Offer q 0 (Chosen))))
+(rule ((Indexed q known true)) ((Offer q 1 (Head))))
+(rule ((Range q $Float true)) ((Offer q 0 (Singleton))))
+(rule ((Range q $Int true)) ((Offer q 0 (Singleton))))
+
+; The bounds are universal comparisons over both ranges. Missing operands
+; forbid these proofs, including reflexivity. An empty loop can have
+; an inverted index interval. Both directions can then hold vacuously.
+; Prefer the positive ordering proof and check disjointness before equality.
+(rule ((Bounds q $Less true true l g h s)) ((Offer q 0 (True))))
+(rule ((Bounds q $Less true a l g true s)) ((Offer q 1 (False))))
+(rule ((Bounds q $LessEqual true a true g h s)) ((Offer q 0 (True))))
+(rule ((Bounds q $LessEqual true a l true h s)) ((Offer q 1 (False))))
+(rule ((Bounds q $Greater true a l true h s)) ((Offer q 0 (True))))
+(rule ((Bounds q $Greater true a true g h s)) ((Offer q 1 (False))))
+(rule ((Bounds q $GreaterEqual true a l g true s)) ((Offer q 0 (True))))
+(rule ((Bounds q $GreaterEqual true true l g h s)) ((Offer q 1 (False))))
+(rule ((Bounds q $Equal true true l g h s)) ((Offer q 0 (False))))
+(rule ((Bounds q $Equal true a l true h s)) ((Offer q 0 (False))))
+(rule ((Bounds q $Equal true a l g h true)) ((Offer q 1 (True))))
+(rule ((Bounds q $NotEqual true true l g h s)) ((Offer q 0 (True))))
+(rule ((Bounds q $NotEqual true a l true h s)) ((Offer q 0 (True))))
+(rule ((Bounds q $NotEqual true a l g h true)) ((Offer q 1 (False))))
+
+; Compare sqrt(x) to r by squaring r. Preserve the original orientation
+; for two roots. A negative r is below every root, including zero.
+(rule ((BinaryForm q $Less t r a b s x y known)) ((Offer q 0 (CheckRoot))))
+(rule ((BinaryForm q $LessEqual t r a b s x y known)) ((Offer q 0 (CheckRoot))))
+(rule ((BinaryForm q $Greater t r a b s x y known)) ((Offer q 0 (CheckRoot))))
+(rule ((BinaryForm q $GreaterEqual t r a b s x y known)) ((Offer q 0 (CheckRoot))))
+(rule ((RootComparison q $Less $Sqrt r)) ((Offer q 0 (CompareRoot (First (A)) (B) (Less (A) (B))))))
+(rule ((RootComparison q $LessEqual $Sqrt r)) ((Offer q 0 (CompareRoot (First (A)) (B) (LessEqual (A) (B))))))
+(rule ((RootComparison q $Greater $Sqrt r)) ((Offer q 0 (CompareRoot (First (A)) (B) (Greater (A) (B))))))
+(rule ((RootComparison q $GreaterEqual $Sqrt r)) ((Offer q 0 (CompareRoot (First (A)) (B) (GreaterEqual (A) (B))))))
+(rule ((RootComparison q $Less l $Sqrt)) ((Offer q 1 (CompareRoot (First (B)) (A) (Greater (A) (B))))))
+(rule ((RootComparison q $LessEqual l $Sqrt)) ((Offer q 1 (CompareRoot (First (B)) (A) (GreaterEqual (A) (B))))))
+(rule ((RootComparison q $Greater l $Sqrt)) ((Offer q 1 (CompareRoot (First (B)) (A) (Less (A) (B))))))
+(rule ((RootComparison q $GreaterEqual l $Sqrt)) ((Offer q 1 (CompareRoot (First (B)) (A) (LessEqual (A) (B))))))
+(rule ((Radicand q $Float true)) ((Offer q 0 (CheckSquare (Multiply (A) (A))))))
+(rule ((Square q op true true earlier)) ((Offer q 0 (B))))
+(let $below (Select (Less (A) (Zero)) (MinusOne) (Missing)))
+(rule ((Square q $Greater true false true))
+      ((Offer q 0 (Select (GreaterEqual (A) (Zero)) (B) $below))))
+(rule ((Square q $GreaterEqual true false true))
+      ((Offer q 0 (Select (GreaterEqual (A) (Zero)) (B) $below))))
+(rule ((Square q op true false true))
+      ((Offer q 1 (Select (GreaterEqual (A) (Zero)) (B) (Missing)))))
+
+; Do not strand a shared test inside a pixel or loop domain.
+(rule ((Branch q $True same yes no)) ((Offer q 0 (B))))
+(rule ((Branch q $False same yes no)) ((Offer q 0 (C))))
+(rule ((Branch q test true yes no)) ((Offer q 1 (B))))
+(rule ((Branch q test same $True $False)) ((Offer q 2 (A))))
+(rule ((Branch q test same $False $True)) ((Offer q 2 (Not (A)))))
+(rule ((Branch q $Not same yes no)) ((Offer q 3 (Select (First (A)) (C) (B)))))
+(rule ((Nested q $Select true t f y n)) ((Offer q 0 (Keep))))
+(let $then (Select (Second (A)) (B) (C)))
+(let $else (Select (Third (A)) (B) (C)))
+(rule ((Nested q $Select false t $True y n)) ((Offer q 1 (Select (First (A)) $then (B)))))
+(rule ((Nested q $Select false t $False y n)) ((Offer q 1 (Select (First (A)) $then (C)))))
+(rule ((Nested q $Select false $True f y n)) ((Offer q 2 (Select (First (A)) (B) $else))))
+(rule ((Nested q $Select false $False f y n)) ((Offer q 2 (Select (First (A)) (C) $else))))
+(rule ((Nested q test v t f true n)) ((Offer q 3 (Select (A) (Second (B)) (C)))))
+(rule ((Nested q test v t f y true)) ((Offer q 4 (Select (A) (B) (Third (C))))))
+
+; A reduction is either an array, the empty seed, or a fold. An invariant
+; idempotent fold contributes at most once. A color max still starts at black.
+(rule ((Loop q $Table f)) ((Offer q 0 (Keep))))
+(rule ((Loop q $RunningSum f)) ((Offer q 0 (Keep))))
+(rule ((Loop q r $False)) ((Offer q 1 (Seed))))
+(rule ((Loop q r f)) ((Offer q 2 (CheckBody (LessEqual (B) (A))))))
+(rule ((FoldLoop q r true z i ty)) ((Offer q 0 (Seed))))
+(rule ((FoldLoop q $Min e true i ty)) ((Offer q 1 (Seed))))
+(rule ((FoldLoop q $Max e true i ty)) ((Offer q 1 (Seed))))
+(rule ((FoldLoop q $Sum e true i ty)) ((Offer q 1 (Seed))))
+(rule ((FoldLoop q $Any e z true ty)) ((Offer q 2 (And (Not (A)) (B)))))
+(rule ((FoldLoop q $All e z true ty)) ((Offer q 2 (Or (Not (Not (A))) (B)))))
+(rule ((Contribution q false)) ((Offer q 0 (Not (A)))))
+(rule ((Contribution q true)) ((Offer q 0 (And (Not (A)) (B)))))
+(let $once (Invariant (Select (A) (B) (C))))
+(rule ((FoldLoop q $Min e z true $Float)) ((Offer q 2 $once)))
+(rule ((FoldLoop q $Max e z true $Float)) ((Offer q 2 $once)))
+(rule ((FoldLoop q $First e z true ty)) ((Offer q 2 $once)))
+(rule ((FoldLoop q $Last e z true ty)) ((Offer q 2 $once)))
+(rule ((FoldLoop q $Min e z true ty)) ((Offer q 3 (Invariant (Select (A) (Min (C) (B)) (C))))))
+(rule ((FoldLoop q $Max e z true ty)) ((Offer q 3 (Invariant (Select (A) (Max (C) (B)) (C))))))

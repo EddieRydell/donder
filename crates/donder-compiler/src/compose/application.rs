@@ -3,15 +3,16 @@
 use super::shape::{Shapes, coefficient_type};
 use crate::TargetError;
 use crate::lower::Body;
+use crate::optimize::directed::{Arg, Fact, Kind, Plan};
 use crate::optimize::rebuild::{CurveQuery, Rebuild, Substitute};
 use crate::semantics::Graph;
 use crate::show::Head;
+use crate::show::Id;
 use crate::show::{Binding, Module};
-use donder_language::ir::{Binary, Context, Domain, Node, Op, Param, Ternary, TooManyLoops, Unary};
+use donder_language::ir::{Context, Domain, Node, Op, Param, TooManyLoops};
 use donder_language::surface::CheckedDefinition;
 #[cfg(any(test, feature = "tooling"))]
 use donder_language::surface::Invocation;
-use egg::Id;
 use std::hash::{Hash, Hasher};
 
 use donder_language::SignalPixel;
@@ -219,11 +220,15 @@ impl Residual {
             .iter()
             .enumerate()
             .filter(|&(index, value)| {
-                matches!(value, Value::Curve(_) | Value::Gradient(_))
-                    && !playback(index)
-                    && !automation
+                Fact::Resource {
+                    curve: matches!(value, Value::Curve(_)),
+                    gradient: matches!(value, Value::Gradient(_)),
+                    playback: playback(index),
+                    driven: automation
                         .iter()
-                        .any(|binding| usize::from(binding.param_index) == index)
+                        .any(|binding| usize::from(binding.param_index) == index),
+                }
+                .admitted()
             })
             .map(|(index, value)| (index as u32, value.clone()))
             .collect();
@@ -425,7 +430,11 @@ impl Residual {
         // prove a normalizing sum positive even at a fixture boundary.
         let mut params = self.graph.params().to_vec();
         for (param, value) in params.iter_mut().zip(&self.values) {
-            if param.domain.is_instance_fixed()
+            let fact = Fact::Tighten {
+                fixed: param.domain.is_instance_fixed(),
+                ty: (&param.ty).into(),
+            };
+            if fact.admitted()
                 && let Value::Int(n) = value
             {
                 param.range = Some((f64::from(*n), f64::from(*n)));
@@ -463,18 +472,21 @@ impl Residual {
             .into_iter()
             .filter(|&node| self.graph.op(node).input() == Some(input))
             .collect();
-        // One sample at the current pixel; a scan or a stencil reads its input
-        // at other pixels of the fixture too.
-        let [site] = sites.as_slice() else {
-            return None;
+        let fact = Fact::ReadSites {
+            single: sites.len() == 1,
+            current: sites.first().is_some_and(|&n| {
+                matches!(
+                    self.graph.op(n),
+                    Op::Read {
+                        pixel: SignalPixel::Current,
+                        ..
+                    }
+                )
+            }),
         };
-        let Op::Read {
-            pixel: SignalPixel::Current,
-            ..
-        } = *self.graph.op(*site)
-        else {
+        if !fact.admitted() {
             return None;
-        };
+        }
         let offset = self.graph.params().len() as u32;
         let mut params = self.graph.params().to_vec();
         params.extend(upstream.graph.params().iter().cloned());
@@ -529,8 +541,15 @@ impl Residual {
                 .iter()
                 .position(|v| v == &value)
                 .unwrap_or(sources.len());
-            if live && index == sources.len() {
-                sources.push(value);
+            match (Fact::PortMap {
+                live,
+                seen: index < sources.len(),
+            })
+            .plan()
+            {
+                Plan::Slot => sources.push(value),
+                Plan::Drop | Plan::Reuse => {}
+                _ => unreachable!("port mapping"),
             }
             map.push(index as u32);
         }
@@ -630,175 +649,158 @@ impl Driven {
         }
     }
 
-    /// Observe the live input named by this parameter.
-    fn live(target: &mut Graph, slot: u32) -> Node {
-        let word = target.add(Op::Param(slot));
-        target.unary(Unary::Live, word)
-    }
-
-    /// Where an automation is at `time` after the invocation's origin, and
-    /// where it was at the origin.
     fn positions(target: &mut Graph, span: Span) -> (Node, Node) {
-        let Span::Show { start, inverse, .. } = span else {
-            let time = target.add(Op::Context(Context::Time));
-            let duration = target.add(Op::Context(Context::Duration));
-            let position = target.binary(Binary::Divide, time, duration);
-            return (position, target.float(0.0));
+        let fact = Fact::Position {
+            own: matches!(span, Span::Own),
         };
-        let origin = target.add(Op::Context(Context::Origin));
-        let start = target.add(Op::Param(start));
-        let inverse = target.add(Op::Param(inverse));
-        let offset = target.binary(Binary::Subtract, origin, start);
-        let time = target.add(Op::Context(Context::Time));
-        let elapsed = target.binary(Binary::Add, time, offset);
-        (
-            target.binary(Binary::Multiply, elapsed, inverse),
-            target.binary(Binary::Multiply, offset, inverse),
-        )
-    }
-
-    /// The binding's amount now, in 0..1.
-    fn amount(&self, target: &mut Graph) -> Node {
-        match self.source {
-            Source::Curve { span, curve } => {
-                let (position, _) = Self::positions(target, span);
-                let curve = target.add(Op::Param(curve));
-                target.binary(Binary::CurveSample, curve, position)
+        let plan = fact.plan();
+        let Plan::Positions(offset, now, start) = plan else {
+            unreachable!("automation time")
+        };
+        match span {
+            Span::Own => {
+                let time = offset.build(target, &[]);
+                (now.build(target, &[time]), start.build(target, &[time]))
             }
-            Source::Live { value, .. } => Self::live(target, value),
+            Span::Show {
+                start: slot,
+                inverse,
+                ..
+            } => {
+                let origin = target.add(Op::Context(Context::Origin));
+                let slot = target.add(Op::Param(slot));
+                let inverse = target.add(Op::Param(inverse));
+                let delta = offset.build(target, &[origin, slot]);
+                let args = [origin, slot, inverse, delta];
+                (now.build(target, &args), start.build(target, &args))
+            }
         }
     }
 
-    /// The parameter's value now.
+    fn amount(&self, target: &mut Graph) -> Node {
+        let plan = Fact::Amount {
+            live: matches!(self.source, Source::Live { .. }),
+        }
+        .plan();
+        match self.source {
+            Source::Curve { span, curve } => {
+                let (at, _) = Self::positions(target, span);
+                plan.apply(target, &[Arg::Slot(curve), at.into()])
+            }
+            Source::Live { value, .. } => plan.apply(target, &[Arg::Slot(value)]),
+        }
+    }
+
     fn value(&self, target: &mut Graph, ty: &Type) -> Node {
         let amount = self.amount(target);
         let (min, max) = self.range(target);
-        match &self.mapping {
-            AutomationMapping::Int { .. } => {
-                let value = target.ternary(Ternary::Mix, min, max, amount);
-                let rounded = target.unary(Unary::Round, value);
-                target.unary(Unary::FloatToInt, rounded)
-            }
-            AutomationMapping::Bool => {
-                let half = target.float(0.5);
-                target.binary(Binary::GreaterEqual, amount, half)
-            }
-            AutomationMapping::Enum { values } => {
-                let count = target.float(values.len() as f32);
-                let scaled = target.binary(Binary::Multiply, amount, count);
-                let floor = target.unary(Unary::Floor, scaled);
-                let index = target.unary(Unary::FloatToInt, floor);
-                let last = target.int(values.len() as i32 - 1);
-                let index = target.binary(Binary::Min, index, last);
+        let mapping = match self.mapping {
+            AutomationMapping::Int { .. } => Kind::Int,
+            AutomationMapping::Bool => Kind::Bool,
+            AutomationMapping::Enum { .. } => Kind::Enum,
+            _ => Kind::Float,
+        };
+        let plan = Fact::Mapping { ty: mapping }.plan();
+        match plan {
+            Plan::Enumerate(expr) => {
+                let AutomationMapping::Enum { values } = &self.mapping else {
+                    unreachable!("enumeration binding")
+                };
+                let index = expr.apply(
+                    target,
+                    &[
+                        amount.into(),
+                        Arg::Float(values.len() as f32),
+                        Arg::Int(values.len() as i32 - 1),
+                    ],
+                );
                 let items = values
                     .iter()
-                    .map(|value| target.typed_constant(Value::Enum(value.clone()), ty.clone()))
+                    .map(|v| target.typed_constant(Value::Enum(v.clone()), ty.clone()))
                     .collect();
                 target.add(Op::Pick { index, items })
             }
-            _ => target.ternary(Ternary::Mix, min, max, amount),
+            expr => expr.build(target, &[amount, min, max]),
         }
     }
 
-    /// The parameter's integral from the origin to now: its least value
-    /// for the time since, plus its range times the amount's integral.
     fn integral(&self, target: &mut Graph) -> Node {
+        let plan = Fact::Integral {
+            driven: true,
+            live: matches!(self.source, Source::Live { .. }),
+            snapshot: matches!(
+                self.source,
+                Source::Live {
+                    snapshot: Some(_),
+                    ..
+                }
+            ),
+        }
+        .plan();
+        let Plan::Area(expr, result) = plan else {
+            unreachable!("driven integral")
+        };
         let time = target.add(Op::Context(Context::Time));
         let area = match self.source {
             Source::Curve { span, curve } => {
-                let (position, origin) = Self::positions(target, span);
-                let curve = target.add(Op::Param(curve));
-                let now = target.binary(Binary::CurveIntegral, curve, position);
-                let before = target.binary(Binary::CurveIntegral, curve, origin);
-                let area = target.binary(Binary::Subtract, now, before);
+                let (at, origin) = Self::positions(target, span);
                 let duration = match span {
-                    Span::Show { duration, .. } => target.add(Op::Param(duration)),
-                    Span::Own => target.add(Op::Context(Context::Duration)),
+                    Span::Show { duration, .. } => Arg::Slot(duration),
+                    Span::Own => Arg::Context(Context::Duration),
                 };
-                target.binary(Binary::Multiply, duration, area)
+                expr.apply(
+                    target,
+                    &[Arg::Slot(curve), at.into(), origin.into(), duration],
+                )
             }
-            // The amount's integral over the session is its base plus the
-            // amount times the time since that base.
             Source::Live {
                 value,
                 base,
                 since,
                 snapshot,
-            } => {
-                let (value, base, since) = (
-                    Self::live(target, value),
-                    Self::live(target, base),
-                    Self::live(target, since),
-                );
-                let origin = target.add(Op::Context(Context::Origin));
-                let offset = target.binary(Binary::Subtract, origin, since);
-                let held = target.binary(Binary::Add, offset, time);
-                let rest = target.binary(Binary::Multiply, value, held);
-                let now = target.binary(Binary::Add, base, rest);
-                match snapshot {
-                    Some(snapshot) => {
-                        let start = Self::live(target, snapshot);
-                        target.binary(Binary::Subtract, now, start)
-                    }
-                    None => now,
-                }
-            }
+            } => expr.apply(
+                target,
+                &[
+                    Arg::Slot(value),
+                    Arg::Slot(base),
+                    Arg::Slot(since),
+                    snapshot.map_or(Arg::Node(time), Arg::Slot),
+                    time.into(),
+                ],
+            ),
         };
         let (min, max) = self.range(target);
-        let span = target.binary(Binary::Subtract, max, min);
-        let varying = target.binary(Binary::Multiply, span, area);
-        let least = target.binary(Binary::Multiply, min, time);
-        target.binary(Binary::Add, least, varying)
+        result.build(target, &[min, max, time, area])
     }
 
-    /// `query` of its curve parameter: an automation's window, its curve from
-    /// where it is now on, or a live value's constant.
     fn query(&self, target: &mut Graph, query: CurveQuery, shapes: &Shapes) -> Node {
-        let Source::Curve { span, curve } = self.source else {
-            let value = self.value(target, &Type::Float);
-            let (zero, missing) = (target.float(0.0), target.float(f32::NAN));
-            return match query {
-                CurveQuery::Sample(_) => value,
-                CurveQuery::Integral(at) => target.binary(Binary::Multiply, value, at),
-                CurveQuery::FirstCrossing(reached, after) => {
-                    let after = target.binary(Binary::Max, after, zero);
-                    let equal = target.binary(Binary::Equal, reached, value);
-                    target.select(equal, after, missing)
+        let plan = Fact::WindowQuery {
+            live: matches!(self.source, Source::Live { .. }),
+            query: query.kind(),
+        }
+        .plan();
+        match self.source {
+            Source::Live { .. } => {
+                let value = self.value(target, &Type::Float);
+                let (zero, missing) = (target.float(0.0), target.float(f32::NAN));
+                let x = match query {
+                    CurveQuery::FirstCrossing(v, _) | CurveQuery::LastCrossing(v, _) => v,
+                    _ => query.position(),
+                };
+                plan.build(target, &[value, x, query.position(), zero, missing])
+            }
+            Source::Curve { span, curve } => {
+                let (position, _) = Self::positions(target, span);
+                let curve = target.add(Op::Param(curve));
+                let args = [curve, position, query.position()];
+                match plan {
+                    Plan::Window(shift, result) => {
+                        let shifted = shift.build(target, &args);
+                        let answer = shapes.curve_query(target, curve, query.at(shifted));
+                        result.build(target, &[curve, position, query.position(), answer])
+                    }
+                    expr => expr.build(target, &args),
                 }
-                CurveQuery::LastCrossing(reached, before) => {
-                    let equal = target.binary(Binary::Equal, reached, value);
-                    let started = target.binary(Binary::GreaterEqual, before, zero);
-                    let at = target.select(started, zero, missing);
-                    target.select(equal, at, missing)
-                }
-            };
-        };
-        let (position, _) = Self::positions(target, span);
-        let curve = target.add(Op::Param(curve));
-        let shift = |target: &mut Graph, at| target.binary(Binary::Add, at, position);
-        match query {
-            CurveQuery::Sample(at) => {
-                let at = shift(target, at);
-                shapes.curve_query(target, curve, CurveQuery::Sample(at))
-            }
-            CurveQuery::Integral(at) => {
-                let at = shift(target, at);
-                let now = target.binary(Binary::CurveIntegral, curve, at);
-                let start = target.binary(Binary::CurveIntegral, curve, position);
-                target.binary(Binary::Subtract, now, start)
-            }
-            CurveQuery::FirstCrossing(value, after) => {
-                // The window starts at its position.
-                let zero = target.float(0.0);
-                let after = target.binary(Binary::Max, after, zero);
-                let after = shift(target, after);
-                let at = shapes.curve_query(target, curve, CurveQuery::FirstCrossing(value, after));
-                target.binary(Binary::Subtract, at, position)
-            }
-            CurveQuery::LastCrossing(value, before) => {
-                let before = shift(target, before);
-                let at = shapes.curve_query(target, curve, CurveQuery::LastCrossing(value, before));
-                target.binary(Binary::Subtract, at, position)
             }
         }
     }
@@ -837,52 +839,67 @@ impl Bind {
 
     /// `query` of `curve`, pushed through choices into each automated curve.
     fn query(&self, target: &mut Graph, curve: Node, query: CurveQuery) -> Node {
-        match target.op(curve).clone() {
-            Op::Param(slot) => match self.curve(slot) {
-                Some(driven) => driven.query(target, query, &self.shapes),
-                None => self.shapes.curve_query(target, curve, query),
-            },
-            Op::Select(condition, yes, no) => {
+        let driver = match *target.op(curve) {
+            Op::Param(slot) => self.curve(slot),
+            _ => None,
+        };
+        let fact = Fact::CurveRoute {
+            op: Kind::of(target, curve),
+            driven: driver.is_some(),
+        };
+        match (fact.plan(), driver, target.op(curve).clone()) {
+            (Plan::Keep, _, _) => query.of(target, curve),
+            (Plan::Drive, Some(driver), _) => driver.query(target, query, &self.shapes),
+            (Plan::Shape, _, _) => self.shapes.curve_query(target, curve, query),
+            (Plan::Distribute, _, Op::Select(condition, yes, no)) => {
                 let yes = self.query(target, yes, query);
                 let no = self.query(target, no, query);
                 target.select(condition, yes, no)
             }
-            Op::Pick { index, items } => {
+            (Plan::Distribute, _, Op::Pick { index, items }) => {
                 let items = items
                     .iter()
                     .map(|&item| self.query(target, item, query))
                     .collect();
                 target.add(Op::Pick { index, items })
             }
-            Op::Switch { index, arms } => {
+            (Plan::Distribute, _, Op::Switch { index, arms }) => {
                 let arms = arms
                     .iter()
                     .map(|&arm| self.query(target, arm, query))
                     .collect();
                 target.switch(index, arms)
             }
-            _ => query.of(target, curve),
+            _ => unreachable!("curve traversal"),
         }
     }
 }
 
 pub(crate) fn constant_integral(target: &mut Graph, index: u32) -> Node {
-    let value = target.add(Op::Param(index));
-    let time = target.add(Op::Context(Context::Time));
-    target.binary(Binary::Multiply, value, time)
+    Fact::Integral {
+        driven: false,
+        live: false,
+        snapshot: false,
+    }
+    .plan()
+    .apply(target, &[Arg::Slot(index)])
 }
 
 impl Substitute for Bind {
     fn param(&mut self, target: &mut Graph, index: u32) -> Node {
-        match self.driven(index) {
-            Some(driven) if matches!(driven.mapping, AutomationMapping::Curve { .. }) => {
-                target.add(Op::Param(driven.curve_slot()))
-            }
-            Some(driven) => {
+        let driver = self.driven(index);
+        let fact = Fact::Parameter {
+            automated: driver.is_some(),
+            curve: driver.is_some_and(|d| matches!(d.mapping, AutomationMapping::Curve { .. })),
+        };
+        match (fact.plan(), driver) {
+            (Plan::CurveSlot, Some(d)) => target.add(Op::Param(d.curve_slot())),
+            (Plan::Drive, Some(d)) => {
                 let ty = target.params()[index as usize].ty.clone();
-                driven.value(target, &ty)
+                d.value(target, &ty)
             }
-            None => target.add(Op::Param(index)),
+            (Plan::Keep, None) => target.add(Op::Param(index)),
+            _ => unreachable!("application parameter"),
         }
     }
 
@@ -895,8 +912,11 @@ impl Substitute for Bind {
     }
 
     fn curve_query(&mut self, target: &mut Graph, curve: Node, query: CurveQuery) -> Option<Node> {
-        self.reaches_curve(target, curve)
-            .then(|| self.query(target, curve, query))
+        Fact::CurveTraversal {
+            reaches: self.reaches_curve(target, curve),
+        }
+        .admitted()
+        .then(|| self.query(target, curve, query))
     }
 
     fn gradient_sample(&mut self, target: &mut Graph, gradient: Node, at: Node) -> Option<Node> {
@@ -904,18 +924,21 @@ impl Substitute for Bind {
     }
 
     fn context(&mut self, target: &mut Graph, context: Context) -> Node {
-        match (context, self.duration, self.pixel_count) {
-            (Context::Duration, Some(slot), _) | (Context::TargetCount, _, Some(slot)) => {
+        let fact = Fact::ContextSlot {
+            context: context.into(),
+            duration: self.duration.is_some(),
+            count: self.pixel_count.is_some(),
+        };
+        match (fact.plan(), self.duration, self.pixel_count) {
+            (Plan::DurationSlot, Some(slot), _) | (Plan::CountSlot, _, Some(slot)) => {
                 target.add(Op::Param(slot))
             }
-            _ => target.add(Op::Context(context)),
+            (Plan::Keep, _, _) => target.add(Op::Context(context)),
+            _ => unreachable!("context parameter"),
         }
     }
 
     fn decide(&mut self, target: &Graph, node: Node) -> Option<Value> {
-        if !target.domain(node).is_instance_fixed() || !target.loops_of(node).is_empty() {
-            return None;
-        }
         crate::semantics::evaluate(target, node, &self.values)
     }
 }
@@ -931,15 +954,24 @@ impl Substitute for BlackInput {
         input: u32,
         pixel: SignalPixel<Node>,
     ) -> Result<Node, TooManyLoops> {
-        Ok(match input.cmp(&self.input) {
-            core::cmp::Ordering::Equal => target.color(Color::BLACK),
-            core::cmp::Ordering::Less => target.add(Op::Read { input, pixel }),
-            core::cmp::Ordering::Greater => target.add(Op::Read {
-                input: input - 1,
-                pixel,
-            }),
+        match (Fact::Connect {
+            same: input == self.input,
+            black: true,
         })
+        .plan()
+        {
+            Plan::Black => Ok(target.color(Color::BLACK)),
+            Plan::Keep => Ok(remaining_port(target, input, self.input, pixel)),
+            _ => unreachable!("black input"),
+        }
     }
+}
+
+fn remaining_port(target: &mut Graph, input: u32, removed: u32, pixel: SignalPixel<Node>) -> Node {
+    target.add(Op::Read {
+        input: input - u32::from(input > removed),
+        pixel,
+    })
 }
 
 struct Fuse<'a> {
@@ -957,9 +989,15 @@ impl Substitute for Fuse<'_> {
         input: u32,
         pixel: SignalPixel<Node>,
     ) -> Result<Node, TooManyLoops> {
-        if input != self.input {
-            let input = if input > self.input { input - 1 } else { input };
-            return Ok(target.add(Op::Read { input, pixel }));
+        match (Fact::Connect {
+            same: input == self.input,
+            black: false,
+        })
+        .plan()
+        {
+            Plan::Keep => return Ok(remaining_port(target, input, self.input, pixel)),
+            Plan::Inline => {}
+            _ => unreachable!("upstream input"),
         }
         let mut leaves = Leaves {
             offset: self.offset,

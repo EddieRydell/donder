@@ -30,8 +30,6 @@ impl Compiler {
         show: CheckedShow<'_>,
         listing: Option<&mut String>,
     ) -> Result<PreparedShow, TargetError> {
-        self.frontier.clear();
-        self.selected = None;
         let (show, timing, output) = show.into_parts();
         let duration = sample_duration_seconds_f32(timing.duration());
         let mut prediction = donder_runtime::builder::ShowMemory::default();

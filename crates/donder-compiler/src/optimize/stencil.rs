@@ -2,9 +2,9 @@
 //! own edge predicate. Any other mask stays on the ordinary ordered fold.
 //! Keep the scalar operand intact: moving a multiply across a conditional
 //! or regrouping factors can change which channels are missing.
+use super::directed::{Fact, Kind, Plan};
 use crate::semantics::Graph;
-use donder_language::ir::{Binary, Domain, LoopId, Node, Op, Reducer};
-use donder_language::values::Type;
+use donder_language::ir::{Domain, LoopId, Node, Op, Reducer};
 use donder_language::{Edges, SignalPixel, vm::STRIP};
 use std::collections::HashMap;
 
@@ -15,14 +15,22 @@ pub(crate) fn tap(
     body: Node,
     filter: Option<Node>,
 ) -> Option<Node> {
-    if !matches!(reducer, Reducer::Sum | Reducer::Max) {
-        return None;
-    }
-    let (sample, factor) = match *graph.op(body) {
-        Op::Binary(Binary::Multiply, color, scale) if *graph.ty(scale) == Type::Float => {
-            (color, Some(scale))
-        }
-        _ => (body, None),
+    let rhs = match *graph.op(body) {
+        Op::Binary(_, _, b) => graph.ty(b).into(),
+        _ => Kind::Other,
+    };
+    let source = Fact::TapSource {
+        reducer: reducer.into(),
+        op: Kind::of(graph, body),
+        rhs,
+    };
+    let (sample, factor) = match source.plan() {
+        Plan::Keep => return None,
+        Plan::Scaled(color, factor) => (
+            color.build(graph, &[body]),
+            Some(factor.build(graph, &[body])),
+        ),
+        expr => (expr.build(graph, &[body]), None),
     };
     let Op::Read {
         input,
@@ -32,28 +40,33 @@ pub(crate) fn tap(
         return None;
     };
     let data = graph.loop_(id);
-    if offset != data.index || graph.domain(offset).per_pixel() {
-        return None;
-    }
     let first = graph.annotation(data.start).min;
     let past = graph.annotation(data.end).max;
     let reach = (STRIP / 2) as f64;
-    if past - first > STRIP as f64
-        || (edges != Edges::Skip && (first < -reach || past - 1.0 > reach))
-    {
-        return None;
-    }
-    if edges == Edges::Skip {
-        let present = graph.present(offset);
-        if filter != Some(present)
-            && !(filter.is_none()
-                && graph.constant_value(present)
-                    == Some(&donder_language::values::Value::Bool(true)))
-        {
-            return None;
+    let fact = Fact::Neighborhood {
+        own: offset == data.index,
+        pixel: graph.domain(offset).per_pixel(),
+        narrow: past - first <= STRIP as f64,
+        skip: edges == Edges::Skip,
+        reachable: first >= -reach && past - 1.0 <= reach,
+        filtered: filter.is_some(),
+    };
+    match fact.plan() {
+        Plan::Keep => return None,
+        Plan::CheckMask => {
+            let present = graph.present(offset);
+            let mask = Fact::EdgeMask {
+                present: filter == Some(present),
+                filtered: filter.is_some(),
+                always: graph.constant_value(present)
+                    == Some(&donder_language::values::Value::Bool(true)),
+            };
+            if !mask.admitted() {
+                return None;
+            }
         }
-    } else if filter.is_some() {
-        return None;
+        Plan::Admit => {}
+        _ => unreachable!("stencil neighborhood"),
     }
     let (mut weight, mut scale, mut pixel) = (None, None, None);
     if let Some(node) = factor {
@@ -62,21 +75,24 @@ pub(crate) fn tap(
             own: id,
             memo: HashMap::new(),
         };
-        if reads.of(graph, node) {
-            if !reads.source_only(graph, node) {
-                return None;
-            }
-            weight = Some(weight_of(graph, node, &mut reads, &mut HashMap::new()));
-        } else if graph.loops_of(node).contains(id) {
-            if graph
+        let uses_sample = reads.of(graph, node);
+        let fact = Fact::TapFactor {
+            reads: uses_sample,
+            source: uses_sample && reads.source_only(graph, node),
+            local: graph.loops_of(node).contains(id),
+            varies: graph
                 .domain(node)
-                .intersects(Domain::PIXEL.union(Domain::SIGNAL))
-            {
-                return None;
+                .intersects(Domain::PIXEL.union(Domain::SIGNAL)),
+        };
+        match fact.plan() {
+            Plan::Keep => return None,
+            Plan::NeighborWeight(value) => {
+                let mut memo = HashMap::from([(sample, value.build(graph, &[]))]);
+                weight = Some(weight_of(graph, node, &mut reads, &mut memo))
             }
-            scale = Some(node);
-        } else {
-            pixel = Some(node);
+            Plan::Scale => scale = Some(node),
+            Plan::Pixel => pixel = Some(node),
+            _ => unreachable!("stencil factor"),
         }
     }
     Some(graph.add(Op::Tap {
@@ -144,9 +160,6 @@ fn weight_of(
     reads: &mut Reads,
     memo: &mut HashMap<Node, Node>,
 ) -> Node {
-    if node == reads.sample {
-        return graph.add(Op::Neighbor);
-    }
     if !reads.of(graph, node) {
         return node;
     }
