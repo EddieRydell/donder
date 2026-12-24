@@ -28,6 +28,10 @@ camino.workspace = true
 criterion.workspace = true
 donder-project-io.workspace = true
 
+[target.'cfg(windows)'.dev-dependencies]
+# Keep the compiler_search benchmark on the same allocator as the CLI and desktop.
+mimalloc.workspace = true
+
 [[example]]
 name = "explain_work"
 required-features = ["work-trace"]

@@ -121,6 +121,13 @@ first queries. To observe startup separately, time the first compile in a
 new benchmark process between the `workload` and `image_bytes` messages.
 This includes sequence selection and excludes project loading.
 
+On Windows `compiler_search` uses the same `mimalloc` allocator as
+the desktop and CLI. The timing thread is pinned. Worker threads are
+free to move. To measure the effect of parallel binding and template
+compilation, repeat the benchmark in a fresh process with
+`RAYON_NUM_THREADS=1` and compare `cold_compile`. The two runs should
+emit byte-identical shows.
+
 Criterion also measures playback of 64 spread frames and 60 consecutive
 frames. The bench prints encoded image bytes and VM workspace bytes.
 

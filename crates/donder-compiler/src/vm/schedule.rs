@@ -141,8 +141,8 @@ impl Facts {
             producers: Vec::new(),
             nodes: Vec::new(),
         };
-        // Record uses as we lower from the result. A rewrite redirects
-        // demand before we reach its producers, eliminating dead subgraphs.
+        // Record VM operand uses from the result back to its producers.
+        // A specialized instruction can bypass nodes of the closed IR.
         let mut nodes = Vec::new();
         for node in graph.nodes().rev() {
             if node != root && facts[node].users.is_empty() {

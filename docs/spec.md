@@ -38,7 +38,10 @@ rounding and scope rules.
   The input relation describes one match. Its `q` identifies the query.
   `Offer` gives a priority and a replacement over local operands `A`, `B`,
   and so on. Lower priorities win. Conflicting results at one priority
-  are errors. For a new fact or recipe, add the typed binding in
+  are errors, even if another priority wins. For example, both order
+  proofs can hold on an empty loop interval. Give overlapping rules
+  distinct ranks when their replacements differ. For a new fact or
+  recipe, add the typed binding in
   [directed.rs](../crates/donder-compiler/src/optimize/directed.rs).
 - **Competing expressions.** In [scope.egg](../crates/donder-compiler/src/optimize/scope.egg),
   equate existing terms with `rewrite` or propose a `Rewrite` recipe.
@@ -52,7 +55,7 @@ rounding and scope rules.
 | Scope | Rule families |
 | --- | --- |
 | Show | [Signals and fusion](../crates/donder-compiler/src/optimize/signals.egg), [shared applications](../crates/donder-compiler/src/optimize/specialize.egg), [closure and congruence](../crates/donder-compiler/src/optimize/show.egg) |
-| Function | [Arguments, automation and resource shapes](../crates/donder-compiler/src/optimize/binding.egg), [branch pruning, fixed frontier and stencils](../crates/donder-compiler/src/optimize/rebuild.egg), [residual formals](../crates/donder-compiler/src/optimize/substitution.rs) |
+| Function | [Arguments, automation and resource shapes](../crates/donder-compiler/src/optimize/binding.egg), [branch pruning, fixed frontier and stencils](../crates/donder-compiler/src/optimize/rebuild.egg), [residual formals](../crates/donder-compiler/src/optimize/specialize.egg) and [typed substitution](../crates/donder-compiler/src/optimize/substitution.rs) |
 | Scalar | [Normal forms](../crates/donder-compiler/src/optimize/normalize.egg), [affine regions](../crates/donder-compiler/src/optimize/affine.egg), [guarded construction](../crates/donder-compiler/src/optimize/guards.egg), [scoped equations](../crates/donder-compiler/src/optimize/scope.egg) |
 | Ordered folds | [Support, masking and stable compaction](../crates/donder-compiler/src/optimize/strip.egg), [numeric proofs](../crates/donder-compiler/src/optimize/support.rs) |
 | VM | [placement](../crates/donder-compiler/src/vm/schedule.rs), [fields](../crates/donder-compiler/src/vm/fields.rs), [covers](../crates/donder-compiler/src/vm/kernel.rs), [spatial search](../crates/donder-compiler/src/vm/search.rs), [indexed disks](../crates/donder-compiler/src/vm/spatial.rs), [key projection and offset tiling](../crates/donder-compiler/src/vm/projection.rs), [premises](../crates/donder-compiler/src/vm/premises.rs) |
@@ -62,7 +65,9 @@ Source graphs intern terms exactly. During reconstruction the compiler
 building the operands. It interns only the replacement as a node.
 The [scope driver](../crates/donder-compiler/src/optimize/saturate.rs)
 then runs bounded equality saturation over the resulting graph.
-The VM schedules closed bodies and checks target constraints before emission.
+The VM schedules closed bodies and checks target constraints before
+emission. Instruction selection may cover several IR nodes with one
+instruction. It leaves the closed IR unchanged.
 
 A show rewrite can specialize a tuple of calls together. Each projection
 retains its own arguments, timing and target. The rewrite budgets

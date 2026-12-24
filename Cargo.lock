@@ -1869,6 +1869,7 @@ dependencies = [
  "egglog",
  "fs-err",
  "indexmap 2.14.2",
+ "mimalloc",
  "rayon",
 ]
 

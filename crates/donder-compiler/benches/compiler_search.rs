@@ -9,6 +9,12 @@ use donder_project_io::check_project;
 use donder_runtime::PreparedShow;
 use std::hint::black_box;
 
+// Clip binding allocates many small objects on multiple threads. Measure
+// the same heap as the Windows CLI and desktop application.
+#[cfg(windows)]
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
 fn frame_indices(show: &PreparedShow) -> Vec<u32> {
     let count = show.frame_count();
     let samples = count.min(64);

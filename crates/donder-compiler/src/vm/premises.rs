@@ -1,5 +1,5 @@
-//! Candidate formation thresholds. These decide which implementations
-//! exist. Ranking uses only the event semantics in crate::work.
+//! Per-operation facts for strip masking and VM scheduling. The masking
+//! rules live in optimize/strip.egg and extraction uses optimize/extract.egg.
 use crate::semantics::Graph;
 use donder_language::ir::{Binary, Node, Op, Ternary, Unary};
 use donder_language::values::Type;
