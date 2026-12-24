@@ -217,6 +217,64 @@ warm compile, while leaving the large cold-compile gap to the restored
 compiler. A headless Chrome smoke test compiled Starter's 35,965-frame
 sequence and sampled rendered RGB from its 30 fixtures.
 
+### Egglog query planning and factoring, 2026-12-23
+
+A Windows release profile of `416a3a64` recorded 448 scoped optimizer
+invocations across two cold Diamond Mine compiles. The two rules for
+factoring a shared multiplier took 22.93 s of the 25.21 s attributed to
+egglog rule search and application and produced zero matches. Reading
+and realizing the proposals took about 42 ms in total. These are sums
+from the instrumented run. The similar slow no-match queries documented
+in [egglog issue #872](https://github.com/egraphs-good/egglog/issues/872)
+are sensitive to query decomposition.
+
+Donder now derives typed, finite factors in the shape ruleset and
+joins those smaller relations when factoring an addition or subtraction.
+It also initializes the lazy query plans on empty databases before
+cloning them for optimization. These changes retain the declarative
+rewrites and additive extraction.
+
+Repeating the Windows profile cut total rule search and application
+to 0.47 s with the same 448 scopes, 684 proposals and 276 admitted
+union pairs. The remaining scoped time was concentrated in cloning
+the databases (1.23 s), loading the terms and facts (2.50 s), and
+extracting representatives (1.75 s). Compact argument constructors
+for one- and two-operand terms did not materially improve the Starter
+release benchmark.
+
+[Linux run 51488466164, first attempt](https://github.com/EddieRydell/donder/actions/runs/51488466164/attempts/1)
+compared the restored additive compiler (`cc65e299`), the previous
+egglog compiler (`416a3a64`), and the query tuning (`ab9d9ca3`). Each
+workload used one Ubuntu runner for all three Criterion quick benchmarks.
+Times are central estimates in milliseconds, in restored / previous /
+tuned order. A cold measurement uses a fresh compiler instance in the
+same process. A warm measurement reuses the compiler after compiling
+the same input.
+
+| Workload | Cold compile | Warm compile | 64 spread frames | 60 adjacent frames |
+| --- | ---: | ---: | ---: | ---: |
+| Starter | 6.44 / 76.31 / 39.36 | 2.99 / 4.05 / 3.89 | 2.082 / 2.091 / 2.083 | 2.570 / 2.566 / 2.554 |
+| Diamond Mine | 309.23 / 2382.60 / 810.15 | 45.65 / 54.11 / 53.25 | 292.94 / 294.50 / 292.39 | 256.42 / 256.56 / 258.80 |
+| Most Wonderful Time | 601.56 / 1160.10 / 847.43 | 146.38 / 229.92 / 227.00 | 126.90 / 125.54 / 125.08 | 90.84 / 89.84 / 89.19 |
+| Ding Dong | 402.17 / 690.46 / 559.60 | 183.10 / 234.75 / 236.83 | 55.22 / 55.00 / 55.10 | 51.45 / 52.51 / 51.55 |
+| FE!N | 189.55 / 484.75 / 259.84 | 54.39 / 76.14 / 76.81 | 101.17 / 100.81 / 101.11 | 104.81 / 106.61 / 107.61 |
+
+Cold compilation fell by 19–66% and still took 1.37–6.11 times as long
+as the restored compiler. Host playback estimates were within 2% of the
+previous egglog version and within 3% of the restored compiler. The tuning
+preserved image and workspace sizes relative to the previous egglog version.
+All 46,826,253 sampled RGB8 channels matched the restored compiler,
+including the 17-frame meteor interval.
+
+An exploratory Windows release run substituted upstream egglog
+[`04249aea`](https://github.com/egraphs-good/egglog/commit/04249aea16fe81575301e8e8efa48d879d757d1d)
+in the tuned compiler. In released / upstream / released order, cold
+Criterion quick estimates were 164.94 / 146.85 / 171.95 ms for Starter
+and 6.60 / 5.43 / 6.32 s for Diamond Mine. Sampled RGB8 matched the
+restored compiler for both workloads, and resource sizes matched the
+tuned compiler with egglog 3.0.0. The quick runs suggest a gain and
+leave its size uncertain. The compiler uses the released 3.0.0 package.
+
 ## Checked surface and compiler boundaries, 2026-12-19
 
 Windows x64, default target, release builds. The comparison starts with
