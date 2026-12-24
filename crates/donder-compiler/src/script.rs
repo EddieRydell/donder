@@ -225,7 +225,7 @@ impl Residual {
             graph,
             root,
             values,
-        } = crate::vm::frontier(self)?;
+        } = crate::optimize::frontier(self)?;
         let choices = candidates::implementations(graph, root);
         Ok(Lowered {
             program: standalone::minimum_for(&choices, target)?.encode(),

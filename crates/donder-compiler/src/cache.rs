@@ -1,12 +1,17 @@
 //! Memoize the rewrite of an application to a residual template and its
 //! operands. Recompute demand, placement prices and image decisions per show.
-use crate::{TargetError, compose::application::Call};
+use crate::{TargetError, compose::application::Call, optimize::frontier};
 mod templates;
-use donder_language::{Shared, values::Value};
-use std::collections::HashMap;
 #[cfg(test)]
-pub(crate) use templates::Scalar;
-pub(crate) use templates::{Key, Pattern, Templates};
+pub(crate) use crate::optimize::Scalar;
+use donder_language::{Shared, values::Value};
+use indexmap::IndexMap;
+use rayon::prelude::*;
+use std::collections::HashMap;
+
+pub(crate) use templates::{Key, Templates};
+
+type Binding = (Key, Shared<Vec<Value>>);
 
 /// Hard limits in bytes, inclusive. None leaves a resource unconstrained.
 #[derive(Clone, Copy, Debug, Default)]
@@ -23,10 +28,15 @@ pub struct Compiler {
     clips: HashMap<Shared<Call>, CachedClip>,
 }
 struct CachedClip {
-    key: Key,
-    values: Shared<Vec<Value>>,
+    binding: Binding,
     used: bool,
 }
+
+enum Request {
+    Hit(Binding),
+    Pending(usize),
+}
+
 impl Compiler {
     pub fn new(target: VmTarget) -> Self {
         Self {
@@ -39,28 +49,66 @@ impl Compiler {
             .retain(|_, entry| std::mem::take(&mut entry.used));
         self.templates.finish();
     }
-    pub(crate) fn residual(
+    /// Deduplicate exact invocations before dispatch. Evaluate independent
+    /// bindings in bounded batches and consume the results in source order,
+    /// including the first error. No worker allocates a show or template ID.
+    pub(crate) fn residuals(
         &mut self,
-        call: Shared<Call>,
-    ) -> Result<(Key, Shared<Vec<Value>>), TargetError> {
-        if let Some(hit) = self.clips.get_mut(&call) {
-            hit.used = true;
-            self.templates.get(hit.key);
-            return Ok((hit.key, hit.values.clone()));
+        calls: impl Iterator<Item = (Shared<Call>, Option<u32>)>,
+    ) -> Result<Vec<Binding>, TargetError> {
+        let mut missing = IndexMap::new();
+        let order = calls
+            .map(|(call, event)| {
+                if let Some(hit) = self.clips.get_mut(&call) {
+                    hit.used = true;
+                    self.templates.get(hit.binding.0);
+                    Request::Hit(hit.binding.clone())
+                } else {
+                    let entry = missing.entry(call);
+                    let index = entry.index();
+                    entry.or_insert(event);
+                    Request::Pending(index)
+                }
+            })
+            .collect::<Vec<_>>();
+        let work = missing.into_iter().collect::<Vec<_>>();
+        let mut bound = Vec::with_capacity(work.len());
+        for batch in work.chunks(512) {
+            let prepared = batch
+                .par_iter()
+                .with_min_len(32)
+                .map(|(call, event)| {
+                    let expr = call.reduce().map_err(|e| e.at(*event))?;
+                    frontier(&expr)
+                        .map_err(|e| TargetError::limit(&call.definition, e.into()).at(*event))
+                })
+                .collect::<Vec<_>>();
+            let prepared = prepared.into_iter().collect::<Result<Vec<_>, _>>()?;
+            let templates = self.templates.intern_all(prepared);
+            for ((call, _), (key, values)) in batch.iter().zip(templates) {
+                let binding = (key, Shared::new(values));
+                self.clips.insert(
+                    call.clone(),
+                    CachedClip {
+                        binding: binding.clone(),
+                        used: true,
+                    },
+                );
+                bound.push(binding);
+            }
         }
-        let (key, values) = self
-            .templates
-            .intern(&call.reduce()?)
-            .map_err(|e| TargetError::limit(&call.definition, e))?;
-        let values = Shared::new(values);
-        self.clips.insert(
-            call,
-            CachedClip {
-                key,
-                values: values.clone(),
-                used: true,
-            },
-        );
-        Ok((key, values))
+        Ok(order
+            .into_iter()
+            .map(|request| match request {
+                Request::Hit(hit) => hit,
+                Request::Pending(index) => bound[index].clone(),
+            })
+            .collect())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn residual(&mut self, call: Shared<Call>) -> Result<Binding, TargetError> {
+        let mut bindings = self.residuals(std::iter::once((call, None)))?;
+        Ok(bindings.pop().unwrap_or_else(|| unreachable!("one clip")))
     }
 }

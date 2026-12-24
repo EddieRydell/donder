@@ -2,11 +2,13 @@
 //! and constant signals are rebuilds. Building in the target refolds every
 //! node, so a substituted constant simplifies everything that depends on it,
 //! and a decided condition copies only the arm it selects.
+use super::directed::{Fact, Kind, Plan};
 use crate::semantics::Graph;
-use donder_language::ir::{Binary, Context, LoopId, Node, Op, Ternary, TooManyLoops};
+use donder_language::ir::{
+    Binary, Context, Domain, LoopId, Node, Op, Ternary, TooManyLoops, Unary,
+};
 use donder_language::{Edges, SignalPixel};
 use donder_language::{values::Color, values::Value};
-use std::collections::HashMap;
 
 /// A query of a curve, with its other operands, as built in the target.
 #[derive(Clone, Copy)]
@@ -20,6 +22,33 @@ pub(crate) enum CurveQuery {
 }
 
 impl CurveQuery {
+    pub(crate) fn kind(self) -> Kind {
+        match self {
+            Self::Sample(_) => Kind::CurveSample,
+            Self::Integral(_) => Kind::CurveIntegral,
+            Self::FirstCrossing(..) => Kind::FirstCrossing,
+            Self::LastCrossing(..) => Kind::LastCrossing,
+        }
+    }
+
+    pub(crate) fn position(self) -> Node {
+        match self {
+            Self::Sample(x)
+            | Self::Integral(x)
+            | Self::FirstCrossing(_, x)
+            | Self::LastCrossing(_, x) => x,
+        }
+    }
+
+    pub(crate) fn at(self, x: Node) -> Self {
+        match self {
+            Self::Sample(_) => Self::Sample(x),
+            Self::Integral(_) => Self::Integral(x),
+            Self::FirstCrossing(v, _) => Self::FirstCrossing(v, x),
+            Self::LastCrossing(v, _) => Self::LastCrossing(v, x),
+        }
+    }
+
     /// The query of `curve`.
     pub(crate) fn of(self, target: &mut Graph, curve: Node) -> Node {
         match self {
@@ -104,8 +133,8 @@ pub(crate) trait Substitute {
     ) -> Option<Node> {
         filter
     }
-    /// A node to multiply by instead of dividing by `divisor`.
-    fn reciprocal(&mut self, _target: &mut Graph, _divisor: Node) -> Option<Node> {
+    /// An available prepared reciprocal slot.
+    fn reciprocal(&self, _divisor: Node) -> Option<u32> {
         None
     }
     /// A value known before playback, for a condition or reduction bound.
@@ -113,35 +142,69 @@ pub(crate) trait Substitute {
         None
     }
     /// Upper bound on the size of the interval covering all lanes.
-    fn index_plan(&self, _target: &Graph, _start: Node, _end: Node) -> IndexPlan {
-        IndexPlan::default()
+    fn index_span(&self, _target: &Graph, _start: Node, _end: Node) -> Option<f64> {
+        None
     }
 }
 
-#[derive(Default)]
-pub(crate) struct IndexPlan {
-    pub(crate) singleton: bool,
-    pub(crate) shared: bool,
+fn selected(enabled: bool, value: Option<&Value>, yes: Node, no: Node) -> Option<Node> {
+    let fact = Fact::Prune {
+        enabled,
+        value: Kind::literal(value),
+    };
+    match fact.plan() {
+        Plan::B => Some(yes),
+        Plan::C => Some(no),
+        Plan::Keep => None,
+        _ => unreachable!("selected arm"),
+    }
+}
+
+fn option(enabled: bool, value: Option<&Value>) -> Option<&Value> {
+    let fact = Fact::PruneSwitch {
+        enabled,
+        known: value.is_some(),
+    };
+    match fact.plan() {
+        Plan::Chosen => value,
+        Plan::Keep => None,
+        _ => unreachable!("selected option"),
+    }
+}
+
+fn control(g: &Graph, substitute: &mut impl Substitute, node: Node, defer: bool) -> Option<Value> {
+    let fact = Fact::Control {
+        defer,
+        fixed: g.domain(node).is_instance_fixed(),
+        closed: g.loops_of(node).is_empty(),
+    };
+    match fact.plan() {
+        Plan::Evaluate => substitute.decide(g, node),
+        Plan::Keep => None,
+        _ => unreachable!("control evaluation"),
+    }
 }
 
 pub(crate) struct Rebuild<'a> {
     from: &'a Graph,
-    memo: HashMap<Node, Node>,
+    memo: Vec<Option<Node>>,
+    neighbor: Option<Node>,
 }
 
 impl<'a> Rebuild<'a> {
     /// Reuse an existing target node for every occurrence of a source node.
     pub(crate) fn bind(&mut self, source: Node, target: Node) {
-        self.memo.insert(source, target);
+        self.memo[source.index()] = Some(target);
     }
     pub(crate) fn has_bindings(&self) -> bool {
-        !self.memo.is_empty()
+        self.memo.iter().any(Option::is_some)
     }
 
     pub(crate) fn new(from: &'a Graph) -> Self {
         Self {
             from,
-            memo: HashMap::new(),
+            memo: vec![None; from.nodes().len()],
+            neighbor: None,
         }
     }
 
@@ -151,16 +214,16 @@ impl<'a> Rebuild<'a> {
         node: Node,
         substitute: &mut impl Substitute,
     ) -> Result<Node, TooManyLoops> {
-        if let Some(&built) = self.memo.get(&node) {
+        if let Some(built) = self.memo[node.index()] {
             return Ok(built);
         }
         if let Some(built) = substitute.replace(target, node) {
-            self.memo.insert(node, built);
+            self.bind(node, built);
             return Ok(built);
         }
         if let Some(other) = substitute.redirect(node) {
             let built = self.node(target, other, substitute)?;
-            self.memo.insert(node, built);
+            self.bind(node, built);
             return Ok(built);
         }
         let built = match self.from.op(node).clone() {
@@ -212,15 +275,21 @@ impl<'a> Rebuild<'a> {
             }
             Op::Binary(op, a, b) => {
                 let a = self.node(target, a, substitute)?;
-                let inverse = match op {
-                    Binary::Divide => substitute.reciprocal(target, b),
-                    _ => None,
+                let slot = substitute.reciprocal(b);
+                let fact = Fact::UseReciprocal {
+                    op: op.into(),
+                    available: slot.is_some(),
                 };
-                match inverse {
-                    Some(inverse) => target.binary(Binary::Multiply, a, inverse),
-                    None => {
+                match fact.plan() {
+                    Plan::Keep => {
                         let b = self.node(target, b, substitute)?;
                         target.binary(op, a, b)
+                    }
+                    expr => {
+                        let inverse = target.add(Op::Param(
+                            slot.unwrap_or_else(|| unreachable!("prepared reciprocal")),
+                        ));
+                        expr.build(target, &[a, inverse])
                     }
                 }
             }
@@ -239,63 +308,46 @@ impl<'a> Rebuild<'a> {
             }
             Op::Select(condition, yes, no) => {
                 let condition = self.node(target, condition, substitute)?;
-                match target
-                    .constant_value(condition)
-                    .filter(|_| substitute.prune_choices())
-                {
-                    Some(Value::Bool(true)) => self.node(target, yes, substitute)?,
-                    Some(Value::Bool(false)) => self.node(target, no, substitute)?,
-                    _ => {
-                        let yes = self.node(target, yes, substitute)?;
-                        let no = self.node(target, no, substitute)?;
-                        // A choice that is fixed as a whole is evaluated before
-                        // playback; deciding it would only multiply programs.
-                        let fixed = target
-                            .domain(condition)
-                            .union(target.domain(yes))
-                            .union(target.domain(no))
-                            .is_instance_fixed();
-                        match (!fixed)
-                            .then(|| substitute.decide(target, condition))
-                            .flatten()
-                        {
-                            Some(Value::Bool(true)) => yes,
-                            Some(Value::Bool(false)) => no,
-                            _ => target.select(condition, yes, no),
-                        }
-                    }
+                if let Some(arm) = selected(
+                    substitute.prune_choices(),
+                    target.constant_value(condition),
+                    yes,
+                    no,
+                ) {
+                    self.node(target, arm, substitute)?
+                } else {
+                    let yes = self.node(target, yes, substitute)?;
+                    let no = self.node(target, no, substitute)?;
+                    let fixed = target
+                        .domain(condition)
+                        .union(target.domain(yes))
+                        .union(target.domain(no))
+                        .is_instance_fixed();
+                    let value = control(target, substitute, condition, fixed);
+                    selected(true, value.as_ref(), yes, no)
+                        .unwrap_or_else(|| target.select(condition, yes, no))
                 }
             }
             Op::Switch { index, arms } => {
                 let index = self.node(target, index, substitute)?;
-                match target
-                    .constant_value(index)
-                    .filter(|_| substitute.prune_choices())
-                    .cloned()
+                if let Some(value) =
+                    option(substitute.prune_choices(), target.constant_value(index))
                 {
-                    Some(option) => {
-                        let arm = donder_language::ir::chosen(target, index, &arms, &option);
-                        self.node(target, arm, substitute)?
-                    }
-                    None => {
-                        let arms: Box<[Node]> = arms
-                            .iter()
-                            .map(|&arm| self.node(target, arm, substitute))
-                            .collect::<Result<_, _>>()?;
-                        // As a choice: one fixed as a whole is evaluated
-                        // before playback.
-                        let fixed = arms
-                            .iter()
-                            .fold(target.domain(index), |domain, &arm| {
-                                domain.union(target.domain(arm))
-                            })
-                            .is_instance_fixed();
-                        match (!fixed).then(|| substitute.decide(target, index)).flatten() {
-                            Some(option) => {
-                                donder_language::ir::chosen(target, index, &arms, &option)
-                            }
-                            None => target.switch(index, arms),
-                        }
+                    let arm = donder_language::ir::chosen(target, index, &arms, value);
+                    self.node(target, arm, substitute)?
+                } else {
+                    let arms: Box<[Node]> = arms
+                        .iter()
+                        .map(|&arm| self.node(target, arm, substitute))
+                        .collect::<Result<_, _>>()?;
+                    let fixed = arms
+                        .iter()
+                        .fold(target.domain(index), |d, &arm| d.union(target.domain(arm)))
+                        .is_instance_fixed();
+                    let value = control(target, substitute, index, fixed);
+                    match option(true, value.as_ref()) {
+                        Some(v) => donder_language::ir::chosen(target, index, &arms, v),
+                        None => target.switch(index, arms),
                     }
                 }
             }
@@ -303,42 +355,53 @@ impl<'a> Rebuild<'a> {
                 let mut data = self.from.loop_(id).clone();
                 let mut bound = |rebuild: &mut Self, target: &mut Graph, node| {
                     let node = rebuild.node(target, node, substitute)?;
-                    Ok(match decided(target, node, substitute) {
+                    Ok(match control(target, substitute, node, false) {
                         Some(value) => target.constant(value),
                         None => node,
                     })
                 };
                 let start = bound(self, target, data.start)?;
                 let mut end = bound(self, target, data.end)?;
-                // Intersect a strict upper guard with the iteration domain.
-                // Preserve the original lower bound, empty seed and fold order.
                 if let Some(filter) = data.filter
-                    && let Op::Binary(Binary::Less, lhs, rhs) = *self.from.op(filter)
-                    && (lhs == data.index
-                        || matches!(*self.from.op(lhs),Op::Unary(donder_language::ir::Unary::IntToFloat,i) if i==data.index))
-                    && self.from.loops_of(rhs).is_empty()
+                    && let Op::Binary(op, lhs, rhs) = *self.from.op(filter)
                     && let (Some(Value::Int(lo)), Some(Value::Int(hi))) =
                         (target.constant_value(start), target.constant_value(end))
-                    && (lhs == data.index || (*lo >= -(1 << 24) && *hi <= 1 << 24))
-                    && let Some(limit) = substitute.upper_limit(self.from, rhs)
                 {
-                    end = target.constant(Value::Int((*hi).min(limit)));
-                    data.filter = None;
+                    let limit = substitute.upper_limit(self.from, rhs);
+                    let fact = Fact::LoopGuard {
+                        op: op.into(),
+                        index: lhs == data.index,
+                        cast: matches!(*self.from.op(lhs),Op::Unary(Unary::IntToFloat,i) if i==data.index),
+                        exact: *lo >= -(1 << 24) && *hi <= 1 << 24,
+                        independent: self.from.loops_of(rhs).is_empty(),
+                        known: limit.is_some(),
+                    };
+                    if let (Plan::Intersect, Some(limit)) = (fact.plan(), limit) {
+                        end = target.int((*hi).min(limit));
+                        data.filter = None;
+                    }
                 }
-                let plan = substitute.index_plan(target, start, end);
-                let shared = data.shared || plan.shared;
+                let span = substitute.index_span(target, start, end);
+                let shared = Fact::ShareIndex {
+                    shared: data.shared,
+                    small: span.is_some_and(|s| s <= donder_language::vm::STRIP as f64),
+                    pixels: target
+                        .domain(start)
+                        .union(target.domain(end))
+                        .contains(Domain::PIXEL),
+                }
+                .admitted();
                 let (id, index) = target.begin_loop(start, end, shared)?;
                 // Substitution respects the source domain. Intersecting a
                 // guard can only shrink it. Expanding e.g. a bounded parameter
                 // into arithmetic on a live curve can hide the earlier proof.
                 target.bound_loop(id, target.loop_(id).max_span.min(data.max_span));
-                // A field over an empty or singleton domain has no varying index.
-                // Keep the original bounds: the empty case still returns the seed.
-                let singleton = plan.singleton
-                    && !data.reducer.tabulates()
-                    && !matches!(self.from.op(data.body), Op::Tap { .. });
-                self.memo
-                    .insert(data.index, if singleton { start } else { index });
+                let binding = Fact::BindIndex {
+                    singleton: span.is_some_and(|s| s <= 1.0),
+                    table: data.reducer.tabulates(),
+                    tap: matches!(self.from.op(data.body), Op::Tap { .. }),
+                };
+                self.bind(data.index, binding.plan().build(target, &[start, index]));
                 let body = match *self.from.op(data.body) {
                     Op::Tap { .. } => self.tap(target, data.body, id, substitute)?,
                     _ => self.node(target, data.body, substitute)?,
@@ -374,7 +437,7 @@ impl<'a> Rebuild<'a> {
                     .collect::<Result<_, _>>()?;
                 target.add(Op::Pick { index, items })
             }
-            Op::Neighbor => target.add(Op::Neighbor),
+            Op::Neighbor => self.neighbor.unwrap_or_else(|| target.add(Op::Neighbor)),
             Op::Tap { .. } => unreachable!("a tap is copied with its reduction"),
             Op::Scan {
                 direction,
@@ -383,21 +446,28 @@ impl<'a> Rebuild<'a> {
                 contribution,
             } => {
                 let decay = self.node(target, decay, substitute)?;
-                if let Some(input) = self.input(target, input, substitute)? {
-                    let contribution = self.node(target, contribution, substitute)?;
-                    target.add(Op::Scan {
-                        direction,
-                        input,
-                        decay,
-                        contribution,
-                    })
-                } else {
-                    // A light term maps black to zero or missing per channel.
-                    // Both states are stable after one recurrence step.
-                    let black = target.color(Color::BLACK);
-                    let previous = target.binary(Binary::Multiply, black, decay);
-                    let light = self.on_black(target, contribution, substitute)?;
-                    target.binary(Binary::Add, previous, light)
+                let input = self.input(target, input, substitute)?;
+                let fact = Fact::ScanInput {
+                    black: input.is_none(),
+                };
+                match (fact.plan(), input) {
+                    (Plan::Keep, Some(input)) => {
+                        let contribution = self.node(target, contribution, substitute)?;
+                        target.add(Op::Scan {
+                            direction,
+                            input,
+                            decay,
+                            contribution,
+                        })
+                    }
+                    (Plan::OnBlack(previous, neighbor, result), None) => {
+                        let previous = previous.build(target, &[decay]);
+                        let neighbor = neighbor.build(target, &[]);
+                        let light =
+                            self.with_neighbor(target, contribution, neighbor, substitute)?;
+                        result.build(target, &[previous, light])
+                    }
+                    _ => unreachable!("scan input"),
                 }
             }
             Op::Read { input, pixel } => {
@@ -413,27 +483,21 @@ impl<'a> Rebuild<'a> {
                 substitute.read(target, input, pixel)?
             }
         };
-        self.memo.insert(node, built);
+        self.bind(node, built);
         Ok(built)
     }
 
-    /// Evaluate a scan contribution or stencil weight on a black neighbor. The other
-    /// terms may still read a real neighbor, so scope the substitution.
-    fn on_black(
+    /// The neighbor binding only applies inside this scan contribution
+    /// or stencil weight. Other occurrences keep their own neighbor.
+    fn with_neighbor(
         &self,
         target: &mut Graph,
         weight: Node,
+        neighbor: Node,
         substitute: &mut impl Substitute,
     ) -> Result<Node, TooManyLoops> {
         let mut step = Self::new(self.from);
-        let black = target.color(Color::BLACK);
-        for n in self
-            .from
-            .nodes()
-            .filter(|&n| matches!(self.from.op(n), Op::Neighbor))
-        {
-            step.memo.insert(n, black);
-        }
+        step.neighbor = Some(neighbor);
         step.node(target, weight, substitute)
     }
 
@@ -461,39 +525,56 @@ impl<'a> Rebuild<'a> {
         let pixel = pixel
             .map(|n| self.node(target, n, substitute))
             .transpose()?;
-        if let Some(input) = self.input(target, input, substitute)? {
-            let weight = weight
-                .map(|n| self.node(target, n, substitute))
-                .transpose()?;
-            return Ok(target.add(Op::Tap {
-                id,
-                input,
-                edges,
-                weight,
-                scale,
-                pixel,
-            }));
-        }
-        // A missing factor can turn a black contribution into NaN, but
-        // an absent neighbor contributes nothing even then.
-        let weight = weight
-            .map(|n| self.on_black(target, n, substitute))
-            .transpose()?;
-        let black = target.color(Color::BLACK);
-        let Some(factor) = [weight, scale, pixel]
-            .into_iter()
-            .flatten()
-            .reduce(|a, b| target.binary(Binary::Multiply, a, b))
-        else {
-            return Ok(black);
+        let input = self.input(target, input, substitute)?;
+        let fact = Fact::TapInput {
+            black: input.is_none(),
         };
-        let term = target.binary(Binary::Multiply, black, factor);
-        Ok(if edges == Edges::Skip && term != black {
-            let present = target.present(target.loop_(id).index);
-            target.select(present, term, black)
-        } else {
-            term
-        })
+        match (fact.plan(), input) {
+            (Plan::Keep, Some(input)) => {
+                let weight = weight
+                    .map(|n| self.node(target, n, substitute))
+                    .transpose()?;
+                Ok(target.add(Op::Tap {
+                    id,
+                    input,
+                    edges,
+                    weight,
+                    scale,
+                    pixel,
+                }))
+            }
+            (Plan::BlackNeighbor(value), None) => {
+                let black = value.build(target, &[]);
+                let weight = weight
+                    .map(|n| self.with_neighbor(target, n, black, substitute))
+                    .transpose()?;
+                let tap = Fact::BlackTap {
+                    weight: weight.is_some(),
+                    scale: scale.is_some(),
+                    pixel: pixel.is_some(),
+                };
+                let term = tap.plan().build(
+                    target,
+                    &[
+                        weight.unwrap_or(black),
+                        scale.unwrap_or(black),
+                        pixel.unwrap_or(black),
+                    ],
+                );
+                let mask = Fact::BlackMask {
+                    skip: edges == Edges::Skip,
+                    black: term == black,
+                };
+                Ok(match mask.plan() {
+                    Plan::Keep => term,
+                    expr => {
+                        let present = target.present(target.loop_(id).index);
+                        expr.build(target, &[present, term])
+                    }
+                })
+            }
+            _ => unreachable!("stencil input"),
+        }
     }
 
     /// The input a scan or stencil reads once `substitute` renumbers its
@@ -513,9 +594,32 @@ impl<'a> Rebuild<'a> {
     }
 }
 
-fn decided(target: &Graph, node: Node, substitute: &mut impl Substitute) -> Option<Value> {
-    match target.constant_value(node) {
-        Some(value) => Some(value.clone()),
-        None => substitute.decide(target, node),
+/// Open applications retain all formals. The reference path only legalizes
+/// representations that have no direct VM encoding.
+#[cfg(any(test, feature = "tooling"))]
+pub(crate) fn open(
+    body: crate::lower::Body<'_>,
+    baseline: bool,
+) -> Result<(Graph, Node), TooManyLoops> {
+    use super::normalize;
+    use crate::compose::application;
+    struct Generic {
+        baseline: bool,
     }
+    impl Substitute for Generic {
+        fn prune_choices(&self) -> bool {
+            !self.baseline
+        }
+        fn param_integral(&mut self, target: &mut Graph, index: u32) -> Node {
+            application::constant_integral(target, index)
+        }
+    }
+    let inputs = body.graph.inputs();
+    let mut graph = if baseline {
+        Graph::with_rewrite(body.graph.params().to_vec(), inputs, normalize::legalize)
+    } else {
+        normalize::graph(body.graph.params().to_vec(), inputs)
+    };
+    let root = Rebuild::new(body.graph).node(&mut graph, body.root, &mut Generic { baseline })?;
+    Ok((graph, root))
 }

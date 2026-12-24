@@ -2,19 +2,15 @@
 use crate::LowerError;
 use donder_language::ir::structural_operands;
 pub(crate) mod candidates;
-mod compact;
 #[cfg_attr(
     not(any(test, feature = "tooling")),
     expect(unreachable_pub, reason = "exported only by compiler tooling")
 )]
 pub(crate) mod cost;
-mod cull;
 mod emit;
 pub(crate) mod extraction;
 pub(crate) mod facts;
 mod fields;
-mod fixed;
-pub(crate) use fixed::frontier;
 pub(crate) mod fold;
 mod function;
 pub(crate) mod image;
@@ -23,23 +19,18 @@ pub(crate) mod layout;
 pub(crate) mod pipeline;
 mod pointwise;
 mod premises;
+pub(crate) use premises::Terms;
 mod prepare;
 mod projection;
 mod schedule;
 mod search;
 mod seed;
 mod spatial;
-mod specialize;
-mod stencil;
-pub(crate) use compact::compact;
-pub(crate) use cull::cull;
 pub(crate) use function::Choice;
-pub(crate) use kernel::pair_factors;
-pub(crate) use stencil::tap;
 
 #[cfg(any(test, feature = "tooling"))]
 pub(crate) use schedule::baseline;
-pub(crate) use schedule::{schedule, share_loop_index};
+pub(crate) use schedule::schedule;
 /// Execution annotations on a closed body preserve its observable value.
 #[derive(Default, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) struct Execution {

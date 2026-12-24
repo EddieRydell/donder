@@ -1,14 +1,47 @@
 //! Rebuild the selected semantic witness in a binder before VM scheduling.
-use super::saturate;
+use super::{
+    directed::{Fact, Kind, Plan},
+    saturate,
+};
 use crate::optimize::rebuild::{Rebuild, Substitute};
 use crate::semantics::Graph;
 use donder_language::ir::{Node, structural_operands};
 
 pub(crate) fn alternatives(graph: Graph, root: Node, mut visit: impl FnMut(Graph, Node)) {
+    let mut offer = |mut graph: Graph, root| {
+        // The Pair instruction needs both unit coefficients available on
+        // the closed graph. Only referenced literals take VM storage.
+        let factors = graph.nodes().find_map(|n| {
+            let fact = Fact::PairFactors {
+                looped: !graph.loops_of(n).is_empty(),
+                pixel: graph.domain(n).per_pixel(),
+                op: Kind::of(&graph, n),
+            };
+            let plan = fact.plan();
+            (!matches!(*plan, Plan::Keep)).then_some(plan)
+        });
+        if let Some(factors) = factors {
+            factors.pair(&mut graph, &[]);
+        }
+        visit(graph, root);
+    };
+    let (graph, root) = selected(graph, root);
+    if let Ok(Some((masked, result))) = super::cull::cull(&graph, root)
+        && (root != result || !graph.same_structure(&masked))
+    {
+        offer(masked, result);
+    }
+    let packed = super::compact::compact(&graph, root);
+    offer(graph, root);
+    if let Ok(Some((packed, result))) = packed {
+        offer(packed, result);
+    }
+}
+
+fn selected(graph: Graph, root: Node) -> (Graph, Node) {
     let (graph, chosen) = saturate::equations(graph, root);
     if chosen.iter().all(Option::is_none) {
-        visit(graph, root);
-        return;
+        return (graph, root);
     }
     let mut scope = Scope {
         chosen,
@@ -22,10 +55,9 @@ pub(crate) fn alternatives(graph: Graph, root: Node, mut visit: impl FnMut(Graph
         let result = Rebuild::new(&graph)
             .node(&mut candidate, root, &mut scope)
             .unwrap_or_else(|_| unreachable!("chosen witness cannot be rebuilt"));
-        visit(candidate, result);
-        return;
+        return (candidate, result);
     }
-    visit(graph, root);
+    (graph, root)
 }
 
 struct Scope {

@@ -5,8 +5,7 @@ use donder_language::{Shared, ir::Node};
 #[derive(Default)]
 struct Candidates(Vec<Shared<Choice>>);
 impl Candidates {
-    fn body(&mut self, mut graph: Graph, root: Node) {
-        crate::vm::pair_factors(&mut graph);
+    fn body(&mut self, graph: Graph, root: Node) {
         if self
             .0
             .iter()
@@ -42,24 +41,11 @@ impl Candidates {
             }
         }
     }
-
-    fn consider(&mut self, graph: Graph, root: Node) {
-        if let Ok(Some((masked, result))) = crate::vm::cull(&graph, root)
-            && (root != result || !graph.same_structure(&masked))
-        {
-            self.body(masked, result);
-        }
-        let packed = crate::vm::compact(&graph, root);
-        self.body(graph, root);
-        if let Ok(Some((packed, result))) = packed {
-            self.body(packed, result);
-        }
-    }
 }
 
 pub(crate) fn implementations(graph: Graph, root: Node) -> Vec<Shared<Choice>> {
     let mut choices = Candidates::default();
-    crate::optimize::alternatives(graph, root, |g, n| choices.consider(g, n));
+    crate::optimize::alternatives(graph, root, |g, n| choices.body(g, n));
     choices.0
 }
 #[cfg(any(test, feature = "tooling"))]
@@ -69,29 +55,7 @@ pub(crate) fn open(
     body: crate::lower::Body<'_>,
     baseline: bool,
 ) -> Result<Vec<Shared<Choice>>, crate::LowerError> {
-    use crate::compose::application;
-    use crate::optimize::{
-        normalize,
-        rebuild::{Rebuild, Substitute},
-    };
-    struct Generic {
-        baseline: bool,
-    }
-    impl Substitute for Generic {
-        fn prune_choices(&self) -> bool {
-            !self.baseline
-        }
-        fn param_integral(&mut self, target: &mut Graph, index: u32) -> Node {
-            application::constant_integral(target, index)
-        }
-    }
-    let inputs = body.graph.inputs();
-    let mut graph = if baseline {
-        Graph::with_rewrite(body.graph.params().to_vec(), inputs, normalize::legalize)
-    } else {
-        crate::optimize::normalize::graph(body.graph.params().to_vec(), inputs)
-    };
-    let root = Rebuild::new(body.graph).node(&mut graph, body.root, &mut Generic { baseline })?;
+    let (graph, root) = crate::optimize::rebuild::open(body, baseline)?;
     if baseline {
         let mut choices = Candidates::default();
         choices.schedules(Shared::new(graph.close()), root, crate::vm::baseline);

@@ -660,15 +660,6 @@ pub(crate) fn schedule(graph: &Graph, root: Node, literals: &[Node]) -> Facts {
     facts
 }
 
-/// A single index can traverse the union of nearby per-pixel ranges.
-pub(crate) fn share_loop_index(graph: &Graph, start: Node, end: Node, span: f64) -> bool {
-    span <= donder_language::vm::STRIP as f64
-        && graph
-            .domain(start)
-            .union(graph.domain(end))
-            .contains(Domain::PIXEL)
-}
-
 #[cfg(any(test, feature = "tooling"))]
 pub(crate) fn baseline(graph: &Graph, root: Node, literals: &[Node]) -> Facts {
     Facts::derive(

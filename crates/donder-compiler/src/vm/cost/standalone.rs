@@ -40,16 +40,17 @@ pub(crate) fn minimum_for<'a>(
     target: &crate::VmTarget,
 ) -> Result<&'a Choice, LowerError> {
     let mut error = None;
-    choices
+    let candidates = choices
         .iter()
-        .filter_map(|term| match term.infer() {
+        .enumerate()
+        .filter_map(|(i, term)| match term.infer() {
             Ok(cost)
                 if target.image_limit.is_none_or(|limit| cost.bytes() <= limit)
                     && target
                         .workspace_limit
                         .is_none_or(|limit| cost.storage().arena_words * 4 <= limit) =>
             {
-                Some(&**term)
+                Some((i, term.simple_score()))
             }
             Ok(_) => {
                 error = Some(LowerError::Capacity);
@@ -59,7 +60,8 @@ pub(crate) fn minimum_for<'a>(
                 error.get_or_insert(e);
                 None
             }
-        })
-        .min_by_key(|term| term.simple_score())
+        });
+    crate::equations::minimum(candidates)
+        .map(|i| &*choices[i])
         .ok_or_else(|| error.unwrap_or(LowerError::Capacity))
 }

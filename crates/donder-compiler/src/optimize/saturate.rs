@@ -1,5 +1,5 @@
 //! Scoped equations run in egglog; concrete witnesses keep typed IR and binders.
-use super::{affine, recipe, rules};
+use super::{affine, directed::Fact, recipe, rules};
 use crate::{equations as engine, semantics::Graph, show::Head};
 use donder_language::ir::{Binary, Node, Op, Ternary, Unary, structural_operands};
 use donder_language::values::{Type, Value as IrValue};
@@ -56,61 +56,38 @@ impl Witnesses {
         let id = if let Some(constructor) = constructor {
             state.add(constructor, egglog::RawValues(children))?
         } else {
-            let args = engine::arguments(state, children.into_iter())?;
-            state.add("Opaque", (head_id as i64, args))?
+            engine::opaque(state, head_id, children)?
         };
         let (ty, _) = self.types.insert_full(g.ty(n).clone());
-        state.add("TypeOf", (id, ty as i64))?;
-        if g.annotation(n).is_finite() {
-            state.add("Finite", (id,))?;
-        }
-        if g.domain(n).per_pixel() {
-            state.add("Pixel", (id,))?;
-        } else {
-            state.add("Uniform", (id,))?;
-        }
-        if matches!(g.ty(n), Type::Float | Type::Int | Type::Color) {
-            state.add("FloatIntColor", (id,))?;
-        }
-        if g.ty(n) == &Type::Color {
-            state.add("ColorType", (id,))?;
-        }
+        state.add(
+            "Analysis",
+            (
+                id,
+                ty as i64,
+                g.annotation(n).is_finite(),
+                g.domain(n).per_pixel(),
+            ),
+        )?;
         if g.ty(n) == &Type::Float {
-            state.add("FloatType", (id,))?;
             let range = g.annotation(n);
             if range.min == 0.0 && range.max == 0.0 {
                 state.add("Zero", (id, n.index() as i64))?;
             }
         }
-        // Only pure pointwise operations can be lifted through a choice.
         match *g.op(n) {
             Op::Unary(f, x)
-                if matches!(g.ty(x), Type::Float | Type::Int | Type::Color | Type::Bool)
-                    && !matches!(f, Unary::GroupMin | Unary::GroupMax | Unary::Live) =>
+                if (Fact::LiftUnary {
+                    op: f.into(),
+                    ty: g.ty(x).into(),
+                })
+                .admitted() =>
             {
                 state.add("UnaryForm", (id, head_id as i64, self.id(x)))?;
             }
-            Op::Binary(
-                Binary::Add
-                | Binary::Subtract
-                | Binary::Multiply
-                | Binary::Divide
-                | Binary::Min
-                | Binary::Max
-                | Binary::GradientSample
-                | Binary::CurveSample
-                | Binary::Power
-                | Binary::ValueOr
-                | Binary::Atan2,
-                x,
-                y,
-            ) => {
+            Op::Binary(f, x, y) if (Fact::LiftBinary { op: f.into() }).admitted() => {
                 state.add("BinaryForm", (id, head_id as i64, self.id(x), self.id(y)))?;
             }
             _ => {}
-        }
-        if matches!(g.ty(n), Type::Float | Type::Color) {
-            state.add("FloatOrColor", (id,))?;
         }
         if let Op::Unary(Unary::Exp, x) = *g.op(n) {
             let (numerator, denominator, coefficient) = rules::exponential_scale(g, x);
@@ -154,41 +131,43 @@ impl Witnesses {
         first
     }
 
-    /// Price concrete, typed witnesses rather than unrestricted syntax trees.
-    /// Structural operands include binder dependencies not present in the term encoding.
+    /// Price concrete, typed witnesses. The initial reachable set includes
+    /// structural operands such as index bounds. Scoped recipes add no binders.
     fn choose(&mut self, eg: &mut EGraph, g: &Graph) -> Vec<Option<Node>> {
         let mut chosen = vec![None; g.nodes().len()];
-        if self.representatives(g).len() == self.ids.iter().flatten().count() {
+        // Every singleton already has its winner. Only choices and their
+        // full dependency closure can affect a cost comparison. Seed all
+        // alternatives, including cyclic ones, before following operands.
+        let mut first = HashMap::new();
+        let mut contested = HashSet::new();
+        let mut work = Vec::new();
+        for (n, &class) in g.nodes().zip(&self.ids) {
+            if let Some(class) = class
+                && let Some(previous) = first.insert(class, n)
+            {
+                if contested.insert(class) {
+                    work.push(previous);
+                }
+                work.push(n);
+            }
+        }
+        if work.is_empty() {
             return chosen;
         }
-
         let nodes: Vec<_> = g.nodes().collect();
-        let mut work: Vec<_> = nodes
-            .iter()
-            .copied()
-            .filter(|n| self.ids.get(n.index()).is_some_and(Option::is_some))
-            .collect();
-        let mut registered: HashSet<_> = work.iter().copied().collect();
-        let mut i = 0;
-        while i < work.len() {
-            for child in structural_operands(g, work[i]) {
-                if registered.insert(child) {
-                    work.push(child);
-                }
-            }
-            i += 1;
-        }
-
+        let mut priced = vec![false; nodes.len()];
         engine::checked(eg.update(|mut state| {
-            for &n in &work {
-                self.intern(&mut state, g, n)?;
-            }
-            for &n in &work {
+            while let Some(n) = work.pop() {
+                if std::mem::replace(&mut priced[n.index()], true) {
+                    continue;
+                }
+                let operands = structural_operands(g, n);
+                work.extend_from_slice(&operands);
                 engine::price(
                     &mut state,
                     n.index(),
                     self.id(n),
-                    structural_operands(g, n).into_iter().map(|n| self.id(n)),
+                    operands.into_iter().map(|n| self.id(n)),
                     super::node_weight(g, n),
                 )?;
             }
@@ -198,9 +177,10 @@ impl Witnesses {
         engine::select(eg, |class, id| {
             winners.insert(class, nodes[id]);
         });
-        self.refresh(eg);
         for (n, &class) in g.nodes().zip(&self.ids) {
-            if let Some(class) = class {
+            if let Some(class) = class
+                && contested.contains(&class)
+            {
                 let winner = winners[&class];
                 assert_eq!(g.ty(n), g.ty(winner));
                 if n != winner {
@@ -235,8 +215,9 @@ impl Witnesses {
 }
 
 thread_local! {
-    // The programs are fixed. Clone an empty rule database for each scope
-    // so no lexical identity, analysis fact or equality can escape it.
+    // The program has no persistent facts. Reuse the compiled rules
+    // after clearing every table, including all constructors.
+    static CLEAN: std::cell::Cell<Option<(EGraph, usize)>> = const { std::cell::Cell::new(None) };
     static SCOPE: EGraph = {
         let mut eg = engine::cost_engine();
         add_primitive!(&mut eg, "integral-exponent" = |a: F| -?> i64 {{
@@ -250,8 +231,14 @@ thread_local! {
 }
 
 pub(super) fn equations(mut g: Graph, root: Node) -> (Graph, Vec<Option<Node>>) {
-    let mut eg = SCOPE.with(Clone::clone);
-    let mut witnesses = Witnesses::default();
+    let (mut eg, used) = CLEAN
+        .take()
+        .unwrap_or_else(|| (SCOPE.with(Clone::clone), 0));
+    // The first three keys are the numeric sorts used by scope.egg.
+    let mut witnesses = Witnesses {
+        types: IndexSet::from([Type::Float, Type::Color, Type::Int]),
+        ..Witnesses::default()
+    };
     let mut fuel = LIMIT;
     let max_nodes = g.nodes().len().saturating_add(8 * LIMIT);
     let (mut nodes, users) = affine::regions(&g, root);
@@ -291,6 +278,20 @@ pub(super) fn equations(mut g: Graph, root: Node) -> (Graph, Vec<Option<Node>>) 
         }
         engine::checked(eg.update(|mut state| witnesses.union(&mut state, &g, &pairs, &mut fuel)));
     }
+    // A final admitted pair can be on the very last allowed round.
+    if !pairs.is_empty() {
+        witnesses.refresh(&eg);
+    }
     let chosen = witnesses.choose(&mut eg, &g);
+
+    // Clearing tables does not reclaim the backing union-find or literal
+    // interner. Periodically retire those too, only between complete scopes.
+    let used = used + g.nodes().len();
+    if used < 16 * 1024 {
+        for name in eg.get_function_names() {
+            engine::checked(eg.clear_function(&name));
+        }
+        CLEAN.set(Some((eg, used)));
+    }
     (g, chosen)
 }

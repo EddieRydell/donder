@@ -49,13 +49,11 @@ impl Choice {
     /// Offer the cheapest admissible sibling when it improves the score.
     /// Equal scores retain the existing scheduled witness.
     pub(crate) fn sibling(choices: &[Shared<Choice>]) -> Option<usize> {
-        let base = choices.first()?.simple_score();
-        choices
+        let candidates = choices
             .iter()
             .enumerate()
-            .skip(1)
-            .filter(|(_, term)| term.simple_score() < base && term.infer().is_ok())
-            .min_by_key(|(i, term)| (term.simple_score(), *i))
-            .map(|(i, _)| i)
+            .filter(|(i, term)| *i == 0 || term.infer().is_ok())
+            .map(|(i, term)| (i, term.simple_score()));
+        crate::equations::minimum(candidates).filter(|&i| i != 0)
     }
 }

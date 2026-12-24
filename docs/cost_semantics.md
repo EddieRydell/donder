@@ -414,17 +414,25 @@ cardinality can reuse a producer cost. Unknown nonlinear inputs can still
 prevent recovery of a joint distribution. The independent decoded-code
 bounds judgment never substitutes this phase or an estimated cardinality.
 
-The production extractor uses the same positive additive node weights
-at each level of optimization: stage weight 128 for pixels, 4 for strip
-and target, 1 for earlier stages; operation weight 16 for transcendentals
-and power/atan2, 1 otherwise. A lexical e-class receives the minimum
-of node weight plus child class scores. Repeated relaxation over concrete
-witnesses produces a finite acyclic representative when one exists.
-The chosen typed expression is rebuilt with sharing. Standalone function
-scores sum each reachable node once, after scheduling; a whole-show signal
-score adds the function score to the cost of its signal dependencies.
-These are deliberately coarse approximations, not globally minimal DAG
-costs or a runtime prediction.
+The [egglog extractor](../crates/donder-compiler/src/optimize/extract.egg)
+uses positive additive weights. Multiply the stage weight (128 for pixels,
+4 for strips and targets, 1 for earlier stages) by the operation weight
+(16 for transcendental operations, power and atan2, 1 otherwise).
+A lexical e-class receives the minimum of node weight plus child class
+scores. Repeated relaxation over concrete witnesses produces a finite
+acyclic representative when one exists. The smallest witness ID breaks
+ties. Rebuild preserves sharing.
+
+A closed function's weight counts each reachable typed node once.
+Each signal costs one plus the cost of its signal inputs and, for a
+function application, its function weight. Repeated inputs count once
+per occurrence. A clip product contributes one weight summed over its
+demanded projections. The [extractor](../crates/donder-compiler/src/optimize/extract.rs)
+starts at the output and each demanded product. It prices all admissible
+alternatives of each reachable class, following their signal inputs.
+The same minimum and tie rule select closed, signal and tuple witnesses.
+The score is a work estimate. Sharing in the final DAG and actual hardware
+can change relative runtime.
 
 VM admission (storage bounds, table extents, code and execution depth)
 remains an independent requirement. The compiler rejects a standalone
@@ -461,7 +469,7 @@ assignment. Substitution, folding and projection preserve evaluation in
 the original environment. Only the two closed applications are equal.
 Unifying the open definitions would let one caller change another.
 
-The egg applier matches the show binder once. For calls to the same
+The [specialization driver](../crates/donder-compiler/src/compose/specialize.rs) visits the show binder once. For calls to the same
 template form a product `Calls`. An event refers to one component by
 `CallAt`. Match a common set of formal indices across the product.
 The substitution Si can have different values for every component,
@@ -497,12 +505,11 @@ counts of pixel reductions. This limits exploration before substitution.
 
 Group the retained patterns by formal indices in descending order of
 demand covered. Visit candidate bodies round robin, including the generic
-template. When an alternative generic body reduces the number of
-expensive loop primitives evaluated per pixel, give the first turn to
-one with the fewest such primitives. The predicate is shared with
-[mask formation](../crates/donder-compiler/src/vm/premises.rs). Otherwise visit
-the generic template last. These priorities govern what egg explores.
-Only the judgment below ranks the generated shows.
+template. A strictly cheaper admissible generic sibling gets the first
+turn. Egglog compares the same reachable-node weights used in extraction.
+Otherwise the generic template goes last. This schedule governs which
+matches enter the show graph. The whole-show judgment ranks the resulting
+implementations.
 
 ## Whole-show judgment
 
@@ -634,9 +641,7 @@ After rebuilding, relax positive additive signal scores over the executable
 nodes in every reachable signal class. Choose one implementation of each
 distinct clip product by summing the scores of its demanded projections.
 All uses of that product share the same implementation. Compute exact image
-and arena bytes for this single selection. An infeasible total is an error;
-the former enumeration of Cartesian products and memory/work frontiers is
-not part of extraction. The resulting cost ordering is approximate even
+and arena bytes for this single selection. An infeasible total is an error. The resulting cost ordering is approximate even
 within the finite graph, because tree scores may count shared producers
 more than once.
 

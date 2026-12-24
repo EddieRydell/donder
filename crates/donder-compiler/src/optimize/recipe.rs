@@ -1,8 +1,7 @@
 //! Reify egglog recipes through the same typed constructors as lowering.
-use super::rules;
+use super::{directed::Fact, rules};
 use crate::{equations, semantics::Graph, show::Head};
 use donder_language::ir::{Binary, Node, Unary};
-use donder_language::values::Type;
 use egglog::{EGraph, Value};
 use indexmap::IndexSet;
 use std::collections::HashMap;
@@ -65,12 +64,14 @@ impl Recipe {
                 return g.annotation(n).is_finite().then_some(n);
             }
             Self::Scale(args) => {
-                let mut common = args[0].build(g)?;
-                let mut factor = args[1].build(g)?;
-                if g.ty(common) == &Type::Float && g.ty(factor) == &Type::Color {
-                    std::mem::swap(&mut common, &mut factor);
+                let common = args[0].build(g)?;
+                let factor = args[1].build(g)?;
+                Fact::ScaleValue {
+                    left: g.ty(common).into(),
+                    right: g.ty(factor).into(),
                 }
-                g.binary(Binary::Multiply, common, factor)
+                .plan()
+                .build(g, &[common, factor])
             }
             Self::DropZero(value, zero) => {
                 let value = value.build(g)?;

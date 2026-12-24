@@ -16,39 +16,53 @@ live in [donder-language](../crates/donder-language/src/lib.rs).
 The [project cache](../crates/donder-project-io/src/check_cache.rs) reuses unchanged
 definitions. The [show pipeline](../crates/donder-compiler/src/vm/pipeline.rs) chooses
 implementations in the context of all retained outputs. Firmware builds omit
-the compiler, project model, parser and egg.
+the compiler, project model, parser and egglog.
 
-| Subject | Authoritative Rust definitions |
+| Subject | Authoritative definitions |
 | --- | --- |
 | Source | [Script syntax](../crates/donder-frontend/src/syntax/ast.rs), [parser](../crates/donder-frontend/src/syntax/parser.rs), [data syntax](../crates/donder-frontend/src/data/mod.rs) and [builtins](../crates/donder-frontend/src/builtins.rs) |
 | Surface → IR | [Script typing and translation](../crates/donder-frontend/src/check/mod.rs), [checked definitions and invocations](../crates/donder-language/src/surface/mod.rs), [application](../crates/donder-compiler/src/compose/operands.rs), [sequence and domains](../crates/donder-model/src/selection/stage.rs), [console](../crates/donder-model/src/selection/console.rs) and [signal wiring](../crates/donder-model/src/selection/composition.rs) |
-| IR | [Typed terms and heads](../crates/donder-language/src/ir/mod.rs), [egg terms](../crates/donder-compiler/src/show/expr.rs), [value semantics](../crates/donder-compiler/src/semantics.rs), [ranges](../crates/donder-compiler/src/semantics/interval.rs), [show terms and sorts](../crates/donder-compiler/src/show.rs), [console actions and live bindings](../crates/donder-runtime/src/host/builder/console.rs), [execution annotations](../crates/donder-compiler/src/vm/facts.rs), [closed functions](../crates/donder-compiler/src/vm/function.rs) and [structural fold](../crates/donder-compiler/src/vm/fold.rs) |
+| IR | [Typed terms and heads](../crates/donder-language/src/ir/mod.rs), [show expressions](../crates/donder-compiler/src/show/expr.rs), [value semantics](../crates/donder-compiler/src/semantics.rs), [ranges](../crates/donder-compiler/src/semantics/interval.rs), [show terms and sorts](../crates/donder-compiler/src/show.rs), [console actions and live bindings](../crates/donder-runtime/src/host/builder/console.rs), [execution annotations](../crates/donder-compiler/src/vm/facts.rs), [closed functions](../crates/donder-compiler/src/vm/function.rs) and [structural fold](../crates/donder-compiler/src/vm/fold.rs) |
 | IR → IR | [Rule inventory](../crates/donder-compiler/src/optimize/mod.rs) and the index below |
-| Cost | [Function judgment](../crates/donder-compiler/src/vm/cost/function.rs), [event algebra](../crates/donder-compiler/src/vm/cost/algebra.rs), [observations](../crates/donder-compiler/src/vm/cost/infer.rs), [standalone](../crates/donder-compiler/src/vm/cost/standalone.rs), [whole show](../crates/donder-compiler/src/vm/extraction.rs), [activity](../crates/donder-compiler/src/vm/extraction/playback.rs), [event weights and memory limits](../crates/donder-compiler/src/vm/cost/target.rs), [primitive events](../crates/donder-compiler/src/vm/cost/primitives.rs), [live signals](../crates/donder-compiler/src/vm/layout.rs), [image counts](../crates/donder-runtime/src/host/builder/image.rs), [resources](../crates/donder-runtime/src/host/builder/pool/resources.rs), [strips](../crates/donder-runtime/src/host/builder/strips.rs) and [lifetimes](../crates/donder-compiler/src/vm/cost/lifetimes.rs) |
-| Selection | [Minimum of the complete frontier](../crates/donder-compiler/src/vm/extract.rs) |
+| Cost | [Function judgment](../crates/donder-compiler/src/vm/cost/function.rs), [event algebra](../crates/donder-compiler/src/vm/cost/algebra.rs), [observations](../crates/donder-compiler/src/vm/cost/infer.rs), [standalone](../crates/donder-compiler/src/vm/cost/standalone.rs), [show memory](../crates/donder-compiler/src/vm/extraction.rs), [node weights](../crates/donder-compiler/src/optimize/mod.rs), [memory limits](../crates/donder-compiler/src/cache.rs), [primitive events](../crates/donder-compiler/src/vm/cost/primitives.rs), [live signals](../crates/donder-compiler/src/vm/layout.rs), [image counts](../crates/donder-runtime/src/host/builder/image.rs), [resources](../crates/donder-runtime/src/host/builder/pool/resources.rs), [strips](../crates/donder-runtime/src/host/builder/strips.rs) and [lifetimes](../crates/donder-compiler/src/vm/cost/lifetimes.rs) |
+| Selection | [Additive cost and tie breaking](../crates/donder-compiler/src/optimize/extract.egg), [witness encoding](../crates/donder-compiler/src/equations.rs), [signal and tuple roots](../crates/donder-compiler/src/optimize/extract.rs) |
 | IR → VM | [Storage and words](../crates/donder-compiler/src/vm/emit.rs) and [show placement](../crates/donder-compiler/src/vm/image.rs) over the [structured](../crates/donder-compiler/src/vm/fold/structured.rs) and [pointwise](../crates/donder-compiler/src/vm/pointwise.rs) cases of the IR fold |
 | VM | [Instructions](../crates/donder-language/src/vm/mod.rs), [word codec](../crates/donder-language/src/vm/word.rs), [interpreter](../crates/donder-runtime/src/dsl/vm), [image format](../crates/donder-runtime/src/format.rs), [workspace](../crates/donder-runtime/src/workspace.rs) and [playback](../crates/donder-runtime/src/playback.rs) |
 
 ## Adding an equality
 
-Start in [rules.rs](../crates/donder-compiler/src/optimize/rules.rs). Add one typed pattern,
-its premises and its right-hand side to the `equations!` invocation.
-Repeated variables match the same class. The Rust expression returns
-an optional typed term. Prove the equality under Donder's missing-value,
-rounding and scope rules. Keep profitability in the cost model.
+Choose the kind of equality first. Prove it under Donder's missing-value,
+rounding and scope rules.
 
-| Scope | Rewrite families |
+- **One normal form.** Add a directed rule to the relevant `.egg` file below.
+  The input relation describes one match. Its `q` identifies the query.
+  `Offer` gives a priority and a replacement over local operands `A`, `B`,
+  and so on. Lower priorities win. Conflicting results at one priority
+  are errors. For a new fact or recipe, add the typed binding in
+  [directed.rs](../crates/donder-compiler/src/optimize/directed.rs).
+- **Competing expressions.** In [scope.egg](../crates/donder-compiler/src/optimize/scope.egg),
+  equate existing terms with `rewrite` or propose a `Rewrite` recipe.
+  Repeated variables match the same class. [Typed construction](../crates/donder-compiler/src/optimize/recipe.rs)
+  checks the result in its original binder. The [cost rules](../crates/donder-compiler/src/optimize/extract.egg)
+  decide which admissible witness wins.
+- **Whole-show equivalence.** Add a typed fact in [show.rs](../crates/donder-compiler/src/show.rs)
+  and its equality to [show.egg](../crates/donder-compiler/src/optimize/show.egg).
+  Keep event identity and timing on the original clip sites.
+
+| Scope | Rule families |
 | --- | --- |
-| Show | [Close calls](../crates/donder-compiler/src/compose/show.rs), [black inputs, signal fusion and mixing](../crates/donder-compiler/src/compose/signals.rs), [partial application](../crates/donder-compiler/src/vm/specialize.rs), [reuse of closed calls](../crates/donder-compiler/src/cache.rs) |
-| Function | [Substitution](../crates/donder-compiler/src/optimize/rebuild.rs), [application](../crates/donder-compiler/src/compose/application.rs), [fixed frontier](../crates/donder-compiler/src/vm/fixed.rs), [argument elimination](../crates/donder-compiler/src/cache/templates.rs), [curves and gradients](../crates/donder-compiler/src/compose/shape.rs), [neighborhoods](../crates/donder-compiler/src/vm/stencil.rs) |
-| Scalar | [RHS normal form](../crates/donder-compiler/src/optimize/normalize.rs), [affine regions](../crates/donder-compiler/src/optimize/affine.rs), [pattern rules](../crates/donder-compiler/src/optimize/rules.rs), [saturation](../crates/donder-compiler/src/optimize/saturate.rs) |
-| Execution | [Closure under binders](../crates/donder-compiler/src/optimize/realize.rs), [masking](../crates/donder-compiler/src/vm/cull.rs), [stable compaction](../crates/donder-compiler/src/vm/compact.rs), [placement](../crates/donder-compiler/src/vm/schedule.rs), [fields](../crates/donder-compiler/src/vm/fields.rs), [covers](../crates/donder-compiler/src/vm/kernel.rs), [spatial search](../crates/donder-compiler/src/vm/search.rs), [indexed disks](../crates/donder-compiler/src/vm/spatial.rs), [key projection and offset tiling](../crates/donder-compiler/src/vm/projection.rs), [premises](../crates/donder-compiler/src/vm/premises.rs) |
+| Show | [Signals and fusion](../crates/donder-compiler/src/optimize/signals.egg), [shared applications](../crates/donder-compiler/src/optimize/specialize.egg), [closure and congruence](../crates/donder-compiler/src/optimize/show.egg) |
+| Function | [Arguments, automation and resource shapes](../crates/donder-compiler/src/optimize/binding.egg), [branch pruning, fixed frontier and stencils](../crates/donder-compiler/src/optimize/rebuild.egg), [residual formals](../crates/donder-compiler/src/optimize/substitution.rs) |
+| Scalar | [Normal forms](../crates/donder-compiler/src/optimize/normalize.egg), [affine regions](../crates/donder-compiler/src/optimize/affine.egg), [guarded construction](../crates/donder-compiler/src/optimize/guards.egg), [scoped equations](../crates/donder-compiler/src/optimize/scope.egg) |
+| Ordered folds | [Support, masking and stable compaction](../crates/donder-compiler/src/optimize/strip.egg), [numeric proofs](../crates/donder-compiler/src/optimize/support.rs) |
+| VM | [placement](../crates/donder-compiler/src/vm/schedule.rs), [fields](../crates/donder-compiler/src/vm/fields.rs), [covers](../crates/donder-compiler/src/vm/kernel.rs), [spatial search](../crates/donder-compiler/src/vm/search.rs), [indexed disks](../crates/donder-compiler/src/vm/spatial.rs), [key projection and offset tiling](../crates/donder-compiler/src/vm/projection.rs), [premises](../crates/donder-compiler/src/vm/premises.rs) |
 
 Source graphs intern terms exactly. During reconstruction the compiler
-[normalizes](../crates/donder-compiler/src/optimize/normalize.rs) a node
-after its operands. Optional scalar equalities use a bounded egg runner.
-Each resulting graph receives one deterministic VM schedule. The cost
-interpretation records work and lifetimes without creating instructions.
+[normalizes](../crates/donder-compiler/src/optimize/normalize.rs) after
+building the operands. It interns only the replacement as a node.
+The [scope driver](../crates/donder-compiler/src/optimize/saturate.rs)
+then runs bounded equality saturation over the resulting graph.
+The VM schedules closed bodies and checks target constraints before emission.
 
 A show rewrite can specialize a tuple of calls together. Each projection
 retains its own arguments, timing and target. The rewrite budgets
@@ -56,7 +70,7 @@ constrain which alternatives enter the show graph.
 
 ## What counts as a generated implementation
 
-The final egg rebuild freezes the options for a show. Start at the output,
+The final egglog rebuild freezes the options for a show. Start at the output,
 pick one executable member for each reachable signal class, and pick one
 tuple per demanded `Calls` class. For example, if two clips both use
 `CallAt(0, t)`, both use the same implementation of row zero of `t`.
@@ -64,13 +78,10 @@ They still contribute their separate durations. If a fused operator
 removes its sole producer, the producer no longer requires a choice.
 A template that was never applied to this show cannot be selected.
 
-The target scores the full vector and layout before dominance. `Show::for_each_cost` visits each complete assignment before dominance
-filtering. For any discarded cost there is a retained cost no greater
-in work, image bytes or workspace bytes. Any loss nondecreasing in
-those three arguments therefore attains its minimum on the frontier.
-This includes the default order by excess image bytes and then work.
-It does not guarantee that the model predicts wall-clock time, or that
-a generation budget introduced all mathematically valid alternatives.
+Egglog minimizes the positive additive score of admissible implementations.
+The VM measures the selected show's image and workspace. An oversized
+show fails admission even if another assignment could fit. The score
+approximates work, and the search budgets bound the generated set.
 
 ## Auditing a choice
 
@@ -78,12 +89,14 @@ a generation budget introduced all mathematically valid alternatives.
    [stage.rs](../crates/donder-model/src/selection/stage.rs) for a show. An open definition
    has a source observation even when no VM realization fits.
 2. Inspect [show.rs](../crates/donder-compiler/src/compose/show.rs) for the order of the show rules.
-   [Rebuilding](../crates/donder-compiler/src/optimize/rebuild.rs) substitutes terms directly. Scalar patterns use an egg runner. Generation budgets
-   control which equalities are available to later phases.
-3. Follow `Show::costs` through [extraction.rs](../crates/donder-compiler/src/vm/extraction.rs). It enumerates
-   complete signal and clip choices with one assignment per shared
-   class. A bare e-node has no scalar score independent of its children
-   and uses. Only complete costs can dominate one another.
+   [Rebuilding](../crates/donder-compiler/src/optimize/rebuild.rs) materializes
+   substitutions and the [scoped rules](../crates/donder-compiler/src/optimize/scope.egg)
+   propose alternatives. Generation budgets govern which matches enter the graph.
+3. Follow the [signal and tuple witnesses](../crates/donder-compiler/src/optimize/extract.rs)
+   into the [egglog cost rules](../crates/donder-compiler/src/optimize/extract.egg).
+   A tuple contributes the sum over its demanded projections. The
+   [VM planner](../crates/donder-compiler/src/vm/extraction.rs) checks the memory
+   required by the selected witnesses.
 4. Follow the selected IDs through [image.rs](../crates/donder-compiler/src/vm/image.rs).
    `Choice::program` encodes on first use. The VM has no optimization
    pass over the resulting instructions.
@@ -104,8 +117,8 @@ checks the predicted events against decoded words for every bundled
 definition. `joint_substitution_preserves_the_other_arguments_of_each_call`
 checks the graph before any pricing or encoding.
 The [exhaustive test](../crates/donder-compiler/src/exhaustive.rs) independently enumerates
-an entire small show, emits every candidate in the test harness and
-checks each cost, the frontier and the minima under several policies.
+a small show's assignments and checks the selected score, resource
+counts and capacity limits.
 
 See the [compiler guide](effect_compiler.md) and
 [cost judgment](cost_semantics.md) for inspection and examples.

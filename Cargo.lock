@@ -1869,6 +1869,7 @@ dependencies = [
  "egglog",
  "fs-err",
  "indexmap 2.14.2",
+ "rayon",
 ]
 
 [[package]]
@@ -2166,7 +2167,6 @@ dependencies = [
  "cc",
  "crc32fast",
  "crossbeam-channel",
- "crossbeam-deque",
  "crossbeam-utils",
  "dispatch2",
  "either",

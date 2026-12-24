@@ -174,6 +174,17 @@ impl std::fmt::Display for Id {
     }
 }
 
+/// Facts supplied by directed rules and the specialization schedule.
+/// Closure keys name the original application, even across unions.
+#[derive(Clone, Copy)]
+pub(crate) enum Equation {
+    Signal(Id, Id),
+    Fusion(Id, Id),
+    Implementation(Id, Id),
+    Closed(Id, Id),
+    Projection(Id, Id),
+}
+
 pub(crate) struct Arena {
     nodes: IndexSet<Expr>,
     sorts: Vec<Sort>,
@@ -192,7 +203,7 @@ impl Default for Arena {
             sorts: Vec::new(),
             classes: Vec::new(),
             members: Vec::new(),
-            engine: equations::engine(),
+            engine: equations::show_engine(),
             heads: IndexSet::new(),
             ids: Vec::new(),
             bindings: Sorts::default(),
@@ -231,26 +242,54 @@ impl Arena {
 
     /// Submit new witnesses and equalities in one batch. The resulting
     /// immutable class view uses the first source witness as the stable key.
-    pub(crate) fn rebuild(&mut self, pairs: &[(Id, Id)]) {
+    pub(crate) fn rebuild(&mut self, facts: &[Equation]) {
         use egglog::prelude::*;
         equations::checked(self.engine.update(|mut state| {
             for i in self.ids.len()..self.nodes.len() {
                 let expr = &self.nodes[i];
                 let (head, _) = self.heads.insert_full(expr.head);
-                let args = equations::arguments(
-                    &mut state,
-                    expr.children.iter().map(|child| self.ids[child.0]),
-                )?;
-                let value = state.add("Opaque", (head as i64, args))?;
+                let children = expr
+                    .children
+                    .iter()
+                    .map(|child| self.ids[child.0])
+                    .collect();
+                let value = equations::opaque(&mut state, head, children)?;
                 state.set("witness", (i as i64,), value)?;
                 self.ids.push(value);
             }
-            for &(a, b) in pairs {
+            for &fact in facts {
+                let (a, b) = match fact {
+                    Equation::Signal(a, b)
+                    | Equation::Fusion(a, b)
+                    | Equation::Implementation(a, b)
+                    | Equation::Closed(a, b)
+                    | Equation::Projection(a, b) => (a, b),
+                };
                 assert_eq!(self.sorts[a.0], self.sorts[b.0]);
-                state.union(self.ids[a.0], self.ids[b.0])?;
+                let pair = (self.ids[a.0], self.ids[b.0]);
+                match fact {
+                    Equation::Signal(..) => {
+                        state.add("SignalNormal", pair)?;
+                    }
+                    Equation::Fusion(..) => {
+                        state.add("Fused", pair)?;
+                    }
+                    Equation::Implementation(..) => {
+                        state.add("Implementation", pair)?;
+                    }
+                    Equation::Closed(..) => {
+                        state.add("Closed", (pair.0, b.0 as i64))?;
+                    }
+                    Equation::Projection(..) => {
+                        state.set("projection", (a.0 as i64,), pair.1)?;
+                    }
+                }
             }
             Ok(())
         }));
+        if !facts.is_empty() {
+            equations::checked(self.engine.step_rules("show"));
+        }
         equations::witnesses(&self.engine, |i, value| self.ids[i] = value);
         let mut first = HashMap::new();
         for members in &mut self.members {
@@ -275,7 +314,7 @@ pub(crate) struct Module {
     pub(crate) calls: IndexSet<Shared<crate::compose::application::Call>>,
     pub(crate) seeds: Vec<(Id, crate::cache::Key)>,
     pub(crate) definitions: HashMap<Id, CheckedDefinition>,
-    pub(crate) equations: Vec<(Id, Id)>,
+    pub(crate) equations: Vec<Equation>,
 }
 
 impl Module {

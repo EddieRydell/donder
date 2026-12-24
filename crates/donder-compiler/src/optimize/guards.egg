@@ -1,0 +1,35 @@
+; Directed subexpressions of scoped equality recipes. Lift only pure
+; pointwise operators through a pixel-dependent choice.
+(rule ((LiftUnary q $GroupMin t)) ((Offer q 0 (Keep))))
+(rule ((LiftUnary q $GroupMax t)) ((Offer q 0 (Keep))))
+(rule ((LiftUnary q $Live t)) ((Offer q 0 (Keep))))
+(rule ((LiftUnary q op $Float)) ((Offer q 1 (Admit))))
+(rule ((LiftUnary q op $Int)) ((Offer q 1 (Admit))))
+(rule ((LiftUnary q op $Bool)) ((Offer q 1 (Admit))))
+(rule ((LiftUnary q op $Color)) ((Offer q 1 (Admit))))
+(rule ((LiftBinary q $Add)) ((Offer q 0 (Admit))))
+(rule ((LiftBinary q $Subtract)) ((Offer q 0 (Admit))))
+(rule ((LiftBinary q $Multiply)) ((Offer q 0 (Admit))))
+(rule ((LiftBinary q $Divide)) ((Offer q 0 (Admit))))
+(rule ((LiftBinary q $Min)) ((Offer q 0 (Admit))))
+(rule ((LiftBinary q $Max)) ((Offer q 0 (Admit))))
+(rule ((LiftBinary q $GradientSample)) ((Offer q 0 (Admit))))
+(rule ((LiftBinary q $CurveSample)) ((Offer q 0 (Admit))))
+(rule ((LiftBinary q $Power)) ((Offer q 0 (Admit))))
+(rule ((LiftBinary q $ValueOr)) ((Offer q 0 (Admit))))
+(rule ((LiftBinary q $Atan2)) ((Offer q 0 (Admit))))
+
+; Integer powers use exponentiation by squaring, A=base B=half power.
+(rule ((Exponent q true even)) ((Offer q 0 (A))))
+(rule ((Exponent q false true)) ((Offer q 0 (Halve (Multiply (B) (B))))))
+(rule ((Exponent q false false)) ((Offer q 0 (Halve (Multiply (Multiply (B) (B)) (A))))))
+(rule ((ScaleValue q $Float $Color)) ((Offer q 0 (Multiply (B) (A)))))
+(rule ((ScaleValue q x y)) ((Offer q 1 (Multiply (A) (B)))))
+
+; Evaluate the clamped expression at the selected tail. Both endpoints
+; must be finite and in order. The outside arm must equal the result.
+(rule ((Edge q $Less true true high true true)) ((Offer q 0 (B))))
+(rule ((Edge q $Greater true low true true true)) ((Offer q 0 (B))))
+(rule ((EdgeBinary q $Add)) ((Offer q 0 (Add (A) (B)))))
+(rule ((EdgeBinary q $Subtract)) ((Offer q 0 (Subtract (A) (B)))))
+(rule ((EdgeBinary q $Multiply)) ((Offer q 0 (Multiply (A) (B)))))

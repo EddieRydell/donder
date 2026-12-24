@@ -3,11 +3,13 @@
 //! change rounding and signed zero, but never hides a missing (NaN) value.
 //! Value ranges (see [`crate::semantics::interval`]) fold what they decide: a number they
 //! pin to one value, and a comparison every value in them agrees on.
+use super::directed::{Fact, Kind, Plan};
 use crate::semantics::Graph;
 use crate::semantics::interval::{self, Interval};
-use donder_language::ir::{Binary, Context, LoopId, Node, Op, Reducer, Ternary, Unary, chosen};
-use donder_language::scalar::{self as eval, as_bool, as_color, as_float, as_int};
-use donder_language::values::Color;
+#[cfg(test)]
+use donder_language::ir::Context;
+use donder_language::ir::{Binary, LoopId, Node, Op, Reducer, Unary, chosen};
+use donder_language::scalar::{self as eval, as_bool, as_float, as_int};
 use donder_language::{Edges, SignalPixel};
 use donder_language::{values::Type, values::Value};
 
@@ -21,155 +23,261 @@ pub(crate) fn reciprocal(value: Option<&Value>) -> Option<f32> {
     (divisor.is_finite() && *divisor != 0.0 && inverse.is_normal()).then_some(inverse)
 }
 
-/// Commutative operations put a constant operand last and otherwise order
-/// their operands, so equal expressions intern to one node.
-fn canonical(graph: &Graph, op: &Op) -> Option<Op> {
-    Some(match *op {
-        Op::Binary(binary, a, b) if binary.commutative() && graph.ty(a) == graph.ty(b) => {
-            let a_constant = graph.constant_value(a).is_some();
-            let b_constant = graph.constant_value(b).is_some();
-            if (a_constant && !b_constant) || (a_constant == b_constant && b < a) {
-                Op::Binary(binary, b, a)
-            } else {
-                return None;
+fn canonical(g: &mut Graph, op: &Op) -> Option<Node> {
+    match *op {
+        Op::Binary(binary, a, b) => {
+            let order = Fact::Order {
+                commutative: binary.commutative(),
+                same_type: g.ty(a) == g.ty(b),
+                left_const: g.constant_value(a).is_some(),
+                right_const: g.constant_value(b).is_some(),
+                reversed: b < a,
+            };
+            match order.plan() {
+                Plan::Swap => Some(g.binary(binary, b, a)),
+                Plan::Keep => None,
+                _ => unreachable!("operand order"),
             }
         }
-        // A read at the current pixel's index plus an offset is shifted.
         Op::Read {
             input,
             pixel: SignalPixel::Local(index),
-        } => match *graph.op(index) {
-            Op::Binary(Binary::Add, a, b)
-                if matches!(graph.op(a), Op::Context(Context::PixelIndex)) =>
-            {
-                Op::Read {
-                    input,
-                    pixel: SignalPixel::Shifted(b, Edges::Skip),
+        } => {
+            let Op::Binary(op, a, b) = *g.op(index) else {
+                return None;
+            };
+            let read = Fact::LocalRead {
+                op: op.into(),
+                left: Kind::of(g, a),
+                right: Kind::of(g, b),
+            };
+            match read.plan() {
+                Plan::Shift(offset) => {
+                    let offset = offset.build(g, &[index]);
+                    Some(g.add(Op::Read {
+                        input,
+                        pixel: SignalPixel::Shifted(offset, Edges::Skip),
+                    }))
                 }
+                Plan::Keep => None,
+                _ => unreachable!("local read"),
             }
-            Op::Binary(Binary::Add, a, b)
-                if matches!(graph.op(b), Op::Context(Context::PixelIndex)) =>
-            {
-                Op::Read {
-                    input,
-                    pixel: SignalPixel::Shifted(a, Edges::Skip),
-                }
-            }
-            _ => return None,
-        },
-        _ => return None,
-    })
+        }
+        _ => None,
+    }
 }
 
-/// Eliminate observations of local arrays. No arithmetic identities or
-/// range assumptions are needed to make these terms executable.
-pub(crate) fn legalize(graph: &mut Graph, operation: &Op) -> Option<Node> {
-    let (field, index) = match *operation {
-        Op::Unary(Unary::Len, field) => (field, None),
-        Op::Binary(Binary::Index, field, index) => (field, Some(index)),
+/// Local arrays must be eliminated even when compiling the unoptimized
+/// baseline. Only this family of directed rules runs on that path.
+pub(crate) fn legalize(g: &mut Graph, operation: &Op) -> Option<Node> {
+    let (op, field, index) = match *operation {
+        Op::Unary(Unary::Len, field) => (Kind::Len, field, None),
+        Op::Binary(Binary::Index, field, i) => (Kind::Index, field, Some(i)),
         _ => return None,
+    };
+    let fact = Fact::Observe {
+        op,
+        source: Kind::of(g, field),
+        local: has_local_array(g, field),
     };
     let observe = |g: &mut Graph, arm| match index {
         None => g.unary(Unary::Len, arm),
         Some(i) => g.binary(Binary::Index, arm, i),
     };
-    Some(match graph.op(field).clone() {
-        Op::Items(items) => match index {
-            None => graph.int(items.len() as i32),
-            Some(index) => graph.add(Op::Pick { index, items }),
-        },
-        Op::Reduce(id) if graph.loop_(id).reducer.tabulates() => match index {
-            None => table_len(graph, id),
-            Some(i) => {
-                let ty = graph.ty(graph.loop_(id).body).clone();
-                table_index(graph, id, field, i, &ty)
-            }
-        },
-        Op::Select(condition, yes, no)
-            if has_local_array(graph, yes) || has_local_array(graph, no) =>
-        {
-            let (yes, no) = (observe(graph, yes), observe(graph, no));
-            graph.select(condition, yes, no)
+    Some(match (fact.plan(), g.op(field)) {
+        (Plan::Keep, _) => return None,
+        (Plan::Length, Op::Items(items)) => g.int(items.len() as i32),
+        (Plan::Pick, Op::Items(items)) => g.add(Op::Pick {
+            index: index?,
+            items: items.clone(),
+        }),
+        (Plan::TableLength(len), Op::Reduce(id)) => {
+            let data = g.loop_(*id);
+            len.build(g, &[data.start, data.end])
         }
-        Op::Switch { index, arms } if arms.iter().any(|&arm| has_local_array(graph, arm)) => {
-            let arms = arms.iter().map(|&arm| observe(graph, arm)).collect();
-            graph.switch(index, arms)
+        (Plan::TableItem(len, item), Op::Reduce(id)) => {
+            let data = g.loop_(*id);
+            let (start, end) = (data.start, data.end);
+            let count = len.build(g, &[start, end]);
+            item.build(g, &[start, end, field, index?, count])
         }
-        _ => return None,
+        (Plan::Distribute, Op::Select(condition, yes, no)) => {
+            let (condition, yes, no) = (*condition, *yes, *no);
+            let (yes, no) = (observe(g, yes), observe(g, no));
+            g.select(condition, yes, no)
+        }
+        (Plan::Distribute, Op::Switch { index, arms }) => {
+            let (index, arms) = (*index, arms.clone());
+            let arms = arms.iter().map(|&arm| observe(g, arm)).collect();
+            g.switch(index, arms)
+        }
+        _ => unreachable!("array observation"),
     })
 }
 
-fn structural(graph: &mut Graph, op: &Op, ty: &Type) -> Option<Node> {
-    match *op {
-        Op::Pick { index, ref items } => match graph.constant_value(index).and_then(as_int) {
-            Some(index) => {
-                Some(items[donder_language::sampling::clamp_array_index(index, items.len())])
+fn lit(g: &Graph, n: Node) -> Kind {
+    Kind::literal(g.constant_value(n))
+}
+
+fn structural(g: &mut Graph, op: &Op, ty: &Type) -> Option<Node> {
+    let known = |n| g.constant_value(n).is_some();
+    let finite = |n| g.annotation(n).is_finite();
+    let (plan, args): (_, &[Node]) = match *op {
+        Op::Pick {
+            index,
+            items: ref arms,
+        }
+        | Op::Switch { index, ref arms } => {
+            let fact = Fact::Indexed {
+                known: known(index),
+                uniform: arms.iter().all(|a| *a == arms[0]),
+            };
+            return match (fact.plan(), op) {
+                (Plan::Chosen, Op::Pick { .. }) => {
+                    let index = as_int(g.constant_value(index)?)?;
+                    Some(arms[donder_language::sampling::clamp_array_index(index, arms.len())])
+                }
+                (Plan::Chosen, _) => Some(chosen(g, index, arms, g.constant_value(index)?)),
+                (Plan::Head, _) => Some(arms[0]),
+                (Plan::Keep, _) => None,
+                _ => unreachable!("indexed choice"),
+            };
+        }
+        Op::Unary(op, a) => (
+            Fact::UnaryForm {
+                op: op.into(),
+                input: Kind::of(g, a),
+                known: known(a),
             }
-            None if items.iter().all(|item| *item == items[0]) => Some(items[0]),
-            None => None,
-        },
-        Op::Unary(unary, a) => simplify_unary(graph, unary, a, ty),
-        Op::Binary(binary, a, b) => simplify_binary(graph, binary, a, b, ty),
-        // Zero chroma ignores hue. A missing saturation
-        // still gives missing chroma at zero value.
-        Op::Ternary(Ternary::Hsv, _, saturation, value)
-            if graph.constant_value(value).and_then(as_float) == Some(0.0)
-                && graph.annotation(saturation).is_finite() =>
-        {
-            Some(graph.color(Color::BLACK))
+            .plan(),
+            &[a],
+        ),
+        Op::Binary(op, a, b) => (
+            Fact::BinaryForm {
+                op: op.into(),
+                ty: g.ty(a).into(),
+                result: ty.into(),
+                a: lit(g, a),
+                b: lit(g, b),
+                same: a == b,
+                finite_a: finite(a),
+                finite_b: finite(b),
+                known: known(a) && known(b),
+            }
+            .plan(),
+            &[a, b],
+        ),
+        Op::Ternary(op, a, b, c) => (
+            Fact::TernaryForm {
+                op: op.into(),
+                same: a == b,
+                last: lit(g, c),
+                finite_a: finite(a),
+                finite_b: finite(b),
+                finite_c: finite(c),
+                known: known(a) && known(b) && known(c),
+            }
+            .plan(),
+            &[a, b, c],
+        ),
+        Op::Select(test, yes, no) => {
+            let branch = Fact::Branch {
+                test: Kind::of(g, test),
+                same: yes == no,
+                yes: lit(g, yes),
+                no: lit(g, no),
+            }
+            .plan();
+            let plan = match branch {
+                Plan::Keep => nested(g, test, yes, no).plan(),
+                _ => branch,
+            };
+            (plan, &[test, yes, no])
         }
-        // A value mixed with itself is itself for every finite weight.
-        Op::Ternary(Ternary::Mix, a, b, weight)
-            if a == b
-                && graph.annotation(a).is_finite()
-                && graph.annotation(weight).is_finite() =>
-        {
-            Some(a)
+        _ => return None,
+    };
+    let plan = match (plan, op) {
+        (Plan::Evaluate, _) => {
+            let get = |n| g.constant_value(n);
+            let value = match *op {
+                Op::Unary(op, a) => eval::unary(op, get(a)?)?,
+                Op::Binary(op, a, b) => eval::binary(op, get(a)?, get(b)?, ty)?,
+                Op::Ternary(op, a, b, c) => eval::ternary(op, get(a)?, get(b)?, get(c)?)?,
+                _ => unreachable!("scalar evaluation"),
+            };
+            return Some(g.typed_constant(value, ty.clone()));
         }
-        Op::Ternary(ternary, a, b, c) => {
-            let values = (
-                graph.constant_value(a)?.clone(),
-                graph.constant_value(b)?.clone(),
-                graph.constant_value(c)?.clone(),
-            );
-            let value = eval::ternary(ternary, &values.0, &values.1, &values.2)?;
-            Some(graph.typed_constant(value, ty.clone()))
+        (Plan::CheckDefault, &Op::Binary(_, a, b)) => Fact::DefaultValue {
+            matches: value_or_missing(g, a, b),
         }
-        Op::Select(condition, yes, no) => simplify_select(graph, condition, yes, no),
-        // A known option takes its arm; arms all equal are the value.
-        Op::Switch { index, ref arms } => match graph.constant_value(index) {
-            Some(value) => Some(chosen(graph, index, arms, value)),
-            None => arms.iter().all(|arm| *arm == arms[0]).then_some(arms[0]),
-        },
-        _ => None,
+        .plan(),
+        (Plan::CheckClamp, &Op::Binary(op, a, b)) => return clamp(g, op, a, b),
+        (Plan::CheckRoot, &Op::Binary(op, a, b)) => return root(g, op, a, b),
+        (Plan::CheckDivisor, &Op::Binary(_, a, b)) => Fact::Divisor {
+            literal: known(b),
+            normal_inverse: reciprocal(g.constant_value(b)).is_some(),
+            ty: g.ty(b).into(),
+            playback: g.domain(b).stage() > 0,
+            away_from_zero: g.annotation(b).min >= f64::from(f32::MIN_POSITIVE)
+                || g.annotation(b).max <= -f64::from(f32::MIN_POSITIVE),
+            earlier: varies_less(g, b, a),
+        }
+        .plan(),
+        _ => plan,
+    };
+    match plan {
+        Plan::Keep => None,
+        expr => Some(expr.build(g, args)),
     }
 }
 
-/// A number its operands' ranges pin to one value, or a comparison they
-/// decide.
-fn decided(graph: &mut Graph, op: &Op, ty: &Type) -> Option<Node> {
-    if !matches!(
-        op,
-        Op::Unary(..)
-            | Op::Binary(..)
-            | Op::Ternary(..)
-            | Op::Select(..)
-            | Op::Switch { .. }
-            | Op::Pick { .. }
-    ) {
-        return None;
+fn nested(g: &Graph, test: Node, yes: Node, no: Node) -> Fact {
+    let varies = |arm| {
+        (!g.domain(test).per_pixel() && g.domain(arm).per_pixel())
+            || (g.loops_of(test).is_empty() && !g.loops_of(arm).is_empty())
+    };
+    let (then_value, else_value) = match *g.op(test) {
+        Op::Select(_, a, b) => (lit(g, a), lit(g, b)),
+        _ => (Kind::Other, Kind::Other),
+    };
+    let same = |node| matches!(*g.op(node),Op::Select(inner,..) if inner==test);
+    Fact::Nested {
+        test: Kind::of(g, test),
+        varying: varies(yes) || varies(no),
+        then_value,
+        else_value,
+        same_yes: same(yes),
+        same_no: same(no),
     }
+}
+
+fn decided(g: &mut Graph, op: &Op, ty: &Type) -> Option<Node> {
     if let Op::Binary(binary, a, b) = *op {
-        let (left, right) = (compared(graph, a), compared(graph, b));
-        if let Some(value) = compare(binary, left, right) {
-            return Some(graph.bool(value));
+        let (x, y) = (compared(g, a), compared(g, b));
+        let facts = Fact::Bounds {
+            op: binary.into(),
+            finite: x.is_finite() && y.is_finite(),
+            lt: x.max < y.min,
+            le: x.max <= y.min,
+            gt: x.min > y.max,
+            ge: x.min >= y.max,
+            equal: x.single().is_some() && x == y,
+        };
+        match facts.plan() {
+            Plan::Keep => {}
+            expr => return Some(expr.build(g, &[])),
         }
     }
-    let value = interval::recorded(graph, op).single()?;
-    match ty {
-        Type::Float => Some(graph.float(value as f32)),
-        Type::Int => Some(graph.int(value as i32)),
-        _ => None,
+    let single = interval::recorded(g, op).single();
+    let fact = Fact::Range {
+        ty: ty.into(),
+        single: single.is_some(),
+    };
+    match (fact.plan(), ty) {
+        (Plan::Keep, _) => None,
+        (Plan::Singleton, Type::Float) => Some(g.float(single? as f32)),
+        (Plan::Singleton, Type::Int) => Some(g.int(single? as i32)),
+        _ => unreachable!("singleton type"),
     }
 }
 
@@ -192,210 +300,62 @@ fn compared(graph: &Graph, node: Node) -> Interval {
     if rounds { range.widened() } else { range }
 }
 
-/// The result of comparison `op` for every pair of values the ranges hold, if
-/// they agree. NaN compares false, so neither side may be NaN.
-fn compare(op: Binary, left: Interval, right: Interval) -> Option<bool> {
-    use Binary::*;
-    if !(left.is_finite() && right.is_finite()) {
-        return None;
-    }
-    let less = |a: Interval, b: Interval| {
-        if a.max < b.min {
-            Some(true)
-        } else if a.min >= b.max {
-            Some(false)
-        } else {
-            None
-        }
-    };
-    let less_equal = |a: Interval, b: Interval| {
-        if a.max <= b.min {
-            Some(true)
-        } else if a.min > b.max {
-            Some(false)
-        } else {
-            None
-        }
-    };
-    match op {
-        Less => less(left, right),
-        LessEqual => less_equal(left, right),
-        Greater => less(right, left),
-        GreaterEqual => less_equal(right, left),
-        Equal | NotEqual => {
-            let equal = if left.max < right.min || right.max < left.min {
-                Some(false)
-            } else {
-                (left.single().is_some() && left == right).then_some(true)
-            };
-            equal.map(|equal| equal == (op == Equal))
-        }
-        _ => None,
-    }
-}
-
-fn simplify_unary(graph: &mut Graph, op: Unary, a: Node, ty: &Type) -> Option<Node> {
-    if let Some(value) = graph.constant_value(a) {
-        let value = eval::unary(op, value)?;
-        return Some(graph.typed_constant(value, ty.clone()));
-    }
-    match (op, graph.op(a)) {
-        (Unary::Red, Op::Ternary(Ternary::Rgb, r, _, _)) => Some(*r),
-        (Unary::Green, Op::Ternary(Ternary::Rgb, _, g, _)) => Some(*g),
-        (Unary::Blue, Op::Ternary(Ternary::Rgb, _, _, b)) => Some(*b),
-        (Unary::Not, Op::Unary(Unary::Not, inner)) => Some(*inner),
-        (Unary::Negate, Op::Unary(Unary::Negate, inner)) => Some(*inner),
-        _ => None,
-    }
-}
-
-fn simplify_binary(graph: &mut Graph, op: Binary, a: Node, b: Node, ty: &Type) -> Option<Node> {
-    use Binary::*;
-    let left = graph.constant_value(a).cloned();
-    let right = graph.constant_value(b).cloned();
-    if let (Some(left), Some(right)) = (&left, &right) {
-        let value = eval::binary(op, left, right, ty)?;
-        return Some(graph.typed_constant(value, ty.clone()));
-    }
-    let float = |value: &Option<Value>| value.as_ref().and_then(as_float);
-    let int = |value: &Option<Value>| value.as_ref().and_then(as_int);
-    let color = |value: &Option<Value>| value.as_ref().and_then(as_color);
-    let black = Some(Color::BLACK);
-    match op {
-        Add if float(&right) == Some(0.0) => Some(a),
-        Subtract if float(&right) == Some(0.0) => Some(a),
-        Multiply | Divide if float(&right) == Some(1.0) => Some(a),
-        // Division by a constant multiplies by its reciprocal.
-        Divide if float(&right).is_some() => {
-            let inverse = graph.float(reciprocal(right.as_ref())?);
-            Some(graph.binary(Multiply, a, inverse))
-        }
-        // Division by a playback-time float that varies less than the
-        // dividend multiplies by its reciprocal, computed where the divisor
-        // is. Preparation gives a fixed divisor its reciprocal.
-        Divide
-            if *graph.ty(b) == Type::Float
-                && graph.domain(b).stage() > 0
-                // A tiny nonzero divisor can have a missing reciprocal
-                // even when the original quotient is finite.
-                && (graph.annotation(b).min >= f64::from(f32::MIN_POSITIVE)
-                    || graph.annotation(b).max <= -f64::from(f32::MIN_POSITIVE))
-                && varies_less(graph, b, a) =>
+fn clamp(g: &mut Graph, op: Binary, a: Node, b: Node) -> Option<Node> {
+    for (index, bound) in [(a, b), (b, a)] {
+        if let Op::LoopIndex(id) = *g.op(index)
+            && let Some(Value::Int(limit)) = g.constant_value(bound)
         {
-            let one = graph.float(1.0);
-            let inverse = graph.binary(Divide, one, b);
-            Some(graph.binary(Multiply, a, inverse))
-        }
-        Add | Subtract if int(&right) == Some(0) => Some(a),
-        Multiply | Divide if int(&right) == Some(1) && *ty == Type::Int => Some(a),
-        Min | Max if a == b => Some(a),
-        // A clamp around an index already bounded by a literal loop is
-        // redundant. Keep either bound whose proof depends on float rounding.
-        Min | Max if *ty == Type::Int => {
-            for (x, bound) in [(a, b), (b, a)] {
-                if let Op::LoopIndex(id) = *graph.op(x)
-                    && let Some(Value::Int(limit)) = graph.constant_value(bound)
-                {
-                    let data = graph.loop_(id);
-                    let edge = if op == Min { data.end } else { data.start };
-                    if let Some(Value::Int(value)) = graph.constant_value(edge)
-                        && (if op == Min {
-                            *value <= limit.saturating_add(1)
-                        } else {
-                            value >= limit
-                        })
-                    {
-                        return Some(x);
-                    }
-                }
+            let data = g.loop_(id);
+            let fact = Fact::ClampIndex {
+                op: op.into(),
+                upper: matches!(g.constant_value(data.end), Some(Value::Int(end)) if *end <= limit.saturating_add(1)),
+                lower: matches!(g.constant_value(data.start), Some(Value::Int(start)) if start >= limit),
+            };
+            if let expr @ Plan::A = fact.plan() {
+                return Some(expr.build(g, &[index]));
             }
-            None
         }
-        // Product equality is conjunction of scalar equalities, even if
-        // two operands share a node. A missing component is not reflexive.
-        Equal | NotEqual if *graph.ty(a) == Type::Color => {
-            let [r, g, b] = [Unary::Red, Unary::Green, Unary::Blue].map(|component| {
-                let x = graph.unary(component, a);
-                let y = graph.unary(component, b);
-                graph.binary(Equal, x, y)
-            });
-            let rg = graph.and(r, g);
-            let equal = graph.and(rg, b);
-            Some(if op == Equal {
-                equal
-            } else {
-                graph.unary(Unary::Not, equal)
-            })
-        }
-        Equal | NotEqual if a == b && *graph.ty(a) != Type::Float => Some(graph.bool(op == Equal)),
-        Add if color(&right) == black => Some(a),
-        Multiply if color(&left) == black && graph.annotation(b).is_finite() => Some(a),
-        Multiply if float(&right) == Some(0.0) && graph.annotation(a).is_finite() => {
-            Some(if *graph.ty(a) == Type::Color {
-                graph.color(Color::BLACK)
-            } else {
-                b
-            })
-        }
-        Power if float(&right) == Some(0.0) && graph.annotation(a).is_finite() => {
-            Some(graph.float(1.0))
-        }
-        Power if float(&right) == Some(1.0) => Some(a),
-        // A value or missing, else that value, is the value.
-        ValueOr if value_or_missing(graph, a, b) => Some(b),
-        Less | LessEqual | Greater | GreaterEqual => squared_compare(graph, op, a, b),
-        _ => None,
     }
+    None
 }
 
-/// A square root of a radicand that is never negative, compared with a
-/// bound, compares the radicand with the bound's square, sparing the root:
-/// `sqrt(q) <= r` is `q <= r * r`. A bound that may be negative squares to
-/// what the root compares with the same way: no root is below a negative
-/// bound, so it squares to missing for `<` and `<=` and to −1 for
-/// `>` and `>=`. That choice is worth it only when the bound varies less than
-/// the radicand.
-fn squared_compare(graph: &mut Graph, op: Binary, a: Node, b: Node) -> Option<Node> {
-    use Binary::*;
-    let (radicand, bound, op) = match (graph.op(a), graph.op(b)) {
-        (&Op::Unary(Unary::Sqrt, radicand), _) => (radicand, b, op),
-        (_, &Op::Unary(Unary::Sqrt, radicand)) => {
-            let mirrored = match op {
-                Less => Greater,
-                LessEqual => GreaterEqual,
-                Greater => Less,
-                _ => LessEqual,
-            };
-            (radicand, a, mirrored)
-        }
-        _ => return None,
+fn root(g: &mut Graph, op: Binary, a: Node, b: Node) -> Option<Node> {
+    let fact = Fact::RootComparison {
+        op: op.into(),
+        left: Kind::of(g, a),
+        right: Kind::of(g, b),
     };
-    if *graph.ty(bound) != Type::Float || graph.annotation(radicand).min < 0.0 {
+    let plan = fact.plan();
+    let Plan::CompareRoot(x, r, compare) = plan else {
         return None;
-    }
-    let square = graph.binary(Multiply, bound, bound);
-    if !graph.annotation(square).is_finite() {
-        return None;
-    }
-    if graph.annotation(bound).min >= 0.0 {
-        return Some(graph.binary(op, radicand, square));
-    }
-    if !varies_less(graph, bound, radicand) {
-        return None;
-    }
-    let zero = graph.float(0.0);
-    let missing = graph.float(f32::NAN);
-    let below = match op {
-        Less | LessEqual => missing,
-        _ => {
-            let negative = graph.binary(Less, bound, zero);
-            let lowest = graph.float(-1.0);
-            graph.select(negative, lowest, missing)
-        }
     };
-    let counts = graph.binary(GreaterEqual, bound, zero);
-    let square = graph.select(counts, square, below);
-    Some(graph.binary(op, radicand, square))
+    let x = x.build(g, &[a, b]);
+    let r = r.build(g, &[a, b]);
+    let proof = Fact::Radicand {
+        bound: g.ty(r).into(),
+        nonnegative: g.annotation(x).min >= 0.0,
+    };
+    let plan = proof.plan();
+    let Plan::CheckSquare(square) = plan else {
+        return None;
+    };
+    let square = square.build(g, &[r]);
+    let Plan::Binary(op, ..) = &**compare else {
+        unreachable!("binary comparison")
+    };
+    let fact = Fact::Square {
+        op: (*op).into(),
+        finite: g.annotation(square).is_finite(),
+        nonnegative: g.annotation(r).min >= 0.0,
+        earlier: varies_less(g, r, x),
+    };
+    match fact.plan() {
+        Plan::Keep => None,
+        expr => {
+            let rhs = expr.build(g, &[r, square]);
+            Some(compare.build(g, &[x, rhs]))
+        }
+    }
 }
 
 /// Whether `node` is computed in an earlier stage than `other`, inside no
@@ -416,160 +376,53 @@ fn value_or_missing(graph: &Graph, node: Node, value: Node) -> bool {
             if value_or_missing(graph, yes, value) && value_or_missing(graph, no, value))
 }
 
-fn simplify_select(graph: &mut Graph, condition: Node, yes: Node, no: Node) -> Option<Node> {
-    if let Some(value) = graph.constant_value(condition).and_then(as_bool) {
-        return Some(if value { yes } else { no });
-    }
-    if yes == no {
-        return Some(yes);
-    }
-    match (
-        graph.constant_value(yes).and_then(as_bool),
-        graph.constant_value(no).and_then(as_bool),
-    ) {
-        (Some(true), Some(false)) => return Some(condition),
-        (Some(false), Some(true)) => return Some(graph.unary(Unary::Not, condition)),
-        _ => {}
-    }
-    if let Op::Unary(Unary::Not, inner) = *graph.op(condition) {
-        return Some(graph.select(inner, no, yes));
-    }
-    // Preserve a conjunction shared by all pixels or all iterations.
-    // Distributing the outer choice would strand its tests inside the
-    // varying domain and prevent sharing the result across its uses.
-    let varies = |arm| {
-        (!graph.domain(condition).per_pixel() && graph.domain(arm).per_pixel())
-            || (graph.loops_of(condition).is_empty() && !graph.loops_of(arm).is_empty())
+fn reduction(g: &mut Graph, id: LoopId) -> Option<Node> {
+    let data = g.loop_(id).clone();
+    let ty = g.ty(data.body).clone();
+    let seed = |g: &mut Graph| {
+        data.default.unwrap_or_else(|| {
+            g.constant(
+                eval::reduce_identity(data.reducer, &ty)
+                    .unwrap_or_else(|| unreachable!("checked reduction type")),
+            )
+        })
     };
-    if matches!(graph.op(condition), Op::Select(..)) && (varies(yes) || varies(no)) {
-        return None;
-    }
-    // A choice on `a && b` or `a || b` chooses on `a` first, so `b` is only
-    // evaluated when it decides.
-    if let Op::Select(first, then, otherwise) = *graph.op(condition) {
-        let constant = |node| graph.constant_value(node).and_then(as_bool);
-        let pick = |value: bool| if value { yes } else { no };
-        match (constant(then), constant(otherwise)) {
-            (_, Some(value)) => {
-                let inner = graph.select(then, yes, no);
-                return Some(graph.select(first, inner, pick(value)));
+    let header = Fact::Loop {
+        reducer: data.reducer.into(),
+        filter: data.filter.map_or(Kind::Other, |n| lit(g, n)),
+    };
+    let empty = match header.plan() {
+        Plan::Keep => return None,
+        Plan::Seed => return Some(seed(g)),
+        Plan::CheckBody(empty) => empty.build(g, &[data.start, data.end]),
+        _ => unreachable!("loop header"),
+    };
+    let fact = Fact::FoldLoop {
+        reducer: data.reducer.into(),
+        empty: g.constant_value(empty).and_then(as_bool) == Some(true),
+        identity: eval::reduce_identity(data.reducer, &ty)
+            .zip(g.constant_value(data.body))
+            .is_some_and(|(identity, body)| identity.same(body)),
+        invariant: data
+            .parts()
+            .filter(|&p| Some(p) != data.default)
+            .all(|p| !g.loops_of(p).contains(id)),
+        ty: (&ty).into(),
+    };
+    match fact.plan() {
+        Plan::Keep => None,
+        Plan::Seed => Some(seed(g)),
+        Plan::Invariant(result) => {
+            let present = Fact::Contribution {
+                filtered: data.filter.is_some(),
             }
-            (Some(value), _) => {
-                let inner = graph.select(otherwise, yes, no);
-                return Some(graph.select(first, pick(value), inner));
-            }
-            _ => {}
+            .plan();
+            let contributes = present.build(g, &[empty, data.filter.unwrap_or(empty)]);
+            let identity = seed(g);
+            Some(result.build(g, &[contributes, data.body, identity]))
         }
+        expr => Some(expr.build(g, &[empty, data.body])),
     }
-    // A nested choice on the same condition already knows its outcome.
-    if let Op::Select(inner, chosen, _) = *graph.op(yes)
-        && inner == condition
-    {
-        return Some(graph.select(condition, chosen, no));
-    }
-    if let Op::Select(inner, _, chosen) = *graph.op(no)
-        && inner == condition
-    {
-        return Some(graph.select(condition, yes, chosen));
-    }
-    None
-}
-
-/// Entries in table `id`: one per index, and one more for running sums.
-fn table_len(graph: &mut Graph, id: LoopId) -> Node {
-    let data = graph.loop_(id).clone();
-    // An inverted range can span more than i32::MAX in reverse.
-    // Clamp first so the subtraction cannot wrap to a positive length.
-    let end = graph.binary(Binary::Max, data.end, data.start);
-    let count = graph.binary(Binary::Subtract, end, data.start);
-    match data.reducer {
-        Reducer::RunningSum => {
-            let one = graph.int(1);
-            graph.binary(Binary::Add, count, one)
-        }
-        _ => count,
-    }
-}
-
-/// `table[index]`: the entry at the index clamped into the table, or the
-/// item type's default for an empty table, as arrays index.
-fn table_index(graph: &mut Graph, id: LoopId, table: Node, index: Node, ty: &Type) -> Node {
-    let len = table_len(graph, id);
-    let one = graph.int(1);
-    let last = graph.binary(Binary::Subtract, len, one);
-    let zero = graph.int(0);
-    let below = graph.binary(Binary::Min, index, last);
-    let clamped = graph.binary(Binary::Max, below, zero);
-    let entry = graph.binary(Binary::Entry, table, clamped);
-    let nonempty = graph.binary(Binary::Greater, len, zero);
-    let default = graph.typed_constant(ty.default_value(), ty.clone());
-    graph.select(nonempty, entry, default)
-}
-
-/// A reduction that needs no loop: an empty range, an invariant body, or a
-/// body that only contributes the identity.
-pub(super) fn reduction(graph: &mut Graph, id: LoopId) -> Option<Node> {
-    let data = graph.loop_(id).clone();
-    // A table is its entries; only playback computes them.
-    if data.reducer.tabulates() {
-        return None;
-    }
-    let ty = graph.ty(data.body).clone();
-    let identity = |graph: &mut Graph| match data.default {
-        Some(default) => default,
-        None => {
-            let value = eval::reduce_identity(data.reducer, &ty)
-                .unwrap_or_else(|| unreachable!("checked reduction type"));
-            graph.constant(value)
-        }
-    };
-    let filter = data
-        .filter
-        .map(|filter| graph.constant_value(filter).and_then(as_bool));
-    if filter == Some(Some(false)) {
-        return Some(identity(graph));
-    }
-    let empty = graph.binary(Binary::LessEqual, data.end, data.start);
-    if graph.constant_value(empty).and_then(as_bool) == Some(true) {
-        return Some(identity(graph));
-    }
-    let body_identity = eval::reduce_identity(data.reducer, &ty)
-        .zip(graph.constant_value(data.body).cloned())
-        .is_some_and(|(identity, body)| identity.same(&body));
-    if body_identity && matches!(data.reducer, Reducer::Max | Reducer::Min | Reducer::Sum) {
-        return Some(identity(graph));
-    }
-    let invariant = data
-        .parts()
-        .filter(|&part| Some(part) != data.default)
-        .all(|part| !graph.loops_of(part).contains(id));
-    let idempotent = !matches!(data.reducer, Reducer::Sum);
-    if !(invariant && idempotent) {
-        return None;
-    }
-    // Every iteration contributes the same value: one is enough.
-    let nonempty = graph.unary(Unary::Not, empty);
-    let contributes = match (data.reducer, data.filter) {
-        (Reducer::Any | Reducer::All, _) | (_, None) => nonempty,
-        (_, Some(filter)) => graph.and(nonempty, filter),
-    };
-    Some(match data.reducer {
-        Reducer::Any => graph.and(contributes, data.body),
-        Reducer::All => {
-            let empty = graph.unary(Unary::Not, contributes);
-            graph.or(empty, data.body)
-        }
-        _ => {
-            let identity = identity(graph);
-            // A color maximum starts at black even for one contribution.
-            let value = match data.reducer.combine() {
-                Some(Binary::Min | Binary::Max) if ty == Type::Float => data.body,
-                Some(op) => graph.binary(op, identity, data.body),
-                None => data.body,
-            };
-            graph.select(contributes, value, identity)
-        }
-    })
 }
 
 /// Literals and computed tables have no resource handle. Push length
@@ -590,7 +443,7 @@ pub(crate) fn graph(params: Vec<donder_language::ir::Param>, inputs: u32) -> Gra
 }
 fn simplify(graph: &mut Graph, op: &Op) -> Option<Node> {
     if let Some(other) = canonical(graph, op) {
-        return Some(graph.add(other));
+        return Some(other);
     }
     if let Op::Reduce(id) = *op {
         return finish(graph, id);
@@ -615,7 +468,7 @@ fn simplify(graph: &mut Graph, op: &Op) -> Option<Node> {
 
 /// A center tap proves a nonempty sum only under the exact neighborhood
 /// predicate. Record the fact for the range judgment before normalizing.
-pub(super) fn finish(graph: &mut Graph, id: LoopId) -> Option<Node> {
+fn finish(graph: &mut Graph, id: LoopId) -> Option<Node> {
     let data = graph.loop_(id);
     let index = data.index;
     let keeps_center = data.reducer == Reducer::Sum

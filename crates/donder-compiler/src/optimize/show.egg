@@ -1,0 +1,17 @@
+; Congruence for the closed show. Join a clip's closure to its row in
+; the shared calls tuple by the identity of the original environment.
+; A value equality must never change the key of a second substitution.
+(ruleset show)
+(relation Closed (Expr i64))
+(function projection (i64) Expr :no-merge)
+(rule ((Closed source call) (= result (projection call)))
+      ((union source result)) :ruleset show)
+
+; Directed normalization and proposed implementations contribute distinct
+; witnesses. Fusion and specialization keep the original alternatives live.
+(relation SignalNormal (Expr Expr))
+(relation Fused (Expr Expr))
+(relation Implementation (Expr Expr))
+(rule ((SignalNormal s result)) ((union s result)) :ruleset show)
+(rule ((Fused s result)) ((union s result)) :ruleset show)
+(rule ((Implementation s result)) ((union s result)) :ruleset show)

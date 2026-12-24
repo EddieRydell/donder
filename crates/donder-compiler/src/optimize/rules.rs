@@ -1,4 +1,5 @@
 //! Numeric analyses and construction shared by declarative rewrites.
+use super::directed::{Fact, Plan};
 use crate::semantics::Graph;
 use donder_language::ir::{Binary, Node, Op, Ternary};
 use donder_language::values::Value;
@@ -21,24 +22,28 @@ pub(super) fn at_edge(
         return None;
     }
     match *g.op(n) {
-        Op::Ternary(Ternary::Clamp, y, lo, hi)
-            if x == y
-                && if side == Binary::Less {
-                    bound == lo
-                } else {
-                    bound == hi
-                }
-                && g.annotation(lo).is_finite()
-                && g.annotation(hi).is_finite()
-                && g.annotation(lo).max <= g.annotation(hi).min =>
-        {
-            Some(bound)
+        Op::Ternary(Ternary::Clamp, y, lo, hi) => {
+            let fact = Fact::Edge {
+                side: side.into(),
+                same_input: x == y,
+                low: bound == lo,
+                high: bound == hi,
+                finite: g.annotation(lo).is_finite() && g.annotation(hi).is_finite(),
+                ordered: g.annotation(lo).max <= g.annotation(hi).min,
+            };
+            match fact.plan() {
+                Plan::Keep => None,
+                expr => Some(expr.build(g, &[n, bound])),
+            }
         }
-        Op::Binary(op @ (Binary::Add | Binary::Subtract | Binary::Multiply), a, b) => {
-            let a = at_edge(g, a, x, side, bound, depth - 1)?;
-            let b = at_edge(g, b, x, side, bound, depth - 1)?;
-            Some(g.binary(op, a, b))
-        }
+        Op::Binary(op, a, b) => match (Fact::EdgeBinary { op: op.into() }).plan() {
+            Plan::Keep => None,
+            expr => {
+                let a = at_edge(g, a, x, side, bound, depth - 1)?;
+                let b = at_edge(g, b, x, side, bound, depth - 1)?;
+                Some(expr.build(g, &[a, b]))
+            }
+        },
         _ => None,
     }
 }
@@ -73,14 +78,15 @@ pub(super) fn exponential_scale(g: &Graph, n: Node) -> (i64, i64, f64) {
 }
 
 pub(super) fn power(g: &mut Graph, base: Node, k: u32) -> Node {
-    if k == 1 {
-        return base;
-    }
-    let half = power(g, base, k / 2);
-    let square = g.binary(Binary::Multiply, half, half);
-    if k.is_multiple_of(2) {
-        square
-    } else {
-        g.binary(Binary::Multiply, square, base)
+    let fact = Fact::Exponent {
+        one: k == 1,
+        even: k.is_multiple_of(2),
+    };
+    match fact.plan() {
+        Plan::Halve(expr) => {
+            let half = power(g, base, k / 2);
+            expr.build(g, &[base, half])
+        }
+        expr => expr.build(g, &[base]),
     }
 }

@@ -3,22 +3,31 @@ use egglog::prelude::*;
 use egglog::sort::Z;
 use egglog::{RawValues, Value};
 
+// In egglog 3.0, Database clones share a NotificationList. A rebuild
+// drains it. Create each worker's engines independently so a concurrent
+// rebuild can never drain another worker's pending table updates.
 thread_local! {
     static TERMS: EGraph = {
         let mut engine = EGraph::default();
         schema(&mut engine, include_str!("optimize/term.egg"));
         engine
     };
+    static SHOW: EGraph = {
+        let mut eg = TERMS.with(Clone::clone);
+        schema(&mut eg, include_str!("optimize/show.egg"));
+        prime(&mut eg, &["show"]);
+        eg
+    };
     static COSTS: EGraph = {
-        let mut engine = engine();
+        let mut engine = TERMS.with(Clone::clone);
         schema(&mut engine, include_str!("optimize/extract.egg"));
         prime(&mut engine, &["price", "select-best"]);
         engine
     };
 }
 
-pub(crate) fn engine() -> EGraph {
-    TERMS.with(Clone::clone)
+pub(crate) fn show_engine() -> EGraph {
+    SHOW.with(Clone::clone)
 }
 
 pub(crate) fn cost_engine() -> EGraph {
@@ -39,15 +48,18 @@ pub(crate) fn prime(engine: &mut EGraph, rulesets: &[&str]) {
     }
 }
 
-pub(crate) fn arguments(
+/// Children of a congruence key live in a single vector. Rebuilding
+/// updates every edge when any child's class is merged.
+pub(crate) fn opaque(
     state: &mut FullState<'_, '_>,
-    children: impl DoubleEndedIterator<Item = Value>,
+    head: usize,
+    data: Vec<Value>,
 ) -> Result<Value, egglog::Error> {
-    let mut args = state.add("Nil", RawValues(vec![]))?;
-    for child in children.rev() {
-        args = state.add("Cons", (child, args))?;
-    }
-    Ok(args)
+    let children = state.container_to_value(egglog::sort::VecContainer {
+        do_rebuild: true,
+        data,
+    });
+    state.add("Opaque", (head as i64, children))
 }
 
 pub(crate) fn witnesses(engine: &EGraph, mut visit: impl FnMut(usize, Value)) {
@@ -66,10 +78,17 @@ pub(crate) fn price(
     operands: impl DoubleEndedIterator<Item = Value>,
     weight: u128,
 ) -> Result<(), egglog::Error> {
-    let args = arguments(state, operands)?;
+    let mut operands = operands.rev();
+    let zero = state.add("NoCost", RawValues(Vec::new()))?;
+    let mut a = operands.next().unwrap_or(zero);
+    let mut b = operands.next().unwrap_or(zero);
+    for child in operands {
+        a = state.add("SumCost", (a, b))?;
+        b = child;
+    }
     state.add(
         "Priced",
-        (witness as i64, class, args, Z::new(weight.into())),
+        (witness as i64, class, a, b, Z::new(weight.into())),
     )?;
     Ok(())
 }
@@ -83,6 +102,28 @@ pub(crate) fn select(engine: &mut EGraph, mut visit: impl FnMut(Value, usize)) {
             engine.value_to_base::<i64>(row.output) as usize,
         );
     }));
+}
+
+/// A closed implementation is a witness with no unpriced operands.
+/// Use the same additive order and stable tie break as scoped extraction.
+pub(crate) fn minimum(choices: impl Iterator<Item = (usize, u128)>) -> Option<usize> {
+    let mut choices = choices.peekable();
+    let first = choices.next()?;
+    if choices.peek().is_none() {
+        return Some(first.0);
+    }
+    let mut eg = cost_engine();
+    checked(eg.update(|mut db| {
+        let class = db.add("Label", (0_i64,))?;
+        for (id, weight) in std::iter::once(first).chain(choices) {
+            price(&mut db, id, class, std::iter::empty(), weight)?;
+        }
+        Ok(())
+    }));
+    let mut winner = None;
+    select(&mut eg, |_, id| winner = Some(id));
+    assert!(winner.is_some(), "unpriced closed term");
+    winner
 }
 
 pub(crate) fn cost(engine: &EGraph, class: Value) -> Option<u128> {

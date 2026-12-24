@@ -2,9 +2,10 @@
 //! reachable output, never the unused declarations of the show.
 use crate::Residual;
 use crate::cache::Templates;
-use crate::show::Head;
+use crate::optimize::directed::{Fact, Plan};
 use crate::show::Id;
 use crate::show::Module;
+use crate::show::{Equation, Head};
 use donder_language::values::Color;
 use std::collections::HashMap;
 
@@ -30,68 +31,97 @@ impl Module {
             let mut inputs: Vec<_> = e.signals().iter().map(|child| rewritten[child]).collect();
             let result = match e.head {
                 Head::Black => black,
-                Head::Layer(_, enabled) if !enabled || e.children.is_empty() => black,
-                Head::Layer(..) => id,
-                Head::Mix => {
-                    inputs.retain(|&x| x != black);
-                    // A binary tree releases each accumulated input after
-                    // its last reader. Never split a mix after extraction.
-                    inputs
-                        .into_iter()
-                        .reduce(|a, b| self.add(Head::Mix, [a, b]))
-                        .unwrap_or(black)
+                Head::Layer(_, enabled) => {
+                    let fact = Fact::Layer {
+                        enabled,
+                        empty: e.children.is_empty(),
+                    };
+                    match fact.plan() {
+                        Plan::Black => black,
+                        Plan::Keep => id,
+                        _ => unreachable!("signal layer"),
+                    }
                 }
+                Head::Mix => inputs.into_iter().fold(black, |a, b| {
+                    let fact = Fact::SignalMix {
+                        empty: a == black,
+                        black: b == black,
+                    };
+                    match fact.plan() {
+                        Plan::A => a,
+                        Plan::B => b,
+                        Plan::Combine => self.add(Head::Mix, [a, b]),
+                        _ => unreachable!("signal mix"),
+                    }
+                }),
                 Head::Apply => {
                     let call = self.application(id);
                     let mut body = call.reduce()?;
                     let domain = self.domain(id);
                     let error = |e| crate::TargetError::limit(&call.definition, e);
                     for port in (0..inputs.len()).rev() {
-                        if inputs[port] == black {
+                        if matches!(
+                            *(Fact::SignalPort {
+                                black: inputs[port] == black
+                            })
+                            .plan(),
+                            Plan::Black
+                        ) {
                             inputs.remove(port);
                             body = body.black_input(port);
                         }
                     }
                     body = body.canonicalize_inputs(&mut inputs);
-                    if let Some(p) = body.direct_input() {
-                        inputs[p]
-                    } else if body.fixed_color() == Some(Color::BLACK) {
-                        black
-                    } else {
-                        let mut app = self
-                            .close(domain, &body, &inputs, templates)
-                            .map_err(error)?;
-                        // Only inline a use that actually removes the producer.
-                        // A hit through an identity may have additional users.
-                        let mut port = 0;
-                        while port < inputs.len() {
-                            let source = inputs[port];
-                            if fusions < 4
-                                && let Some(upstream) = bodies.get(&source)
-                                && exclusive.contains(&source)
-                                && let Some(fused) = body.fuse(port as u32, upstream)
-                            {
-                                let mut args = inputs.clone();
-                                args.remove(port);
-                                args.extend_from_slice(self.node(source).signals());
-                                let fused = fused.canonicalize_inputs(&mut args);
-                                let other = self
-                                    .close(domain, &fused, &args, templates)
-                                    .map_err(error)?;
-                                self.equate(app, other);
-                                fusions += 1;
-                                body = fused;
-                                inputs = args;
-                                app = other;
-                                continue;
+                    let direct = body.direct_input();
+                    let result = Fact::CallResult {
+                        direct: direct.is_some(),
+                        black: body.fixed_color() == Some(Color::BLACK),
+                    };
+                    match (result.plan(), direct) {
+                        (Plan::Port, Some(port)) => inputs[port],
+                        (Plan::Black, _) => black,
+                        (Plan::Close, _) => {
+                            let mut app = self
+                                .close(domain, &body, &inputs, templates)
+                                .map_err(error)?;
+                            // Only inline a use that actually removes the producer.
+                            // A hit through an identity may have additional users.
+                            let mut port = 0;
+                            while port < inputs.len() {
+                                let source = inputs[port];
+                                let upstream = bodies.get(&source);
+                                let fusion = Fact::Fusion {
+                                    budget: fusions < 4,
+                                    producer: upstream.is_some(),
+                                    exclusive: exclusive.contains(&source),
+                                };
+                                if matches!(*fusion.plan(), Plan::Inline)
+                                    && let Some(upstream) = upstream
+                                    && let Some(fused) = body.fuse(port as u32, upstream)
+                                {
+                                    let mut args = inputs.clone();
+                                    args.remove(port);
+                                    args.extend_from_slice(self.node(source).signals());
+                                    let fused = fused.canonicalize_inputs(&mut args);
+                                    let other = self
+                                        .close(domain, &fused, &args, templates)
+                                        .map_err(error)?;
+                                    self.equations.push(Equation::Fusion(app, other));
+                                    fusions += 1;
+                                    body = fused;
+                                    inputs = args;
+                                    app = other;
+                                    continue;
+                                }
+                                port += 1;
                             }
-                            port += 1;
+                            if consumers[&id] == 1 {
+                                exclusive.insert(app);
+                            }
+                            bodies.insert(app, body);
+                            app
                         }
-                        if consumers[&id] == 1 {
-                            exclusive.insert(app);
-                        }
-                        bodies.insert(app, body);
-                        app
+                        _ => unreachable!("application result"),
                     }
                 }
                 _ => unreachable!("signal expression"),
@@ -100,7 +130,7 @@ impl Module {
                 if consumers[&id] != 1 {
                     exclusive.remove(&result);
                 }
-                self.equate(id, result);
+                self.equations.push(Equation::Signal(id, result));
             }
             rewritten.insert(id, result);
         }

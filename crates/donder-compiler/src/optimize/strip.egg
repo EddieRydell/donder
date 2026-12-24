@@ -1,0 +1,117 @@
+; Strip variants are still typed IR. The VM backend receives closed
+; witnesses of the original, masked, and stably compacted folds.
+(rule ((PairFactors q true true $Multiply)) ((Offer q 0 (Pair (One) (MinusOne)))))
+
+; A filter with an index-only prefix. Select the remaining pixel predicate
+; and encode the prefix as zeroes and ones, in source order.
+(rule ((PackFilter q $Sum true false)) ((Offer q 0 (Admit))))
+(rule ((PackFilter q $Min true false)) ((Offer q 0 (Admit))))
+(rule ((PackFilter q $Max true false)) ((Offer q 0 (Admit))))
+(rule ((PackArms q yes $False)) ((Offer q 0 (Pack (B) (Select (A) (C) (B))))))
+(rule ((PackArms q $False no)) ((Offer q 1 (Pack (C) (Select (A) (B) (C))))))
+; P is a running sum including the seed. For r < P[n], the last j with
+; P[j] <= r is the r-th accepted offset. A=P B=n C=start D=r.
+(rule ((PackDomain q true true true true false))
+      ((Offer q 0 (Prefix (FloatToInt (Entry (A) (B)))
+                           (Add (C) (Subtract (Partition (A) (B) (IntToFloat (D))) (IntOne)))))))
+
+; A saturating weight can skip a finite expensive term in a color sum.
+(rule ((MaskSource q $Sum $Multiply $Color $Float true)) ((Offer q 0 (Admit))))
+(rule ((MaskCost q true expensive large)) ((Offer q 0 (Keep))))
+(rule ((MaskCost q false true large)) ((Offer q 0 (Admit))))
+(rule ((MaskCost q false expensive true)) ((Offer q 0 (Admit))))
+(rule ((MaskCost q false false false)) ((Offer q 0 (Descend))))
+
+(rule ((CullFold q pixel true r tail)) ((Offer q 0 (Admit))))
+(rule ((CullFold q true mask r tail)) ((Offer q 0 (Admit))))
+(rule ((CullFold q pixel mask $Sum true)) ((Offer q 0 (Admit))))
+; Prefer a proof for the whole scaled term. Otherwise a missing weight
+; must still contribute even if the unscaled part rounds to zero.
+(rule ((CullProof q r true true)) ((Offer q 0 (WeightTail))))
+(rule ((CullProof q r true false))
+      ((Offer q 0 (Mask (NotEqual (A) (Zero)) (Equal (A) (A)) (First (B))))))
+(rule ((CullProof q $Sum false compact)) ((Offer q 0 (BodyTail))))
+; A=input B=threshold C=running validity
+(rule ((CheckInput q true false)) ((Offer q 0 (And (C) (LessEqual (Abs (A)) (B))))))
+(rule ((CheckInput q true true)) ((Offer q 0 (And (C) (LessEqual (GroupMax (Abs (A))) (B))))))
+(rule ((CheckInput q false false)) ((Offer q 0 (And (C) (GreaterEqual (A) (B))))))
+(rule ((CheckInput q false true)) ((Offer q 0 (And (C) (GreaterEqual (GroupMin (A)) (B))))))
+(rule ((ApplyMask q false false)) ((Offer q 0 (Select (A) (B) (True)))))
+(rule ((ApplyMask q false true)) ((Offer q 0 (And (C) (Select (A) (B) (True))))))
+(rule ((StripGuard q true)) ((Offer q 0 (And (A) (B)))))
+; Positive width, then the support cutoff. One unit of slack in C covers
+; rounding of exponential products and quotients.
+(let $positive (And (A) (Greater (B) (Zero))))
+(rule ((Width q false)) ((Offer q 0 (Pair $positive (B)))))
+(rule ((Width q true)) ((Offer q 0 (Pair $positive (Multiply (B) (C))))))
+(rule ((Extend q true false)) ((Offer q 0 (Max (A) (B)))))
+(rule ((Extend q prior same)) ((Offer q 1 (B))))
+; A=axis B=end C=present D=valid E=prior filter F=inside
+(let $cutoff (Let (LessEqual (A) (B))
+  (Select (And (D) (And (C) (Equal (B) (B)))) (F) (True))))
+(rule ((Cutoff q true)) ((Offer q 0 (And (E) $cutoff))))
+(rule ((Cutoff q false)) ((Offer q 0 $cutoff)))
+
+; Prove that a lane may contribute. Negate the test that would rule
+; every lane out, so missing bounds are always conservative.
+(rule ((May q false op yes no)) ((Offer q 0 (A))))
+(rule ((May q true $Less yes no)) ((Offer q 0 (BothBounds (Not (GreaterEqual (A) (D)))))))
+(rule ((May q true $LessEqual yes no)) ((Offer q 0 (BothBounds (Not (Greater (A) (D)))))))
+(rule ((May q true $Greater yes no)) ((Offer q 0 (BothBounds (Not (LessEqual (B) (C)))))))
+(rule ((May q true $GreaterEqual yes no)) ((Offer q 0 (BothBounds (Not (Less (B) (C)))))))
+(rule ((May q true $Select yes $False)) ((Offer q 0 (Conjunction))))
+(rule ((May q true $Select $True no)) ((Offer q 1 (Disjunction (Or (A) (B))))))
+(rule ((MayBoth q true true)) ((Offer q 0 (And (A) (B)))))
+(rule ((MayBoth q true false)) ((Offer q 0 (A))))
+(rule ((MayBoth q false true)) ((Offer q 0 (B))))
+
+; Bounds on a strip. Each operand supplies its lower and upper endpoints.
+(rule ((StripBounds q false op $Int same varying pixel)) ((Offer q 0 (Pair (A) (A)))))
+(rule ((StripBounds q false op $Float same varying pixel)) ((Offer q 0 (Pair (A) (A)))))
+(let $coordinate (Pair (GroupMin (A)) (GroupMax (A))))
+(rule ((StripBounds q true $PixelIndex t same varying pixel)) ((Offer q 0 $coordinate)))
+(rule ((StripBounds q true $Coordinate t same varying pixel)) ((Offer q 0 $coordinate)))
+(rule ((StripBounds q true $IntToFloat t s v p)) ((Offer q 0 (UnaryBounds (Pair (IntToFloat (A)) (IntToFloat (B)))))))
+(rule ((StripBounds q true $Floor t s v p)) ((Offer q 0 (UnaryBounds (Pair (Floor (A)) (Floor (B)))))))
+(rule ((StripBounds q true $Ceil t s v p)) ((Offer q 0 (UnaryBounds (Pair (Ceil (A)) (Ceil (B)))))))
+(rule ((StripBounds q true $Round t s v p)) ((Offer q 0 (UnaryBounds (Pair (Round (A)) (Round (B)))))))
+(rule ((StripBounds q true $Sqrt t s v p)) ((Offer q 0 (UnaryBounds (Pair (Sqrt (A)) (Sqrt (B)))))))
+(rule ((StripBounds q true $Negate $Float s v p))
+      ((Offer q 0 (UnaryBounds (Pair (Negate (B)) (Negate (A)))))))
+(rule ((StripBounds q true $Abs $Float s v p))
+      ((Offer q 0 (UnaryBounds (Let (Negate (A)) (Let (Negate (B)) (Let (Zero)
+        (Pair (Max (Max (A) (D)) (E)) (Max (C) (B))))))))))
+(rule ((StripBounds q true $Sin t s v p)) ((Offer q 0 (Pair (MinusOne) (One)))))
+(rule ((StripBounds q true $Cos t s v p)) ((Offer q 0 (Pair (MinusOne) (One)))))
+(rule ((StripBounds q true $Atan2 t s v p)) ((Offer q 0 (Pair (MinusPi) (Pi)))))
+(rule ((StripBounds q true $Add $Float s v p))
+      ((Offer q 0 (BothBounds (Pair (Add (A) (C)) (Add (B) (D)))))))
+(rule ((StripBounds q true $Subtract $Float s v p))
+      ((Offer q 0 (BothBounds (Pair (Subtract (A) (D)) (Subtract (B) (C)))))))
+; Include zero in the lower bound when the input straddles zero.
+(let $squared-range
+  (Let (Multiply (A) (A)) (Let (Multiply (B) (B))
+    (Pair (Select (Greater (A) (Zero)) (C) (Select (Less (B) (Zero)) (D) (Zero)))
+          (Max (C) (D))))))
+(rule ((StripBounds q true $Multiply $Float true v p)) ((Offer q 0 (SquareBounds $squared-range))))
+(rule ((StripBounds q true $Multiply $Float false v p)) ((Offer q 0 (Corners))))
+(rule ((StripBounds q true $Divide $Float s v p)) ((Offer q 0 (Corners))))
+(let $extremes (Pair (Min (A) (C)) (Max (B) (C))))
+(rule ((Endpoints q $Multiply uniform)) ((Offer q 0 (Extremes (Multiply (A) (B)) $extremes))))
+(rule ((Endpoints q $Divide true)) ((Offer q 0 (Extremes (Divide (A) (B)) $extremes))))
+(rule ((StripBounds q true $Min $Float s v p))
+      ((Offer q 0 (BothBounds (Pair (Min (A) (C)) (Min (B) (D)))))))
+(rule ((StripBounds q true $Max $Float s v p))
+      ((Offer q 0 (BothBounds (Pair (Max (A) (C)) (Max (B) (D)))))))
+; A remainder is nearer zero than its divisor, on its dividend's side.
+(rule ((StripBounds q true $Remainder $Float s false p))
+      ((Offer q 0 (RemainderBounds
+        (Let (Abs (B)) (Let (Zero) (Let (Negate (C))
+          (Pair (Select (GreaterEqual (A) (D)) (D) (E)) (C)))))))))
+(rule ((StripBounds q true $Clamp t s v p))
+      ((Offer q 0 (ClampBounds (Let (Max (A) (C)) (Let (Max (B) (D))
+        (Pair (Min (G) (E)) (Min (H) (F)))))))))
+(rule ((StripBounds q true $Select $Float s v true))
+      ((Offer q 0 (ChoiceBounds (Pair (Min (A) (C)) (Max (B) (D)))))))
+(rule ((StripBounds q true $Select $Float s v false))
+      ((Offer q 0 (ChoiceBounds (Pair (Select (E) (A) (C)) (Select (E) (B) (D)))))))
