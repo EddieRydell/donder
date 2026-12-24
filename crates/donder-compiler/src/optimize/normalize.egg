@@ -87,21 +87,23 @@
 (rule ((Range q $Int true)) ((Offer q 0 (Singleton))))
 
 ; The bounds are universal comparisons over both ranges. Missing operands
-; forbid these proofs, including reflexivity.
+; forbid these proofs, including reflexivity. An empty loop can have
+; an inverted index interval. Both directions can then hold vacuously.
+; Prefer the positive ordering proof and check disjointness before equality.
 (rule ((Bounds q $Less true true l g h s)) ((Offer q 0 (True))))
-(rule ((Bounds q $Less true a l g true s)) ((Offer q 0 (False))))
+(rule ((Bounds q $Less true a l g true s)) ((Offer q 1 (False))))
 (rule ((Bounds q $LessEqual true a true g h s)) ((Offer q 0 (True))))
-(rule ((Bounds q $LessEqual true a l true h s)) ((Offer q 0 (False))))
+(rule ((Bounds q $LessEqual true a l true h s)) ((Offer q 1 (False))))
 (rule ((Bounds q $Greater true a l true h s)) ((Offer q 0 (True))))
-(rule ((Bounds q $Greater true a true g h s)) ((Offer q 0 (False))))
+(rule ((Bounds q $Greater true a true g h s)) ((Offer q 1 (False))))
 (rule ((Bounds q $GreaterEqual true a l g true s)) ((Offer q 0 (True))))
-(rule ((Bounds q $GreaterEqual true true l g h s)) ((Offer q 0 (False))))
+(rule ((Bounds q $GreaterEqual true true l g h s)) ((Offer q 1 (False))))
 (rule ((Bounds q $Equal true true l g h s)) ((Offer q 0 (False))))
 (rule ((Bounds q $Equal true a l true h s)) ((Offer q 0 (False))))
-(rule ((Bounds q $Equal true a l g h true)) ((Offer q 0 (True))))
+(rule ((Bounds q $Equal true a l g h true)) ((Offer q 1 (True))))
 (rule ((Bounds q $NotEqual true true l g h s)) ((Offer q 0 (True))))
 (rule ((Bounds q $NotEqual true a l true h s)) ((Offer q 0 (True))))
-(rule ((Bounds q $NotEqual true a l g h true)) ((Offer q 0 (False))))
+(rule ((Bounds q $NotEqual true a l g h true)) ((Offer q 1 (False))))
 
 ; Compare sqrt(x) to r by squaring r. Preserve the original orientation
 ; for two roots. A negative r is below every root, including zero.

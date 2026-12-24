@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        show: [layer_test, diamond_mine, most_wonderful_time_2026, ding_dong_2026, fein]
+        show: [layer_test, hero, diamond_mine, most_wonderful_time_2026, ding_dong_2026, fein]
     env:
       DONDER_SEARCH_SHOW: ${{ matrix.show }}
       CARGO_TARGET_DIR: ${{ github.workspace }}/target
@@ -30,6 +30,10 @@ jobs:
         with:
           ref: cc65e299394088803e883a51a124ef122156f5cf
           path: comparison-restored
+      - uses: actions/checkout@v7
+        with:
+          ref: 6efb3254893f0fcac27a5642cd4285b635eb910e
+          path: comparison-main
       - name: Record runner
         run: |
           rustc -Vv
@@ -42,6 +46,21 @@ jobs:
           cargo fmt --all --check
           cargo check --locked -p donder-compiler
           cargo check --locked -p donder-compiler --features tooling --benches
+      - name: Use the same six-show Criterion driver for every compiler
+        run: |
+          for revision in comparison-main comparison-restored comparison-reference; do
+            dir="$revision/crates/donder-compiler/benches"
+            mkdir -p "$dir/support"
+            cp crates/donder-compiler/benches/compiler_search.rs "$dir/"
+            cp crates/donder-compiler/benches/support/mod.rs "$dir/support/"
+          done
+          cat >> comparison-main/crates/donder-compiler/Cargo.toml <<'TOML'
+
+          [[bench]]
+          name = "compiler_search"
+          harness = false
+          required-features = ["tooling"]
+          TOML
       - name: Capture the first compile after project loading
         run: |
           mkdir -p target
@@ -91,6 +110,10 @@ jobs:
           test -n "$exe"
           python3 target/observe.py "$exe" --bench --quick --save-baseline single cold_compile
           cmp target/current.dondershow target/single.dondershow
+      - name: Compare main with the consolidated image
+        env:
+          DONDER_REFERENCE: ${{ github.workspace }}/target/current.dondershow
+        run: python3 target/observe.py cargo bench --locked --manifest-path comparison-main/Cargo.toml --target-dir target/compare/main -p donder-compiler --features tooling --bench compiler_search -- --quick --save-baseline main
   compiler-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 55
