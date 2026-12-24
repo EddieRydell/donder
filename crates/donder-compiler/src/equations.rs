@@ -12,6 +12,7 @@ thread_local! {
     static COSTS: EGraph = {
         let mut engine = engine();
         schema(&mut engine, include_str!("optimize/extract.egg"));
+        prime(&mut engine, &["price", "select-best"]);
         engine
     };
 }
@@ -26,6 +27,16 @@ pub(crate) fn cost_engine() -> EGraph {
 
 pub(crate) fn schema(engine: &mut EGraph, source: &str) {
     checked(engine.parse_and_run_program(None, source));
+}
+
+/// Compile lazy query plans once, before cloning the empty database.
+pub(crate) fn prime(engine: &mut EGraph, rulesets: &[&str]) {
+    for ruleset in rulesets {
+        assert!(
+            !checked(engine.step_rules(ruleset)).updated,
+            "a rule wrote to the empty compiler database"
+        );
+    }
 }
 
 pub(crate) fn arguments(

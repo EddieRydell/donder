@@ -244,6 +244,7 @@ thread_local! {
             ((2.0..=64.0).contains(&k) && k.round() == k).then_some(k as i64)
         }});
         engine::schema(&mut eg, include_str!("scope.egg"));
+        engine::prime(&mut eg, &["shapes", ""]);
         eg
     };
 }

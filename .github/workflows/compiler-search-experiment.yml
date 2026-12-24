@@ -1,0 +1,94 @@
+name: Compare egglog query performance
+on:
+  push:
+    branches: [experiments/compiler-search]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.ref == 'refs/heads/experiments/compiler-search'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        show: [layer_test, diamond_mine, most_wonderful_time_2026, ding_dong_2026, fein]
+    env:
+      DONDER_SEARCH_SHOW: ${{ matrix.show }}
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      CRITERION_HOME: ${{ github.workspace }}/target/criterion
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@v7
+        with:
+          ref: 416a3a64407573cf1c44fdfbf4d1abc00a51170d
+          path: comparison-reference
+      - uses: actions/checkout@v7
+        with:
+          ref: cc65e299394088803e883a51a124ef122156f5cf
+          path: comparison-restored
+      - name: Format and check
+        run: |
+          cargo fmt --all
+          git diff --exit-code
+          cargo fmt --all --check
+          cargo check --locked -p donder-compiler
+          cargo check --locked -p donder-compiler --features tooling --benches
+      - name: Benchmark the restored compiler
+        env:
+          DONDER_RECORD: "1"
+          DONDER_REFERENCE: ${{ github.workspace }}/target/reference.dondershow
+        run: cargo bench --locked --manifest-path comparison-restored/Cargo.toml --target-dir target/compare/restored -p donder-compiler --features tooling --bench compiler_search -- --quick --save-baseline restored
+      - name: Benchmark egglog before tuning
+        run: cargo bench --locked --manifest-path comparison-reference/Cargo.toml --target-dir target/compare/previous -p donder-compiler --features tooling --bench compiler_search -- --quick --save-baseline previous
+      - name: Benchmark tuned egglog and compare sampled frames
+        env:
+          DONDER_REFERENCE: ${{ github.workspace }}/target/reference.dondershow
+        run: cargo bench --locked --target-dir target/compare/egglog -p donder-compiler --features tooling --bench compiler_search -- --quick --baseline restored
+  compiler-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=25 update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libudev-dev libclang-dev
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked -p donder-compiler --no-fail-fast
+      - name: Clippy
+        if: always()
+        run: cargo clippy --locked -p donder-compiler --features tooling --all-targets -- -D warnings
+      - name: Check the browser application
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo check --locked -p donder-web --target wasm32-unknown-unknown
+  workspace-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=25 update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libasound2-dev libudev-dev libclang-dev
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '26.8.1'
+      - run: npm install --global pnpm@12.3.4
+      - run: pnpm install --frozen-lockfile
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo install cargo-hakari --locked
+      - run: |
+          cargo fmt --all
+          git diff --exit-code
+          cargo fmt --all --check
+      - name: Configure host libclang for storage tests
+        run: |
+          library=$(find /usr/lib/llvm-*/lib -name libclang.so -print -quit)
+          test -f "$library"
+          echo "DONDER_HOST_LIBCLANG_PATH=$library" >> "$GITHUB_ENV"
+      - run: pnpm check
