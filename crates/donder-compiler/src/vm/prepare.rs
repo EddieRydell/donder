@@ -2,7 +2,7 @@
 //! allocates VM words only after the logical control map is fixed.
 use crate::{
     Compiler, LiveWords, ProgramConstants, TargetError,
-    show::{Binding, Head, Module, Site},
+    show::{Binding, Site, Table},
     vm::pipeline::Placement,
 };
 use donder_language::{
@@ -34,7 +34,6 @@ impl Compiler {
         let duration = sample_duration_seconds_f32(timing.duration());
         let mut prediction = donder_runtime::builder::ShowMemory::default();
         let result = PreparedShow::try_build(timing, |builder| {
-            let mut module = Module::default();
             let mut placement = Placement::default();
             for (id, geometry) in show.fixtures {
                 builder.fixture(id, geometry)
@@ -79,7 +78,7 @@ impl Compiler {
             let mut clips = Vec::new();
             for clip in show.clips {
                 let (live, snapshots) = drivers(clip.live, &mut placement);
-                clips.push(module.clip(
+                clips.push(self.clip(
                     Binding {
                         invocation: clip.invocation,
                         live,
@@ -102,20 +101,17 @@ impl Compiler {
             let mut layers = Vec::new();
             for signal in show.signals {
                 let id = match signal {
-                    Signal::Black => module.add(Head::Black, []),
-                    Signal::Mix(inputs) => module.add(
-                        Head::Mix,
-                        inputs.into_iter().map(|i| signals[i]).collect::<Vec<_>>(),
-                    ),
+                    Signal::Black => self.add(Table::Black, egglog::RawValues(vec![])),
+                    Signal::Mix(inputs) => {
+                        let xs = self.pack(inputs.into_iter().map(|i| signals[i]));
+                        self.add(Table::Mix, (xs,))
+                    }
                     Signal::Layer(index, enabled, sites) => {
-                        let id = module.add(
-                            Head::Layer(index, enabled),
-                            sites.into_iter().map(|i| clips[i]).collect::<Vec<_>>(),
-                        );
+                        let id = self.layer(index, enabled, sites.into_iter().map(|i| clips[i]));
                         layers.push(id);
                         id
                     }
-                    Signal::Operator(invocation, sources, inputs) => module.apply(
+                    Signal::Operator(invocation, sources, inputs) => self.apply(
                         Binding {
                             invocation,
                             live: drivers(sources, &mut placement).0,
@@ -130,13 +126,7 @@ impl Compiler {
                 };
                 signals.push(id);
             }
-            let root = module.add(
-                Head::Show,
-                std::iter::once(signals[output])
-                    .chain(layers)
-                    .chain(clips)
-                    .collect::<Vec<_>>(),
-            );
+            let root = self.root(signals[output], layers.into_iter().chain(clips));
             placement.console = show.live.map(|live| {
                 Box::new(ConsoleProgram {
                     live: store,
@@ -161,7 +151,7 @@ impl Compiler {
                 }
                 builder.padding(port, out.width - cursor);
             }
-            let (signal, memory) = self.realize(module, placement, root, builder, listing)?;
+            let (signal, memory) = self.realize(placement, root, builder, listing)?;
             prediction = memory;
             Ok(signal)
         });

@@ -1,11 +1,13 @@
 //! Fold the scheduled IR into resource attributes or concrete bytecode.
 //! Both interpretations visit exactly the same binders, aliases and covers.
-use crate::vm::Selection;
+use crate::vm::Name;
+use crate::vm::Registers;
 mod structured;
 use super::facts::{Axis, Facts, RegionId, Stage, is_leaf};
 use super::facts::{Indexing, Kernel};
 use super::{LowerError, pointwise};
-use donder_language::ir::{self, Binary, Constant, Context, Node, Op};
+use crate::vm::VReg;
+use donder_language::ir::{Binary, Constant, Context};
 use donder_language::vm::InstructionSet;
 use donder_language::{
     FloatBinary, IntBinary, SignalPixel, vm::Bank, vm::Colors, vm::CompareOp, vm::ContextRead,
@@ -19,7 +21,13 @@ use std::collections::HashMap;
 /// to define this traversal. Only a cost derivation needs range proofs.
 pub(crate) trait Algebra: InstructionSet + Default {
     type Bounds: Default;
-    fn bind(_: &mut Self::Bounds, _: &Selection, _: &ir::Loop, _: Option<i32>, _: Option<Node>);
+    fn bind(
+        _: &mut Self::Bounds,
+        _: &Registers,
+        _: &crate::vm::Loop,
+        _: Option<i32>,
+        _: Option<VReg>,
+    );
     fn append(&mut self, other: &mut Self);
     fn words(&self) -> usize;
 }
@@ -38,8 +46,8 @@ pub(crate) struct ResultOf<B: Algebra> {
     pub enums: Vec<Identifier>,
 }
 pub(crate) fn fold<B: Algebra>(
-    graph: &Selection,
-    root: Node,
+    graph: &Registers,
+    root: VReg,
     facts: &Facts,
 ) -> Result<ResultOf<B>, LowerError> {
     let mut fold = Interpret::new(graph, facts);
@@ -66,21 +74,21 @@ pub(crate) fn fold<B: Algebra>(
 }
 
 struct Interpret<'a, B: Algebra> {
-    graph: &'a Selection,
+    graph: &'a Registers<'a>,
     facts: &'a Facts,
     values: Vec<Slot>,
     axis: Axis,
     /// Hoisted constants and resource leaves, loaded once before the query stage.
     head: B,
     constants: HashMap<Constant, Slot>,
-    leaves: HashMap<Node, Slot>,
+    leaves: HashMap<VReg, Slot>,
     /// Unplaced words and flags by scalar or row shape.
     next: [Scratch; 2],
     indices: Vec<u16>,
     resources: Vec<Value>,
     /// Each table output's table row and its index's start.
-    tables: HashMap<Node, (Slot, Slot)>,
-    gathers: HashMap<Node, (Slot, Slot)>,
+    tables: HashMap<VReg, (Slot, Slot)>,
+    gathers: HashMap<VReg, (Slot, Slot)>,
     /// Frame caches so far, one per scan.
     scan_count: u16,
     repetitions: B::Bounds,
@@ -91,7 +99,7 @@ struct Interpret<'a, B: Algebra> {
 }
 
 impl<'a, B: Algebra> Interpret<'a, B> {
-    fn new(graph: &'a Selection, facts: &'a Facts) -> Self {
+    fn new(graph: &'a Registers<'a>, facts: &'a Facts) -> Self {
         Self {
             graph,
             facts,
@@ -105,7 +113,8 @@ impl<'a, B: Algebra> Interpret<'a, B> {
                 use donder_language::vm::{ParamStorage, ParameterKind};
                 let mut sizes = [0u16; 3];
                 graph
-                    .params()
+                    .slots
+                    .params
                     .iter()
                     .map(|p| {
                         let i = match ParameterKind::for_type(&p.ty).storage() {
@@ -149,16 +158,16 @@ impl<'a, B: Algebra> Interpret<'a, B> {
         }
     }
 
-    fn is_row(&self, node: Node) -> bool {
+    fn is_row(&self, node: VReg) -> bool {
         self.axis.varies(self.graph, node)
     }
 
-    fn bank(&self, node: Node) -> Bank {
-        Bank::for_type(self.graph.ty(node))
+    fn bank(&self, node: VReg) -> Bank {
+        Bank::for_type(&self.graph.ty(node))
     }
 
     /// The slot `node` writes: a requested target or a new one.
-    fn destination(&mut self, node: Node) -> Slot {
+    fn destination(&mut self, node: VReg) -> Slot {
         let slot = match self.facts[node].destination {
             Some(parent) => {
                 let result = self.values[parent.index()];
@@ -175,14 +184,14 @@ impl<'a, B: Algebra> Interpret<'a, B> {
     }
 
     /// The slot holding an operand's value.
-    fn operand(&mut self, node: Node) -> Slot {
+    fn operand(&mut self, node: VReg) -> Slot {
         let slot = self.values[node.index()];
         if !slot.is_none() {
             return slot;
         }
-        match self.graph.op(node) {
-            Op::Constant(constant) => self.constant(constant.clone()),
-            Op::Param(_) => self.leaf(node),
+        match self.graph.form(node) {
+            Name::Const => self.constant(self.graph.literal(node)),
+            Name::Param => self.leaf(node),
             op => unreachable!("operand {node:?} ({op:?}) is used before it is computed"),
         }
     }
@@ -241,13 +250,12 @@ impl<'a, B: Algebra> Interpret<'a, B> {
     }
 
     /// A resource or enum parameter, loaded once before the query stage.
-    fn leaf(&mut self, node: Node) -> Slot {
+    fn leaf(&mut self, node: VReg) -> Slot {
         if let Some(&slot) = self.leaves.get(&node) {
             return slot;
         }
-        let Op::Param(index) = *self.graph.op(node) else {
-            unreachable!("only parameters are leaves besides constants")
-        };
+        debug_assert_eq!(self.graph.form(node), Name::Param);
+        let index = self.graph.param(node);
         let ty = self.graph.ty(node).clone();
         let bank = Bank::for_type(&ty);
         debug_assert!(
@@ -279,7 +287,7 @@ impl<'a, B: Algebra> Interpret<'a, B> {
         }
     }
 
-    fn node(&mut self, node: Node, code: &mut B) {
+    fn node(&mut self, node: VReg, code: &mut B) {
         let graph = self.graph;
         // A stored field is produced once and consumed at a separate use site.
         if self.facts[node].consumed
@@ -316,6 +324,17 @@ impl<'a, B: Algebra> Interpret<'a, B> {
             kernel => {
                 let dst = self.destination(node);
                 match kernel {
+                    Kernel::ScaledSum { x, a, y, subtract } => {
+                        let b = self.float_constant(if subtract { -1. } else { 1. });
+                        code.pair(
+                            false,
+                            dst,
+                            self.operand(x),
+                            self.operand(a),
+                            self.operand(y),
+                            b,
+                        );
+                    }
                     Kernel::Pair { distance, args } => {
                         let [x, a, y, b] = args.map(|v| self.operand(v));
                         code.pair(distance, dst, x, a, y, b);
@@ -350,49 +369,63 @@ impl<'a, B: Algebra> Interpret<'a, B> {
                 return;
             }
         }
-        match graph.op(node).clone() {
+        match graph.form(node) {
             // Only the scheduled graph node can use a local binding. A
             // synthesized literal of equal value can occur outside its arm.
-            Op::Constant(c) if self.facts[node].region.is_some() => {
+            Name::Const if self.facts[node].region.is_some() => {
                 let dst = self.destination(node);
-                Self::literal(code, dst, &c.value);
+                Self::literal(code, dst, &graph.literal(node).value);
             }
-            Op::Constant(_) => {}
-            Op::ParamIntegral(_) => unreachable!("instantiation replaces parameter integrals"),
-            Op::Param(_) if is_leaf(graph, node) => {}
-            Op::Param(index) => {
+            Name::Const => {}
+            Name::Integral => unreachable!("instantiation replaces parameter integrals"),
+            Name::Param if is_leaf(graph, node) => {}
+            Name::Param => {
+                let index = graph.param(node);
                 let index = self.bank_index(index as usize);
                 let bank = self.bank(node);
                 let dst = self.destination(node);
                 code.param(bank, dst, index);
             }
-            Op::Context(context) => match pixel_input(context) {
-                Some(input) => {
-                    self.values[node.index()] = Slot::input(input);
+            Name::Context => {
+                let context = graph.tag(node).into();
+                match pixel_input(context) {
+                    Some(input) => {
+                        self.values[node.index()] = Slot::input(input);
+                    }
+                    None => code.context(self.destination(node), context_read(context), Slot::NONE),
                 }
-                None => code.context(self.destination(node), context_read(context), Slot::NONE),
-            },
+            }
             // A reduction writes its own index.
-            Op::LoopIndex(_) => {}
-            Op::Unary(op, a) => {
+            Name::Binder => {}
+            Name::Unary => {
+                let [a] = graph.inputs(node);
+                let op = graph.tag(node).into();
                 let src = self.operand(a);
                 if let Some(alias) = pointwise::projection(op, src) {
                     self.values[node.index()] = alias;
                 } else {
                     let dst = self.destination(node);
-                    pointwise::unary(code, op, graph.ty(a), dst, src, |c| self.constant(c));
+                    pointwise::unary(code, op, &graph.ty(a), dst, src, |c| self.constant(c));
                 }
             }
-            Op::Binary(op, a, b) => self.binary(node, op, a, b, code),
-            Op::Ternary(op, a, b, c) => {
+            Name::Binary => {
+                let [a, b] = graph.inputs(node);
+                self.binary(node, graph.tag(node).into(), a, b, code)
+            }
+            Name::Ternary => {
+                let [a, b, c] = graph.inputs(node);
+                let op = graph.tag(node).into();
                 let args = [a, b, c].map(|n| self.operand(n));
                 pointwise::ternary(op, self.bank(node), self.destination(node), args, code);
             }
-            Op::Quaternary(op, a, b, c, d) => {
+            Name::Quaternary => {
+                let [a, b, c, d] = graph.inputs(node);
+                let op = graph.tag(node).into();
                 let args = [a, b, c, d].map(|n| self.operand(n));
                 pointwise::quaternary(code, op, self.destination(node), args);
             }
-            Op::Select(condition, yes, no) => {
+            Name::Choose => {
+                let [condition, yes, no] = graph.inputs(node);
                 if !self.facts[node].children.is_empty() {
                     self.branch(node, code);
                     return;
@@ -403,31 +436,38 @@ impl<'a, B: Algebra> Interpret<'a, B> {
                 let dst = self.destination(node);
                 select(bank, dst, condition, yes, no, code);
             }
-            Op::Switch { index, .. } => {
+            Name::Switch => {
+                let index = graph.args(node)[0];
                 if !self.facts[node].children.is_empty() {
                     self.switch(node, index, code);
                 } else {
                     self.choice(node, index, code);
                 }
             }
-            Op::Reduce(_) => self.reduce(node, code),
+            Name::Fold => self.reduce(node, code),
             // A stencil emits its tap and its neighbor.
-            Op::Tap { .. } => {}
-            Op::Neighbor => unreachable!("a stencil or scan places its neighbor"),
-            Op::Scan { .. } => self.scan(node, code),
-            Op::Items(_) => unreachable!("array literals are folded into picks"),
-            Op::Pick { index, items } => self.pick(node, index, &items, code),
-            Op::Read { input, pixel } => {
+            Name::Tap => {}
+            Name::Neighbor => unreachable!("a stencil or scan places its neighbor"),
+            Name::Scan => self.scan(node, code),
+            Name::Items => unreachable!("array literals are folded into picks"),
+            Name::Pick => {
+                let xs = graph.args(node);
+                self.pick(node, xs[0], &xs[1..], code)
+            }
+            Name::Read => {
+                let input = graph.slot(node);
+                let pixel = graph.pixel(node);
                 let pixel = pixel.map(|index| self.operand(index));
                 code.signal(self.destination(node), input as u16, pixel);
             }
+            k => unreachable!("invalid instruction form {k:?}"),
         }
     }
 
     /// One of `items` at a clamped index: an item of the array of constant
     /// items, or else the last, unless the index is below an earlier one's
     /// successor.
-    fn pick(&mut self, node: Node, index: Node, items: &[Node], code: &mut B) {
+    fn pick(&mut self, node: VReg, index: VReg, items: &[VReg], code: &mut B) {
         let index = self.operand(index);
         if let Indexing::Table(values) = &self.facts.indexing[&node] {
             self.constant_item(node, index, values.clone(), code);
@@ -460,7 +500,7 @@ impl<'a, B: Algebra> Interpret<'a, B> {
     }
 
     /// Item `index` (clamped) of an array of constant `items`.
-    fn constant_item(&mut self, node: Node, index: Slot, items: Value, code: &mut B) {
+    fn constant_item(&mut self, node: VReg, index: Slot, items: Value, code: &mut B) {
         let ty = self.graph.ty(node).clone();
         let array = self.constant(Constant {
             value: items,
@@ -482,7 +522,7 @@ impl<'a, B: Algebra> Interpret<'a, B> {
     /// A switch without branching. Constant arms are an array indexed by the
     /// option; otherwise every arm is computed, and each but the one most
     /// options take is chosen where the index is one of its options.
-    fn choice(&mut self, node: Node, index: Node, code: &mut B) {
+    fn choice(&mut self, node: VReg, index: VReg, code: &mut B) {
         let slot = self.operand(index);
         let (fallback, chosen) = match &self.facts.indexing[&node] {
             Indexing::Table(values) => return self.constant_item(node, slot, values.clone(), code),
@@ -531,7 +571,7 @@ impl<'a, B: Algebra> Interpret<'a, B> {
         }
     }
 
-    fn binary(&mut self, node: Node, op: Binary, a: Node, rhs: Node, code: &mut B) {
+    fn binary(&mut self, node: VReg, op: Binary, a: VReg, rhs: VReg, code: &mut B) {
         let graph = self.graph;
         if let Some(selected) = self.facts[node].operand {
             use super::facts::Operand;
@@ -563,7 +603,7 @@ impl<'a, B: Algebra> Interpret<'a, B> {
             code,
             op,
             banks,
-            graph.ty(node),
+            &graph.ty(node),
             self.destination(node),
             args,
             |c| self.constant(c),
@@ -571,7 +611,7 @@ impl<'a, B: Algebra> Interpret<'a, B> {
     }
 
     /// Write `value` into `result`, unless it was computed there.
-    fn assign(&mut self, result: Slot, value: Node, code: &mut B) {
+    fn assign(&mut self, result: Slot, value: VReg, code: &mut B) {
         let src = self.operand(value);
         if src != result {
             copy(self.bank(value), result, src, code);

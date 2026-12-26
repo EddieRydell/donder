@@ -1,11 +1,8 @@
 //! Outward numeric transfers used by the interval rules. The inputs
 //! are numbers and ranges only. No operation can access the database.
-use super::{Datum, Name};
+use super::Datum;
 use crate::equations::Native;
-use donder_language::{
-    ir::{Binary, Unary},
-    values::Value as Lit,
-};
+use donder_language::values::Value as Lit;
 use egglog::{EGraph, add_primitive, sort::F};
 use std::hash::{Hash, Hasher};
 
@@ -61,7 +58,7 @@ impl Interval {
         )
     }
 
-    fn union(self, other: Self) -> Self {
+    pub(crate) fn union(self, other: Self) -> Self {
         Self::new(
             self.min.min(other.min),
             self.max.max(other.max),
@@ -133,109 +130,6 @@ impl Hash for Interval {
     }
 }
 
-fn unary(op: Unary, value: Interval, int: bool) -> Interval {
-    match op {
-        Unary::Negate if int => Interval::new(-value.max, -value.min, false).wrapped(),
-        Unary::Negate => Interval::new(-value.max, -value.min, value.missing),
-        Unary::Abs => {
-            let low = if value.min <= 0.0 && value.max >= 0.0 {
-                0.0
-            } else {
-                value.min.abs().min(value.max.abs())
-            };
-            let abs = Interval::new(low, value.min.abs().max(value.max.abs()), value.missing);
-            if int { abs.wrapped() } else { abs }
-        }
-        Unary::Floor => value.monotonic(f64::floor),
-        Unary::Ceil => value.monotonic(f64::ceil),
-        Unary::Round => value.monotonic(f64::round),
-        Unary::Sqrt => Interval::new(
-            value.min.max(0.0).sqrt(),
-            value.max.max(0.0).sqrt(),
-            value.missing || value.min < 0.0,
-        ),
-        Unary::IntToFloat => {
-            let (min, max) = (f64::from(i32::MIN), f64::from(i32::MAX as f32));
-            Interval::new(
-                value.min.max(min) as f32 as f64,
-                value.max.min(max) as f32 as f64,
-                false,
-            )
-        }
-        // Truncation saturates at the int range, and NaN becomes zero.
-        Unary::FloatToInt => {
-            let min = value
-                .min
-                .trunc()
-                .clamp(f64::from(i32::MIN), f64::from(i32::MAX));
-            let max = value
-                .max
-                .trunc()
-                .clamp(f64::from(i32::MIN), f64::from(i32::MAX));
-            let converted = Interval::new(min, max, false);
-            if value.missing {
-                converted.union(Interval::exact(0.0))
-            } else {
-                converted
-            }
-        }
-        Unary::Smoothstep | Unary::Rand => Interval::new(0.0, 1.0, value.missing),
-        Unary::Intensity => value,
-        Unary::Exp => value.monotonic(f64::exp),
-        Unary::Sin | Unary::Cos => Interval::new(-1.0, 1.0, !value.is_finite()),
-        _ => Interval::ANY,
-    }
-}
-
-fn binary(op: Binary, left: Interval, right: Interval, int: bool, square: bool) -> Interval {
-    match op {
-        Binary::Add if int => left.corners(right, |a, b| a + b).wrapped(),
-        Binary::Subtract if int => left.corners(right, |a, b| a - b).wrapped(),
-        Binary::Multiply if int => left.corners(right, |a, b| a * b).wrapped(),
-        // A square is never negative.
-        Binary::Multiply if square => {
-            let (low, high) = (left.min * left.min, left.max * left.max);
-            let least = if left.min <= 0.0 && left.max >= 0.0 {
-                0.0
-            } else {
-                low.min(high)
-            };
-            Interval::new(least, low.max(high), left.missing)
-        }
-        Binary::Add => left.corners(right, |a, b| a + b),
-        Binary::Subtract => left.corners(right, |a, b| a - b),
-        Binary::Multiply => left.corners(right, |a, b| a * b),
-        Binary::Divide if !int && right.excludes_zero() => left.corners(right, |a, b| a / b),
-        Binary::Min => Interval::new(
-            left.min.min(right.min),
-            left.max.min(right.max),
-            left.missing || right.missing,
-        ),
-        Binary::Max => Interval::new(
-            left.min.max(right.min),
-            left.max.max(right.max),
-            left.missing || right.missing,
-        ),
-        // The range of a fixed curve bounds its linear interpolation.
-        // Position and degenerate segments can still produce missing.
-        Binary::CurveSample if left.is_finite() => Interval::new(left.min, left.max, true),
-        Binary::ValueOr => Interval::new(
-            left.min.min(right.min),
-            left.max.max(right.max),
-            left.missing && right.missing,
-        ),
-        Binary::Remainder if !int && right.excludes_zero() => {
-            let magnitude = right.min.abs().max(right.max.abs());
-            Interval::new(-magnitude, magnitude, left.missing || right.missing)
-        }
-        Binary::Remainder if int && right.excludes_zero() => {
-            let magnitude = right.min.abs().max(right.max.abs()) - 1.0;
-            Interval::new(-magnitude, magnitude, false)
-        }
-        _ => Interval::ANY,
-    }
-}
-
 /// Colors keep independent missing flags. Arrays have a length and a
 /// range for entries. A channel range never widens the other channels.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -247,12 +141,204 @@ pub(crate) enum Band {
 impl egglog::BaseValue for Band {}
 
 impl Band {
-    pub(super) const ANY: Self = Self::Scalar(Interval::ANY);
+    pub(crate) const ANY: Self = Self::Scalar(Interval::ANY);
     pub(crate) fn whole(self) -> Interval {
         match self {
             Self::Scalar(a) => a,
             Self::Color([r, g, b]) => r.union(g).union(b),
             Self::List { .. } => Interval::ANY,
+        }
+    }
+    pub(crate) fn scalar(min: f64, max: f64, missing: bool) -> Self {
+        Self::Scalar(Interval::new(min, max, missing))
+    }
+    pub(crate) fn real() -> Self {
+        Self::Scalar(Interval::ANY.present())
+    }
+    pub(crate) fn time() -> Self {
+        Self::Scalar(Interval::new(-(u64::MAX as f64), u64::MAX as f64, false))
+    }
+    pub(crate) fn duration() -> Self {
+        Self::Scalar(Interval::new(0.0, u64::MAX as f64, false))
+    }
+    pub(crate) fn ordinal() -> Self {
+        Self::Scalar(Interval::new(0.0, f64::from(i32::MAX), false))
+    }
+    pub(crate) fn is_finite(self) -> bool {
+        self.whole().is_finite()
+    }
+    pub(crate) fn present_only(self) -> Self {
+        Self::Scalar(self.whole().present())
+    }
+    pub(crate) fn optional(self) -> Self {
+        self.map(|x| Interval { missing: true, ..x })
+    }
+    pub(crate) fn nonnegative(self) -> bool {
+        self.whole().min >= 0.0
+    }
+    pub(crate) fn away_from_zero(self) -> bool {
+        self.whole().min >= f64::from(f32::MIN_POSITIVE)
+            || self.whole().max <= -f64::from(f32::MIN_POSITIVE)
+    }
+    pub(crate) fn entirely_less(self, other: Self) -> bool {
+        self.whole().max < other.whole().min
+    }
+    pub(crate) fn entirely_le(self, other: Self) -> bool {
+        self.whole().max <= other.whole().min
+    }
+    pub(crate) fn exact_int(self) -> Option<i32> {
+        self.whole().single().map(|v| v as i32)
+    }
+    pub(crate) fn exact_float(self) -> Option<f32> {
+        self.whole().single().map(|v| v as f32)
+    }
+    pub(crate) fn covers(self, lo: f64, hi: f64) -> bool {
+        self.whole().is_finite() && lo <= self.whole().min && hi >= self.whole().max
+    }
+    pub(crate) fn interior_range(self, inner: Self) -> bool {
+        let (x, y) = (self.whole(), inner.whole());
+        x.min < x.max && x.min <= y.min && y.max <= x.max
+    }
+    pub(crate) fn zero_range(self) -> bool {
+        self.whole().min == 0.0 && self.whole().max == 0.0
+    }
+    pub(crate) fn neg(self) -> Self {
+        self.map(|x| Interval::new(-x.max, -x.min, x.missing))
+    }
+    pub(crate) fn abs(self) -> Self {
+        self.map(|x| {
+            let lo = if x.excludes_zero() {
+                x.min.abs().min(x.max.abs())
+            } else {
+                0.0
+            };
+            Interval::new(lo, x.min.abs().max(x.max.abs()), x.missing)
+        })
+    }
+    pub(crate) fn floor(self) -> Self {
+        self.map(|x| x.monotonic(f64::floor))
+    }
+    pub(crate) fn ceil(self) -> Self {
+        self.map(|x| x.monotonic(f64::ceil))
+    }
+    pub(crate) fn round(self) -> Self {
+        self.map(|x| x.monotonic(f64::round))
+    }
+    pub(crate) fn exp(self) -> Self {
+        self.map(|x| x.monotonic(f64::exp))
+    }
+    pub(crate) fn sqrt(self) -> Self {
+        self.map(|x| {
+            Interval::new(
+                x.min.max(0.0).sqrt(),
+                x.max.max(0.0).sqrt(),
+                x.missing || x.min < 0.0,
+            )
+        })
+    }
+    pub(crate) fn wrap(self) -> Self {
+        self.map(Interval::wrapped)
+    }
+    pub(crate) fn to_float(self) -> Self {
+        self.map(|x| {
+            Interval::new(
+                x.min.max(f64::from(i32::MIN)) as f32 as f64,
+                x.max.min(f64::from(i32::MAX as f32)) as f32 as f64,
+                false,
+            )
+        })
+    }
+    pub(crate) fn trunc(self) -> Self {
+        self.map(|x| Interval::new(f64::from(x.min as i32), f64::from(x.max as i32), false))
+    }
+    pub(crate) fn plus(self, other: Self) -> Self {
+        self.pair(other, |x, y| x.corners(y, |l, h| l + h))
+    }
+    pub(crate) fn minus(self, other: Self) -> Self {
+        self.pair(other, |x, y| x.corners(y, |l, h| l - h))
+    }
+    pub(crate) fn times(self, other: Self) -> Self {
+        self.pair(other, |x, y| x.corners(y, |l, h| l * h))
+    }
+    pub(crate) fn quotient(self, other: Self) -> Self {
+        self.pair(other, |x, y| {
+            if y.excludes_zero() {
+                x.corners(y, |l, h| l / h)
+            } else {
+                Interval::ANY
+            }
+        })
+    }
+    pub(crate) fn remainder(self, other: Self, delta: i64) -> Self {
+        self.pair(other, |x, y| {
+            if !y.excludes_zero() {
+                return Interval::ANY;
+            }
+            let m = y.min.abs().max(y.max.abs()) - delta as f64;
+            Interval::new(-m, m, x.missing || y.missing)
+        })
+    }
+    pub(crate) fn min_band(self, other: Self) -> Self {
+        self.pair(other, |x, y| {
+            Interval::new(x.min.min(y.min), x.max.min(y.max), x.missing || y.missing)
+        })
+    }
+    pub(crate) fn max_band(self, other: Self) -> Self {
+        self.pair(other, |x, y| {
+            Interval::new(x.min.max(y.min), x.max.max(y.max), x.missing || y.missing)
+        })
+    }
+    pub(crate) fn coalesce(self, other: Self) -> Self {
+        self.pair(other, |x, y| {
+            Interval::new(x.min.min(y.min), x.max.max(y.max), x.missing && y.missing)
+        })
+    }
+    pub(crate) fn color(a: Self, b: Self, c: Self) -> Self {
+        Self::Color([a.whole(), b.whole(), c.whole()])
+    }
+    pub(crate) fn channel(self, i: usize) -> Self {
+        Self::Scalar(self.ch(i))
+    }
+    pub(crate) fn array(n: usize, entries: Self) -> Self {
+        Self::List {
+            length: Interval::exact(n as f64),
+            entries: entries.whole(),
+        }
+    }
+    pub(crate) fn length_band(self) -> Self {
+        Self::Scalar(self.length())
+    }
+    pub(crate) fn entry(self) -> Self {
+        match self {
+            Self::List { entries, .. } => Self::Scalar(entries),
+            _ => Self::ANY,
+        }
+    }
+    pub(crate) fn last_mark(self) -> Self {
+        Self::Scalar(Interval::new(-1.0, self.length().max - 1.0, false))
+    }
+    pub(crate) fn half_open(lo: Self, hi: Self) -> Self {
+        Self::Scalar(Interval::new(lo.whole().min, hi.whole().max - 1.0, false))
+    }
+    pub(crate) fn cardinality(lo: Self, hi: Self) -> Self {
+        Self::Scalar(lo.whole().iterations_to(hi.whole()))
+    }
+    pub(crate) fn upper_int(self) -> u32 {
+        self.whole().max.ceil() as u32
+    }
+    pub(crate) fn zero_to(self) -> Self {
+        Self::Scalar(Interval::new(0.0, self.whole().max, false))
+    }
+    pub(crate) fn one_to(self) -> Self {
+        Self::Scalar(Interval::new(1.0, self.whole().max, false))
+    }
+    pub(crate) fn includes_origin(lo: Self, hi: Self) -> bool {
+        lo.whole().max <= 0.0 && hi.whole().min > 0.0
+    }
+    pub(crate) fn list_range(n: Self, x: Self) -> Self {
+        Self::List {
+            length: n.whole(),
+            entries: x.whole(),
         }
     }
     fn length(self) -> Interval {
@@ -267,6 +353,10 @@ impl Band {
             _ => self.whole(),
         }
     }
+    fn map(self, f: impl Fn(Interval) -> Interval) -> Self {
+        self.pair(self, |x, _| f(x))
+    }
+
     fn pair(self, other: Self, f: impl Fn(Interval, Interval) -> Interval) -> Self {
         if matches!(self, Self::Color(_)) || matches!(other, Self::Color(_)) {
             Self::Color(std::array::from_fn(|i| f(self.ch(i), other.ch(i))))
@@ -274,7 +364,7 @@ impl Band {
             Self::Scalar(f(self.whole(), other.whole()))
         }
     }
-    fn union(self, other: Self) -> Self {
+    pub(crate) fn union(self, other: Self) -> Self {
         if let (
             Self::List {
                 length: a,
@@ -294,7 +384,7 @@ impl Band {
             self.pair(other, Interval::union)
         }
     }
-    fn intersect(self, other: Self) -> Self {
+    pub(crate) fn intersect(self, other: Self) -> Self {
         let meet = |a: Interval, b: Interval| {
             Interval::new(a.min.max(b.min), a.max.min(b.max), a.missing && b.missing)
         };
@@ -317,7 +407,7 @@ impl Band {
             _ => self.pair(other, meet),
         }
     }
-    pub(super) fn datum(v: &Lit) -> Self {
+    pub(crate) fn datum(v: &Lit) -> Self {
         let list = |n: usize| Self::List {
             length: Interval::exact(n as f64),
             entries: Interval::ANY,
@@ -339,20 +429,12 @@ pub(super) fn install(eg: &mut EGraph) {
     Native::<Band>::new("Band").register(eg);
     add_primitive!(
         eg,
-        "coefficient-bounds" = |v: Datum, b: Band| -> Band {
-            coefficient(v.val(), b.whole())
-                .map_or(Band::ANY, |(l, h)| Band::Scalar(Interval::new(l, h, false)))
-        }
+        "interior-range" = |a: Band, b: Band| -> bool { a.interior_range(b) }
     );
+    add_primitive!(eg, "zero-range" = |b: Band| -> bool { b.zero_range() });
     add_primitive!(
         eg,
-        "zero-range" = |b: Band| -> bool { b.whole().min == 0.0 && b.whole().max == 0.0 }
-    );
-    add_primitive!(
-        eg,
-        "covers" = |x: Band, l: F, h: F| -> bool {
-            x.whole().is_finite() && l.0.0 <= x.whole().min && h.0.0 >= x.whole().max
-        }
+        "covers" = |x: Band, l: F, h: F| -> bool { x.covers(l.0.0, h.0.0) }
     );
     add_primitive!(eg, "finite" = |x: Band| -> bool { x.whole().is_finite() });
     add_primitive!(
@@ -415,27 +497,145 @@ pub(super) fn install(eg: &mut EGraph) {
         eg,
         "join-bounds" = |a: Band, b: Band| -> Band { a.union(b) }
     );
+    // These primitives are interval arithmetic only. Which operations
+    // wrap, can be missing, preserve a channel or admit a tighter proof
+    // is specified by the rules for the corresponding native constructor.
     add_primitive!(
         eg,
-        "unary-bounds" = |op: i64, a: Band, int: bool| -> Band {
-            Band::Scalar(unary(Name::at(op).into(), a.whole(), int))
+        "band" = |l: F, h: F, missing: bool| -> Band {
+            Band::Scalar(Interval::new(l.0.0, h.0.0, missing))
         }
     );
     add_primitive!(
         eg,
-        "binary-bounds" = |op: i64, a: Band, b: Band, int: bool| -> Band {
-            a.pair(b, |x, y| binary(Name::at(op).into(), x, y, int, false))
+        "optional" = |a: Band| -> Band { a.map(|x| Interval { missing: true, ..x }) }
+    );
+    add_primitive!(
+        eg,
+        "neg-range" = |a: Band| -> Band { a.map(|x| Interval::new(-x.max, -x.min, x.missing)) }
+    );
+    add_primitive!(
+        eg,
+        "abs-range" = |a: Band| -> Band {
+            a.map(|x| {
+                let lo = if x.excludes_zero() {
+                    x.min.abs().min(x.max.abs())
+                } else {
+                    0.0
+                };
+                Interval::new(lo, x.min.abs().max(x.max.abs()), x.missing)
+            })
         }
     );
     add_primitive!(
         eg,
-        "square-bounds" =
-            |a: Band| -> Band { a.pair(a, |x, y| binary(Binary::Multiply, x, y, false, true)) }
+        "floor-range" = |a: Band| -> Band { a.map(|x| x.monotonic(f64::floor)) }
     );
     add_primitive!(
         eg,
-        "frac-bounds" =
-            |a: Band| -> Band { Band::Scalar(Interval::new(0.0, 1.0, !a.whole().is_finite())) }
+        "ceil-range" = |a: Band| -> Band { a.map(|x| x.monotonic(f64::ceil)) }
+    );
+    add_primitive!(
+        eg,
+        "round-range" = |a: Band| -> Band { a.map(|x| x.monotonic(f64::round)) }
+    );
+    add_primitive!(
+        eg,
+        "exp-range" = |a: Band| -> Band { a.map(|x| x.monotonic(f64::exp)) }
+    );
+    add_primitive!(
+        eg,
+        "sqrt-range" = |a: Band| -> Band {
+            a.map(|x| {
+                Interval::new(
+                    x.min.max(0.0).sqrt(),
+                    x.max.max(0.0).sqrt(),
+                    x.missing || x.min < 0.0,
+                )
+            })
+        }
+    );
+    add_primitive!(
+        eg,
+        "wrap-range" = |a: Band| -> Band { a.map(Interval::wrapped) }
+    );
+    add_primitive!(
+        eg,
+        "float-range" = |a: Band| -> Band {
+            a.map(|x| {
+                Interval::new(
+                    x.min.max(f64::from(i32::MIN)) as f32 as f64,
+                    x.max.min(f64::from(i32::MAX as f32)) as f32 as f64,
+                    false,
+                )
+            })
+        }
+    );
+    add_primitive!(
+        eg,
+        "trunc-range" = |a: Band| -> Band {
+            a.map(|x| Interval::new(f64::from(x.min as i32), f64::from(x.max as i32), false))
+        }
+    );
+    add_primitive!(
+        eg,
+        "plus-range" = |a: Band, b: Band| -> Band { a.pair(b, |x, y| x.corners(y, |l, h| l + h)) }
+    );
+    add_primitive!(
+        eg,
+        "minus-range" = |a: Band, b: Band| -> Band { a.pair(b, |x, y| x.corners(y, |l, h| l - h)) }
+    );
+    add_primitive!(
+        eg,
+        "times-range" = |a: Band, b: Band| -> Band { a.pair(b, |x, y| x.corners(y, |l, h| l * h)) }
+    );
+    add_primitive!(
+        eg,
+        "quotient-range" = |a: Band, b: Band| -> Band {
+            a.pair(b, |x, y| {
+                if y.excludes_zero() {
+                    x.corners(y, |l, h| l / h)
+                } else {
+                    Interval::ANY
+                }
+            })
+        }
+    );
+    add_primitive!(
+        eg,
+        "remainder-range" = |a: Band, b: Band, delta: i64| -> Band {
+            a.pair(b, |x, y| {
+                if !y.excludes_zero() {
+                    return Interval::ANY;
+                }
+                let m = y.min.abs().max(y.max.abs()) - delta as f64;
+                Interval::new(-m, m, x.missing || y.missing)
+            })
+        }
+    );
+    add_primitive!(
+        eg,
+        "min-range" = |a: Band, b: Band| -> Band {
+            a.pair(b, |x, y| {
+                Interval::new(x.min.min(y.min), x.max.min(y.max), x.missing || y.missing)
+            })
+        }
+    );
+    add_primitive!(
+        eg,
+        "max-range" = |a: Band, b: Band| -> Band {
+            a.pair(b, |x, y| {
+                Interval::new(x.min.max(y.min), x.max.max(y.max), x.missing || y.missing)
+            })
+        }
+    );
+    add_primitive!(
+        eg,
+        "coalesce-range" = |a: Band, b: Band| -> Band {
+            a.pair(b, |x, y| {
+                Interval::new(x.min.min(y.min), x.max.max(y.max), x.missing && y.missing)
+            })
+        }
     );
     add_primitive!(
         eg,
@@ -445,28 +645,6 @@ pub(super) fn install(eg: &mut EGraph) {
     add_primitive!(
         eg,
         "channel-bounds" = |a: Band, i: i64| -> Band { Band::Scalar(a.ch(i as usize)) }
-    );
-    add_primitive!(
-        eg,
-        "mix-bounds" = |a: Band, b: Band, t: Band| -> Band {
-            a.pair(b, |x, y| {
-                let delta = y.corners(x, |a, b| a - b);
-                x.corners(delta.corners(t.whole(), |a, b| a * b), |a, b| a + b)
-            })
-        }
-    );
-    add_primitive!(
-        eg,
-        "clamp-bounds" = |v: Band, l: Band, h: Band| -> Band {
-            {
-                let (x, l, h) = (v.whole(), l.whole(), h.whole());
-                Band::Scalar(Interval::new(
-                    x.min.max(l.min).min(h.min),
-                    x.max.max(l.max).min(h.max),
-                    x.missing || l.missing || h.missing,
-                ))
-            }
-        }
     );
     add_primitive!(
         eg,
@@ -525,83 +703,11 @@ pub(super) fn install(eg: &mut EGraph) {
     );
     add_primitive!(
         eg,
-        "possibly-empty" = |x: Band, n: Band| -> Band {
-            {
-                let a = x.whole();
-                Band::Scalar(Interval::new(
-                    a.min,
-                    a.max,
-                    a.missing || n.whole().min <= 0.0,
-                ))
-            }
-        }
-    );
-    add_primitive!(
-        eg,
-        "repeated-int" = |x: Band, n: Band| -> Band {
-            if x.whole().is_finite() {
-                Band::Scalar(x.whole().corners(n.whole(), |x, n| x * n).wrapped())
-            } else {
-                Band::ANY
-            }
-        }
-    );
-    add_primitive!(
-        eg,
-        "table-bounds" = |n: Band, x: Band| -> Band {
+        "list-range" = |n: Band, x: Band| -> Band {
             Band::List {
                 length: n.whole(),
-                entries: x.whole().union(Interval::exact(0.0)),
-            }
-        }
-    );
-    add_primitive!(
-        eg,
-        "prefix-bounds" = |n: Band, x: Band| -> Band {
-            Band::List {
-                length: n.whole().monotonic(|a| a + 1.0),
                 entries: x.whole(),
             }
         }
     );
-}
-
-const FINITE: (f64, f64) = (-(f32::MAX as f64), f32::MAX as f64);
-
-/// Retain coarse facts across the fixed frontier. Two templates of the
-/// same shape share code regardless of the particular coefficients.
-fn coefficient(v: &Lit, bounds: Interval) -> Option<(f64, f64)> {
-    match v {
-        Lit::Color(c)
-            if [c.red, c.green, c.blue]
-                .iter()
-                .all(|x| (0.0..=1.0).contains(x)) =>
-        {
-            Some((0.0, 1.0))
-        }
-        Lit::Float(x) if (0.0..=1.0).contains(x) => Some((0.0, 1.0)),
-        // A bounded coefficient remains bounded when prepared. Retain the
-        // proof supplied by its expression, without specializing to x.
-        Lit::Float(x)
-            if x.is_finite()
-                && bounds.min < bounds.max
-                && (bounds.min..=bounds.max).contains(&f64::from(*x)) =>
-        {
-            Some((bounds.min, bounds.max))
-        }
-        Lit::Float(x) if x.is_finite() => Some(FINITE),
-        Lit::Gradient(g)
-            if g.stops.iter().all(|s| (0.0..=1.0).contains(&s.position))
-                && g.stops.windows(2).all(|p| p[0].position < p[1].position) =>
-        {
-            Some((0.0, 1.0))
-        }
-        Lit::Curve(c)
-            if c.points.iter().all(|p| (0.0..=1.0).contains(&p.value))
-                && c.points.windows(2).all(|p| p[0].position < p[1].position) =>
-        {
-            Some((0.0, 1.0))
-        }
-        _ => None,
-    }
 }

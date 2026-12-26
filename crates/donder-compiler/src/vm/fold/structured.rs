@@ -3,12 +3,13 @@ use super::super::facts::Fold;
 use super::super::facts::{Binding, Field};
 use super::{
     Algebra, Axis, Bank, Color, Colors, CompareOp, Constant, FloatBinary, Indexing, IntBinary,
-    Interpret, Kernel, LowerError, Node, Op, Reducer, SignalPixel, Slot, Type, Value, copy, ir,
+    Interpret, Kernel, LowerError, Name, Reducer, SignalPixel, Slot, Type, VReg, Value, copy,
     select,
 };
+use donder_language::ir;
 
 impl<B: Algebra> Interpret<'_, B> {
-    pub(super) fn switch(&mut self, node: Node, index: Node, code: &mut B) {
+    pub(super) fn switch(&mut self, node: VReg, index: VReg, code: &mut B) {
         let Indexing::Branch { base, arms, cases } = &self.facts.indexing[&node] else {
             unreachable!("scheduled multi-way branch")
         };
@@ -42,8 +43,8 @@ impl<B: Algebra> Interpret<'_, B> {
         code.append(&mut bodies);
     }
 
-    pub(super) fn branch(&mut self, select: Node, code: &mut B) {
-        let Op::Select(condition, yes, no) = *self.graph.op(select) else {
+    pub(super) fn branch(&mut self, select: VReg, code: &mut B) {
+        let Some([condition, yes, no]) = self.graph.select(select) else {
             unreachable!("branches are selects")
         };
         let children = self.facts[select].children.clone();
@@ -65,8 +66,8 @@ impl<B: Algebra> Interpret<'_, B> {
         code.append(&mut else_code);
     }
 
-    fn search(&mut self, node: Node, acc: Slot, code: &mut B) {
-        let Op::Reduce(id) = *self.graph.op(node) else {
+    fn search(&mut self, node: VReg, acc: Slot, code: &mut B) {
+        let Some(id) = self.graph.fold(node) else {
             unreachable!()
         };
         let data = self.graph.loop_(id);
@@ -113,8 +114,8 @@ impl<B: Algebra> Interpret<'_, B> {
         code.append(&mut payload);
     }
 
-    pub(super) fn reduce(&mut self, node: Node, code: &mut B) {
-        let Op::Reduce(id) = *self.graph.op(node) else {
+    pub(super) fn reduce(&mut self, node: VReg, code: &mut B) {
+        let Some(id) = self.graph.fold(node) else {
             unreachable!("reductions are reduce nodes")
         };
         let data = self.graph.loop_(id).clone();
@@ -269,7 +270,7 @@ impl<B: Algebra> Interpret<'_, B> {
         let value = self.operand(data.body);
         if let Some(product) = self.facts.products.get(&node) {
             let second = product.second;
-            let Op::Reduce(other) = *self.graph.op(second) else {
+            let Some(other) = self.graph.fold(second) else {
                 unreachable!()
             };
             let right = self.graph.loop_(other);
@@ -323,8 +324,8 @@ impl<B: Algebra> Interpret<'_, B> {
     /// A sum over the offsets whose neighbor is in the target, as the
     /// difference of the prefix sums at the ends of the pixel's range of them:
     /// `max(start, -pixel)` to `min(end, count - pixel)`, empty past its start.
-    fn interval_sum(&mut self, node: Node, pixel: Node, count: Node, code: &mut B) {
-        let Op::Reduce(id) = *self.graph.op(node) else {
+    fn interval_sum(&mut self, node: VReg, pixel: VReg, count: VReg, code: &mut B) {
+        let Some(id) = self.graph.fold(node) else {
             unreachable!("interval sums are reductions")
         };
         let data = self.graph.loop_(id).clone();
@@ -362,23 +363,17 @@ impl<B: Algebra> Interpret<'_, B> {
 
     /// A neighborhood reduction: its header, the weight block sampling the
     /// input and computing the neighbor weight, and the offset block.
-    fn stencil(&mut self, node: Node, direct: Option<Node>, code: &mut B) {
+    fn stencil(&mut self, node: VReg, direct: Option<VReg>, code: &mut B) {
         let graph = self.graph;
-        let Op::Reduce(id) = *graph.op(node) else {
+        let Some(id) = graph.fold(node) else {
             unreachable!("stencils are reduce nodes")
         };
         let data = graph.loop_(id).clone();
-        let Op::Tap {
-            input,
-            edges,
-            weight,
-            scale,
-            pixel,
-            ..
-        } = *graph.op(data.body)
-        else {
+        let Some([weight, scale, pixel]) = graph.tap(data.body) else {
             unreachable!("a stencil's body is its tap")
         };
+        let input = graph.slot(data.body);
+        let edges = graph.tag(data.body).into();
         let children = self.facts[node].children.clone();
         let acc = self.destination(node);
         let black = self.constant(Constant {
@@ -424,7 +419,7 @@ impl<B: Algebra> Interpret<'_, B> {
 
     /// A weight block: a sample of `input` at the current pixel, then the
     /// code computing `weight` (or `one`) from it.
-    fn neighbor_block(&mut self, input: u32, weight: Option<Node>, one: Slot) -> (B, Slot) {
+    fn neighbor_block(&mut self, input: u32, weight: Option<VReg>, one: Slot) -> (B, Slot) {
         let sample = self.fresh(Bank::Color, true);
         let mut weights = B::default();
         weights.signal(sample, input as u16, SignalPixel::Current);
@@ -435,7 +430,7 @@ impl<B: Algebra> Interpret<'_, B> {
         // are this block's alone.
         let cone = &self.facts.neighbors[&weight];
         for &node in cone {
-            if matches!(self.graph.op(node), Op::Neighbor) {
+            if matches!(self.graph.form(node), Name::Neighbor) {
                 self.values[node.index()] = sample;
             } else {
                 self.node(node, &mut weights);
@@ -450,16 +445,10 @@ impl<B: Algebra> Interpret<'_, B> {
 
     /// The contribution is a color block over the bound sample. In
     /// particular, selecting black must not evaluate as a zero weight.
-    pub(super) fn scan(&mut self, node: Node, code: &mut B) {
-        let Op::Scan {
-            direction,
-            input,
-            decay,
-            contribution,
-        } = *self.graph.op(node)
-        else {
-            unreachable!("scan rule")
-        };
+    pub(super) fn scan(&mut self, node: VReg, code: &mut B) {
+        let [decay, contribution] = self.graph.inputs(node);
+        let direction = self.graph.tag(node).into();
+        let input = self.graph.slot(node);
         let decay = self.operand(decay);
         let (mut block, contribution) = self.neighbor_block(input, Some(contribution), Slot::NONE);
         // The instruction names its frame cache in one byte.
@@ -527,7 +516,7 @@ impl<B: Algebra> Interpret<'_, B> {
     }
 
     /// Read `reduction`'s table outputs at `index`, but `skip`.
-    fn lookups(&mut self, reduction: Node, index: Slot, skip: Option<Node>, code: &mut B) {
+    fn lookups(&mut self, reduction: VReg, index: Slot, skip: Option<VReg>, code: &mut B) {
         for field in self.facts.fields.iter().filter(|f| f.owner == reduction) {
             let output = field.value;
             if Some(output) == skip {

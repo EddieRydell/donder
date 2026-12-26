@@ -1,3 +1,0 @@
-; Lexical scope: all atoms and binder identities are local to this database.
-(sort Expr)
-(sort Children (Vec Expr))

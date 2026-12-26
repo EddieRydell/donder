@@ -1,8 +1,9 @@
-//! Execution annotations of an IR function. These are the data that
-//! identify one scheduling choice for a typed lexical body. Rule bodies
-//! populate them before resource evaluation. Neither consumer changes them.
-use crate::vm::Selection;
-use donder_language::ir::{LoopId, Node, Op};
+//! Physical placement for one execution. Admission and the encoder use
+//! the same register assignments, regions and instruction covers.
+use crate::vm::Name;
+use crate::vm::Registers;
+use crate::vm::{LoopId, VReg};
+
 use donder_language::{
     values::Type,
     {FloatBinary, vm::Colors},
@@ -28,7 +29,7 @@ pub(crate) enum Axis {
 }
 
 impl Axis {
-    pub(crate) fn varies(self, graph: &Selection, node: Node) -> bool {
+    pub(crate) fn varies(self, graph: &Registers, node: VReg) -> bool {
         match self {
             Self::Pixel => graph.domain(node).per_pixel(),
             Self::Index(id) => graph.loops_of(node).contains(id),
@@ -43,18 +44,18 @@ pub(crate) struct Region {
     pub(crate) parent: RegionId,
     pub(crate) depth: usize,
     pub(crate) loops: usize,
-    pub(crate) nodes: Vec<Node>,
+    pub(crate) nodes: Vec<VReg>,
 }
 
 #[derive(Default)]
-pub(crate) struct Term {
+pub(crate) struct RegisterFacts {
     pub(crate) fold: Option<Fold>,
     pub(crate) stage: Stage,
-    pub(crate) args: Vec<Node>,
-    pub(crate) users: Vec<Node>,
+    pub(crate) args: Vec<VReg>,
+    pub(crate) users: Vec<VReg>,
     pub(crate) region: Option<RegionId>,
     /// A branch arm may define its parent's result in place.
-    pub(crate) destination: Option<Node>,
+    pub(crate) destination: Option<VReg>,
     pub(crate) children: Vec<RegionId>,
     pub(crate) guard: Option<Guard>,
     pub(crate) lookup: bool,
@@ -69,16 +70,16 @@ pub(crate) struct Term {
 pub(crate) enum Fold {
     Table(usize),
     Stencil {
-        direct: Option<Node>,
+        direct: Option<VReg>,
     },
     Interval {
-        pixel: Node,
-        count: Node,
+        pixel: VReg,
+        count: VReg,
     },
     Search,
     Ordered {
         combine: donder_language::vm::Reducer,
-        default: Option<Node>,
+        default: Option<VReg>,
     },
 }
 
@@ -87,48 +88,49 @@ pub(crate) enum Fold {
 pub(crate) enum Indexing {
     Table(donder_language::values::Value),
     Tests {
-        fallback: Node,
-        cases: Vec<(Node, Vec<u16>)>,
+        fallback: VReg,
+        cases: Vec<(VReg, Vec<u16>)>,
     },
     Branch {
         base: u16,
-        arms: Vec<(Node, RegionId)>,
+        arms: Vec<(VReg, RegionId)>,
         cases: Vec<usize>,
     },
     Clamped,
 }
 
-pub(crate) type Searches = std::collections::HashMap<Node, Search>;
+pub(crate) type Searches = std::collections::HashMap<VReg, Search>;
 
 /// Derived index for the chosen Execute expression. No alternative
 /// or independent program is stored here. All tables can be discarded and
 /// recomputed from the root, its lexical scope and execution annotations.
 pub(crate) struct Facts {
     pub(crate) enums: Vec<donder_language::values::Identifier>,
-    pub(crate) indexing: std::collections::HashMap<Node, Indexing>,
-    pub(crate) execution: crate::vm::Execution,
+    pub(crate) indexing: std::collections::HashMap<VReg, Indexing>,
+    pub(super) baseline: bool,
+    pub(crate) local_literals: bool,
     pub(crate) searches: Searches,
-    pub(crate) projections: std::collections::HashMap<Node, Projection>,
-    pub(crate) disks: std::collections::HashMap<Node, Disk>,
-    pub(crate) neighbors: std::collections::HashMap<Node, Vec<Node>>,
-    pub(crate) products: std::collections::HashMap<Node, Product>,
-    pub(crate) nodes: Vec<Node>,
-    pub(crate) terms: Vec<Term>,
+    pub(crate) projections: std::collections::HashMap<VReg, Projection>,
+    pub(crate) disks: std::collections::HashMap<VReg, Disk>,
+    pub(crate) neighbors: std::collections::HashMap<VReg, Vec<VReg>>,
+    pub(crate) products: std::collections::HashMap<VReg, Product>,
+    pub(crate) nodes: Vec<VReg>,
+    pub(crate) terms: Vec<RegisterFacts>,
     pub(crate) regions: Vec<Region>,
     pub(crate) fields: Vec<Field>,
     /// Contiguous ranges of field outputs computed by one producer.
     pub(crate) producers: Vec<std::ops::Range<usize>>,
 }
 
-impl std::ops::Index<Node> for Facts {
-    type Output = Term;
-    fn index(&self, node: Node) -> &Term {
+impl std::ops::Index<VReg> for Facts {
+    type Output = RegisterFacts;
+    fn index(&self, node: VReg) -> &RegisterFacts {
         &self.terms[node.index()]
     }
 }
 
-impl std::ops::IndexMut<Node> for Facts {
-    fn index_mut(&mut self, node: Node) -> &mut Term {
+impl std::ops::IndexMut<VReg> for Facts {
+    fn index_mut(&mut self, node: VReg) -> &mut RegisterFacts {
         &mut self.terms[node.index()]
     }
 }
@@ -136,33 +138,33 @@ impl std::ops::IndexMut<Node> for Facts {
 /// The inner map is evaluated on the distinct image of these keys. Only
 /// escaping values are expanded, at the original consumer's selection.
 pub(crate) struct Projection {
-    pub(crate) keys: [Node; 2],
-    pub(crate) shifts: Option<[(Node, Node); 2]>,
-    pub(crate) terms: Vec<Node>,
-    pub(crate) outputs: Vec<Node>,
+    pub(crate) keys: [VReg; 2],
+    pub(crate) shifts: Option<[(VReg, VReg); 2]>,
+    pub(crate) terms: Vec<VReg>,
+    pub(crate) outputs: Vec<VReg>,
 }
 
 /// Exact squared-distance filter. The distance is also available to the
 /// contribution. A false proof flag disables the cutoff for this iteration.
 pub(crate) struct Disk {
-    pub(crate) pixels: [Node; 2],
-    pub(crate) center: [Node; 2],
-    pub(crate) distance: Node,
-    pub(crate) cutoff: Node,
-    pub(crate) enabled: Option<Node>,
+    pub(crate) pixels: [VReg; 2],
+    pub(crate) center: [VReg; 2],
+    pub(crate) distance: VReg,
+    pub(crate) cutoff: VReg,
+    pub(crate) enabled: Option<VReg>,
     pub(crate) inclusive: bool,
 }
 
 pub(crate) struct Guard {
-    pub(crate) conditions: Vec<(Node, bool)>,
-    pub(crate) rest: Node,
+    pub(crate) conditions: Vec<(VReg, bool)>,
+    pub(crate) rest: VReg,
 }
 
 /// Constants and resource handles load on first use.
-pub(crate) fn is_leaf(graph: &Selection, node: Node) -> bool {
-    match graph.op(node) {
-        Op::Constant(_) => true,
-        Op::Param(_) => !matches!(
+pub(crate) fn is_leaf(graph: &Registers, node: VReg) -> bool {
+    match graph.form(node) {
+        Name::Const => true,
+        Name::Param => !matches!(
             graph.ty(node),
             Type::Int | Type::Float | Type::Bool | Type::Color
         ),
@@ -175,32 +177,38 @@ pub(crate) enum Kernel {
     #[default]
     Direct,
     Covered,
+    ScaledSum {
+        x: VReg,
+        a: VReg,
+        y: VReg,
+        subtract: bool,
+    },
     Pair {
         distance: bool,
-        args: [Node; 4],
+        args: [VReg; 4],
     },
     /// Compute the index along with an extremum, then project it at the use.
     Extremum {
-        projection: Node,
+        projection: VReg,
     },
     Winner {
-        best: Node,
-        default: Node,
+        best: VReg,
+        default: VReg,
     },
     Gradient {
-        gradient: Node,
-        position: Node,
-        scale: Node,
+        gradient: VReg,
+        position: VReg,
+        scale: VReg,
     },
     Recolor {
-        color: Node,
-        hue: Node,
+        color: VReg,
+        hue: VReg,
         shift: bool,
     },
     Mix {
-        a: Node,
-        b: Node,
-        amount: Node,
+        a: VReg,
+        b: VReg,
+        amount: VReg,
         colors: Colors,
     },
 }
@@ -210,12 +218,12 @@ pub(crate) enum Operand {
     Fraction,
     Field {
         op: FloatBinary,
-        index: Node,
+        index: VReg,
     },
     Entry {
         op: FloatBinary,
-        table: Node,
-        index: Node,
+        table: VReg,
+        index: VReg,
     },
 }
 
@@ -223,15 +231,15 @@ pub(crate) enum Operand {
 /// Only pair straight-line pixel sums whose common work survives lowering.
 /// Aliases are witnesses of equality under index renaming.
 pub(crate) struct Product {
-    pub(crate) second: Node,
-    pub(crate) aliases: std::collections::HashMap<Node, Node>,
+    pub(crate) second: VReg,
+    pub(crate) aliases: std::collections::HashMap<VReg, VReg>,
 }
 
 pub(crate) struct Field {
-    pub(crate) owner: Node,
+    pub(crate) owner: VReg,
     pub(crate) index: LoopId,
-    pub(crate) value: Node,
-    pub(crate) terms: Vec<Node>,
+    pub(crate) value: VReg,
+    pub(crate) terms: Vec<VReg>,
     pub(crate) prefix: bool,
     pub(crate) end: Option<i32>,
     pub(crate) batch: bool,
@@ -245,7 +253,7 @@ pub(crate) enum Binding {
     /// An inferred field is evaluated at the end of its stage.
     At(Stage),
     /// Replace an interval sum by two prefix lookups.
-    Interval(Stage, Node, Node),
+    Interval(Stage, VReg, VReg),
 }
 
 impl Field {
@@ -255,9 +263,9 @@ impl Field {
 }
 
 pub(crate) struct Search {
-    pub(crate) points: [Node; 2],
-    pub(crate) pixels: [Node; 2],
-    pub(crate) radii: [Node; 2],
-    pub(crate) terms: Vec<Node>,
-    pub(crate) inputs: Vec<Node>,
+    pub(crate) points: [VReg; 2],
+    pub(crate) pixels: [VReg; 2],
+    pub(crate) radii: [VReg; 2],
+    pub(crate) terms: Vec<VReg>,
+    pub(crate) inputs: Vec<VReg>,
 }

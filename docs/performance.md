@@ -35,8 +35,7 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 
 - Pin timing threads on hybrid CPUs. Both Criterion benches share
   `pin_benchmark_thread`. On Windows it pins the measuring thread to one
-  logical CPU and leaves worker threads free to run in parallel. Use the
-  same setup in ad hoc harnesses.
+  logical CPU. The compiler uses this thread for all compilation work.
 - Compare A and B in the same session, and rerun rather than cite an old result
   after code, toolchain, board or payload changes.
 - The example shows change constantly and are not frozen workloads, so numbers
@@ -44,13 +43,47 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 - Keep captures, profiles and Criterion output under `target/`; commit only a
   short dated summary here.
 
+## Compiler and playback, 2026-12-25
+
+Measured after moving lexical lowering, compositional analysis, directed
+normalization, binding, show routing, strip variants, and VM register
+assignment onto the hash-consed [`ir::Arena`](../crates/donder-compiler/src/ir/mod.rs),
+while keeping batched, `:subsume`-driven `egglog 3.0` equality saturation
+in [`search.egg`](../crates/donder-compiler/src/optimize/native/search.egg)
+and minimal whole-show congruence in
+[`show.egg`](../crates/donder-compiler/src/optimize/show.egg).
+
+Conditions: Windows x64, single compiler thread (`workers=1`, pinned via
+`pin_benchmark_thread`), release `compiler_search` Criterion harness
+(`--sample-size 10 --warm-up-time 1 --measurement-time 2`), without local
+media. `checked_*` isolates `Compiler::compile` on a fresh `CheckedShow`
+per iteration (including dropping the `PreparedShow`).
+
+| Show | `checked_fresh` | `checked_unchanged` | `checked_incremental` | Image bytes | Workspace bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Starter (`layer_test`) | 25.6 ms | 3.38 ms | 3.41 ms | 52,204 | 147,612 |
+| Hero (`stanford_room`) | 25.4 ms | 5.12 ms | 4.93 ms | 28,824 | 27,808 |
+| FE!N (`rydell_house`) | 162.2 ms | 108.7 ms | 109.3 ms | 1,309,276 | 1,182,992 |
+| Diamond Mine (`rydell_house`) | 329.5 ms | 48.0 ms | 47.1 ms | 1,190,632 | 1,544,884 |
+
+Relative to the pre-refactor full-Datalog `egglog` build (838.8 ms Starter,
+2,568 ms Hero, >60 s FE!N and Diamond Mine), fresh compile time improved
+by 32.7× on Starter, 101× on Hero, >370× on FE!N, and >182× on Diamond
+Mine, with identical image/workspace sizes on Starter, Hero, and FE!N and
+a slightly smaller image and workspace on Diamond Mine.
+
 ## Compiler and playback, 2026-12-24
 
-All three compilers ran with **one compiler worker**. Each timing or
-storage cell reads **additive / main / native terms**. Additive is
-`cc65e299` (`egg` with real arithmetic), main is `72dea5a5` (the merged
-egglog compiler) and [native terms](effect_compiler.md#ir) is the
-current design. We linked one [Criterion harness](testing.md#compiler-and-playback-comparisons)
+These historical measurements predate the [single-threaded native IR
+pipeline](effect_compiler.md#ir). They describe an intermediate design
+with worker pools and separate binding and template caches. They do
+not measure the compiler described in the current guide.
+
+All three measured compilers ran with **one compiler worker**. Each
+timing or storage cell reads **additive / main / native terms**.
+Additive is `cc65e299` (`egg` with real arithmetic), main is `72dea5a5` (the
+merged egglog compiler), and native terms denotes the intermediate build.
+We linked one [Criterion harness](testing.md#compiler-and-playback-comparisons)
 to each revision's release library. All three used the examples at `72dea5a5`,
 without local media. Project checks reported 0, 4 and 205 nonblocking
 diagnostics in Starter, Stanford Room and Rydell House respectively.
@@ -60,8 +93,8 @@ one-thread Rayon pool. The additive optimizer runs serially.
 
 A separate Windows CPU check over 12 fresh Diamond Mine compiles attributed
 all process CPU time to the caller in each one-worker build. With four
-workers on native terms the caller accounted for 28%. Production
-can distribute independent applications and bodies across workers.
+workers on native terms the caller accounted for 28%. That build
+could distribute independent applications and bodies across workers.
 
 Each of three passes rotated compiler order and started a new process
 per compiler and show. Times in milliseconds are medians of three
@@ -137,13 +170,12 @@ Edits on the other three house shows took 10–24% less time than additive.
 
 ### Search cost
 
-The [scope rules](../crates/donder-compiler/src/optimize/scope.egg) use
-the same typed terms as lowering and substitution. Each round matches
-classes, derives guard facts and constructs normalized alternatives.
-A batch shares the rule engine across independent bodies. All three
+In the measured native-terms build a batch shared the rule engine
+across independent bodies. Each round matched classes, derived
+guard facts and constructed normalized alternatives. All three
 revisions allow up to 20 rounds, 64 explicit unions and a growth threshold
 of 512 new terms per body. Main charged speculative terms when they were
-built. The current counter charges a term when it enters equality search.
+built. The intermediate build charged a term when it entered equality search.
 The specialization width of eight, demand budget and four-fusion limit
 are unchanged.
 See [implementation selection](effect_compiler.md#bounded-equality-saturation).
@@ -251,7 +283,7 @@ compilation on both one and four workers.
 
 To check failure reporting, we replaced each of Grit, Dim and HueMap in
 a temporary copy of Hero with an operator that reads a table indexed by
-pixel. Main and the current compiler admitted 16 entries, produced the
+pixel. Main and the intermediate compiler admitted 16 entries, produced the
 same image sizes and rejected 200 entries with the correct operator
 name and 128-entry limit.
 
@@ -490,7 +522,7 @@ Backstage each saved about 22% with just the two distance patterns.
 
 Of 134 per-pixel square root sites in distinct prepared bodies, five
 had only ordered comparisons as direct consumers. The existing
-[squared comparison rule](../crates/donder-compiler/src/optimize/normalize.egg#L112-L128)
+[squared comparison rule](../crates/donder-compiler/src/ir/normalize.rs)
 established a nonnegative radicand in each case. Its bound on the threshold
 did not guarantee a present, finite square. Scratch source variants used
 squared comparisons with the thresholds' signs accounted for on these
@@ -979,7 +1011,7 @@ error on lit pixels.
 | 2026-12-17 | Same change. Baseline and optimized open definitions, plus 1,944 bound programs at 73, 128, 257 and 512 pixels. | IR estimates with the same range evidence matched estimates from physical bytecode on four full strips and a 73-lane tail. Predicted sizes and arena extents matched. All bound raw samples and metadata matched the starting compiler. No heap calls in 31,104 playback frames. Among 39,744 traced queries including controls, 21,760 exact intervals and none outside bounds. Against source evaluation at 26,244 points, only the existing optimized ShaderContinua difference of 0.000160 at 128 exceeded 0.0001. |
 | 2026-12-17 | Same change. Starter layer_test, Stanford Room hero and Rydell House ding_dong_2026, in that order. All outputs at 0, 4 and 64 KiB. 64 frame indices per image. | All nine images byte-identical to the starting compiler. No differences in 19,092,672 sampled channels or traced work. All 13,155 show queries within inferred bounds. At 4 KiB playback workspace unchanged at 144,256 / 27,972 / 826,856 B. Incremental peak live compiler heap, excluding project load, cold 2.53 → 2.56 / 1.71 → 1.82 / 39.44 → 39.84 MB, warm 2.23 → 2.23 / 0.44 → 0.44 / 32.75 → 32.77 MB. |
 | 2026-12-17 | Same shows and order, 4 KiB. Criterion estimates in ms, loaded projects, fresh compiler / unchanged recompile / playback of 64 frames. Some timings overlapped workspace checks. | Starter 13.68 → 14.08 / 5.91 → 5.98 / 4.58 → 4.57. Stanford 41.87 → 40.03 / 5.78 → 4.98 / 1.56 → 1.57. Ding Dong 1,001 → 994 / 531 → 513 / 118.27 → 118.01. Playback uses identical images and runtime code. Small timing differences are noise. No device measurements. |
-| 2026-12-17 | [Bounded specialization](cost_semantics.md#extraction-and-loss). One script summing ten sine terms with float weights. One thousand consecutive one-second clips, one 128-pixel target, 4 KiB. Whole-show IR construction through emission, pinned Criterion ten samples, cold / warm ms. | All weights 0.25 took 10.62 → 10.54 / 6.72 → 6.91. Five shared and five varying took 179.30 → 176.92 / 23.21 → 22.06. All varying took 173.47 → 173.77 / 19.17 → 19.27. A thousand distinct ten-bit zero/one vectors took 565.92 → 197.16 / 237.96 → 40.27. All sampled colors matched generic playback at 357.1 ms into each clip. |
+| 2026-12-17 | [Bounded specialization](cost_semantics.md#diagnostic-work-estimates-and-extraction). One script summing ten sine terms with float weights. One thousand consecutive one-second clips, one 128-pixel target, 4 KiB. Whole-show IR construction through emission, pinned Criterion ten samples, cold / warm ms. | All weights 0.25 took 10.62 → 10.54 / 6.72 → 6.91. Five shared and five varying took 179.30 → 176.92 / 23.21 → 22.06. All varying took 173.47 → 173.77 / 19.17 → 19.27. A thousand distinct ten-bit zero/one vectors took 565.92 → 197.16 / 237.96 → 40.27. All sampled colors matched generic playback at 357.1 ms into each clip. |
 | 2026-12-17 | Same synthetic inputs. Each distinct bit vector used the low ten bits of the zero-based clip index. | Eligible identity-case variants fell from 1,008 to 16. Installed extras 4,024 → 4,068 B. Traced primary work over 1,000 queries 27,788,870 → 27,795,070 (+0.022%). Dispatches 74,851 → 74,175. The other three workloads had unchanged primary work and image sizes. The cap trades some possible savings for bounded candidate derivation. |
 | 2026-12-17 | [Open definitions and whole-show applications](effect_compiler.md) versus the preceding cost-semantics compiler. Windows x64 release, pinned Criterion, 10 samples. 45 libraries with 398 effects and 88 operators. | Source admission 490.13 → 232.33 ms after deferring generic VM checks. One use of each at 512 pixels 657.24 → 656.67 ms. Sum of separate estimates 1,147 → 889 ms (−22.5%). Instrumented body saturation 58.90 → 58.50 ms and extraction including dry layouts 443.05 → 436.12 ms. Compiler, rules and language Rust sources including tests grew from 25,510 to 26,287 lines. |
 | 2026-12-17 | Same change. Default or synthetic arguments at 73, 128, 257 and 512 pixels, 16 times per case. | All 1,944 standalone cases matched previous raw channel bytes. Zero heap calls in 31,104 frame evaluations. Of 39,744 queries including controls, 21,760 had exact bounds and none fell outside. Baseline versus source evaluation at 26,244 points exceeded 0.0001 in zero cases. Optimized execution retained the previous ShaderContinua difference of 0.000160 at 128. |

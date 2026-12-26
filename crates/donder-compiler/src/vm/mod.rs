@@ -1,6 +1,6 @@
 //! Deterministic VM lowering shared by resource analysis and final encoding.
 use crate::LowerError;
-use donder_language::ir::structural_operands;
+pub(crate) use crate::optimize::native::Name;
 pub(crate) mod candidates;
 #[cfg_attr(
     not(any(test, feature = "tooling")),
@@ -18,37 +18,15 @@ mod kernel;
 pub(crate) mod layout;
 pub(crate) mod pipeline;
 mod pointwise;
-mod premises;
 mod prepare;
 mod projection;
+mod registers;
 mod schedule;
 mod search;
-pub(crate) mod selection;
-pub(crate) use selection::Selection;
+pub(crate) use registers::{Loop, LoopId, Registers, Slots, VReg};
 mod seed;
 mod spatial;
 pub(crate) use function::Choice;
-
-#[cfg(any(test, feature = "tooling"))]
-pub(crate) use schedule::baseline;
-pub(crate) use schedule::schedule;
-/// Execution annotations on a closed body preserve its observable value.
-#[derive(Default, Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
-pub(crate) struct Execution {
-    pub(crate) baseline: bool,
-    /// Place body-only literals with their consumers instead of in the query.
-    pub(crate) local_literals: bool,
-    pub(crate) store: bool,
-    pub(crate) search: bool,
-    /// Factor pure reduction terms through quantized pixel coordinates.
-    pub(crate) keyed: bool,
-    pub(crate) tiled: bool,
-    /// Visit pixel blocks intersecting a reduction's disk, in source order.
-    pub(crate) spatial: bool,
-    pub(crate) product: bool,
-    pub(crate) vector: bool,
-    pub(crate) fuse: bool,
-}
 
 /// The live store words a console invocation's live binding reads: its live
 /// automation's first word (its value; its integral's base and the time

@@ -414,27 +414,31 @@ cardinality can reuse a producer cost. Unknown nonlinear inputs can still
 prevent recovery of a joint distribution. The independent decoded-code
 bounds judgment never substitutes this phase or an estimated cardinality.
 
-The [egglog extractor](../crates/donder-compiler/src/optimize/extract.egg)
-uses positive additive weights. Multiply the stage weight (128 for pixels,
-4 for strips and targets, 1 for earlier stages) by the operation weight
-(16 for transcendental operations, power and atan2, 1 otherwise).
-A lexical e-class receives the minimum of node weight plus child class
-scores. Repeated relaxation over concrete witnesses produces a finite
-acyclic representative when one exists. The smallest witness ID breaks
-ties. Rebuild preserves sharing.
+[Lexical scoring](../crates/donder-compiler/src/ir/facts.rs)
+multiplies a stage weight by an operation weight. The stage weights are
+128 for pixels, 4 for strips and targets, and 1 for earlier stages.
+Sin, cos, tan, exp, log, sqrt, power and atan2 have operation weight 16.
+Other operations have weight 1. An omitted operand contributes zero.
 
-A closed function's weight counts each reachable typed node once.
-Each signal costs one plus the cost of its signal inputs and, for a
-function application, its function weight. Repeated inputs count once
-per occurrence. A clip product contributes one weight summed over its
-demanded projections. The [show rules](../crates/donder-compiler/src/optimize/show.egg)
-derive prices for eligible classes from their signal inputs. The
-[extractor](../crates/donder-compiler/src/optimize/extract.rs) supplies
-admitted local costs and demanded product costs. Only choices reachable
-from the output and demanded products contribute to the score.
-The same minimum and tie rule select closed, signal and tuple witnesses.
-The score is a work estimate. Sharing in the final DAG and actual hardware
-can change relative runtime.
+For each concrete expression, add its weight to the best prices of
+its dependencies. Charge repeated operands separately, including both
+bounds of a fold. Several enum options with the same executable arm
+pay for that arm once. Each lexical class receives the minimum. A
+finite witness starts the relaxation. Positive weights prevent a cycle
+from improving its own price. Once the prices settle, the smallest
+term identity wins a tie. Egglog follows those winners and normalizes
+the resulting expression.
+
+The score for a closed function counts each distinct reachable term
+once. A signal costs one plus the scores of its signal inputs and, for
+an application, its function score. Repeated signal edges pay per
+occurrence. A clip tuple contributes the sum of its demanded positions.
+[Whole-show extraction](../crates/donder-compiler/src/optimize/extract.rs)
+derives the roots, prices and witnesses, checks physical feasibility, and
+translates failures into diagnostics.
+Only choices reachable from the output and demanded tuples contribute
+to the score. The score estimates work. Different sharing in the VM
+and the hardware running it can change relative execution times.
 
 VM admission (storage bounds, table extents, code and execution depth)
 remains an independent requirement. The compiler rejects a standalone
@@ -446,10 +450,8 @@ enumerate alternate combinations to search for a feasible total.
 
 The show rule begins with a generic realization of each call. It then
 introduces equivalent bodies and substitutions within the generation budget.
-Only an equality connecting a closed application to a demanded class
-makes that alternative a possible implementation of the show. A
-function in a template cache alone cannot be selected. No standalone
-minimum filters these choices.
+An alternative must belong to a demanded class in the current show.
+The standalone minimum plays no role in whole-show extraction.
 
 Write A(f,d,x,b,z) for an application of f with target d, ordered residual
 values x, optional response b to black inputs, and signal arguments z.
@@ -459,22 +461,22 @@ after type conversion. For each scheduled S apply the following rule.
 
 ~~~text
 g = fold(f[S])    K = ordered formals still read by g
-h = compact(g,K)  e in feasible realizations(h)
+e in feasible realizations(g,K)
 ------------------------------------------------------------
-A(f,d,x,b,z)  =  A(execute(h,e),d,project(x,K),b,z)
+A(f,d,x,b,z)  =  A(execute(g,K,e),d,project(x,K),b,z)
 ~~~
 
 Folding may eliminate a parameter absent from S. Count integral reads
-when determining K. Renumber the remaining formals and their uses in
-declaration order. A live or automated source cannot justify a fixed
+when determining K. Keep the remaining formals in declaration order. The VM maps each
+retained ordinal to its dense physical slot. A live or automated source cannot justify a fixed
 assignment. Substitution, folding and projection preserve evaluation in
 the original environment. Only the two closed applications are equal.
 Unifying the open definitions would let one caller change another.
 
-The [specialization driver](../crates/donder-compiler/src/compose/specialize.rs)
-visits the show binder once. Calls to the same template form a product
-`Calls`. The `Projected` relation links a source application to a row
-of this product. Match a common set of formal indices across the product.
+[Specialization](../crates/donder-compiler/src/compose/specialize.rs)
+groups effects with the same closed function into one product `Calls`.
+`CloseCall` and `Position` link a source application to a row of this
+product. Match a common set of formal indices across the product.
 The substitution Si can have different values for every component,
 and is empty for an unmatched call. Ki is the surviving argument list
 for row i. The componentwise rule is
@@ -492,7 +494,7 @@ remains a single call with its own signal edges. Each side can use
 different execution annotations. A joint subset covers any permutation
 of the corresponding single substitutions.
 
-For each template, group argument tuples by the entire nonempty set of
+For each family, group argument tuples by the entire nonempty set of
 zero and one assignments. Separately, index each (formal,value) by its
 support of tuples. Combine assignments with identical support covering
 at least two events. Remove duplicates of the first group. Use spare
@@ -508,9 +510,9 @@ counts of pixel reductions. This limits exploration before substitution.
 
 Group the retained patterns by formal indices in descending order of
 demand covered. Visit candidate bodies round robin, including the generic
-template. A strictly cheaper admissible generic sibling gets the first
+body. A strictly cheaper admissible generic sibling gets the first
 turn. Egglog compares the same reachable-node weights used in extraction.
-Otherwise the generic template goes last. This schedule governs which
+Otherwise the generic body goes last. This schedule governs which
 matches enter the show graph. The whole-show judgment ranks the resulting
 implementations.
 

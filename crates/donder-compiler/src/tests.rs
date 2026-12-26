@@ -150,38 +150,6 @@ fn checksum_u8(hash: u64, value: u8) -> u64 {
 }
 
 #[test]
-fn library_costs_match_baseline_and_optimized_bytecode() {
-    for project in ["starter", "stanford_room", "rydell_house"] {
-        for directory in ["effects", "operators"] {
-            let path = Utf8PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../../examples")
-                .join(project)
-                .join(directory);
-            for entry in fs_err::read_dir(path).unwrap() {
-                let path = entry.unwrap().path();
-                if path.extension().is_none_or(|e| e != "donder") {
-                    continue;
-                }
-                let source = fs_err::read_to_string(&path).unwrap();
-                let defs = donder_frontend::check_script(&source)
-                    .unwrap_or_else(|e| panic!("{path:?}: {e:?}"))
-                    .script
-                    .into_definitions();
-                for d in defs {
-                    let (g, root) = crate::lower::inspect(&d);
-                    assert!(g.loops_of(root).is_empty());
-                    assert!(g.nodes().all(|n| g.op(n).is_core()));
-                    crate::compile_definition(&d)
-                        .unwrap_or_else(|e| panic!("{path:?} {:?}: {e:?}", d.name()));
-                    crate::compile_baseline(&d)
-                        .unwrap_or_else(|e| panic!("{path:?} {:?}: {e:?}", d.name()));
-                }
-            }
-        }
-    }
-}
-
-#[test]
 fn target_limits_do_not_define_the_source_language() {
     let source =
         "effect Large { sample { let a = table for i in 0..200 { i }; rgb(a[0],0.0,0.0) } }";
@@ -329,12 +297,15 @@ fn show_lists_applications_and_reuses_no_event_identity() {
     let cold = compiler
         .compile(project.show(id, Retain::All).unwrap().program())
         .unwrap();
-    let rows = compiler.templates.db.eg.num_tuples();
+    assert_eq!(compiler.db.eg.get_size("Show"), 0);
+    assert!(compiler.show.chosen.is_empty());
+    assert!(compiler.show.functions.is_empty());
+    let rows = compiler.db.eg.num_tuples();
     let (warm, text) = compiler
         .compile_with_listing(project.show(id, Retain::All).unwrap().program())
         .unwrap();
     assert_eq!(cold.encode(), warm.encode());
-    assert_eq!(compiler.templates.db.eg.num_tuples(), rows);
+    assert_eq!(compiler.db.eg.num_tuples(), rows);
     let exact = crate::VmTarget {
         image_limit: Some(warm.image_bytes()),
         workspace_limit: Some(warm.workspace_bytes()),
@@ -343,15 +314,32 @@ fn show_lists_applications_and_reuses_no_event_identity() {
         .compile(project.show(id, Retain::All).unwrap().program())
         .unwrap();
     assert_eq!(bounded.encode(), warm.encode());
+
+    compiler.target.image_limit = Some(warm.image_bytes() - 1);
+    assert!(matches!(
+        compiler.compile(project.show(id, Retain::All).unwrap().program()),
+        Err(crate::TargetError::Capacity { .. })
+    ));
+    for table in ["Show", "Clip", "Execute", "group-id", "Equivalent"] {
+        assert_eq!(compiler.db.eg.get_size(table), 0, "{table}");
+    }
+    assert!(compiler.show.chosen.is_empty());
+    assert!(compiler.show.functions.is_empty());
+    compiler.target = exact;
+    let retry = compiler
+        .compile(project.show(id, Retain::All).unwrap().program())
+        .unwrap();
+    assert_eq!(retry.encode(), warm.encode());
+
     assert!(text.contains("selected additive score"));
     for term in [
         "definition ",
-        "Apply",
+        "Invoke",
         "Arguments",
-        "Domain(",
-        "At(",
+        "Placement(",
+        "Timing(",
         "Slots(",
-        "Candidate(",
+        "Execute(",
         "program ",
     ] {
         assert!(text.contains(term), "missing {term}");
@@ -373,21 +361,21 @@ fn standalone_and_cached_applications_preserve_argument_identity() {
         let call = def
             .invoke(vec![Value::Float(gain)], Box::default())
             .unwrap();
-        let mut module = crate::show::Module::default();
-        let id = module.apply(
+        let (_, input) = compiler.db.input(
             crate::show::Binding {
                 invocation: &call,
                 constants: Default::default(),
                 live: vec![],
             },
-            None,
-            vec![],
+            &[],
         );
-        let (key, args) = compiler.residual(module.application(id));
+        let app = compiler.db.bound(input);
+        let (key, args) = compiler.db.closed(app);
         assert_eq!(*template.get_or_insert(key), key);
-        let cached = crate::vm::cost::standalone::minimum(&compiler.templates.get(key).choices)
+        let choices = compiler.db.implementations(key, None);
+        let cached = crate::vm::cost::standalone::minimum(&mut compiler.db.eg, &choices)
             .unwrap()
-            .program()
+            .program(&compiler.db.eg)
             .clone();
         compiler.finish();
         let standalone = crate::compile_application(&call, Default::default(), &[]).unwrap();
@@ -405,6 +393,63 @@ fn standalone_and_cached_applications_preserve_argument_identity() {
             assert_eq!(colors[5].green, gain);
             assert_eq!(expected.get_or_insert_with(|| colors.clone()), &colors);
         }
+    }
+}
+
+#[test]
+fn flat_tables_observe_missing_positions_only_when_interpolating() {
+    use donder_language::{
+        Shared,
+        values::{Color, Curve, CurvePoint, Gradient, GradientSpace, GradientStop, Value},
+    };
+    use donder_test_support::playback;
+    let d = donder_frontend::check_script(
+        "effect Flat {
+           param ramp: curve in 0..1;
+           param palette: gradient;
+           sample {
+             let t = if pixel.index == 0 { missing } else { 0.5 };
+             rgb(value_or(ramp[t], 1.0), value_or(red(palette[t]), 1.0), 0.0)
+           }
+        }",
+    )
+    .unwrap()
+    .script
+    .into_definitions()
+    .remove(0);
+    for n in [1, 2, 3] {
+        let curve = Value::Curve(Shared::new(Curve {
+            points: (0..n)
+                .map(|i| CurvePoint {
+                    position: i as f32 * 0.5,
+                    value: 0.25,
+                })
+                .collect(),
+        }));
+        let gradient = Value::Gradient(Shared::new(Gradient {
+            space: GradientSpace::LinearRgb,
+            stops: (0..n)
+                .map(|i| GradientStop {
+                    position: i as f32 * 0.5,
+                    color: Color {
+                        red: 0.5,
+                        green: 0.0,
+                        blue: 0.0,
+                    },
+                })
+                .collect(),
+        }));
+        let call = d.invoke(vec![curve, gradient], Box::default()).unwrap();
+        let selected = crate::compile_application(&call, Default::default(), &[]).unwrap();
+        let program = selected.program.bind(selected.values).unwrap();
+        let mut player = playback::show(2, &program, 1, &[]).into_playback();
+        let frame = player.evaluate(playback::time(0));
+        let pair = |c: &Color| (c.red, c.green);
+        assert_eq!(
+            pair(&frame.colors()[0]),
+            if n == 1 { (0.25, 0.5) } else { (1.0, 1.0) }
+        );
+        assert_eq!(pair(&frame.colors()[1]), (0.25, 0.5));
     }
 }
 

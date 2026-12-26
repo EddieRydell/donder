@@ -83,22 +83,27 @@ impl std::error::Error for TargetError {}
 pub fn compile_definition(
     d: &CheckedDefinition,
 ) -> Result<donder_language::vm::Program, TargetError> {
-    open(d, false).map_err(|e| TargetError::limit(d, e))
+    crate::VmTarget::default().compile_definition(d)
 }
 
 #[cfg(any(test, feature = "tooling"))]
-impl crate::Compiler {
+impl crate::VmTarget {
     fn standalone_error(&self, d: &CheckedDefinition, error: LowerError) -> TargetError {
         match error {
-            LowerError::Capacity => TargetError::capacity(&self.target),
+            LowerError::Capacity => TargetError::capacity(self),
             other => TargetError::limit(d, other),
         }
     }
 
     pub fn compile_definition(&self, d: &CheckedDefinition) -> Result<Program, TargetError> {
-        let choices = candidates::open(d, false);
-        standalone::minimum_for(&choices, &self.target)
-            .map(|c| c.encode())
+        self.open(d, false)
+    }
+
+    fn open(&self, d: &CheckedDefinition, baseline: bool) -> Result<Program, TargetError> {
+        let mut db = crate::lower::Database::default();
+        let choices = candidates::open(&mut db, d, baseline);
+        standalone::minimum_for(&mut db.eg, &choices, self)
+            .map(|c| c.encode(&db.eg))
             .map_err(|e| self.standalone_error(d, e))
     }
 
@@ -109,7 +114,7 @@ impl crate::Compiler {
         live: &[LiveWords],
     ) -> Result<Lowered, TargetError> {
         Residual::apply(call, constants, live)?
-            .lower_for(&self.target)
+            .lower_for(self)
             .map_err(|e| self.standalone_error(&call.definition(), e))
     }
 }
@@ -121,7 +126,7 @@ pub fn compile_application(
     constants: ProgramConstants,
     live: &[LiveWords],
 ) -> Result<Lowered, TargetError> {
-    crate::Compiler::default().compile_application(call, constants, live)
+    crate::VmTarget::default().compile_application(call, constants, live)
 }
 
 /// Compile a declaration without optional transformations. Supply all
@@ -132,7 +137,7 @@ pub fn compile_application(
 pub fn compile_baseline(
     definition: &CheckedDefinition,
 ) -> Result<donder_language::vm::Program, TargetError> {
-    open(definition, true).map_err(|error| TargetError::limit(definition, error))
+    crate::VmTarget::default().open(definition, true)
 }
 
 fn limit_message(name: &str, error: LowerError) -> String {
@@ -197,11 +202,6 @@ pub enum LowerError {
     VirtualSlots,
     Code,
     Loops,
-}
-
-#[cfg(any(test, feature = "tooling"))]
-fn open(body: &CheckedDefinition, baseline: bool) -> Result<Program, LowerError> {
-    Ok(standalone::minimum(&candidates::open(body, baseline))?.encode())
 }
 
 #[cfg(any(test, feature = "tooling"))]

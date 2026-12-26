@@ -1870,7 +1870,6 @@ dependencies = [
  "fs-err",
  "indexmap 2.14.2",
  "mimalloc",
- "rayon",
 ]
 
 [[package]]
@@ -2168,6 +2167,7 @@ dependencies = [
  "cc",
  "crc32fast",
  "crossbeam-channel",
+ "crossbeam-deque",
  "crossbeam-utils",
  "dispatch2",
  "either",

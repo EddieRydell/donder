@@ -14,6 +14,7 @@ bytemuck = { version = "1", default-features = false, features = ["derive", "ext
 camino = { version = "1", default-features = false, features = ["serde1"] }
 crc32fast = { version = "1" }
 crossbeam-channel = { version = "0.5" }
+crossbeam-deque = { version = "0.8" }
 crossbeam-utils = { version = "0.8" }
 either = { version = "1", default-features = false, features = ["use_std"] }
 erased-serde = { version = "0.4" }
@@ -58,6 +59,7 @@ bytemuck = { version = "1", default-features = false, features = ["derive", "ext
 camino = { version = "1", default-features = false, features = ["serde1"] }
 crc32fast = { version = "1" }
 crossbeam-channel = { version = "0.5" }
+crossbeam-deque = { version = "0.8" }
 crossbeam-utils = { version = "0.8" }
 either = { version = "1", default-features = false, features = ["use_std"] }
 erased-serde = { version = "0.4" }

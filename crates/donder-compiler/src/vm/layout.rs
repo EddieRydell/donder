@@ -2,11 +2,10 @@
 //! its definition through its last read. No buffer numbers are needed.
 use crate::show::Head;
 use crate::show::Id;
-use crate::show::{Module, View};
 use donder_runtime::builder::{BindingCost, ImageCost, TargetHandle};
 use std::collections::HashMap;
 
-impl Module {
+impl crate::Compiler {
     pub(crate) fn binding_cost<'id>(
         &self,
         id: Id,
@@ -16,13 +15,18 @@ impl Module {
     ) -> BindingCost {
         let app = self.node(id);
         let f = app.children[0];
-        let function = &self.graph.bindings.functions[&f];
+        let function = &self.show.functions[&f];
         let (black, params) = self.slots(id);
         cost.binding(
             target,
             usize::from(f),
-            function.cost().program(function.graph.inputs() as usize),
-            params.map(|p| placement.argument(p)),
+            function.cost().program(function.slots.inputs as usize),
+            function
+                .slots
+                .params
+                .iter()
+                .zip(&params)
+                .map(|p| placement.argument(p)),
             black,
         )
     }
@@ -34,7 +38,7 @@ pub(crate) struct SignalCost {
     pub(crate) bindings: Vec<BindingCost>,
 }
 
-impl View<'_> {
+impl crate::Compiler {
     pub(crate) fn signal_cost<'id>(
         &self,
         output: Id,
@@ -49,7 +53,7 @@ impl View<'_> {
             if e.head == Head::Black {
                 continue;
             }
-            if e.head == Head::Apply {
+            if e.head == Head::Invoke {
                 signal
                     .bindings
                     .push(self.binding_cost(id, placement, None, cost));

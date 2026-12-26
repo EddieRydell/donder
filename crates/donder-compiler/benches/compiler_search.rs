@@ -9,8 +9,7 @@ use donder_project_io::check_project;
 use donder_runtime::PreparedShow;
 use std::hint::black_box;
 
-// Clip binding allocates many small objects on multiple threads. Measure
-// the same heap as the Windows CLI and desktop application.
+// Use the same allocator as the Windows CLI and desktop application.
 #[cfg(windows)]
 #[global_allocator]
 static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
@@ -120,19 +119,6 @@ fn compiler_search(c: &mut Criterion) {
                 })
         })
         .expect("selected sequence");
-    // Run on the pinned timing thread. The project loader may already
-    // have used the global pool. Keep its settings out of these samples.
-    let workers = std::env::var("DONDER_SEARCH_WORKERS")
-        .map_or(1, |n| n.parse::<usize>().expect("worker count"));
-    assert!(workers > 0);
-    let _pool = rayon::ThreadPoolBuilder::new()
-        .num_threads(workers)
-        .use_current_thread()
-        .build()
-        .expect("benchmark worker pool");
-    assert_eq!(rayon::current_num_threads(), workers);
-    assert_eq!(rayon::current_thread_index(), Some(0));
-
     let checked = |edit: bool| {
         let mut program = session
             .project()
@@ -161,7 +147,7 @@ fn compiler_search(c: &mut Criterion) {
     let start = std::time::Instant::now();
     let show = compile(&mut Compiler::default(), false);
     println!(
-        "workers={workers} setup_ms={setup_ms:.3} first_compile_ms={:.3}",
+        "workers=1 setup_ms={setup_ms:.3} first_compile_ms={:.3}",
         start.elapsed().as_secs_f64() * 1000.0
     );
     println!(

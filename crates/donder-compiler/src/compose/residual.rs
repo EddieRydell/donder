@@ -1,7 +1,7 @@
 //! Standalone application queries for tooling. Live handles on a thread
 //! share one native database so two independently bound calls can fuse.
 //! Dropping the last handle releases the database and its external values.
-use super::application::{Applications, Arguments, Bound, Call};
+use crate::ir::bind::{self, BoundCall};
 use crate::{LiveWords, ProgramConstants, TargetError, lower::Database, show::Binding};
 use donder_language::{AutomationMapping, AutomationSource, surface::Invocation, values::Color};
 use std::{
@@ -9,21 +9,16 @@ use std::{
     rc::{Rc, Weak},
 };
 
-#[derive(Default)]
-struct Session {
-    db: Database,
-    apps: Applications,
-}
-
 thread_local! {
-    static SESSION:RefCell<Weak<RefCell<Session>>>=const{RefCell::new(Weak::new())};
+    static SESSION: RefCell<Weak<RefCell<Database>>> = const { RefCell::new(Weak::new()) };
 }
 
 #[derive(Clone)]
 pub struct Residual {
-    session: Rc<RefCell<Session>>,
-    call: Bound,
+    session: Rc<RefCell<Database>>,
+    call: BoundCall,
 }
+
 impl Residual {
     /// Reduce a standalone application. Signal ports remain open.
     pub fn apply(
@@ -59,73 +54,99 @@ impl Residual {
         let session = SESSION.with(|last| {
             let mut slot = last.borrow_mut();
             slot.upgrade().unwrap_or_else(|| {
-                let s = Rc::new(RefCell::new(Session::default()));
+                let s = Rc::new(RefCell::new(Database::default()));
                 *slot = Rc::downgrade(&s);
                 s
             })
         });
-        let request = Call::new(Binding {
-            invocation,
-            constants,
-            live: live.iter().map(|w| w.fields(|x| x)).collect(),
-        });
-        let call = {
-            let Session { db, apps } = &mut *session.borrow_mut();
-            apps.bind(db, &request, Arguments::new(&request, dynamic))
-        };
+        let call = session.borrow_mut().bind_call(
+            Binding {
+                invocation,
+                constants,
+                live: live.iter().map(|w| w.fields(|x| x)).collect(),
+            },
+            dynamic,
+        );
         Ok(Self { call, session })
     }
+
     pub fn inputs(&self) -> usize {
-        self.call.body.inputs as usize
+        self.call.arity as usize
     }
+
     /// The output when every input supplies black.
     pub fn black_input_color(&self) -> Option<Color> {
-        self.session.borrow_mut().db.on_black(&self.call)
+        let mut db = self.session.borrow_mut();
+        let dark = bind::supply_black(&mut db.arena, &self.call, -1);
+        bind::observed_color(&db.arena, &dark)
     }
+
     /// A constant output assuming the open signals have finite channels.
     pub fn constant_color(&self) -> Option<Color> {
-        self.session.borrow_mut().db.finite_color(&self.call)
+        let db = self.session.borrow();
+        bind::finite_color(&db.arena, &self.call)
     }
+
     pub fn direct_input(&self) -> Option<usize> {
-        self.session.borrow().db.direct(self.call.body)
+        let db = self.session.borrow();
+        bind::direct_port(&db.arena, self.call.root)
     }
+
     pub fn with_black_input(&self, input: usize) -> Self {
         assert!(input < self.inputs());
-        let call = self
-            .session
-            .borrow_mut()
-            .db
-            .black(&self.call, Some(input as u32));
+        let call = bind::supply_black(
+            &mut self.session.borrow_mut().arena,
+            &self.call,
+            input as i32,
+        );
         Self {
             session: self.session.clone(),
             call,
         }
     }
+
     pub fn fuse_input(&self, input: usize, upstream: &Self) -> Option<Self> {
         if input >= self.inputs() {
             return None;
         }
         assert!(Rc::ptr_eq(&self.session, &upstream.session));
-        let call = self
-            .session
-            .borrow_mut()
-            .db
-            .fuse(&self.call, input as u32, &upstream.call)?;
+        let call = bind::fuse(
+            &mut self.session.borrow_mut().arena,
+            &self.call,
+            input,
+            &upstream.call,
+        )?;
         Some(Self {
             session: self.session.clone(),
             call,
         })
     }
+
     pub(crate) fn lower_for(
         &self,
         target: &crate::VmTarget,
     ) -> Result<crate::Lowered, crate::LowerError> {
-        let db = &mut self.session.borrow_mut().db;
-        let projected = db.project(&self.call);
-        let choices = db.implementations(projected.body);
+        let mut db = self.session.borrow_mut();
+        let db = &mut *db;
+        let packaged = bind::package(&mut db.arena, &self.call, &mut db.bind_cache);
+        let values = packaged
+            .values
+            .into_iter()
+            .map(|c| {
+                c.ty.bind_value(c.value)
+                    .unwrap_or_else(|| unreachable!("invalid prepared argument"))
+            })
+            .collect();
+        let body = crate::lower::Body {
+            root: packaged.root,
+            env: packaged.env,
+            inputs: packaged.arity,
+        };
+        let choices = db.implementations(body, None);
         Ok(crate::Lowered {
-            program: crate::vm::cost::standalone::minimum_for(&choices, target)?.encode(),
-            values: projected.values,
+            program: crate::vm::cost::standalone::minimum_for(&mut db.eg, &choices, target)?
+                .encode(&db.eg),
+            values,
         })
     }
 }

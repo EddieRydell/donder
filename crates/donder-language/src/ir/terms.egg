@@ -4,11 +4,20 @@
 (sort Terms (Vec Term))
 (sort Indices (Set Term))
 
+; An open declaration and an invocation each have a distinct scope.
+; Once closed, equal calling conventions share the same native environment.
+(sort Formal)
+(sort Formals (Vec Formal))
+(constructor SlotType (Ty i64 Band) Formal)
+(sort Env)
+(constructor Local (i64 Formals) Env)
+(constructor Interface (Formals) Env)
+
 ; The data sorts carry only literal values, type names and numeric bounds.
 ; A formal belongs to a particular environment and a particular slot.
 (constructor Const (Datum) Term)
-(constructor Param (i64 i64) Term)
-(constructor Integral (i64 i64) Term)
+(constructor Param (Env i64) Term)
+(constructor Integral (Env i64) Term)
 (constructor Context (i64) Term)
 (constructor Unary (i64 Term) Term)
 (constructor Binary (i64 Term Term) Term)
@@ -20,7 +29,7 @@
 (constructor Pick (Term Terms) Term)
 
 ; An index has its own identity, even with the same bounds as another
-; index. Index fields are environment, binder, start, end, shared and
+; index. Index fields are lexical scope, binder, start, end, shared and
 ; proven maximum span. Fold fields are reducer, index, body, filter,
 ; default. Absent denotes an omitted operand, distinct from missing data.
 (constructor Absent () Term)
@@ -29,7 +38,31 @@
 
 ; A read identifies its environment, port, addressing mode and index.
 ; Tap carries the explicit iteration binder and its three optional factors.
-(constructor Read (i64 i64 i64 Term) Term)
-(constructor Neighbor (i64) Term)
-(constructor Scan (i64 i64 i64 Term Term) Term)
-(constructor Tap (i64 i64 i64 Term Term Term Term) Term)
+(constructor Read (Env i64 i64 Term) Term)
+(constructor Neighbor (Env) Term)
+(constructor Scan (Env i64 i64 Term Term) Term)
+(constructor Tap (Env i64 i64 Term Term Term Term) Term)
+
+; A checked parameter is supplied directly, by a curve or by live
+; observations. The integer fields name slots in the input environment.
+(sort Source)
+(constructor OwnCurve (i64) Source)
+(constructor ShowCurve (i64 i64 i64 i64) Source)
+(constructor LiveInput (i64 i64 i64 i64) Source)
+(sort Supply)
+(constructor Original () Supply)
+(constructor Driver (i64 i64 i64 Terms Source) Supply)
+(constructor Samples (i64 Datum i64 i64 bool) Supply)
+(sort Supplies (Vec Supply))
+(constructor Inputs (Env Formals i64 i64 Supplies) Env)
+
+(sort Values (Vec Datum))
+(sort Frame)
+(constructor Actual (Values) Frame)
+(sort Integers (Vec i64))
+
+; A bound call is a lexical root, its calling convention, signal arity
+; and the actual values. No pass has to export these to rebuild a body.
+(sort Invocation)
+(constructor ApplyIn (Term Env i64 Frame) Invocation)
+(constructor Bound (Term Env i64 Frame) Invocation)

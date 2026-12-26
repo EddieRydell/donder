@@ -1,13 +1,21 @@
 //! Storage rules for fields. A script table and an index-only subexpression
 //! of a fold have the same producer. Their consumers supply the coordinate.
 use super::facts::{Binding, Facts, Field, Stage, is_leaf};
-use crate::vm::Selection;
-use donder_language::ir::{Binary, Context, LoopId, Node, Op, Reducer};
+use crate::vm::Name;
+use crate::vm::Registers;
+use crate::vm::{LoopId, VReg};
+use donder_language::ir::Reducer;
 use donder_language::vm::STRIP;
 use donder_language::{values::Type, values::Value};
 
+/// Both field and window producers admit only pointwise operations.
+/// Pay two setup instructions and one operation per batched producer.
+pub(super) fn batch(size: usize, span: usize) -> bool {
+    size * span > size + 2
+}
+
 impl Facts {
-    pub(super) fn interval(&self, node: Node) -> Option<(Node, Node)> {
+    pub(super) fn interval(&self, node: VReg) -> Option<(VReg, VReg)> {
         self.fields.iter().find_map(|field| match field.binding {
             Binding::Interval(_, p, n) if field.owner == node => Some((p, n)),
             _ => None,
@@ -16,18 +24,18 @@ impl Facts {
 
     /// Bucket terms once by their sole free index. Taking a field out of
     /// the pixel loop requires independence from pixels and outer binders.
-    pub(super) fn fields(&mut self, g: &Selection, nodes: &[Node], materialize: bool) {
+    pub(super) fn fields(&mut self, g: &Registers, nodes: &[VReg]) {
         let mut by_index = vec![Vec::new(); g.loop_count()];
         for &n in nodes {
             if let Some(id) = g.loops_of(n).only()
                 && !is_leaf(g, n)
-                && !matches!(g.op(n), Op::LoopIndex(_))
+                && !matches!(g.form(n), Name::Binder)
             {
                 by_index[id.index()].push(n);
             }
         }
         for &owner in nodes {
-            let Op::Reduce(id) = *g.op(owner) else {
+            let Some(id) = g.fold(owner) else {
                 continue;
             };
             let data = g.loop_(id);
@@ -36,7 +44,7 @@ impl Facts {
                 for &n in &terms {
                     self[n].stage = Stage::Field;
                 }
-                let end = if self.execution.baseline {
+                let end = if self.baseline {
                     None
                 } else {
                     self.demand_end(g, owner, data.start, data.end)
@@ -51,27 +59,27 @@ impl Facts {
                     prefix: data.reducer == Reducer::RunningSum,
                     binding: Binding::Value,
                 });
-            } else if materialize || matches!(g.op(data.body), Op::Tap { .. }) {
+            } else if !self.baseline || matches!(g.form(data.body), Name::Tap) {
                 self.infer(g, owner, id, terms);
             }
         }
-        if self.execution.baseline {
+        if self.baseline {
             return;
         }
         for field in &mut self.fields {
             let data = g.loop_(field.index);
             let span = match (g.constant_value(data.start), field.end) {
-                (Some(Value::Int(start)), Some(end)) => end.saturating_sub(*start).max(0) as usize,
+                (Some(Value::Int(start)), Some(end)) => end.saturating_sub(start).max(0) as usize,
                 _ => data.max_span as usize,
             };
             field.batch = !field.prefix
                 && span <= STRIP
-                && super::premises::batch(g, &field.terms, span)
+                && batch(field.terms.len(), span)
                 && field.terms.iter().all(|&n| {
                     matches!(g.ty(n), Type::Int | Type::Float | Type::Bool | Type::Color)
                         && matches!(
-                            g.op(n),
-                            Op::Unary(..) | Op::Binary(..) | Op::Ternary(..) | Op::Select(..)
+                            g.form(n),
+                            Name::Unary | Name::Binary | Name::Ternary | Name::Choose
                         )
                 });
         }
@@ -80,7 +88,7 @@ impl Facts {
     /// An entry reads a zero-based offset, even for a nonzero table origin.
     /// Only trim the producer. The logical length and indexing semantics stay
     /// those of the original table.
-    fn demand_end(&self, g: &Selection, table: Node, start: Node, end: Node) -> Option<i32> {
+    fn demand_end(&self, g: &Registers, table: VReg, start: VReg, end: VReg) -> Option<i32> {
         let (Value::Int(start), Value::Int(end)) =
             (g.constant_value(start)?, g.constant_value(end)?)
         else {
@@ -88,39 +96,17 @@ impl Facts {
         };
         let mut count = 0;
         for &user in &self[table].users {
-            let Op::Binary(Binary::Entry, _, index) = *g.op(user) else {
-                return None;
-            };
-            let upper = match *g.op(index) {
-                Op::LoopIndex(id) => g.constant_value(g.loop_(id).end)?,
-                Op::Constant(_) => {
-                    let Value::Int(i) = g.constant_value(index)? else {
-                        return None;
-                    };
-                    count = count.max(i.checked_add(1)?);
-                    continue;
-                }
-                _ => return None,
-            };
-            let Value::Int(limit) = upper else {
-                return None;
-            };
-            count = count.max(*limit);
+            let k = g.entries_needed(user)?;
+            count = count.max(i32::try_from(k).ok()?);
         }
         let demand = start.checked_add(count)?;
-        (demand < *end).then_some(demand)
+        (demand < end).then_some(demand)
     }
 
-    fn infer(&mut self, g: &Selection, owner: Node, id: LoopId, terms: Vec<Node>) {
+    fn infer(&mut self, g: &Registers, owner: VReg, id: LoopId, terms: Vec<VReg>) {
         let data = g.loop_(id);
-        let stencil = matches!(g.op(data.body), Op::Tap { .. });
+        let stencil = matches!(g.form(data.body), Name::Tap);
         let mut at = self[data.start].stage.max(self[data.end].stage);
-        let span = match (g.constant_value(data.start), g.constant_value(data.end)) {
-            (Some(Value::Int(a)), Some(Value::Int(b))) => {
-                Some(b.saturating_sub(*a).max(0) as usize)
-            }
-            _ => None,
-        };
         if at > Stage::Target || (!stencil && data.max_span as usize > STRIP) {
             return;
         }
@@ -129,7 +115,7 @@ impl Facts {
             if self[n].stage != Stage::Body
                 || g.domain(n).per_pixel()
                 || !matches!(g.ty(n), Type::Int | Type::Float | Type::Bool)
-                || matches!(g.op(n), Op::Reduce(_) | Op::Items(_))
+                || matches!(g.form(n), Name::Fold | Name::Items)
             {
                 continue;
             }
@@ -147,13 +133,12 @@ impl Facts {
                 members.push(n);
             }
         }
-        let interval = present(g, data.filter, data.index).filter(|_| {
-            data.reducer == Reducer::Sum
-                && self[data.body].stage == Stage::Field
-                && g.loops_of(data.body).only() == Some(id)
-                && matches!(g.ty(owner), Type::Int | Type::Float)
-                && span.is_some_and(|n| n < STRIP)
-        });
+        let interval = g
+            .around_interval(owner)
+            .filter(|_| {
+                self[data.body].stage == Stage::Field && g.loops_of(data.body).only() == Some(id)
+            })
+            .map(|[p, n]| (p, n));
         let outputs: Vec<_> = members
             .iter()
             .copied()
@@ -185,7 +170,7 @@ impl Facts {
     }
 
     /// Terms needed to compute a field element or a neighbor weight.
-    pub(super) fn cone(&self, value: Node, stage: Stage) -> Vec<Node> {
+    pub(super) fn cone(&self, value: VReg, stage: Stage) -> Vec<VReg> {
         let mut seen = std::collections::HashSet::new();
         let mut pending = vec![value];
         while let Some(n) = pending.pop() {
@@ -198,53 +183,13 @@ impl Facts {
         nodes
     }
 }
-/// The pixel index and target count of a filter that holds where the pixel
-/// `index` offsets away is in the target, `0 <= pixel + index < count`, as
-/// checking writes it for an `around` that ignores its neighbor.
-fn present(graph: &Selection, filter: Option<Node>, index: Node) -> Option<(Node, Node)> {
-    let Op::Select(low, high, no) = *graph.op(filter?) else {
-        return None;
-    };
-    let (Op::Binary(Binary::GreaterEqual, at, zero), Op::Binary(Binary::Less, other, count)) =
-        (graph.op(low).clone(), graph.op(high).clone())
-    else {
-        return None;
-    };
-    let Op::Binary(Binary::Add, a, b) = *graph.op(at) else {
-        return None;
-    };
-    let pixel = match (a == index, b == index) {
-        (true, _) => b,
-        (_, true) => a,
-        _ => return None,
-    };
-    let fits = other == at
-        && graph.constant_value(zero) == Some(&Value::Int(0))
-        && graph.constant_value(no) == Some(&Value::Bool(false))
-        && matches!(graph.op(pixel), Op::Context(Context::PixelIndex))
-        && matches!(graph.op(count), Op::Context(Context::TargetCount));
-    fits.then_some((pixel, count))
-}
-
 impl Facts {
-    /// Commit the selected fusion and vectorization laws. Each consumer
-    /// sees a single ordered producer for every jointly computed field.
-    pub(crate) fn group(mut self, vector: bool, fuse: bool) -> Self {
-        self.execution.vector = vector;
-        self.execution.fuse = fuse;
-        if !fuse {
-            for term in &mut self.terms {
-                term.consumed = false;
-                term.operand = None;
-            }
-        }
+    /// Emit one producer per group of compatible physical fields.
+    pub(super) fn group(&mut self) {
         let mut first = 0;
         for fields in self.fields.chunk_by_mut(|a, b| a.index == b.index) {
             let start = first;
             first += fields.len();
-            for field in fields.iter_mut() {
-                field.batch &= vector;
-            }
             if matches!(fields[0].binding, Binding::Value)
                 || self.products.values().any(|p| {
                     p.second == fields[0].owner
@@ -266,6 +211,5 @@ impl Facts {
                 self.producers.extend((start..first).map(|i| i..i + 1));
             }
         }
-        self
     }
 }

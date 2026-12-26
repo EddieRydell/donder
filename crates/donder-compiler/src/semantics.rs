@@ -1,9 +1,11 @@
-//! The independent reference interpreter runs only on an unoptimized
-//! selection of a checked definition.
-use crate::vm::Selection;
-use donder_language::ir::{Binary, Context, Node, Op, Quaternary, Reducer, Unary};
+//! The reference interpreter executes checked expressions directly.
+use donder_language::ir::{Binary, Context, Quaternary, Reducer, Unary};
 use donder_language::scalar::{
     as_bool, as_color, as_float, as_int, binary, combine, numeric, reduce_identity, ternary, unary,
+};
+use donder_language::surface::{
+    CheckedDefinition,
+    expressions::{Expressions, LoopId, Node, Op, Reduction},
 };
 use donder_language::{
     Direction, FloatBinary, FloatUnary, SignalPixel, sampling, values::Color, values::Type,
@@ -29,7 +31,7 @@ pub trait Observation {
 
 /// An evaluator that keeps results across queries of one graph.
 struct Evaluator<'a> {
-    graph: &'a Selection,
+    graph: &'a Expressions,
     params: &'a [Value],
     memo: HashMap<Node, Option<Value>>,
     indices: Vec<Option<i32>>,
@@ -38,7 +40,7 @@ struct Evaluator<'a> {
 }
 
 impl<'a> Evaluator<'a> {
-    fn new(graph: &'a Selection, params: &'a [Value], observation: &'a dyn Observation) -> Self {
+    fn new(graph: &'a Expressions, params: &'a [Value], observation: &'a dyn Observation) -> Self {
         Self {
             graph,
             params,
@@ -136,7 +138,7 @@ impl<'a> Evaluator<'a> {
                 Some(Value::Array(items.into()))
             }
             Op::Neighbor => self.neighbor.map(Value::Color),
-            Op::Tap { .. } => None,
+            Op::Call { body, .. } => self.value(*body),
             Op::Scan {
                 direction,
                 input,
@@ -145,11 +147,6 @@ impl<'a> Evaluator<'a> {
             } => self
                 .scan(*direction, *input, *decay, *contribution)
                 .map(Value::Color),
-            Op::Pick { index, items } => {
-                let index = as_int(&self.value(*index)?)?;
-                let item = items[sampling::clamp_array_index(index, items.len())];
-                self.value(item)
-            }
             Op::LoopIndex(id) => self.indices[id.index()].map(Value::Int),
             Op::Unary(op, a) => {
                 let a = self.value(*a)?;
@@ -221,8 +218,12 @@ impl<'a> Evaluator<'a> {
                 }
             }
             Op::Switch { index, arms } => {
-                let option = self.value(*index)?;
-                self.value(donder_language::ir::chosen(graph, *index, arms, &option))
+                let (Type::Enum(options), Value::Enum(name)) =
+                    (graph.ty(*index), self.value(*index)?)
+                else {
+                    return None;
+                };
+                self.value(arms[options.iter().position(|option| option == &name)?])
             }
             Op::Reduce(id) => self.reduce(*id),
         }
@@ -230,13 +231,7 @@ impl<'a> Evaluator<'a> {
 
     /// A table's entries: the body at each index, or its running sums from
     /// zero.
-    fn tabulate(
-        &mut self,
-        id: donder_language::ir::LoopId,
-        data: &donder_language::ir::Loop,
-        start: i32,
-        end: i32,
-    ) -> Option<Value> {
+    fn tabulate(&mut self, id: LoopId, data: &Reduction, start: i32, end: i32) -> Option<Value> {
         let ty = self.graph.ty(data.body).clone();
         let mut entries = Vec::new();
         let mut sum = reduce_identity(Reducer::Sum, &ty);
@@ -247,7 +242,7 @@ impl<'a> Evaluator<'a> {
             self.indices[id.index()] = Some(index);
             let graph = self.graph;
             self.memo
-                .retain(|node, _| !graph.loops_of(*node).contains(id));
+                .retain(|node, _| !graph.loops_of(*node).contains(&id));
             let value = self.value(data.body)?;
             match data.reducer {
                 Reducer::RunningSum => {
@@ -261,7 +256,7 @@ impl<'a> Evaluator<'a> {
         Some(Value::Array(entries.into()))
     }
 
-    fn reduce(&mut self, id: donder_language::ir::LoopId) -> Option<Value> {
+    fn reduce(&mut self, id: LoopId) -> Option<Value> {
         let data = self.graph.loop_(id).clone();
         let start = as_int(&self.value(data.start)?)?;
         let end = as_int(&self.value(data.end)?)?;
@@ -283,7 +278,7 @@ impl<'a> Evaluator<'a> {
             self.indices[id.index()] = Some(index);
             let graph = self.graph;
             self.memo
-                .retain(|node, _| !graph.loops_of(*node).contains(id));
+                .retain(|node, _| !graph.loops_of(*node).contains(&id));
             let keep = match data.filter {
                 Some(filter) => as_bool(&self.value(filter)?)?,
                 None => true,
@@ -327,8 +322,7 @@ impl<'a> Evaluator<'a> {
 }
 
 pub struct Reference {
-    graph: Selection,
-    root: Node,
+    definition: CheckedDefinition,
     params: Vec<Value>,
 }
 pub fn reference(
@@ -336,15 +330,14 @@ pub fn reference(
     values: Vec<Value>,
 ) -> Result<Reference, donder_language::BindingError> {
     let invocation = d.invoke(values, Box::default())?;
-    let (graph, root) = crate::lower::inspect(d);
     Ok(Reference {
-        graph,
-        root,
+        definition: d.clone(),
         params: invocation.params().values().to_vec(),
     })
 }
 impl Reference {
     pub fn sample(&self, observation: &dyn Observation) -> Option<Color> {
-        Evaluator::new(&self.graph, &self.params, observation).observe(self.root)
+        let body = self.definition.body();
+        Evaluator::new(body.graph, &self.params, observation).observe(body.root)
     }
 }

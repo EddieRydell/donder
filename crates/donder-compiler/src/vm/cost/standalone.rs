@@ -9,16 +9,18 @@ use crate::vm::Choice;
 use donder_language::Shared;
 
 impl Choice {
-    pub(crate) fn infer(&self) -> Result<&Cost, LowerError> {
+    pub(crate) fn infer(&self, _eg: &egglog::EGraph) -> Result<&Cost, LowerError> {
         self.demand
-            .get_or_init(|| Cost::infer(&self.graph, self.root, &self.facts))
+            .get_or_init(|| Cost::infer(&self.slots.view(), self.slots.root, &self.facts))
             .as_ref()
             .map_err(|e| *e)
     }
 
     pub(crate) fn cost(&self) -> &Cost {
-        self.infer()
-            .unwrap_or_else(|_| unreachable!("unadmitted execution"))
+        self.demand
+            .get()
+            .and_then(|r| r.as_ref().ok())
+            .unwrap_or_else(|| unreachable!("unadmitted execution"))
     }
 
     pub(crate) fn bytes(&self) -> usize {
@@ -29,28 +31,32 @@ impl Choice {
     }
 }
 
-#[cfg(any(test, feature = "tooling"))]
-pub(crate) fn minimum(choices: &[Shared<Choice>]) -> Result<&Choice, LowerError> {
-    minimum_for(choices, &crate::VmTarget::default())
+#[cfg(test)]
+pub(crate) fn minimum<'a>(
+    eg: &mut egglog::EGraph,
+    choices: &'a [Shared<Choice>],
+) -> Result<&'a Choice, LowerError> {
+    minimum_for(eg, choices, &crate::VmTarget::default())
 }
 
 #[cfg(any(test, feature = "tooling"))]
 pub(crate) fn minimum_for<'a>(
+    eg: &mut egglog::EGraph,
     choices: &'a [Shared<Choice>],
     target: &crate::VmTarget,
 ) -> Result<&'a Choice, LowerError> {
     let mut error = None;
-    let candidates = choices
+    let candidates: Vec<(usize, u128)> = choices
         .iter()
         .enumerate()
-        .filter_map(|(i, term)| match term.infer() {
+        .filter_map(|(i, term)| match term.infer(eg) {
             Ok(cost)
                 if target.image_limit.is_none_or(|limit| cost.bytes() <= limit)
                     && target
                         .workspace_limit
                         .is_none_or(|limit| cost.storage().arena_words * 4 <= limit) =>
             {
-                Some((i, term.simple_score()))
+                Some((i, term.slots.score))
             }
             Ok(_) => {
                 error = Some(LowerError::Capacity);
@@ -60,8 +66,9 @@ pub(crate) fn minimum_for<'a>(
                 error.get_or_insert(e);
                 None
             }
-        });
-    crate::equations::minimum(candidates)
+        })
+        .collect();
+    Choice::preferred(&candidates)
         .map(|i| &*choices[i])
         .ok_or_else(|| error.unwrap_or(LowerError::Capacity))
 }

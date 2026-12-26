@@ -16,10 +16,10 @@ impl crate::vm::fold::Algebra for Measure {
     type Bounds = Vec<super::LoopCost>;
     fn bind(
         bounds: &mut Self::Bounds,
-        graph: &crate::vm::Selection,
-        data: &donder_language::ir::Loop,
+        graph: &crate::vm::Registers,
+        data: &crate::vm::Loop,
         end: Option<i32>,
-        filter: Option<donder_language::ir::Node>,
+        filter: Option<crate::vm::VReg>,
     ) {
         bounds.push(super::LoopCost::of(graph, data, end, filter));
     }

@@ -52,22 +52,6 @@ impl Domain {
     pub fn per_pixel(self) -> bool {
         self.intersects(Self::PIXEL.union(Self::SIGNAL))
     }
-
-    /// Order from least to most variable. Fixed (0), once a
-    /// query (1), once a target run (2), per observed set (3), or per pixel (4).
-    pub fn stage(self) -> u8 {
-        if self.per_pixel() {
-            4
-        } else if self.intersects(Self::GROUP) {
-            3
-        } else if self.intersects(Self::TARGET) {
-            2
-        } else if self.intersects(Self::TIME.union(Self::INPUT)) {
-            1
-        } else {
-            0
-        }
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Ord, PartialOrd)]
@@ -306,79 +290,119 @@ pub fn value_type(value: &Value) -> Type {
     }
 }
 
-pub fn unary_type(op: Unary, operand: &Type) -> Type {
-    match op {
-        Unary::Negate | Unary::Abs | Unary::GroupMin | Unary::GroupMax => operand.clone(),
-        Unary::FloatToInt | Unary::Len | Unary::ImageFrames => Type::Int,
-        Unary::Not => Type::Bool,
-        Unary::FontHeight | Unary::ImageWidth | Unary::ImageHeight | Unary::ImageRate => {
-            Type::Float
+/// The result declaration of a checked scalar operation. The frontend
+/// and native IR use this same table, independent of any expression.
+pub enum ScalarOutput {
+    First,
+    Element,
+    Fixed(Type),
+}
+
+impl ScalarOutput {
+    #[cfg(feature = "surface")]
+    pub(crate) fn resolve(self, first: &Type) -> Type {
+        match self {
+            Self::First => first.clone(),
+            Self::Element => first.element_type(),
+            Self::Fixed(t) => t,
         }
-        Unary::Invert => Type::Color,
-        Unary::Sin
-        | Unary::Cos
-        | Unary::Tan
-        | Unary::Exp
-        | Unary::Log
-        | Unary::Floor
-        | Unary::Ceil
-        | Unary::Round
-        | Unary::Sqrt
-        | Unary::IntToFloat
-        | Unary::Smoothstep
-        | Unary::Rand
-        | Unary::Hue
-        | Unary::Red
-        | Unary::Green
-        | Unary::Blue
-        | Unary::Saturation
-        | Unary::Intensity
-        | Unary::Live => Type::Float,
     }
 }
 
-pub fn binary_type(op: Binary, left: &Type) -> Type {
-    match op {
-        Binary::Add
-        | Binary::Subtract
-        | Binary::Multiply
-        | Binary::Divide
-        | Binary::Remainder
-        | Binary::Min
-        | Binary::Max
-        | Binary::ValueOr => left.clone(),
-        Binary::Atan2
-        | Binary::CurveSample
-        | Binary::CurveIntegral
-        | Binary::MarkAt
-        | Binary::MarkDuration
-        | Binary::GlyphAdvance
-        | Binary::Power => Type::Float,
-        Binary::MarkLastIndex => Type::Int,
-        Binary::Less
-        | Binary::LessEqual
-        | Binary::Greater
-        | Binary::GreaterEqual
-        | Binary::Equal
-        | Binary::NotEqual => Type::Bool,
-        Binary::GradientSample => Type::Color,
-        Binary::Index | Binary::Entry => match left {
-            Type::Array(item) => item.as_ref().clone(),
-            Type::Text => Type::Int,
+impl Type {
+    pub fn element_type(&self) -> Type {
+        match self {
+            Self::Array(item) => item.as_ref().clone(),
+            Self::Text => Type::Int,
             _ => Type::Void,
-        },
+        }
     }
 }
 
-pub fn ternary_type(op: Ternary, first: &Type) -> Type {
-    match op {
-        Ternary::Mix => first.clone(),
-        Ternary::Clamp
-        | Ternary::CurveFirstCrossing
-        | Ternary::CurveLastCrossing
-        | Ternary::TrackAt => Type::Float,
-        Ternary::MarkText | Ternary::Partition => Type::Int,
-        Ternary::Rgb | Ternary::Hsv => Type::Color,
+impl Unary {
+    pub fn output(self) -> ScalarOutput {
+        match self {
+            Unary::Negate | Unary::Abs | Unary::GroupMin | Unary::GroupMax => ScalarOutput::First,
+            Unary::FloatToInt | Unary::Len | Unary::ImageFrames => ScalarOutput::Fixed(Type::Int),
+            Unary::Not => ScalarOutput::Fixed(Type::Bool),
+            Unary::FontHeight | Unary::ImageWidth | Unary::ImageHeight | Unary::ImageRate => {
+                ScalarOutput::Fixed(Type::Float)
+            }
+            Unary::Invert => ScalarOutput::Fixed(Type::Color),
+            Unary::Sin
+            | Unary::Cos
+            | Unary::Tan
+            | Unary::Exp
+            | Unary::Log
+            | Unary::Floor
+            | Unary::Ceil
+            | Unary::Round
+            | Unary::Sqrt
+            | Unary::IntToFloat
+            | Unary::Smoothstep
+            | Unary::Rand
+            | Unary::Hue
+            | Unary::Red
+            | Unary::Green
+            | Unary::Blue
+            | Unary::Saturation
+            | Unary::Intensity
+            | Unary::Live => ScalarOutput::Fixed(Type::Float),
+        }
+    }
+}
+
+impl Binary {
+    pub fn output(self) -> ScalarOutput {
+        match self {
+            Binary::Add
+            | Binary::Subtract
+            | Binary::Multiply
+            | Binary::Divide
+            | Binary::Remainder
+            | Binary::Min
+            | Binary::Max
+            | Binary::ValueOr => ScalarOutput::First,
+            Binary::Atan2
+            | Binary::CurveSample
+            | Binary::CurveIntegral
+            | Binary::MarkAt
+            | Binary::MarkDuration
+            | Binary::GlyphAdvance
+            | Binary::Power => ScalarOutput::Fixed(Type::Float),
+            Binary::MarkLastIndex => ScalarOutput::Fixed(Type::Int),
+            Binary::Less
+            | Binary::LessEqual
+            | Binary::Greater
+            | Binary::GreaterEqual
+            | Binary::Equal
+            | Binary::NotEqual => ScalarOutput::Fixed(Type::Bool),
+            Binary::GradientSample => ScalarOutput::Fixed(Type::Color),
+            Binary::Index | Binary::Entry => ScalarOutput::Element,
+        }
+    }
+}
+
+impl Ternary {
+    pub fn output(self) -> ScalarOutput {
+        match self {
+            Ternary::Mix => ScalarOutput::First,
+            Ternary::Clamp
+            | Ternary::CurveFirstCrossing
+            | Ternary::CurveLastCrossing
+            | Ternary::TrackAt => ScalarOutput::Fixed(Type::Float),
+            Ternary::MarkText | Ternary::Partition => ScalarOutput::Fixed(Type::Int),
+            Ternary::Rgb | Ternary::Hsv => ScalarOutput::Fixed(Type::Color),
+        }
+    }
+}
+
+impl Quaternary {
+    pub fn output(self) -> ScalarOutput {
+        ScalarOutput::Fixed(match self {
+            Self::GlyphCoverage => Type::Float,
+            Self::ImageColor => Type::Color,
+        })
     }
 }
 

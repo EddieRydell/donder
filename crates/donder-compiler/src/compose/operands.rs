@@ -1,67 +1,89 @@
-//! A checked invocation supplies the actual terms of an open definition.
-//! Intern the checked arguments directly. Rewrites operate on whole calls and signal ports.
-use crate::show::Head;
-use crate::show::Id;
-use crate::show::{Binding, Module, Site};
-use donder_language::Shared;
+//! Supply the native constructors with checked calls and external addresses.
+use crate::equations::checked;
+use crate::show::{Binding, Id, PendingCall, Site, Table};
+use donder_language::surface::DeclarationKind;
+use egglog::prelude::*;
 
-impl Module {
+impl crate::Compiler {
     pub(crate) fn apply(&mut self, b: Binding<'_>, target: Option<u32>, inputs: Vec<Id>) -> Id {
         let call = b.invocation;
         let d = call.definition();
-        let g = d.body().graph;
-        let f = self.scope(
-            crate::show::Scope::Source(d.clone()),
-            g.params().len() as u32,
-            g.inputs(),
-        );
-        self.definitions
-            .entry(f)
-            .or_insert_with(|| call.definition());
-        let domain = self.add(
-            Head::Domain(
-                target,
-                b.constants.pixel_count,
-                b.constants.duration_seconds.map(f32::to_bits),
-                d.kind(),
+        let site = self.add(
+            Table::Placement,
+            (
+                target.map_or(-1, i64::from),
+                b.constants.pixel_count.map_or(i64::MIN, i64::from),
+                b.constants
+                    .duration_seconds
+                    .map_or(-1, |d| i64::from(d.to_bits())),
+                d.kind() == DeclarationKind::Effect,
             ),
-            [],
         );
-        let arity = call.params().values().len() as u32;
-        let index = self
-            .calls
-            .insert_full(Shared::new(crate::compose::application::Call::new(b)))
-            .0;
-        let args = self.add(Head::BoundArguments(index, arity), [domain]);
-        self.add(
-            Head::Apply,
-            [f, args].into_iter().chain(inputs).collect::<Vec<_>>(),
-        )
+        let arity = call.params().values().len() as i64;
+        let (local_env, raw_inputs) = self.db.local_env_for(&d);
+        let bound = self.db.bind_call(b, &[]);
+        let serial = self.show.pending_calls.len() as i64;
+        let (absent, token) = checked(self.db.eg.update(|mut db| {
+            let absent = db.add("Absent", egglog::RawValues(vec![]))?;
+            let empty_vals = db.container_to_value(egglog::sort::VecContainer {
+                do_rebuild: false,
+                data: Vec::new(),
+            });
+            let frame = db.add("Actual", (empty_vals,))?;
+            let token = db.add("Bound", (absent, local_env, serial, frame))?;
+            Ok((absent, token))
+        }));
+        let f = self.add(Table::Lambda, (absent, local_env, i64::from(raw_inputs)));
+        let args = self.add(Table::BoundArguments, (token, arity, self.term(site)));
+        let signals = self.pack(inputs);
+        let id = self.add(Table::Invoke, (self.term(f), self.term(args), signals));
+        self.show
+            .pending_calls
+            .insert(id, PendingCall { call: bound, site });
+        id
     }
+
     pub(crate) fn clip(&mut self, b: Binding<'_>, site: Site) -> Id {
         let app = self.apply(b, Some(site.target), vec![]);
         let time = self.add(
-            Head::At(site.start.as_ticks(), site.duration.as_ticks()),
-            [],
+            Table::Timing,
+            (
+                i64::from(site.start.as_ticks()),
+                i64::from(site.duration.as_ticks()),
+            ),
         );
-        let children = [app, time]
+        let held = site
+            .snapshots
             .into_iter()
-            .chain(
-                site.snapshots
-                    .into_iter()
-                    .map(|i| self.add(Head::Snapshot(i), [])),
-            )
+            .map(|i| self.add(Table::Snapshot, (i as i64,)))
             .collect::<Vec<_>>();
-        let serial = self.graph.nodes().len();
-        self.add(Head::Clip(serial, site.id, site.voice), children)
+        let held = self.pack(held);
+        let serial = self.nodes().len() as i64;
+        self.add(
+            Table::Clip,
+            (
+                serial,
+                site.id.map_or(-1, i64::from),
+                site.voice,
+                self.term(app),
+                self.term(time),
+                held,
+            ),
+        )
     }
-}
 
-impl Module {
-    pub(crate) fn application(&self, id: Id) -> Shared<crate::compose::application::Call> {
-        let Head::BoundArguments(index, _) = self.node(self.node(id).children[1]).head else {
-            unreachable!("expected checked arguments")
-        };
-        self.calls[index].clone()
+    pub(crate) fn layer(
+        &mut self,
+        index: usize,
+        enabled: bool,
+        sites: impl IntoIterator<Item = Id>,
+    ) -> Id {
+        let sites = self.pack(sites);
+        self.add(Table::Layer, (index as i64, enabled, sites))
+    }
+
+    pub(crate) fn root(&mut self, output: Id, declarations: impl IntoIterator<Item = Id>) -> Id {
+        let declarations = self.pack(declarations);
+        self.add(Table::Show, (self.term(output), declarations))
     }
 }

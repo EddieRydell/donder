@@ -1,0 +1,20 @@
+; Show terms retain exact application and event identity. Labels for
+; definitions, timing and placements address the external show builder.
+(sort ShowTerm)
+(sort ShowTerms (Vec ShowTerm))
+(constructor Lambda (Term Env i64) ShowTerm)
+(constructor Placement (i64 i64 i64 bool) ShowTerm)
+(constructor BoundArguments (Invocation i64 ShowTerm) ShowTerm)
+(constructor Slots (Datum ShowTerm Values) ShowTerm)
+(constructor Timing (i64 i64) ShowTerm)
+(constructor Snapshot (i64) ShowTerm)
+(constructor Invoke (ShowTerm ShowTerm ShowTerms) ShowTerm)
+(constructor Calls (ShowTerms) ShowTerm)
+; A physical execution is determined by the selected term, calling
+; convention, port count, parameter projection and literal placement.
+(constructor Execute (Term Env i64 Integers bool) ShowTerm)
+(constructor Clip (i64 i64 bool ShowTerm ShowTerm ShowTerms) ShowTerm)
+(constructor Layer (i64 bool ShowTerms) ShowTerm)
+(constructor Mix (ShowTerms) ShowTerm)
+(constructor Black () ShowTerm)
+(constructor Show (ShowTerm ShowTerms) ShowTerm)

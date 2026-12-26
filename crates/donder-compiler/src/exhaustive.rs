@@ -1,10 +1,10 @@
 //! Independent, deliberately expensive oracle for the final show graph.
-//! Only the test emits the losing implementations.
+//! Losing assignments below are scored independently of native selection.
 use crate::show::Head;
 use crate::show::Id;
 use crate::{
     Compiler, VmTarget,
-    show::{Binding, Module, Site, View},
+    show::{Binding, Site},
     vm::pipeline::{Placement, Show},
 };
 use donder_frontend::check_script;
@@ -17,7 +17,7 @@ type Picks = HashMap<Id, Id>;
 const TICKS: u32 = 6_000_000;
 const PIXELS: usize = 137;
 
-fn example(choose: impl FnOnce(&Show<'_, '_>) -> Picks) -> PreparedShow {
+fn example(check: impl FnOnce(&Show<'_, '_>, u128)) -> PreparedShow {
     let functions = check_script(
         "
         effect Wave { param gain: float in 0.0..1.0;
@@ -32,7 +32,7 @@ fn example(choose: impl FnOnce(&Show<'_, '_>) -> Picks) -> PreparedShow {
     .script
     .into_definitions();
     playback::build(PIXELS, playback::timing(TICKS), |builder, target| {
-        let mut m = Module::default();
+        let mut m = Compiler::default();
         let mut placement = Placement::default();
         let target = placement.targets.insert_full(target).0 as u32;
         let mut clips = vec![];
@@ -62,7 +62,7 @@ fn example(choose: impl FnOnce(&Show<'_, '_>) -> Picks) -> PreparedShow {
             ));
             tick += duration;
         }
-        let layer = m.add(Head::Layer(0, true), clips.clone());
+        let layer = m.layer(0, true, clips.iter().copied());
         let mut output = layer;
         for gain in [0.25, 0.75] {
             let invocation = functions[2]
@@ -78,41 +78,45 @@ fn example(choose: impl FnOnce(&Show<'_, '_>) -> Picks) -> PreparedShow {
                 vec![output],
             );
         }
-        let root = m.add(
-            Head::Show,
-            [output, layer].into_iter().chain(clips).collect::<Vec<_>>(),
+        let root = m.root(output, std::iter::once(layer).chain(clips));
+        m.saturate(None);
+        let price = m.extract(root).unwrap();
+        check(
+            &Show {
+                compiler: &m,
+                root,
+                domain: builder.domain(),
+                placement: &placement,
+            },
+            u128::try_from(&*price).unwrap(),
         );
-        m.saturate(root, &mut Compiler::default(), None);
-        let selected = choose(&Show {
-            module: &m,
-            root,
-            domain: builder.domain(),
-            placement: &placement,
-        });
-        assert!(
-            m.graph
-                .bindings
-                .functions
-                .values()
-                .all(|f| f.encoded.get().is_none())
-        );
-        m.place(root, &selected, builder, placement)
+        assert!(m.show.functions.values().all(|f| f.encoded.get().is_none()));
+        m.place(root, builder, placement)
     })
+}
+
+fn winners(m: &Compiler) -> Picks {
+    let mut picks = Picks::new();
+    for (group, id) in m.show_choices() {
+        assert_eq!(m.chosen(id), id);
+        picks.insert(group, id);
+    }
+    picks
 }
 
 // Enumerate the full product of class members, then quotient out choices
 // made unreachable by fusion. No production assignment or pruning code.
 fn product(show: &Show<'_, '_>) -> Vec<Picks> {
-    let m = show.module;
+    let m = show.compiler;
     let mut groups = BTreeMap::<Id, Vec<Id>>::new();
-    for (i, e) in m.graph.nodes().enumerate() {
+    for (i, e) in m.nodes().enumerate() {
         let id = Id::from(i);
         if matches!(e.head, Head::Calls | Head::Layer(..))
-            || (e.head == Head::Apply
+            || (e.head == Head::Invoke
                 && !e.signals().is_empty()
-                && matches!(m.node(e.children[0]).head, Head::Candidate(_)))
+                && matches!(m.node(e.children[0]).head, Head::Execute(_)))
         {
-            groups.entry(m.graph.find(id)).or_default().push(id);
+            groups.entry(m.find(id)).or_default().push(id);
         }
     }
     let mut all = vec![Picks::new()];
@@ -130,14 +134,15 @@ fn product(show: &Show<'_, '_>) -> Vec<Picks> {
     let mut unique = vec![];
     let output = m.node(show.root).children[0];
     for mut p in all {
-        let v = View {
-            module: m,
-            selected: &p,
-        };
-        let live = v.uses(v.chosen(output));
-        p.retain(|_, id| {
-            m.node(*id).head == Head::Calls || live.iter().any(|(node, _)| node == id)
-        });
+        let mut live = std::collections::HashSet::new();
+        let mut todo = vec![output];
+        while let Some(src) = todo.pop() {
+            let id = p[&m.find(src)];
+            if live.insert(id) {
+                todo.extend_from_slice(m.node(id).signals());
+            }
+        }
+        p.retain(|_, id| m.node(*id).head == Head::Calls || live.contains(id));
         if !unique.contains(&p) {
             unique.push(p);
         }
@@ -148,33 +153,30 @@ fn product(show: &Show<'_, '_>) -> Vec<Picks> {
 // Independently score complete witnesses from the emitted view. Count
 // repeated signal edges as tree edges and each demanded tuple projection once.
 fn score(show: &Show<'_, '_>, selected: &Picks) -> u128 {
-    let m = show.module;
-    let v = View {
-        module: m,
-        selected,
-    };
-    fn signal(v: &View<'_>, id: Id) -> u128 {
-        let e = v.node(v.chosen(id));
-        let local = if e.head == Head::Apply {
-            v.graph.bindings.functions[&e.children[0]].simple_score() + 1
+    let m = show.compiler;
+    fn signal(v: &Compiler, selected: &Picks, id: Id) -> u128 {
+        let e = v.node(selected[&v.find(id)]);
+        let local = if e.head == Head::Invoke {
+            v.show.functions[&e.children[0]].simple_score(&v.db.eg) + 1
         } else {
             1
         };
         local
             + e.signals()
                 .iter()
-                .map(|&child| signal(v, child))
+                .map(|&child| signal(v, selected, child))
                 .sum::<u128>()
     }
     let declarations = &m.node(show.root).children;
-    let mut score = signal(&v, declarations[0]);
+    let mut score = signal(m, selected, declarations[0]);
     let mut seen = std::collections::HashSet::new();
     for &id in &declarations[1..] {
         if let Head::Clip(..) = m.node(id).head {
             let call = m.node(id).children[0];
             if seen.insert(m.projection(call).unwrap()) {
-                let app = v.chosen(call);
-                score += m.graph.bindings.functions[&m.node(app).children[0]].simple_score();
+                let (class, index) = m.projection(call).unwrap();
+                let app = m.node(selected[&class]).children[index];
+                score += m.show.functions[&m.node(app).children[0]].simple_score(&m.db.eg);
             }
         }
     }
@@ -184,15 +186,18 @@ fn score(show: &Show<'_, '_>, selected: &Picks) -> u128 {
 #[test]
 fn additive_selection_matches_independent_product() {
     let mut data = None;
-    let emitted = example(|show| {
-        let plan = show.plan(&VmTarget::default()).unwrap();
+    let emitted = example(|show, price| {
+        let memory = show.admit(&VmTarget::default()).unwrap();
         let all = product(show);
         assert!(all.len() > 1);
         let best = all.iter().map(|p| score(show, p)).min().unwrap();
-        assert_eq!(plan.score, best);
-        assert_eq!(score(show, &plan.picks), best);
-        data = Some(plan.memory);
-        plan.picks
+        assert_eq!(price, best);
+        let actual = winners(show.compiler);
+        assert_eq!(score(show, &actual), best);
+        for (&class, &choice) in &actual {
+            assert_eq!(show.compiler.chosen(class), choice);
+        }
+        data = Some(memory);
     });
     let expected = data.unwrap();
     assert_eq!(expected.image, emitted.image_bytes());
@@ -200,31 +205,70 @@ fn additive_selection_matches_independent_product() {
 }
 
 #[test]
+fn shared_signal_price_can_exceed_machine_capacity() {
+    let definitions = check_script("effect Lamp { sample { #ffffff } }")
+        .unwrap()
+        .script
+        .into_definitions();
+    let call = definitions[0].invoke(vec![], Box::default()).unwrap();
+    let mut compiler = Compiler::default();
+    let clip = compiler.clip(
+        Binding {
+            invocation: &call,
+            live: vec![],
+            constants: Default::default(),
+        },
+        Site {
+            id: Some(1),
+            start: SampleTime::from_ticks(0),
+            duration: SampleDuration::from_ticks(TICKS),
+            target: 0,
+            snapshots: vec![],
+            voice: false,
+        },
+    );
+    let layer = compiler.layer(0, true, [clip]);
+    let mut signal = layer;
+    for _ in 0..128 {
+        // One more VM mixer, but two edges priced at the entire previous cost.
+        let inputs = compiler.pack([signal, signal]);
+        signal = compiler.add(crate::show::Table::Mix, (inputs,));
+    }
+    let root = compiler.root(signal, [layer, clip]);
+    compiler.saturate(None);
+    let score = compiler.extract(root).unwrap();
+    assert!(u128::try_from(&*score).is_err());
+    assert_eq!(compiler.uses(compiler.chosen(signal)).len(), 129);
+}
+
+#[test]
 fn selected_plan_checks_exact_capacity() {
-    example(|show| {
-        let plan = show.plan(&VmTarget::default()).unwrap();
+    example(|show, _| {
+        let memory = show.admit(&VmTarget::default()).unwrap();
+        let picks = winners(show.compiler);
         let exact = VmTarget {
-            image_limit: Some(plan.memory.image),
-            workspace_limit: Some(plan.memory.workspace),
+            image_limit: Some(memory.image),
+            workspace_limit: Some(memory.workspace),
         };
-        let admitted = show.plan(&exact).unwrap();
-        assert_eq!(admitted.picks, plan.picks);
+        let admitted = show.admit(&exact).unwrap();
+        assert_eq!(admitted.image, memory.image);
+        assert_eq!(admitted.workspace, memory.workspace);
+        assert_eq!(winners(show.compiler), picks);
         for limited in [
             VmTarget {
-                image_limit: Some(plan.memory.image - 1),
+                image_limit: Some(memory.image - 1),
                 ..exact
             },
             VmTarget {
-                workspace_limit: Some(plan.memory.workspace - 1),
+                workspace_limit: Some(memory.workspace - 1),
                 ..exact
             },
         ] {
             assert!(matches!(
-                show.plan(&limited),
+                show.admit(&limited),
                 Err(crate::TargetError::Capacity { .. })
             ));
         }
-        plan.picks
     });
 }
 
@@ -256,19 +300,20 @@ fn translated_keys_preserve_each_lane_and_iteration() {
     // Build the untiled control directly. Extraction only sees the deterministic
     // schedule, so changing a price cannot request a second lowering.
     for tile in [false, true] {
-        let mut choices = crate::vm::candidates::open(&d, false);
+        let mut db = crate::lower::Database::default();
+        let mut choices = crate::vm::candidates::open(&mut db, &d, false);
         if !tile {
             for choice in &mut choices {
                 let choice = donder_language::Shared::get_mut(choice).unwrap();
                 for projection in choice.facts.projections.values_mut() {
                     projection.shifts = None;
                 }
-                choice.facts.execution.tiled = false;
             }
         }
-        let p = crate::vm::cost::standalone::minimum_for(&choices, &VmTarget::default())
-            .unwrap()
-            .encode();
+        let p =
+            crate::vm::cost::standalone::minimum_for(&mut db.eg, &choices, &VmTarget::default())
+                .unwrap()
+                .encode(&db.eg);
         assert!(
             p.bytecode()
                 .instructions()

@@ -5,9 +5,8 @@
 )]
 pub(crate) mod application;
 mod operands;
-mod shape;
+pub(crate) mod shape;
 mod show;
-mod signals;
 mod specialize;
 
 #[cfg(any(test, feature = "tooling"))]

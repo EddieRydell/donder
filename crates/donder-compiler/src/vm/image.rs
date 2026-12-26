@@ -2,12 +2,11 @@
 //! reach the binary encoder. IDs for clips and voices are issued in order.
 use crate::show::Head;
 use crate::show::Id;
-use crate::show::View;
 use donder_language::values::Color;
 use donder_runtime::builder::{ShowBuilder, SignalHandle};
 use std::collections::HashMap;
 
-impl View<'_> {
+impl crate::Compiler {
     pub(crate) fn bind<'id>(
         &self,
         id: Id,
@@ -17,51 +16,51 @@ impl View<'_> {
         let app = self.node(id);
         let (black, params) = self.slots(id);
         let f = app.children[0];
-        let function = &self.graph.bindings.functions[&f];
-        let demand = function.cost().program(function.graph.inputs() as usize);
+        let function = &self.show.functions[&f];
+        let demand = function.cost().program(function.slots.inputs as usize);
         (
             builder.bind_ir(
                 usize::from(f),
                 demand,
-                params.map(|p| placement.argument(p)),
-                || function.program().clone(),
+                function
+                    .slots
+                    .params
+                    .iter()
+                    .zip(&params)
+                    .map(|p| placement.argument(p)),
+                || function.program(&self.db.eg).clone(),
             ),
             black,
         )
     }
 }
 
-impl crate::show::Module {
+impl crate::Compiler {
     pub(crate) fn place<'id>(
-        self,
+        &self,
         root: Id,
-        selected: &HashMap<Id, Id>,
         builder: &mut ShowBuilder<'id>,
         placement: crate::vm::pipeline::Placement<'id>,
     ) -> Option<SignalHandle<'id>> {
-        let view = View {
-            module: &self,
-            selected,
-        };
-        let roots = &view.node(root).children;
-        let output = view.chosen(roots[0]);
+        let roots = &self.node(root).children;
+        let output = self.chosen(roots[0]);
         let mut handles = HashMap::new();
         for &id in &roots[1..] {
-            let e = view.node(id);
+            let e = self.node(id);
             let Head::Clip(_, event, voice) = e.head else {
                 continue;
             };
-            let (start, duration) = view.timing(id);
-            let (program, _) = view.bind(view.chosen(e.children[0]), &placement, builder);
+            let (start, duration) = self.timing(id);
+            let (program, _) = self.bind(self.chosen(e.children[0]), &placement, builder);
             let handle = builder.bound_clip(
                 event,
                 program,
                 start,
                 duration,
-                placement.targets[view.target(e.children[0]) as usize],
+                placement.targets[self.target(e.children[0]) as usize],
             );
             for &s in &e.children[2..] {
-                let Head::Snapshot(index) = view.node(s).head else {
+                let Head::Snapshot(index) = self.node(s).head else {
                     unreachable!("snapshot")
                 };
                 let (automation, word) = placement.snapshots[index];
@@ -73,15 +72,15 @@ impl crate::show::Module {
             handles.insert(id, handle);
         }
         let mut signals = HashMap::new();
-        for (id, _) in view.uses(output) {
-            let e = view.node(id);
+        for (id, _) in self.uses(output) {
+            let e = self.node(id);
             let signal = match e.head {
-                Head::Apply => {
-                    let (program, black) = view.bind(id, &placement, builder);
+                Head::Invoke => {
+                    let (program, black) = self.bind(id, &placement, builder);
                     builder
-                        .bound_operator(program, black, |i| signals[&view.chosen(e.signals()[i])])
+                        .bound_operator(program, black, |i| signals[&self.chosen(e.signals()[i])])
                 }
-                Head::Mix => builder.mix(e.signals().iter().map(|x| signals[&view.chosen(*x)])),
+                Head::Mix => builder.mix(e.signals().iter().map(|x| signals[&self.chosen(*x)])),
                 Head::Layer(_, enabled) => {
                     builder.layer(enabled, e.children.iter().map(|x| handles[x]))
                 }
@@ -92,7 +91,7 @@ impl crate::show::Module {
         }
         // Dormant layers still own clips and console state.
         for &id in &roots[1..] {
-            let e = view.node(id);
+            let e = self.node(id);
             if let Head::Layer(_, enabled) = e.head
                 && !signals.contains_key(&id)
             {

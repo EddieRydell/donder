@@ -23,7 +23,7 @@ has one owner:
 
 | Crate | Owns |
 | --- | --- |
-| `donder-language` | Shared values and clocks, checked surface objects, semantic graphs and VM programs. The [expression helpers](../crates/donder-language/src/expression.rs) define common constructors and reachability for both arenas. Each language feature builds independently. The embedded subset uses `no_std + alloc`. |
+| `donder-language` | Shared values and clocks, [checked surface expressions](../crates/donder-language/src/surface/expressions.rs), [native egglog IR](../crates/donder-language/src/ir) and VM programs. Each language feature builds independently. The embedded subset uses `no_std + alloc`. |
 | `donder-frontend` | Script checking, diagnostics, source maps, recovery and the builtin catalog, plus data parsing, schemas and canonical printing. |
 | `donder-data-derive` | `#[derive(Data)]` for the data-document types: a type's Rust definition is its project-language schema, records for structs and choices for enums. Used by `donder-project-io`. |
 | `donder-model` | The typed domain model: fixtures, the layout, routes, controllers, input devices, sequences, consoles, script definitions (effects and operators), opaque object ids, geometry preparation, validation, and the validated edits that change it: `ProjectEdit::Put` and `ProjectEdit::Remove` batches over one `Object` enum. |
@@ -278,16 +278,16 @@ connects those calls to clip clocks, layer mixes, operator ports and console
 inputs. The show graph uses logical identities. A separate placement table
 owns builder handles and maps live inputs to the console store.
 
-The [compiler](effect_compiler.md#ir) lowers checked syntax to typed egglog
-values. Directed rules give one normal form to an expression in a lexical
-environment. Scoped equality saturation adds alternatives to these terms.
-Additive extraction freezes the selected dependencies for VM scheduling.
-The show equations retain competing specializations and signal fusions.
-They use VM costs and admission results when choosing implementations.
-After selection, the backend checks the complete layout including shared
-producers, active intervals, resource pools and buffer lifetimes. Only
-selected functions reach the encoder. Every successful build compares
-predicted image and workspace sizes with the finished show.
+The [compiler](effect_compiler.md#ir) imports checked definitions and
+the selected show into one single-threaded egglog database. Native terms
+carry syntax and binder identities. Scoped classes relate alternatives.
+Egglog derives the facts, normal forms, specializations and fusions. It
+chooses lexical witnesses by additive cost, then chooses a whole show
+from the physically admissible placements. The VM maps those terms to
+virtual registers and reads the operations directly from egglog. Its
+scheduler, resource accounting and encoder share one physical schedule.
+Every successful build checks the predicted image and workspace sizes
+against the finished show.
 See the [source index](spec.md).
 
 `project.show(show_id, retain)` resolves the selection or returns `SelectionError`.

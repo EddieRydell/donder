@@ -2,44 +2,26 @@
 //! Project the dependency cone, not a contiguous run of instructions.
 //! Every consumer keeps the original iteration order and lane selection.
 use super::facts::{Facts, Kernel, Projection, Stage};
-use crate::vm::Selection;
-use donder_language::ir::{Node, Op, Unary};
-use donder_language::values::Type;
+use crate::vm::Registers;
+use crate::vm::VReg;
 use std::collections::HashSet;
 
-pub(super) fn key_candidate(g: &Selection, n: Node) -> bool {
-    g.domain(n).per_pixel()
-        && g.loops_of(n).is_empty()
-        && matches!(
-            g.op(n),
-            Op::Unary(
-                Unary::Floor | Unary::Ceil | Unary::Round | Unary::IntToFloat,
-                _
-            )
-        )
-}
 impl Facts {
     /// Distinct over the image of a product domain. The map must factor
     /// through the translated pair alone. A raw key, loop index or any
     /// other varying operand would distinguish two equal translated keys.
-    pub(super) fn tile(&mut self, g: &Selection) -> bool {
-        if !self.execution.fuse || !self.project(g) {
-            return false;
-        }
-        let mut fused = false;
+    pub(super) fn tile(&mut self, g: &Registers) {
+        self.project(g);
         for &owner in &self.nodes {
             if let Some(p) = self.projections.get(&owner)
                 && let Some(pair) = self.shifts(g, owner, p)
                 && let Some(p) = self.projections.get_mut(&owner)
             {
                 p.shifts = Some(pair);
-                fused = true;
             }
         }
-        self.execution.tiled = fused;
-        fused
     }
-    fn shifts(&self, g: &Selection, owner: Node, p: &Projection) -> Option<[(Node, Node); 2]> {
+    fn shifts(&self, g: &Registers, owner: VReg, p: &Projection) -> Option<[(VReg, VReg); 2]> {
         use super::facts::Operand;
         use donder_language::FloatBinary;
         let data = g.loop_(self.shared_loop(g, owner)?);
@@ -50,7 +32,7 @@ impl Facts {
                 index,
             }) = self[n].operand
                 && index == data.index
-                && let Op::Binary(_, base, delta) = *g.op(n)
+                && let Some((_, base, delta)) = g.binary(n)
                 && let Some(axis) = p.keys.iter().position(|&k| k == base)
                 && pair[axis].is_none()
             {
@@ -67,7 +49,7 @@ impl Facts {
         Some([pair[0]?, pair[1]?])
     }
 
-    pub(super) fn project(&mut self, g: &Selection) -> bool {
+    fn project(&mut self, g: &Registers) {
         for i in 0..self.nodes.len() {
             let owner = self.nodes[i];
             let Some(p) = self.projection(g, owner) else {
@@ -108,22 +90,20 @@ impl Facts {
             }
             self.projections.insert(owner, p);
         }
-        self.execution.keyed = !self.projections.is_empty();
-        self.execution.keyed
     }
 
     // Only admit substantial cones. Terms may move out of a filtered
     // region because every selected primitive is a pure pointwise map.
     // Calls, binding constructs and strip aggregates stay in place.
-    fn projection(&self, g: &Selection, owner: Node) -> Option<Projection> {
+    fn projection(&self, g: &Registers, owner: VReg) -> Option<Projection> {
         let id = self.shared_loop(g, owner)?;
         let data = g.loop_(id);
         let fold = &self[owner];
         if fold.guard.is_some() {
             return None;
         }
-        let key = |a: Node| {
-            key_candidate(g, a)
+        let key = |a: VReg| {
+            g.coordinate(a)
                 && self[a].region == fold.region
                 && matches!(self[a].kernel, Kernel::Direct)
                 && !self[a].consumed
@@ -134,16 +114,10 @@ impl Facts {
         for &n in &self.nodes {
             let term = &self[n];
             if g.loops_of(n).only() != Some(id)
-                || !g.domain(n).per_pixel()
+                || !g.point_map(n)
                 || !term.region.is_some_and(|r| fold.children.contains(&r))
                 || !term.children.is_empty()
                 || term.destination.is_some()
-                || !matches!(g.ty(n), Type::Float | Type::Bool | Type::Int | Type::Color)
-                || !matches!(
-                    g.op(n),
-                    Op::Unary(..) | Op::Binary(..) | Op::Ternary(..) | Op::Select(..)
-                )
-                || matches!(g.op(n), Op::Unary(Unary::GroupMax | Unary::GroupMin, _))
             {
                 continue;
             }

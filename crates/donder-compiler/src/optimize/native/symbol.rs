@@ -6,6 +6,25 @@ use donder_language::{Direction, Edges};
 use egglog::EGraph;
 use egglog::ast::{Expr, Literal};
 
+pub(super) trait Alphabet: Sized + 'static {
+    const VALUES: &'static [Self];
+}
+macro_rules! symbols {
+    ($ty:ident [$($case:ident),+ $(,)?]) => {
+        impl Alphabet for $ty { const VALUES: &'static [Self] = &[$(Self::$case,)+]; }
+        impl From<$ty> for Name {
+            fn from(op:$ty)->Self{
+                match op {$($ty::$case=>Self::$case,)+}
+            }
+        }
+        impl From<Name> for $ty {
+            fn from(op:Name)->Self {
+                match op {$(Name::$case=>Self::$case,)+ _=>unreachable!("wrong opcode {op:?} for {}", stringify!($ty))}
+            }
+        }
+    };
+}
+
 macro_rules! names {
     ($($ty:ident [$($case:ident),+ $(,)?])+ ; $($extra:ident),* $(,)?) => {
         #[derive(Clone, Copy, Hash, PartialEq, Eq, Debug)]
@@ -27,18 +46,7 @@ macro_rules! names {
                 VALUES[code as usize]
             }
         }
-        $(
-        impl From<$ty> for Name {
-            fn from(op:$ty)->Self{
-                match op {$($ty::$case=>Self::$case,)+}
-            }
-        }
-        impl From<Name> for $ty {
-            fn from(op:Name)->Self {
-                match op {$(Name::$case=>Self::$case,)+ _=>unreachable!("wrong opcode {op:?} for {}", stringify!($ty))}
-            }
-        }
-        )+
+        $(symbols!($ty [$($case),+]);)+
     };
 }
 
@@ -65,37 +73,7 @@ names! {
     Int,Float,Color,Bool,Enum,Curve,Other,
 }
 
-impl From<Reducer> for Name {
-    fn from(r: Reducer) -> Self {
-        match r {
-            Reducer::Min => Self::Min,
-            Reducer::Max => Self::Max,
-            Reducer::Sum => Self::Sum,
-            Reducer::Any => Self::Any,
-            Reducer::All => Self::All,
-            Reducer::First => Self::First,
-            Reducer::Last => Self::Last,
-            Reducer::Table => Self::Table,
-            Reducer::RunningSum => Self::RunningSum,
-        }
-    }
-}
-impl From<Name> for Reducer {
-    fn from(n: Name) -> Self {
-        match n {
-            Name::Min => Self::Min,
-            Name::Max => Self::Max,
-            Name::Sum => Self::Sum,
-            Name::Any => Self::Any,
-            Name::All => Self::All,
-            Name::First => Self::First,
-            Name::Last => Self::Last,
-            Name::Table => Self::Table,
-            Name::RunningSum => Self::RunningSum,
-            _ => unreachable!("bad reducer: {n:?}"),
-        }
-    }
-}
+symbols!(Reducer[Min,Max,Sum,Any,All,First,Last,Table,RunningSum]);
 
 pub(crate) fn code(n: impl Into<Name>) -> i64 {
     n.into() as i64

@@ -2,12 +2,11 @@
 //! order, probing a strip-local rectangle index for the participating pixels.
 //! The test and its continuation share the exact squared distance.
 use super::facts::{Disk, Facts, Kernel};
-use crate::vm::Selection;
-use donder_language::ir::{Binary, Node, Op};
-use donder_language::values::Value;
+use crate::vm::Registers;
+use crate::vm::VReg;
 
 impl Facts {
-    pub(super) fn index_disks(&mut self, g: &Selection) -> bool {
+    pub(super) fn index_disks(&mut self, g: &Registers) -> bool {
         for i in 0..self.nodes.len() {
             let owner = self.nodes[i];
             let Some((disk, region, test, filter)) = self.disk(g, owner) else {
@@ -26,11 +25,10 @@ impl Facts {
             }
             self.disks.insert(owner, disk);
         }
-        self.execution.spatial = !self.disks.is_empty();
-        self.execution.spatial
+        !self.disks.is_empty()
     }
 
-    fn disk(&self, g: &Selection, owner: Node) -> Option<(Disk, usize, Node, Node)> {
+    fn disk(&self, g: &Registers, owner: VReg) -> Option<(Disk, usize, VReg, VReg)> {
         let id = self.shared_loop(g, owner)?;
         let data = g.loop_(id);
         let fold = &self[owner];
@@ -39,24 +37,8 @@ impl Facts {
         if region != *fold.children.get(2..)?.last().unwrap_or(&fold.children[0]) {
             return None;
         }
-        let (enabled, test) = match *g.op(filter) {
-            Op::Select(flag, yes, no)
-                if !g.domain(flag).per_pixel()
-                    && g.constant_value(no) == Some(&Value::Bool(true)) =>
-            {
-                (Some(flag), yes)
-            }
-            _ => (None, filter),
-        };
-        let (distance, cutoff, inclusive) = match *g.op(test) {
-            Op::Binary(op @ (Binary::Less | Binary::LessEqual), d, r) => {
-                (d, r, op == Binary::LessEqual)
-            }
-            Op::Binary(op @ (Binary::Greater | Binary::GreaterEqual), r, d) => {
-                (d, r, op == Binary::GreaterEqual)
-            }
-            _ => return None,
-        };
+        let ([test, flag, distance, cutoff], inclusive) = g.disk_test(filter)?;
+        let enabled = (test != filter).then_some(flag);
         let Kernel::Pair {
             distance: true,
             args: [x, cx, y, cy],
@@ -67,14 +49,10 @@ impl Facts {
         if data.body == filter
             || self[distance].region != Some(region)
             || self[distance].destination.is_some()
-            || [cx, cy, cutoff]
+            || [cx, cy, cutoff].iter().any(|&n| self[n].consumed)
+            || [x, y]
                 .iter()
-                .any(|&n| g.domain(n).per_pixel() || self[n].consumed)
-            || [x, y].iter().any(|&n| {
-                !g.domain(n).per_pixel()
-                    || !g.loops_of(n).is_empty()
-                    || self[n].region.is_some_and(|r| Some(r) != fold.region)
-            })
+                .any(|&n| self[n].region.is_some_and(|r| Some(r) != fold.region))
             || !matches!(self[filter].kernel, Kernel::Direct)
             || !matches!(self[test].kernel, Kernel::Direct)
             || (test != filter && self[test].users.iter().any(|&n| n != filter))

@@ -101,11 +101,12 @@ e ::= literal | name | field(e,name) | call(name,e*) | index(e,e)
 arm ::= ([option], fields*, e)
 ```
 
-Write G = (P,S,V,L,o) for a typed graph with ordered parameter descriptors
-P, input ports S, a topologically numbered node arena V, a table L of binder
-records, and output o. The public definition has a color output. A local
-product is a tree of roots. The [IR signature](../crates/donder-language/src/ir/mod.rs)
-defines the operators and payloads once. Node references stand for edges.
+Write G = (P,S,V,L,o) for a lexical term with parameters P, input
+ports S, subterms V, binders L and output o. Indices below are mathematical
+names for terms and their binders. A product in the checked surface is a
+tree of roots. A public definition has a color output. The [native
+signature](../crates/donder-language/src/ir/terms.egg) uses `Index`
+and `Fold` for the binder and its reduction.
 
 ```text
 V[n] ::= Constant(v,A) | Param(k) | ParamIntegral(k) | Context(c)
@@ -182,20 +183,19 @@ remain fixed throughout it. Binding maps declared curve ranges once, then
 appends the analysis tracks. The reference and both compilation paths must
 use this same binding.
 
-Core is the image of surface lowering. The graph interns identical syntax,
-including the identities of bound indices. Construction checks
-[`Op::is_core`](../crates/donder-language/src/ir/mod.rs). Its constructors
-are constants, parameters, parameter integrals, context observations,
-unary through quaternary primitives, `Select`, `Switch`, `Items`, `Read`,
-`Reduce` binding `LoopIndex`, and `Scan` binding `Neighbor`.
-Products are trees of node references. No target callback participates.
+Core denotes the image of [surface lowering](../crates/donder-compiler/src/ir/lower.rs)
+within the hash-consed IR arena. Lowering preserves the identity of every binder.
+The constructor `Choose` represents Select, `Integral` represents the
+parameter integral and `Scan` binds `Neighbor`. The reference evaluator
+works directly on checked expressions. No target callback participates.
 An indexed read of local storage (`Entry`), a literal selection (`Pick`),
 `Tap`, group extrema and logical inputs are IR constructors introduced by implementation rules.
 
 ### Whole-show terms and equality
 
-The [IR](../crates/donder-language/src/ir/mod.rs) describes lexical expressions.
-The [compiler](../crates/donder-compiler/src/show/expr.rs) links them into shows. Let g
+The [lexical terms](../crates/donder-language/src/ir/terms.egg) and
+[show terms](../crates/donder-language/src/ir/show.egg) belong to one
+egglog database. Let g
 identify a lexical scope. A local node has type g.A for a value type A.
 A definition takes an environment Γ of parameter values, automation and
 context bindings and k ordered input signals. A residual function takes
@@ -203,13 +203,12 @@ a vector V of residual values and its remaining signal inputs. An effect
 has k = 0. S is a signal sampled in the appropriate time and pixel domain.
 
 ```text
-Function(g, body)                        : (Γ, Sᵏ) → S
-BoundArguments(domain, call)            : Γ
-Arguments(domain, actuals*)              : Γ
-Candidate(id)  : (V, Sʲ) → S
-Slots(domain, [black], literal*)         : V
-Apply(f, b, inputs)                      : S       when f accepts (b, inputs)
-Clip(identity, S, At(t,d), snapshot*)    : event
+Lambda(body, g, k)                      : (Γ, Sᵏ) → S
+BoundArguments(call, arity, placement)  : Γ
+Execute(body, g, j, slots, local)       : (V, Sʲ) → S
+Slots([black], placement, literal*)     : V
+Invoke(f, b, inputs)                    : S       when f accepts (b, inputs)
+Clip(identity, S, Timing(t,d), snapshot*)    : event
 Layer(identity, enabled, event*)                   : S
 Mix(S*)                                  : S
 Black                                    : S
@@ -243,9 +242,9 @@ batching and operand covers. Erasing it preserves observations. Region
 and use tables are derived from the remaining term and this annotation.
 Only well-scoped, acyclic witnesses with feasible scratch layouts can
 reach the VM. Price ranks witnesses after the semantic premises hold.
-The local arena checks value types and binder identities. The module
-checks outer sorts and lexical scope on insertion and sort agreement
-on union. These checks do not prove arbitrary Rust rule premises.
+Native rules derive value types and free indices for each term. The
+show signature checks function arities and requires compatible sorts
+for a union. The equations still require independent semantic justification.
 
 ### When a rule may replace a term
 
@@ -407,8 +406,8 @@ lo ∈ [a,b]     hi ∈ [c,d]
 |[lo,hi)| ∈ [max(0,c−b), max(0,d−a)]
 ```
 
-Checking, binding, field analysis and target admission use
-[`Interval::iterations_to`](../crates/donder-compiler/src/semantics/interval.rs)
+The [range analysis](../crates/donder-compiler/src/ir/analysis.rs)
+uses the [cardinality primitive](../crates/donder-compiler/src/optimize/native/bounds.rs)
 for this rule. A prefix adds one to each length bound. Once the VM has
 proved the field fits, emit `max(hi,lo) − lo` for the entry count. Both
 operands fit an integer and the difference is between zero and the proved
@@ -648,8 +647,9 @@ A scalar operand of a color instruction is broadcast. The proof for
 componentwise arithmetic and fallback follows immediately by projecting
 each output slot. An alias must stay live for every use. A filter must
 leave excluded lanes' accumulators unchanged. These last two obligations
-belong to allocation and scheduling. The implementation uses Rust matches
-for directed rewrites. The [execution facts](../crates/donder-compiler/src/vm/schedule.rs) identify
+belong to allocation and scheduling. The backend uses Rust matches
+to encode the selected native terms as VM instructions. The
+[execution facts](../crates/donder-compiler/src/vm/schedule.rs) identify
 ordered, table, interval, search and stencil realizations. The
 [structured rules](../crates/donder-compiler/src/vm/fold/structured.rs)
 use the same [algebra](../crates/donder-compiler/src/vm/cost/algebra.rs) as the pointwise
@@ -771,9 +771,9 @@ of the selected IR on A. These obligations remain to be proved mechanically.
 
 The checks are complementary. A new syntax variant must be handled by
 elaboration. A builtin signature has a required lowering field. A new IR
-constructor needs operand traversal, typing, evaluation, rebuilding and
-selection rules. A constructor outside Core needs an explicit phase
-classification. An optimization must leave the baseline available.
+constructor needs native operand traversal, typing, evaluation and
+selection rules. Keep the checked subset explicit in the surface importer
+and distinguish mandatory legalization from optional simplification.
 
 * The [signature test](../crates/donder-compiler/src/tests.rs)
   synthesizes a call for every signature, observes its elaboration and

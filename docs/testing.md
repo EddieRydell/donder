@@ -106,7 +106,6 @@ Timings are advisory. Device frame times decide; see [performance](performance.m
 
 ```powershell
 $env:DONDER_SEARCH_SHOW = 'layer_test'
-$env:DONDER_SEARCH_WORKERS = '1'
 cargo bench --locked -p donder-compiler --features tooling --bench compiler_search -- --quick
 ```
 
@@ -114,17 +113,16 @@ The workload defaults to Starter's `layer_test`. Select `hero` for
 Stanford Room, or `diamond_mine`, `most_wonderful_time_2026`,
 `ding_dong_2026` or `fein` for Rydell House.
 
-The benchmark defaults to one worker. The `workers` field reports the
-actual size of the compiler pool. `setup_ms` measures pinning, project
-loading and checking, sequence lookup and pool setup after the
-benchmark starts. `first_compile_ms` covers selection and the first
-compilation in the process, including lazy rule initialization and
-first-use queries. It excludes process creation, project loading and
-worker pool construction. Start a new process for each first-use sample.
+Compilation runs on the pinned thread. `workers` is always 1.
+`setup_ms` measures pinning, project loading, checking and sequence lookup.
+`first_compile_ms` covers selection and the first compilation in the
+process, including rule initialization and first-use queries. It excludes
+process creation and project loading. Start a new process for each first-use sample.
 
-- `fresh_compile` uses a fresh `Compiler` with empty lowering, binding
-  and template caches after first use.
-- `unchanged_compile` repeats an unchanged show on the same compiler.
+- `fresh_compile` starts a new `Compiler` after first use, with a new
+  egglog database and no lowered declarations.
+- `unchanged_compile` repeats a show on the same compiler. Lexical facts
+  can survive between calls. Show equations and placements are rebuilt.
 - `incremental_compile` alternates the original show and one with the
   first eligible fixed clip shortened by 1 ms. This includes validating
   the changed show on the edited iterations.
@@ -136,11 +134,8 @@ inside the timer. Each reuse case starts with the unmodified show compiled
 once on its own `Compiler`.
 
 The Windows benchmark uses the same `mimalloc` allocator as the desktop and
-CLI. The timing thread is pinned. Extra workers can move. Keep worker counts,
-allocator, project snapshot, optimization limits and cache conditions the same
-across revisions. To test scaling separately, set `DONDER_SEARCH_WORKERS`
-to the desired count in a fresh process. Different worker counts should
-emit byte-identical shows.
+CLI. Keep worker count, allocator, project snapshot, optimization limits
+and cache conditions the same across revisions.
 
 Criterion also measures playback of 64 spread frames and 60 consecutive
 frames. The bench prints encoded image bytes and VM workspace bytes.

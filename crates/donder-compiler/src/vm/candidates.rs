@@ -1,74 +1,104 @@
-use super::Choice;
-use crate::vm::Selection;
-use donder_language::{Shared, ir::Node};
+//! Only selected terms can acquire a VM schedule. All variants of a
+//! physical placement read directly from [`crate::ir::Arena`].
+use super::{Choice, Slots, schedule::schedule};
+use crate::ir::{Arena, TermId};
+#[cfg(any(test, feature = "tooling"))]
+use crate::ir::{facts, normalize, strip};
+#[cfg(any(test, feature = "tooling"))]
+use crate::lower::{Database, PatternId};
+use donder_language::Shared;
+#[cfg(any(test, feature = "tooling"))]
+use std::collections::HashMap;
 
-#[derive(Default)]
-struct Candidates(Vec<Shared<Choice>>);
-impl Candidates {
-    fn body(&mut self, graph: Selection, root: Node) {
-        if self
-            .0
-            .iter()
-            .any(|t| t.root == root && t.graph.same_structure(&graph))
-        {
-            return;
-        }
-        let graph = Shared::new(graph);
-        self.schedules(graph, root, crate::vm::schedule);
-    }
-
-    /// Keep the once-per-query loads as a candidate. When the scalar
-    /// definitions could fill the address space, also price shorter live
-    /// ranges against repeating some loads per strip.
-    fn schedules(
+#[cfg(any(test, feature = "tooling"))]
+impl Database {
+    pub(crate) fn implementations(
         &mut self,
-        graph: Shared<Selection>,
-        root: Node,
-        schedule: fn(&Selection, Node, &[Node]) -> super::facts::Facts,
-    ) {
-        let facts = schedule(&graph, root, &[]);
-        let placement = facts.body_literals(&graph);
-        let first = self.0.len();
-        self.0
-            .push(Shared::new(Choice::new(graph.clone(), root, facts)));
-        if let Some(placement) = placement {
-            let local = schedule(&graph, root, &placement.nodes);
-            self.0.push(Shared::new(Choice::new(graph, root, local)));
-            // A large show may only introduce the first witness. Prioritize
-            // the short ranges when the preloads alone threaten capacity.
-            if placement.prefer_local {
-                self.0.swap(first, first + 1);
+        body: crate::lower::Body,
+        assignment: Option<PatternId>,
+    ) -> Vec<Shared<Choice>> {
+        let env_len = self.arena.env_params(body.env).len();
+        let (specialized, keep) = match assignment {
+            Some(pat_id) if !self.pattern_entries(pat_id).is_empty() => {
+                let entries: Vec<_> = self.pattern_entries(pat_id).to_vec();
+                let mut subst = HashMap::with_capacity(entries.len());
+                for (slot, constant) in entries {
+                    let p = self
+                        .arena
+                        .intern(crate::ir::Op::Param(body.env, slot as u32));
+                    let c = self.arena.intern(crate::ir::Op::Const(constant));
+                    subst.insert(p, c);
+                }
+                let sub = normalize::substitute(&mut self.arena, body.root, &subst);
+                let norm = normalize::normalize(&mut self.arena, sub, true);
+                let live = facts::live_slots(&self.arena, norm);
+                let keep: Vec<usize> = (0..env_len).filter(|i| live.contains(i)).collect();
+                (norm, keep)
             }
-        }
+            _ => {
+                let norm = normalize::normalize(&mut self.arena, body.root, true);
+                (norm, (0..env_len).collect())
+            }
+        };
+        let selected = self.optimize_bodies(&[specialized])[0];
+        let cand_roots = strip::candidates(&mut self.arena, selected);
+        let params = self.params(body.env);
+        place_arena(&self.arena, &cand_roots, &params, body.inputs, &keep)
     }
 }
 
-pub(crate) fn schedule(bodies: impl Iterator<Item = (Selection, Node)>) -> Vec<Shared<Choice>> {
-    let mut choices = Candidates::default();
-    for (graph, root) in bodies {
-        choices.body(graph, root);
+pub(crate) fn place_arena(
+    arena: &Arena,
+    roots: &[TermId],
+    params: &[donder_language::ir::Param],
+    inputs: u32,
+    keep: &[usize],
+) -> Vec<Shared<Choice>> {
+    let mut choices = Vec::new();
+    for &root in roots {
+        let slots = Slots::assign(arena, root, params, inputs, keep);
+        place(&mut choices, slots, false);
     }
-    choices.0
+    choices
+}
+
+fn place(choices: &mut Vec<Shared<Choice>>, slots: Slots, baseline: bool) {
+    let slots = Shared::new(slots);
+    let graph = slots.view();
+    let facts = schedule(&graph, &[], baseline);
+    let placement = facts.body_literals(&graph);
+    let first = choices.len();
+    choices.push(Shared::new(Choice::new(slots.clone(), facts)));
+    // Repeating a load inside the strip may shorten a live range enough
+    // to fit a program that cannot preload every literal.
+    if let Some(placement) = placement {
+        let local = schedule(&graph, &placement.nodes, baseline);
+        choices.push(Shared::new(Choice::new(slots, local)));
+        if placement.prefer_local {
+            choices.swap(first, first + 1);
+        }
+    }
 }
 
 #[cfg(any(test, feature = "tooling"))]
-/// An open definition keeps all parameters in declaration order. The
-/// mandatory legalization of arrays and integrals also serves the baseline.
 pub(crate) fn open(
+    db: &mut crate::lower::Database,
     definition: &donder_language::surface::CheckedDefinition,
     baseline: bool,
 ) -> Vec<Shared<Choice>> {
-    let mut db = crate::lower::Database::default();
-    let mut body = db.definition(definition);
-    let original = body.root;
-    let mut choices = Candidates::default();
+    let body = db.definition(definition);
+    let mut choices = Vec::new();
     if !baseline {
-        body.root = crate::optimize::native::normalize(&mut db.eg, original, true);
-        choices.0 = db.implementations(body);
+        choices = db.implementations(body, None);
     }
-    // Consider the original as an independent storage witness.
-    body.root = crate::optimize::native::normalize(&mut db.eg, original, false);
-    let (graph, root) = db.selected(body, None);
-    choices.schedules(Shared::new(graph), root, crate::vm::baseline);
-    choices.0
+    // A legal-only schedule is also an independent storage witness.
+    let legal = normalize::normalize(&mut db.arena, body.root, false);
+    let params = db.params(body.env);
+    let keep: Vec<usize> = (0..params.len()).collect();
+    place(
+        &mut choices,
+        Slots::assign(&db.arena, legal, &params, body.inputs, &keep),
+        true,
+    );
+    choices
 }

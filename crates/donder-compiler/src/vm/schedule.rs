@@ -1,81 +1,60 @@
-//! Index abstraction for the typed graph. Free variables determine the
-//! available shapes. Consumers constrain placement by propagating demand
-//! backwards. Each live term has a single record indexed by its graph ID.
-use super::{
-    facts::{Facts, Fold, Guard, Indexing, Region, RegionId, Searches, Stage, Term, is_leaf},
-    premises::Terms,
-    structural_operands,
+//! Assign virtual registers to execution stages and regions. Native facts
+//! determine dependencies. Consumers constrain physical placement.
+use super::facts::{
+    Facts, Fold, Guard, Indexing, Region, RegionId, RegisterFacts, Searches, Stage, is_leaf,
 };
-use crate::vm::Selection;
-use donder_language::ir::{Domain, Loop, Node, Op, distinct};
+use crate::vm::Name;
+use crate::vm::Registers;
+use crate::vm::{Loop, VReg};
+use donder_language::ir::Domain;
 use donder_language::values::Value;
 use donder_language::vm::{Bank, Slot};
 
 pub(super) struct BodyLiterals {
-    pub(super) nodes: Vec<Node>,
+    pub(super) nodes: Vec<VReg>,
     pub(super) prefer_local: bool,
 }
 
-fn guard(graph: &Selection, data: &Loop) -> Option<Guard> {
-    if graph.domain(data.index).per_pixel() {
+fn guard(graph: &Registers, data: &Loop) -> Option<Guard> {
+    if !graph.uniform_index(data.index) {
         return None;
     }
-    let no = |node| graph.constant_value(node) == Some(&Value::Bool(false));
     let mut conditions = Vec::new();
     let mut rest = data.filter?;
-    while let Op::Select(condition, yes, otherwise) = *graph.op(rest) {
-        if graph.domain(condition).per_pixel() {
-            break;
-        }
-        let (holds, next) = match (no(yes), no(otherwise)) {
-            (false, true) => (true, yes),
-            (true, false) => (false, otherwise),
-            _ => break,
-        };
+    while let Some((condition, next, holds)) = graph.uniform_guard(rest) {
         // The suffix is entered only if every preceding guard held.
         if !conditions.contains(&(condition, holds)) {
             conditions.push((condition, holds));
         }
         rest = next;
     }
-    (!conditions.is_empty() && graph.domain(rest).per_pixel()).then_some(Guard { conditions, rest })
+    (!conditions.is_empty()).then_some(Guard { conditions, rest })
 }
 
 impl Facts {
     /// Both the key projection and the spatial join require one index
     /// shared by the strip. An early exit or paired accumulator changes
     /// which lanes participate, so leave those folds alone.
-    pub(super) fn shared_loop(
-        &self,
-        g: &Selection,
-        owner: Node,
-    ) -> Option<donder_language::ir::LoopId> {
+    pub(super) fn shared_loop(&self, g: &Registers, owner: VReg) -> Option<crate::vm::LoopId> {
         use super::facts::Kernel;
-        use donder_language::ir::Reducer;
-        let Op::Reduce(id) = *g.op(owner) else {
+        if !g.strip_reduction(owner) {
             return None;
-        };
-        let data = g.loop_(id);
+        }
         let fold = &self[owner];
         if !self.products.is_empty()
             || !matches!(fold.fold, Some(Fold::Ordered { .. }))
             || !matches!(fold.kernel, Kernel::Direct)
-            || !matches!(data.reducer, Reducer::Sum | Reducer::Min | Reducer::Max)
-            || !g.loops_of(owner).is_empty()
             || fold.region.is_none()
-            || [data.index, data.start, data.end]
-                .iter()
-                .any(|&n| g.domain(n).per_pixel())
         {
             return None;
         }
-        Some(id)
+        g.fold(owner)
     }
 
     /// Estimate pressure without running the cost rules during saturation.
     /// Flags use a separate file. Table entries are packed into a resource
     /// and need no individual loads unless another instruction uses them.
-    pub(super) fn body_literals(&self, graph: &Selection) -> Option<BodyLiterals> {
+    pub(super) fn body_literals(&self, graph: &Registers) -> Option<BodyLiterals> {
         let limit = usize::from(Slot::SCALARS);
         if self.nodes.len() <= limit / usize::from(Bank::Color.width()) {
             return None;
@@ -87,7 +66,7 @@ impl Facts {
             if graph.domain(node).per_pixel() {
                 continue;
             }
-            let bank = Bank::for_type(graph.ty(node));
+            let bank = Bank::for_type(&graph.ty(node));
             if bank == Bank::Bool {
                 continue;
             }
@@ -116,18 +95,11 @@ impl Facts {
         })
     }
 
-    fn derive(
-        graph: &Selection,
-        root: Node,
-        execution: crate::vm::Execution,
-        literals: &[Node],
-    ) -> Self {
+    fn derive(graph: &Registers, root: VReg, baseline: bool, literals: &[VReg]) -> Self {
         use super::{facts::Kernel, kernel::winner};
         let mut facts = Self {
-            execution: crate::vm::Execution {
-                local_literals: !literals.is_empty(),
-                ..execution
-            },
+            baseline,
+            local_literals: !literals.is_empty(),
             enums: Vec::new(),
             indexing: Default::default(),
             searches: Searches::new(),
@@ -135,7 +107,9 @@ impl Facts {
             disks: Default::default(),
             neighbors: Default::default(),
             products: Default::default(),
-            terms: (0..graph.nodes().len()).map(|_| Term::default()).collect(),
+            terms: (0..graph.nodes().len())
+                .map(|_| RegisterFacts::default())
+                .collect(),
             regions: vec![Region::default()],
             fields: Vec::new(),
             producers: Vec::new(),
@@ -149,12 +123,10 @@ impl Facts {
                 continue;
             }
             nodes.push(node);
-            if execution.search
-                && let Some(search) = super::search::find(graph, node)
-            {
+            if !baseline && let Some(search) = super::search::find(graph, node) {
                 facts.searches.insert(node, search);
             }
-            let args = if !execution.baseline
+            let args = if !baseline
                 && let Some((best, default)) = winner(graph, node)
                 && matches!(facts[best].kernel, Kernel::Direct)
             {
@@ -162,7 +134,7 @@ impl Facts {
                 facts[best].kernel = Kernel::Extremum { projection: node };
                 vec![best, default]
             } else {
-                structural_operands(graph, node)
+                graph.dependencies(node)
             };
             for &arg in &args {
                 facts[arg].users.push(node);
@@ -173,16 +145,14 @@ impl Facts {
         for &node in &nodes {
             facts[node].stage = facts.stage_for(graph, node);
         }
-        facts.fields(graph, &nodes, execution.store);
+        facts.fields(graph, &nodes);
         for &node in &nodes {
-            if let Op::Scan {
-                contribution: value,
-                ..
-            }
-            | Op::Tap {
-                weight: Some(value),
-                ..
-            } = *graph.op(node)
+            let contribution = match graph.form(node) {
+                Name::Scan => Some(graph.inputs::<2>(node)[1]),
+                Name::Tap => graph.tap(node).and_then(|[weight, ..]| weight),
+                _ => None,
+            };
+            if let Some(value) = contribution
                 && !facts.neighbors.contains_key(&value)
             {
                 let terms = facts.cone(value, Stage::Neighbor);
@@ -190,7 +160,7 @@ impl Facts {
             }
         }
         for &node in &nodes {
-            if let Op::Reduce(id) = *graph.op(node) {
+            if let Some(id) = graph.fold(node) {
                 facts[node].fold = Some(facts.realize(graph, node, graph.loop_(id)));
             }
         }
@@ -201,12 +171,10 @@ impl Facts {
             facts[node].stage = Stage::Body;
         }
         facts.place(graph, root, &nodes);
-        if !execution.baseline {
+        if !baseline {
             facts.select(graph, &nodes);
             facts.scaled_sums(graph, &nodes);
-            if execution.product {
-                facts.products(graph);
-            }
+            facts.products(graph);
             facts.operands(graph, &nodes);
         }
         facts.indexing(graph, &nodes);
@@ -215,7 +183,7 @@ impl Facts {
         facts
     }
 
-    fn realize(&self, g: &Selection, node: Node, data: &Loop) -> Fold {
+    fn realize(&self, g: &Registers, node: VReg, data: &Loop) -> Fold {
         use donder_language::ir::Reducer as Source;
         use donder_language::vm::Reducer;
         let combine = match data.reducer {
@@ -235,7 +203,7 @@ impl Facts {
             Source::First => Reducer::First,
             Source::Last => Reducer::Last,
         };
-        if let Op::Tap { scale, .. } = *g.op(data.body) {
+        if let Some([_, scale, _]) = g.tap(data.body) {
             Fold::Stencil {
                 direct: scale.filter(|&s| {
                     self.uses(s) == 1 && self.fields.iter().any(|f| f.owner == node && f.value == s)
@@ -253,18 +221,18 @@ impl Facts {
         }
     }
 
-    pub(super) fn uses(&self, node: Node) -> usize {
+    pub(super) fn uses(&self, node: VReg) -> usize {
         self[node].users.len()
     }
 
-    fn stage_for(&self, graph: &Selection, node: Node) -> Stage {
-        let op = graph.op(node);
+    fn stage_for(&self, graph: &Registers, node: VReg) -> Stage {
+        let op = graph.form(node);
         let args = &self[node].args;
         // Table construction binds its index. Only the bounds order the table.
-        let args = match op {
-            Op::Reduce(id) if graph.loop_(*id).reducer.tabulates() => &args[..2],
-            Op::Reduce(_) => return Stage::Body,
-            _ => args.as_slice(),
+        let args = match graph.fold(node) {
+            Some(id) if graph.loop_(id).reducer.tabulates() => &args[..2],
+            Some(_) => return Stage::Body,
+            None => args.as_slice(),
         };
         let inputs = args
             .iter()
@@ -272,8 +240,8 @@ impl Facts {
             .max()
             .unwrap_or_default();
         let domain = graph.domain(node);
-        if matches!(op, Op::Neighbor)
-            || (inputs == Stage::Neighbor && !matches!(op, Op::Tap { .. } | Op::Scan { .. }))
+        if matches!(op, Name::Neighbor)
+            || (inputs == Stage::Neighbor && !matches!(op, Name::Tap | Name::Scan))
         {
             Stage::Neighbor
         } else if is_leaf(graph, node) {
@@ -292,7 +260,7 @@ impl Facts {
 
     /// Send uses straight to their arguments. An unused term (including
     /// a filter join replaced by uniform guards) receives no demand.
-    fn place(&mut self, graph: &Selection, root: Node, nodes: &[Node]) {
+    fn place(&mut self, graph: &Registers, root: VReg, nodes: &[VReg]) {
         let mut binders = vec![0; graph.loop_count()];
         self[root].region = Some(0);
         for &node in nodes.iter().rev() {
@@ -313,18 +281,23 @@ impl Facts {
             if self[node].lookup {
                 continue;
             }
-            match *graph.op(node) {
-                Op::LoopIndex(_) => {}
-                Op::Select(condition, yes, no) if self[node].stage == Stage::Body => {
+            match graph.form(node) {
+                Name::Binder => {}
+                Name::Choose if self[node].stage == Stage::Body => {
+                    let [condition, yes, no] = graph.inputs(node);
                     self.choice(node, at, condition, [yes, no]);
                 }
-                Op::Switch { index, ref arms } if self[node].stage == Stage::Body => {
-                    self.choice(node, at, index, distinct(arms));
+                Name::Switch if self[node].stage == Stage::Body => {
+                    let xs = graph.dependencies(node);
+                    self.choice(node, at, xs[0], xs[1..].iter().copied());
                 }
-                Op::Reduce(id)
-                    if !graph.loop_(id).reducer.tabulates()
+                Name::Fold
+                    if graph
+                        .fold(node)
+                        .is_some_and(|id| !graph.loop_(id).reducer.tabulates())
                         && !matches!(self[node].kernel, super::facts::Kernel::Winner { .. }) =>
                 {
+                    let id = graph.fold(node).unwrap_or_else(|| unreachable!());
                     binders[id.index()] = self.fold(graph, node, at, graph.loop_(id));
                 }
                 _ => {
@@ -335,7 +308,7 @@ impl Facts {
             }
         }
         let mut placement: Vec<_> = (0..self.regions.len()).collect();
-        if !self.execution.baseline {
+        if !self.baseline {
             self.price_choices(graph, nodes, &mut placement);
         }
         for &node in nodes {
@@ -350,7 +323,7 @@ impl Facts {
         }
     }
 
-    fn demand(&mut self, node: Node, mut at: RegionId) {
+    fn demand(&mut self, node: VReg, mut at: RegionId) {
         if self[node].stage != Stage::Body && !self[node].lookup {
             return;
         }
@@ -379,10 +352,10 @@ impl Facts {
 
     fn choice(
         &mut self,
-        node: Node,
+        node: VReg,
         at: RegionId,
-        index: Node,
-        arms: impl IntoIterator<Item = Node>,
+        index: VReg,
+        arms: impl IntoIterator<Item = VReg>,
     ) {
         self.demand(index, at);
         for arm in arms {
@@ -392,7 +365,7 @@ impl Facts {
         }
     }
 
-    fn fold(&mut self, graph: &Selection, node: Node, at: RegionId, data: &Loop) -> RegionId {
+    fn fold(&mut self, graph: &Registers, node: VReg, at: RegionId, data: &Loop) -> RegionId {
         for arg in [Some(data.start), Some(data.end), data.default]
             .into_iter()
             .flatten()
@@ -413,7 +386,7 @@ impl Facts {
             self.demand(pixel, at);
             self.demand(count, at);
         } else if let Some(filter) = data.filter {
-            let guards = if self.execution.baseline {
+            let guards = if self.baseline {
                 None
             } else {
                 guard(graph, data)
@@ -441,31 +414,34 @@ impl Facts {
 
     /// Charge each term once to its exclusive region. Collapse eager arms
     /// into their parents before writing the final topological order.
-    fn price_choices(&mut self, graph: &Selection, nodes: &[Node], place: &mut [usize]) {
-        let mut work = vec![Terms::default(); self.regions.len()];
+    fn price_choices(&mut self, graph: &Registers, nodes: &[VReg], place: &mut [usize]) {
+        // A masked operation disqualifies the entire enclosing arm.
+        let mut work = vec![Some(0usize); self.regions.len()];
         for &node in nodes {
             if let Some(r) = self[node].region {
-                work[r] += Terms::of(graph, node);
+                work[r] = work[r].filter(|_| !graph.prefer_mask(node)).map(|n| n + 1);
             }
         }
         for r in (1..self.regions.len()).rev() {
-            let nested = work[r];
-            work[self.regions[r].parent] += nested;
+            let parent = self.regions[r].parent;
+            work[parent] = work[parent].zip(work[r]).map(|(p, n)| p + n);
         }
         for &node in nodes {
-            let selector = match *graph.op(node) {
-                Op::Select(c, ..) | Op::Switch { index: c, .. } => c,
+            let selector = match graph.form(node) {
+                Name::Choose | Name::Switch => graph.args(node)[0],
                 _ => continue,
             };
             let arms = &self[node].children;
             if arms.is_empty() {
                 continue;
             }
-            let mut cost = Terms::default();
-            for &arm in arms {
-                cost += work[arm];
-            }
-            if cost.eager(graph.domain(selector).per_pixel()) {
+            let cost: Option<usize> = arms.iter().map(|&arm| work[arm]).sum();
+            let allowance = if graph.domain(selector).per_pixel() {
+                2
+            } else {
+                0
+            };
+            if cost.is_some_and(|n| n <= allowance) {
                 for &arm in arms {
                     place[arm] = self.regions[arm].parent;
                 }
@@ -483,13 +459,13 @@ impl Facts {
     /// A local single-use arm with the same shape as its parent can
     /// produce the result directly. Projections and borrowed inputs alias
     /// someone else's value. Only body regions branch, always on Pixel.
-    fn destinations(&mut self, graph: &Selection, nodes: &[Node]) {
+    fn destinations(&mut self, graph: &Registers, nodes: &[VReg]) {
         use donder_language::ir::Unary;
         for &value in nodes {
             let [parent] = *self[value].users.as_slice() else {
                 continue;
             };
-            if !matches!(graph.op(parent), Op::Select(..) | Op::Switch { .. })
+            if !matches!(graph.form(parent), Name::Choose | Name::Switch)
                 || !self[value]
                     .region
                     .is_some_and(|r| self[parent].children.contains(&r))
@@ -497,13 +473,8 @@ impl Facts {
                 // lookup is local to this arm and that has a separate result.
                 || self[value].lookup
                 || is_leaf(graph, value)
-                || matches!(
-                    graph.op(value),
-                    Op::Reduce(_)
-                        | Op::LoopIndex(_)
-                        | Op::Context(_)
-                        | Op::Unary(Unary::Red | Unary::Green | Unary::Blue, _)
-                )
+                || matches!(graph.form(value),Name::Fold|Name::Binder|Name::Context)
+                || matches!(graph.unary(value),Some((Unary::Red|Unary::Green|Unary::Blue,_)))
                 || graph.domain(value).per_pixel() != graph.domain(parent).per_pixel()
             {
                 continue;
@@ -512,16 +483,18 @@ impl Facts {
         }
     }
 
-    fn indexing(&mut self, graph: &Selection, nodes: &[Node]) {
+    fn indexing(&mut self, graph: &Registers, nodes: &[VReg]) {
         use donder_language::values::Type;
         // Enum ordinals are local to a lexical program, including options
         // carried only by its signature. Fix them before tabulating a case.
-        for mut ty in graph
-            .params()
+        for item in graph
+            .slots
+            .params
             .iter()
-            .map(|p| &p.ty)
+            .map(|p| p.ty.clone())
             .chain(nodes.iter().map(|&n| graph.ty(n)))
         {
+            let mut ty = &item;
             while let Type::Array(item) = ty {
                 ty = item;
             }
@@ -534,9 +507,16 @@ impl Facts {
             }
         }
         for &node in nodes {
-            let (arms, index) = match graph.op(node) {
-                Op::Switch { index, arms } if !self[node].children.is_empty() => {
-                    let options = self.option_indices(graph, *index);
+            let kind = graph.form(node);
+            if !matches!(kind, Name::Switch | Name::Pick) {
+                continue;
+            }
+            let args = graph.args(node);
+            let index = args[0];
+            let arms = &args[1..];
+            let index = match kind {
+                Name::Switch if !self[node].children.is_empty() => {
+                    let options = self.option_indices(graph, index);
                     let base = options.iter().copied().min().unwrap_or_default();
                     let last = options.iter().copied().max().unwrap_or(base);
                     let first = options
@@ -549,7 +529,7 @@ impl Facts {
                     }
                     // Regions were bound in declaration order. Execute a shared arm
                     // exactly once, in order of the first numeric case using it.
-                    let declared = distinct(arms);
+                    let declared = &graph.dependencies(node)[1..];
                     let mut scheduled = Vec::new();
                     let cases = by_key
                         .into_iter()
@@ -575,14 +555,12 @@ impl Facts {
                     );
                     continue;
                 }
-                Op::Switch { index, arms } => (arms, Some(*index)),
-                Op::Pick { items, .. } => (items, None),
+                Name::Switch => Some(index),
+                Name::Pick => None,
                 _ => continue,
             };
-            let values: Option<Vec<_>> = arms
-                .iter()
-                .map(|&arm| graph.constant_value(arm).cloned())
-                .collect();
+            let values: Option<Vec<_>> =
+                arms.iter().map(|&arm| graph.constant_value(arm)).collect();
             let rule = if let Some(mut values) = values {
                 if let Some(index) = index {
                     let options = self.option_indices(graph, index);
@@ -595,7 +573,7 @@ impl Facts {
                 }
                 Indexing::Table(Value::Array(values.into()))
             } else if let Some(index) = index {
-                let mut cases = distinct(arms);
+                let mut cases = graph.dependencies(node)[1..].to_vec();
                 let fallback = *cases
                     .iter()
                     .max_by_key(|&&arm| arms.iter().filter(|&&other| other == arm).count())
@@ -627,7 +605,7 @@ impl Facts {
             .position(|n| n == name)
             .unwrap_or_else(|| unreachable!("undeclared option")) as u16
     }
-    fn option_indices(&self, graph: &Selection, index: Node) -> Vec<u16> {
+    fn option_indices(&self, graph: &Registers, index: VReg) -> Vec<u16> {
         let donder_language::values::Type::Enum(options) = graph.ty(index) else {
             unreachable!("switches choose by an enum")
         };
@@ -641,35 +619,11 @@ impl Facts {
 /// Fix one placement before accounting. Keep a single producer for shared
 /// fields and batch compatible fields. A disk index owns its iteration space,
 /// so only try key projection when no disk was indexed.
-pub(crate) fn schedule(graph: &Selection, root: Node, literals: &[Node]) -> Facts {
-    let mut facts = Facts::derive(
-        graph,
-        root,
-        crate::vm::Execution {
-            store: true,
-            product: true,
-            search: true,
-            ..Default::default()
-        },
-        literals,
-    )
-    .group(true, true);
-    if !facts.index_disks(graph) {
+pub(super) fn schedule(graph: &Registers, literals: &[VReg], baseline: bool) -> Facts {
+    let mut facts = Facts::derive(graph, graph.slots.root, baseline, literals);
+    facts.group();
+    if !baseline && !facts.index_disks(graph) {
         facts.tile(graph);
     }
     facts
-}
-
-#[cfg(any(test, feature = "tooling"))]
-pub(crate) fn baseline(graph: &Selection, root: Node, literals: &[Node]) -> Facts {
-    Facts::derive(
-        graph,
-        root,
-        crate::vm::Execution {
-            baseline: true,
-            ..Default::default()
-        },
-        literals,
-    )
-    .group(false, false)
 }

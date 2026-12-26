@@ -1,12 +1,12 @@
 //! The sole concrete interpretation. Replay the selected execution choices,
 //! assign names to their addresses and encode the three sections.
-use crate::vm::Selection;
+use crate::vm::Registers;
+use crate::vm::VReg;
 use crate::vm::fold::Algebra;
 use crate::{
     vm::cost::{function::Cost, lifetimes},
     vm::{Choice, facts::Facts, fold},
 };
-use donder_language::ir::Node;
 use donder_language::{
     vm::InstructionWord,
     vm::{Bank, BytecodeProgram, Instruction, Slot},
@@ -15,7 +15,7 @@ use donder_language::{
 #[cfg(test)]
 std::thread_local! {static EMISSIONS:std::cell::Cell<usize>=const {std::cell::Cell::new(0)};}
 
-pub(crate) fn encode(graph: &Selection, root: Node, facts: &Facts, cost: &Cost) -> BytecodeProgram {
+pub(crate) fn encode(graph: &Registers, root: VReg, facts: &Facts, cost: &Cost) -> BytecodeProgram {
     #[cfg(test)]
     EMISSIONS.set(EMISSIONS.get() + 1);
     let Ok(mut image) = fold::fold::<Vec<Instruction>>(graph, root, facts) else {
@@ -67,7 +67,7 @@ pub(crate) fn encode(graph: &Selection, root: Node, facts: &Facts, cost: &Cost) 
         (cost.demand.depth, cost.demand.scans)
     );
     let program = BytecodeProgram {
-        params: graph.params().iter().map(|p| p.ty.clone()).collect(),
+        params: graph.slots.params.iter().map(|p| p.ty.clone()).collect(),
         code: code.into(),
         query_end,
         target_end,
@@ -85,14 +85,22 @@ pub(crate) fn encode(graph: &Selection, root: Node, facts: &Facts, cost: &Cost) 
 }
 
 impl Choice {
-    pub(crate) fn program(&self) -> &donder_language::Shared<donder_language::vm::Program> {
+    pub(crate) fn program(
+        &self,
+        eg: &egglog::EGraph,
+    ) -> &donder_language::Shared<donder_language::vm::Program> {
         self.encoded
-            .get_or_init(|| donder_language::Shared::new(self.encode()))
+            .get_or_init(|| donder_language::Shared::new(self.encode(eg)))
     }
-    pub(crate) fn encode(&self) -> donder_language::vm::Program {
+    pub(crate) fn encode(&self, _eg: &egglog::EGraph) -> donder_language::vm::Program {
         donder_language::vm::Program::new(
-            encode(&self.graph, self.root, &self.facts, self.cost()),
-            self.graph.inputs() as usize,
+            encode(
+                &self.slots.view(),
+                self.slots.root,
+                &self.facts,
+                self.cost(),
+            ),
+            self.slots.inputs as usize,
         )
         .unwrap_or_else(|_| unreachable!("feasible program boundaries"))
     }
@@ -100,14 +108,7 @@ impl Choice {
 
 impl Algebra for Vec<Instruction> {
     type Bounds = ();
-    fn bind(
-        _: &mut (),
-        _: &Selection,
-        _: &donder_language::ir::Loop,
-        _: Option<i32>,
-        _: Option<Node>,
-    ) {
-    }
+    fn bind(_: &mut (), _: &Registers, _: &crate::vm::Loop, _: Option<i32>, _: Option<VReg>) {}
     fn append(&mut self, other: &mut Self) {
         Vec::append(self, other)
     }
@@ -122,10 +123,11 @@ fn analysis_does_not_emit_and_binding_is_checked() {
     let doc = donder_frontend::check_script(source).unwrap();
     let definition = doc.script.definitions().next().unwrap();
     EMISSIONS.set(0);
-    let options = super::candidates::open(definition, false);
-    let selected = super::cost::standalone::minimum(&options).unwrap();
+    let mut db = crate::lower::Database::default();
+    let options = super::candidates::open(&mut db, definition, false);
+    let selected = super::cost::standalone::minimum(&mut db.eg, &options).unwrap();
     assert_eq!(EMISSIONS.get(), 0);
-    let program = selected.encode();
+    let program = selected.encode(&db.eg);
     assert_eq!(EMISSIONS.get(), 1);
     assert!(program.clone().bind(vec![]).is_err());
     assert!(

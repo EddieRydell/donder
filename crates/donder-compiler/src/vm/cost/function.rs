@@ -1,7 +1,8 @@
 //! Work, memory and admissibility of one scheduled term.
-use crate::vm::Selection;
+use crate::vm::Registers;
+use crate::vm::VReg;
 use crate::vm::cost::Strip;
-use donder_language::ir::{Node, Op};
+
 use donder_language::vm::STRIP;
 
 pub(crate) const REFERENCE: [Strip; 4] = [Strip {
@@ -14,65 +15,24 @@ pub(crate) const REFERENCE: [Strip; 4] = [Strip {
     composed: 0,
 }; 4];
 
-/// The number of true predicates before a given index. A prefix of
-/// indicators, whether authored or inferred, has the same selectivity
-/// as a guard on the original range.
-fn is_indicator_count(g: &Selection, end: Node) -> bool {
-    use donder_language::ir::{Binary, Reducer, Unary};
-    use donder_language::values::Value;
-    if let Op::Unary(Unary::FloatToInt, total) = *g.op(end)
-        && let Op::Binary(Binary::Entry, table, _) = *g.op(total)
-        && let Op::Reduce(id) = *g.op(table)
-        && g.loop_(id).reducer == Reducer::RunningSum
-        && let Op::Select(_, a, b) = *g.op(g.loop_(id).body)
-        && let (Some(Value::Float(x)), Some(Value::Float(y))) =
-            (g.constant_value(a), g.constant_value(b))
-    {
-        return matches!((*x, *y), (1., 0.) | (0., 1.));
-    }
-    false
-}
-
 impl crate::vm::cost::LoopCost {
     /// A placement keeps the range proof and the depth of the accepting
     /// path. A joined boolean by itself would lose short-circuit structure.
     pub(crate) fn of(
-        graph: &Selection,
-        data: &donder_language::ir::Loop,
+        graph: &Registers,
+        data: &crate::vm::Loop,
         end: Option<i32>,
-        mut filter: Option<Node>,
+        filter: Option<VReg>,
     ) -> Self {
-        use donder_language::values::Value;
-        let start = graph.annotation(data.start).range;
+        let start = graph.interval(data.start);
         let limit = end.map_or(f64::from(data.max_span), |e| {
             (f64::from(e) - start.min).min(f64::from(data.max_span))
         });
-        use donder_language::ir::Domain;
-        let counted = is_indicator_count(graph, data.end);
-        let strip_guard = data.filter.is_some_and(|n| {
-            matches!(*graph.op(n),
-            Op::Select(c, ..) if graph.domain(c).contains(Domain::GROUP))
-        });
-        let mut tests = 0;
-        while let Some(node) = filter {
-            if graph.constant_value(node).is_some() || tests >= 32 {
-                break;
-            }
-            tests += 1;
-            let Op::Select(_, yes, no) = *graph.op(node) else {
-                break;
-            };
-            filter = match (graph.constant_value(yes), graph.constant_value(no)) {
-                (Some(Value::Bool(false)), _) => Some(no),
-                (_, Some(Value::Bool(false))) => Some(yes),
-                _ => None,
-            };
-        }
         Self {
             extent: limit as u32,
-            tests,
-            counted,
-            strip_guard,
+            tests: filter.map_or(0, |n| graph.guard_depth(n)),
+            counted: graph.indicator_count(data.end),
+            strip_guard: data.filter.is_some_and(|n| graph.group_guard(n)),
         }
     }
 }
@@ -87,14 +47,14 @@ pub(crate) struct Cost {
 }
 impl Cost {
     pub(crate) fn infer(
-        g: &Selection,
-        root: Node,
+        g: &Registers,
+        root: VReg,
         facts: &crate::vm::facts::Facts,
     ) -> Result<Self, super::LowerError> {
         use super::LowerError;
         use crate::vm::fold::Algebra;
         use donder_language::vm::{MAX_DEPTH, MAX_ROW_BYTES};
-        tables(g, root)?;
+        tables(g)?;
         let mut demand = crate::vm::fold::fold::<crate::vm::cost::Measure>(g, root, facts)?;
         demand.head.append(&mut demand.query);
         std::mem::swap(&mut demand.head, &mut demand.query);
@@ -188,11 +148,11 @@ impl Cost {
     }
 }
 
-pub(crate) fn tables(g: &crate::vm::Selection, root: Node) -> Result<(), super::LowerError> {
-    use donder_language::ir::{Op, Reducer};
+pub(crate) fn tables(g: &crate::vm::Registers) -> Result<(), super::LowerError> {
+    use donder_language::ir::Reducer;
     use donder_language::vm::STRIP;
-    for node in donder_language::ir::reachable(g, root) {
-        let Op::Reduce(id) = *g.op(node) else {
+    for node in g.nodes() {
+        let Some(id) = g.fold(node) else {
             continue;
         };
         let data = g.loop_(id);

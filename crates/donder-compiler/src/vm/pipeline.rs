@@ -1,10 +1,7 @@
 //! Whole-show compilation. After saturation, extraction and emission
 //! read the same frozen classes.
 use crate::show::Id;
-use crate::{
-    Compiler, TargetError,
-    show::{Module, View},
-};
+use crate::{Compiler, TargetError};
 use donder_runtime::builder::{ShowBuilder, ShowMemory, SignalHandle};
 
 /// Builder handles and live storage are indexed by logical IDs in the show.
@@ -52,7 +49,7 @@ impl Placement<'_> {
 }
 /// The show root and its immutable playback domain are one cost subject.
 pub(crate) struct Show<'a, 'id> {
-    pub(crate) module: &'a Module,
+    pub(crate) compiler: &'a Compiler,
     pub(crate) placement: &'a Placement<'id>,
     pub(crate) root: Id,
     pub(crate) domain: donder_runtime::builder::ShowDomain<'a, 'id>,
@@ -63,34 +60,30 @@ type Emission<'id> = (Option<SignalHandle<'id>>, ShowMemory);
 impl Compiler {
     pub(crate) fn realize<'id>(
         &mut self,
-        mut module: Module,
         placement: Placement<'id>,
         root: Id,
         builder: &mut ShowBuilder<'id>,
         mut listing: Option<&mut String>,
     ) -> Result<Emission<'id>, TargetError> {
         let domain = builder.domain();
-        module.saturate(root, self, listing.as_deref_mut());
-        let plan = Show {
-            module: &module,
+        self.saturate(listing.as_deref_mut());
+        let score = self.extract(root)?;
+        let memory = Show {
+            compiler: self,
             root,
             domain,
             placement: &placement,
         }
-        .plan(&self.target)?;
+        .admit(&self.target)?;
         if let Some(text) = listing {
             use std::fmt::Write;
-            let _ = writeln!(text, "selected additive score {}", plan.score);
+            let _ = writeln!(text, "selected additive score {}", *score);
             if let Some(console) = &placement.console {
                 let _ = writeln!(text, "{console:#?}");
             }
-            View {
-                module: &module,
-                selected: &plan.picks,
-            }
-            .listing(root, text);
+            self.listing(root, text);
         }
-        let signal = module.place(root, &plan.picks, builder, placement);
-        Ok((signal, plan.memory))
+        let signal = self.place(root, builder, placement);
+        Ok((signal, memory))
     }
 }
