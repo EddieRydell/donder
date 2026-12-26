@@ -223,6 +223,8 @@ pub(crate) const PROGRAM_HAS_STENCIL: u32 = 1 << 3;
 pub(crate) const PROGRAM_USES_STRUCTURE: u32 = 1 << 4;
 pub(crate) const PROGRAM_ONLY_X: u32 = 1 << 5;
 pub(crate) const PROGRAM_ONLY_Y: u32 = 1 << 6;
+/// Every signal read in the program addresses only the current pixel.
+pub(crate) const PROGRAM_LOCAL_READS: u32 = 1 << 7;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Pod, Zeroable)]
 #[repr(C)]

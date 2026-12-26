@@ -839,10 +839,7 @@ impl Registers<'_> {
     }
 
     pub(crate) fn scaled_left(&self, n: VReg) -> Option<[VReg; 4]> {
-        if !self.domain(n).per_pixel()
-            || self.info(n).ty != Type::Float
-            || self.info(n).free_len == 0
-        {
+        if !self.domain(n).per_pixel() || self.info(n).ty != Type::Float {
             return None;
         }
         let (Binary::Add | Binary::Subtract, p, y) = self.binary(n)? else {
@@ -853,10 +850,7 @@ impl Registers<'_> {
     }
 
     pub(crate) fn scaled_right(&self, n: VReg) -> Option<[VReg; 4]> {
-        if !self.domain(n).per_pixel()
-            || self.info(n).ty != Type::Float
-            || self.info(n).free_len == 0
-        {
+        if !self.domain(n).per_pixel() || self.info(n).ty != Type::Float {
             return None;
         }
         let (Binary::Add, y, p) = self.binary(n)? else {

@@ -293,10 +293,13 @@ fn divisors_with_no_lower_magnitude_bound_divide_directly() {
                     0.0,
                     0.0,
                 );
-                assert_eq!(
-                    runtime.evaluate(&ctx, &SPATIAL, &mut StripWorkspace::default()),
-                    expected,
-                    "divisor={divisor} pixel={pixel}"
+                let actual = runtime.evaluate(&ctx, &SPATIAL, &mut StripWorkspace::default());
+                let tol = 2.0 * f32::EPSILON * expected.red.abs().max(1.0);
+                assert!(
+                    (actual.red - expected.red).abs() <= tol
+                        && actual.green == expected.green
+                        && actual.blue == expected.blue,
+                    "divisor={divisor} pixel={pixel}: actual={actual:?} expected={expected:?}"
                 );
                 if divisor.is_finite() {
                     let fixed =

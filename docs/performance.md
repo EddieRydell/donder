@@ -43,6 +43,33 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 - Keep captures, profiles and Criterion output under `target/`; commit only a
   short dated summary here.
 
+## Compiler and playback, 2026-12-26
+
+Measured after adding:
+- **Per-strip black skipping** in [`donder-runtime`](../crates/donder-runtime/src/evaluation.rs) (`PROGRAM_LOCAL_READS` flag in [`format.rs`](../crates/donder-runtime/src/format.rs), set in [`host/builder.rs`](../crates/donder-runtime/src/host/builder.rs)): operators whose signal reads are all `SignalPixel::Current` (no scans or stencils) and whose all-black output is a compiler-proven constant fill all-black strips directly without invoking `fill_run`/`fill_strip`/`strip.run`.
+- **VM-primitive-aware DAG extraction & top-level `ScaledSum`** in [`search.rs`](../crates/donder-compiler/src/optimize/native/search.rs), [`registers.rs`](../crates/donder-compiler/src/vm/registers.rs), [`strip.rs`](../crates/donder-runtime/src/dsl/vm/strip.rs), and [`engine.rs`](../crates/donder-search-engine/src/engine.rs): unlocked `Kernel::ScaledSum` (`I::Pair`) for all per-pixel float expressions, added a scalar-offset `map1` fast path in `I::Pair`, added a guarded scalar-divisor reciprocal fast path (`d.is_finite() && d.abs() >= f32::MIN_POSITIVE`) in `FloatBinary::Divide` and `FloatTable::Divide`, unified SSOT op/stage weights (`donder-search-engine`) with per-root fusion-credited DAG extraction (`Pair`/`square_distance`, `ScaledSum`, `Gradient`, `Recolor`, broadcast `Mix`), extended `collect_affine_candidates` to distribute `(x ± a) * k` with finite scales/offsets, dropped the redundant `is-finite` guard on `away_from_zero` float reciprocal hoisting, and added RGB-space HSV identity/intensity/desaturation rewrites.
+
+Conditions: Windows x64, single compiler thread (`workers=1`, pinned via
+`pin_benchmark_thread`), release `compiler_search` Criterion harness
+(`--sample-size 10 --warm-up-time 1 --measurement-time 2`), without local
+media. `work-trace` profiler metrics (`lane_ops`, estimated ESP32 cycles)
+measured over 64 evenly spread frames in release.
+
+| Show | `checked_fresh` | `uniform_64_frames` | `dense_60_frames` | Image bytes | Workspace bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Starter (`layer_test`) | 7.27 ms | 1.47 ms | 1.87 ms | 52,188 | 147,612 |
+| Hero (`stanford_room`) | 11.17 ms | 503.9 µs | 307.3 µs | 28,808 | 27,844 |
+| FE!N (`rydell_house`) | 56.67 ms | 91.04 ms | 92.94 ms | 1,307,772 | 1,184,004 |
+| Diamond Mine (`rydell_house`) | 234.64 ms | 204.08 ms | 181.99 ms | 1,178,316 | 1,544,864 |
+| Ding Dong (`rydell_house`) | 117.25 ms | 34.39 ms | 31.79 ms | 807,336 | 826,856 |
+
+Relative to the 2026-12-25 `oatlog` baseline:
+- **Starter (`layer_test`)**: `uniform_64_frames` 1.62 ms → 1.47 ms (-9.4%), `dense_60_frames` 2.06 ms → 1.87 ms (-9.3%).
+- **Hero (`stanford_room`)**: `uniform_64_frames` 532.9 µs → 503.9 µs (-5.4%), `dense_60_frames` 338.6 µs → 307.3 µs (-9.3%).
+- **FE!N (`rydell_house`)**: `uniform_64_frames` 100.2 ms → 91.0 ms (-9.1%), `dense_60_frames` 104.6 ms → 92.9 ms (-11.1%), `lane_ops` 85.2M → 73.7M (-13.5%).
+- **Diamond Mine (`rydell_house`)**: `uniform_64_frames` 222.4 ms → 204.1 ms (-8.2%), `dense_60_frames` 195.3 ms → 182.0 ms (-6.8%), `lane_ops` 175.1M → 159.4M (-9.0%), `image_bytes` -8,144 B.
+- **Ding Dong (`rydell_house`)**: `work-trace` strips 36,231 → 21,027 (-42%), `Recolor` dispatches 28,096 → 12,892 (-54%), `uniform_64_frames` 34.39 ms, `dense_60_frames` 31.79 ms.
+
 ## Compiler and playback, 2026-12-25
 
 Measured after replacing runtime-interpreted `egglog 3.0` completely with

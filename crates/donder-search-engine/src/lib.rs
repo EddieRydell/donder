@@ -40,3 +40,27 @@ pub fn stage(d: Domain) -> u8 {
         0
     }
 }
+
+/// Execution-frequency multiplier for an evaluation stage (`0..=4`).
+pub fn stage_weight(stage: u8) -> u128 {
+    match stage {
+        0 | 1 => 1,
+        2 | 3 => 4,
+        _ => 128,
+    }
+}
+
+/// Relative runtime cost of an IR opcode on the target VM / ESP32.
+/// Shared by e-saturation extraction and whole-show lexical scoring.
+pub fn op_weight(op: Name) -> u128 {
+    match op {
+        Name::Power => 24,
+        Name::Sin | Name::Cos | Name::Tan | Name::Exp | Name::Log | Name::Atan2 => 16,
+        Name::Sqrt => 12,
+        Name::Hsv => 6,
+        Name::Smoothstep => 5,
+        Name::Divide | Name::Remainder => 4,
+        Name::Mix => 3,
+        _ => 1,
+    }
+}

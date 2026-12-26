@@ -414,19 +414,22 @@ cardinality can reuse a producer cost. Unknown nonlinear inputs can still
 prevent recovery of a joint distribution. The independent decoded-code
 bounds judgment never substitutes this phase or an estimated cardinality.
 
-[Lexical scoring](../crates/donder-compiler/src/ir/facts.rs)
+[Lexical scoring](../crates/donder-search-engine/src/lib.rs)
 multiplies a stage weight by an operation weight. The stage weights are
 128 for pixels, 4 for strips and targets, and 1 for earlier stages.
-Sin, cos, tan, exp, log, sqrt, power and atan2 have operation weight 16.
-Other operations have weight 1. An omitted operand contributes zero.
+Operation weights reflect target VM / ESP32 cost: `Power` is 24;
+`Sin`, `Cos`, `Tan`, `Exp`, `Log` and `Atan2` are 16; `Sqrt` is 12;
+`Hsv` is 6; `Smoothstep` is 5; `Divide` and `Remainder` are 4; `Mix` is 3;
+and other operations are 1. An omitted operand contributes zero.
 
-For each concrete expression, add its weight to the best prices of
-its dependencies. Charge repeated operands separately, including both
-bounds of a fold. Several enum options with the same executable arm
-pay for that arm once. Each lexical class receives the minimum. A
-finite witness starts the relaxation. Positive weights prevent a cycle
-from improving its own price. Once the prices settle, the smallest
-term identity wins a tie. Extraction follows those winners and normalizes
+For each concrete expression, bottom-up Bellman-Ford relaxation adds its
+weight to the best prices of its distinct child classes (deduplicating
+repeated identical child classes within an enode). Positive weights
+prevent a cycle from improving its own price. Each body root then runs
+a deterministic per-root DAG-cost refinement over its reachable
+multi-choice classes so shared subexpressions are charged once (matching
+`score_root`), with ties broken by preferring non-synthetic enodes and
+smallest term identity. Extraction follows those winners and normalizes
 the resulting expression.
 
 The score for a closed function counts each distinct reachable term

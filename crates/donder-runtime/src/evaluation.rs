@@ -427,6 +427,20 @@ impl FrameSignals<'_> {
             scanned.set(false);
         }
     }
+
+    /// Whether every input pixel in `start..start + len` is black.
+    #[inline(always)]
+    fn all_black(&self, start: usize, len: usize) -> bool {
+        for input in 0..self.frames.inputs.len() {
+            if self.frame(input)[start..start + len]
+                .iter()
+                .any(|&color| color != black())
+            {
+                return false;
+            }
+        }
+        true
+    }
 }
 
 #[iram]
@@ -599,7 +613,7 @@ fn evaluate_layer(
         }
         let mut strip = sampler.strip(workspace);
         if !cacheable && target.dense() {
-            run_dense::<true>(layout, &mut strip, rendered, signals);
+            run_dense::<true>(layout, &mut strip, rendered, signals, None);
             continue;
         }
         // Strips gather pixels across fixtures: each pending pixel's target
@@ -660,6 +674,7 @@ fn run_dense<const COMPOSE: bool>(
     strip: &mut Strip<'_, '_>,
     rendered: &mut [Color],
     signals: &mut FrameSignals<'_>,
+    black_fill: Option<Color>,
 ) {
     let mut colors = [black(); STRIP];
     for segment in layout.target.segments() {
@@ -670,8 +685,16 @@ fn run_dense<const COMPOSE: bool>(
         };
         let mut offset = 0;
         while offset < segment.len {
-            let shape = fill_run(strip.pixels(), layout, &segment, offset);
             let start = first + offset;
+            if !COMPOSE && let Some(fill) = black_fill {
+                let chunk = (segment.len - offset).min(STRIP);
+                if signals.all_black(start, chunk) {
+                    rendered[start..start + chunk].fill(fill);
+                    offset += chunk;
+                    continue;
+                }
+            }
+            let shape = fill_run(strip.pixels(), layout, &segment, offset);
             signals.first = start;
             signals.count = shape.len;
             let out = &mut rendered[start..start + shape.len];
@@ -775,13 +798,23 @@ fn evaluate_operator(
     let pixels = plan.cursor();
     let pixel = PixelSet::Target(&pixels);
     let layout = StripLayout::new(show, program, plan);
+    let black_fill = (node.black_inputs != NONE && program.flag(format::PROGRAM_LOCAL_READS))
+        .then(|| show.s.colors[node.black_inputs as usize]);
     if plan.dense() {
-        run_dense::<false>(layout, &mut strip, rendered, signals);
+        run_dense::<false>(layout, &mut strip, rendered, signals, black_fill);
         return;
     }
     let end = rendered.len();
     let mut start = 0;
     while start < end {
+        if let Some(fill) = black_fill {
+            let chunk = (end - start).min(STRIP);
+            if signals.all_black(start, chunk) {
+                rendered[start..start + chunk].fill(fill);
+                start += chunk;
+                continue;
+            }
+        }
         let shape = fill_strip(strip.pixels(), layout, start..end, pixel);
         signals.first = start;
         signals.count = shape.len;

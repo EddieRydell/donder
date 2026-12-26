@@ -279,10 +279,20 @@ oatlog::compile_egraph_strict!(
         fn prim_op_green() -> impl Iterator<Item = (i64,)> { once((code(Name::Green),)) }
         #[prim_func(name = "op-blue")]
         fn prim_op_blue() -> impl Iterator<Item = (i64,)> { once((code(Name::Blue),)) }
+        #[prim_func(name = "op-hue")]
+        fn prim_op_hue() -> impl Iterator<Item = (i64,)> { once((code(Name::Hue),)) }
+        #[prim_func(name = "op-saturation")]
+        fn prim_op_saturation() -> impl Iterator<Item = (i64,)> { once((code(Name::Saturation),)) }
+        #[prim_func(name = "op-intensity")]
+        fn prim_op_intensity() -> impl Iterator<Item = (i64,)> { once((code(Name::Intensity),)) }
         #[prim_func(name = "op-not")]
         fn prim_op_not() -> impl Iterator<Item = (i64,)> { once((code(Name::Not),)) }
         #[prim_func(name = "op-negate")]
         fn prim_op_negate() -> impl Iterator<Item = (i64,)> { once((code(Name::Negate),)) }
+        #[prim_func(name = "op-abs")]
+        fn prim_op_abs() -> impl Iterator<Item = (i64,)> { once((code(Name::Abs),)) }
+        #[prim_func(name = "op-sqrt")]
+        fn prim_op_sqrt() -> impl Iterator<Item = (i64,)> { once((code(Name::Sqrt),)) }
         #[prim_func(name = "op-floor")]
         fn prim_op_floor() -> impl Iterator<Item = (i64,)> { once((code(Name::Floor),)) }
         #[prim_func(name = "op-exp")]
@@ -524,6 +534,14 @@ oatlog::compile_egraph_strict!(
                 .into_iter()
         }
 
+        #[prim_func(name = "neg-int-exponent")]
+        fn prim_neg_int_exponent(e: OrdF64) -> impl Iterator<Item = (i64,)> {
+            let k = (-e.0) as i64;
+            ((2..=8).contains(&k) && -e.0 == k as f64)
+                .then_some((k,))
+                .into_iter()
+        }
+
         #[prim_func(name = "power-ratio")]
         fn prim_power_ratio(p: OrdF64, q: OrdF64) -> impl Iterator<Item = (i64,)> {
             let ratio = f64::from((p.0 / q.0) as f32);
@@ -732,6 +750,16 @@ oatlog::compile_egraph_strict!(
             x.is_finite().then_some(()).into_iter()
         }
 
+        #[prim_func(name = "is-nonnegative")]
+        fn prim_is_nonnegative(x: Band) -> impl Iterator<Item = ()> {
+            x.nonnegative().then_some(()).into_iter()
+        }
+
+        #[prim_func(name = "is-away-from-zero")]
+        fn prim_is_away_from_zero(x: Band) -> impl Iterator<Item = ()> {
+            x.away_from_zero().then_some(()).into_iter()
+        }
+
         #[prim_func(name = "is-zero-range")]
         fn prim_is_zero_range(x: Band) -> impl Iterator<Item = ()> {
             x.zero_range().then_some(()).into_iter()
@@ -763,6 +791,16 @@ oatlog::compile_egraph_strict!(
         #[prim_func(name = "is-zero-f64")]
         fn prim_is_zero_f64(x: OrdF64) -> impl Iterator<Item = ()> {
             (x.0 == 0.0).then_some(()).into_iter()
+        }
+
+        #[prim_func(name = "is-one-f64")]
+        fn prim_is_one_f64(x: OrdF64) -> impl Iterator<Item = ()> {
+            (x.0 == 1.0).then_some(()).into_iter()
+        }
+
+        #[prim_func(name = "is-half-f64")]
+        fn prim_is_half_f64(x: OrdF64) -> impl Iterator<Item = ()> {
+            (x.0 == 0.5).then_some(()).into_iter()
         }
 
         #[prim_func(name = "is-int-ty")]
@@ -806,8 +844,13 @@ oatlog::compile_egraph_strict!(
         (let $Red (op-red))
         (let $Green (op-green))
         (let $Blue (op-blue))
+        (let $Hue (op-hue))
+        (let $Saturation (op-saturation))
+        (let $Intensity (op-intensity))
         (let $Not (op-not))
         (let $Negate (op-negate))
+        (let $Abs (op-abs))
+        (let $Sqrt (op-sqrt))
         (let $Floor (op-floor))
         (let $Exp (op-exp))
         (let $Add (op-add))
@@ -1024,8 +1067,20 @@ oatlog::compile_egraph_strict!(
               ((union t a) (subsume (Binary $Power a $one))) :ruleset simplify)
         (rule ((= t (Ternary $Hsv h s $zero)) (= bs (bounds s)) (is-finite bs))
               ((union t $black) (subsume (Ternary $Hsv h s $zero))) :ruleset simplify)
+        (rule ((= t (Ternary $Hsv h s v)) (FloatLiteral s sv) (is-zero-f64 sv)
+               (= bv (bounds v)) (is-finite bv))
+              ((let r (Ternary $Rgb v v v)) (New r) (union t r) (subsume (Ternary $Hsv h s v))) :ruleset simplify)
+        (rule ((= t (Unary $Sqrt (Binary $Multiply x x))) (FloatTerm x)
+               (= bt (bounds t)) (is-finite bt))
+              ((let r (Unary $Abs x)) (New r) (union t r) (subsume (Unary $Sqrt (Binary $Multiply x x)))) :ruleset simplify)
         (rule ((= t (Ternary $Mix a a k)) (= ba (bounds a)) (is-finite ba) (= bk (bounds k)) (is-finite bk))
               ((union t a) (subsume (Ternary $Mix a a k))) :ruleset simplify)
+        (rule ((= t (Ternary $Mix a b k)) (FloatLiteral k kv) (is-zero-f64 kv)
+               (= bb (bounds b)) (is-finite bb))
+              ((union t a) (subsume (Ternary $Mix a b k))) :ruleset simplify)
+        (rule ((= t (Ternary $Mix a b k)) (FloatLiteral k kv) (is-one-f64 kv)
+               (= ba (bounds a)) (is-finite ba))
+              ((union t b) (subsume (Ternary $Mix a b k))) :ruleset simplify)
         (rule ((= t (Choose $yes a b)))
               ((union t a) (subsume (Choose $yes a b))) :ruleset simplify)
         (rule ((= t (Choose $no a b)))
@@ -1079,9 +1134,17 @@ oatlog::compile_egraph_strict!(
         (relation CheckZero (Term Term Term))
         (relation CheckScale (Term Term Term))
         (relation CheckProduct (Term Term Term))
+        (relation StageShift (Term Term Term i64))
+        (relation CheckExpSplit (Term Term Term))
+        (relation FoldInvariant (Term Term))
 
-        (rule ((CheckAffine orig dist pref) (= bd (bounds dist)) (is-finite bd) (!= orig dist))
+        (rule ((CheckAffine orig dist pref) (!= orig dist))
               ((Candidate orig dist pref)) :ruleset validate)
+
+        // Validate exponential splitting only when both split factors stay finite.
+        (rule ((CheckExpSplit n ea eb) (= ba (bounds ea)) (is-finite ba)
+               (= bb (bounds eb)) (is-finite bb))
+              ((let r (Binary $Multiply ea eb)) (New r) (Candidate n r 2)) :ruleset validate)
 
         // x +/- z equals x if z is always zero whenever x is present.
         (rule ((CheckZero n x z)) ((Estimate x z)) :ruleset ranges)
@@ -1098,11 +1161,13 @@ oatlog::compile_egraph_strict!(
         (rule ((CheckProduct n x k) (= bk (bounds k)) (is-finite bk))
               ((let r (Binary $Multiply x k)) (New r) (Candidate n r 9)) :ruleset validate)
 
-        // Integral powers by squaring.
+        // Integral powers by squaring (positive and negative integer exponents).
         (relation Raise (Term Term i64 i64))
+        (relation RaiseNeg (Term Term i64 i64))
         (relation RequiredPower (Term i64))
         (function raised (Term i64) Term :no-merge)
         (rule ((Raise n x k pref)) ((RequiredPower x k)) :ruleset derive)
+        (rule ((RaiseNeg n x k pref)) ((RequiredPower x k)) :ruleset derive)
         (rule ((RequiredPower x k) (> k 1)) ((RequiredPower x (/ k 2))) :ruleset derive)
         (rule ((RequiredPower x 1)) ((set (raised x 1) x)) :ruleset derive)
         (rule ((RequiredPower x k) (> k 1) (= 0 (% k 2)) (= h (raised x (/ k 2))))
@@ -1111,13 +1176,40 @@ oatlog::compile_egraph_strict!(
               ((let sq (Binary $Multiply h h)) (New sq) (let r (Binary $Multiply sq x)) (New r) (set (raised x k) r)) :ruleset derive)
         (rule ((Raise n x k pref) (= y (raised x k)))
               ((Candidate n y pref)) :ruleset validate)
+        (rule ((RaiseNeg n x k pref) (= y (raised x k)))
+              ((let r (Binary $Divide $one y)) (New r) (Candidate n r pref)) :ruleset validate)
 
         (rule ((= n (Binary $Power x y)) (FloatTerm x) (FloatLiteral y exponent) (= k (int-exponent exponent)))
               ((Raise n x k 0)) :ruleset explore)
+        (rule ((= n (Binary $Power x y)) (FloatTerm x) (FloatLiteral y exponent)
+               (= k (neg-int-exponent exponent)) (= bx (bounds x)) (is-finite bx))
+              ((RaiseNeg n x k 0)) :ruleset explore)
+        (rule ((= n (Binary $Power x y)) (FloatTerm x) (FloatLiteral y exponent)
+               (is-half-f64 exponent) (= bx (bounds x)) (is-finite bx) (is-nonnegative bx))
+              ((let r (Unary $Sqrt x)) (New r) (Candidate n r 0)) :ruleset explore)
+        (rule ((= n (Binary $Power x y)) (FloatTerm x) (FloatLiteral y exponent)
+               (is-neg-one exponent) (= bx (bounds x)) (is-finite bx))
+              ((let r (Binary $Divide $one x)) (New r) (Candidate n r 0)) :ruleset explore)
+        (rule ((= n (Binary $Multiply (Unary $Sqrt x) (Unary $Sqrt x)))
+               (FloatTerm x) (= bx (bounds x)) (is-finite bx) (is-nonnegative bx))
+              ((Candidate n x 0)) :ruleset explore)
+        (rule ((= n (Unary $Exp (Binary $Add a b))) (FloatTerm a) (FloatTerm b)
+               (< (min-stage b) (min-stage a)) (= ba (bounds a)) (is-finite ba)
+               (= bb (bounds b)) (is-finite bb))
+              ((let ea (Unary $Exp a)) (New ea) (let eb (Unary $Exp b)) (New eb)
+               (CheckExpSplit n ea eb)) :ruleset explore)
+        (rule ((= n (Unary $Exp (Binary $Add b a))) (FloatTerm a) (FloatTerm b)
+               (< (min-stage b) (min-stage a)) (= ba (bounds a)) (is-finite ba)
+               (= bb (bounds b)) (is-finite bb))
+              ((let ea (Unary $Exp a)) (New ea) (let eb (Unary $Exp b)) (New eb)
+               (CheckExpSplit n ea eb)) :ruleset explore)
         (rule ((Exponential n x y p) (Exponential base x y q) (= k (power-ratio p q)))
               ((Raise n base k -1)) :ruleset explore)
         (rule ((= n (Ternary $Mix a b t)) (FloatLiteral a v) (is-zero-f64 v))
               ((let r (Binary $Multiply b t)) (New r) (Candidate n r 1)) :ruleset explore)
+        (rule ((= n (Ternary $Mix a b t)) (FloatLiteral t tv) (is-half-f64 tv)
+               (RealTerm a) (= ba (bounds a)) (is-finite ba) (= bb (bounds b)) (is-finite bb))
+              ((let s (Binary $Add a b)) (New s) (CheckScale n s t)) :ruleset explore)
 
         // Evaluate a tail expression under a strict comparison at the clamp boundary.
         (relation Threshold (Term bool Term Term Term Term))
@@ -1198,5 +1290,164 @@ oatlog::compile_egraph_strict!(
               ((let r (Binary $Multiply k t)) (New r) (CheckProduct n x r)) :ruleset explore)
         (rule ((Product n k x t) (= 4 (min-stage x)) (FloatTerm x) (< (min-stage t) 4) (FloatTerm t))
               ((let r (Binary $Multiply t k)) (New r) (CheckProduct n x r)) :ruleset explore)
+
+        // Reciprocal hoisting: hoist lower-stage float divisors whose present
+        // values are bounded away from zero (so `1 / d` cannot overflow to NaN
+        // for any present `d`; missing `d` stays missing on both sides).
+        (rule ((= n (Binary $Divide x d)) (RealTerm x) (FloatTerm d) (!= d $one)
+               (< (min-stage d) (min-stage x)) (= bd (bounds d)) (is-away-from-zero bd))
+              ((let inv (Binary $Divide $one d)) (New inv)
+               (let r (Binary $Multiply x inv)) (New r)
+               (Candidate n r 4)) :ruleset explore)
+
+        // Stage-directed per-pixel additive LICM via sparse StageShift helper:
+        //   kind 0: parent = high + low
+        //   kind 1: parent = high - low
+        //   kind 2: parent = low - high
+        (rule ((= p (Binary $Add high low)) (RealTerm p) (= (ty high) (ty low))
+               (= 4 (min-stage high)) (< (min-stage low) 4) (= bl (bounds low)) (is-finite bl))
+              ((StageShift p high low 0)) :ruleset shapes)
+        (rule ((= p (Binary $Add low high)) (RealTerm p) (= (ty high) (ty low))
+               (= 4 (min-stage high)) (< (min-stage low) 4) (= bl (bounds low)) (is-finite bl))
+              ((StageShift p high low 0)) :ruleset shapes)
+        (rule ((= p (Binary $Subtract high low)) (RealTerm p) (= (ty high) (ty low))
+               (= 4 (min-stage high)) (< (min-stage low) 4) (= bl (bounds low)) (is-finite bl))
+              ((StageShift p high low 1)) :ruleset shapes)
+        (rule ((= p (Binary $Subtract low high)) (RealTerm p) (= (ty high) (ty low))
+               (= 4 (min-stage high)) (< (min-stage low) 4) (= bl (bounds low)) (is-finite bl))
+              ((StageShift p high low 2)) :ruleset shapes)
+
+        (rule ((= n (Binary $Add p low2)) (StageShift p high low1 0) (= (ty high) (ty low2))
+               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+              ((let inner (Binary $Add low1 low2)) (New inner)
+               (let r (Binary $Add high inner)) (New r)
+               (Candidate n r 4)) :ruleset explore)
+        (rule ((= n (Binary $Add low2 p)) (StageShift p high low1 0) (= (ty high) (ty low2))
+               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+              ((let inner (Binary $Add low1 low2)) (New inner)
+               (let r (Binary $Add high inner)) (New r)
+               (Candidate n r 4)) :ruleset explore)
+        (rule ((= n (Binary $Subtract p low2)) (StageShift p high low1 0) (= (ty high) (ty low2))
+               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+              ((let inner (Binary $Subtract low1 low2)) (New inner)
+               (let r (Binary $Add high inner)) (New r)
+               (Candidate n r 4)) :ruleset explore)
+        (rule ((= n (Binary $Subtract low2 p)) (StageShift p high low1 0) (= (ty high) (ty low2))
+               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+              ((let inner (Binary $Subtract low2 low1)) (New inner)
+               (let r (Binary $Subtract inner high)) (New r)
+               (Candidate n r 4)) :ruleset explore)
+        (rule ((= n (Binary $Add p low2)) (StageShift p high low1 1) (= (ty high) (ty low2))
+               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+              ((let inner (Binary $Subtract low2 low1)) (New inner)
+               (let r (Binary $Add high inner)) (New r)
+               (Candidate n r 4)) :ruleset explore)
+        (rule ((= n (Binary $Add low2 p)) (StageShift p high low1 1) (= (ty high) (ty low2))
+               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+              ((let inner (Binary $Subtract low2 low1)) (New inner)
+               (let r (Binary $Add high inner)) (New r)
+               (Candidate n r 4)) :ruleset explore)
+        (rule ((= n (Binary $Subtract p low2)) (StageShift p high low1 1) (= (ty high) (ty low2))
+               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+              ((let inner (Binary $Add low1 low2)) (New inner)
+               (let r (Binary $Subtract high inner)) (New r)
+               (Candidate n r 4)) :ruleset explore)
+        (rule ((= n (Binary $Subtract low2 p)) (StageShift p high low1 1) (= (ty high) (ty low2))
+               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+              ((let inner (Binary $Add low2 low1)) (New inner)
+               (let r (Binary $Subtract inner high)) (New r)
+               (Candidate n r 4)) :ruleset explore)
+        (rule ((= n (Binary $Add p low2)) (StageShift p high low1 2) (= (ty high) (ty low2))
+               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+              ((let inner (Binary $Add low1 low2)) (New inner)
+               (let r (Binary $Subtract inner high)) (New r)
+               (Candidate n r 4)) :ruleset explore)
+        (rule ((= n (Binary $Add low2 p)) (StageShift p high low1 2) (= (ty high) (ty low2))
+               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+              ((let inner (Binary $Add low1 low2)) (New inner)
+               (let r (Binary $Subtract inner high)) (New r)
+               (Candidate n r 4)) :ruleset explore)
+        (rule ((= n (Binary $Subtract p low2)) (StageShift p high low1 2) (= (ty high) (ty low2))
+               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+              ((let inner (Binary $Subtract low1 low2)) (New inner)
+               (let r (Binary $Subtract inner high)) (New r)
+               (Candidate n r 4)) :ruleset explore)
+        (rule ((= n (Binary $Subtract low2 p)) (StageShift p high low1 2) (= (ty high) (ty low2))
+               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+              ((let inner (Binary $Subtract low2 low1)) (New inner)
+               (let r (Binary $Add high inner)) (New r)
+               (Candidate n r 4)) :ruleset explore)
+
+        // Color & HSV hoisting / factoring / RGB-space desaturation.
+        (rule ((= n (Ternary $Hsv (Unary $Hue c) (Unary $Saturation c) (Unary $Intensity c)))
+               (= bc (bounds c)) (is-finite bc) (is-nonnegative bc))
+              ((Candidate n c 0)) :ruleset explore)
+        (rule ((= n (Ternary $Hsv (Unary $Hue c) (Unary $Saturation c) (Binary $Multiply (Unary $Intensity c) k)))
+               (FloatTerm k) (= bc (bounds c)) (is-finite bc) (is-nonnegative bc))
+              ((let r (Binary $Multiply c k)) (New r)
+               (Candidate n r 1)) :ruleset explore)
+        (rule ((= n (Ternary $Hsv (Unary $Hue c) (Unary $Saturation c) (Binary $Multiply k (Unary $Intensity c))))
+               (FloatTerm k) (= bc (bounds c)) (is-finite bc) (is-nonnegative bc))
+              ((let r (Binary $Multiply c k)) (New r)
+               (Candidate n r 1)) :ruleset explore)
+        (rule ((= n (Ternary $Hsv (Unary $Hue c) (Binary $Multiply (Unary $Saturation c) k) v))
+               (= v (Unary $Intensity c)) (FloatTerm k)
+               (= bc (bounds c)) (is-finite bc) (is-nonnegative bc)
+               (= bk (bounds k)) (is-finite bk))
+              ((let gray (Ternary $Rgb v v v)) (New gray)
+               (let r (Ternary $Mix gray c k)) (New r)
+               (Candidate n r 1)) :ruleset explore)
+        (rule ((= n (Ternary $Hsv (Unary $Hue c) (Binary $Multiply k (Unary $Saturation c)) v))
+               (= v (Unary $Intensity c)) (FloatTerm k)
+               (= bc (bounds c)) (is-finite bc) (is-nonnegative bc)
+               (= bk (bounds k)) (is-finite bk))
+              ((let gray (Ternary $Rgb v v v)) (New gray)
+               (let r (Ternary $Mix gray c k)) (New r)
+               (Candidate n r 1)) :ruleset explore)
+        (rule ((= n (Ternary $Hsv (Unary $Hue c) (Ternary $Mix (Unary $Saturation c) z t) v))
+               (= v (Unary $Intensity c)) (FloatLiteral z zv) (is-zero-f64 zv)
+               (= bc (bounds c)) (is-finite bc) (is-nonnegative bc)
+               (= bt (bounds t)) (is-finite bt))
+              ((let gray (Ternary $Rgb v v v)) (New gray)
+               (let r (Ternary $Mix c gray t)) (New r)
+               (Candidate n r 1)) :ruleset explore)
+        (rule ((= n (Ternary $Hsv h s v)) (!= v $one)
+               (< (min-stage h) (min-stage v)) (< (min-stage s) (min-stage v))
+               (= bh (bounds h)) (is-finite bh) (= bs (bounds s)) (is-finite bs)
+               (= bv (bounds v)) (is-finite bv))
+              ((let unit (Ternary $Hsv h s $one)) (New unit)
+               (let r (Binary $Multiply unit v)) (New r)
+               (Candidate n r 3)) :ruleset explore)
+        (rule ((= n (Ternary $Hsv h s v)) (FiniteFactor v v1 v2)
+               (< (min-stage v2) (min-stage v1))
+               (= bh (bounds h)) (is-finite bh) (= bs (bounds s)) (is-finite bs)
+               (= b1 (bounds v1)) (is-finite b1) (= b2 (bounds v2)) (is-finite b2))
+              ((let inner (Ternary $Hsv h s v1)) (New inner)
+               (let r (Binary $Multiply inner v2)) (New r)
+               (Candidate n r 5)) :ruleset explore)
+        (rule ((= n (Ternary $Rgb r1 g1 b1))
+               (FiniteFactor r1 a k) (FiniteFactor g1 b k) (FiniteFactor b1 c k)
+               (FloatTerm k) (= ba (bounds a)) (is-finite ba)
+               (= bb (bounds b)) (is-finite bb) (= bc (bounds c)) (is-finite bc))
+              ((let base (Ternary $Rgb a b c)) (New base)
+               (let r (Binary $Multiply base k)) (New r)
+               (Candidate n r 5)) :ruleset explore)
+
+        // Factor loop-invariant multipliers out of Sum folds.
+        (rule ((= n (Fold $Sum j body f $zero)) (FiniteFactor body a b)
+               (FoldInvariant a j) (FloatTerm a) (FloatTerm b)
+               (= ba (bounds a)) (is-finite ba))
+              ((let inner (Fold $Sum j b f $zero)) (New inner)
+               (CheckScale n a inner)) :ruleset explore)
+        (rule ((= n (Fold $Sum j body f $black)) (FiniteFactor body a b)
+               (FoldInvariant a j) (ColorTerm a) (FloatTerm b)
+               (= ba (bounds a)) (is-finite ba))
+              ((let inner (Fold $Sum j b f $zero)) (New inner)
+               (CheckScale n a inner)) :ruleset explore)
+        (rule ((= n (Fold $Sum j body f $black)) (FiniteFactor body a b)
+               (FoldInvariant a j) (FloatTerm a) (ColorTerm b)
+               (= ba (bounds a)) (is-finite ba))
+              ((let inner (Fold $Sum j b f $black)) (New inner)
+               (CheckScale n a inner)) :ruleset explore)
     )
 );

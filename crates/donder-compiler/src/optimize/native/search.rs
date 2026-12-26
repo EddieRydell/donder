@@ -175,26 +175,32 @@ fn optimize_batch_arena(arena: &mut Arena, batch: &[ArenaTermId]) -> Vec<ArenaTe
         }
     }
 
-    let best = compute_best_enodes(&theory, &opaque_nodes, initial_term_count);
+    let extraction = prepare_extraction(&theory, &opaque_nodes, initial_term_count);
 
     let mut env_idx = vec![0usize; theory.uf.env_.len()];
     for (idx, env) in theory.body_env_.iter_all() {
         env_idx[env.0 as usize] = idx as usize;
     }
 
-    let mut recon_cache: Vec<Option<ArenaTermId>> = vec![None; theory.uf.term_.len()];
+    let mut base_recon_cache: Vec<Option<ArenaTermId>> = vec![None; theory.uf.term_.len()];
+    let mut dag_scratch = DagScratch::new(&extraction.best);
     let mut out = Vec::with_capacity(batch.len());
     for root in batch_roots {
         let canon = theory.find(root);
-        let extracted_id = reconstruct_into_arena(
-            arena,
-            canon,
-            &best,
-            &opaque_nodes,
-            &env_idx,
-            &env_rev,
-            &mut recon_cache,
-        );
+        let overrides = extraction.refine_root_dag(canon, &opaque_nodes, &mut dag_scratch);
+        let ctx = ReconstructCtx {
+            best: &extraction.best,
+            overrides: &overrides,
+            opaque_nodes: &opaque_nodes,
+            env_idx: &env_idx,
+            env_rev: &env_rev,
+        };
+        let extracted_id = if overrides.is_empty() {
+            ctx.reconstruct(arena, canon, &mut base_recon_cache)
+        } else {
+            let mut local_cache: Vec<Option<ArenaTermId>> = vec![None; theory.uf.term_.len()];
+            ctx.reconstruct(arena, canon, &mut local_cache)
+        };
         let normalized_id = normalize(arena, extracted_id, true);
         out.push(normalized_id);
     }
@@ -692,6 +698,9 @@ fn export_seeded_to_search(
             );
             let t = theory.make();
             theory.insert_fold((code(*reducer), ej, eb, ef, ed, t));
+            if *reducer == Reducer::Sum {
+                seed_fold_invariants(arena, *body, *index, ej, memo, theory);
+            }
             t
         }
         Op::Read {
@@ -873,6 +882,51 @@ fn export_seeded_to_search(
     out
 }
 
+fn seed_fold_invariants(
+    arena: &Arena,
+    body: ArenaTermId,
+    index: ArenaTermId,
+    dst_index: Term,
+    memo: &HashMap<ArenaTermId, Term>,
+    theory: &mut Theory,
+) {
+    let mut visited = HashSet::new();
+    let mut stack = vec![body];
+    while let Some(id) = stack.pop() {
+        if !visited.insert(id) {
+            continue;
+        }
+        if !arena.free(id).contains(&index) {
+            if let Some(&dst) = memo.get(&id) {
+                theory.insert_fold_invariant((dst, dst_index));
+            }
+            continue;
+        }
+        match arena.op(id) {
+            Op::Unary(_, a) | Op::Read { index: a, .. } => stack.push(*a),
+            Op::Binary(_, a, b)
+            | Op::Scan {
+                decay: a, body: b, ..
+            } => {
+                stack.push(*a);
+                stack.push(*b);
+            }
+            Op::Ternary(_, a, b, c) | Op::Choose(a, b, c) => {
+                stack.push(*a);
+                stack.push(*b);
+                stack.push(*c);
+            }
+            Op::Quaternary(_, a, b, c, d) => {
+                stack.push(*a);
+                stack.push(*b);
+                stack.push(*c);
+                stack.push(*d);
+            }
+            _ => {}
+        }
+    }
+}
+
 fn read_mode_to_name(m: ReadMode) -> Name {
     match m {
         ReadMode::Current => Name::Current,
@@ -973,28 +1027,6 @@ fn admit_candidates(theory: &mut Theory, fuel: &mut usize, growth_cap: usize) ->
     if any { theory.canonicalize() } else { false }
 }
 
-fn stage_weight(stage: i64) -> u64 {
-    match stage {
-        0 | 1 => 1,
-        2 | 3 => 4,
-        _ => 128,
-    }
-}
-
-fn is_expensive_op(op_code: i64) -> bool {
-    matches!(
-        Name::at(op_code),
-        Name::Sin
-            | Name::Cos
-            | Name::Tan
-            | Name::Exp
-            | Name::Log
-            | Name::Sqrt
-            | Name::Power
-            | Name::Atan2
-    )
-}
-
 fn term_of(e: Eclass) -> Term {
     match e {
         Eclass::Term(t) => t,
@@ -1009,24 +1041,555 @@ fn env_of(e: Eclass) -> Env {
     }
 }
 
-/// Exact additive Bellman-Ford extraction matching `BodyCostModel` (stage
-/// weights, 16x for transcendentals, zero for `Absent`/`Index`, `Tap` skips
-/// index, and `Opaque` sums its child `Term` costs).
-fn compute_best_enodes(
+fn enode_head_cost(node: Enode, stage: i64) -> u128 {
+    let w = donder_search_engine::stage_weight(stage.clamp(0, 4) as u8);
+    match node {
+        Enode::Absent() | Enode::Index(..) => 0,
+        Enode::Unary(op, _) | Enode::Binary(op, _, _) | Enode::Ternary(op, _, _, _) => {
+            w * donder_search_engine::op_weight(Name::at(op))
+        }
+        _ => w,
+    }
+}
+
+fn for_each_enode_child(node: Enode, opaque_nodes: &[OpaqueNode], mut f: impl FnMut(Term)) {
+    match node {
+        Enode::Absent()
+        | Enode::Const(_)
+        | Enode::Param(_, _)
+        | Enode::Integral(_, _)
+        | Enode::Context(_)
+        | Enode::Neighbor(_) => {}
+        Enode::Unary(_, a) | Enode::Read(_, _, _, a) => f(term_of(a)),
+        Enode::Binary(_, a, b) | Enode::Index(_, _, a, b, _, _) | Enode::Scan(_, _, _, a, b) => {
+            f(term_of(a));
+            f(term_of(b));
+        }
+        Enode::Ternary(_, a, b, c) | Enode::Choose(a, b, c) => {
+            f(term_of(a));
+            f(term_of(b));
+            f(term_of(c));
+        }
+        Enode::Quaternary(_, a, b, c, d) | Enode::Fold(_, a, b, c, d) => {
+            f(term_of(a));
+            f(term_of(b));
+            f(term_of(c));
+            f(term_of(d));
+        }
+        // Tap skips its index child in cost accounting.
+        Enode::Tap(_, _, _, _idx, w, sh, val) => {
+            f(term_of(w));
+            f(term_of(sh));
+            f(term_of(val));
+        }
+        Enode::Opaque(idx) => match &opaque_nodes[idx as usize] {
+            OpaqueNode::Switch(x, xs) | OpaqueNode::Pick(x, xs) => {
+                f(*x);
+                for &child in xs {
+                    f(child);
+                }
+            }
+            OpaqueNode::Items(xs) => {
+                for &child in xs {
+                    f(child);
+                }
+            }
+        },
+        _ => {}
+    }
+}
+
+fn enode_is_synthetic(node: Enode, initial_term_count: u32) -> bool {
+    let syn = |e: Eclass| term_of(e).0 >= initial_term_count;
+    match node {
+        Enode::Unary(_, a) | Enode::Read(_, _, _, a) => syn(a),
+        Enode::Binary(_, a, b) | Enode::Index(_, _, a, b, _, _) | Enode::Scan(_, _, _, a, b) => {
+            syn(a) || syn(b)
+        }
+        Enode::Ternary(_, a, b, c) | Enode::Choose(a, b, c) => syn(a) || syn(b) || syn(c),
+        Enode::Quaternary(_, a, b, c, d)
+        | Enode::Fold(_, a, b, c, d)
+        | Enode::Tap(_, _, _, a, b, c, d) => syn(a) || syn(b) || syn(c) || syn(d),
+        _ => false,
+    }
+}
+
+struct DagScratch {
+    visited: Vec<bool>,
+    use_count: Vec<u32>,
+    credited: Vec<bool>,
+    chosen: Vec<Option<Enode>>,
+    touched: Vec<Term>,
+    stack: Vec<Term>,
+}
+
+impl DagScratch {
+    fn new(best: &[Option<(u128, Enode)>]) -> Self {
+        let len = best.len();
+        Self {
+            visited: vec![false; len],
+            use_count: vec![0; len],
+            credited: vec![false; len],
+            chosen: best.iter().map(|slot| slot.map(|(_, node)| node)).collect(),
+            touched: Vec::new(),
+            stack: Vec::new(),
+        }
+    }
+
+    fn reset(&mut self) {
+        for &t in &self.touched {
+            let idx = t.0 as usize;
+            self.visited[idx] = false;
+            self.use_count[idx] = 0;
+            self.credited[idx] = false;
+        }
+        self.touched.clear();
+        self.stack.clear();
+    }
+}
+
+struct ExtractionState {
+    best: Vec<Option<(u128, Enode)>>,
+    min_stage: Vec<i64>,
+    is_float: Vec<bool>,
+    candidates: Vec<Vec<Enode>>,
+    has_multi_choice: bool,
+    initial_term_count: u32,
+}
+
+impl ExtractionState {
+    #[inline(always)]
+    fn is_leaf_enode(node: Enode) -> bool {
+        matches!(
+            node,
+            Enode::Absent()
+                | Enode::Const(_)
+                | Enode::Param(_, _)
+                | Enode::Integral(_, _)
+                | Enode::Context(_)
+                | Enode::Neighbor(_)
+        )
+    }
+
+    #[inline(always)]
+    fn is_zero_const(chosen: &[Option<Enode>], t: Term) -> bool {
+        matches!(chosen[t.0 as usize], Some(Enode::Const(d)) if d == search_engine::DATUM_ZERO)
+    }
+
+    #[inline(always)]
+    fn is_one_const(chosen: &[Option<Enode>], t: Term) -> bool {
+        matches!(chosen[t.0 as usize], Some(Enode::Const(d)) if d == search_engine::DATUM_ONE)
+    }
+
+    /// Credit single-use intermediates absorbed by compound VM kernels
+    /// (`vm/kernel.rs`: `Pair` / `square_distance`, `ScaledSum`, `Gradient`,
+    /// `Recolor` + `hue_shift`, and broadcast `Mix`).
+    fn fusion_credit(&self, scratch: &mut DagScratch) -> u128 {
+        let mut credit = 0u128;
+        let can_absorb = |scratch: &DagScratch, child: Term, stage: i64| -> bool {
+            let ci = child.0 as usize;
+            !scratch.credited[ci] && scratch.use_count[ci] == 1 && self.min_stage[ci] == stage
+        };
+        let uniform_mul = |node: Enode| -> bool {
+            if let Enode::Binary(op, a, b) = node
+                && Name::at(op) == Name::Multiply
+            {
+                let sa = self.min_stage[term_of(a).0 as usize];
+                let sb = self.min_stage[term_of(b).0 as usize];
+                (sa == 4 && sb < 4) || (sb == 4 && sa < 4)
+            } else {
+                false
+            }
+        };
+
+        for idx_pos in 0..scratch.touched.len() {
+            let t = scratch.touched[idx_pos];
+            let ti = t.0 as usize;
+            if scratch.credited[ti] {
+                continue;
+            }
+            let Some(node) = scratch.chosen[ti] else {
+                continue;
+            };
+            let st = self.min_stage[ti];
+
+            match node {
+                Enode::Binary(op, l, r) if st == 4 && self.is_float[ti] => {
+                    let name = Name::at(op);
+                    let lt = term_of(l);
+                    let rt = term_of(r);
+                    // 1. Pair / square_distance: Add(Mul(x, a), Mul(y, b)).
+                    if name == Name::Add
+                        && lt != rt
+                        && can_absorb(scratch, lt, 4)
+                        && can_absorb(scratch, rt, 4)
+                        && let (
+                            Some(ln @ Enode::Binary(lop, x, a)),
+                            Some(rn @ Enode::Binary(rop, y, b)),
+                        ) = (scratch.chosen[lt.0 as usize], scratch.chosen[rt.0 as usize])
+                        && Name::at(lop) == Name::Multiply
+                        && Name::at(rop) == Name::Multiply
+                    {
+                        scratch.credited[lt.0 as usize] = true;
+                        scratch.credited[rt.0 as usize] = true;
+                        credit = credit
+                            .saturating_add(enode_head_cost(ln, 4))
+                            .saturating_add(enode_head_cost(rn, 4));
+                        let xt = term_of(x);
+                        let yt = term_of(y);
+                        if xt == term_of(a)
+                            && yt == term_of(b)
+                            && xt != yt
+                            && scratch.use_count[xt.0 as usize] == 2
+                            && scratch.use_count[yt.0 as usize] == 2
+                            && !scratch.credited[xt.0 as usize]
+                            && !scratch.credited[yt.0 as usize]
+                            && self.min_stage[xt.0 as usize] == 4
+                            && self.min_stage[yt.0 as usize] == 4
+                            && let (
+                                Some(xn @ Enode::Binary(xop, _, _)),
+                                Some(yn @ Enode::Binary(yop, _, _)),
+                            ) = (scratch.chosen[xt.0 as usize], scratch.chosen[yt.0 as usize])
+                            && Name::at(xop) == Name::Subtract
+                            && Name::at(yop) == Name::Subtract
+                        {
+                            scratch.credited[xt.0 as usize] = true;
+                            scratch.credited[yt.0 as usize] = true;
+                            credit = credit
+                                .saturating_add(enode_head_cost(xn, 4))
+                                .saturating_add(enode_head_cost(yn, 4));
+                        }
+                        continue;
+                    }
+                    // 2. ScaledSum: Add(Mul(x, a), y), Sub(Mul(x, a), y), Add(y, Mul(x, a)).
+                    if matches!(name, Name::Add | Name::Subtract)
+                        && can_absorb(scratch, lt, 4)
+                        && let Some(ln) = scratch.chosen[lt.0 as usize]
+                        && uniform_mul(ln)
+                    {
+                        scratch.credited[lt.0 as usize] = true;
+                        credit = credit.saturating_add(enode_head_cost(ln, 4));
+                    } else if name == Name::Add
+                        && can_absorb(scratch, rt, 4)
+                        && let Some(rn) = scratch.chosen[rt.0 as usize]
+                        && uniform_mul(rn)
+                    {
+                        scratch.credited[rt.0 as usize] = true;
+                        credit = credit.saturating_add(enode_head_cost(rn, 4));
+                    }
+                }
+                Enode::Binary(op, sample, w) if Name::at(op) == Name::Multiply => {
+                    let st_t = term_of(sample);
+                    let wt = term_of(w);
+                    if can_absorb(scratch, st_t, st)
+                        && can_absorb(scratch, wt, st)
+                        && let Some(sn @ Enode::Binary(sop, _, _)) = scratch.chosen[st_t.0 as usize]
+                        && Name::at(sop) == Name::GradientSample
+                        && let Some(wn @ Enode::Ternary(wop, _, lo, hi)) =
+                            scratch.chosen[wt.0 as usize]
+                        && Name::at(wop) == Name::Clamp
+                        && Self::is_zero_const(&scratch.chosen, term_of(lo))
+                        && Self::is_one_const(&scratch.chosen, term_of(hi))
+                    {
+                        scratch.credited[st_t.0 as usize] = true;
+                        scratch.credited[wt.0 as usize] = true;
+                        credit = credit
+                            .saturating_add(enode_head_cost(sn, st))
+                            .saturating_add(enode_head_cost(wn, st));
+                    }
+                }
+                Enode::Ternary(op, h, s, v) if Name::at(op) == Name::Hsv => {
+                    let ht = term_of(h);
+                    let st_t = term_of(s);
+                    let vt = term_of(v);
+                    if can_absorb(scratch, st_t, st)
+                        && can_absorb(scratch, vt, st)
+                        && let (Some(sn @ Enode::Unary(sop, c1)), Some(vn @ Enode::Unary(vop, c2))) = (
+                            scratch.chosen[st_t.0 as usize],
+                            scratch.chosen[vt.0 as usize],
+                        )
+                        && Name::at(sop) == Name::Saturation
+                        && Name::at(vop) == Name::Intensity
+                        && c1 == c2
+                    {
+                        scratch.credited[st_t.0 as usize] = true;
+                        scratch.credited[vt.0 as usize] = true;
+                        credit = credit
+                            .saturating_add(enode_head_cost(sn, st))
+                            .saturating_add(enode_head_cost(vn, st));
+                        if can_absorb(scratch, ht, st)
+                            && let Some(hn @ Enode::Binary(hop, ha, hb)) =
+                                scratch.chosen[ht.0 as usize]
+                            && Name::at(hop) == Name::Add
+                        {
+                            for side in [term_of(ha), term_of(hb)] {
+                                if can_absorb(scratch, side, st)
+                                    && let Some(on @ Enode::Unary(oop, oc)) =
+                                        scratch.chosen[side.0 as usize]
+                                    && Name::at(oop) == Name::Hue
+                                    && oc == c1
+                                {
+                                    scratch.credited[ht.0 as usize] = true;
+                                    scratch.credited[side.0 as usize] = true;
+                                    credit = credit
+                                        .saturating_add(enode_head_cost(hn, st))
+                                        .saturating_add(enode_head_cost(on, st));
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+                Enode::Ternary(op, a, b, _) if Name::at(op) == Name::Mix => {
+                    for side in [term_of(b), term_of(a)] {
+                        if can_absorb(scratch, side, st)
+                            && let Some(rn @ Enode::Ternary(rop, r, g, bl)) =
+                                scratch.chosen[side.0 as usize]
+                            && Name::at(rop) == Name::Rgb
+                            && r == g
+                            && g == bl
+                        {
+                            scratch.credited[side.0 as usize] = true;
+                            credit = credit.saturating_add(enode_head_cost(rn, st));
+                            break;
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        credit
+    }
+
+    fn dag_cost(
+        &self,
+        root: Term,
+        opaque_nodes: &[OpaqueNode],
+        scratch: &mut DagScratch,
+    ) -> Option<u128> {
+        scratch.reset();
+        let root_idx = root.0 as usize;
+        scratch.visited[root_idx] = true;
+        scratch.touched.push(root);
+        scratch.stack.push(root);
+        let mut total = 0u128;
+        let mut ok = true;
+        while let Some(t) = scratch.stack.pop() {
+            let idx = t.0 as usize;
+            let Some(node) = scratch.chosen[idx] else {
+                ok = false;
+                break;
+            };
+            total = total.saturating_add(enode_head_cost(node, self.min_stage[idx]));
+            for_each_enode_child(node, opaque_nodes, |c| {
+                let ci = c.0 as usize;
+                scratch.use_count[ci] += 1;
+                if !scratch.visited[ci] {
+                    scratch.visited[ci] = true;
+                    scratch.touched.push(c);
+                    scratch.stack.push(c);
+                }
+            });
+        }
+        if ok {
+            total = total.saturating_sub(self.fusion_credit(scratch));
+        }
+        scratch.reset();
+        ok.then_some(total)
+    }
+
+    fn reaches(
+        &self,
+        start_node: Enode,
+        target: Term,
+        opaque_nodes: &[OpaqueNode],
+        scratch: &mut DagScratch,
+    ) -> bool {
+        scratch.reset();
+        for_each_enode_child(start_node, opaque_nodes, |c| scratch.stack.push(c));
+        let mut found = false;
+        while let Some(t) = scratch.stack.pop() {
+            if t == target {
+                found = true;
+                break;
+            }
+            let idx = t.0 as usize;
+            if scratch.visited[idx] {
+                continue;
+            }
+            scratch.visited[idx] = true;
+            scratch.touched.push(t);
+            if let Some(node) = scratch.chosen[idx] {
+                for_each_enode_child(node, opaque_nodes, |c| {
+                    if !scratch.visited[c.0 as usize] {
+                        scratch.stack.push(c);
+                    }
+                });
+            }
+        }
+        scratch.reset();
+        found
+    }
+
+    /// Refine a single body root independently using exact deduplicated DAG cost.
+    /// Returns only the e-class overrides that strictly improve the root's DAG cost.
+    fn refine_root_dag(
+        &self,
+        root: Term,
+        opaque_nodes: &[OpaqueNode],
+        scratch: &mut DagScratch,
+    ) -> HashMap<Term, Enode> {
+        let mut overrides: HashMap<Term, Enode> = HashMap::new();
+        if !self.has_multi_choice {
+            return overrides;
+        }
+        scratch.reset();
+
+        // Check quickly if any reachable non-leaf e-class even has multiple candidate enodes.
+        scratch.stack.push(root);
+        let mut has_choice = false;
+        while let Some(t) = scratch.stack.pop() {
+            let idx = t.0 as usize;
+            if scratch.visited[idx] {
+                continue;
+            }
+            scratch.visited[idx] = true;
+            scratch.touched.push(t);
+            if let Some(node) = scratch.chosen[idx] {
+                if self.candidates[idx].len() > 1 && !Self::is_leaf_enode(node) {
+                    has_choice = true;
+                }
+                for_each_enode_child(node, opaque_nodes, |c| {
+                    if !scratch.visited[c.0 as usize] {
+                        scratch.stack.push(c);
+                    }
+                });
+            }
+        }
+        scratch.reset();
+        if !has_choice {
+            return overrides;
+        }
+
+        let Some(mut cur_cost) = self.dag_cost(root, opaque_nodes, scratch) else {
+            return overrides;
+        };
+
+        for _ in 0..2 {
+            let mut improved = false;
+            // Collect currently reachable multi-choice classes in deterministic order.
+            scratch.stack.push(root);
+            while let Some(t) = scratch.stack.pop() {
+                let idx = t.0 as usize;
+                if scratch.visited[idx] {
+                    continue;
+                }
+                scratch.visited[idx] = true;
+                scratch.touched.push(t);
+                if let Some(node) = scratch.chosen[idx] {
+                    for_each_enode_child(node, opaque_nodes, |c| {
+                        if !scratch.visited[c.0 as usize] {
+                            scratch.stack.push(c);
+                        }
+                    });
+                }
+            }
+            let mut choice_classes: Vec<Term> = scratch
+                .touched
+                .iter()
+                .copied()
+                .filter(|&t| {
+                    let ti = t.0 as usize;
+                    self.candidates[ti].len() > 1
+                        && scratch.chosen[ti].is_some_and(|n| !Self::is_leaf_enode(n))
+                })
+                .collect();
+            scratch.reset();
+            choice_classes.sort_unstable_by_key(|t| t.0);
+
+            for t in choice_classes {
+                let ti = t.0 as usize;
+                let Some(prev_node) = scratch.chosen[ti] else {
+                    continue;
+                };
+                let mut best_alt = prev_node;
+                let mut best_key = (
+                    cur_cost,
+                    enode_is_synthetic(prev_node, self.initial_term_count),
+                    prev_node,
+                );
+
+                for &alt in &self.candidates[ti] {
+                    if alt == prev_node {
+                        continue;
+                    }
+                    if self.reaches(alt, t, opaque_nodes, scratch) {
+                        continue;
+                    }
+                    scratch.chosen[ti] = Some(alt);
+                    if let Some(alt_cost) = self.dag_cost(root, opaque_nodes, scratch) {
+                        let key = (
+                            alt_cost,
+                            enode_is_synthetic(alt, self.initial_term_count),
+                            alt,
+                        );
+                        if key < best_key {
+                            best_key = key;
+                            best_alt = alt;
+                        }
+                    }
+                }
+
+                scratch.chosen[ti] = Some(best_alt);
+                if best_alt != prev_node {
+                    if self.best[ti].is_some_and(|(_, b)| b == best_alt) {
+                        overrides.remove(&t);
+                    } else {
+                        overrides.insert(t, best_alt);
+                    }
+                    cur_cost = best_key.0;
+                    improved = true;
+                }
+            }
+            if !improved {
+                break;
+            }
+        }
+
+        // Restore `scratch.chosen` to baseline `self.best` for the next root.
+        for &t in overrides.keys() {
+            let ti = t.0 as usize;
+            scratch.chosen[ti] = self.best[ti].map(|(_, node)| node);
+        }
+
+        overrides
+    }
+}
+
+/// Bottom-up Bellman-Ford extraction (deduplicating identical child e-classes
+/// within each enode) plus per-class candidate lists for per-root DAG refinement.
+fn prepare_extraction(
     theory: &Theory,
     opaque_nodes: &[OpaqueNode],
     initial_term_count: u32,
-) -> Vec<Option<(u128, Enode)>> {
+) -> ExtractionState {
     let num_terms = theory.uf.term_.len();
     let mut min_stage = vec![0i64; num_terms];
     for (t, s) in theory.min_stage_.iter_all() {
         min_stage[t.0 as usize] = s;
+    }
+    let mut is_float = vec![false; num_terms];
+    for (t, ty) in theory.ty_.iter_all() {
+        if ty == search_engine::TY_FLOAT {
+            is_float[t.0 as usize] = true;
+        }
     }
 
     let mut raw_enodes = Vec::new();
     theory.serialize(&mut raw_enodes);
 
     let mut enodes: Vec<(Enode, Term)> = Vec::with_capacity(raw_enodes.len());
+    let mut candidates: Vec<Vec<Enode>> = vec![Vec::new(); num_terms];
     for (node, ec) in raw_enodes {
         let Eclass::Term(t) = ec else {
             continue;
@@ -1034,121 +1597,33 @@ fn compute_best_enodes(
         if matches!(node, Enode::Raised(..)) {
             continue;
         }
+        candidates[t.0 as usize].push(node);
         enodes.push((node, t));
     }
 
-    let is_synthetic = |node: Enode| -> bool {
-        let syn = |e: Eclass| term_of(e).0 >= initial_term_count;
-        match node {
-            Enode::Unary(_, a) | Enode::Read(_, _, _, a) => syn(a),
-            Enode::Binary(_, a, b)
-            | Enode::Index(_, _, a, b, _, _)
-            | Enode::Scan(_, _, _, a, b) => syn(a) || syn(b),
-            Enode::Ternary(_, a, b, c) | Enode::Choose(a, b, c) => syn(a) || syn(b) || syn(c),
-            Enode::Quaternary(_, a, b, c, d)
-            | Enode::Fold(_, a, b, c, d)
-            | Enode::Tap(_, _, _, a, b, c, d) => syn(a) || syn(b) || syn(c) || syn(d),
-            _ => false,
-        }
-    };
-
     let mut best: Vec<Option<(u128, bool, Enode)>> = vec![None; num_terms];
+    let mut seen_children: Vec<Term> = Vec::with_capacity(8);
 
     loop {
         let mut changed = false;
         for &(node, t) in &enodes {
-            let head_cost = match node {
-                Enode::Absent() | Enode::Index(..) => 0u128,
-                Enode::Unary(op, _) | Enode::Binary(op, _, _) => {
-                    let w = u128::from(stage_weight(min_stage[t.0 as usize]));
-                    if is_expensive_op(op) { w * 16 } else { w }
-                }
-                _ => u128::from(stage_weight(min_stage[t.0 as usize])),
-            };
+            let head_cost = enode_head_cost(node, min_stage[t.0 as usize]);
 
-            let child_cost = |c: Term, best: &[Option<(u128, bool, Enode)>]| -> Option<u128> {
-                best[c.0 as usize].map(|(cost, _, _)| cost)
-            };
+            seen_children.clear();
+            let mut sum = Some(head_cost);
+            for_each_enode_child(node, opaque_nodes, |c| {
+                if !seen_children.contains(&c) {
+                    seen_children.push(c);
+                    sum = sum
+                        .zip(best[c.0 as usize].map(|(cost, _, _)| cost))
+                        .map(|(acc, cc)| acc.saturating_add(cc));
+                }
+            });
 
-            let total: Option<u128> = match node {
-                Enode::Absent()
-                | Enode::Const(_)
-                | Enode::Param(_, _)
-                | Enode::Integral(_, _)
-                | Enode::Context(_)
-                | Enode::Neighbor(_) => Some(head_cost),
-                Enode::Unary(_, a) | Enode::Read(_, _, _, a) => {
-                    child_cost(term_of(a), &best).map(|ca| head_cost.saturating_add(ca))
-                }
-                Enode::Binary(_, a, b)
-                | Enode::Index(_, _, a, b, _, _)
-                | Enode::Scan(_, _, _, a, b) => child_cost(term_of(a), &best)
-                    .zip(child_cost(term_of(b), &best))
-                    .map(|(ca, cb)| head_cost.saturating_add(ca).saturating_add(cb)),
-                Enode::Ternary(_, a, b, c) | Enode::Choose(a, b, c) => {
-                    child_cost(term_of(a), &best)
-                        .zip(child_cost(term_of(b), &best))
-                        .zip(child_cost(term_of(c), &best))
-                        .map(|((ca, cb), cc)| {
-                            head_cost
-                                .saturating_add(ca)
-                                .saturating_add(cb)
-                                .saturating_add(cc)
-                        })
-                }
-                Enode::Quaternary(_, a, b, c, d) | Enode::Fold(_, a, b, c, d) => {
-                    child_cost(term_of(a), &best)
-                        .zip(child_cost(term_of(b), &best))
-                        .zip(child_cost(term_of(c), &best))
-                        .zip(child_cost(term_of(d), &best))
-                        .map(|(((ca, cb), cc), cd)| {
-                            head_cost
-                                .saturating_add(ca)
-                                .saturating_add(cb)
-                                .saturating_add(cc)
-                                .saturating_add(cd)
-                        })
-                }
-                // Tap skips its index child in BodyCostModel.
-                Enode::Tap(_, _, _, _idx, w, sh, val) => child_cost(term_of(w), &best)
-                    .zip(child_cost(term_of(sh), &best))
-                    .zip(child_cost(term_of(val), &best))
-                    .map(|((cw, cs), cv)| {
-                        head_cost
-                            .saturating_add(cw)
-                            .saturating_add(cs)
-                            .saturating_add(cv)
-                    }),
-                Enode::Opaque(idx) => {
-                    let mut sum = Some(head_cost);
-                    match &opaque_nodes[idx as usize] {
-                        OpaqueNode::Switch(x, xs) | OpaqueNode::Pick(x, xs) => {
-                            sum = sum
-                                .zip(child_cost(*x, &best))
-                                .map(|(acc, c)| acc.saturating_add(c));
-                            for &child in xs {
-                                sum = sum
-                                    .zip(child_cost(child, &best))
-                                    .map(|(acc, c)| acc.saturating_add(c));
-                            }
-                        }
-                        OpaqueNode::Items(xs) => {
-                            for &child in xs {
-                                sum = sum
-                                    .zip(child_cost(child, &best))
-                                    .map(|(acc, c)| acc.saturating_add(c));
-                            }
-                        }
-                    }
-                    sum
-                }
-                _ => None,
-            };
-
-            let Some(cost) = total else {
+            let Some(cost) = sum else {
                 continue;
             };
-            let syn = is_synthetic(node);
+            let syn = enode_is_synthetic(node, initial_term_count);
             let slot = &mut best[t.0 as usize];
             let better = match *slot {
                 None => true,
@@ -1166,394 +1641,180 @@ fn compute_best_enodes(
         }
     }
 
-    best.into_iter()
+    let best = best
+        .into_iter()
         .map(|slot| slot.map(|(cost, _, node)| (cost, node)))
-        .collect()
+        .collect();
+
+    let has_multi_choice = candidates.iter().any(|c| c.len() > 1);
+    ExtractionState {
+        best,
+        min_stage,
+        is_float,
+        candidates,
+        has_multi_choice,
+        initial_term_count,
+    }
 }
 
-fn reconstruct_into_arena(
-    arena: &mut Arena,
-    t: Term,
-    best: &[Option<(u128, Enode)>],
-    opaque_nodes: &[OpaqueNode],
-    env_idx: &[usize],
-    env_rev: &[EnvId],
-    cache: &mut [Option<ArenaTermId>],
-) -> ArenaTermId {
-    if let Some(existing) = cache[t.0 as usize] {
-        return existing;
+struct ReconstructCtx<'a> {
+    best: &'a [Option<(u128, Enode)>],
+    overrides: &'a HashMap<Term, Enode>,
+    opaque_nodes: &'a [OpaqueNode],
+    env_idx: &'a [usize],
+    env_rev: &'a [EnvId],
+}
+
+impl ReconstructCtx<'_> {
+    fn resolve_env(&self, e: Eclass) -> EnvId {
+        self.env_rev[self.env_idx[env_of(e).0 as usize]]
     }
-    let Some((_, node)) = best[t.0 as usize] else {
-        unreachable!("body root must be extractable");
-    };
-    let resolve_env = |e: Eclass| env_rev[env_idx[env_of(e).0 as usize]];
-    let op = match node {
-        Enode::Absent() => Op::Absent,
-        Enode::Const(d) => Op::Const(search_engine::datum_value(d)),
-        Enode::Param(e, slot) => Op::Param(resolve_env(e), slot as u32),
-        Enode::Integral(e, slot) => Op::Integral(resolve_env(e), slot as u32),
-        Enode::Context(k) => Op::Context(Context::from(Name::at(k))),
-        Enode::Unary(k, a) => {
-            let a = reconstruct_into_arena(
-                arena,
-                term_of(a),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            Op::Unary(Unary::from(Name::at(k)), a)
+
+    fn reconstruct(
+        &self,
+        arena: &mut Arena,
+        t: Term,
+        cache: &mut [Option<ArenaTermId>],
+    ) -> ArenaTermId {
+        if let Some(existing) = cache[t.0 as usize] {
+            return existing;
         }
-        Enode::Binary(k, a, b) => {
-            let a = reconstruct_into_arena(
-                arena,
-                term_of(a),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            let b = reconstruct_into_arena(
-                arena,
-                term_of(b),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            Op::Binary(Binary::from(Name::at(k)), a, b)
-        }
-        Enode::Ternary(k, a, b, c) => {
-            let a = reconstruct_into_arena(
-                arena,
-                term_of(a),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            let b = reconstruct_into_arena(
-                arena,
-                term_of(b),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            let c = reconstruct_into_arena(
-                arena,
-                term_of(c),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            Op::Ternary(Ternary::from(Name::at(k)), a, b, c)
-        }
-        Enode::Quaternary(k, a, b, c, d) => {
-            let a = reconstruct_into_arena(
-                arena,
-                term_of(a),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            let b = reconstruct_into_arena(
-                arena,
-                term_of(b),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            let c = reconstruct_into_arena(
-                arena,
-                term_of(c),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            let d = reconstruct_into_arena(
-                arena,
-                term_of(d),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            Op::Quaternary(Quaternary::from(Name::at(k)), a, b, c, d)
-        }
-        Enode::Choose(a, b, c) => {
-            let a = reconstruct_into_arena(
-                arena,
-                term_of(a),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            let b = reconstruct_into_arena(
-                arena,
-                term_of(b),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            let c = reconstruct_into_arena(
-                arena,
-                term_of(c),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            Op::Choose(a, b, c)
-        }
-        Enode::Opaque(idx) => match &opaque_nodes[idx as usize] {
-            OpaqueNode::Switch(x, xs) => {
-                let rx =
-                    reconstruct_into_arena(arena, *x, best, opaque_nodes, env_idx, env_rev, cache);
-                let rxs: Box<[ArenaTermId]> = xs
-                    .iter()
-                    .map(|&c| {
-                        reconstruct_into_arena(
-                            arena,
-                            c,
-                            best,
-                            opaque_nodes,
-                            env_idx,
-                            env_rev,
-                            cache,
-                        )
-                    })
-                    .collect();
-                Op::Switch(rx, rxs)
+        let Some(node) = self
+            .overrides
+            .get(&t)
+            .copied()
+            .or_else(|| self.best[t.0 as usize].map(|(_, n)| n))
+        else {
+            unreachable!("body root must be extractable");
+        };
+        let op = match node {
+            Enode::Absent() => Op::Absent,
+            Enode::Const(d) => Op::Const(search_engine::datum_value(d)),
+            Enode::Param(e, slot) => Op::Param(self.resolve_env(e), slot as u32),
+            Enode::Integral(e, slot) => Op::Integral(self.resolve_env(e), slot as u32),
+            Enode::Context(k) => Op::Context(Context::from(Name::at(k))),
+            Enode::Unary(k, a) => {
+                let a = self.reconstruct(arena, term_of(a), cache);
+                Op::Unary(Unary::from(Name::at(k)), a)
             }
-            OpaqueNode::Items(xs) => {
-                let rxs: Box<[ArenaTermId]> = xs
-                    .iter()
-                    .map(|&c| {
-                        reconstruct_into_arena(
-                            arena,
-                            c,
-                            best,
-                            opaque_nodes,
-                            env_idx,
-                            env_rev,
-                            cache,
-                        )
-                    })
-                    .collect();
-                Op::Items(rxs)
+            Enode::Binary(k, a, b) => {
+                let a = self.reconstruct(arena, term_of(a), cache);
+                let b = self.reconstruct(arena, term_of(b), cache);
+                Op::Binary(Binary::from(Name::at(k)), a, b)
             }
-            OpaqueNode::Pick(x, xs) => {
-                let rx =
-                    reconstruct_into_arena(arena, *x, best, opaque_nodes, env_idx, env_rev, cache);
-                let rxs: Box<[ArenaTermId]> = xs
-                    .iter()
-                    .map(|&c| {
-                        reconstruct_into_arena(
-                            arena,
-                            c,
-                            best,
-                            opaque_nodes,
-                            env_idx,
-                            env_rev,
-                            cache,
-                        )
-                    })
-                    .collect();
-                Op::Pick(rx, rxs)
+            Enode::Ternary(k, a, b, c) => {
+                let a = self.reconstruct(arena, term_of(a), cache);
+                let b = self.reconstruct(arena, term_of(b), cache);
+                let c = self.reconstruct(arena, term_of(c), cache);
+                Op::Ternary(Ternary::from(Name::at(k)), a, b, c)
             }
-        },
-        Enode::Index(scope, binder, lo, hi, shared, limit) => {
-            let start = reconstruct_into_arena(
-                arena,
-                term_of(lo),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            let end = reconstruct_into_arena(
-                arena,
-                term_of(hi),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            Op::Index {
-                scope: scope as u32,
-                binder: binder as u32,
-                start,
-                end,
-                shared,
-                limit: limit as u32,
+            Enode::Quaternary(k, a, b, c, d) => {
+                let a = self.reconstruct(arena, term_of(a), cache);
+                let b = self.reconstruct(arena, term_of(b), cache);
+                let c = self.reconstruct(arena, term_of(c), cache);
+                let d = self.reconstruct(arena, term_of(d), cache);
+                Op::Quaternary(Quaternary::from(Name::at(k)), a, b, c, d)
             }
-        }
-        Enode::Fold(reducer, idx, body, filter, default) => {
-            let index = reconstruct_into_arena(
-                arena,
-                term_of(idx),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            let body = reconstruct_into_arena(
-                arena,
-                term_of(body),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            let filter = reconstruct_into_arena(
-                arena,
-                term_of(filter),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            let default = reconstruct_into_arena(
-                arena,
-                term_of(default),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            Op::Fold {
-                reducer: Reducer::from(Name::at(reducer)),
-                index,
-                body,
-                filter,
-                default,
+            Enode::Choose(a, b, c) => {
+                let a = self.reconstruct(arena, term_of(a), cache);
+                let b = self.reconstruct(arena, term_of(b), cache);
+                let c = self.reconstruct(arena, term_of(c), cache);
+                Op::Choose(a, b, c)
             }
-        }
-        Enode::Read(env, port, mode, index) => {
-            let index = reconstruct_into_arena(
-                arena,
-                term_of(index),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            Op::Read {
-                env: resolve_env(env),
-                port: port as u32,
-                mode: name_to_read_mode(Name::at(mode)),
-                index,
+            Enode::Opaque(idx) => match &self.opaque_nodes[idx as usize] {
+                OpaqueNode::Switch(x, xs) => {
+                    let rx = self.reconstruct(arena, *x, cache);
+                    let rxs: Box<[ArenaTermId]> = xs
+                        .iter()
+                        .map(|&c| self.reconstruct(arena, c, cache))
+                        .collect();
+                    Op::Switch(rx, rxs)
+                }
+                OpaqueNode::Items(xs) => {
+                    let rxs: Box<[ArenaTermId]> = xs
+                        .iter()
+                        .map(|&c| self.reconstruct(arena, c, cache))
+                        .collect();
+                    Op::Items(rxs)
+                }
+                OpaqueNode::Pick(x, xs) => {
+                    let rx = self.reconstruct(arena, *x, cache);
+                    let rxs: Box<[ArenaTermId]> = xs
+                        .iter()
+                        .map(|&c| self.reconstruct(arena, c, cache))
+                        .collect();
+                    Op::Pick(rx, rxs)
+                }
+            },
+            Enode::Index(scope, binder, lo, hi, shared, limit) => {
+                let start = self.reconstruct(arena, term_of(lo), cache);
+                let end = self.reconstruct(arena, term_of(hi), cache);
+                Op::Index {
+                    scope: scope as u32,
+                    binder: binder as u32,
+                    start,
+                    end,
+                    shared,
+                    limit: limit as u32,
+                }
             }
-        }
-        Enode::Neighbor(env) => Op::Neighbor(resolve_env(env)),
-        Enode::Scan(env, port, dir, decay, body) => {
-            let decay = reconstruct_into_arena(
-                arena,
-                term_of(decay),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            let body = reconstruct_into_arena(
-                arena,
-                term_of(body),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            Op::Scan {
-                env: resolve_env(env),
-                port: port as u32,
-                direction: Direction::from(Name::at(dir)),
-                decay,
-                body,
+            Enode::Fold(reducer, idx, body, filter, default) => {
+                let index = self.reconstruct(arena, term_of(idx), cache);
+                let body = self.reconstruct(arena, term_of(body), cache);
+                let filter = self.reconstruct(arena, term_of(filter), cache);
+                let default = self.reconstruct(arena, term_of(default), cache);
+                Op::Fold {
+                    reducer: Reducer::from(Name::at(reducer)),
+                    index,
+                    body,
+                    filter,
+                    default,
+                }
             }
-        }
-        Enode::Tap(env, port, mode, index, weight, shift, value) => {
-            let index = reconstruct_into_arena(
-                arena,
-                term_of(index),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            let weight = reconstruct_into_arena(
-                arena,
-                term_of(weight),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            let shift = reconstruct_into_arena(
-                arena,
-                term_of(shift),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            let value = reconstruct_into_arena(
-                arena,
-                term_of(value),
-                best,
-                opaque_nodes,
-                env_idx,
-                env_rev,
-                cache,
-            );
-            Op::Tap {
-                env: resolve_env(env),
-                port: port as u32,
-                mode: name_to_read_mode(Name::at(mode)),
-                index,
-                weight,
-                shift,
-                value,
+            Enode::Read(env, port, mode, index) => {
+                let index = self.reconstruct(arena, term_of(index), cache);
+                Op::Read {
+                    env: self.resolve_env(env),
+                    port: port as u32,
+                    mode: name_to_read_mode(Name::at(mode)),
+                    index,
+                }
             }
-        }
-        _ => {
-            unreachable!("unexpected non-term enode in extraction")
-        }
-    };
-    let out = arena.intern(op);
-    cache[t.0 as usize] = Some(out);
-    out
+            Enode::Neighbor(env) => Op::Neighbor(self.resolve_env(env)),
+            Enode::Scan(env, port, dir, decay, body) => {
+                let decay = self.reconstruct(arena, term_of(decay), cache);
+                let body = self.reconstruct(arena, term_of(body), cache);
+                Op::Scan {
+                    env: self.resolve_env(env),
+                    port: port as u32,
+                    direction: Direction::from(Name::at(dir)),
+                    decay,
+                    body,
+                }
+            }
+            Enode::Tap(env, port, mode, index, weight, shift, value) => {
+                let index = self.reconstruct(arena, term_of(index), cache);
+                let weight = self.reconstruct(arena, term_of(weight), cache);
+                let shift = self.reconstruct(arena, term_of(shift), cache);
+                let value = self.reconstruct(arena, term_of(value), cache);
+                Op::Tap {
+                    env: self.resolve_env(env),
+                    port: port as u32,
+                    mode: name_to_read_mode(Name::at(mode)),
+                    index,
+                    weight,
+                    shift,
+                    value,
+                }
+            }
+            _ => {
+                unreachable!("unexpected non-term enode in extraction")
+            }
+        };
+        let out = arena.intern(op);
+        cache[t.0 as usize] = Some(out);
+        out
+    }
 }
 
 // --- Affine distribution over finite linear regions directly on `ir::Arena` ---
@@ -1696,7 +1957,6 @@ fn collect_affine_candidates(
     for &region_root in &order {
         if usage.get(&region_root).copied().unwrap_or(0) != 2
             || links[&region_root] == LinkKind::None
-            || !arena.is_finite(region_root)
         {
             continue;
         }
@@ -1704,6 +1964,7 @@ fn collect_affine_candidates(
         let mut coeffs: IndexMap<Option<ArenaTermId>, ArenaTermId> = IndexMap::new();
         let mut nodes_expanded = 0usize;
         let mut changed_shape = false;
+        let mut unsafe_rewrite = false;
 
         struct AffineWalk<'a> {
             arena: &'a mut Arena,
@@ -1713,10 +1974,14 @@ fn collect_affine_candidates(
             coeffs: &'a mut IndexMap<Option<ArenaTermId>, ArenaTermId>,
             nodes_expanded: &'a mut usize,
             changed_shape: &'a mut bool,
+            unsafe_rewrite: &'a mut bool,
         }
 
         impl AffineWalk<'_> {
             fn walk(&mut self, t: ArenaTermId, is_root: bool, neg: bool, scale: ArenaTermId) {
+                if *self.unsafe_rewrite {
+                    return;
+                }
                 let kind = self.links[&t];
                 let expand = kind != LinkKind::None
                     && (is_root || self.usage.get(&t).copied().unwrap_or(0) == 1);
@@ -1724,6 +1989,13 @@ fn collect_affine_candidates(
                     *self.nodes_expanded += 1;
                     match *self.arena.op(t) {
                         Op::Binary(op, a, b) if kind == LinkKind::AddSub => {
+                            if scale != self.one {
+                                if !self.arena.is_finite(scale) {
+                                    *self.unsafe_rewrite = true;
+                                    return;
+                                }
+                                *self.changed_shape = true;
+                            }
                             let sub = op == Binary::Subtract;
                             self.walk(a, false, neg, scale);
                             self.walk(b, false, neg ^ sub, scale);
@@ -1754,12 +2026,26 @@ fn collect_affine_candidates(
                     (Some(t), scale)
                 } else {
                     let prod = self.arena.intern(Op::Binary(Binary::Multiply, t, scale));
+                    if !self.arena.is_finite(prod) {
+                        *self.unsafe_rewrite = true;
+                        return;
+                    }
                     (None, prod)
                 };
 
                 if let Some(&prev) = self.coeffs.get(&key) {
+                    if let Some(atom) = key
+                        && !self.arena.is_finite(atom)
+                    {
+                        *self.unsafe_rewrite = true;
+                        return;
+                    }
                     let op = if neg { Binary::Subtract } else { Binary::Add };
                     let combined = self.arena.intern(Op::Binary(op, prev, piece_scale));
+                    if !self.arena.is_finite(combined) {
+                        *self.unsafe_rewrite = true;
+                        return;
+                    }
                     self.coeffs.insert(key, combined);
                     *self.changed_shape = true;
                 } else {
@@ -1784,10 +2070,11 @@ fn collect_affine_candidates(
             coeffs: &mut coeffs,
             nodes_expanded: &mut nodes_expanded,
             changed_shape: &mut changed_shape,
+            unsafe_rewrite: &mut unsafe_rewrite,
         };
         walker.walk(region_root, true, false, one);
 
-        if !changed_shape || nodes_expanded <= 1 {
+        if unsafe_rewrite || !changed_shape || nodes_expanded <= 1 {
             continue;
         }
 

@@ -2,7 +2,7 @@
 //! facts over [`super::Arena`].
 use super::{Arena, Op, TermId, contains_free};
 use donder_language::{
-    ir::{Binary, Reducer, Unary},
+    ir::{Binary, Reducer},
     scalar,
     values::Type,
 };
@@ -65,21 +65,13 @@ pub(crate) fn cost_operands(arena: &Arena, id: TermId) -> Vec<TermId> {
     }
 }
 
-fn is_expensive(op: &Op) -> bool {
-    matches!(
-        op,
-        Op::Unary(
-            Unary::Sin | Unary::Cos | Unary::Tan | Unary::Exp | Unary::Log | Unary::Sqrt,
-            _
-        ) | Op::Binary(Binary::Power | Binary::Atan2, _, _)
-    )
-}
-
-fn stage_weight(stage: u8) -> u128 {
-    match stage {
-        0 | 1 => 1,
-        2 | 3 => 4,
-        _ => 128,
+fn op_multiplier(op: &Op) -> u128 {
+    use donder_search_engine::{Name, op_weight};
+    match op {
+        Op::Unary(u, _) => op_weight(Name::from(*u)),
+        Op::Binary(b, _, _) => op_weight(Name::from(*b)),
+        Op::Ternary(t, _, _, _) => op_weight(Name::from(*t)),
+        _ => 1,
     }
 }
 
@@ -87,12 +79,7 @@ pub(crate) fn term_weight(arena: &Arena, id: TermId) -> u128 {
     if id == arena.common.absent {
         return 0;
     }
-    let w = stage_weight(arena.stage(id));
-    if is_expensive(arena.op(id)) {
-        w * 16
-    } else {
-        w
-    }
+    donder_search_engine::stage_weight(arena.stage(id)) * op_multiplier(arena.op(id))
 }
 
 /// Additive physical score of an implementation root: each distinct term in the

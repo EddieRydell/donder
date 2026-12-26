@@ -2413,7 +2413,14 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                     FloatBinary::Add => map1(sel, dst, a, |x| real(x + b)),
                     FloatBinary::Subtract => map1(sel, dst, a, |x| real(x - b)),
                     FloatBinary::Multiply => map1(sel, dst, a, |x| real(x * b)),
-                    FloatBinary::Divide => map1(sel, dst, a, |x| real(x / b)),
+                    FloatBinary::Divide => {
+                        if b.is_finite() && b.abs() >= f32::MIN_POSITIVE {
+                            let inv = 1.0 / b;
+                            map1(sel, dst, a, |x| real(x * inv));
+                        } else {
+                            map1(sel, dst, a, |x| real(x / b));
+                        }
+                    }
                     _ => apply1(sel, dst, a, |x| binary(op, x, b)),
                 }
             }
@@ -2435,7 +2442,19 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                         B::Add => map2(sel, dst, a, b, |a, b| real(a + b)),
                         B::Subtract => map2(sel, dst, a, b, |a, b| real(a - b)),
                         B::Multiply => map2(sel, dst, a, b, |a, b| real(a * b)),
-                        B::Divide => map2(sel, dst, a, b, |a, b| real(a / b)),
+                        B::Divide => {
+                            if b.is_scalar() {
+                                let d = b.at(0);
+                                if d.is_finite() && d.abs() >= f32::MIN_POSITIVE {
+                                    let inv = 1.0 / d;
+                                    map1(sel, dst, a, |a| real(a * inv));
+                                } else {
+                                    map1(sel, dst, a, |a| real(a / d));
+                                }
+                            } else {
+                                map2(sel, dst, a, b, |a, b| real(a / b));
+                            }
+                        }
                         B::Min => map2(sel, dst, a, b, min_float),
                         B::Max => map2(sel, dst, a, b, max_float),
                         B::ValueOr => map2(sel, dst, a, b, value_or),
@@ -2505,6 +2524,9 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                     let (a, b) = (a.at(0), b.at(0));
                     if distance {
                         map2(sel, dst, x, y, |x, y| squared_distance(x, y, a, b));
+                    } else if y.is_scalar() {
+                        let y = y.at(0) * b;
+                        map1(sel, dst, x, |x| real(x * a + y));
                     } else {
                         map2(sel, dst, x, y, |x, y| real(x * a + y * b));
                     }
