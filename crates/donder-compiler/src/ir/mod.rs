@@ -2,7 +2,6 @@
 //! (`Type`, `Domain`, `Free`, `Band`) computed once at interning time.
 pub(crate) mod analysis;
 pub(crate) mod bind;
-pub(crate) mod bridge;
 pub(crate) mod eval;
 pub(crate) mod facts;
 pub(crate) mod lower;
@@ -245,6 +244,11 @@ impl Arena {
             ty,
             value: donder_language::scalar::numeric(value),
         }))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn len(&self) -> usize {
+        self.nodes.len()
     }
 
     pub(crate) fn op(&self, id: TermId) -> &Op {

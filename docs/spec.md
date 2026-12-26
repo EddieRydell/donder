@@ -16,7 +16,7 @@ live in [donder-language](../crates/donder-language/src/lib.rs).
 The [project cache](../crates/donder-project-io/src/check_cache.rs) reuses unchanged
 definitions. The [show pipeline](../crates/donder-compiler/src/vm/pipeline.rs) chooses
 implementations in the context of all retained outputs. Firmware builds omit
-the compiler, project model, parser and egglog.
+the compiler, project model, parser and `oatlog`.
 
 | Subject | Authoritative definitions |
 | --- | --- |
@@ -25,7 +25,7 @@ the compiler, project model, parser and egglog.
 | Surface → IR | [Lowering](../crates/donder-compiler/src/ir/lower.rs), [binding](../crates/donder-compiler/src/ir/bind.rs), [sites](../crates/donder-compiler/src/compose/operands.rs) and [show input](../crates/donder-compiler/src/vm/prepare.rs) |
 | IR analysis | [Arena](../crates/donder-compiler/src/ir/mod.rs), [types, domains and bounds](../crates/donder-compiler/src/ir/analysis.rs), [frame evaluator](../crates/donder-compiler/src/ir/eval.rs) and [resource shapes](../crates/donder-compiler/src/ir/normalize.rs) |
 | IR → IR | [Rule index below](#adding-an-equality), [batched e-sat](../crates/donder-compiler/src/optimize/native/search.rs) and [specialization](../crates/donder-compiler/src/compose/specialize.rs) |
-| Selection | [Lexical scoring](../crates/donder-compiler/src/ir/facts.rs), [show congruence](../crates/donder-compiler/src/optimize/show.egg) and [whole-show extraction](../crates/donder-compiler/src/optimize/extract.rs) |
+| Selection | [Lexical scoring](../crates/donder-compiler/src/ir/facts.rs), [show congruence](../crates/donder-compiler/src/show.rs) and [whole-show extraction](../crates/donder-compiler/src/optimize/extract.rs) |
 | IR → VM | [Virtual registers](../crates/donder-compiler/src/vm/registers.rs), [physical schedule](../crates/donder-compiler/src/vm/schedule.rs), [structured](../crates/donder-compiler/src/vm/fold/structured.rs) and [pointwise](../crates/donder-compiler/src/vm/pointwise.rs) instructions, [storage and words](../crates/donder-compiler/src/vm/emit.rs) and [show placement](../crates/donder-compiler/src/vm/image.rs) |
 | Resources | [Function judgment](../crates/donder-compiler/src/vm/cost/function.rs), [event algebra](../crates/donder-compiler/src/vm/cost/algebra.rs), [work estimates](../crates/donder-compiler/src/vm/cost/infer.rs), [lifetimes](../crates/donder-compiler/src/vm/cost/lifetimes.rs), [live signals](../crates/donder-compiler/src/vm/layout.rs), [show admission](../crates/donder-compiler/src/vm/extraction.rs), [image counts](../crates/donder-runtime/src/host/builder/image.rs) and [pools](../crates/donder-runtime/src/host/builder/pool/resources.rs) |
 | Tooling | [Reference evaluation of checked syntax](../crates/donder-compiler/src/semantics.rs), [listings](../crates/donder-compiler/src/listing.rs) and [standalone admission](../crates/donder-compiler/src/vm/cost/standalone.rs) |
@@ -42,10 +42,10 @@ change in rounding can also change a branch or a random seed.
 | --- | --- |
 | Mandatory lowering of an array or table observation | [Directed normalizer (`optimize = false`)](../crates/donder-compiler/src/ir/normalize.rs) |
 | A directed simplification | [Directed normalizer](../crates/donder-compiler/src/ir/normalize.rs) |
-| A competing expression | [Batched e-sat rules](../crates/donder-compiler/src/optimize/native/search.egg) and [affine collector / budget scheduler](../crates/donder-compiler/src/optimize/native/search.rs) |
+| A competing expression | [Batched `oatlog` e-sat rules](../crates/donder-compiler/src/optimize/native/search_engine.rs) and [affine collector / admission driver](../crates/donder-compiler/src/optimize/native/search.rs) |
 | An application or residual parameter | [Instantiation, controls, capture and packaging](../crates/donder-compiler/src/ir/bind.rs) and [specialization](../crates/donder-compiler/src/compose/specialize.rs) |
 | An ordered fold or neighborhood | [Loop bounds and stencils](../crates/donder-compiler/src/ir/bind.rs), [support, masking and stable compaction](../crates/donder-compiler/src/ir/strip.rs) |
-| A signal equivalence | [Show routing and fusion](../crates/donder-compiler/src/compose/show.rs), [linking](../crates/donder-compiler/src/ir/bind.rs) and [show congruence](../crates/donder-compiler/src/optimize/show.egg) |
+| A signal equivalence | [Show routing and fusion](../crates/donder-compiler/src/compose/show.rs), [linking](../crates/donder-compiler/src/ir/bind.rs) and [show congruence](../crates/donder-compiler/src/show.rs) |
 | A specialization shared by several calls | [Families, shortlist and wave budgeting](../crates/donder-compiler/src/compose/specialize.rs) |
 | A pattern implementable by one VM instruction | [Sharing and pricing](../crates/donder-compiler/src/ir/facts.rs) and [virtual register facts](../crates/donder-compiler/src/vm/registers.rs). The [backend](../crates/donder-compiler/src/vm/kernel.rs) checks uses, register shape and placement. |
 
@@ -55,22 +55,23 @@ applying confluent rules (`optimize = false` for mandatory legalization,
 `optimize = true` for all directed simplifications) to a fixed point.
 Keep directed rules terminating and guard partial numerical operations.
 
-[Batched equality saturation](../crates/donder-compiler/src/optimize/native/search.egg)
-operates directly on `Term` inside transient batch e-graphs. Strictly-dominant
-simplifications use `(subsume ...)` to hide superseded enodes; competing
-equivalences emit `(Candidate lhs rhs priority)` for `BudgetScheduler`
-admission and mark newly constructed terms with `(New t)` for incremental
-type and range propagation.
+[Batched equality saturation](../crates/donder-compiler/src/optimize/native/search_engine.rs)
+operates directly on `Term` inside transient AOT-compiled `oatlog` batch
+theories. Strictly-dominant simplifications use `:subsume` / `(subsume ...)`
+to hide superseded enodes; competing equivalences emit
+`(Candidate lhs rhs priority)` for `admit_candidates` admission and mark
+newly constructed terms with `(New t)` for incremental type and range
+propagation.
 
-Use `Equivalent` in [`show.egg`](../crates/donder-compiler/src/optimize/show.egg)
+Record equivalences in [`show.rs`](../crates/donder-compiler/src/show.rs)
 for signals or tuples of the same signature. A clip retains its event
-identity, time and target. `CloseCall` links each original effect call to
-its closure. `Position` locates that closure in a tuple. An operator stays
+identity, time and target. `close_calls` links each original effect call to
+its closure. `positions` locates that closure in a tuple. An operator stays
 a signal even if its final input disappears.
 
 ## What counts as a generated implementation
 
-The final egglog rebuild freezes the options for a show. Start at the output,
+`Compiler::close` freezes the congruence classes for a show. Start at the output,
 pick one executable member for each reachable signal class, and pick one
 tuple per demanded `Calls` class. For example, if two clips project row
 zero of the same tuple, both use the same implementation of that row.
@@ -78,7 +79,7 @@ They still contribute their separate durations. If a fused operator
 removes its sole producer, the producer no longer requires a choice.
 Only applications admitted for this show participate in selection.
 
-Egglog minimizes the positive additive score of admissible implementations.
+Whole-show extraction minimizes the positive additive score of admissible implementations.
 The VM measures the selected show's image and workspace. An oversized
 show fails admission even if another assignment could fit. The score
 approximates work, and the search budgets bound the generated set.

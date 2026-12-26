@@ -16,7 +16,6 @@
     )
 )]
 
-mod equations;
 mod ir;
 mod listing;
 mod optimize;
@@ -66,8 +65,6 @@ pub struct Compiler {
     pub(crate) target: VmTarget,
     pub(crate) db: lower::Database,
     pub(crate) show: show::Addresses,
-    show_tables: Vec<String>,
-    row_limit: Option<usize>,
 }
 impl Default for Compiler {
     fn default() -> Self {
@@ -77,29 +74,15 @@ impl Default for Compiler {
 
 impl Compiler {
     pub fn new(target: VmTarget) -> Self {
-        let (eg, show_tables) = equations::fresh_show();
         Self {
             target,
-            db: lower::Database::from_egraph(eg),
+            db: lower::Database::default(),
             show: Default::default(),
-            show_tables,
-            row_limit: None,
         }
     }
     pub(crate) fn finish(&mut self) {
-        // Drop all references to the builder at the same time as its
-        // native tables. Function bodies have no edges back into a show.
+        // Drop all builder-local show state. Function bodies in `self.db`
+        // have no edges back into a show and stay cached across edits.
         self.show = Default::default();
-        for name in &self.show_tables {
-            equations::checked(self.db.eg.clear_function(name));
-        }
-        // An egglog database retains old terms and their proofs. Bound edit
-        // history by one additional show's worth of rows. All native handles
-        // die with the database, after the VM has taken its own immutable image.
-        let rows = self.db.eg.num_tuples();
-        let limit = self.row_limit.get_or_insert_with(|| rows.saturating_mul(2));
-        if rows > *limit {
-            *self = Self::new(self.target);
-        }
     }
 }

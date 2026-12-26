@@ -1,14 +1,12 @@
 //! Outward numeric transfers used by the interval rules. The inputs
-//! are numbers and ranges only. No operation can access the database.
-use super::Datum;
-use crate::equations::Native;
+//! are numbers and ranges only.
 use donder_language::values::Value as Lit;
-use egglog::{EGraph, add_primitive, sort::F};
 use std::hash::{Hash, Hasher};
 
 /// An inclusive range of a numeric value, and whether it may be missing.
+#[allow(unreachable_pub)]
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Interval {
+pub struct Interval {
     pub min: f64,
     pub max: f64,
     missing: bool,
@@ -122,6 +120,19 @@ impl Interval {
 
 // Intervals have no NaN endpoints. Opposite signed zeros compare equal.
 impl Eq for Interval {}
+impl PartialOrd for Interval {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+impl Ord for Interval {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        (self.min + 0.0)
+            .total_cmp(&(other.min + 0.0))
+            .then_with(|| (self.max + 0.0).total_cmp(&(other.max + 0.0)))
+            .then_with(|| self.missing.cmp(&other.missing))
+    }
+}
 impl Hash for Interval {
     fn hash<H: Hasher>(&self, state: &mut H) {
         (self.min + 0.0).to_bits().hash(state);
@@ -132,13 +143,37 @@ impl Hash for Interval {
 
 /// Colors keep independent missing flags. Arrays have a length and a
 /// range for entries. A channel range never widens the other channels.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(crate) enum Band {
+#[allow(unreachable_pub)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Band {
     Scalar(Interval),
     Color([Interval; 3]),
     List { length: Interval, entries: Interval },
 }
-impl egglog::BaseValue for Band {}
+impl Default for Band {
+    fn default() -> Self {
+        Self::ANY
+    }
+}
+impl oatlog::runtime::RelationElement for Band {
+    const MIN_ID: Self = Self::Scalar(Interval {
+        min: -(f32::MAX as f64),
+        max: -(f32::MAX as f64),
+        missing: false,
+    });
+    const MAX_ID: Self = Self::List {
+        length: Interval {
+            min: f32::MAX as f64,
+            max: f32::MAX as f64,
+            missing: true,
+        },
+        entries: Interval {
+            min: f32::MAX as f64,
+            max: f32::MAX as f64,
+            missing: true,
+        },
+    };
+}
 
 impl Band {
     pub(crate) const ANY: Self = Self::Scalar(Interval::ANY);
@@ -423,291 +458,4 @@ impl Band {
             _ => Self::ANY,
         }
     }
-}
-
-pub(super) fn install(eg: &mut EGraph) {
-    Native::<Band>::new("Band").register(eg);
-    add_primitive!(
-        eg,
-        "interior-range" = |a: Band, b: Band| -> bool { a.interior_range(b) }
-    );
-    add_primitive!(eg, "zero-range" = |b: Band| -> bool { b.zero_range() });
-    add_primitive!(
-        eg,
-        "covers" = |x: Band, l: F, h: F| -> bool { x.covers(l.0.0, h.0.0) }
-    );
-    add_primitive!(eg, "finite" = |x: Band| -> bool { x.whole().is_finite() });
-    add_primitive!(
-        eg,
-        "present-only" = |x: Band| -> Band { Band::Scalar(x.whole().present()) }
-    );
-    add_primitive!(
-        eg,
-        "nonnegative" = |x: Band| -> bool { x.whole().min >= 0.0 }
-    );
-    add_primitive!(
-        eg,
-        "away-from-zero" = |x: Band| -> bool {
-            x.whole().min >= f64::from(f32::MIN_POSITIVE)
-                || x.whole().max <= -f64::from(f32::MIN_POSITIVE)
-        }
-    );
-    add_primitive!(
-        eg,
-        "entirely-less" = |x: Band, y: Band| -> bool { x.whole().max < y.whole().min }
-    );
-    add_primitive!(
-        eg,
-        "entirely-le" = |x: Band, y: Band| -> bool { x.whole().max <= y.whole().min }
-    );
-    add_primitive!(eg,"exact-float"=|x:Band| -?> Datum {
-        x.whole().single().map(|v|Datum::new(Lit::Float(v as f32)))
-    });
-    add_primitive!(eg,"exact-int"=|x:Band| -?> Datum {
-        x.whole().single().map(|v|Datum::new(Lit::Int(v as i32)))
-    });
-    add_primitive!(eg, "unknown" = || -> Band { Band::ANY });
-    add_primitive!(
-        eg,
-        "real-bounds" = || -> Band { Band::Scalar(Interval::ANY.present()) }
-    );
-    add_primitive!(
-        eg,
-        "time-bounds" =
-            || -> Band { Band::Scalar(Interval::new(-(u64::MAX as f64), u64::MAX as f64, false)) }
-    );
-    add_primitive!(
-        eg,
-        "duration-bounds" = || -> Band { Band::Scalar(Interval::new(0.0, u64::MAX as f64, false)) }
-    );
-    add_primitive!(
-        eg,
-        "ordinal-bounds" =
-            || -> Band { Band::Scalar(Interval::new(0.0, f64::from(i32::MAX), false)) }
-    );
-    add_primitive!(
-        eg,
-        "value-bounds" = |v: Datum| -> Band { Band::datum(v.val()) }
-    );
-    add_primitive!(
-        eg,
-        "meet-bounds" = |a: Band, b: Band| -> Band { a.intersect(b) }
-    );
-    add_primitive!(
-        eg,
-        "join-bounds" = |a: Band, b: Band| -> Band { a.union(b) }
-    );
-    // These primitives are interval arithmetic only. Which operations
-    // wrap, can be missing, preserve a channel or admit a tighter proof
-    // is specified by the rules for the corresponding native constructor.
-    add_primitive!(
-        eg,
-        "band" = |l: F, h: F, missing: bool| -> Band {
-            Band::Scalar(Interval::new(l.0.0, h.0.0, missing))
-        }
-    );
-    add_primitive!(
-        eg,
-        "optional" = |a: Band| -> Band { a.map(|x| Interval { missing: true, ..x }) }
-    );
-    add_primitive!(
-        eg,
-        "neg-range" = |a: Band| -> Band { a.map(|x| Interval::new(-x.max, -x.min, x.missing)) }
-    );
-    add_primitive!(
-        eg,
-        "abs-range" = |a: Band| -> Band {
-            a.map(|x| {
-                let lo = if x.excludes_zero() {
-                    x.min.abs().min(x.max.abs())
-                } else {
-                    0.0
-                };
-                Interval::new(lo, x.min.abs().max(x.max.abs()), x.missing)
-            })
-        }
-    );
-    add_primitive!(
-        eg,
-        "floor-range" = |a: Band| -> Band { a.map(|x| x.monotonic(f64::floor)) }
-    );
-    add_primitive!(
-        eg,
-        "ceil-range" = |a: Band| -> Band { a.map(|x| x.monotonic(f64::ceil)) }
-    );
-    add_primitive!(
-        eg,
-        "round-range" = |a: Band| -> Band { a.map(|x| x.monotonic(f64::round)) }
-    );
-    add_primitive!(
-        eg,
-        "exp-range" = |a: Band| -> Band { a.map(|x| x.monotonic(f64::exp)) }
-    );
-    add_primitive!(
-        eg,
-        "sqrt-range" = |a: Band| -> Band {
-            a.map(|x| {
-                Interval::new(
-                    x.min.max(0.0).sqrt(),
-                    x.max.max(0.0).sqrt(),
-                    x.missing || x.min < 0.0,
-                )
-            })
-        }
-    );
-    add_primitive!(
-        eg,
-        "wrap-range" = |a: Band| -> Band { a.map(Interval::wrapped) }
-    );
-    add_primitive!(
-        eg,
-        "float-range" = |a: Band| -> Band {
-            a.map(|x| {
-                Interval::new(
-                    x.min.max(f64::from(i32::MIN)) as f32 as f64,
-                    x.max.min(f64::from(i32::MAX as f32)) as f32 as f64,
-                    false,
-                )
-            })
-        }
-    );
-    add_primitive!(
-        eg,
-        "trunc-range" = |a: Band| -> Band {
-            a.map(|x| Interval::new(f64::from(x.min as i32), f64::from(x.max as i32), false))
-        }
-    );
-    add_primitive!(
-        eg,
-        "plus-range" = |a: Band, b: Band| -> Band { a.pair(b, |x, y| x.corners(y, |l, h| l + h)) }
-    );
-    add_primitive!(
-        eg,
-        "minus-range" = |a: Band, b: Band| -> Band { a.pair(b, |x, y| x.corners(y, |l, h| l - h)) }
-    );
-    add_primitive!(
-        eg,
-        "times-range" = |a: Band, b: Band| -> Band { a.pair(b, |x, y| x.corners(y, |l, h| l * h)) }
-    );
-    add_primitive!(
-        eg,
-        "quotient-range" = |a: Band, b: Band| -> Band {
-            a.pair(b, |x, y| {
-                if y.excludes_zero() {
-                    x.corners(y, |l, h| l / h)
-                } else {
-                    Interval::ANY
-                }
-            })
-        }
-    );
-    add_primitive!(
-        eg,
-        "remainder-range" = |a: Band, b: Band, delta: i64| -> Band {
-            a.pair(b, |x, y| {
-                if !y.excludes_zero() {
-                    return Interval::ANY;
-                }
-                let m = y.min.abs().max(y.max.abs()) - delta as f64;
-                Interval::new(-m, m, x.missing || y.missing)
-            })
-        }
-    );
-    add_primitive!(
-        eg,
-        "min-range" = |a: Band, b: Band| -> Band {
-            a.pair(b, |x, y| {
-                Interval::new(x.min.min(y.min), x.max.min(y.max), x.missing || y.missing)
-            })
-        }
-    );
-    add_primitive!(
-        eg,
-        "max-range" = |a: Band, b: Band| -> Band {
-            a.pair(b, |x, y| {
-                Interval::new(x.min.max(y.min), x.max.max(y.max), x.missing || y.missing)
-            })
-        }
-    );
-    add_primitive!(
-        eg,
-        "coalesce-range" = |a: Band, b: Band| -> Band {
-            a.pair(b, |x, y| {
-                Interval::new(x.min.min(y.min), x.max.max(y.max), x.missing && y.missing)
-            })
-        }
-    );
-    add_primitive!(
-        eg,
-        "color-bounds" =
-            |a: Band, b: Band, c: Band| -> Band { Band::Color([a.whole(), b.whole(), c.whole()]) }
-    );
-    add_primitive!(
-        eg,
-        "channel-bounds" = |a: Band, i: i64| -> Band { Band::Scalar(a.ch(i as usize)) }
-    );
-    add_primitive!(
-        eg,
-        "array-bounds" = |n: i64, v: Band| -> Band {
-            Band::List {
-                length: Interval::exact(n as f64),
-                entries: v.whole(),
-            }
-        }
-    );
-    add_primitive!(
-        eg,
-        "length-bounds" = |xs: Band| -> Band { Band::Scalar(xs.length()) }
-    );
-    add_primitive!(
-        eg,
-        "entry-bounds" = |xs: Band| -> Band {
-            match xs {
-                Band::List { entries, .. } => Band::Scalar(entries),
-                _ => Band::ANY,
-            }
-        }
-    );
-    add_primitive!(
-        eg,
-        "last-bounds" =
-            |xs: Band| -> Band { Band::Scalar(Interval::new(-1.0, xs.length().max - 1.0, false)) }
-    );
-    add_primitive!(
-        eg,
-        "half-open" = |lo: Band, hi: Band| -> Band {
-            Band::Scalar(Interval::new(lo.whole().min, hi.whole().max - 1.0, false))
-        }
-    );
-    add_primitive!(
-        eg,
-        "cardinality" =
-            |lo: Band, hi: Band| -> Band { Band::Scalar(lo.whole().iterations_to(hi.whole())) }
-    );
-    add_primitive!(
-        eg,
-        "upper-int" = |r: Band| -> i64 { i64::from(r.whole().max.ceil() as u32) }
-    );
-    add_primitive!(
-        eg,
-        "zero-to" = |r: Band| -> Band { Band::Scalar(Interval::new(0.0, r.whole().max, false)) }
-    );
-    add_primitive!(
-        eg,
-        "one-to" = |r: Band| -> Band { Band::Scalar(Interval::new(1.0, r.whole().max, false)) }
-    );
-    add_primitive!(
-        eg,
-        "includes-origin" =
-            |l: Band, h: Band| -> bool { l.whole().max <= 0.0 && h.whole().min > 0.0 }
-    );
-    add_primitive!(
-        eg,
-        "list-range" = |n: Band, x: Band| -> Band {
-            Band::List {
-                length: n.whole(),
-                entries: x.whole(),
-            }
-        }
-    );
 }

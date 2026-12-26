@@ -85,14 +85,11 @@ pub(crate) fn encode(graph: &Registers, root: VReg, facts: &Facts, cost: &Cost) 
 }
 
 impl Choice {
-    pub(crate) fn program(
-        &self,
-        eg: &egglog::EGraph,
-    ) -> &donder_language::Shared<donder_language::vm::Program> {
+    pub(crate) fn program(&self) -> &donder_language::Shared<donder_language::vm::Program> {
         self.encoded
-            .get_or_init(|| donder_language::Shared::new(self.encode(eg)))
+            .get_or_init(|| donder_language::Shared::new(self.encode()))
     }
-    pub(crate) fn encode(&self, _eg: &egglog::EGraph) -> donder_language::vm::Program {
+    pub(crate) fn encode(&self) -> donder_language::vm::Program {
         donder_language::vm::Program::new(
             encode(
                 &self.slots.view(),
@@ -125,9 +122,9 @@ fn analysis_does_not_emit_and_binding_is_checked() {
     EMISSIONS.set(0);
     let mut db = crate::lower::Database::default();
     let options = super::candidates::open(&mut db, definition, false);
-    let selected = super::cost::standalone::minimum(&mut db.eg, &options).unwrap();
+    let selected = super::cost::standalone::minimum(&options).unwrap();
     assert_eq!(EMISSIONS.get(), 0);
-    let program = selected.encode(&db.eg);
+    let program = selected.encode();
     assert_eq!(EMISSIONS.get(), 1);
     assert!(program.clone().bind(vec![]).is_err());
     assert!(

@@ -88,7 +88,7 @@ fn example(check: impl FnOnce(&Show<'_, '_>, u128)) -> PreparedShow {
                 domain: builder.domain(),
                 placement: &placement,
             },
-            u128::try_from(&*price).unwrap(),
+            price.as_u128().unwrap(),
         );
         assert!(m.show.functions.values().all(|f| f.encoded.get().is_none()));
         m.place(root, builder, placement)
@@ -157,7 +157,7 @@ fn score(show: &Show<'_, '_>, selected: &Picks) -> u128 {
     fn signal(v: &Compiler, selected: &Picks, id: Id) -> u128 {
         let e = v.node(selected[&v.find(id)]);
         let local = if e.head == Head::Invoke {
-            v.show.functions[&e.children[0]].simple_score(&v.db.eg) + 1
+            v.show.functions[&e.children[0]].simple_score() + 1
         } else {
             1
         };
@@ -176,7 +176,7 @@ fn score(show: &Show<'_, '_>, selected: &Picks) -> u128 {
             if seen.insert(m.projection(call).unwrap()) {
                 let (class, index) = m.projection(call).unwrap();
                 let app = m.node(selected[&class]).children[index];
-                score += m.show.functions[&m.node(app).children[0]].simple_score(&m.db.eg);
+                score += m.show.functions[&m.node(app).children[0]].simple_score();
             }
         }
     }
@@ -231,13 +231,12 @@ fn shared_signal_price_can_exceed_machine_capacity() {
     let mut signal = layer;
     for _ in 0..128 {
         // One more VM mixer, but two edges priced at the entire previous cost.
-        let inputs = compiler.pack([signal, signal]);
-        signal = compiler.add(crate::show::Table::Mix, (inputs,));
+        signal = compiler.add_node(crate::show::ShowNode::Mix(Box::new([signal, signal])));
     }
     let root = compiler.root(signal, [layer, clip]);
     compiler.saturate(None);
     let score = compiler.extract(root).unwrap();
-    assert!(u128::try_from(&*score).is_err());
+    assert!(score.as_u128().is_none());
     assert_eq!(compiler.uses(compiler.chosen(signal)).len(), 129);
 }
 
@@ -310,10 +309,9 @@ fn translated_keys_preserve_each_lane_and_iteration() {
                 }
             }
         }
-        let p =
-            crate::vm::cost::standalone::minimum_for(&mut db.eg, &choices, &VmTarget::default())
-                .unwrap()
-                .encode(&db.eg);
+        let p = crate::vm::cost::standalone::minimum_for(&choices, &VmTarget::default())
+            .unwrap()
+            .encode();
         assert!(
             p.bytecode()
                 .instructions()

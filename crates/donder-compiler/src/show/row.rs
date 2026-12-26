@@ -1,32 +1,83 @@
-//! Decode a single constructor row on demand. These records are never
-//! stored. All dependencies refer to native terms via builder addresses.
-use donder_language::surface::DeclarationKind;
-
-use super::{Handle, Id};
+//! Pure-Rust show DAG nodes and on-demand decoded view rows.
+use super::Id;
 use crate::Compiler;
-use crate::equations::checked;
-use egglog::{prelude::*, sort::VecContainer};
+use crate::ir::{EnvId, TermId};
+use donder_language::{
+    ir::Constant,
+    surface::DeclarationKind,
+    values::{Color, Value},
+};
 
-// The index stores only a table tag. Decode the payload at the point
-// of use. Listings use the constructor names from the native schema.
-macro_rules! tables {
-    ($($t:ident $(($($field:ty),+))?),+ $(,)?) => {
-        #[derive(Clone, Copy)]
-        pub(crate) enum Table { $($t),+ }
-        impl Table {
-            pub(super) fn name(self) -> &'static str {
-                match self { $(Self::$t => stringify!($t)),+ }
-            }
-        }
-        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-        pub(crate) enum Head { $($t $(($($field),+))?),+ }
-    }
+/// Interned index of a closed call's constant argument slice.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct ArgListId(pub(crate) usize);
+
+/// Hash-consed whole-show node stored in [`super::Addresses`].
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum ShowNode {
+    Lambda {
+        root: Option<TermId>,
+        env: EnvId,
+        ports: u32,
+    },
+    BoundArguments {
+        serial: u64,
+        arity: u32,
+        site: Id,
+    },
+    Placement {
+        target: Option<u32>,
+        pixel_count: Option<i32>,
+        duration_bits: Option<u32>,
+        kind: DeclarationKind,
+    },
+    Slots {
+        dark: Option<Color>,
+        site: Id,
+        args: ArgListId,
+    },
+    Timing(u32, u32),
+    Snapshot(usize),
+    Invoke {
+        func: Id,
+        argv: Id,
+        signals: Box<[Id]>,
+    },
+    Calls(Box<[Id]>),
+    Execute {
+        root: TermId,
+        env: EnvId,
+        arity: u32,
+        keep: Box<[usize]>,
+        local: bool,
+    },
+    Clip {
+        serial: usize,
+        event: Option<u32>,
+        voice: bool,
+        app: Id,
+        timing: Id,
+        held: Box<[Id]>,
+    },
+    Layer {
+        index: usize,
+        enabled: bool,
+        sites: Box<[Id]>,
+    },
+    Mix(Box<[Id]>),
+    Black,
+    Show {
+        output: Id,
+        declarations: Box<[Id]>,
+    },
 }
-tables!(
-    Lambda(Handle),
-    BoundArguments(Handle, u32),
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Head {
+    Lambda(EnvId),
+    BoundArguments(u64, u32),
     Placement(Option<u32>, Option<i32>, Option<u32>, DeclarationKind),
-    Slots(Handle, Handle),
+    Slots(Option<Color>, ArgListId),
     Timing(u32, u32),
     Snapshot(usize),
     Invoke,
@@ -37,7 +88,17 @@ tables!(
     Mix,
     Black,
     Show,
-);
+}
+
+impl ShowNode {
+    pub(crate) fn signals(&self) -> &[Id] {
+        match self {
+            Self::Invoke { signals, .. } => signals,
+            Self::Mix(inputs) => inputs,
+            _ => &[],
+        }
+    }
+}
 
 pub(crate) struct Row {
     pub(crate) head: Head,
@@ -45,6 +106,7 @@ pub(crate) struct Row {
 }
 
 impl Row {
+    #[cfg(test)]
     pub(crate) fn signals(&self) -> &[Id] {
         match self.head {
             Head::Invoke => &self.children[2..],
@@ -55,117 +117,142 @@ impl Row {
 }
 
 impl Compiler {
-    pub(crate) fn add(&mut self, table: Table, fields: impl egglog::IntoValues) -> Id {
-        let t = checked(self.db.eg.update(|mut db| db.add(table.name(), fields)));
-        self.index(t, table)
-    }
-    pub(crate) fn pack(&mut self, children: impl IntoIterator<Item = Id>) -> Handle {
-        let data = children.into_iter().map(|id| self.term(id)).collect();
-        self.db.eg.container_to_value(VecContainer {
-            do_rebuild: true,
-            data,
-        })
-    }
-    pub(super) fn index(&mut self, t: Handle, table: Table) -> Id {
-        let (i, _) = self.show.terms.insert_full(t, table);
-        checked(self.db.eg.update(|mut db| db.set("number", (t,), i as i64)));
+    pub(crate) fn add_node(&mut self, node: ShowNode) -> Id {
+        let (i, _) = self.show.nodes.insert_full(node);
         Id(i)
     }
-    pub(crate) fn id(&self, t: Handle) -> Id {
-        Id(self
-            .show
-            .terms
-            .get_index_of(&t)
-            .unwrap_or_else(|| unreachable!("unknown show term")))
+
+    pub(crate) fn node_count(&self) -> usize {
+        self.show.nodes.len()
     }
-    pub(crate) fn term(&self, id: Id) -> Handle {
-        *self
-            .show
-            .terms
+
+    pub(crate) fn intern_args(&mut self, mut args: Vec<Constant>) -> ArgListId {
+        for c in &mut args {
+            let bound =
+                c.ty.bind_value(std::mem::replace(&mut c.value, Value::Void))
+                    .unwrap_or_else(|| unreachable!("invalid prepared argument"));
+            c.value = bound;
+        }
+        let (i, _) = self.show.arg_lists.insert_full(args.into_boxed_slice());
+        ArgListId(i)
+    }
+
+    pub(crate) fn arg_constants(&self, id: ArgListId) -> &[Constant] {
+        self.show
+            .arg_lists
+            .get_index(id.0)
+            .unwrap_or_else(|| unreachable!("unknown show argument list"))
+    }
+
+    pub(crate) fn raw_node(&self, id: Id) -> &ShowNode {
+        self.show
+            .nodes
             .get_index(id.0)
             .unwrap_or_else(|| unreachable!("unknown show id"))
-            .0
-    }
-    pub(super) fn fields(&self, t: Handle, table: Table) -> Vec<Handle> {
-        let mut fields = None;
-        self.db.eg.read(|db| {
-            checked(db.enodes_for_eclass(table.name(), t, |row| {
-                fields = Some(row.children.to_vec());
-            }))
-        });
-        fields.unwrap_or_else(|| unreachable!("missing constructor {}", table.name()))
     }
 
     pub(crate) fn node(&self, id: Id) -> Row {
-        let t = self.term(id);
-        let table = self.show.terms[&t];
-        let xs = self.fields(t, table);
-        let db = &self.db.eg;
-        let int = |i: usize| db.value_to_base::<i64>(xs[i]);
-        let opt = |i: usize| u32::try_from(int(i)).ok();
-        let flag = |i: usize| db.value_to_base::<bool>(xs[i]);
-        let mut children = Vec::new();
-        let mut args = |start: usize, count: usize, packed: bool| {
-            children.extend(xs[start..start + count].iter().map(|&x| self.id(x)));
-            if packed {
-                let seq = db
-                    .value_to_container::<VecContainer>(xs[start + count])
-                    .unwrap_or_else(|| unreachable!("invalid show operands"));
-                children.extend(seq.data.iter().map(|&x| self.id(x)));
+        match self.raw_node(id) {
+            ShowNode::Lambda { env, .. } => Row {
+                head: Head::Lambda(*env),
+                children: Box::new([]),
+            },
+            ShowNode::BoundArguments {
+                serial,
+                arity,
+                site,
+            } => Row {
+                head: Head::BoundArguments(*serial, *arity),
+                children: Box::new([*site]),
+            },
+            ShowNode::Placement {
+                target,
+                pixel_count,
+                duration_bits,
+                kind,
+            } => Row {
+                head: Head::Placement(*target, *pixel_count, *duration_bits, *kind),
+                children: Box::new([]),
+            },
+            ShowNode::Slots { dark, site, args } => Row {
+                head: Head::Slots(*dark, *args),
+                children: Box::new([*site]),
+            },
+            ShowNode::Timing(start, duration) => Row {
+                head: Head::Timing(*start, *duration),
+                children: Box::new([]),
+            },
+            ShowNode::Snapshot(index) => Row {
+                head: Head::Snapshot(*index),
+                children: Box::new([]),
+            },
+            ShowNode::Invoke {
+                func,
+                argv,
+                signals,
+            } => {
+                let mut children = Vec::with_capacity(2 + signals.len());
+                children.push(*func);
+                children.push(*argv);
+                children.extend_from_slice(signals);
+                Row {
+                    head: Head::Invoke,
+                    children: children.into_boxed_slice(),
+                }
             }
-        };
-        let head = match table {
-            Table::Lambda => Head::Lambda(xs[1]),
-            Table::Placement => Head::Placement(
-                opt(0),
-                i32::try_from(int(1)).ok(),
-                opt(2),
-                if flag(3) {
-                    DeclarationKind::Effect
-                } else {
-                    DeclarationKind::Operator
-                },
-            ),
-            Table::BoundArguments => {
-                args(2, 1, false);
-                Head::BoundArguments(xs[0], int(1) as u32)
+            ShowNode::Calls(calls) => Row {
+                head: Head::Calls,
+                children: calls.clone(),
+            },
+            ShowNode::Execute { local, .. } => Row {
+                head: Head::Execute(*local),
+                children: Box::new([]),
+            },
+            ShowNode::Clip {
+                serial,
+                event,
+                voice,
+                app,
+                timing,
+                held,
+            } => {
+                let mut children = Vec::with_capacity(2 + held.len());
+                children.push(*app);
+                children.push(*timing);
+                children.extend_from_slice(held);
+                Row {
+                    head: Head::Clip(*serial, *event, *voice),
+                    children: children.into_boxed_slice(),
+                }
             }
-            Table::Slots => {
-                args(1, 1, false);
-                Head::Slots(xs[0], xs[2])
+            ShowNode::Layer {
+                index,
+                enabled,
+                sites,
+            } => Row {
+                head: Head::Layer(*index, *enabled),
+                children: sites.clone(),
+            },
+            ShowNode::Mix(inputs) => Row {
+                head: Head::Mix,
+                children: inputs.clone(),
+            },
+            ShowNode::Black => Row {
+                head: Head::Black,
+                children: Box::new([]),
+            },
+            ShowNode::Show {
+                output,
+                declarations,
+            } => {
+                let mut children = Vec::with_capacity(1 + declarations.len());
+                children.push(*output);
+                children.extend_from_slice(declarations);
+                Row {
+                    head: Head::Show,
+                    children: children.into_boxed_slice(),
+                }
             }
-            Table::Timing => Head::Timing(int(0) as u32, int(1) as u32),
-            Table::Snapshot => Head::Snapshot(int(0) as usize),
-            Table::Invoke => {
-                args(0, 2, true);
-                Head::Invoke
-            }
-            Table::Calls => {
-                args(0, 0, true);
-                Head::Calls
-            }
-            Table::Execute => Head::Execute(flag(4)),
-            Table::Clip => {
-                args(3, 2, true);
-                Head::Clip(int(0) as usize, opt(1), flag(2))
-            }
-            Table::Layer => {
-                args(2, 0, true);
-                Head::Layer(int(0) as usize, flag(1))
-            }
-            Table::Mix => {
-                args(0, 0, true);
-                Head::Mix
-            }
-            Table::Black => Head::Black,
-            Table::Show => {
-                args(0, 1, true);
-                Head::Show
-            }
-        };
-        Row {
-            head,
-            children: children.into_boxed_slice(),
         }
     }
 }

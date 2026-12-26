@@ -45,13 +45,17 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 
 ## Compiler and playback, 2026-12-25
 
-Measured after moving lexical lowering, compositional analysis, directed
-normalization, binding, show routing, strip variants, and VM register
-assignment onto the hash-consed [`ir::Arena`](../crates/donder-compiler/src/ir/mod.rs),
-while keeping batched, `:subsume`-driven `egglog 3.0` equality saturation
-in [`search.egg`](../crates/donder-compiler/src/optimize/native/search.egg)
-and minimal whole-show congruence in
-[`show.egg`](../crates/donder-compiler/src/optimize/show.egg).
+Measured after replacing runtime-interpreted `egglog 3.0` completely with
+AOT-compiled [`oatlog`](../crates/donder-compiler/src/optimize/native/search_engine.rs)
+for per-body equality saturation (`extern-sort` `Copy` lattice values,
+named rulesets with semi-naive timestamp watermarks, native `:subsume`,
+per-ruleset lazy secondary index rebuilds, and static constant seeding)
+and a pure-Rust hash-consed whole-show DAG and congruence closure in
+[`show.rs`](../crates/donder-compiler/src/show.rs), on top of the
+hash-consed [`ir::Arena`](../crates/donder-compiler/src/ir/mod.rs)
+with immediate effect-clip packaging, cached plain-bind/capture plans,
+lazy `NormalizeCtx` materialization, and stack-computed curve/gradient
+coefficients.
 
 Conditions: Windows x64, single compiler thread (`workers=1`, pinned via
 `pin_benchmark_thread`), release `compiler_search` Criterion harness
@@ -61,16 +65,46 @@ per iteration (including dropping the `PreparedShow`).
 
 | Show | `checked_fresh` | `checked_unchanged` | `checked_incremental` | Image bytes | Workspace bytes |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Starter (`layer_test`) | 25.6 ms | 3.38 ms | 3.41 ms | 52,204 | 147,612 |
-| Hero (`stanford_room`) | 25.4 ms | 5.12 ms | 4.93 ms | 28,824 | 27,808 |
-| FE!N (`rydell_house`) | 162.2 ms | 108.7 ms | 109.3 ms | 1,309,276 | 1,182,992 |
-| Diamond Mine (`rydell_house`) | 329.5 ms | 48.0 ms | 47.1 ms | 1,190,632 | 1,544,884 |
+| Starter (`layer_test`) | 5.81 ms | 1.59 ms | 1.59 ms | 52,204 | 147,612 |
+| Hero (`stanford_room`) | 10.04 ms | 2.47 ms | 2.55 ms | 28,824 | 27,808 |
+| FE!N (`rydell_house`) | 51.68 ms | 25.98 ms | 26.46 ms | 1,309,300 | 1,182,992 |
+| Diamond Mine (`rydell_house`) | 180.20 ms | 26.89 ms | 26.97 ms | 1,190,856 | 1,544,884 |
+| Ding Dong (`rydell_house`) | 123.06 ms | 111.76 ms | 110.87 ms | 807,400 | 826,856 |
+| Most Wonderful Time (`rydell_house`) | 162.44 ms | 111.40 ms | 109.71 ms | 856,604 | 1,189,304 |
 
-Relative to the pre-refactor full-Datalog `egglog` build (838.8 ms Starter,
-2,568 ms Hero, >60 s FE!N and Diamond Mine), fresh compile time improved
-by 32.7× on Starter, 101× on Hero, >370× on FE!N, and >182× on Diamond
-Mine, with identical image/workspace sizes on Starter, Hero, and FE!N and
-a slightly smaller image and workspace on Diamond Mine.
+Relative to the previous `egglog 3.0` build (25.6 ms Starter, 25.4 ms
+Hero, 162.2 ms FE!N, 329.5 ms Diamond Mine; and historical `main`
+250.8 ms Ding Dong, 471.2 ms Most Wonderful Time), fresh compile time
+improved by 4.4× on Starter, 2.5× on Hero, 3.1× on FE!N, 1.83× on
+Diamond Mine, 2.04× on Ding Dong, and 2.90× on Most Wonderful Time.
+Relative to the pre-egglog `additive` (`egg`) baseline on all four
+Rydell House shows (129.4 ms FE!N, 191.3 ms Diamond Mine, 188.1 ms Ding
+Dong, 346.0 ms Most Wonderful Time), AOT `oatlog` is 1.06×–2.50× faster
+on fresh compilation while running full relational e-saturation on one
+thread.
+
+A separate release run counted allocation and reallocation requests via
+a counting wrapper around `mimalloc::MiMalloc` (same methodology as
+[Compiler allocations](#compiler-allocations) below). Peak is maximum
+additional live payload during first compilation, in MiB above the
+loaded project.
+
+| Show | Requests, thousands | Peak MiB | Compiler retained MiB | After drop MiB |
+| --- | ---: | ---: | ---: | ---: |
+| Starter (`layer_test`) | 22.6 | 4.06 | 1.36 | 0.01 |
+| Hero (`stanford_room`) | 35.3 | 3.75 | 2.18 | 0.01 |
+| FE!N (`rydell_house`) | 180.1 | 38.24 | 4.40 | 0.03 |
+| Diamond Mine (`rydell_house`) | 391.9 | 51.33 | 28.15 | 0.08 |
+| Ding Dong (`rydell_house`) | 683.7 | 37.33 | 3.56 | 0.01 |
+| Most Wonderful Time (`rydell_house`) | 745.3 | 48.95 | 12.54 | 0.01 |
+
+Compared to the pre-egglog `additive` baseline (34k–2,881k requests),
+first compilation now issues 34%–83% fewer allocation requests on every
+show (5.7× fewer on FE!N, 3.6× fewer on Diamond Mine, 2.3× fewer on Ding
+Dong, 3.9× fewer on Most Wonderful Time), beats `additive`'s peak heap
+on FE!N (38.2 vs 38.4 MiB), Ding Dong (37.3 vs 45.0 MiB), and Most
+Wonderful Time (49.0 vs 58.9 MiB), and drops to 0.01–0.08 MiB after
+dropping `Compiler` (versus 19.9 MiB permanently retained by `egglog`).
 
 ## Compiler and playback, 2026-12-24
 

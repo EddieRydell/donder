@@ -1,20 +1,140 @@
 //! Price a whole show after saturation. Signals can refer to other signals.
 //! Each demanded tuple is a separate root whose projections move together.
-use crate::show::{Head, Id};
-use crate::{TargetError, equations};
+use crate::TargetError;
+use crate::show::{Id, ShowNode};
 use donder_language::surface::DeclarationKind;
-use egglog::sort::Z;
+use std::cmp::Ordering;
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::fmt;
 
-fn z_u128(n: u128) -> Z {
-    Z::new(n.into())
+/// Exact nonnegative additive score. Fits inline in `u128` for normal shows
+/// and widens automatically for deeply shared DAGs whose tree cost exceeds `u128::MAX`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Score {
+    Small(u128),
+    /// Little-endian base-2^64 limbs; invariant: `len >= 3` and top limb != 0.
+    Big(Vec<u64>),
 }
 
-fn z_add(a: &Z, b: &Z) -> Z {
-    Z::new(&**a + &**b)
+impl Score {
+    fn from_u128(v: u128) -> Self {
+        Self::Small(v)
+    }
+
+    fn limbs(&self) -> Vec<u64> {
+        match self {
+            Self::Small(v) => {
+                let lo = *v as u64;
+                let hi = (*v >> 64) as u64;
+                if hi == 0 {
+                    if lo == 0 { vec![] } else { vec![lo] }
+                } else {
+                    vec![lo, hi]
+                }
+            }
+            Self::Big(xs) => xs.clone(),
+        }
+    }
+
+    fn from_limbs(mut xs: Vec<u64>) -> Self {
+        while xs.last() == Some(&0) {
+            xs.pop();
+        }
+        match xs.len() {
+            0 => Self::Small(0),
+            1 => Self::Small(u128::from(xs[0])),
+            2 => Self::Small(u128::from(xs[0]) | (u128::from(xs[1]) << 64)),
+            _ => Self::Big(xs),
+        }
+    }
+
+    fn add(&self, other: &Self) -> Self {
+        if let (Self::Small(a), Self::Small(b)) = (self, other)
+            && let Some(sum) = a.checked_add(*b)
+        {
+            return Self::Small(sum);
+        }
+        let a = self.limbs();
+        let b = other.limbs();
+        let n = a.len().max(b.len());
+        let mut out = Vec::with_capacity(n + 1);
+        let mut carry = 0u128;
+        for i in 0..n {
+            let av = u128::from(a.get(i).copied().unwrap_or(0));
+            let bv = u128::from(b.get(i).copied().unwrap_or(0));
+            let s = av + bv + carry;
+            out.push(s as u64);
+            carry = s >> 64;
+        }
+        if carry != 0 {
+            out.push(carry as u64);
+        }
+        Self::from_limbs(out)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn as_u128(&self) -> Option<u128> {
+        match *self {
+            Self::Small(v) => Some(v),
+            Self::Big(_) => None,
+        }
+    }
 }
 
-fn consider(best: &mut HashMap<Id, (Z, Id)>, group: Id, cost: Z, id: Id) -> bool {
+impl Ord for Score {
+    fn cmp(&self, other: &Self) -> Ordering {
+        match (self, other) {
+            (Self::Small(a), Self::Small(b)) => a.cmp(b),
+            (Self::Small(_), Self::Big(_)) => Ordering::Less,
+            (Self::Big(_), Self::Small(_)) => Ordering::Greater,
+            (Self::Big(a), Self::Big(b)) => a
+                .len()
+                .cmp(&b.len())
+                .then_with(|| a.iter().rev().cmp(b.iter().rev())),
+        }
+    }
+}
+
+impl PartialOrd for Score {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl fmt::Display for Score {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Small(v) => write!(f, "{v}"),
+            Self::Big(limbs) => {
+                let mut cur = limbs.clone();
+                let mut chunks: Vec<u32> = Vec::new();
+                while !cur.is_empty() {
+                    let mut rem = 0u128;
+                    for limb in cur.iter_mut().rev() {
+                        let val = (rem << 64) | u128::from(*limb);
+                        *limb = (val / 1_000_000_000) as u64;
+                        rem = val % 1_000_000_000;
+                    }
+                    chunks.push(rem as u32);
+                    while cur.last() == Some(&0) {
+                        cur.pop();
+                    }
+                }
+                if let Some((&top, rest)) = chunks.split_last() {
+                    write!(f, "{top}")?;
+                    for &c in rest.iter().rev() {
+                        write!(f, "{c:09}")?;
+                    }
+                } else {
+                    f.write_str("0")?;
+                }
+                Ok(())
+            }
+        }
+    }
+}
+
+fn consider(best: &mut HashMap<Id, (Score, Id)>, group: Id, cost: Score, id: Id) -> bool {
     match best.get(&group) {
         Some((cur_cost, cur_id)) if (&cost, id) >= (cur_cost, *cur_id) => false,
         _ => {
@@ -33,93 +153,95 @@ struct SignalEdge {
 }
 
 impl crate::Compiler {
-    pub(crate) fn extract(&mut self, root: Id) -> Result<Z, TargetError> {
-        let engine = &self.db.eg;
-
+    pub(crate) fn extract(&mut self, root: Id) -> Result<Score, TargetError> {
         // 1. Compute admissibility and additive fees for all candidate functions.
         let mut fee: HashMap<Id, u128> = HashMap::with_capacity(self.show.functions.len());
         for (&id, choice) in &self.show.functions {
-            if choice.infer(engine).is_ok() {
-                fee.insert(id, choice.simple_score(engine));
+            if choice.infer().is_ok() {
+                fee.insert(id, choice.simple_score());
             }
         }
 
-        // 2. Cache group representative and decoded row for every indexed show node.
-        let count = self.nodes().len();
+        // 2. Cache group representative for every indexed show node.
+        let count = self.node_count();
         let mut group_of: Vec<Id> = Vec::with_capacity(count);
         let mut black_group: Option<Id> = None;
-        let mut rows = Vec::with_capacity(count);
         for i in 0..count {
             let id = Id::from(i);
             let group = self.find(id);
-            let row = self.node(id);
-            if row.head == Head::Black {
+            if matches!(self.raw_node(id), ShowNode::Black) {
                 black_group = Some(group);
             }
             group_of.push(group);
-            rows.push(row);
         }
 
         // 3. Collect root groups and required tuple indices from Show(out, decls).
-        let show_row = &rows[usize::from(root)];
-        let out_id = show_row.children[0];
+        let ShowNode::Show {
+            output: out_id,
+            declarations,
+        } = self.raw_node(root)
+        else {
+            unreachable!("expected Show root");
+        };
+        let out_id = *out_id;
         let mut roots: BTreeSet<Id> = BTreeSet::new();
         roots.insert(group_of[usize::from(out_id)]);
 
         let mut required: HashMap<Id, BTreeSet<usize>> = HashMap::new();
-        for &decl_id in &show_row.children[1..] {
-            let decl = &rows[usize::from(decl_id)];
-            if let Head::Clip(..) = decl.head {
-                let call = decl.children[0];
-                if let Some((tuple_group, idx)) = self.projection(call) {
-                    roots.insert(tuple_group);
-                    required.entry(tuple_group).or_default().insert(idx);
-                }
+        for &decl_id in declarations.iter() {
+            if let ShowNode::Clip { app, .. } = *self.raw_node(decl_id)
+                && let Some((tuple_group, idx)) = self.projection(app)
+            {
+                roots.insert(tuple_group);
+                required.entry(tuple_group).or_default().insert(idx);
             }
         }
 
         // 4. Classify candidate witnesses and signal edges.
-        let mut best: HashMap<Id, (Z, Id)> = HashMap::new();
+        let mut best: HashMap<Id, (Score, Id)> = HashMap::new();
 
         let mut signal_edges: Vec<SignalEdge> = Vec::new();
-        for (i, row) in rows.iter().enumerate() {
+        for i in 0..count {
             let id = Id::from(i);
             let group = group_of[i];
-            match row.head {
-                Head::Black => {
-                    consider(&mut best, group, z_u128(1), id);
+            match self.raw_node(id) {
+                ShowNode::Black => {
+                    consider(&mut best, group, Score::from_u128(1), id);
                 }
-                Head::Layer(_, true) if !row.children.is_empty() => {
+                ShowNode::Layer {
+                    enabled: true,
+                    sites,
+                    ..
+                } if !sites.is_empty() => {
                     if Some(group) != black_group {
-                        consider(&mut best, group, z_u128(1), id);
+                        consider(&mut best, group, Score::from_u128(1), id);
                     }
                 }
-                Head::Calls => {
+                ShowNode::Calls(calls) => {
                     if let Some(req_indices) = required.get(&group) {
-                        let mut sum = 0u128;
+                        let mut sum = Score::from_u128(0);
                         let mut ok = true;
                         for &j in req_indices {
-                            let app = row.children[j];
-                            let exec = rows[usize::from(app)].children[0];
+                            let app = calls[j];
+                            let ShowNode::Invoke { func: exec, .. } = *self.raw_node(app) else {
+                                unreachable!("expected Invoke in Calls");
+                            };
                             if let Some(&w) = fee.get(&exec) {
-                                sum = sum.saturating_add(w);
+                                sum = sum.add(&Score::from_u128(w));
                             } else {
                                 ok = false;
                                 break;
                             }
                         }
                         if ok {
-                            consider(&mut best, group, z_u128(sum), id);
+                            consider(&mut best, group, sum, id);
                         }
                     }
                 }
-                Head::Mix => {
+                ShowNode::Mix(inputs) => {
                     if Some(group) != black_group {
-                        let child_groups: Vec<Id> = row
-                            .children
-                            .iter()
-                            .map(|&c| group_of[usize::from(c)])
-                            .collect();
+                        let child_groups: Vec<Id> =
+                            inputs.iter().map(|&c| group_of[usize::from(c)]).collect();
                         if !child_groups.iter().any(|&g| Some(g) == black_group) {
                             let base_cost = (child_groups.len() == 2).then_some(1);
                             signal_edges.push(SignalEdge {
@@ -132,30 +254,39 @@ impl crate::Compiler {
                         }
                     }
                 }
-                Head::Invoke => {
+                ShowNode::Invoke {
+                    func,
+                    argv,
+                    signals,
+                } => {
                     if Some(group) == black_group {
                         continue;
                     }
-                    let argv = &rows[usize::from(row.children[1])];
-                    let is_operator = argv.children.first().is_some_and(|&site| {
+                    let site = match *self.raw_node(*argv) {
+                        ShowNode::BoundArguments { site, .. } | ShowNode::Slots { site, .. } => {
+                            Some(site)
+                        }
+                        _ => None,
+                    };
+                    let is_operator = site.is_some_and(|s| {
                         matches!(
-                            rows[usize::from(site)].head,
-                            Head::Placement(_, _, _, DeclarationKind::Operator)
+                            self.raw_node(s),
+                            ShowNode::Placement {
+                                kind: DeclarationKind::Operator,
+                                ..
+                            }
                         )
                     });
                     if !is_operator {
                         continue;
                     }
-                    let child_groups: Vec<Id> = row
-                        .signals()
-                        .iter()
-                        .map(|&c| group_of[usize::from(c)])
-                        .collect();
+                    let child_groups: Vec<Id> =
+                        signals.iter().map(|&c| group_of[usize::from(c)]).collect();
                     if child_groups.iter().any(|&g| Some(g) == black_group) {
                         continue;
                     }
-                    let func_id = row.children[0];
-                    let is_execute = matches!(rows[usize::from(func_id)].head, Head::Execute(_));
+                    let func_id = *func;
+                    let is_execute = matches!(self.raw_node(func_id), ShowNode::Execute { .. });
                     let base_cost = fee.get(&func_id).map(|&w| w.saturating_add(1));
                     signal_edges.push(SignalEdge {
                         id,
@@ -180,11 +311,11 @@ impl crate::Compiler {
                 let Some(base) = edge.base_cost else {
                     continue;
                 };
-                let mut total = z_u128(base);
+                let mut total = Score::from_u128(base);
                 let mut ready = true;
                 for &cg in &edge.child_groups {
                     if let Some((child_cost, _)) = best.get(&cg) {
-                        total = z_add(&total, child_cost);
+                        total = total.add(child_cost);
                     } else {
                         ready = false;
                         break;
@@ -200,20 +331,19 @@ impl crate::Compiler {
         }
 
         // 6. Verify all roots are priced; if not, attribute the admission error.
-        let mut total_score = z_u128(0);
+        let mut total_score = Score::from_u128(0);
         for &r in &roots {
             let Some((cost, _)) = best.get(&r) else {
                 return Err(self.admission_error(
                     out_id,
                     &group_of,
-                    &rows,
                     &required,
                     &best,
                     &fee,
                     &signal_edges,
                 ));
             };
-            total_score = z_add(&total_score, cost);
+            total_score = total_score.add(cost);
         }
 
         // 7. BFS selected groups from roots and populate choices/chosen maps.
@@ -228,7 +358,7 @@ impl crate::Compiler {
                 .unwrap_or_else(|| unreachable!("unpriced reachable group"))
                 .1;
             choices.insert(g, winner);
-            for &child in rows[usize::from(winner)].signals() {
+            for &child in self.raw_node(winner).signals() {
                 queue.push(group_of[usize::from(child)]);
             }
         }
@@ -239,16 +369,12 @@ impl crate::Compiler {
                 chosen.insert(Id::from(i), winner);
             }
         }
-        let mut projected_calls: Vec<Id> = Vec::new();
-        equations::checked(self.db.eg.function_entries("tuple-of", |row| {
-            projected_calls.push(self.id(row.inputs[0]));
-        }));
-        for call_id in projected_calls {
-            if let Some((tuple_group, idx)) = self.projection(call_id)
-                && let Some(&winner) = choices.get(&tuple_group)
-            {
-                let app = rows[usize::from(winner)].children[idx];
-                chosen.insert(call_id, app);
+        for (&call_id, &(tuple_group, idx)) in &self.show.projections {
+            if let Some(&winner) = choices.get(&tuple_group) {
+                let ShowNode::Calls(calls) = self.raw_node(winner) else {
+                    unreachable!("expected Calls winner");
+                };
+                chosen.insert(call_id, calls[idx]);
             }
         }
 
@@ -262,32 +388,26 @@ impl crate::Compiler {
         &self,
         out_id: Id,
         group_of: &[Id],
-        rows: &[crate::show::Row],
         required: &HashMap<Id, BTreeSet<usize>>,
-        best: &HashMap<Id, (Z, Id)>,
+        best: &HashMap<Id, (Score, Id)>,
         fee: &HashMap<Id, u128>,
         signal_edges: &[SignalEdge],
     ) -> TargetError {
-        let engine = &self.db.eg;
-
+        let count = group_of.len();
         // 1. Check for an infeasible demanded tuple attributed to a clip.
         let mut calls_by_group: HashMap<Id, Vec<Id>> = HashMap::new();
-        for (i, row) in rows.iter().enumerate() {
-            if row.head == Head::Calls {
-                calls_by_group
-                    .entry(group_of[i])
-                    .or_default()
-                    .push(Id::from(i));
+        for (i, &group) in group_of.iter().enumerate() {
+            if matches!(self.raw_node(Id::from(i)), ShowNode::Calls(_)) {
+                calls_by_group.entry(group).or_default().push(Id::from(i));
             }
         }
 
         let mut failed_clip: Option<(Id, Id)> = None;
-        for (i, row) in rows.iter().enumerate() {
-            let Head::Clip(..) = row.head else {
+        for i in 0..count {
+            let clip_id = Id::from(i);
+            let ShowNode::Clip { app: call, .. } = *self.raw_node(clip_id) else {
                 continue;
             };
-            let clip_id = Id::from(i);
-            let call = row.children[0];
             let Some((tuple_group, idx)) = self.projection(call) else {
                 continue;
             };
@@ -296,8 +416,12 @@ impl crate::Compiler {
             }
             if let Some(tuples) = calls_by_group.get(&tuple_group) {
                 for &tuple_id in tuples {
-                    let app = rows[usize::from(tuple_id)].children[idx];
-                    let exec_id = rows[usize::from(app)].children[0];
+                    let ShowNode::Calls(calls) = self.raw_node(tuple_id) else {
+                        continue;
+                    };
+                    let ShowNode::Invoke { func: exec_id, .. } = *self.raw_node(calls[idx]) else {
+                        continue;
+                    };
                     if !fee.contains_key(&exec_id) {
                         let candidate = (clip_id, exec_id);
                         if failed_clip.is_none_or(|prior| candidate < prior) {
@@ -309,14 +433,16 @@ impl crate::Compiler {
         }
 
         if let Some((clip, f)) = failed_clip {
-            let e = &rows[usize::from(clip)];
-            let Head::Clip(_, event, _) = e.head else {
+            let ShowNode::Clip { event, app, .. } = *self.raw_node(clip) else {
                 unreachable!("failed clip")
             };
+            let ShowNode::Invoke { func, .. } = *self.raw_node(app) else {
+                unreachable!("failed clip call")
+            };
             let definition = self
-                .declared(rows[usize::from(e.children[0])].children[0])
+                .declared(func)
                 .unwrap_or_else(|| unreachable!("source definition"));
-            let Err(error) = self.show.functions[&f].infer(engine) else {
+            let Err(error) = self.show.functions[&f].infer() else {
                 unreachable!("admitted component")
             };
             return TargetError::limit(definition, error).at(event);
@@ -348,8 +474,11 @@ impl crate::Compiler {
 
         let mut failed = None;
         for id in required_ops {
-            let choice = &self.show.functions[&rows[usize::from(id)].children[0]];
-            if let Err(error) = choice.infer(engine) {
+            let ShowNode::Invoke { func, .. } = *self.raw_node(id) else {
+                continue;
+            };
+            let choice = &self.show.functions[&func];
+            if let Err(error) = choice.infer() {
                 let key = (group_of[usize::from(id)], std::cmp::Reverse(id));
                 if failed.is_none_or(|(k, _)| key < k) {
                     failed = Some((key, error));
@@ -362,11 +491,9 @@ impl crate::Compiler {
         let definition = self
             .members(class)
             .iter()
-            .find_map(|&id| {
-                let expr = &rows[usize::from(id)];
-                (expr.head == Head::Invoke)
-                    .then(|| self.declared(expr.children[0]))
-                    .flatten()
+            .find_map(|&id| match *self.raw_node(id) {
+                ShowNode::Invoke { func, .. } => self.declared(func),
+                _ => None,
             })
             .unwrap_or_else(|| unreachable!("no source for invalid function"));
         TargetError::limit(definition, error)

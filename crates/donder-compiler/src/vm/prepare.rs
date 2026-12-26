@@ -2,7 +2,7 @@
 //! allocates VM words only after the logical control map is fixed.
 use crate::{
     Compiler, LiveWords, ProgramConstants, TargetError,
-    show::{Binding, Site, Table},
+    show::{Binding, ShowNode, Site},
     vm::pipeline::Placement,
 };
 use donder_language::{
@@ -101,10 +101,10 @@ impl Compiler {
             let mut layers = Vec::new();
             for signal in show.signals {
                 let id = match signal {
-                    Signal::Black => self.add(Table::Black, egglog::RawValues(vec![])),
+                    Signal::Black => self.add_node(ShowNode::Black),
                     Signal::Mix(inputs) => {
-                        let xs = self.pack(inputs.into_iter().map(|i| signals[i]));
-                        self.add(Table::Mix, (xs,))
+                        let xs: Box<[_]> = inputs.into_iter().map(|i| signals[i]).collect();
+                        self.add_node(ShowNode::Mix(xs))
                     }
                     Signal::Layer(index, enabled, sites) => {
                         let id = self.layer(index, enabled, sites.into_iter().map(|i| clips[i]));

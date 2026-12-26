@@ -1,6 +1,6 @@
 //! Check the exact image and workspace of the native selection against
 //! the same builder and target that will encode the bytecode.
-use crate::show::Head;
+use crate::show::ShowNode;
 use crate::{TargetError, VmTarget};
 use donder_runtime::builder::ShowMemory;
 
@@ -9,31 +9,41 @@ impl crate::vm::pipeline::Show<'_, '_> {
         let root = self.root;
         let domain = &self.domain;
         let compiler = self.compiler;
-        let roots = &compiler.node(root).children;
+        let ShowNode::Show {
+            output,
+            declarations,
+        } = self.compiler.raw_node(root)
+        else {
+            unreachable!("expected Show root")
+        };
         let mut image = domain.cost();
         if let Some(console) = &self.placement.console {
             image.console(console);
         }
         let mut calls = Vec::new();
-        for &id in &roots[1..] {
-            let decl = compiler.node(id);
-            match decl.head {
-                Head::Clip(_, event, voice) => {
-                    let source = decl.children[0];
-                    let target = self.placement.targets[compiler.target(source) as usize];
-                    image.clip(target, event.is_some(), voice, decl.children.len() - 2);
+        for &id in declarations.iter() {
+            match self.compiler.raw_node(id) {
+                ShowNode::Clip {
+                    event,
+                    voice,
+                    app: source,
+                    held,
+                    ..
+                } => {
+                    let target = self.placement.targets[compiler.target(*source) as usize];
+                    image.clip(target, event.is_some(), *voice, held.len());
                     calls.push(compiler.binding_cost(
-                        compiler.chosen(source),
+                        compiler.chosen(*source),
                         self.placement,
                         Some(target),
                         &mut image,
                     ));
                 }
-                Head::Layer(..) => image.layer(decl.children.len()),
+                ShowNode::Layer { sites, .. } => image.layer(sites.len()),
                 _ => unreachable!("show declaration"),
             }
         }
-        let fixed = compiler.signal_cost(roots[0], self.placement, &mut image);
+        let fixed = compiler.signal_cost(*output, self.placement, &mut image);
         let memory = image.total(
             fixed.widths.iter().copied(),
             calls.into_iter().chain(fixed.bindings.iter().copied()),

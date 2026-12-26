@@ -1,7 +1,6 @@
 //! Cost judgment on the reachable signal DAG. A result frame is live from
 //! its definition through its last read. No buffer numbers are needed.
-use crate::show::Head;
-use crate::show::Id;
+use crate::show::{Id, ShowNode};
 use donder_runtime::builder::{BindingCost, ImageCost, TargetHandle};
 use std::collections::HashMap;
 
@@ -13,10 +12,11 @@ impl crate::Compiler {
         target: Option<TargetHandle<'id>>,
         cost: &mut ImageCost<'_, 'id>,
     ) -> BindingCost {
-        let app = self.node(id);
-        let f = app.children[0];
+        let ShowNode::Invoke { func: f, .. } = *self.raw_node(id) else {
+            unreachable!("expected Invoke")
+        };
         let function = &self.show.functions[&f];
-        let (black, params) = self.slots(id);
+        let (black, params) = self.slot_constants(id);
         cost.binding(
             target,
             usize::from(f),
@@ -25,7 +25,7 @@ impl crate::Compiler {
                 .slots
                 .params
                 .iter()
-                .zip(&params)
+                .zip(params.iter().map(|c| &c.value))
                 .map(|p| placement.argument(p)),
             black,
         )
@@ -49,11 +49,11 @@ impl crate::Compiler {
         let mut live = 0;
         let mut uses = HashMap::new();
         for (id, n) in self.uses(self.chosen(output)) {
-            let e = self.node(id);
-            if e.head == Head::Black {
+            let e = self.raw_node(id);
+            if matches!(e, ShowNode::Black) {
                 continue;
             }
-            if e.head == Head::Invoke {
+            if matches!(e, ShowNode::Invoke { .. }) {
                 signal
                     .bindings
                     .push(self.binding_cost(id, placement, None, cost));

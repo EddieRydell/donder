@@ -1,17 +1,9 @@
-//! The numeric columns of the language use one alphabet. Resolve the
-//! symbolic names when loading the rules. User strings never name rules.
-use crate::equations::checked;
-use donder_language::ir::{Binary, Context, Domain, Quaternary, Reducer, Ternary, Unary};
+//! The numeric columns of the IR share one opcode alphabet.
+use donder_language::ir::{Binary, Context, Quaternary, Reducer, Ternary, Unary};
 use donder_language::{Direction, Edges};
-use egglog::EGraph;
-use egglog::ast::{Expr, Literal};
 
-pub(super) trait Alphabet: Sized + 'static {
-    const VALUES: &'static [Self];
-}
 macro_rules! symbols {
     ($ty:ident [$($case:ident),+ $(,)?]) => {
-        impl Alphabet for $ty { const VALUES: &'static [Self] = &[$(Self::$case,)+]; }
         impl From<$ty> for Name {
             fn from(op:$ty)->Self{
                 match op {$($ty::$case=>Self::$case,)+}
@@ -34,13 +26,6 @@ macro_rules! names {
         }
 
         impl Name {
-            fn resolve(word:&str) -> Option<Self>{
-                match word {
-                    $($(concat!("$",stringify!($case))=>Some(Self::$case),)+)+
-                    $(concat!("$",stringify!($extra))=>Some(Self::$extra),)*
-                    _=>None,
-                }
-            }
             pub(crate) fn at(code:i64)->Self {
                 const VALUES: &[Name] = &[$($(Name::$case,)+)+$(Name::$extra,)*];
                 VALUES[code as usize]
@@ -77,36 +62,4 @@ symbols!(Reducer[Min,Max,Sum,Any,All,First,Last,Table,RunningSum]);
 
 pub(crate) fn code(n: impl Into<Name>) -> i64 {
     n.into() as i64
-}
-
-fn number(word: &str) -> Option<i64> {
-    let domain = match word {
-        "$fixed" => Domain::PARAM,
-        "$time" => Domain::TIME,
-        "$pixel" => Domain::PIXEL,
-        "$group" => Domain::GROUP,
-        "$signal" => Domain::SIGNAL,
-        "$input" => Domain::INPUT,
-        "$target" => Domain::TARGET,
-        "$strip" => return Some(donder_language::vm::STRIP as i64),
-        _ => return Name::resolve(word).map(code),
-    };
-    Some(i64::from(domain.bits()))
-}
-
-pub(crate) fn load(eg: &mut EGraph, source: &str) {
-    let commands = checked(eg.parse_program(None, source))
-        .into_iter()
-        .map(|cmd| {
-            cmd.visit_exprs(&mut |e| {
-                if let Expr::Var(ref span, ref word) = e
-                    && let Some(n) = number(word)
-                {
-                    return Expr::Lit(span.clone(), Literal::Int(n));
-                }
-                e
-            })
-        })
-        .collect();
-    checked(eg.run_program(commands));
 }

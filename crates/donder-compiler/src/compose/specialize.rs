@@ -1,19 +1,15 @@
 //! Whole-show specialization budget, shortlist selection, and round-robin
-//! candidate generation over `ir::Arena` and batched `search.egg`.
-#[cfg(test)]
-use crate::optimize::native;
+//! candidate generation over `ir::Arena` and batched `oatlog` search.
 use crate::{
     Compiler,
-    equations::checked,
     ir::{EnvId, Op, TermId, facts, normalize},
-    optimize::native::Datum,
-    show::{Id, Table},
+    show::{ArgListId, Id, ShowNode},
 };
 use donder_language::{
     ir::{Constant, Domain, Param},
-    values::{Type, Value},
+    surface::DeclarationKind,
+    values::{Color, Type, Value},
 };
-use egglog::{Value as Handle, prelude::*, sort::VecContainer};
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
@@ -104,11 +100,12 @@ struct SharedOption {
     merit: Merit,
 }
 
-fn shortlist_patterns(
+fn shortlist_patterns<V>(
     params: &[Param],
-    rows: &[Vec<Value>],
+    rows: &[&[V]],
     ticks: &[u128],
     counts: &[usize],
+    value_of: impl Fn(&V) -> &Value,
 ) -> Vec<ShortlistEntry> {
     let mut joint_rows: HashMap<Pattern, BTreeSet<usize>> = HashMap::new();
     let mut tuple_rows: HashMap<Pattern, BTreeSet<usize>> = HashMap::new();
@@ -118,7 +115,7 @@ fn shortlist_patterns(
         let mut tuple_pat = Vec::new();
         let mut joint_pat = Vec::new();
         for (slot, (param, val)) in params.iter().zip(row.iter()).enumerate() {
-            let Some(sv) = ScalarVal::from_param_value(param, val) else {
+            let Some(sv) = ScalarVal::from_param_value(param, value_of(val)) else {
                 continue;
             };
             tuple_pat.push((slot, sv));
@@ -261,14 +258,12 @@ fn shortlist_patterns(
 }
 
 struct ClosedCall {
-    handle: Handle,
     id: Id,
-    slots: Handle,
-    dark: Handle,
-    site: Handle,
-    vs: Handle,
-    raw_args: Vec<Handle>,
-    inputs: Handle,
+    slots: Id,
+    dark: Option<Color>,
+    site: Id,
+    args: ArgListId,
+    inputs: Box<[Id]>,
     duration: u128,
     frequency: usize,
 }
@@ -278,7 +273,6 @@ struct Family {
     is_effect: bool,
     root: TermId,
     env: EnvId,
-    env_h: Handle,
     arity: u32,
     calls: Vec<ClosedCall>,
     importance: (u128, Reverse<Id>),
@@ -306,30 +300,25 @@ enum Turn {
 impl Compiler {
     pub(crate) fn specialize(&mut self, fusion_count: u32, mut listing: Option<&mut String>) {
         // 1. Collect CloseCall -> Clip durations and frequencies.
-        let mut closed_for_src: HashMap<Handle, Vec<Handle>> = HashMap::new();
-        checked(self.db.eg.constructor_enodes("CloseCall", |row| {
-            closed_for_src
-                .entry(row.children[0])
-                .or_default()
-                .push(row.children[1]);
-        }));
+        let mut closed_for_src: HashMap<Id, Vec<Id>> = HashMap::new();
+        for &(src, closed) in &self.show.close_calls {
+            closed_for_src.entry(src).or_default().push(closed);
+        }
 
-        let mut timing_dur: HashMap<Handle, u128> = HashMap::new();
-        checked(self.db.eg.constructor_enodes("Timing", |row| {
-            let dur = self.db.eg.value_to_base::<i64>(row.children[1]).max(0) as u128;
-            timing_dur.insert(row.eclass, dur);
-        }));
-        let mut clip_ticks: HashMap<Handle, u128> = HashMap::new();
-        let mut clip_counts: HashMap<Handle, usize> = HashMap::new();
-        let mut clip_rows: Vec<(Handle, Handle)> = Vec::new();
-        checked(self.db.eg.constructor_enodes("Clip", |row| {
-            clip_rows.push((row.children[3], row.children[4]));
-        }));
-        for (src, timing) in clip_rows {
-            let Some(closed_list) = closed_for_src.get(&src) else {
+        let mut clip_ticks: HashMap<Id, u128> = HashMap::new();
+        let mut clip_counts: HashMap<Id, usize> = HashMap::new();
+        let node_count = self.node_count();
+        for i in 0..node_count {
+            let ShowNode::Clip { app, timing, .. } = self.raw_node(Id::from(i)) else {
                 continue;
             };
-            let dur = timing_dur.get(&timing).copied().unwrap_or(0);
+            let Some(closed_list) = closed_for_src.get(app) else {
+                continue;
+            };
+            let dur = match self.raw_node(*timing) {
+                ShowNode::Timing(_, d) => u128::from(*d),
+                _ => 0,
+            };
             for &closed in closed_list {
                 *clip_ticks.entry(closed).or_insert(0) += dur;
                 *clip_counts.entry(closed).or_insert(0) += 1;
@@ -337,87 +326,71 @@ impl Compiler {
         }
 
         // 2. Collect all closed Invoke(Lambda, Slots, inputs) sites into families.
-        let mut invoke_rows: Vec<(Handle, Handle, Handle, Handle)> = Vec::new();
-        checked(self.db.eg.constructor_enodes("Invoke", |row| {
-            invoke_rows.push((
-                row.eclass,
-                row.children[0],
-                row.children[1],
-                row.children[2],
-            ));
-        }));
-
-        let mut slots_info: HashMap<Handle, (Handle, Handle, Handle)> = HashMap::new();
-        checked(self.db.eg.constructor_enodes("Slots", |row| {
-            slots_info.insert(
-                row.eclass,
-                (row.children[0], row.children[1], row.children[2]),
-            );
-        }));
-
-        let mut placement_info: HashMap<Handle, (u128, bool)> = HashMap::new();
-        checked(self.db.eg.constructor_enodes("Placement", |row| {
-            let pixels = self.db.eg.value_to_base::<i64>(row.children[1]).max(1) as u128;
-            let is_effect = self.db.eg.value_to_base::<bool>(row.children[3]);
-            placement_info.insert(row.eclass, (pixels, is_effect));
-        }));
-
-        type FamilyEntry = (bool, TermId, EnvId, Handle, u32, Vec<ClosedCall>);
-        let mut family_map: HashMap<Handle, FamilyEntry> = HashMap::new();
+        type FamilyEntry = (bool, TermId, EnvId, u32, Vec<ClosedCall>);
+        let mut family_map: HashMap<Id, FamilyEntry> = HashMap::new();
         let mut closed_sites_count = 0usize;
 
-        for (invoke_h, func_h, argv_h, inputs_h) in invoke_rows {
-            let Some(&(root, env, env_h, arity)) = self.show.lambda_bodies.get(&func_h) else {
+        for i in 0..node_count {
+            let invoke_id = Id::from(i);
+            let ShowNode::Invoke {
+                func,
+                argv,
+                signals,
+            } = self.raw_node(invoke_id)
+            else {
                 continue;
             };
-            let Some(&(dark, site, vs)) = slots_info.get(&argv_h) else {
+            let ShowNode::Lambda {
+                root: Some(root),
+                env,
+                ports: arity,
+            } = *self.raw_node(*func)
+            else {
                 continue;
             };
-            let Some(&(pixels, is_effect)) = placement_info.get(&site) else {
+            let ShowNode::Slots { dark, site, args } = *self.raw_node(*argv) else {
                 continue;
             };
+            let ShowNode::Placement {
+                pixel_count, kind, ..
+            } = *self.raw_node(site)
+            else {
+                continue;
+            };
+            let pixels = pixel_count.unwrap_or(1).max(1) as u128;
+            let is_effect = kind == DeclarationKind::Effect;
             closed_sites_count += 1;
-            let raw_args = self
-                .db
-                .eg
-                .value_to_container::<VecContainer>(vs)
-                .unwrap_or_else(|| unreachable!("closed call arguments"))
-                .data
-                .clone();
             let (duration, frequency) = if is_effect {
                 (
                     clip_ticks
-                        .get(&invoke_h)
+                        .get(&invoke_id)
                         .copied()
                         .unwrap_or(0)
                         .saturating_mul(pixels),
-                    clip_counts.get(&invoke_h).copied().unwrap_or(0),
+                    clip_counts.get(&invoke_id).copied().unwrap_or(0),
                 )
             } else {
                 (pixels, 1)
             };
-            let key_h = if is_effect { func_h } else { invoke_h };
+            let key_id = if is_effect { *func } else { invoke_id };
             let call = ClosedCall {
-                handle: invoke_h,
-                id: self.id(invoke_h),
-                slots: argv_h,
+                id: invoke_id,
+                slots: *argv,
                 dark,
                 site,
-                vs,
-                raw_args,
-                inputs: inputs_h,
+                args,
+                inputs: signals.clone(),
                 duration,
                 frequency,
             };
             family_map
-                .entry(key_h)
-                .or_insert_with(|| (is_effect, root, env, env_h, arity, Vec::new()))
-                .5
+                .entry(key_id)
+                .or_insert_with(|| (is_effect, root, env, arity, Vec::new()))
+                .4
                 .push(call);
         }
 
         if closed_sites_count == 0 {
-            self.index_executions();
             return;
         }
 
@@ -425,9 +398,8 @@ impl Compiler {
         let mut repeat_cache: HashMap<TermId, u128> = HashMap::new();
         let mut families: Vec<Family> = family_map
             .into_iter()
-            .map(|(key_h, (is_effect, root, env, env_h, arity, mut calls))| {
-                // Match Set<ShowTerm> order (Value handle order == Id order for Invokes).
-                calls.sort_unstable_by_key(|c| c.handle);
+            .map(|(key_id, (is_effect, root, env, arity, mut calls))| {
+                calls.sort_unstable_by_key(|c| c.id);
                 let first_call_id = calls
                     .iter()
                     .map(|c| c.id)
@@ -442,11 +414,10 @@ impl Compiler {
                     .or_insert_with(|| facts::static_loop_repeats(&self.db.arena, root));
                 let weight = total_dur.saturating_mul(1u128.saturating_add(repeats));
                 Family {
-                    key_id: self.id(key_h),
+                    key_id,
                     is_effect,
                     root,
                     env,
-                    env_h,
                     arity,
                     calls,
                     importance: (weight, Reverse(first_call_id)),
@@ -539,8 +510,6 @@ impl Compiler {
             }
             idx = j;
         }
-
-        self.index_executions();
     }
 
     fn compile_jobs_batch(
@@ -591,32 +560,16 @@ impl Compiler {
                 .db
                 .place_selected(selected, family.env, family.arity, &keep);
 
-            let keep_handle = checked(self.db.eg.update(|mut db| {
-                let data: Vec<Handle> = keep.iter().map(|&k| db.base_to_value(k as i64)).collect();
-                Ok(db.container_to_value(VecContainer {
-                    do_rebuild: false,
-                    data,
-                }))
-            }));
-
+            let keep_box: Box<[usize]> = keep.clone().into_boxed_slice();
             let mut offers = Vec::with_capacity(choices.len());
             for choice in choices {
-                let root_tok = checked(self.db.eg.update(|mut db| {
-                    let tok =
-                        db.base_to_value(Datum::new(Value::Int(choice.slots.term().0 as i32)));
-                    db.add("Const", (tok,))
-                }));
-                let local = choice.facts.local_literals;
-                let id = self.add(
-                    Table::Execute,
-                    (
-                        root_tok,
-                        family.env_h,
-                        i64::from(family.arity),
-                        keep_handle,
-                        local,
-                    ),
-                );
+                let id = self.add_node(ShowNode::Execute {
+                    root: choice.slots.term(),
+                    env: family.env,
+                    arity: family.arity,
+                    keep: keep_box.clone(),
+                    local: choice.facts.local_literals,
+                });
                 self.show.functions.entry(id).or_insert(choice);
                 offers.push(id);
             }
@@ -672,32 +625,16 @@ impl Compiler {
                 .db
                 .place_selected(selected, family.env, family.arity, &keep);
 
-            let keep_handle = checked(self.db.eg.update(|mut db| {
-                let data: Vec<Handle> = keep.iter().map(|&k| db.base_to_value(k as i64)).collect();
-                Ok(db.container_to_value(VecContainer {
-                    do_rebuild: false,
-                    data,
-                }))
-            }));
-
+            let keep_box: Box<[usize]> = keep.clone().into_boxed_slice();
             let mut offers = Vec::with_capacity(choices.len());
             for choice in choices {
-                let root_tok = checked(self.db.eg.update(|mut db| {
-                    let tok =
-                        db.base_to_value(Datum::new(Value::Int(choice.slots.term().0 as i32)));
-                    db.add("Const", (tok,))
-                }));
-                let local = choice.facts.local_literals;
-                let id = self.add(
-                    Table::Execute,
-                    (
-                        root_tok,
-                        family.env_h,
-                        i64::from(family.arity),
-                        keep_handle,
-                        local,
-                    ),
-                );
+                let id = self.add_node(ShowNode::Execute {
+                    root: choice.slots.term(),
+                    env: family.env,
+                    arity: family.arity,
+                    keep: keep_box.clone(),
+                    local: choice.facts.local_literals,
+                });
                 self.show.functions.entry(id).or_insert(choice);
                 offers.push(id);
             }
@@ -709,8 +646,7 @@ impl Compiler {
 
     fn build_witness(&mut self, is_effect: bool, calls: &[Id]) -> Id {
         if is_effect {
-            let packed = self.pack(calls.iter().copied());
-            self.add(Table::Calls, (packed,))
+            self.add_node(ShowNode::Calls(calls.into()))
         } else {
             *calls
                 .first()
@@ -721,21 +657,25 @@ impl Compiler {
     fn prepare_turns(&self, family: &Family, generic: &CompiledPattern) -> (usize, Vec<Turn>) {
         // Lazy generic sibling probe: only call infer() if strictly cheaper in simple_score.
         let mut sibling = 0usize;
-        let mut best_score = self.show.functions[&generic.offers[0]].simple_score(&self.db.eg);
+        let mut best_score = self.show.functions[&generic.offers[0]].simple_score();
         for (i, &exec_id) in generic.offers.iter().enumerate().skip(1) {
-            let score = self.show.functions[&exec_id].simple_score(&self.db.eg);
-            if score < best_score && self.show.functions[&exec_id].infer(&self.db.eg).is_ok() {
+            let score = self.show.functions[&exec_id].simple_score();
+            if score < best_score && self.show.functions[&exec_id].infer().is_ok() {
                 sibling = i;
                 best_score = score;
             }
         }
 
-        // Shortlist and group patterns by mask.
+        // Shortlist and group patterns by mask (borrowing Constants directly without cloning Values).
         let params = self.db.params(family.env);
-        let rows: Vec<Vec<Value>> = family.calls.iter().map(|c| self.db.values(c.vs)).collect();
+        let rows: Vec<&[Constant]> = family
+            .calls
+            .iter()
+            .map(|c| self.arg_constants(c.args))
+            .collect();
         let ticks: Vec<u128> = family.calls.iter().map(|c| c.duration).collect();
         let counts: Vec<usize> = family.calls.iter().map(|c| c.frequency).collect();
-        let shortlisted = shortlist_patterns(&params, &rows, &ticks, &counts);
+        let shortlisted = shortlist_patterns(&params, &rows, &ticks, &counts, |c| &c.value);
 
         let mut by_mask: BTreeMap<Vec<usize>, MaskGroup> = BTreeMap::new();
         for entry in shortlisted {
@@ -795,34 +735,31 @@ impl Compiler {
             .offers
             .first()
             .unwrap_or_else(|| unreachable!("missing generic placement"));
-        let base_exec_h = self.term(base_exec);
 
         let base_calls: Vec<Id> = family
             .calls
             .iter()
-            .map(|call| self.add(Table::Invoke, (base_exec_h, call.slots, call.inputs)))
+            .map(|call| {
+                self.add_node(ShowNode::Invoke {
+                    func: base_exec,
+                    argv: call.slots,
+                    signals: call.inputs.clone(),
+                })
+            })
             .collect();
         let base_witness = self.build_witness(family.is_effect, &base_calls);
-        let base_witness_h = self.term(base_witness);
 
         if family.is_effect {
-            checked(self.db.eg.update(|mut db| {
-                for (i, call) in family.calls.iter().enumerate() {
-                    db.add("Position", (call.handle, base_witness_h, i as i64))?;
-                }
-                Ok(())
-            }));
+            for (i, call) in family.calls.iter().enumerate() {
+                self.show.positions.insert(call.id, (base_witness, i));
+            }
         } else {
-            let orig_h = family
+            let orig_id = family
                 .calls
                 .first()
                 .unwrap_or_else(|| unreachable!("empty operator family"))
-                .handle;
-            checked(
-                self.db
-                    .eg
-                    .update(|mut db| db.add("Equivalent", (orig_h, base_witness_h))),
-            );
+                .id;
+            self.show.equivalents.push((orig_id, base_witness));
         }
 
         if cap <= 1 {
@@ -866,11 +803,16 @@ impl Compiler {
                             r + 1
                         };
                         if let Some(&exec_id) = generic.offers.get(idx) {
-                            let exec_h = self.term(exec_id);
                             let calls: Vec<Id> = family
                                 .calls
                                 .iter()
-                                .map(|c| self.add(Table::Invoke, (exec_h, c.slots, c.inputs)))
+                                .map(|c| {
+                                    self.add_node(ShowNode::Invoke {
+                                        func: exec_id,
+                                        argv: c.slots,
+                                        signals: c.inputs.clone(),
+                                    })
+                                })
                                 .collect();
                             self.build_witness(family.is_effect, &calls)
                         } else {
@@ -915,17 +857,20 @@ impl Compiler {
                                     .get(r)
                                     .copied()
                                     .unwrap_or_else(|| compiled.offers[0]);
-                                let exec_h = self.term(exec_id);
-                                let projected_data: Vec<Handle> =
-                                    compiled.keep.iter().map(|&k| call.raw_args[k]).collect();
-                                let projected_vs = self.db.eg.container_to_value(VecContainer {
-                                    do_rebuild: false,
-                                    data: projected_data,
+                                let raw = self.arg_constants(call.args);
+                                let projected: Vec<Constant> =
+                                    compiled.keep.iter().map(|&k| raw[k].clone()).collect();
+                                let projected_args = self.intern_args(projected);
+                                let slots_id = self.add_node(ShowNode::Slots {
+                                    dark: call.dark,
+                                    site: call.site,
+                                    args: projected_args,
                                 });
-                                let slots_id =
-                                    self.add(Table::Slots, (call.dark, call.site, projected_vs));
-                                let slots_h = self.term(slots_id);
-                                calls.push(self.add(Table::Invoke, (exec_h, slots_h, call.inputs)));
+                                calls.push(self.add_node(ShowNode::Invoke {
+                                    func: exec_id,
+                                    argv: slots_id,
+                                    signals: call.inputs.clone(),
+                                }));
                             } else {
                                 calls.push(base_calls[row_idx]);
                             }
@@ -934,12 +879,7 @@ impl Compiler {
                     }
                 };
                 if seen.insert(witness) {
-                    let wit_h = self.term(witness);
-                    checked(
-                        self.db
-                            .eg
-                            .update(|mut db| db.add("Equivalent", (base_witness_h, wit_h))),
-                    );
+                    self.show.equivalents.push((base_witness, witness));
                 }
             }
             r += 1;
@@ -970,8 +910,9 @@ impl crate::lower::Database {
             .into_iter()
             .map(|row| row.into_iter().cloned().collect())
             .collect();
+        let row_slices: Vec<&[Value]> = rows.iter().map(Vec::as_slice).collect();
         assert_eq!(rows.len(), uses.len());
-        let entries = shortlist_patterns(&params, &rows, ticks, uses);
+        let entries = shortlist_patterns(&params, &row_slices, ticks, uses, |v| v);
         entries
             .into_iter()
             .map(|entry| {
@@ -990,7 +931,6 @@ impl crate::lower::Database {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::show::Table;
     use donder_language::values::Value;
     use std::collections::HashMap;
     const WIDTH: usize = 8;
@@ -1007,7 +947,6 @@ mod tests {
             domain: Domain::PARAM,
             range: Some((0., 1.)),
         }));
-        native::saturate(&mut db.eg, "describe");
         let mut patterns = (0..1000)
             .map(|i| {
                 (0..10)
@@ -1062,7 +1001,6 @@ mod tests {
                 range: Some((0., 1.)),
             }),
         );
-        native::saturate(&mut db.eg, "describe");
         let row = [Value::Int(0), Value::Int(1), Value::Int(1)];
         let matches = db.patterns(env, [&row], &[1], &[1]);
         assert!(!matches.is_empty());
@@ -1096,12 +1034,15 @@ mod tests {
                 None,
                 vec![],
             );
-            let at = m.add(Table::Timing, (i as i64, 1i64));
-            let empty = m.pack([]);
-            clips.push(m.add(
-                Table::Clip,
-                (i as i64, -1i64, false, m.term(app), m.term(at), empty),
-            ));
+            let at = m.add_node(ShowNode::Timing(i as u32, 1));
+            clips.push(m.add_node(ShowNode::Clip {
+                serial: i,
+                event: None,
+                voice: false,
+                app,
+                timing: at,
+                held: Box::new([]),
+            }));
             calls.push(app);
         }
         let layer = m.layer(0, true, clips.iter().copied());
@@ -1184,13 +1125,13 @@ mod tests {
                 .iter()
                 .all(|t| t.demand.get().is_none() && t.encoded.get().is_none())
         );
-        let winner = crate::vm::cost::standalone::minimum(&mut templates.db.eg, &terms).unwrap();
+        let winner = crate::vm::cost::standalone::minimum(&terms).unwrap();
         assert!(
             terms
                 .iter()
                 .all(|t| t.demand.get().is_some() && t.encoded.get().is_none())
         );
-        winner.program(&templates.db.eg);
+        winner.program();
         assert_eq!(
             terms.iter().filter(|t| t.encoded.get().is_some()).count(),
             1

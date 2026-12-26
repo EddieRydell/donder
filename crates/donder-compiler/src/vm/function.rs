@@ -23,7 +23,7 @@ impl Choice {
             encoded: OnceLock::new(),
         }
     }
-    pub(crate) fn simple_score(&self, _eg: &egglog::EGraph) -> u128 {
+    pub(crate) fn simple_score(&self) -> u128 {
         self.slots.score
     }
     #[cfg(any(test, feature = "tooling"))]

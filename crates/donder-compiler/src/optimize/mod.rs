@@ -1,4 +1,3 @@
-//! Egglog owns lexical terms through extraction. Only the selected
-//! dependencies cross the boundary into the physical scheduler.
+//! Per-body equality saturation (`oatlog`) and whole-show extraction.
 pub(crate) mod extract;
 pub(crate) mod native;

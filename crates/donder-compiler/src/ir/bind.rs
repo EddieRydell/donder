@@ -147,35 +147,170 @@ struct InstKey {
     ctx_key: CtxKey,
 }
 
+#[derive(Clone)]
+struct CaptureCandidate {
+    term: TermId,
+    param_slot: Option<u32>,
+    used_normal: bool,
+    used_divisor: bool,
+}
+
+#[derive(Clone)]
+struct CapturePlan {
+    runtime_slots: Box<[(u32, ParamKey)]>,
+    candidates: Box<[CaptureCandidate]>,
+}
+
 type PackageProjKey = (TermId, EnvId, EnvId, Box<[TermId]>, Box<[TermId]>);
 type FreezeStepKey = (TermId, Box<[Option<Constant>]>, Option<CtxKey>);
+type PlainBindKey = (TermId, bool, bool);
 
 /// Structural memoization tables for binding, control freezing, and packaging
 /// over an append-only [`Arena`]. Keys depend only on immutable `Arena` IDs and
 /// observed structural shapes, so entries stay valid across compiles.
 #[derive(Default)]
 pub(crate) struct BindCache {
+    plain_bind: HashMap<PlainBindKey, (EnvId, TermId)>,
     inst_norm: HashMap<InstKey, TermId>,
     root_meta: HashMap<TermId, (Box<[TermId]>, bool)>,
     freeze_step: HashMap<FreezeStepKey, TermId>,
+    capture_plan: HashMap<(TermId, EnvId), CapturePlan>,
     package_proj: HashMap<PackageProjKey, TermId>,
+}
+
+pub(crate) struct DefSig<'a> {
+    pub(crate) root: TermId,
+    pub(crate) arity: u32,
+    pub(crate) params: &'a [Param],
 }
 
 /// Bind a checked invocation to its arguments, automation drivers, and constants,
 /// then normalize, freeze closed controls, and tighten loop bounds.
 pub(crate) fn bind_invocation(
     arena: &mut Arena,
-    def_root: TermId,
-    def_arity: u32,
-    def_params: &[Param],
+    def: DefSig<'_>,
     call: Binding<'_>,
     dynamic: &[usize],
+    retain_ctx: bool,
     cache: &mut BindCache,
 ) -> BoundCall {
+    let DefSig {
+        root: def_root,
+        arity: def_arity,
+        params: def_params,
+    } = def;
     let raw_values = call.invocation.params().values();
     let automation = call.invocation.automation();
     let constants = call.constants;
     let live = &call.live;
+
+    // Fast path for unautomated calls without curve/gradient resources or dynamic slots:
+    // `(def_root, has_duration, has_pixel_count)` uniquely determines `(env, normalized)`.
+    if automation.is_empty()
+        && dynamic.is_empty()
+        && !raw_values
+            .iter()
+            .any(|v| matches!(v, Value::Curve(_) | Value::Gradient(_)))
+    {
+        let plain_key = (
+            def_root,
+            constants.duration_seconds.is_some(),
+            constants.pixel_count.is_some(),
+        );
+        let (env, normalized) = if let Some(&cached) = cache.plain_bind.get(&plain_key) {
+            cached
+        } else {
+            let mut slots: Vec<ParamKey> = Vec::with_capacity(def_params.len() + 2);
+            for p in def_params {
+                slots.push(ParamKey {
+                    ty: p.ty.clone(),
+                    domain: Domain::PARAM,
+                    bounds: Band::Scalar(
+                        p.range
+                            .map_or(Interval::ANY, |(a, b)| Interval::new(a, b, false)),
+                    ),
+                });
+            }
+            let duration_slot = constants.duration_seconds.map(|_| {
+                let idx = slots.len() as u32;
+                slots.push(ParamKey {
+                    ty: Type::Float,
+                    domain: Domain::PARAM,
+                    bounds: Band::ANY,
+                });
+                idx
+            });
+            let pixel_count_slot = constants.pixel_count.map(|_| {
+                let idx = slots.len() as u32;
+                slots.push(ParamKey {
+                    ty: Type::Int,
+                    domain: Domain::PARAM,
+                    bounds: Band::ANY,
+                });
+                idx
+            });
+            let env = arena.intern_env(EnvSpec::Interface {
+                params: slots.into_boxed_slice(),
+            });
+            let now = arena.intern(Op::Context(Context::Time));
+            let mut arguments = Vec::with_capacity(def_params.len());
+            let mut integrals: Vec<Option<TermId>> = vec![None; def_params.len()];
+            for (i, slot) in integrals.iter_mut().enumerate() {
+                let idx = i as u32;
+                let param_term = arena.intern(Op::Param(env, idx));
+                arguments.push(param_term);
+                if arena.param_key(env, idx).ty == Type::Float {
+                    *slot = Some(arena.intern(Op::Binary(Binary::Multiply, param_term, now)));
+                }
+            }
+            let duration_term = duration_slot.map(|s| arena.intern(Op::Param(env, s)));
+            let pixel_count_term = pixel_count_slot.map(|s| arena.intern(Op::Param(env, s)));
+            let mut inst_memo = HashMap::new();
+            let instantiated = instantiate_rec(
+                arena,
+                def_root,
+                &arguments,
+                &integrals,
+                duration_term,
+                pixel_count_term,
+                &mut inst_memo,
+            );
+            let norm = normalize(arena, instantiated, true);
+            cache.plain_bind.insert(plain_key, (env, norm));
+            (env, norm)
+        };
+        let mut values: Vec<Constant> = Vec::with_capacity(
+            raw_values.len()
+                + usize::from(constants.duration_seconds.is_some())
+                + usize::from(constants.pixel_count.is_some()),
+        );
+        for (v, p) in raw_values.iter().zip(def_params.iter()) {
+            values.push(Constant {
+                ty: p.ty.clone(),
+                value: scalar::numeric(v.clone()),
+            });
+        }
+        if let Some(s) = constants.duration_seconds {
+            values.push(Constant {
+                ty: Type::Float,
+                value: scalar::numeric(Value::Float(s)),
+            });
+        }
+        if let Some(n) = constants.pixel_count {
+            values.push(Constant {
+                ty: Type::Int,
+                value: Value::Int(n),
+            });
+        }
+        let settled = settle_bound_cached(arena, normalized, env, &values, cache);
+        return BoundCall {
+            root: settled,
+            env,
+            arity: def_arity,
+            frame: values,
+            ctx: None,
+        };
+    }
 
     let is_playback = |i: usize| {
         dynamic.contains(&i)
@@ -383,29 +518,33 @@ pub(crate) fn bind_invocation(
         });
     }
 
-    let mut coefficients = HashMap::new();
-    let mut curves = HashMap::new();
-    let mut gradients = HashMap::new();
+    let mut coeff_slots: Vec<u32> = Vec::new();
+    let mut unit_coeffs: Vec<(u32, i8)> = Vec::new();
+    let mut curve_entries: Vec<(u32, CurveInfo)> = Vec::new();
+    let mut gradient_entries: Vec<(u32, GradientInfo)> = Vec::new();
 
     for (res_slot, val) in resources {
         let mut first = None;
-        for coeff in shape::coefficients(&val) {
+        shape::push_coefficients(&val, |coeff| {
             let ty = scalar::value_type(&coeff);
-            let k = push_slot(ty.clone(), Domain::PARAM, coeff.clone());
+            let unit = match coeff {
+                Value::Float(-1.0) => Some(-1),
+                Value::Float(0.0) => Some(0),
+                Value::Float(1.0) => Some(1),
+                _ => None,
+            };
+            let k = push_slot(ty, Domain::PARAM, coeff);
             first.get_or_insert(k);
-            coefficients.insert(
-                k,
-                Constant {
-                    ty,
-                    value: scalar::numeric(coeff),
-                },
-            );
-        }
+            coeff_slots.push(k);
+            if let Some(u) = unit {
+                unit_coeffs.push((k, u));
+            }
+        });
         let first = first.unwrap_or(0);
         if let Some(profile) = profile_table(&val) {
             match &val {
                 Value::Curve(_) => {
-                    curves.insert(
+                    curve_entries.push((
                         res_slot,
                         CurveInfo {
                             profile,
@@ -423,11 +562,11 @@ pub(crate) fn bind_invocation(
                                 first + 8,
                             ]),
                         },
-                    );
+                    ));
                 }
                 Value::Gradient(g) => {
                     let linear = g.space == GradientSpace::LinearRgb;
-                    gradients.insert(
+                    gradient_entries.push((
                         res_slot,
                         GradientInfo {
                             profile,
@@ -435,7 +574,7 @@ pub(crate) fn bind_invocation(
                             stops: (profile.len == 2)
                                 .then_some((linear, [first + 1, first + 2, first + 3])),
                         },
-                    );
+                    ));
                 }
                 _ => {}
             }
@@ -454,7 +593,7 @@ pub(crate) fn bind_invocation(
 
     let mut arguments = Vec::with_capacity(def_params.len());
     let mut integrals: Vec<Option<TermId>> = vec![None; def_params.len()];
-    let mut windows: HashMap<TermId, WindowKind> = HashMap::new();
+    let mut window_entries: Vec<(TermId, WindowKind)> = Vec::new();
 
     for (i, driver_opt) in drivers.into_iter().enumerate() {
         let idx = i as u32;
@@ -560,10 +699,10 @@ pub(crate) fn bind_invocation(
             }
             DriverKindSpec::Curve => {
                 if let Some((curve, at)) = curve_window {
-                    windows.insert(param_term, WindowKind::Shifted { curve, at });
+                    window_entries.push((param_term, WindowKind::Shifted { curve, at }));
                 } else {
                     let mixed = arena.intern(Op::Ternary(Ternary::Mix, p_min, p_max, amount_at));
-                    windows.insert(param_term, WindowKind::Live(mixed));
+                    window_entries.push((param_term, WindowKind::Live(mixed)));
                 }
                 param_term
             }
@@ -571,18 +710,47 @@ pub(crate) fn bind_invocation(
         arguments.push(arg);
     }
 
-    let ctx = Arc::new(NormalizeCtx {
+    unit_coeffs.sort_unstable_by_key(|&(slot, _)| slot);
+    curve_entries.sort_unstable_by_key(|&(slot, _)| slot);
+    gradient_entries.sort_unstable_by_key(|&(slot, _)| slot);
+    window_entries.sort_unstable_by_key(|&(id, _)| id);
+
+    let ctx_key = CtxKey {
         env,
-        coefficients,
-        curves,
-        gradients,
-        windows,
-    });
+        unit_coeffs: unit_coeffs.into_boxed_slice(),
+        curves: curve_entries.into_boxed_slice(),
+        gradients: gradient_entries.into_boxed_slice(),
+        windows: window_entries.into_boxed_slice(),
+    };
+
+    let mut lazy_ctx: Option<Arc<NormalizeCtx>> = None;
+    fn materialize_ctx<'a>(
+        slot: &'a mut Option<Arc<NormalizeCtx>>,
+        values: &[Constant],
+        coeff_slots: &[u32],
+        key: &CtxKey,
+    ) -> &'a NormalizeCtx {
+        slot.get_or_insert_with(|| {
+            let coefficients = coeff_slots
+                .iter()
+                .map(|&k| (k, values[k as usize].clone()))
+                .collect();
+            let curves = key.curves.iter().copied().collect();
+            let gradients = key.gradients.iter().copied().collect();
+            let windows = key.windows.iter().copied().collect();
+            Arc::new(NormalizeCtx {
+                env: key.env,
+                coefficients,
+                curves,
+                gradients,
+                windows,
+            })
+        })
+    }
 
     let duration_term = duration_slot.map(|s| arena.intern(Op::Param(env, s)));
     let pixel_count_term = pixel_count_slot.map(|s| arena.intern(Op::Param(env, s)));
 
-    let ctx_key = ctx.shape_key();
     let inst_key = InstKey {
         def_root,
         env,
@@ -605,26 +773,33 @@ pub(crate) fn bind_invocation(
             pixel_count_term,
             &mut inst_memo,
         );
-        let norm = normalize_with_ctx(arena, instantiated, true, Some(&ctx));
+        let ctx_ref = materialize_ctx(&mut lazy_ctx, &values, &coeff_slots, &ctx_key);
+        let norm = normalize_with_ctx(arena, instantiated, true, Some(ctx_ref));
         cache.inst_norm.insert(inst_key, norm);
         norm
     };
-    let settled = settle_bound_cached(
+    let settled = settle_bound_lazy(
         arena,
         normalized,
         env,
         &values,
-        Some(&ctx),
-        Some(ctx_key),
+        Some(&ctx_key),
+        &mut lazy_ctx,
+        |slot| {
+            materialize_ctx(slot, &values, &coeff_slots, &ctx_key);
+        },
         cache,
     );
+    if retain_ctx {
+        materialize_ctx(&mut lazy_ctx, &values, &coeff_slots, &ctx_key);
+    }
 
     BoundCall {
         root: settled,
         env,
         arity: def_arity,
         frame: values,
-        ctx: Some(ctx),
+        ctx: if retain_ctx { lazy_ctx } else { None },
     }
 }
 
@@ -1105,9 +1280,9 @@ fn instantiate_rec(
     out
 }
 
-fn root_meta(arena: &Arena, root: TermId, cache: &mut BindCache) -> (Box<[TermId]>, bool) {
-    if let Some(meta) = cache.root_meta.get(&root) {
-        return meta.clone();
+fn ensure_root_meta(arena: &Arena, root: TermId, cache: &mut BindCache) {
+    if cache.root_meta.contains_key(&root) {
+        return;
     }
     let nodes = collect_reachable(arena, root);
     let mut selectors = Vec::new();
@@ -1134,37 +1309,52 @@ fn root_meta(arena: &Arena, root: TermId, cache: &mut BindCache) -> (Box<[TermId
             _ => {}
         }
     }
-    let meta = (selectors.into_boxed_slice(), has_folds);
-    cache.root_meta.insert(root, meta.clone());
-    meta
+    cache
+        .root_meta
+        .insert(root, (selectors.into_boxed_slice(), has_folds));
 }
 
-/// Freeze closed controls to a fixed point, then tighten loop ranges and normalize.
-fn settle_bound_cached(
+/// Freeze closed controls to a fixed point, then tighten loop ranges and normalize,
+/// materializing `NormalizeCtx` lazily only on a cache miss or loop adjustment.
+#[allow(clippy::too_many_arguments)]
+fn settle_bound_lazy(
     arena: &mut Arena,
     mut root: TermId,
     env: EnvId,
     frame: &[Constant],
-    ctx: Option<&NormalizeCtx>,
-    ctx_key: Option<CtxKey>,
+    ctx_key: Option<&CtxKey>,
+    lazy_ctx: &mut Option<Arc<NormalizeCtx>>,
+    mut ensure_ctx: impl FnMut(&mut Option<Arc<NormalizeCtx>>),
     cache: &mut BindCache,
 ) -> TermId {
     loop {
-        let (selectors, _) = root_meta(arena, root, cache);
+        ensure_root_meta(arena, root, cache);
+        let selectors = &cache.root_meta[&root].0;
         if selectors.is_empty() {
             break;
         }
         let vals: Box<[Option<Constant>]> = {
-            let mut eval = Evaluator::new(arena, frame);
-            selectors.iter().map(|&s| eval.eval(s)).collect()
+            let mut eval: Option<Evaluator<'_>> = None;
+            selectors
+                .iter()
+                .map(|&s| match *arena.op(s) {
+                    Op::Param(_, slot) if arena.domain(s) == Domain::PARAM => {
+                        frame.get(slot as usize).cloned()
+                    }
+                    _ => eval
+                        .get_or_insert_with(|| Evaluator::new(arena, frame))
+                        .eval(s),
+                })
+                .collect()
         };
         if vals.iter().all(Option::is_none) {
             break;
         }
-        let key = (root, vals, ctx_key.clone());
+        let key = (root, vals, ctx_key.cloned());
         let next = if let Some(&cached) = cache.freeze_step.get(&key) {
             cached
         } else {
+            let selectors = cache.root_meta[&root].0.clone();
             let mut decisions = HashMap::with_capacity(selectors.len());
             for (&s, v) in selectors.iter().zip(key.1.iter()) {
                 if let Some(c) = v {
@@ -1173,7 +1363,8 @@ fn settle_bound_cached(
             }
             let mut memo = HashMap::new();
             let frozen = freeze_rec(arena, root, &decisions, &mut memo);
-            let norm = normalize_with_ctx(arena, frozen, true, ctx);
+            ensure_ctx(lazy_ctx);
+            let norm = normalize_with_ctx(arena, frozen, true, lazy_ctx.as_deref());
             cache.freeze_step.insert(key, norm);
             norm
         };
@@ -1182,16 +1373,29 @@ fn settle_bound_cached(
         }
         root = next;
     }
-    let (_, has_folds) = root_meta(arena, root, cache);
-    if !has_folds {
+    ensure_root_meta(arena, root, cache);
+    if !cache.root_meta[&root].1 {
         return root;
     }
     let adjusted = adjust_loops(arena, root, env, frame);
     if adjusted == root {
         root
     } else {
-        normalize_with_ctx(arena, adjusted, true, ctx)
+        ensure_ctx(lazy_ctx);
+        normalize_with_ctx(arena, adjusted, true, lazy_ctx.as_deref())
     }
+}
+
+/// Freeze closed controls to a fixed point, then tighten loop ranges and normalize.
+fn settle_bound_cached(
+    arena: &mut Arena,
+    root: TermId,
+    env: EnvId,
+    frame: &[Constant],
+    cache: &mut BindCache,
+) -> TermId {
+    let mut no_ctx = None;
+    settle_bound_lazy(arena, root, env, frame, None, &mut no_ctx, |_| {}, cache)
 }
 
 /// Freeze closed controls to a fixed point, then tighten loop ranges and normalize.
@@ -2386,9 +2590,235 @@ pub(crate) fn finite_color(arena: &Arena, call: &BoundCall) -> Option<Color> {
     }
 }
 
+fn build_capture_plan(arena: &Arena, root: TermId, env: EnvId) -> CapturePlan {
+    let runtime_slots: Box<[(u32, ParamKey)]> = arena
+        .env_params(env)
+        .iter()
+        .enumerate()
+        .filter(|(_, pk)| pk.domain == Domain::TIME || pk.domain == Domain::INPUT)
+        .map(|(i, pk)| (i as u32, pk.clone()))
+        .collect();
+
+    let mut is_cand: HashSet<TermId> = HashSet::new();
+    let mut non_available: Vec<TermId> = Vec::new();
+    let mut visited: HashSet<TermId> = HashSet::new();
+    let mut stack = vec![root];
+    while let Some(id) = stack.pop() {
+        if !visited.insert(id) {
+            continue;
+        }
+        if is_closed(arena, id)
+            && !arena.is_const(id)
+            && !matches!(
+                arena.op(id),
+                Op::Fold {
+                    reducer: Reducer::Table | Reducer::RunningSum,
+                    ..
+                }
+            )
+        {
+            is_cand.insert(id);
+            continue;
+        }
+        non_available.push(id);
+        visit_children(arena, id, |c| stack.push(c));
+    }
+
+    let mut flags: std::collections::BTreeMap<TermId, (bool, bool)> =
+        std::collections::BTreeMap::new();
+    if is_cand.contains(&root) {
+        flags.entry(root).or_insert((false, false)).0 = true;
+    }
+    for t in non_available {
+        visit_children(arena, t, |x| {
+            if !is_cand.contains(&x) {
+                return;
+            }
+            let entry = flags.entry(x).or_insert((false, false));
+            match *arena.op(t) {
+                Op::Binary(Binary::Divide, a, b) if b == x => {
+                    if a == x {
+                        entry.0 = true;
+                    }
+                    entry.1 = true;
+                }
+                _ => {
+                    entry.0 = true;
+                }
+            }
+        });
+    }
+
+    let candidates: Box<[CaptureCandidate]> = flags
+        .into_iter()
+        .map(|(term, (used_normal, used_divisor))| {
+            let param_slot = match *arena.op(term) {
+                Op::Param(_, slot) if arena.domain(term) == Domain::PARAM => Some(slot),
+                _ => None,
+            };
+            CaptureCandidate {
+                term,
+                param_slot,
+                used_normal,
+                used_divisor,
+            }
+        })
+        .collect();
+
+    CapturePlan {
+        runtime_slots,
+        candidates,
+    }
+}
+
 /// Project a bound call onto its playback inputs and captured constants/reciprocals,
 /// normalize, and recognize stencils (`prepare.egg:65-134`, `binding.egg:78-107`, `stencil.egg`).
 pub(crate) fn package(arena: &mut Arena, call: &BoundCall, cache: &mut BindCache) -> PackagedCall {
+    let plan_key = (call.root, call.env);
+    let plan = cache
+        .capture_plan
+        .entry(plan_key)
+        .or_insert_with(|| build_capture_plan(arena, call.root, call.env))
+        .clone();
+    let mut evaluated: Vec<Constant> = Vec::with_capacity(plan.candidates.len());
+    let mut all_ok = true;
+    {
+        let mut eval: Option<Evaluator<'_>> = None;
+        for cand in &plan.candidates {
+            let val = if let Some(slot) = cand.param_slot {
+                call.frame.get(slot as usize).cloned()
+            } else {
+                eval.get_or_insert_with(|| Evaluator::new(arena, &call.frame))
+                    .eval(cand.term)
+            };
+            if let Some(v) = val {
+                evaluated.push(v);
+            } else {
+                all_ok = false;
+                break;
+            }
+        }
+    }
+
+    if !all_ok {
+        return package_slow(arena, call, cache);
+    }
+
+    let mut normal_terms: Vec<TermId> = Vec::with_capacity(plan.candidates.len());
+    let mut normal_vals: Vec<Constant> = Vec::with_capacity(plan.candidates.len());
+    let mut inv_terms: Vec<TermId> = Vec::new();
+    let mut inv_vals: Vec<Constant> = Vec::new();
+
+    for (cand, val) in plan.candidates.iter().zip(evaluated) {
+        if cand.used_divisor {
+            if let Some(inv) = reciprocal(&val) {
+                if cand.used_normal {
+                    normal_terms.push(cand.term);
+                    normal_vals.push(val);
+                }
+                inv_terms.push(cand.term);
+                inv_vals.push(inv);
+            } else {
+                normal_terms.push(cand.term);
+                normal_vals.push(val);
+            }
+        } else if cand.used_normal {
+            normal_terms.push(cand.term);
+            normal_vals.push(val);
+        }
+    }
+
+    let total_slots = plan.runtime_slots.len() + normal_terms.len() + inv_terms.len();
+    let mut ps: Vec<ParamKey> = Vec::with_capacity(total_slots);
+    let mut vs: Vec<Constant> = Vec::with_capacity(total_slots);
+
+    for (slot, pk) in plan.runtime_slots.iter() {
+        ps.push(pk.clone());
+        vs.push(call.frame[*slot as usize].clone());
+    }
+    for (&t, v) in normal_terms.iter().zip(normal_vals) {
+        let ext = capture_extent(arena, t, false, &v);
+        ps.push(ParamKey {
+            ty: v.ty.clone(),
+            domain: Domain::PARAM,
+            bounds: ext,
+        });
+        vs.push(v);
+    }
+    for (&t, v) in inv_terms.iter().zip(inv_vals) {
+        let ext = capture_extent(arena, t, true, &v);
+        ps.push(ParamKey {
+            ty: v.ty.clone(),
+            domain: Domain::PARAM,
+            bounds: ext,
+        });
+        vs.push(v);
+    }
+
+    let interface_env = arena.intern_env(EnvSpec::Interface {
+        params: ps.into_boxed_slice(),
+    });
+    let proj_key = (
+        call.root,
+        call.env,
+        interface_env,
+        normal_terms.into_boxed_slice(),
+        inv_terms.into_boxed_slice(),
+    );
+    let stenciled = project_and_stencil(arena, call, interface_env, proj_key, cache);
+    PackagedCall {
+        root: stenciled,
+        env: interface_env,
+        arity: call.arity,
+        values: vs,
+    }
+}
+
+fn project_and_stencil(
+    arena: &mut Arena,
+    call: &BoundCall,
+    interface_env: EnvId,
+    proj_key: PackageProjKey,
+    cache: &mut BindCache,
+) -> TermId {
+    if let Some(&cached) = cache.package_proj.get(&proj_key) {
+        return cached;
+    }
+    let mut normal_map: HashMap<TermId, u32> = HashMap::new();
+    let mut inv_map: HashMap<TermId, u32> = HashMap::new();
+    let mut slot = 0u32;
+    for i in 0..call.frame.len() {
+        let pk = arena.param_key(call.env, i as u32);
+        if pk.domain == Domain::TIME || pk.domain == Domain::INPUT {
+            let p_term = arena.intern(Op::Param(call.env, i as u32));
+            normal_map.insert(p_term, slot);
+            slot += 1;
+        }
+    }
+    for &t in &proj_key.3 {
+        normal_map.insert(t, slot);
+        slot += 1;
+    }
+    for &t in &proj_key.4 {
+        inv_map.insert(t, slot);
+        slot += 1;
+    }
+    let mut proj_memo = HashMap::new();
+    let projected = project_rec(
+        arena,
+        call.root,
+        interface_env,
+        &normal_map,
+        &inv_map,
+        &mut proj_memo,
+    );
+    let normalized = normalize(arena, projected, true);
+    let res = recognize_stencils(arena, normalized);
+    cache.package_proj.insert(proj_key, res);
+    res
+}
+
+fn package_slow(arena: &mut Arena, call: &BoundCall, cache: &mut BindCache) -> PackagedCall {
     let mut available: HashMap<TermId, Constant> = HashMap::new();
     let mut non_available: Vec<TermId> = Vec::new();
     {

@@ -7,7 +7,6 @@ impl crate::Compiler {
     /// Print source and residual witnesses using original child IDs. Follow
     /// the selected representatives from the root to identify live code.
     pub(crate) fn listing(&self, root: Id, out: &mut String) {
-        let eg = &self.db.eg;
         use std::fmt::Write;
         let mut stack = vec![root];
         let mut live = std::collections::HashSet::new();
@@ -50,7 +49,8 @@ impl crate::Compiler {
                 );
             }
             if let Head::Slots(_, args) = e.head {
-                for value in self.db.values(args) {
+                for constant in self.arg_constants(args) {
+                    let value = &constant.value;
                     if matches!(
                         value,
                         Value::Int(_)
@@ -78,14 +78,14 @@ impl crate::Compiler {
             let id = Id::from(i);
             if matches!(e.head, Head::Execute(_)) {
                 let choice = &self.show.functions[&id];
-                if let Err(reason) = choice.infer(eg) {
+                if let Err(reason) = choice.infer() {
                     let _ = writeln!(out, "program {id} infeasible {reason:?}");
                     continue;
                 }
                 let _ = writeln!(
                     out,
                     "program {id}  additive {}  {} bytes  {:?}  reference {:?}",
-                    choice.simple_score(eg),
+                    choice.simple_score(),
                     choice.bytes(),
                     choice.cost().storage(),
                     choice.work()
@@ -93,7 +93,7 @@ impl crate::Compiler {
                 if !live.contains(&id) {
                     continue;
                 }
-                out.push_str(&donder_language::vm::listing(choice.program(eg).bytecode()));
+                out.push_str(&donder_language::vm::listing(choice.program().bytecode()));
             }
         }
     }

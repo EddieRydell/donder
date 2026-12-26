@@ -297,15 +297,15 @@ fn show_lists_applications_and_reuses_no_event_identity() {
     let cold = compiler
         .compile(project.show(id, Retain::All).unwrap().program())
         .unwrap();
-    assert_eq!(compiler.db.eg.get_size("Show"), 0);
+    assert_eq!(compiler.nodes().len(), 0);
     assert!(compiler.show.chosen.is_empty());
     assert!(compiler.show.functions.is_empty());
-    let rows = compiler.db.eg.num_tuples();
+    let terms = compiler.db.arena.len();
     let (warm, text) = compiler
         .compile_with_listing(project.show(id, Retain::All).unwrap().program())
         .unwrap();
     assert_eq!(cold.encode(), warm.encode());
-    assert_eq!(compiler.db.eg.num_tuples(), rows);
+    assert_eq!(compiler.db.arena.len(), terms);
     let exact = crate::VmTarget {
         image_limit: Some(warm.image_bytes()),
         workspace_limit: Some(warm.workspace_bytes()),
@@ -320,9 +320,9 @@ fn show_lists_applications_and_reuses_no_event_identity() {
         compiler.compile(project.show(id, Retain::All).unwrap().program()),
         Err(crate::TargetError::Capacity { .. })
     ));
-    for table in ["Show", "Clip", "Execute", "group-id", "Equivalent"] {
-        assert_eq!(compiler.db.eg.get_size(table), 0, "{table}");
-    }
+    assert_eq!(compiler.nodes().len(), 0);
+    assert!(compiler.show.equivalents.is_empty());
+    assert!(compiler.show.projections.is_empty());
     assert!(compiler.show.chosen.is_empty());
     assert!(compiler.show.functions.is_empty());
     compiler.target = exact;
@@ -373,9 +373,9 @@ fn standalone_and_cached_applications_preserve_argument_identity() {
         let (key, args) = compiler.db.closed(app);
         assert_eq!(*template.get_or_insert(key), key);
         let choices = compiler.db.implementations(key, None);
-        let cached = crate::vm::cost::standalone::minimum(&mut compiler.db.eg, &choices)
+        let cached = crate::vm::cost::standalone::minimum(&choices)
             .unwrap()
-            .program(&compiler.db.eg)
+            .program()
             .clone();
         compiler.finish();
         let standalone = crate::compile_application(&call, Default::default(), &[]).unwrap();

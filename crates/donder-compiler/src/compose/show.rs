@@ -1,21 +1,14 @@
 //! Pure-Rust show signal routing, port compaction, bypass elimination,
 //! packaging, and 4-step exclusive-producer fusion over [`crate::ir::Arena`].
-//! Only lightweight show-level tokens cross into `egglog` for congruence and extraction.
 use crate::{
     Compiler,
-    equations::{self, checked},
     ir::{
         EnvId, TermId,
-        bind::{self, BoundCall, PackagedCall},
+        bind::{self, BoundCall},
     },
-    optimize::native::Datum,
-    show::{Head, Id},
+    show::{Id, ShowNode},
 };
-use donder_language::{
-    ir::Constant,
-    values::{Color, Value},
-};
-use egglog::{Value as Handle, prelude::*, sort::VecContainer};
+use donder_language::{ir::Constant, values::Color};
 use indexmap::IndexSet;
 use std::collections::{HashMap, HashSet};
 
@@ -140,45 +133,27 @@ impl Router {
 
 impl Compiler {
     pub(crate) fn saturate(&mut self, listing: Option<&mut String>) {
-        // 1. Locate Show root and all Clips.
+        // 1. Locate Show root.
         let mut show_output = None;
-        let mut clip_apps: Vec<(Id, Id)> = Vec::new();
-        for i in 0..self.nodes().len() {
+        for i in 0..self.node_count() {
             let id = Id::from(i);
-            let row = self.node(id);
-            match row.head {
-                Head::Show => {
-                    assert!(show_output.is_none(), "expected one show");
-                    show_output = Some(row.children[0]);
-                }
-                Head::Clip(..) => {
-                    clip_apps.push((id, row.children[0]));
-                }
-                _ => {}
+            if let ShowNode::Show { output, .. } = *self.raw_node(id) {
+                assert!(show_output.is_none(), "expected one show");
+                show_output = Some(output);
             }
         }
         let output_id = show_output.unwrap_or_else(|| unreachable!("expected one show"));
 
-        // 2. Package all clip effects (`routes.egg:21-25`).
-        let mut closed_clips: Vec<(Id, Id, PackagedCall)> = Vec::with_capacity(clip_apps.len());
-        for (_, src_app_id) in clip_apps {
-            let pending = self
-                .show
-                .pending_calls
-                .get(&src_app_id)
-                .unwrap_or_else(|| unreachable!("missing pending call for clip"));
-            let pkg = bind::package(&mut self.db.arena, &pending.call, &mut self.db.bind_cache);
-            closed_clips.push((src_app_id, pending.site, pkg));
-        }
-
-        // 3. Resolve signal DAG bottom-up (`signals.egg:9-26`, `show.egg:42-48`, `routes.egg:27-73`).
+        // 2. Resolve signal DAG bottom-up, then release remaining PendingCalls.
         let mut router = Router::new();
         let mut normal_of: HashMap<Id, NormId> = HashMap::new();
         let mut source_position: HashMap<NormId, usize> = HashMap::new();
         let root_norm =
             self.resolve_signal(output_id, &mut router, &mut normal_of, &mut source_position);
+        self.show.pending_calls.clear();
+        self.show.pending_calls.shrink_to_fit();
 
-        // 4. Count distinct consumers on the live post-normalization DAG (`signals.egg:39-48`).
+        // 4. Count distinct consumers on the live post-normalization DAG.
         let mut consumers: HashMap<NormId, HashSet<(NormId, usize)>> = HashMap::new();
         let mut visited: HashSet<NormId> = HashSet::new();
         let mut live_ops: Vec<NormId> = Vec::new();
@@ -205,7 +180,7 @@ impl Compiler {
             }
         }
 
-        // 5. Four-step exclusive-producer fusion (`signals.egg:50-88`, `routes.egg:75-83`).
+        // 5. Four-step exclusive-producer fusion.
         let mut current: HashMap<NormId, NormId> = live_ops.iter().map(|&id| (id, id)).collect();
         let mut fusion_equivalents: Vec<(NormId, NormId)> = Vec::new();
         let mut fusion_count = 0u32;
@@ -289,177 +264,97 @@ impl Compiler {
             fusion_count += 1;
         }
 
-        // 6. Export lightweight show-level tokens (NO lexical Term ASTs!) in one batch.
-        let clip_handles: Vec<(Handle, Handle, PackagedCall)> = closed_clips
-            .into_iter()
-            .map(|(src, site, pkg)| (self.term(src), self.term(site), pkg))
-            .collect();
-        let norm_pairs: Vec<(Handle, NormId)> = normal_of
-            .into_iter()
-            .map(|(orig_id, norm_id)| (self.term(orig_id), norm_id))
-            .collect();
-        let mut layer_handles: HashMap<Id, Handle> = HashMap::new();
-        let mut site_handles: HashMap<Id, Handle> = HashMap::new();
-        for i in 0..router.nodes.len() {
-            match router.key(NormId(i)) {
-                NormKey::Layer(id) => {
-                    layer_handles.insert(*id, self.term(*id));
-                }
-                NormKey::Op { site, .. } => {
-                    site_handles.insert(*site, self.term(*site));
-                }
-                _ => {}
+        // 5. Emit normalized/fused signals directly into `self.show`.
+        let mut exported_norm: HashMap<NormId, Id> = HashMap::new();
+        let _ = self.export_norm(root_norm, &router, &mut exported_norm);
+        let mut norm_pairs: Vec<(Id, NormId)> = normal_of.into_iter().collect();
+        norm_pairs.sort_unstable_by_key(|&(orig_id, _)| orig_id);
+        for (orig_id, norm_id) in norm_pairs {
+            let norm_show_id = self.export_norm(norm_id, &router, &mut exported_norm);
+            if norm_show_id != orig_id {
+                self.show.equivalents.push((orig_id, norm_show_id));
             }
         }
-
-        let mut recorded_lambdas: Vec<(Handle, TermId, EnvId, Handle, u32)> = Vec::new();
-        checked(self.db.eg.update(|mut db| {
-            let void_datum = db.base_to_value(Datum::new(Value::Void));
-            let empty_signals = db.container_to_value(VecContainer {
-                do_rebuild: true,
-                data: Vec::new(),
-            });
-
-            // Export closed clips (`CloseCall`).
-            for (src_h, site_h, pkg) in clip_handles {
-                let tok = db.base_to_value(Datum::new(Value::Int(pkg.root.0 as i32)));
-                let root_h = db.add("Const", (tok,))?;
-                let env_h = self.db.envs.export_env(&self.db.arena, pkg.env, &mut db)?;
-                let lam = db.add("Lambda", (root_h, env_h, i64::from(pkg.arity)))?;
-                recorded_lambdas.push((lam, pkg.root, pkg.env, env_h, pkg.arity));
-                let vs_data: Vec<Handle> = pkg
-                    .values
-                    .into_iter()
-                    .map(|c| db.base_to_value(Datum(c)))
-                    .collect();
-                let vs = db.container_to_value(VecContainer {
-                    do_rebuild: false,
-                    data: vs_data,
-                });
-                let slots = db.add("Slots", (void_datum, site_h, vs))?;
-                let closed = db.add("Invoke", (lam, slots, empty_signals))?;
-                db.add("CloseCall", (src_h, closed))?;
-            }
-
-            // Export normalized and fused signals on demand.
-            let mut exported_norm: HashMap<NormId, Handle> = HashMap::new();
-            let mut export_norm = |norm_id: NormId,
-                                   db: &mut FullState<'_, '_>,
-                                   exported: &mut HashMap<NormId, Handle>,
-                                   lambdas: &mut Vec<(Handle, TermId, EnvId, Handle, u32)>|
-             -> Result<Handle, egglog::Error> {
-                let mut stack: Vec<(NormId, bool)> = vec![(norm_id, false)];
-                while let Some((cur, post)) = stack.pop() {
-                    if exported.contains_key(&cur) {
-                        continue;
-                    }
-                    if !post {
-                        match router.key(cur) {
-                            NormKey::Black => {
-                                let h = db.add("Black", egglog::RawValues(vec![]))?;
-                                exported.insert(cur, h);
-                            }
-                            NormKey::Layer(id) => {
-                                exported.insert(cur, layer_handles[id]);
-                            }
-                            NormKey::Mix(a, b) => {
-                                stack.push((cur, true));
-                                stack.push((*b, false));
-                                stack.push((*a, false));
-                            }
-                            NormKey::Op { inputs, .. } => {
-                                stack.push((cur, true));
-                                for &child in inputs.iter().rev() {
-                                    stack.push((child, false));
-                                }
-                            }
-                        }
-                    } else {
-                        let h = match router.key(cur) {
-                            NormKey::Mix(a, b) => {
-                                let vec = db.container_to_value(VecContainer {
-                                    do_rebuild: true,
-                                    data: vec![exported[a], exported[b]],
-                                });
-                                db.add("Mix", (vec,))?
-                            }
-                            NormKey::Op {
-                                root,
-                                env,
-                                arity,
-                                dark,
-                                site,
-                                values,
-                                inputs,
-                            } => {
-                                let tok = db.base_to_value(Datum::new(Value::Int(root.0 as i32)));
-                                let root_h = db.add("Const", (tok,))?;
-                                let env_h = self.db.envs.export_env(&self.db.arena, *env, db)?;
-                                let lam = db.add("Lambda", (root_h, env_h, i64::from(*arity)))?;
-                                lambdas.push((lam, *root, *env, env_h, *arity));
-                                let dark_h = match dark {
-                                    Some(c) => db.base_to_value(Datum::new(Value::Color(*c))),
-                                    None => void_datum,
-                                };
-                                let vs_data: Vec<Handle> = values
-                                    .iter()
-                                    .map(|c| db.base_to_value(Datum(c.clone())))
-                                    .collect();
-                                let vs = db.container_to_value(VecContainer {
-                                    do_rebuild: false,
-                                    data: vs_data,
-                                });
-                                let slots = db.add("Slots", (dark_h, site_handles[site], vs))?;
-                                let xs_data: Vec<Handle> =
-                                    inputs.iter().map(|i| exported[i]).collect();
-                                let xs = db.container_to_value(VecContainer {
-                                    do_rebuild: true,
-                                    data: xs_data,
-                                });
-                                db.add("Invoke", (lam, slots, xs))?
-                            }
-                            NormKey::Black | NormKey::Layer(_) => unreachable!(),
-                        };
-                        exported.insert(cur, h);
-                    }
-                }
-                Ok(exported[&norm_id])
-            };
-
-            let _ = export_norm(
-                root_norm,
-                &mut db,
-                &mut exported_norm,
-                &mut recorded_lambdas,
-            )?;
-            for (orig_h, norm_id) in norm_pairs {
-                let norm_h =
-                    export_norm(norm_id, &mut db, &mut exported_norm, &mut recorded_lambdas)?;
-                if norm_h != orig_h {
-                    db.add("Equivalent", (orig_h, norm_h))?;
-                }
-            }
-            for (base_id, fused_id) in fusion_equivalents {
-                let base_h =
-                    export_norm(base_id, &mut db, &mut exported_norm, &mut recorded_lambdas)?;
-                let fused_h =
-                    export_norm(fused_id, &mut db, &mut exported_norm, &mut recorded_lambdas)?;
-                db.add("Equivalent", (base_h, fused_h))?;
-            }
-            Ok(())
-        }));
-
-        for (lam, root, env, env_h, arity) in recorded_lambdas {
-            self.show
-                .lambda_bodies
-                .insert(lam, (root, env, env_h, arity));
+        for (base_id, fused_id) in fusion_equivalents {
+            let base_show_id = self.export_norm(base_id, &router, &mut exported_norm);
+            let fused_show_id = self.export_norm(fused_id, &router, &mut exported_norm);
+            self.show.equivalents.push((base_show_id, fused_show_id));
         }
 
-        equations::saturate(&mut self.db.eg, "describe");
-
-        self.index_calls();
         self.specialize(fusion_count, listing);
         self.close();
+    }
+
+    fn export_norm(
+        &mut self,
+        norm_id: NormId,
+        router: &Router,
+        exported: &mut HashMap<NormId, Id>,
+    ) -> Id {
+        let mut stack: Vec<(NormId, bool)> = vec![(norm_id, false)];
+        while let Some((cur, post)) = stack.pop() {
+            if exported.contains_key(&cur) {
+                continue;
+            }
+            if !post {
+                match router.key(cur) {
+                    NormKey::Black => {
+                        let id = self.add_node(ShowNode::Black);
+                        exported.insert(cur, id);
+                    }
+                    NormKey::Layer(id) => {
+                        exported.insert(cur, *id);
+                    }
+                    NormKey::Mix(a, b) => {
+                        stack.push((cur, true));
+                        stack.push((*b, false));
+                        stack.push((*a, false));
+                    }
+                    NormKey::Op { inputs, .. } => {
+                        stack.push((cur, true));
+                        for &child in inputs.iter().rev() {
+                            stack.push((child, false));
+                        }
+                    }
+                }
+            } else {
+                let id = match router.key(cur) {
+                    NormKey::Mix(a, b) => {
+                        self.add_node(ShowNode::Mix(Box::new([exported[a], exported[b]])))
+                    }
+                    NormKey::Op {
+                        root,
+                        env,
+                        arity,
+                        dark,
+                        site,
+                        values,
+                        inputs,
+                    } => {
+                        let lam = self.add_node(ShowNode::Lambda {
+                            root: Some(*root),
+                            env: *env,
+                            ports: *arity,
+                        });
+                        let args = self.intern_args(values.to_vec());
+                        let slots = self.add_node(ShowNode::Slots {
+                            dark: *dark,
+                            site: *site,
+                            args,
+                        });
+                        let signals: Box<[Id]> = inputs.iter().map(|i| exported[i]).collect();
+                        self.add_node(ShowNode::Invoke {
+                            func: lam,
+                            argv: slots,
+                            signals,
+                        })
+                    }
+                    NormKey::Black | NormKey::Layer(_) => unreachable!(),
+                };
+                exported.insert(cur, id);
+            }
+        }
+        exported[&norm_id]
     }
 
     fn resolve_signal(
@@ -472,46 +367,44 @@ impl Compiler {
         if let Some(&norm) = memo.get(&id) {
             return norm;
         }
-        let row = self.node(id);
-        let norm = match row.head {
-            Head::Black => router.black,
-            Head::Layer(_, enabled) => {
-                if enabled && !row.children.is_empty() {
+        let norm = match self.raw_node(id) {
+            ShowNode::Black => router.black,
+            ShowNode::Layer { enabled, sites, .. } => {
+                if *enabled && !sites.is_empty() {
                     router.intern(NormKey::Layer(id))
                 } else {
                     router.black
                 }
             }
-            Head::Mix => {
+            ShowNode::Mix(children) => {
+                let children = children.clone();
                 let mut acc = router.black;
-                for &child in row.children.iter() {
+                for &child in children.iter() {
                     let b = self.resolve_signal(child, router, memo, source_position);
                     acc = router.combine(acc, b);
                 }
                 acc
             }
-            Head::Invoke => {
-                let mut xs = Vec::with_capacity(row.signals().len());
-                for &child in row.signals() {
+            ShowNode::Invoke { signals, .. } => {
+                let signals = signals.clone();
+                let mut xs = Vec::with_capacity(signals.len());
+                for &child in signals.iter() {
                     xs.push(self.resolve_signal(child, router, memo, source_position));
                 }
-                let (call, site) = {
-                    let pending = self
-                        .show
-                        .pending_calls
-                        .get(&id)
-                        .unwrap_or_else(|| unreachable!("missing pending call for signal"));
-                    (pending.call.clone(), pending.site)
-                };
+                let pending = self
+                    .show
+                    .pending_calls
+                    .remove(&id)
+                    .unwrap_or_else(|| unreachable!("missing pending call for signal"));
                 router.resolve_site(
                     &mut self.db.arena,
                     &mut self.db.bind_cache,
-                    &call,
-                    site,
+                    &pending.call,
+                    pending.site,
                     &xs,
                 )
             }
-            other => unreachable!("unexpected signal head {other:?}"),
+            other => unreachable!("unexpected signal node {other:?}"),
         };
         memo.insert(id, norm);
         let pos = usize::from(id);

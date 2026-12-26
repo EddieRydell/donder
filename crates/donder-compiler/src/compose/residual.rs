@@ -144,8 +144,7 @@ impl Residual {
         };
         let choices = db.implementations(body, None);
         Ok(crate::Lowered {
-            program: crate::vm::cost::standalone::minimum_for(&mut db.eg, &choices, target)?
-                .encode(&db.eg),
+            program: crate::vm::cost::standalone::minimum_for(&choices, target)?.encode(),
             values,
         })
     }

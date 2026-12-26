@@ -2,21 +2,28 @@
 //! names in the invocation's argument list. The resource rules determine
 //! whether they suffice to replace a query, and for which positions.
 use donder_language::{
-    sampling::{CurveTables, sample_gradient},
-    values::Value,
+    sampling::{
+        CrossingSegment, curve_crossings, curve_slopes, encode_gradient_stops,
+        sample_gradient_stops,
+    },
+    values::{Color, Value},
 };
 
-pub(crate) fn coefficients(value: &Value) -> Vec<Value> {
-    let mut values = Vec::new();
+pub(crate) fn push_coefficients(value: &Value, mut emit: impl FnMut(Value)) {
     match value {
-        Value::Curve(c) => {
-            let tables = CurveTables::new(&c.points);
-            let a = tables.points[0];
-            values.push(Value::Float(a.value));
-            if let Some(b) = tables.points.get(1) {
-                let slope = tables.slopes[1];
-                let crossing = tables.crossings[0];
+        Value::Curve(c) => match c.points.as_slice() {
+            [] => emit(Value::Float(f32::NAN)),
+            [a] => emit(Value::Float(a.value)),
+            [a, b, ..] => {
+                let pair = [*a, *b];
+                let mut slopes = [0.0f32; 2];
+                curve_slopes(&pair, &mut slopes);
+                let mut crossings = [CrossingSegment::default(); 2];
+                let _ = curve_crossings(&pair, &mut crossings);
+                let slope = slopes[1];
+                let crossing = crossings[0];
                 for x in [
+                    a.value,
                     a.position,
                     b.position,
                     a.value - a.position * slope,
@@ -26,20 +33,26 @@ pub(crate) fn coefficients(value: &Value) -> Vec<Value> {
                     crossing.min_value,
                     crossing.max_value,
                 ] {
-                    values.push(Value::Float(x));
+                    emit(Value::Float(x));
                 }
             }
-        }
+        },
         Value::Gradient(g) => {
-            let a = g.stops.first().map_or(0.0, |s| s.position);
-            values.push(Value::Color(sample_gradient(g, a)));
+            if g.stops.is_empty() {
+                emit(Value::Color(Color::BLACK));
+                return;
+            }
+            let encoded = encode_gradient_stops(g.space, &g.stops);
+            let a = g.stops[0].position;
+            emit(Value::Color(sample_gradient_stops(g.space, &encoded, a)));
             if let Some(b) = g.stops.get(1) {
-                values.push(Value::Color(sample_gradient(g, b.position)));
-                values.push(Value::Float(a));
-                values.push(Value::Float((b.position - a).recip()));
+                emit(Value::Color(sample_gradient_stops(
+                    g.space, &encoded, b.position,
+                )));
+                emit(Value::Float(a));
+                emit(Value::Float((b.position - a).recip()));
             }
         }
         _ => unreachable!("sample table"),
     }
-    values
 }

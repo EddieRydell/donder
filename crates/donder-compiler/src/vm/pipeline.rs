@@ -77,7 +77,7 @@ impl Compiler {
         .admit(&self.target)?;
         if let Some(text) = listing {
             use std::fmt::Write;
-            let _ = writeln!(text, "selected additive score {}", *score);
+            let _ = writeln!(text, "selected additive score {score}");
             if let Some(console) = &placement.console {
                 let _ = writeln!(text, "{console:#?}");
             }

@@ -1,120 +1,33 @@
 //! Batched, subsumption-driven native equality saturation on `Term`.
 //!
 //! Pending searched bodies are imported into [`crate::ir::Arena`], analyzed for
-//! finite affine regions, and solved in batches inside transient `EGraph`s cloned
-//! from a compiled template. Precomputed `ir::Arena` lattice facts (`ty`, `stage`,
-//! `bounds`) seed each batch on import, and post-extraction normalization runs
-//! directly on `ir::Arena` without invoking multi-round Datalog `run_map`.
-use super::{Datum, Name, Term, Ty, bounds, code, data, symbol};
-#[cfg(test)]
-use crate::ir::bridge::{self, EnvBridge};
-use crate::{
-    equations::{self, Native, checked},
-    ir::{Arena, EnvId, Op, ReadMode, TermId as ArenaTermId, normalize::normalize},
+//! finite affine regions, and solved in batches inside AOT-compiled `oatlog`
+//! theories (`search_engine`). Precomputed `ir::Arena` lattice facts (`ty`,
+//! `stage`, `bounds`) seed each batch on import, and post-extraction
+//! normalization runs directly on `ir::Arena`.
+use super::{
+    Name, code,
+    search_engine::{self, Eclass, Enode, Env, InternerScope, Term, Theory},
 };
+use crate::ir::{Arena, EnvId, Op, ReadMode, TermId as ArenaTermId, normalize::normalize};
 use donder_language::{
     Direction, Edges,
     ir::{Binary, Context, Quaternary, Reducer, Ternary, Unary},
     values::{Type, Value as Lit},
 };
-use egglog::{
-    EGraph, Function, Term as DagTerm, TermDag, TermId, Value,
-    ast::Literal,
-    extract::{Cost, CostModel, Extractor},
-    prelude::*,
-    scheduler::{Matches, Scheduler, SchedulerId},
-    sort::VecContainer,
-};
 use indexmap::IndexMap;
-use std::{
-    cell::OnceCell,
-    collections::{HashMap, HashSet},
-    sync::{Arc, Mutex},
-};
+use oatlog::runtime::{EclassProvider, OrdF64, Relation};
+use std::collections::{HashMap, HashSet};
 
 const BATCH_SIZE: usize = 32;
 const MAX_ROUNDS: usize = 20;
 const MAX_UNIONS_PER_BODY: usize = 64;
 const MAX_GROWTH_PER_BODY: usize = 512;
 
-/// Lossless `Datum` base sort for `Extractor`: records each extracted `Datum`
-/// in a per-run table and writes its index as an integer literal in `TermDag`.
-#[derive(Debug)]
-struct SearchDatumSort {
-    extracted: Arc<Mutex<Vec<Datum>>>,
-}
-
-impl BaseSort for SearchDatumSort {
-    type Base = Datum;
-    fn name(&self) -> &str {
-        "Datum"
-    }
-    fn reconstruct_termdag(
-        &self,
-        values: &egglog::sort::BaseValues,
-        value: Value,
-        dag: &mut TermDag,
-    ) -> TermId {
-        let datum = values.unwrap::<Datum>(value);
-        let mut table = self.extracted.lock().unwrap_or_else(|e| e.into_inner());
-        let id = table.len() as i64;
-        table.push(datum);
-        dag.lit(Literal::Int(id))
-    }
-}
-
-struct SearchTemplate {
-    eg: EGraph,
-    extracted_datums: Arc<Mutex<Vec<Datum>>>,
-    priorities: Arc<Vec<(Value, i64)>>,
-    empty_facts: Value,
-}
-
-fn with_template<R>(f: impl FnOnce(&SearchTemplate) -> R) -> R {
-    thread_local! {
-        static TEMPLATE: OnceCell<SearchTemplate> = const { OnceCell::new() };
-    }
-    TEMPLATE.with(|cell| {
-        let tmpl = cell.get_or_init(|| {
-            let mut eg = EGraph::new(1);
-            let extracted_datums = Arc::new(Mutex::new(Vec::new()));
-            Native::<Ty>::new("Ty").register(&mut eg);
-            add_base_sort(
-                &mut eg,
-                SearchDatumSort {
-                    extracted: Arc::clone(&extracted_datums),
-                },
-                egglog::span!(),
-            )
-            .unwrap_or_else(|e| unreachable!("search datum sort: {e}"));
-            data::install_primitives(&mut eg);
-            bounds::install(&mut eg);
-            symbol::load(&mut eg, donder_language::ir::TERMS);
-            symbol::load(&mut eg, include_str!("search.egg"));
-            data::signatures(&mut eg);
-            equations::saturate(&mut eg, "types");
-            equations::saturate(&mut eg, "ranges");
-
-            let mut priorities = Vec::new();
-            for p in -4_i64..=10_i64 {
-                priorities.push((eg.base_to_value(p), p));
-            }
-            let mut empty_facts = None;
-            checked(eg.function_entries("empty-facts", |row| {
-                empty_facts = Some(row.output);
-            }));
-            let empty_facts =
-                empty_facts.unwrap_or_else(|| unreachable!("missing empty-facts constant"));
-
-            SearchTemplate {
-                eg,
-                extracted_datums,
-                priorities: Arc::new(priorities),
-                empty_facts,
-            }
-        });
-        f(tmpl)
-    })
+enum OpaqueNode {
+    Switch(Term, Vec<Term>),
+    Items(Vec<Term>),
+    Pick(Term, Vec<Term>),
 }
 
 /// Run batched equality saturation directly on [`Arena`] roots.
@@ -141,205 +54,145 @@ pub(crate) fn optimize_bodies(arena: &mut Arena, roots: &[ArenaTermId]) -> Vec<A
     roots.iter().map(|r| results[seen[r]]).collect()
 }
 
-/// Run batched equality saturation for every `(Search t)` row in `db` that does
-/// not yet have `(selected t)` (used by legacy egglog unit tests).
-#[cfg(test)]
-pub(super) fn run_pending(db: &mut EGraph) {
-    let mut pending = Vec::new();
-    checked(db.constructor_enodes("Search", |row| {
-        pending.push(row.children[0]);
-    }));
-    pending.sort_unstable();
-    pending.dedup();
-
-    let pending: Vec<Term> = pending
-        .into_iter()
-        .filter(|&root| checked(db.read(|s| s.lookup("selected", (root,)))).is_none())
-        .collect();
-    if pending.is_empty() {
-        return;
-    }
-
-    let mut arena = Arena::new();
-    let mut envs = EnvBridge::default();
-    let mut import_memo = HashMap::new();
-    let imported: Vec<ArenaTermId> = pending
-        .iter()
-        .map(|&db_root| bridge::import_term(db, db_root, &mut arena, &mut envs, &mut import_memo))
-        .collect();
-
-    let selected_arena = optimize_bodies(&mut arena, &imported);
-
-    checked(db.update(|mut s| {
-        let mut export_memo = HashMap::new();
-        for (orig_db_root, norm_id) in pending.into_iter().zip(selected_arena) {
-            let exported =
-                bridge::export_term(&arena, norm_id, &mut envs, &mut s, &mut export_memo)?;
-            s.set("selected", (orig_db_root,), exported)?;
-        }
-        Ok(())
-    }));
-
-    equations::saturate(db, "describe");
-}
-
 fn optimize_batch_arena(arena: &mut Arena, batch: &[ArenaTermId]) -> Vec<ArenaTermId> {
-    let (mut body_eg, extracted_datums, priorities, empty_facts) = with_template(|tmpl| {
-        (
-            tmpl.eg.clone(),
-            Arc::clone(&tmpl.extracted_datums),
-            Arc::clone(&tmpl.priorities),
-            tmpl.empty_facts,
-        )
-    });
+    let _interner = InternerScope::enter();
+    let mut theory = Theory::new();
 
-    // Collect finite linear affine candidates purely on `Arena` before opening the batch EGraph.
+    // Collect finite linear affine candidates purely on `Arena` before opening the batch.
     let mut affine_candidates: Vec<(ArenaTermId, ArenaTermId, i64)> = Vec::new();
     for &arena_root in batch {
         collect_affine_candidates(arena, arena_root, &mut affine_candidates);
     }
 
-    let mut env_to_dst: HashMap<EnvId, Value> = HashMap::new();
+    let none_term = theory.make();
+    theory.insert_absent((none_term,));
+    seed_builtin_constants(&mut theory, none_term);
+
+    let mut env_to_dst: HashMap<EnvId, Env> = HashMap::new();
     let mut env_rev: Vec<EnvId> = Vec::new();
     let mut copied_params: HashSet<(EnvId, u32)> = HashSet::new();
     let mut arena_to_dst: HashMap<ArenaTermId, Term> = HashMap::new();
+    let mut opaque_nodes: Vec<OpaqueNode> = Vec::new();
+    let mut batch_roots: Vec<Term> = Vec::with_capacity(batch.len());
 
-    checked(body_eg.update(|mut s| {
-        for (idx, &arena_root) in batch.iter().enumerate() {
-            let dst_root = export_seeded_to_search(
-                arena,
-                arena_root,
-                empty_facts,
-                &mut s,
-                &mut arena_to_dst,
-                &mut env_to_dst,
-                &mut env_rev,
-                &mut copied_params,
-            )?;
-            s.add("RootOf", (idx as i64, dst_root))?;
-        }
+    for &arena_root in batch {
+        let dst_root = export_seeded_to_search(
+            arena,
+            arena_root,
+            none_term,
+            &mut theory,
+            &mut arena_to_dst,
+            &mut env_to_dst,
+            &mut env_rev,
+            &mut copied_params,
+            &mut opaque_nodes,
+        );
+        batch_roots.push(dst_root);
+    }
 
-        for &(orig, dist, pref) in &affine_candidates {
-            let dst_orig = export_seeded_to_search(
-                arena,
-                orig,
-                empty_facts,
-                &mut s,
-                &mut arena_to_dst,
-                &mut env_to_dst,
-                &mut env_rev,
-                &mut copied_params,
-            )?;
-            let dst_dist = export_seeded_to_search(
-                arena,
-                dist,
-                empty_facts,
-                &mut s,
-                &mut arena_to_dst,
-                &mut env_to_dst,
-                &mut env_rev,
-                &mut copied_params,
-            )?;
-            s.add("CheckAffine", (dst_orig, dst_dist, pref))?;
-        }
+    for &(orig, dist, pref) in &affine_candidates {
+        let dst_orig = export_seeded_to_search(
+            arena,
+            orig,
+            none_term,
+            &mut theory,
+            &mut arena_to_dst,
+            &mut env_to_dst,
+            &mut env_rev,
+            &mut copied_params,
+            &mut opaque_nodes,
+        );
+        let dst_dist = export_seeded_to_search(
+            arena,
+            dist,
+            none_term,
+            &mut theory,
+            &mut arena_to_dst,
+            &mut env_to_dst,
+            &mut env_rev,
+            &mut copied_params,
+            &mut opaque_nodes,
+        );
+        theory.insert_check_affine((dst_orig, dst_dist, pref));
+    }
 
-        Ok(())
-    }));
+    theory.canonicalize();
+    let initial_term_count = theory.uf.term_.len() as u32;
 
-    // All imported terms already have exact `ty`, `min-stage`, `bounds`, `under`,
-    // type predicates, and `FloatLiteral` seeded from `ir::Arena`.
-    equations::step(&mut body_eg, "validate");
+    // All imported terms and the 9 built-in constants already have exact `ty`,
+    // `min-stage`, `bounds`, `under`, type predicates, and `FloatLiteral` seeded.
+    if !affine_candidates.is_empty() {
+        theory.step_validate();
+    }
 
-    let initial_terms = count_term_enodes(&body_eg);
+    let initial_terms = count_term_enodes(&theory);
     let growth_cap = initial_terms.saturating_add(MAX_GROWTH_PER_BODY.saturating_mul(batch.len()));
-    let fuel = MAX_UNIONS_PER_BODY.saturating_mul(batch.len());
+    let mut fuel = MAX_UNIONS_PER_BODY.saturating_mul(batch.len());
 
-    let budget = Arc::new(Mutex::new(BudgetState {
-        fuel,
-        current_terms: initial_terms,
-        growth_cap,
-    }));
-    let sched_id: SchedulerId = body_eg.add_scheduler(Box::new(BudgetScheduler {
-        state: Arc::clone(&budget),
-        priorities,
-    }));
-
-    if checked(body_eg.step_rules_with_scheduler(sched_id, "admit")).updated {
-        settle_analyses(&mut body_eg);
+    if admit_candidates(&mut theory, &mut fuel, growth_cap) {
+        settle_analyses(&mut theory);
     }
 
     for _ in 0..MAX_ROUNDS {
-        let mut changed = false;
-        changed |= equations::step(&mut body_eg, "analyze");
-        changed |= equations::step(&mut body_eg, "shapes");
-        let explored = equations::step(&mut body_eg, "explore");
-        let derived = equations::saturate(&mut body_eg, "derive");
-        changed |= explored | derived;
-        if explored || derived {
-            changed |= settle_analyses(&mut body_eg);
+        theory.step_analyze();
+        theory.step_shapes();
+        let explored = theory.step_explore();
+        let mut derived = false;
+        while theory.step_derive() {
+            derived = true;
         }
-        let validated = equations::step(&mut body_eg, "validate");
+        let mut changed = explored | derived;
+        if explored || derived {
+            changed |= settle_analyses(&mut theory);
+        }
+        let validated = theory.step_validate();
         changed |= validated;
 
-        {
-            let mut st = budget.lock().unwrap_or_else(|e| e.into_inner());
-            st.current_terms = count_term_enodes(&body_eg);
-        }
-        let admitted = checked(body_eg.step_rules_with_scheduler(sched_id, "admit")).updated;
+        let admitted = admit_candidates(&mut theory, &mut fuel, growth_cap);
         changed |= admitted;
         if admitted || validated {
-            changed |= settle_analyses(&mut body_eg);
+            changed |= settle_analyses(&mut theory);
         }
-        let fuel_left = budget.lock().unwrap_or_else(|e| e.into_inner()).fuel;
-        if !changed || fuel_left == 0 {
+        if !changed || fuel == 0 {
             break;
         }
     }
 
-    // One Bellman-Ford cost pass for the entire batch.
-    let term_sort = body_eg
-        .get_sort_by_name("Term")
-        .unwrap_or_else(|| unreachable!("Term sort"))
-        .clone();
-    let extractor =
-        Extractor::compute_costs_from_rootsorts(Some(vec![term_sort]), &body_eg, BodyCostModel);
-
-    let mut canonical_roots: Vec<Option<Term>> = vec![None; batch.len()];
-    checked(body_eg.constructor_enodes("RootOf", |row| {
-        let idx = body_eg.value_to_base::<i64>(row.children[0]) as usize;
-        canonical_roots[idx] = Some(row.children[1]);
-    }));
-
-    let mut termdag = TermDag::default();
-    let (extracted_ids, datums_snapshot) = {
-        let mut lock = extracted_datums.lock().unwrap_or_else(|e| e.into_inner());
-        lock.clear();
-        drop(lock);
-
-        let mut ids = Vec::with_capacity(batch.len());
-        for root_opt in canonical_roots {
-            let root = root_opt.unwrap_or_else(|| unreachable!("missing RootOf entry"));
-            let (_cost, tid) = extractor
-                .extract_best(&body_eg, &mut termdag, root)
-                .unwrap_or_else(|| unreachable!("body root must be extractable"));
-            ids.push(tid);
+    // Canonicalize opaque child references before extraction.
+    for node in &mut opaque_nodes {
+        match node {
+            OpaqueNode::Switch(x, xs) | OpaqueNode::Pick(x, xs) => {
+                *x = theory.find(*x);
+                for c in xs.iter_mut() {
+                    *c = theory.find(*c);
+                }
+            }
+            OpaqueNode::Items(xs) => {
+                for c in xs.iter_mut() {
+                    *c = theory.find(*c);
+                }
+            }
         }
+    }
 
-        let mut lock = extracted_datums.lock().unwrap_or_else(|e| e.into_inner());
-        let snapshot = std::mem::take(&mut *lock);
-        (ids, snapshot)
-    };
+    let best = compute_best_enodes(&theory, &opaque_nodes, initial_term_count);
 
-    // Reconstruct directly into `Arena` and normalize locally in Rust.
-    let mut recon_cache = HashMap::new();
+    let mut env_idx = vec![0usize; theory.uf.env_.len()];
+    for (idx, env) in theory.body_env_.iter_all() {
+        env_idx[env.0 as usize] = idx as usize;
+    }
+
+    let mut recon_cache: Vec<Option<ArenaTermId>> = vec![None; theory.uf.term_.len()];
     let mut out = Vec::with_capacity(batch.len());
-    for tid in extracted_ids {
+    for root in batch_roots {
+        let canon = theory.find(root);
         let extracted_id = reconstruct_into_arena(
             arena,
-            &termdag,
-            tid,
+            canon,
+            &best,
+            &opaque_nodes,
+            &env_idx,
             &env_rev,
-            &datums_snapshot,
             &mut recon_cache,
         );
         let normalized_id = normalize(arena, extracted_id, true);
@@ -348,249 +201,348 @@ fn optimize_batch_arena(arena: &mut Arena, batch: &[ArenaTermId]) -> Vec<ArenaTe
     out
 }
 
+fn seed_builtin_constants(theory: &mut Theory, none_term: Term) {
+    use super::Band;
+    use search_engine::{
+        DATUM_BLACK, DATUM_IO, DATUM_IZ, DATUM_MISSING, DATUM_NO, DATUM_ONE, DATUM_YES, DATUM_ZERO,
+        TY_BOOL, TY_COLOR, TY_FLOAT, TY_INT, TY_VOID,
+    };
+
+    theory.insert_ty((none_term, TY_VOID));
+    theory.insert_min_stage((none_term, 0));
+    theory.insert_bounds((none_term, Band::ANY));
+    theory.insert_under((none_term, none_term, Band::ANY));
+
+    let builtins = [
+        (DATUM_IZ, TY_INT, Band::datum(&Lit::Int(0)), None),
+        (DATUM_IO, TY_INT, Band::datum(&Lit::Int(1)), None),
+        (
+            DATUM_ZERO,
+            TY_FLOAT,
+            Band::datum(&Lit::Float(0.0)),
+            Some(0.0),
+        ),
+        (
+            DATUM_ONE,
+            TY_FLOAT,
+            Band::datum(&Lit::Float(1.0)),
+            Some(1.0),
+        ),
+        (
+            DATUM_BLACK,
+            TY_COLOR,
+            Band::datum(&Lit::Color(donder_language::values::Color::BLACK)),
+            None,
+        ),
+        (DATUM_MISSING, TY_FLOAT, Band::ANY, None),
+        (DATUM_YES, TY_BOOL, Band::ANY, None),
+        (DATUM_NO, TY_BOOL, Band::ANY, None),
+    ];
+
+    for (datum, ty_id, bounds, flit) in builtins {
+        let t = theory.make();
+        theory.insert_const((datum, t));
+        theory.insert_ty((t, ty_id));
+        theory.insert_min_stage((t, 0));
+        theory.insert_bounds((t, bounds));
+        theory.insert_under((none_term, t, bounds));
+        if ty_id == TY_FLOAT {
+            theory.insert_float_term((t,));
+            theory.insert_real_term((t,));
+            theory.insert_numeric((t,));
+            theory.insert_scalar((t,));
+        } else if ty_id == TY_COLOR {
+            theory.insert_color_term((t,));
+            theory.insert_real_term((t,));
+        } else if ty_id == TY_INT {
+            theory.insert_numeric((t,));
+            theory.insert_scalar((t,));
+        } else if ty_id == TY_BOOL {
+            theory.insert_scalar((t,));
+        }
+        if let Some(f) = flit {
+            theory.insert_float_literal((t, OrdF64(f)));
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn export_seeded_to_search(
     arena: &Arena,
     id: ArenaTermId,
-    empty_facts: Value,
-    s: &mut FullState<'_, '_>,
+    none_term: Term,
+    theory: &mut Theory,
     memo: &mut HashMap<ArenaTermId, Term>,
-    envs: &mut HashMap<EnvId, Value>,
+    envs: &mut HashMap<EnvId, Env>,
     env_rev: &mut Vec<EnvId>,
     copied_params: &mut HashSet<(EnvId, u32)>,
-) -> Result<Term, egglog::Error> {
+    opaque_nodes: &mut Vec<OpaqueNode>,
+) -> Term {
     if let Some(&mapped) = memo.get(&id) {
-        return Ok(mapped);
+        return mapped;
     }
 
-    let get_env = |s: &mut FullState<'_, '_>,
+    let get_env = |theory: &mut Theory,
                    env_id: EnvId,
-                   envs: &mut HashMap<EnvId, Value>,
+                   envs: &mut HashMap<EnvId, Env>,
                    env_rev: &mut Vec<EnvId>|
-     -> Result<Value, egglog::Error> {
+     -> Env {
         if let Some(&dst_env) = envs.get(&env_id) {
-            return Ok(dst_env);
+            return dst_env;
         }
         let idx = env_rev.len() as i64;
         env_rev.push(env_id);
-        let dst_env = s.add("BodyEnv", (idx,))?;
+        let dst_env = theory.make();
+        theory.insert_body_env((idx, dst_env));
         envs.insert(env_id, dst_env);
-        Ok(dst_env)
+        dst_env
     };
 
-    let copy_param = |s: &mut FullState<'_, '_>,
+    let copy_param = |theory: &mut Theory,
                       env_id: EnvId,
-                      dst_env: Value,
+                      dst_env: Env,
                       slot: u32,
-                      copied_params: &mut HashSet<(EnvId, u32)>|
-     -> Result<(), egglog::Error> {
+                      copied_params: &mut HashSet<(EnvId, u32)>| {
         if !copied_params.insert((env_id, slot)) {
-            return Ok(());
+            return;
         }
         let pk = arena.param_key(env_id, slot);
         let slot_i = i64::from(slot);
-        let pt = s.base_to_value(Ty(pk.ty.clone()));
-        let pd = s.base_to_value(i64::from(pk.domain.bits()));
-        let pb = s.base_to_value(pk.bounds);
-        let ps = s.base_to_value(i64::from(crate::ir::stage(pk.domain)));
-        s.set("param-type", (dst_env, slot_i), pt)?;
-        s.set("param-domain", (dst_env, slot_i), pd)?;
-        s.set("param-bounds", (dst_env, slot_i), pb)?;
-        s.set("stage-of", (pd,), ps)?;
-        Ok(())
+        theory.insert_param_type((dst_env, slot_i, search_engine::intern_ty(&pk.ty)));
+        theory.insert_param_domain((dst_env, slot_i, i64::from(pk.domain.bits())));
+        theory.insert_param_bounds((dst_env, slot_i, pk.bounds));
     };
 
     let out = match arena.op(id) {
-        Op::Absent => s.add("Absent", egglog::RawValues(vec![]))?,
+        Op::Absent => {
+            let t = theory.make();
+            theory.insert_absent((t,));
+            t
+        }
         Op::Const(c) => {
-            let v = s.base_to_value(Datum(c.clone()));
-            s.add("Const", (v,))?
+            let v = search_engine::intern_datum(c);
+            let t = theory.make();
+            theory.insert_const((v, t));
+            t
         }
         Op::Param(env_id, slot) => {
-            let dst_env = get_env(s, *env_id, envs, env_rev)?;
-            copy_param(s, *env_id, dst_env, *slot, copied_params)?;
-            s.add("Param", (dst_env, i64::from(*slot)))?
+            let dst_env = get_env(theory, *env_id, envs, env_rev);
+            copy_param(theory, *env_id, dst_env, *slot, copied_params);
+            let t = theory.make();
+            theory.insert_param((dst_env, i64::from(*slot), t));
+            t
         }
         Op::Integral(env_id, slot) => {
-            let dst_env = get_env(s, *env_id, envs, env_rev)?;
-            copy_param(s, *env_id, dst_env, *slot, copied_params)?;
-            s.add("Integral", (dst_env, i64::from(*slot)))?
+            let dst_env = get_env(theory, *env_id, envs, env_rev);
+            copy_param(theory, *env_id, dst_env, *slot, copied_params);
+            let t = theory.make();
+            theory.insert_integral((dst_env, i64::from(*slot), t));
+            t
         }
-        Op::Context(k) => s.add("Context", (code(*k),))?,
+        Op::Context(k) => {
+            let t = theory.make();
+            theory.insert_context((code(*k), t));
+            t
+        }
         Op::Unary(k, a) => {
             let ea = export_seeded_to_search(
                 arena,
                 *a,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
-            s.add("Unary", (code(*k), ea))?
+                opaque_nodes,
+            );
+            let t = theory.make();
+            theory.insert_unary((code(*k), ea, t));
+            t
         }
         Op::Binary(k, a, b) => {
             let ea = export_seeded_to_search(
                 arena,
                 *a,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
+                opaque_nodes,
+            );
             let eb = export_seeded_to_search(
                 arena,
                 *b,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
-            s.add("Binary", (code(*k), ea, eb))?
+                opaque_nodes,
+            );
+            let t = theory.make();
+            theory.insert_binary((code(*k), ea, eb, t));
+            t
         }
         Op::Ternary(k, a, b, c) => {
             let ea = export_seeded_to_search(
                 arena,
                 *a,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
+                opaque_nodes,
+            );
             let eb = export_seeded_to_search(
                 arena,
                 *b,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
+                opaque_nodes,
+            );
             let ec = export_seeded_to_search(
                 arena,
                 *c,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
-            s.add("Ternary", (code(*k), ea, eb, ec))?
+                opaque_nodes,
+            );
+            let t = theory.make();
+            theory.insert_ternary((code(*k), ea, eb, ec, t));
+            t
         }
         Op::Quaternary(k, a, b, c, d) => {
             let ea = export_seeded_to_search(
                 arena,
                 *a,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
+                opaque_nodes,
+            );
             let eb = export_seeded_to_search(
                 arena,
                 *b,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
+                opaque_nodes,
+            );
             let ec = export_seeded_to_search(
                 arena,
                 *c,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
+                opaque_nodes,
+            );
             let ed = export_seeded_to_search(
                 arena,
                 *d,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
-            s.add("Quaternary", (code(*k), ea, eb, ec, ed))?
+                opaque_nodes,
+            );
+            let t = theory.make();
+            theory.insert_quaternary((code(*k), ea, eb, ec, ed, t));
+            t
         }
         Op::Choose(a, b, c) => {
             let ea = export_seeded_to_search(
                 arena,
                 *a,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
+                opaque_nodes,
+            );
             let eb = export_seeded_to_search(
                 arena,
                 *b,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
+                opaque_nodes,
+            );
             let ec = export_seeded_to_search(
                 arena,
                 *c,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
-            s.add("Choose", (ea, eb, ec))?
+                opaque_nodes,
+            );
+            let t = theory.make();
+            theory.insert_choose((ea, eb, ec, t));
+            t
         }
         Op::Switch(x, xs) => {
             let ex = export_seeded_to_search(
                 arena,
                 *x,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
+                opaque_nodes,
+            );
             let mut exs = Vec::with_capacity(xs.len());
             for &c in xs.iter() {
                 exs.push(export_seeded_to_search(
                     arena,
                     c,
-                    empty_facts,
-                    s,
+                    none_term,
+                    theory,
                     memo,
                     envs,
                     env_rev,
                     copied_params,
-                )?);
+                    opaque_nodes,
+                ));
             }
-            let vec = s.container_to_value(VecContainer {
-                do_rebuild: true,
-                data: exs,
-            });
-            s.add("Switch", (ex, vec))?
+            let idx = opaque_nodes.len() as i64;
+            opaque_nodes.push(OpaqueNode::Switch(ex, exs));
+            let t = theory.make();
+            theory.insert_opaque((idx, t));
+            t
         }
         Op::Items(xs) => {
             let mut exs = Vec::with_capacity(xs.len());
@@ -598,49 +550,52 @@ fn export_seeded_to_search(
                 exs.push(export_seeded_to_search(
                     arena,
                     c,
-                    empty_facts,
-                    s,
+                    none_term,
+                    theory,
                     memo,
                     envs,
                     env_rev,
                     copied_params,
-                )?);
+                    opaque_nodes,
+                ));
             }
-            let vec = s.container_to_value(VecContainer {
-                do_rebuild: true,
-                data: exs,
-            });
-            s.add("Items", (vec,))?
+            let idx = opaque_nodes.len() as i64;
+            opaque_nodes.push(OpaqueNode::Items(exs));
+            let t = theory.make();
+            theory.insert_opaque((idx, t));
+            t
         }
         Op::Pick(x, xs) => {
             let ex = export_seeded_to_search(
                 arena,
                 *x,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
+                opaque_nodes,
+            );
             let mut exs = Vec::with_capacity(xs.len());
             for &c in xs.iter() {
                 exs.push(export_seeded_to_search(
                     arena,
                     c,
-                    empty_facts,
-                    s,
+                    none_term,
+                    theory,
                     memo,
                     envs,
                     env_rev,
                     copied_params,
-                )?);
+                    opaque_nodes,
+                ));
             }
-            let vec = s.container_to_value(VecContainer {
-                do_rebuild: true,
-                data: exs,
-            });
-            s.add("Pick", (ex, vec))?
+            let idx = opaque_nodes.len() as i64;
+            opaque_nodes.push(OpaqueNode::Pick(ex, exs));
+            let t = theory.make();
+            theory.insert_opaque((idx, t));
+            t
         }
         Op::Index {
             scope,
@@ -653,34 +608,36 @@ fn export_seeded_to_search(
             let lo = export_seeded_to_search(
                 arena,
                 *start,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
+                opaque_nodes,
+            );
             let hi = export_seeded_to_search(
                 arena,
                 *end,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
-            s.add(
-                "Index",
-                (
-                    i64::from(*scope),
-                    i64::from(*binder),
-                    lo,
-                    hi,
-                    *shared,
-                    i64::from(*limit),
-                ),
-            )?
+                opaque_nodes,
+            );
+            let t = theory.make();
+            theory.insert_index((
+                i64::from(*scope),
+                i64::from(*binder),
+                lo,
+                hi,
+                *shared,
+                i64::from(*limit),
+                t,
+            ));
+            t
         }
         Op::Fold {
             reducer,
@@ -692,44 +649,50 @@ fn export_seeded_to_search(
             let ej = export_seeded_to_search(
                 arena,
                 *index,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
+                opaque_nodes,
+            );
             let eb = export_seeded_to_search(
                 arena,
                 *body,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
+                opaque_nodes,
+            );
             let ef = export_seeded_to_search(
                 arena,
                 *filter,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
+                opaque_nodes,
+            );
             let ed = export_seeded_to_search(
                 arena,
                 *default,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
-            s.add("Fold", (code(*reducer), ej, eb, ef, ed))?
+                opaque_nodes,
+            );
+            let t = theory.make();
+            theory.insert_fold((code(*reducer), ej, eb, ef, ed, t));
+            t
         }
         Op::Read {
             env,
@@ -737,30 +700,33 @@ fn export_seeded_to_search(
             mode,
             index,
         } => {
-            let dst_env = get_env(s, *env, envs, env_rev)?;
+            let dst_env = get_env(theory, *env, envs, env_rev);
             let ei = export_seeded_to_search(
                 arena,
                 *index,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
-            s.add(
-                "Read",
-                (
-                    dst_env,
-                    i64::from(*port),
-                    code(read_mode_to_name(*mode)),
-                    ei,
-                ),
-            )?
+                opaque_nodes,
+            );
+            let t = theory.make();
+            theory.insert_read((
+                dst_env,
+                i64::from(*port),
+                code(read_mode_to_name(*mode)),
+                ei,
+                t,
+            ));
+            t
         }
         Op::Neighbor(env) => {
-            let dst_env = get_env(s, *env, envs, env_rev)?;
-            s.add("Neighbor", (dst_env,))?
+            let dst_env = get_env(theory, *env, envs, env_rev);
+            let t = theory.make();
+            theory.insert_neighbor((dst_env, t));
+            t
         }
         Op::Scan {
             env,
@@ -769,31 +735,32 @@ fn export_seeded_to_search(
             decay,
             body,
         } => {
-            let dst_env = get_env(s, *env, envs, env_rev)?;
+            let dst_env = get_env(theory, *env, envs, env_rev);
             let ed = export_seeded_to_search(
                 arena,
                 *decay,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
+                opaque_nodes,
+            );
             let eb = export_seeded_to_search(
                 arena,
                 *body,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
-            s.add(
-                "Scan",
-                (dst_env, i64::from(*port), code(*direction), ed, eb),
-            )?
+                opaque_nodes,
+            );
+            let t = theory.make();
+            theory.insert_scan((dst_env, i64::from(*port), code(*direction), ed, eb, t));
+            t
         }
         Op::Tap {
             env,
@@ -804,90 +771,94 @@ fn export_seeded_to_search(
             shift,
             value,
         } => {
-            let dst_env = get_env(s, *env, envs, env_rev)?;
+            let dst_env = get_env(theory, *env, envs, env_rev);
             let ej = export_seeded_to_search(
                 arena,
                 *index,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
+                opaque_nodes,
+            );
             let ew = export_seeded_to_search(
                 arena,
                 *weight,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
+                opaque_nodes,
+            );
             let es = export_seeded_to_search(
                 arena,
                 *shift,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
+                opaque_nodes,
+            );
             let ev = export_seeded_to_search(
                 arena,
                 *value,
-                empty_facts,
-                s,
+                none_term,
+                theory,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-            )?;
-            s.add(
-                "Tap",
-                (
-                    dst_env,
-                    i64::from(*port),
-                    code(read_mode_to_name(*mode)),
-                    ej,
-                    ew,
-                    es,
-                    ev,
-                ),
-            )?
+                opaque_nodes,
+            );
+            let t = theory.make();
+            theory.insert_tap((
+                dst_env,
+                i64::from(*port),
+                code(read_mode_to_name(*mode)),
+                ej,
+                ew,
+                es,
+                ev,
+                t,
+            ));
+            t
         }
     };
 
     // Seed precomputed lattice facts from `ir::Arena` directly onto the e-class.
     let node_ty = arena.ty(id);
-    let ty_val = s.base_to_value(Ty(node_ty.clone()));
-    let stage_val = s.base_to_value(i64::from(arena.stage(id)));
-    let band_val = s.base_to_value(arena.bounds(id));
-    s.set("ty", (out,), ty_val)?;
-    s.set("min-stage", (out,), stage_val)?;
-    s.set("bounds", (out,), band_val)?;
-    s.set("under", (empty_facts, out), band_val)?;
+    let ty_id = search_engine::intern_ty(node_ty);
+    let stage_val = i64::from(arena.stage(id));
+    let band_val = arena.bounds(id);
+    theory.insert_ty((out, ty_id));
+    theory.insert_min_stage((out, stage_val));
+    theory.insert_bounds((out, band_val));
+    theory.insert_under((none_term, out, band_val));
     match node_ty {
         Type::Float => {
-            s.add("FloatTerm", (out,))?;
-            s.add("RealTerm", (out,))?;
-            s.add("Numeric", (out,))?;
-            s.add("Scalar", (out,))?;
+            theory.insert_float_term((out,));
+            theory.insert_real_term((out,));
+            theory.insert_numeric((out,));
+            theory.insert_scalar((out,));
         }
         Type::Color => {
-            s.add("ColorTerm", (out,))?;
-            s.add("RealTerm", (out,))?;
-            s.add("Numeric", (out,))?;
-            s.add("Scalar", (out,))?;
+            theory.insert_color_term((out,));
+            theory.insert_real_term((out,));
+            theory.insert_numeric((out,));
+            theory.insert_scalar((out,));
         }
         Type::Int => {
-            s.add("Numeric", (out,))?;
-            s.add("Scalar", (out,))?;
+            theory.insert_numeric((out,));
+            theory.insert_scalar((out,));
         }
         Type::Bool => {
-            s.add("Scalar", (out,))?;
+            theory.insert_scalar((out,));
         }
         _ => {}
     }
@@ -895,11 +866,11 @@ fn export_seeded_to_search(
         && let Lit::Float(x) = c.value
         && !x.is_nan()
     {
-        s.add("FloatLiteral", (out, f64::from(x)))?;
+        theory.insert_float_literal((out, OrdF64(f64::from(x))));
     }
 
     memo.insert(id, out);
-    Ok(out)
+    out
 }
 
 fn read_mode_to_name(m: ReadMode) -> Name {
@@ -921,12 +892,21 @@ fn name_to_read_mode(n: Name) -> ReadMode {
     }
 }
 
-fn settle_analyses(eg: &mut EGraph) -> bool {
+fn settle_analyses(theory: &mut Theory) -> bool {
     let mut any = false;
     loop {
-        let t = equations::saturate(eg, "types");
-        let r = equations::saturate(eg, "ranges");
-        let s = equations::saturate(eg, "simplify");
+        let mut t = false;
+        while theory.step_types() {
+            t = true;
+        }
+        let mut r = false;
+        while theory.step_ranges() {
+            r = true;
+        }
+        let mut s = false;
+        while theory.step_simplify() {
+            s = true;
+        }
         any |= t | r | s;
         if !s {
             break;
@@ -935,91 +915,63 @@ fn settle_analyses(eg: &mut EGraph) -> bool {
     any
 }
 
-const TERM_CONSTRUCTORS: &[&str] = &[
-    "Const",
-    "Param",
-    "Integral",
-    "Context",
-    "Unary",
-    "Binary",
-    "Ternary",
-    "Quaternary",
-    "Choose",
-    "Switch",
-    "Items",
-    "Pick",
-    "Absent",
-    "Index",
-    "Fold",
-    "Read",
-    "Neighbor",
-    "Scan",
-    "Tap",
-];
-
-fn count_term_enodes(eg: &EGraph) -> usize {
-    TERM_CONSTRUCTORS.iter().map(|name| eg.get_size(name)).sum()
+fn count_term_enodes(theory: &Theory) -> usize {
+    theory.const_.len()
+        + theory.param_.len()
+        + theory.integral_.len()
+        + theory.context_.len()
+        + theory.unary_.len()
+        + theory.binary_.len()
+        + theory.ternary_.len()
+        + theory.quaternary_.len()
+        + theory.choose_.len()
+        + theory.opaque_.len()
+        + theory.absent_.len()
+        + theory.index_.len()
+        + theory.fold_.len()
+        + theory.read_.len()
+        + theory.neighbor_.len()
+        + theory.scan_.len()
+        + theory.tap_.len()
 }
 
-struct BudgetState {
-    fuel: usize,
-    current_terms: usize,
-    growth_cap: usize,
-}
-
-#[derive(Clone)]
-struct BudgetScheduler {
-    state: Arc<Mutex<BudgetState>>,
-    priorities: Arc<Vec<(Value, i64)>>,
-}
-
-impl BudgetScheduler {
-    fn priority_of(&self, val: Value) -> i64 {
-        self.priorities
-            .iter()
-            .find_map(|&(v, p)| (v == val).then_some(p))
-            .unwrap_or(i64::MAX)
+fn admit_candidates(theory: &mut Theory, fuel: &mut usize, growth_cap: usize) -> bool {
+    if *fuel == 0 {
+        return false;
     }
-}
-
-impl Scheduler for BudgetScheduler {
-    fn filter_matches(&mut self, _rule: &str, _ruleset: &str, matches: &mut Matches) -> bool {
-        let n = matches.match_size();
-        if n == 0 {
-            return true;
+    let current_terms = count_term_enodes(theory);
+    let mut pending: Vec<(i64, Term, Term)> = Vec::new();
+    for (a, b, pref) in theory.candidate_.iter_all() {
+        let ra = theory.uf.term_.find(a);
+        let rb = theory.uf.term_.find(b);
+        if ra != rb {
+            pending.push((pref, ra, rb));
         }
-        let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
-        if st.fuel == 0 {
-            return false;
-        }
-
-        let mut order: Vec<(i64, Value, Value, usize)> = Vec::with_capacity(n);
-        for i in 0..n {
-            let m = matches.get_match(i);
-            let a = m.get_value("a");
-            let b = m.get_value("b");
-            let pref = self.priority_of(m.get_value("pref"));
-            order.push((pref, a, b, i));
-        }
-        order.sort_unstable_by_key(|&(pref, a, b, _)| (pref, a, b));
-
-        for (pref, _a, _b, idx) in order {
-            if st.fuel == 0 {
-                break;
-            }
-            if pref >= -1 && st.current_terms >= st.growth_cap {
-                break;
-            }
-            matches.choose(idx);
-            st.fuel -= 1;
-        }
-        st.fuel > 0
     }
-}
+    if pending.is_empty() {
+        return false;
+    }
+    pending.sort_unstable();
 
-/// Exact additive cost model matching `prices.egg` (stage weights, 16x for
-/// transcendentals, zero for `Absent`/`Index`/`BodyEnv`, `Tap` skips index).
-struct BodyCostModel;
+    let mut any = false;
+    for (pref, a, b) in pending {
+        if *fuel == 0 {
+            break;
+        }
+        if pref >= -1 && current_terms >= growth_cap {
+            break;
+        }
+        let ra = theory.find(a);
+        let rb = theory.find(b);
+        if ra == rb {
+            continue;
+        }
+        theory.union(ra, rb);
+        *fuel -= 1;
+        any = true;
+    }
+    if any { theory.canonicalize() } else { false }
+}
 
 fn stage_weight(stage: i64) -> u64 {
     match stage {
@@ -1043,218 +995,564 @@ fn is_expensive_op(op_code: i64) -> bool {
     )
 }
 
-impl CostModel<u128> for BodyCostModel {
-    fn base_value_cost(&self, _egraph: &EGraph, _sort: &egglog::ArcSort, _value: Value) -> u128 {
-        0
+fn term_of(e: Eclass) -> Term {
+    match e {
+        Eclass::Term(t) => t,
+        Eclass::Env(_) => unreachable!("expected Term eclass"),
+    }
+}
+
+fn env_of(e: Eclass) -> Env {
+    match e {
+        Eclass::Env(v) => v,
+        Eclass::Term(_) => unreachable!("expected Env eclass"),
+    }
+}
+
+/// Exact additive Bellman-Ford extraction matching `BodyCostModel` (stage
+/// weights, 16x for transcendentals, zero for `Absent`/`Index`, `Tap` skips
+/// index, and `Opaque` sums its child `Term` costs).
+fn compute_best_enodes(
+    theory: &Theory,
+    opaque_nodes: &[OpaqueNode],
+    initial_term_count: u32,
+) -> Vec<Option<(u128, Enode)>> {
+    let num_terms = theory.uf.term_.len();
+    let mut min_stage = vec![0i64; num_terms];
+    for (t, s) in theory.min_stage_.iter_all() {
+        min_stage[t.0 as usize] = s;
     }
 
-    fn fold(&self, head: &str, children_cost: &[u128], head_cost: u128) -> u128 {
-        if head == "Tap" {
-            return children_cost
-                .iter()
-                .skip(4)
-                .fold(head_cost, |acc, c| acc.combine(c));
+    let mut raw_enodes = Vec::new();
+    theory.serialize(&mut raw_enodes);
+
+    let mut enodes: Vec<(Enode, Term)> = Vec::with_capacity(raw_enodes.len());
+    for (node, ec) in raw_enodes {
+        let Eclass::Term(t) = ec else {
+            continue;
+        };
+        if matches!(node, Enode::Raised(..)) {
+            continue;
         }
-        children_cost
-            .iter()
-            .fold(head_cost, |acc, c| acc.combine(c))
+        enodes.push((node, t));
     }
 
-    fn enode_cost(&self, egraph: &EGraph, func: &Function, enode: &egglog::Enode<'_>) -> u128 {
-        let name = func.name();
-        if matches!(name, "Absent" | "Index" | "BodyEnv") {
-            return 0;
+    let is_synthetic = |node: Enode| -> bool {
+        let syn = |e: Eclass| term_of(e).0 >= initial_term_count;
+        match node {
+            Enode::Unary(_, a) | Enode::Read(_, _, _, a) => syn(a),
+            Enode::Binary(_, a, b)
+            | Enode::Index(_, _, a, b, _, _)
+            | Enode::Scan(_, _, _, a, b) => syn(a) || syn(b),
+            Enode::Ternary(_, a, b, c) | Enode::Choose(a, b, c) => syn(a) || syn(b) || syn(c),
+            Enode::Quaternary(_, a, b, c, d)
+            | Enode::Fold(_, a, b, c, d)
+            | Enode::Tap(_, _, _, a, b, c, d) => syn(a) || syn(b) || syn(c) || syn(d),
+            _ => false,
         }
-        let stage = checked(egraph.read(|db| db.lookup("min-stage", (enode.eclass,))))
-            .map_or(0, |v| egraph.value_to_base::<i64>(v));
-        let mut w = u128::from(stage_weight(stage));
-        if matches!(name, "Unary" | "Binary")
-            && let Some(&op_val) = enode.children.first()
-        {
-            let op_code = egraph.value_to_base::<i64>(op_val);
-            if is_expensive_op(op_code) {
-                w *= 16;
+    };
+
+    let mut best: Vec<Option<(u128, bool, Enode)>> = vec![None; num_terms];
+
+    loop {
+        let mut changed = false;
+        for &(node, t) in &enodes {
+            let head_cost = match node {
+                Enode::Absent() | Enode::Index(..) => 0u128,
+                Enode::Unary(op, _) | Enode::Binary(op, _, _) => {
+                    let w = u128::from(stage_weight(min_stage[t.0 as usize]));
+                    if is_expensive_op(op) { w * 16 } else { w }
+                }
+                _ => u128::from(stage_weight(min_stage[t.0 as usize])),
+            };
+
+            let child_cost = |c: Term, best: &[Option<(u128, bool, Enode)>]| -> Option<u128> {
+                best[c.0 as usize].map(|(cost, _, _)| cost)
+            };
+
+            let total: Option<u128> = match node {
+                Enode::Absent()
+                | Enode::Const(_)
+                | Enode::Param(_, _)
+                | Enode::Integral(_, _)
+                | Enode::Context(_)
+                | Enode::Neighbor(_) => Some(head_cost),
+                Enode::Unary(_, a) | Enode::Read(_, _, _, a) => {
+                    child_cost(term_of(a), &best).map(|ca| head_cost.saturating_add(ca))
+                }
+                Enode::Binary(_, a, b)
+                | Enode::Index(_, _, a, b, _, _)
+                | Enode::Scan(_, _, _, a, b) => child_cost(term_of(a), &best)
+                    .zip(child_cost(term_of(b), &best))
+                    .map(|(ca, cb)| head_cost.saturating_add(ca).saturating_add(cb)),
+                Enode::Ternary(_, a, b, c) | Enode::Choose(a, b, c) => {
+                    child_cost(term_of(a), &best)
+                        .zip(child_cost(term_of(b), &best))
+                        .zip(child_cost(term_of(c), &best))
+                        .map(|((ca, cb), cc)| {
+                            head_cost
+                                .saturating_add(ca)
+                                .saturating_add(cb)
+                                .saturating_add(cc)
+                        })
+                }
+                Enode::Quaternary(_, a, b, c, d) | Enode::Fold(_, a, b, c, d) => {
+                    child_cost(term_of(a), &best)
+                        .zip(child_cost(term_of(b), &best))
+                        .zip(child_cost(term_of(c), &best))
+                        .zip(child_cost(term_of(d), &best))
+                        .map(|(((ca, cb), cc), cd)| {
+                            head_cost
+                                .saturating_add(ca)
+                                .saturating_add(cb)
+                                .saturating_add(cc)
+                                .saturating_add(cd)
+                        })
+                }
+                // Tap skips its index child in BodyCostModel.
+                Enode::Tap(_, _, _, _idx, w, sh, val) => child_cost(term_of(w), &best)
+                    .zip(child_cost(term_of(sh), &best))
+                    .zip(child_cost(term_of(val), &best))
+                    .map(|((cw, cs), cv)| {
+                        head_cost
+                            .saturating_add(cw)
+                            .saturating_add(cs)
+                            .saturating_add(cv)
+                    }),
+                Enode::Opaque(idx) => {
+                    let mut sum = Some(head_cost);
+                    match &opaque_nodes[idx as usize] {
+                        OpaqueNode::Switch(x, xs) | OpaqueNode::Pick(x, xs) => {
+                            sum = sum
+                                .zip(child_cost(*x, &best))
+                                .map(|(acc, c)| acc.saturating_add(c));
+                            for &child in xs {
+                                sum = sum
+                                    .zip(child_cost(child, &best))
+                                    .map(|(acc, c)| acc.saturating_add(c));
+                            }
+                        }
+                        OpaqueNode::Items(xs) => {
+                            for &child in xs {
+                                sum = sum
+                                    .zip(child_cost(child, &best))
+                                    .map(|(acc, c)| acc.saturating_add(c));
+                            }
+                        }
+                    }
+                    sum
+                }
+                _ => None,
+            };
+
+            let Some(cost) = total else {
+                continue;
+            };
+            let syn = is_synthetic(node);
+            let slot = &mut best[t.0 as usize];
+            let better = match *slot {
+                None => true,
+                Some((cur_cost, cur_syn, cur_node)) => {
+                    (cost, syn, node) < (cur_cost, cur_syn, cur_node)
+                }
+            };
+            if better {
+                *slot = Some((cost, syn, node));
+                changed = true;
             }
         }
-        w
-    }
-}
-
-fn lit_i64(dag: &TermDag, id: TermId) -> i64 {
-    match dag.get(id) {
-        DagTerm::Lit(Literal::Int(n)) => *n,
-        other => unreachable!("expected i64 literal in TermDag, got {other:?}"),
-    }
-}
-
-fn lit_bool(dag: &TermDag, id: TermId) -> bool {
-    match dag.get(id) {
-        DagTerm::Lit(Literal::Bool(b)) => *b,
-        other => unreachable!("expected bool literal in TermDag, got {other:?}"),
-    }
-}
-
-fn reconstruct_env(dag: &TermDag, id: TermId, env_rev: &[EnvId]) -> EnvId {
-    match dag.get(id) {
-        DagTerm::App(head, children) if head == "BodyEnv" => {
-            let idx = lit_i64(dag, children[0]) as usize;
-            env_rev[idx]
+        if !changed {
+            break;
         }
-        other => unreachable!("expected BodyEnv in TermDag, got {other:?}"),
     }
-}
 
-fn reconstruct_vec_arena(
-    arena: &mut Arena,
-    dag: &TermDag,
-    id: TermId,
-    env_rev: &[EnvId],
-    datums: &[Datum],
-    cache: &mut HashMap<TermId, ArenaTermId>,
-) -> Box<[ArenaTermId]> {
-    match dag.get(id) {
-        DagTerm::App(head, _) if head == "vec-empty" => Box::new([]),
-        DagTerm::App(head, children) if head == "vec-of" => children
-            .iter()
-            .map(|&c| reconstruct_into_arena(arena, dag, c, env_rev, datums, cache))
-            .collect(),
-        other => unreachable!("expected vec term in TermDag, got {other:?}"),
-    }
+    best.into_iter()
+        .map(|slot| slot.map(|(cost, _, node)| (cost, node)))
+        .collect()
 }
 
 fn reconstruct_into_arena(
     arena: &mut Arena,
-    dag: &TermDag,
-    id: TermId,
+    t: Term,
+    best: &[Option<(u128, Enode)>],
+    opaque_nodes: &[OpaqueNode],
+    env_idx: &[usize],
     env_rev: &[EnvId],
-    datums: &[Datum],
-    cache: &mut HashMap<TermId, ArenaTermId>,
+    cache: &mut [Option<ArenaTermId>],
 ) -> ArenaTermId {
-    if let Some(&existing) = cache.get(&id) {
+    if let Some(existing) = cache[t.0 as usize] {
         return existing;
     }
-    let DagTerm::App(head, ch) = dag.get(id) else {
-        unreachable!("expected constructor Term in TermDag")
+    let Some((_, node)) = best[t.0 as usize] else {
+        unreachable!("body root must be extractable");
     };
-    let op = match head.as_str() {
-        "Absent" => Op::Absent,
-        "Const" => Op::Const(datums[lit_i64(dag, ch[0]) as usize].0.clone()),
-        "Param" => Op::Param(
-            reconstruct_env(dag, ch[0], env_rev),
-            lit_i64(dag, ch[1]) as u32,
-        ),
-        "Integral" => Op::Integral(
-            reconstruct_env(dag, ch[0], env_rev),
-            lit_i64(dag, ch[1]) as u32,
-        ),
-        "Context" => Op::Context(Context::from(Name::at(lit_i64(dag, ch[0])))),
-        "Unary" => {
-            let a = reconstruct_into_arena(arena, dag, ch[1], env_rev, datums, cache);
-            Op::Unary(Unary::from(Name::at(lit_i64(dag, ch[0]))), a)
+    let resolve_env = |e: Eclass| env_rev[env_idx[env_of(e).0 as usize]];
+    let op = match node {
+        Enode::Absent() => Op::Absent,
+        Enode::Const(d) => Op::Const(search_engine::datum_value(d)),
+        Enode::Param(e, slot) => Op::Param(resolve_env(e), slot as u32),
+        Enode::Integral(e, slot) => Op::Integral(resolve_env(e), slot as u32),
+        Enode::Context(k) => Op::Context(Context::from(Name::at(k))),
+        Enode::Unary(k, a) => {
+            let a = reconstruct_into_arena(
+                arena,
+                term_of(a),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            Op::Unary(Unary::from(Name::at(k)), a)
         }
-        "Binary" => {
-            let a = reconstruct_into_arena(arena, dag, ch[1], env_rev, datums, cache);
-            let b = reconstruct_into_arena(arena, dag, ch[2], env_rev, datums, cache);
-            Op::Binary(Binary::from(Name::at(lit_i64(dag, ch[0]))), a, b)
+        Enode::Binary(k, a, b) => {
+            let a = reconstruct_into_arena(
+                arena,
+                term_of(a),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            let b = reconstruct_into_arena(
+                arena,
+                term_of(b),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            Op::Binary(Binary::from(Name::at(k)), a, b)
         }
-        "Ternary" => {
-            let a = reconstruct_into_arena(arena, dag, ch[1], env_rev, datums, cache);
-            let b = reconstruct_into_arena(arena, dag, ch[2], env_rev, datums, cache);
-            let c = reconstruct_into_arena(arena, dag, ch[3], env_rev, datums, cache);
-            Op::Ternary(Ternary::from(Name::at(lit_i64(dag, ch[0]))), a, b, c)
+        Enode::Ternary(k, a, b, c) => {
+            let a = reconstruct_into_arena(
+                arena,
+                term_of(a),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            let b = reconstruct_into_arena(
+                arena,
+                term_of(b),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            let c = reconstruct_into_arena(
+                arena,
+                term_of(c),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            Op::Ternary(Ternary::from(Name::at(k)), a, b, c)
         }
-        "Quaternary" => {
-            let a = reconstruct_into_arena(arena, dag, ch[1], env_rev, datums, cache);
-            let b = reconstruct_into_arena(arena, dag, ch[2], env_rev, datums, cache);
-            let c = reconstruct_into_arena(arena, dag, ch[3], env_rev, datums, cache);
-            let d = reconstruct_into_arena(arena, dag, ch[4], env_rev, datums, cache);
-            Op::Quaternary(Quaternary::from(Name::at(lit_i64(dag, ch[0]))), a, b, c, d)
+        Enode::Quaternary(k, a, b, c, d) => {
+            let a = reconstruct_into_arena(
+                arena,
+                term_of(a),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            let b = reconstruct_into_arena(
+                arena,
+                term_of(b),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            let c = reconstruct_into_arena(
+                arena,
+                term_of(c),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            let d = reconstruct_into_arena(
+                arena,
+                term_of(d),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            Op::Quaternary(Quaternary::from(Name::at(k)), a, b, c, d)
         }
-        "Choose" => {
-            let a = reconstruct_into_arena(arena, dag, ch[0], env_rev, datums, cache);
-            let b = reconstruct_into_arena(arena, dag, ch[1], env_rev, datums, cache);
-            let c = reconstruct_into_arena(arena, dag, ch[2], env_rev, datums, cache);
+        Enode::Choose(a, b, c) => {
+            let a = reconstruct_into_arena(
+                arena,
+                term_of(a),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            let b = reconstruct_into_arena(
+                arena,
+                term_of(b),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            let c = reconstruct_into_arena(
+                arena,
+                term_of(c),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
             Op::Choose(a, b, c)
         }
-        "Switch" => {
-            let x = reconstruct_into_arena(arena, dag, ch[0], env_rev, datums, cache);
-            let xs = reconstruct_vec_arena(arena, dag, ch[1], env_rev, datums, cache);
-            Op::Switch(x, xs)
-        }
-        "Items" => {
-            let xs = reconstruct_vec_arena(arena, dag, ch[0], env_rev, datums, cache);
-            Op::Items(xs)
-        }
-        "Pick" => {
-            let x = reconstruct_into_arena(arena, dag, ch[0], env_rev, datums, cache);
-            let xs = reconstruct_vec_arena(arena, dag, ch[1], env_rev, datums, cache);
-            Op::Pick(x, xs)
-        }
-        "Index" => {
-            let start = reconstruct_into_arena(arena, dag, ch[2], env_rev, datums, cache);
-            let end = reconstruct_into_arena(arena, dag, ch[3], env_rev, datums, cache);
+        Enode::Opaque(idx) => match &opaque_nodes[idx as usize] {
+            OpaqueNode::Switch(x, xs) => {
+                let rx =
+                    reconstruct_into_arena(arena, *x, best, opaque_nodes, env_idx, env_rev, cache);
+                let rxs: Box<[ArenaTermId]> = xs
+                    .iter()
+                    .map(|&c| {
+                        reconstruct_into_arena(
+                            arena,
+                            c,
+                            best,
+                            opaque_nodes,
+                            env_idx,
+                            env_rev,
+                            cache,
+                        )
+                    })
+                    .collect();
+                Op::Switch(rx, rxs)
+            }
+            OpaqueNode::Items(xs) => {
+                let rxs: Box<[ArenaTermId]> = xs
+                    .iter()
+                    .map(|&c| {
+                        reconstruct_into_arena(
+                            arena,
+                            c,
+                            best,
+                            opaque_nodes,
+                            env_idx,
+                            env_rev,
+                            cache,
+                        )
+                    })
+                    .collect();
+                Op::Items(rxs)
+            }
+            OpaqueNode::Pick(x, xs) => {
+                let rx =
+                    reconstruct_into_arena(arena, *x, best, opaque_nodes, env_idx, env_rev, cache);
+                let rxs: Box<[ArenaTermId]> = xs
+                    .iter()
+                    .map(|&c| {
+                        reconstruct_into_arena(
+                            arena,
+                            c,
+                            best,
+                            opaque_nodes,
+                            env_idx,
+                            env_rev,
+                            cache,
+                        )
+                    })
+                    .collect();
+                Op::Pick(rx, rxs)
+            }
+        },
+        Enode::Index(scope, binder, lo, hi, shared, limit) => {
+            let start = reconstruct_into_arena(
+                arena,
+                term_of(lo),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            let end = reconstruct_into_arena(
+                arena,
+                term_of(hi),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
             Op::Index {
-                scope: lit_i64(dag, ch[0]) as u32,
-                binder: lit_i64(dag, ch[1]) as u32,
+                scope: scope as u32,
+                binder: binder as u32,
                 start,
                 end,
-                shared: lit_bool(dag, ch[4]),
-                limit: lit_i64(dag, ch[5]) as u32,
+                shared,
+                limit: limit as u32,
             }
         }
-        "Fold" => {
-            let index = reconstruct_into_arena(arena, dag, ch[1], env_rev, datums, cache);
-            let body = reconstruct_into_arena(arena, dag, ch[2], env_rev, datums, cache);
-            let filter = reconstruct_into_arena(arena, dag, ch[3], env_rev, datums, cache);
-            let default = reconstruct_into_arena(arena, dag, ch[4], env_rev, datums, cache);
+        Enode::Fold(reducer, idx, body, filter, default) => {
+            let index = reconstruct_into_arena(
+                arena,
+                term_of(idx),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            let body = reconstruct_into_arena(
+                arena,
+                term_of(body),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            let filter = reconstruct_into_arena(
+                arena,
+                term_of(filter),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            let default = reconstruct_into_arena(
+                arena,
+                term_of(default),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
             Op::Fold {
-                reducer: Reducer::from(Name::at(lit_i64(dag, ch[0]))),
+                reducer: Reducer::from(Name::at(reducer)),
                 index,
                 body,
                 filter,
                 default,
             }
         }
-        "Read" => {
-            let index = reconstruct_into_arena(arena, dag, ch[3], env_rev, datums, cache);
+        Enode::Read(env, port, mode, index) => {
+            let index = reconstruct_into_arena(
+                arena,
+                term_of(index),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
             Op::Read {
-                env: reconstruct_env(dag, ch[0], env_rev),
-                port: lit_i64(dag, ch[1]) as u32,
-                mode: name_to_read_mode(Name::at(lit_i64(dag, ch[2]))),
+                env: resolve_env(env),
+                port: port as u32,
+                mode: name_to_read_mode(Name::at(mode)),
                 index,
             }
         }
-        "Neighbor" => Op::Neighbor(reconstruct_env(dag, ch[0], env_rev)),
-        "Scan" => {
-            let decay = reconstruct_into_arena(arena, dag, ch[3], env_rev, datums, cache);
-            let body = reconstruct_into_arena(arena, dag, ch[4], env_rev, datums, cache);
+        Enode::Neighbor(env) => Op::Neighbor(resolve_env(env)),
+        Enode::Scan(env, port, dir, decay, body) => {
+            let decay = reconstruct_into_arena(
+                arena,
+                term_of(decay),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            let body = reconstruct_into_arena(
+                arena,
+                term_of(body),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
             Op::Scan {
-                env: reconstruct_env(dag, ch[0], env_rev),
-                port: lit_i64(dag, ch[1]) as u32,
-                direction: Direction::from(Name::at(lit_i64(dag, ch[2]))),
+                env: resolve_env(env),
+                port: port as u32,
+                direction: Direction::from(Name::at(dir)),
                 decay,
                 body,
             }
         }
-        "Tap" => {
-            let index = reconstruct_into_arena(arena, dag, ch[3], env_rev, datums, cache);
-            let weight = reconstruct_into_arena(arena, dag, ch[4], env_rev, datums, cache);
-            let shift = reconstruct_into_arena(arena, dag, ch[5], env_rev, datums, cache);
-            let value = reconstruct_into_arena(arena, dag, ch[6], env_rev, datums, cache);
+        Enode::Tap(env, port, mode, index, weight, shift, value) => {
+            let index = reconstruct_into_arena(
+                arena,
+                term_of(index),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            let weight = reconstruct_into_arena(
+                arena,
+                term_of(weight),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            let shift = reconstruct_into_arena(
+                arena,
+                term_of(shift),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
+            let value = reconstruct_into_arena(
+                arena,
+                term_of(value),
+                best,
+                opaque_nodes,
+                env_idx,
+                env_rev,
+                cache,
+            );
             Op::Tap {
-                env: reconstruct_env(dag, ch[0], env_rev),
-                port: lit_i64(dag, ch[1]) as u32,
-                mode: name_to_read_mode(Name::at(lit_i64(dag, ch[2]))),
+                env: resolve_env(env),
+                port: port as u32,
+                mode: name_to_read_mode(Name::at(mode)),
                 index,
                 weight,
                 shift,
                 value,
             }
         }
-        other => unreachable!("unexpected TermDag constructor {other}"),
+        _ => {
+            unreachable!("unexpected non-term enode in extraction")
+        }
     };
     let out = arena.intern(op);
-    cache.insert(id, out);
+    cache[t.0 as usize] = Some(out);
     out
 }
 

@@ -9,7 +9,7 @@ use crate::vm::Choice;
 use donder_language::Shared;
 
 impl Choice {
-    pub(crate) fn infer(&self, _eg: &egglog::EGraph) -> Result<&Cost, LowerError> {
+    pub(crate) fn infer(&self) -> Result<&Cost, LowerError> {
         self.demand
             .get_or_init(|| Cost::infer(&self.slots.view(), self.slots.root, &self.facts))
             .as_ref()
@@ -32,16 +32,12 @@ impl Choice {
 }
 
 #[cfg(test)]
-pub(crate) fn minimum<'a>(
-    eg: &mut egglog::EGraph,
-    choices: &'a [Shared<Choice>],
-) -> Result<&'a Choice, LowerError> {
-    minimum_for(eg, choices, &crate::VmTarget::default())
+pub(crate) fn minimum(choices: &[Shared<Choice>]) -> Result<&Choice, LowerError> {
+    minimum_for(choices, &crate::VmTarget::default())
 }
 
 #[cfg(any(test, feature = "tooling"))]
 pub(crate) fn minimum_for<'a>(
-    eg: &mut egglog::EGraph,
     choices: &'a [Shared<Choice>],
     target: &crate::VmTarget,
 ) -> Result<&'a Choice, LowerError> {
@@ -49,7 +45,7 @@ pub(crate) fn minimum_for<'a>(
     let candidates: Vec<(usize, u128)> = choices
         .iter()
         .enumerate()
-        .filter_map(|(i, term)| match term.infer(eg) {
+        .filter_map(|(i, term)| match term.infer() {
             Ok(cost)
                 if target.image_limit.is_none_or(|limit| cost.bytes() <= limit)
                     && target

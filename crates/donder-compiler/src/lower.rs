@@ -3,14 +3,12 @@
 use crate::ir::{
     Arena, EnvId, TermId,
     bind::{self, BindCache, BoundCall},
-    bridge::EnvBridge,
     lower as ir_lower, strip,
 };
-use crate::optimize::native::{self, Term, search};
+use crate::optimize::native::search;
 use crate::show::Binding;
 use crate::vm::{Choice, candidates::place_arena};
 use donder_language::{Shared, ir::Param, surface::CheckedDefinition};
-use egglog::EGraph;
 #[cfg(any(test, feature = "tooling"))]
 use indexmap::IndexSet;
 use std::collections::HashMap;
@@ -29,41 +27,18 @@ pub(crate) struct Body {
 
 type PlacedKey = (TermId, EnvId, u32, Box<[usize]>);
 
+#[derive(Default)]
 pub(crate) struct Database {
-    pub(crate) eg: EGraph,
     pub(crate) arena: Arena,
-    pub(crate) envs: EnvBridge,
     pub(crate) bind_cache: BindCache,
     arena_defs: HashMap<CheckedDefinition, (TermId, EnvId, u32)>,
-    local_envs: HashMap<CheckedDefinition, (Term, u32)>,
     selected: HashMap<TermId, TermId>,
     placed: HashMap<PlacedKey, Vec<Shared<Choice>>>,
     #[cfg(any(test, feature = "tooling"))]
     patterns: IndexSet<Vec<(usize, donder_language::ir::Constant)>>,
 }
 
-impl Default for Database {
-    fn default() -> Self {
-        Self::from_egraph(crate::equations::fresh_show().0)
-    }
-}
-
 impl Database {
-    pub(crate) fn from_egraph(eg: EGraph) -> Self {
-        Self {
-            eg,
-            arena: Arena::new(),
-            envs: EnvBridge::default(),
-            bind_cache: BindCache::default(),
-            arena_defs: HashMap::new(),
-            local_envs: HashMap::new(),
-            selected: HashMap::new(),
-            placed: HashMap::new(),
-            #[cfg(any(test, feature = "tooling"))]
-            patterns: IndexSet::new(),
-        }
-    }
-
     /// Run batched equality saturation on any uncached `Arena` roots and
     /// return the memoized selected roots in the same order.
     pub(crate) fn optimize_bodies(&mut self, roots: &[TermId]) -> Vec<TermId> {
@@ -130,21 +105,6 @@ impl Database {
         entry
     }
 
-    /// Ensure the declaration's `Local` env exists in `egglog` without lowering its
-    /// raw surface expression into `egglog`.
-    pub(crate) fn local_env_for(&mut self, d: &CheckedDefinition) -> (Term, u32) {
-        if let Some(&entry) = self.local_envs.get(d) {
-            return entry;
-        }
-        let (_, env_id, inputs) = self.arena_definition(d);
-        let env = crate::equations::checked(
-            self.eg
-                .update(|mut db| self.envs.export_env(&self.arena, env_id, &mut db)),
-        );
-        self.local_envs.insert(d.clone(), (env, inputs));
-        (env, inputs)
-    }
-
     /// Lower an open declaration directly into `Arena`.
     #[cfg(any(test, feature = "tooling"))]
     pub(crate) fn definition(&mut self, d: &CheckedDefinition) -> Body {
@@ -154,39 +114,49 @@ impl Database {
 
     pub(crate) fn bind_call(&mut self, call: Binding<'_>, dynamic: &[usize]) -> BoundCall {
         let def = call.invocation.definition();
-        let (def_root, _, def_arity) = self.arena_definition(&def);
+        let (root, _, arity) = self.arena_definition(&def);
         let params = def.body().graph.params();
         bind::bind_invocation(
             &mut self.arena,
-            def_root,
-            def_arity,
-            params,
+            bind::DefSig {
+                root,
+                arity,
+                params,
+            },
             call,
             dynamic,
+            true,
             &mut self.bind_cache,
         )
     }
 
-    /// Only diagnostics and listings need a source name. A closed
-    /// interface has no unique source declaration.
-    pub(crate) fn source(&self, env: Term) -> Option<&CheckedDefinition> {
-        self.local_envs
-            .iter()
-            .find_map(|(d, &(e, _))| (e == env).then_some(d))
+    /// Bind and immediately package an effect call without retaining its transient `BoundCall`
+    /// or materializing `NormalizeCtx` on cache hits.
+    pub(crate) fn package_effect(&mut self, call: Binding<'_>) -> bind::PackagedCall {
+        let def = call.invocation.definition();
+        let (root, _, arity) = self.arena_definition(&def);
+        let params = def.body().graph.params();
+        let bound = bind::bind_invocation(
+            &mut self.arena,
+            bind::DefSig {
+                root,
+                arity,
+                params,
+            },
+            call,
+            &[],
+            false,
+            &mut self.bind_cache,
+        );
+        bind::package(&mut self.arena, &bound, &mut self.bind_cache)
     }
 
-    pub(crate) fn values(&self, args: Term) -> Vec<donder_language::values::Value> {
-        self.eg
-            .value_to_container::<egglog::sort::VecContainer>(args)
-            .unwrap_or_else(|| unreachable!("expected arguments"))
-            .data
+    /// Only diagnostics and listings need a source name. A closed
+    /// interface has no unique source declaration.
+    pub(crate) fn source(&self, env: EnvId) -> Option<&CheckedDefinition> {
+        self.arena_defs
             .iter()
-            .map(|&x| {
-                let v = self.eg.value_to_base::<native::Datum>(x).0;
-                v.ty.bind_value(v.value)
-                    .unwrap_or_else(|| unreachable!("invalid prepared argument"))
-            })
-            .collect()
+            .find_map(|(d, &(_, e, _))| (e == env).then_some(d))
     }
 
     /// The VM needs parameter types and physical slot ranges only for

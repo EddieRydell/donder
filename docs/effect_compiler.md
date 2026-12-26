@@ -3,12 +3,12 @@
 The [effect language](effect_language.md) and the selected show have one
 production path. `Compiler::compile` takes the `CheckedShow` returned by
 `project.show(id, retain)?.program()` and produces a `PreparedShow` for
-the runtime. Compilation and egglog execution use one thread.
+the runtime. Compilation runs on one thread.
 
 | Representation | What it contains | Owner |
 | --- | --- | --- |
 | Checked surface language | Typed declarations, helper calls, tuples, local bindings, invocations and the selected show | [Frontend](../crates/donder-frontend/src/check/mod.rs), [checked syntax](../crates/donder-language/src/surface/mod.rs) and [model selection](../crates/donder-model/src/selection/stage.rs) |
-| Semantic IR (`ir::Arena` + show `egglog`) | Hash-consed lexical DAG with compositional types/domains/bounds, directed Rust normalizer/binder/stripper, batched `egglog 3.0` equality saturation (`search.egg`), and lightweight whole-show congruence (`show.egg`) | [IR](../crates/donder-language/src/ir), [Arena](../crates/donder-compiler/src/ir/mod.rs) and [rule index](spec.md#adding-an-equality) |
+| Semantic IR (`ir::Arena` + AOT `oatlog` + show DAG) | Hash-consed lexical DAG with compositional types/domains/bounds, directed Rust normalizer/binder/stripper, AOT-compiled `oatlog` equality saturation (`search_engine.rs`), and pure-Rust whole-show congruence (`show.rs`) | [IR](../crates/donder-language/src/ir), [Arena](../crates/donder-compiler/src/ir/mod.rs) and [rule index](spec.md#adding-an-equality) |
 | VM bytecode | Scheduled, addressed instructions with bindings, playback resources and output routes | [Encoder](../crates/donder-compiler/src/vm/emit.rs), [show builder](../crates/donder-compiler/src/vm/image.rs) and [word codec](../crates/donder-language/src/vm/word.rs) |
 
 The [effect calculus](effect_calculus.md) defines the observation to
@@ -22,12 +22,12 @@ imports checked inputs and retains physical handles for the builder.
 [Lowering](../crates/donder-compiler/src/ir/lower.rs), [binding](../crates/donder-compiler/src/ir/bind.rs) and
 [show routing](../crates/donder-compiler/src/compose/show.rs) run directly over the hash-consed
 [`ir::Arena`](../crates/donder-compiler/src/ir/mod.rs).
-Batched [egglog equality saturation](../crates/donder-compiler/src/optimize/native/search.egg)
+Batched AOT-compiled [oatlog equality saturation](../crates/donder-compiler/src/optimize/native/search_engine.rs)
 optimizes lexical bodies in transient e-graphs. [Strip generation](../crates/donder-compiler/src/ir/strip.rs)
 and the [VM backend](../crates/donder-compiler/src/vm/candidates.rs)
 schedule each requested body, including alternate literal placements.
 [Whole-show extraction](../crates/donder-compiler/src/optimize/extract.rs)
-chooses the show over [`show.egg`](../crates/donder-compiler/src/optimize/show.egg) congruence classes
+chooses the show over [`show.rs`](../crates/donder-compiler/src/show.rs) congruence classes
 from the implementations that fit. The [pipeline](../crates/donder-compiler/src/vm/pipeline.rs)
 then checks the complete layout and encodes the winning functions.
 
@@ -37,31 +37,31 @@ then checks the complete layout and encodes the winning functions.
    checked definitions into [`ir::Arena`](../crates/donder-compiler/src/ir/mod.rs),
    binds invocations through [`ir::bind`](../crates/donder-compiler/src/ir/bind.rs)
    (memoizing instantiation templates, control-freeze steps and residual
-   projections on `Database`), and records show addresses.
+   projections on `Database`), and records show nodes in `Addresses`.
    [Show routing](../crates/donder-compiler/src/compose/show.rs) resolves
    signal compaction, bypass elimination, packaging and 4-step
-   exclusive-producer fusion on `Arena`, exporting only lightweight show
-   tokens (`Lambda`, `Slots`, `Invoke`, `Equivalent`) into `show.egg`.
+   exclusive-producer fusion on `Arena`, recording closed `Lambda`,
+   `Slots`, `Invoke`, and equivalence edges directly in `self.show`.
 2. [Specialization](../crates/donder-compiler/src/compose/specialize.rs)
    groups closed calls into families, builds the shortlist, and schedules
    budgeted specialization waves. Each wave batches uncached bodies into
-   [batched equality saturation](../crates/donder-compiler/src/optimize/native/search.rs),
+   [batched oatlog equality saturation](../crates/donder-compiler/src/optimize/native/search.rs),
    generates guarded/compacted [strip candidates](../crates/donder-compiler/src/ir/strip.rs),
    and builds VM placements through [`place_selected`](../crates/donder-compiler/src/lower.rs).
-3. [Closing the show](../crates/donder-compiler/src/show.rs) runs
-   [`show.egg`](../crates/donder-compiler/src/optimize/show.egg) congruence over
-   signals and `Calls` tuples. [Extraction](../crates/donder-compiler/src/optimize/extract.rs)
+3. [Closing the show](../crates/donder-compiler/src/show.rs) validates
+   show signatures and runs union-find congruence over signals and
+   `Calls` tuples. [Extraction](../crates/donder-compiler/src/optimize/extract.rs)
    checks physical feasibility and runs additive Bellman-Ford selection
    over the frozen show groups, emitting diagnostics if any root lacks an
    admissible witness.
 4. [Virtual registers](../crates/donder-compiler/src/vm/registers.rs) assign
    self-contained physical register graphs directly from `ir::Arena`
    (including precomputed pattern facts and lexical scores). The VM
-   schedules and encodes instructions without reading `egglog`.
+   schedules and encodes instructions purely from those graphs.
    [Builder addresses](../crates/donder-compiler/src/show/row.rs)
-   resolve one show constructor at a time. The [compiler](../crates/donder-compiler/src/lib.rs)
-   drops the builder addresses and clears the show tables after each
-   request while keeping immutable `Arena` caches across edits.
+   decode one show node at a time. The [compiler](../crates/donder-compiler/src/lib.rs)
+   drops `self.show` after each request while keeping immutable `Arena`
+   and placement caches across edits.
 
 ## Inspect a program
 
@@ -156,15 +156,15 @@ declaration table associates a checked definition with its lexical root,
 environment and signal arity.
 
 `Term` (represented in Rust as hash-consed `ir::Op` / `TermId` and in
-transient search e-graphs by `donder_language::ir::TERMS`) is the sole
-expression sort. A term names exact syntax, including the order and
-multiplicity of its operands. During batched equality saturation in
-[`search.egg`](../crates/donder-compiler/src/optimize/native/search.egg),
-`Term` is the native e-graph sort: unions, congruence, `:subsume`
-simplifications, monotone `min-stage` and `bounds` analyses, and
-Bellman-Ford extraction run directly on `Term` inside isolated transient
-batch e-graphs, keeping competing rewrites scoped to a batch without
-polluting the persistent `Arena` or show database.
+transient search e-graphs by `oatlog` `Term`) is the sole expression
+sort. A term names exact syntax, including the order and multiplicity of
+its operands. During batched equality saturation in
+[`search_engine.rs`](../crates/donder-compiler/src/optimize/native/search_engine.rs),
+`Term` is the native AOT-compiled e-graph sort: unions, congruence,
+`:subsume` simplifications, monotone `min-stage` and `bounds` analyses,
+and Bellman-Ford extraction run directly on `Term` inside isolated
+transient batch e-graphs, keeping competing rewrites scoped to a batch
+without polluting the persistent `Arena` or show DAG.
 
 | Native sort or constructor | Meaning |
 | --- | --- |
@@ -224,13 +224,11 @@ rule. Both map to `x` before equality saturation ever runs.
 
 The [compiler](../crates/donder-compiler/src/lib.rs) owns one persistent
 [`Database`](../crates/donder-compiler/src/lower.rs) holding the
-append-only `ir::Arena`, structural bind/package/search/placement caches,
-and a minimal [`show.egg`](../crates/donder-compiler/src/optimize/show.egg)
-e-graph for whole-show congruence. Event IDs, signal equivalences,
-specialization families, VM placements and selected show witnesses belong
-to one build. `finish` clears every show table and drops the corresponding
-builder addresses after success or error while retaining the immutable
-`Arena` caches across edits.
+append-only `ir::Arena` and structural bind/package/search/placement
+caches. Event IDs, show nodes, signal equivalences, specialization
+families, VM placements and selected show witnesses live in `self.show`
+for one build. `finish` drops `self.show` after success or error while
+retaining the immutable `Arena` and placement caches across edits.
 
 
 The rules cover the following cases.
@@ -351,7 +349,7 @@ stay with the physical [builder](../crates/donder-runtime/src/host/builder/conso
 3. Routing counts uses by port on the resolved output. A single consumer
    can inline a producer at a single current-pixel read. Fusion relocates
    slots, ports and binders, joins the frames, and closes the new body.
-   Both alternatives remain available via `Equivalent` in `show.egg`. The
+   Both alternatives remain available via `equivalents` in [`show.rs`](../crates/donder-compiler/src/show.rs). The
    four fusion steps prefer earlier sites and then earlier ports.
 4. Extraction follows the winning edges. The VM visits those edges
    in dependency order, counts users for buffer lifetimes, and binds
@@ -404,7 +402,7 @@ identity and timing of every projection.
 
 ### Choosing a whole show
 
-The [show rules](../crates/donder-compiler/src/optimize/show.egg) merge
+The [show congruence pass](../crates/donder-compiler/src/show.rs) merges
 groups of equal signals or equal-length tuples. Signal congruence
 respects the order and multiplicity of input groups. A black signal can
 use only the black witness. Other eligible signals are active nonempty
@@ -417,7 +415,7 @@ A failed placement has no fee. Repeated signal edges pay separately. The
 score uses arbitrary-precision integers even when the selected VM program
 fits in a small image. Each demanded tuple chooses one witness for all
 its projections, paying once per distinct demanded position. Extraction
-runs Bellman-Ford relaxation over the frozen `show.egg` groups before
+runs Bellman-Ford relaxation over the frozen show groups before
 breaking ties by builder order. Duration and geometry do not alter the
 scores. Starting at the roots it records `choices` only for needed
 implementations. If a root lacks a price it identifies the failed clip or
@@ -447,41 +445,41 @@ The loader and language server both use source checking alone.
 
 Each search starts at a normalized `Arena` root after binding and
 specialization. [Batched search](../crates/donder-compiler/src/optimize/native/search.rs)
-groups up to 32 uncached bodies per transient `egglog 3.0` e-graph cloned
-from a compiled template, seeding each imported term's `ty`, `min-stage`,
-`bounds`, `under`, type predicates and `FloatLiteral` directly from
-`ir::Arena`. Strictly-dominant simplifications in
-[`search.egg`](../crates/donder-compiler/src/optimize/native/search.egg)
-use native `(subsume ...)` to hide superseded enodes from future matching
-and extraction, and `(New t)` guards incremental type/range propagation
-to newly constructed search terms.
+groups up to 32 uncached bodies per transient AOT-compiled `oatlog`
+`Theory`, seeding each imported term's `ty`, `min-stage`, `bounds`,
+`under`, type predicates and `FloatLiteral` directly from `ir::Arena`.
+Strictly-dominant simplifications in
+[`search_engine.rs`](../crates/donder-compiler/src/optimize/native/search_engine.rs)
+use native `:subsume` / `(subsume ...)` to hide superseded enodes from
+future matching and extraction, and `(New t)` guards incremental
+type/range propagation to newly constructed search terms.
 
 Affine collection on `ir::Arena` first proposes one distributed candidate
 per eligible maximal linear region. A shared expression begins a separate
 region. Distribution requires both spellings to be finite. The consumer
 of a finite region can be a denominator, a random seed or a discontinuous
-function. Each batch then runs up to 20 exploration rounds with a
-custom `BudgetScheduler` capping explicit unions at 64 per body and
-e-graph growth at 512 enodes per body, ordered by rule priority.
-Congruence identifies further parents automatically without spending
-explicit union budget.
+function. Each batch then runs up to 20 exploration rounds with
+`admit_candidates` capping explicit unions at 64 per body and e-graph
+growth at 512 enodes per body, ordered by rule priority. Congruence
+identifies further parents automatically without spending explicit union
+budget.
 
 Recursive proofs settle inside each round. Exponentiation by squaring
 requests the half exponent down to one. `AtValue` follows at most four
 arithmetic or clamp levels to evaluate an arm at a threshold. The proved
 value must belong to the class of the arm it replaces.
 
-A single `egglog::extract::Extractor` pass over `Term` selects the
-minimum-cost witness for every root in the batch using the stage/op cost
-model (`BodyCostModel`), reconstructs each extracted `TermDag` back into
-`ir::Arena`, and runs local directed normalization.
+A flat `Vec`-indexed Bellman-Ford pass (`compute_best_enodes`) selects
+the minimum-cost witness for every root in the batch using the stage/op
+cost model, reconstructs each selected expression back into `ir::Arena`,
+and runs local directed normalization.
 
 [Strip variants](../crates/donder-compiler/src/ir/strip.rs) can also
 offer guarded and compacted forms on `ir::Arena`. The closed-body score
 in [`ir::facts`](../crates/donder-compiler/src/ir/facts.rs) charges each
 distinct required term once. The VM maps an implementation to physical
-registers directly from `ir::Arena` with zero `egglog` queries. No
-selected expression is lowered back to source syntax.
+registers directly from `ir::Arena`. No selected expression is lowered
+back to source syntax.
 
 For example, let `h = exp(-d² / (6r²))`. The same numerator and denominator
 base occur with factors 1 and 0.12. Their exponential values are `h^6` and

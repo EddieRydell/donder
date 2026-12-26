@@ -1,20 +1,16 @@
-//! Closed applications, execution alternatives and show roots share one
-//! egglog database with their typed lexical bodies.
+//! Whole-show DAG, union-find congruence closure, and execution selection.
 use crate::Compiler;
-use crate::equations::{self, checked};
 mod row;
-pub(crate) use row::{Head, Row, Table};
+pub(crate) use row::{ArgListId, Head, Row, ShowNode};
 
 use crate::ProgramConstants;
 use crate::vm::Choice;
-use donder_language::surface::{CheckedDefinition, Invocation};
-use donder_language::{
-    Shared, time::SampleDuration, time::SampleTime, values::Color, values::Value,
-};
-use egglog::Value as Handle;
-use egglog::prelude::*;
-
-use egglog::util::IndexMap;
+use donder_language::ir::Constant;
+use donder_language::surface::{CheckedDefinition, DeclarationKind, Invocation};
+#[cfg(test)]
+use donder_language::values::Value;
+use donder_language::{Shared, time::SampleDuration, time::SampleTime, values::Color};
+use indexmap::IndexSet;
 use std::collections::HashMap;
 
 /// Logical observations of one live control. IDs are local to a show.
@@ -44,8 +40,8 @@ pub(crate) struct Site {
     pub(crate) voice: bool,
 }
 
-/// A stable ID for a concrete show witness. Egglog may group many
-/// witnesses in one equivalence class.
+/// A stable ID for a concrete show witness. Congruence closure groups
+/// equivalent witnesses by their minimum member ID.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
 pub(crate) struct Id(usize);
 
@@ -71,110 +67,310 @@ pub(crate) struct PendingCall {
     pub(crate) site: Id,
 }
 
-/// Builder-local addresses and external data. All edges, including
-/// the reference from a closed call to its lexical root, live in egglog.
+/// Builder-local show DAG, equivalence closure, and selected witnesses.
 #[derive(Default)]
 pub(crate) struct Addresses {
-    terms: IndexMap<Handle, Table>,
+    pub(super) nodes: IndexSet<ShowNode>,
+    pub(super) arg_lists: IndexSet<Box<[Constant]>>,
     pub(crate) pending_calls: HashMap<Id, PendingCall>,
-    pub(crate) lambda_bodies: HashMap<Handle, (crate::ir::TermId, crate::ir::EnvId, Handle, u32)>,
+    pub(crate) equivalents: Vec<(Id, Id)>,
+    pub(crate) close_calls: Vec<(Id, Id)>,
+    pub(crate) positions: HashMap<Id, (Id, usize)>,
+    pub(crate) group_ids: Vec<Id>,
+    pub(crate) projections: HashMap<Id, (Id, usize)>,
     pub(crate) functions: HashMap<Id, Shared<Choice>>,
     pub(crate) choices: HashMap<Id, Id>,
     pub(crate) chosen: HashMap<Id, Id>,
 }
 
+struct UnionFind {
+    parent: Vec<usize>,
+}
+
+impl UnionFind {
+    fn new(len: usize) -> Self {
+        Self {
+            parent: (0..len).collect(),
+        }
+    }
+
+    fn find(&mut self, mut x: usize) -> usize {
+        while self.parent[x] != x {
+            self.parent[x] = self.parent[self.parent[x]];
+            x = self.parent[x];
+        }
+        x
+    }
+
+    fn union(&mut self, a: usize, b: usize) -> bool {
+        let ra = self.find(a);
+        let rb = self.find(b);
+        if ra == rb {
+            return false;
+        }
+        if ra < rb {
+            self.parent[rb] = ra;
+        } else {
+            self.parent[ra] = rb;
+        }
+        true
+    }
+}
+
 impl Compiler {
     pub(crate) fn nodes(&self) -> impl ExactSizeIterator<Item = Row> + '_ {
-        (0..self.show.terms.len()).map(|i| self.node(Id(i)))
+        (0..self.show.nodes.len()).map(|i| self.node(Id(i)))
     }
+
     pub(crate) fn find(&self, id: Id) -> Id {
-        let n = crate::optimize::native::read::<i64>(&self.db.eg, "group-id", self.term(id));
-        Id(n as usize)
+        self.show.group_ids.get(id.0).copied().unwrap_or(id)
     }
+
     pub(crate) fn members(&self, id: Id) -> Vec<Id> {
         let class = self.find(id);
-        (0..self.show.terms.len())
+        (0..self.show.nodes.len())
             .map(Id)
             .filter(|&t| self.find(t) == class)
             .collect()
     }
 
     pub(crate) fn close(&mut self) {
-        let engine = &mut self.db.eg;
-        equations::saturate(engine, "signature");
-        equations::saturate(engine, "show");
-        equations::saturate(engine, "identify");
-        equations::saturate(engine, "demand");
-        engine.read(|db| {
-            for (i, &t) in self.show.terms.keys().enumerate() {
-                assert!(
-                    checked(db.lookup("well-formed", (t,))).is_some(),
-                    "invalid show signature {i}"
-                );
+        let n = self.show.nodes.len();
+        let mut argc: Vec<Option<usize>> = vec![None; n];
+        let mut ports: Vec<Option<usize>> = vec![None; n];
+        let mut effect: Vec<Option<bool>> = vec![None; n];
+        let mut is_call = vec![false; n];
+        let mut is_signal = vec![false; n];
+        let mut signature_of: Vec<Option<i64>> = vec![None; n];
+        let mut well_formed = vec![false; n];
+
+        // 1. Validate show node signatures (fixed point over DAG nodes).
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for i in 0..n {
+                match self.raw_node(Id(i)) {
+                    ShowNode::Execute { arity, keep, .. } => {
+                        if !well_formed[i] {
+                            argc[i] = Some(keep.len());
+                            ports[i] = Some(*arity as usize);
+                            well_formed[i] = true;
+                            changed = true;
+                        }
+                    }
+                    ShowNode::Lambda { env, ports: p, .. } => {
+                        if !well_formed[i] {
+                            argc[i] = Some(self.db.arena.env_params(*env).len());
+                            ports[i] = Some(*p as usize);
+                            well_formed[i] = true;
+                            changed = true;
+                        }
+                    }
+                    ShowNode::Timing(..) | ShowNode::Snapshot(..) | ShowNode::Placement { .. } => {
+                        if !well_formed[i] {
+                            well_formed[i] = true;
+                            changed = true;
+                        }
+                    }
+                    ShowNode::BoundArguments { arity, site, .. } => {
+                        if !well_formed[i]
+                            && let ShowNode::Placement { kind, .. } = self.raw_node(*site)
+                        {
+                            argc[i] = Some(*arity as usize);
+                            effect[i] = Some(*kind == DeclarationKind::Effect);
+                            well_formed[i] = true;
+                            changed = true;
+                        }
+                    }
+                    ShowNode::Slots { site, args, .. } => {
+                        if !well_formed[i]
+                            && let ShowNode::Placement { kind, .. } = self.raw_node(*site)
+                        {
+                            argc[i] = Some(self.arg_constants(*args).len());
+                            effect[i] = Some(*kind == DeclarationKind::Effect);
+                            well_formed[i] = true;
+                            changed = true;
+                        }
+                    }
+                    ShowNode::Invoke {
+                        func,
+                        argv,
+                        signals,
+                    } => {
+                        let f = func.0;
+                        let a = argv.0;
+                        if let (Some(fa), Some(aa), Some(fp), Some(eff)) =
+                            (argc[f], argc[a], ports[f], effect[a])
+                            && fa == aa
+                        {
+                            if eff && fp == 0 && signals.is_empty() && !is_call[i] {
+                                is_call[i] = true;
+                                well_formed[i] = true;
+                                changed = true;
+                            } else if !eff && fp == signals.len() && !is_signal[i] {
+                                is_signal[i] = true;
+                                signature_of[i] = Some(-1);
+                                well_formed[i] = true;
+                                changed = true;
+                            }
+                        }
+                    }
+                    ShowNode::Clip { app, timing, .. } => {
+                        if !well_formed[i]
+                            && is_call[app.0]
+                            && matches!(self.raw_node(*timing), ShowNode::Timing(..))
+                        {
+                            well_formed[i] = true;
+                            changed = true;
+                        }
+                    }
+                    ShowNode::Layer { .. } | ShowNode::Mix(..) | ShowNode::Black => {
+                        if !is_signal[i] {
+                            is_signal[i] = true;
+                            signature_of[i] = Some(-1);
+                            well_formed[i] = true;
+                            changed = true;
+                        }
+                    }
+                    ShowNode::Calls(xs) => {
+                        if !well_formed[i] && !xs.is_empty() {
+                            signature_of[i] = Some(xs.len() as i64);
+                            well_formed[i] = true;
+                            changed = true;
+                        }
+                    }
+                    ShowNode::Show { output, .. } => {
+                        if !well_formed[i] && is_signal[output.0] {
+                            well_formed[i] = true;
+                            changed = true;
+                        }
+                    }
+                }
             }
-        });
+        }
+        for (i, &ok) in well_formed.iter().enumerate() {
+            assert!(ok, "invalid show signature {i}");
+        }
+
+        // 2. Union declared equivalents with matching signatures and close under congruence.
+        let mut uf = UnionFind::new(n);
+        for &(a, b) in &self.show.equivalents {
+            if signature_of[a.0].is_some() && signature_of[a.0] == signature_of[b.0] {
+                uf.union(a.0, b.0);
+            }
+        }
+
+        let mut mix_nodes: Vec<usize> = Vec::new();
+        let mut invoke_nodes: Vec<usize> = Vec::new();
+        for i in 0..n {
+            match self.raw_node(Id(i)) {
+                ShowNode::Mix(xs) if xs.iter().all(|c| is_signal[c.0]) => {
+                    mix_nodes.push(i);
+                }
+                ShowNode::Invoke { signals, .. }
+                    if is_signal[i] && signals.iter().all(|c| is_signal[c.0]) =>
+                {
+                    invoke_nodes.push(i);
+                }
+                _ => {}
+            }
+        }
+
+        let mut mix_table: HashMap<Box<[usize]>, usize> = HashMap::new();
+        let mut invoke_table: HashMap<(Id, Id, Box<[usize]>), usize> = HashMap::new();
+        loop {
+            let mut merged = false;
+            mix_table.clear();
+            for &i in &mix_nodes {
+                let ShowNode::Mix(xs) = self.raw_node(Id(i)) else {
+                    continue;
+                };
+                let key: Box<[usize]> = xs.iter().map(|c| uf.find(c.0)).collect();
+                if let Some(&prev) = mix_table.get(&key) {
+                    merged |= uf.union(prev, i);
+                } else {
+                    mix_table.insert(key, i);
+                }
+            }
+            invoke_table.clear();
+            for &i in &invoke_nodes {
+                let ShowNode::Invoke {
+                    func,
+                    argv,
+                    signals,
+                } = self.raw_node(Id(i))
+                else {
+                    continue;
+                };
+                let key: Box<[usize]> = signals.iter().map(|c| uf.find(c.0)).collect();
+                let full_key = (*func, *argv, key);
+                if let Some(&prev) = invoke_table.get(&full_key) {
+                    merged |= uf.union(prev, i);
+                } else {
+                    invoke_table.insert(full_key, i);
+                }
+            }
+            if !merged {
+                break;
+            }
+        }
+
+        // 3. Assign stable external IDs (minimum node ID in each equivalence class).
+        let mut min_id = vec![usize::MAX; n];
+        for i in 0..n {
+            let r = uf.find(i);
+            min_id[r] = min_id[r].min(i);
+        }
+        self.show.group_ids = (0..n).map(|i| Id(min_id[uf.find(i)])).collect();
+
+        // 4. Resolve demanded clip projections into closed bundle groups.
+        self.show.projections.clear();
+        for &(source, call) in &self.show.close_calls {
+            if let Some(&(bundle, index)) = self.show.positions.get(&call) {
+                let group = self.show.group_ids[bundle.0];
+                self.show.projections.insert(source, (group, index));
+            }
+        }
     }
 }
 
 impl Compiler {
     pub(crate) fn projection(&self, id: Id) -> Option<(Id, usize)> {
-        let eg = &self.db.eg;
-        eg.read(|db| {
-            let t = self.term(id);
-            let group = checked(db.lookup("tuple-of", (t,)))?;
-            let first = checked(db.lookup("first-id", (group,)))?;
-            let pos = checked(db.lookup("tuple-index", (t,)))?;
-            Some((
-                Id(db.value_to_base::<i64>(first) as usize),
-                db.value_to_base::<i64>(pos) as usize,
-            ))
-        })
+        self.show.projections.get(&id).copied()
     }
+
     pub(crate) fn declared(&self, id: Id) -> Option<&CheckedDefinition> {
-        let Head::Lambda(env) = self.node(id).head else {
+        let ShowNode::Lambda { env, .. } = *self.raw_node(id) else {
             return None;
         };
         self.db.source(env)
     }
-    pub(crate) fn index_calls(&mut self) {
-        for table in [
-            Table::Black,
-            Table::Mix,
-            Table::Lambda,
-            Table::Slots,
-            Table::Invoke,
-        ] {
-            self.index_table(table);
-        }
-    }
-    pub(crate) fn index_executions(&mut self) {
-        for table in [Table::Slots, Table::Invoke, Table::Calls] {
-            self.index_table(table);
-        }
-    }
-    fn index_table(&mut self, table: Table) {
-        let mut terms = Vec::new();
-        checked(
-            self.db
-                .eg
-                .constructor_enodes(table.name(), |row| terms.push(row.eclass)),
-        );
-        terms.sort_unstable();
-        for t in terms {
-            self.index(t, table);
-        }
-    }
+
     pub(crate) fn domain(&self, app: Id) -> Id {
-        self.node(self.node(app).children[1]).children[0]
+        let ShowNode::Invoke { argv, .. } = *self.raw_node(app) else {
+            unreachable!("clip invoke")
+        };
+        match *self.raw_node(argv) {
+            ShowNode::BoundArguments { site, .. } | ShowNode::Slots { site, .. } => site,
+            _ => unreachable!("clip arguments"),
+        }
     }
+
     pub(crate) fn target(&self, app: Id) -> u32 {
-        let Head::Placement(Some(i), ..) = self.node(self.domain(app)).head else {
+        let ShowNode::Placement {
+            target: Some(i), ..
+        } = *self.raw_node(self.domain(app))
+        else {
             unreachable!("clip target")
         };
         i
     }
+
     pub(crate) fn timing(&self, id: Id) -> (SampleTime, SampleDuration) {
-        let Head::Timing(start, duration) = self.node(self.node(id).children[1]).head else {
+        let ShowNode::Clip { timing, .. } = *self.raw_node(id) else {
+            unreachable!("clip node")
+        };
+        let ShowNode::Timing(start, duration) = *self.raw_node(timing) else {
             unreachable!("clip time")
         };
         (
@@ -185,24 +381,21 @@ impl Compiler {
 }
 
 impl Compiler {
-    /// Only the VM and the listing need external playback values.
-    pub(crate) fn slots(&self, id: Id) -> (Option<Color>, Vec<Value>) {
-        let a = self.node(id).children[1];
-        let Head::Slots(dark, args) = self.node(a).head else {
+    /// Zero-copy playback arguments for VM binding and layout costing.
+    pub(crate) fn slot_constants(&self, id: Id) -> (Option<Color>, &[Constant]) {
+        let ShowNode::Invoke { argv, .. } = *self.raw_node(id) else {
             unreachable!("unbound function")
         };
-        let black = match self
-            .db
-            .eg
-            .value_to_base::<crate::optimize::native::Datum>(dark)
-            .0
-            .value
-        {
-            Value::Color(c) => Some(c),
-            Value::Void => None,
-            _ => unreachable!("invalid black response"),
+        let ShowNode::Slots { dark, args, .. } = *self.raw_node(argv) else {
+            unreachable!("unbound function")
         };
-        (black, self.db.values(args))
+        (dark, self.arg_constants(args))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn slots(&self, id: Id) -> (Option<Color>, Vec<Value>) {
+        let (dark, args) = self.slot_constants(id);
+        (dark, args.iter().map(|c| c.value.clone()).collect())
     }
 }
 
@@ -211,10 +404,12 @@ impl Compiler {
     pub(crate) fn selection(&self, id: Id) -> Option<Id> {
         self.show.chosen.get(&id).copied()
     }
+
     #[cfg(test)]
     pub(crate) fn show_choices(&self) -> impl Iterator<Item = (Id, Id)> + '_ {
         self.show.choices.iter().map(|(&g, &w)| (g, w))
     }
+
     pub(crate) fn chosen(&self, id: Id) -> Id {
         self.selection(id)
             .unwrap_or_else(|| unreachable!("no selection for demanded show term {id}"))
@@ -238,7 +433,7 @@ impl Compiler {
             }
             stack.push((id, true));
             stack.extend(
-                self.node(id)
+                self.raw_node(id)
                     .signals()
                     .iter()
                     .rev()
@@ -251,32 +446,113 @@ impl Compiler {
 
 #[test]
 fn fusion_requires_an_exclusive_producer_and_retains_the_original() {
-    let mut eg = crate::optimize::native::fresh();
-    equations::install_show(&mut eg);
-    assert_eq!(eg.num_threads(), 1);
-    equations::schema(
-        &mut eg,
-        r#"
- (let $empty (Slots (void-value) (Placement -1 -1 -1 false) (vec-empty)))
- (let $in (Invoke (Lambda $black (Local 0 (vec-empty)) 0) $empty (vec-empty)))
- (let $fx (Invoke (Lambda $black (Local 1 (vec-empty)) 1) $empty (vec-of $in)))
- (let $mix (Mix (vec-of $fx $in)))
- (Output $mix) (set (normal $mix) $mix)
- (set (normal $fx) $fx)
- (Body $fx) (Body $in) (Inline $fx 0) (set (number $fx) 1)
- (run-schedule (saturate consumers-of) (saturate fusion) (saturate next-link))
- (check (= (set-length (consumers $in)) 2))
- (fail (check (Join 0 $fx $fx 0 $in (vec-empty))))
- (let $source (Invoke (Lambda $black (Local 2 (vec-empty)) 0) $empty (vec-empty)))
- (let $op (Invoke (Lambda $black (Local 3 (vec-empty)) 1) $empty (vec-of $source)))
- (Output $op) (set (normal $op) $op)
- (Body $op) (Body $source) (Inline $op 0) (set (number $op) 3)
- (run-schedule (saturate consumers-of) (saturate fusion) (saturate next-link))
- (check (Join 0 $op $op 0 $source (vec-empty)))
- (Joined 0 $op $source)
- (run-schedule (saturate fusion) (saturate next-link))
- (check (= (fusion-count) 1) (Equivalent $op $source))
- (fail (check (Join 0 $op $op 0 $source (vec-empty))))
- "#,
+    let script = donder_frontend::check_script(
+        "effect Solid { sample { rgb(time, 0.25, 0.5) } }
+         operator Dim { param gain: float in 0.0..1.0; input x; sample { x * gain } }
+         operator Tint { param gain: float in 0.0..1.0; input x; sample { x * rgb(gain, 1.0, 1.0) } }",
+    )
+    .unwrap()
+    .script
+    .into_definitions();
+    let solid = &script[0];
+    let dim = &script[1];
+    let tint = &script[2];
+
+    let mut m = Compiler::default();
+    let solid_inv = solid.invoke(vec![], Box::default()).unwrap();
+    let clip = m.clip(
+        Binding {
+            invocation: &solid_inv,
+            constants: Default::default(),
+            live: vec![],
+        },
+        Site {
+            id: Some(1),
+            start: SampleTime::from_ticks(0),
+            duration: SampleDuration::from_ticks(1_000_000),
+            target: 0,
+            snapshots: vec![],
+            voice: false,
+        },
     );
+    let layer = m.layer(0, true, [clip]);
+
+    // Case 1: shared producer (`shared_in`) consumed by both `shared_fx` and `shared_mix`.
+    let dim_inv = dim.invoke(vec![Value::Float(0.5)], Box::default()).unwrap();
+    let tint_inv = tint
+        .invoke(vec![Value::Float(0.75)], Box::default())
+        .unwrap();
+    let shared_in = m.apply(
+        Binding {
+            invocation: &dim_inv,
+            constants: Default::default(),
+            live: vec![],
+        },
+        None,
+        vec![layer],
+    );
+    let shared_fx = m.apply(
+        Binding {
+            invocation: &tint_inv,
+            constants: Default::default(),
+            live: vec![],
+        },
+        None,
+        vec![shared_in],
+    );
+    let shared_mix = m.add_node(ShowNode::Mix(Box::new([shared_fx, shared_in])));
+
+    // Case 2: exclusive producer (`excl_source`) consumed only by `excl_op`.
+    let excl_dim_inv = dim
+        .invoke(vec![Value::Float(0.25)], Box::default())
+        .unwrap();
+    let excl_source = m.apply(
+        Binding {
+            invocation: &excl_dim_inv,
+            constants: Default::default(),
+            live: vec![],
+        },
+        None,
+        vec![layer],
+    );
+    let excl_op = m.apply(
+        Binding {
+            invocation: &tint_inv,
+            constants: Default::default(),
+            live: vec![],
+        },
+        None,
+        vec![excl_source],
+    );
+    let out = m.add_node(ShowNode::Mix(Box::new([shared_mix, excl_op])));
+    m.root(out, [layer, clip]);
+    m.saturate(None);
+
+    // `shared_fx` must NOT have a fused alternative taking `layer` directly.
+    let shared_members = m.members(shared_fx);
+    assert!(
+        !shared_members.iter().any(|&id| {
+            let r = m.node(id);
+            r.head == Head::Invoke && r.signals() == [layer]
+        }),
+        "shared producer should not be fused"
+    );
+
+    // `excl_op` MUST have both the fused alternative (taking `layer` directly) AND retain the unfused original.
+    let excl_members = m.members(excl_op);
+    let has_fused = excl_members.iter().any(|&id| {
+        let r = m.node(id);
+        r.head == Head::Invoke && r.signals() == [layer]
+    });
+    let has_unfused = excl_members.iter().any(|&id| {
+        let r = m.node(id);
+        r.head == Head::Invoke
+            && r.signals().len() == 1
+            && m.find(r.signals()[0]) == m.find(excl_source)
+    });
+    assert!(
+        has_fused,
+        "exclusive producer should produce fused alternative"
+    );
+    assert!(has_unfused, "original unfused operator should be retained");
 }

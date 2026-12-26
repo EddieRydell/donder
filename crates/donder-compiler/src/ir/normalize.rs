@@ -346,11 +346,11 @@ pub(crate) enum WindowKind {
 /// and curve window descriptors), independent of arbitrary numeric values.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct CtxKey {
-    env: EnvId,
-    unit_coeffs: Box<[(u32, i8)]>,
-    curves: Box<[(u32, CurveInfo)]>,
-    gradients: Box<[(u32, GradientInfo)]>,
-    windows: Box<[(TermId, WindowKind)]>,
+    pub(crate) env: EnvId,
+    pub(crate) unit_coeffs: Box<[(u32, i8)]>,
+    pub(crate) curves: Box<[(u32, CurveInfo)]>,
+    pub(crate) gradients: Box<[(u32, GradientInfo)]>,
+    pub(crate) windows: Box<[(TermId, WindowKind)]>,
 }
 
 /// Optional call-scoped context for resource-shape and curve-window normalization
@@ -362,43 +362,6 @@ pub(crate) struct NormalizeCtx {
     pub(crate) curves: HashMap<u32, CurveInfo>,
     pub(crate) gradients: HashMap<u32, GradientInfo>,
     pub(crate) windows: HashMap<TermId, WindowKind>,
-}
-
-impl NormalizeCtx {
-    pub(crate) fn shape_key(&self) -> CtxKey {
-        let mut unit_coeffs: Vec<(u32, i8)> = self
-            .coefficients
-            .iter()
-            .filter_map(|(&slot, c)| {
-                if c.ty == Type::Float {
-                    match c.value {
-                        Value::Float(-1.0) => Some((slot, -1)),
-                        Value::Float(0.0) => Some((slot, 0)),
-                        Value::Float(1.0) => Some((slot, 1)),
-                        _ => None,
-                    }
-                } else {
-                    None
-                }
-            })
-            .collect();
-        unit_coeffs.sort_unstable_by_key(|&(slot, _)| slot);
-        let mut curves: Vec<(u32, CurveInfo)> = self.curves.iter().map(|(&k, &v)| (k, v)).collect();
-        curves.sort_unstable_by_key(|&(slot, _)| slot);
-        let mut gradients: Vec<(u32, GradientInfo)> =
-            self.gradients.iter().map(|(&k, &v)| (k, v)).collect();
-        gradients.sort_unstable_by_key(|&(slot, _)| slot);
-        let mut windows: Vec<(TermId, WindowKind)> =
-            self.windows.iter().map(|(&k, &v)| (k, v)).collect();
-        windows.sort_unstable_by_key(|&(id, _)| id);
-        CtxKey {
-            env: self.env,
-            unit_coeffs: unit_coeffs.into_boxed_slice(),
-            curves: curves.into_boxed_slice(),
-            gradients: gradients.into_boxed_slice(),
-            windows: windows.into_boxed_slice(),
-        }
-    }
 }
 
 /// Bottom-up directed normalization. When `optimize` is `false`, only mandatory
