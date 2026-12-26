@@ -482,6 +482,7 @@ impl InstructionSet for Measure {
             cutoff,
             enabled,
             inclusive: _inclusive,
+            len,
         })
     }
     fn distinct(&mut self, x: Slot, y: Slot, map: Slot, xs: Slot, ys: Slot, count: Slot) {
@@ -702,6 +703,7 @@ pub(super) enum Term {
         inclusive: bool,
         distance: Slot,
         inputs: u8,
+        len: u16,
     },
     Distinct {
         x: Slot,

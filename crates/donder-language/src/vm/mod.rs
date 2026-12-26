@@ -828,6 +828,10 @@ pub struct BytecodeProgram {
     pub enums: Box<[Identifier]>,
     /// Whole-frame scans; each keeps its frame while the node runs.
     pub scans: u16,
+    /// Conservative maximum pixel offset any signal read reaches from the
+    /// current pixel (`0` = current-pixel-only, `1..=STRIP` = bounded shifted
+    /// or stencil neighborhood, `u16::MAX` = unbounded, local, or scan).
+    pub read_radius: u16,
 }
 
 /// A parameter's bound bank.

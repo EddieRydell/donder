@@ -150,6 +150,13 @@ impl ProgramView<'_> {
         self.record.flags & flag != 0
     }
 
+    #[inline(always)]
+    pub(crate) fn read_radius(self) -> Option<usize> {
+        let radius = (self.record.flags >> format::PROGRAM_READ_RADIUS_SHIFT)
+            & format::PROGRAM_READ_RADIUS_MASK;
+        (radius != format::PROGRAM_READ_RADIUS_UNBOUNDED).then_some(radius as usize)
+    }
+
     pub(crate) fn slots(&self) -> (Scratch, Scratch, u16) {
         (
             self.record.scalars,

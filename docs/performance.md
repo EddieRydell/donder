@@ -43,6 +43,35 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 - Keep captures, profiles and Criterion output under `target/`; commit only a
   short dated summary here.
 
+## Compiler and playback, 2026-12-26 (e-sat spatial culling, stencils, and sparse operators)
+
+Measured after adding:
+- **E-sat spatial & algebraic rewrites** in [`engine.rs`](../crates/donder-search-engine/src/engine.rs), [`bounds.rs`](../crates/donder-search-engine/src/bounds.rs), [`search.rs`](../crates/donder-compiler/src/optimize/native/search.rs), and [`strip.rs`](../crates/donder-compiler/src/ir/strip.rs):
+  - `sqrt(u) <op> r -> u <op> r * r` order-comparison squaring, unary negation distribution `(-a) * b -> -(a * b)`, relaxed `sqrt(x) * sqrt(x) -> x` (nonnegative only), and `Band::hsv` nonnegative color bounds.
+  - Pure boolean ring-to-squared-disk rewrites `abs(sqrt(u) - c) <=/< w -> (u <=/< (c + w)^2) && (u >=/> (c - w)^2)` (eliminating `sqrt`/`abs`/`subtract` and exposing `I::Disk`).
+  - Swapped-coordinate symmetry and 2D box-to-disk outer bounds on `Sum`/`Min`/`Max`/`First`/`Last` folds (unlocking `I::Disk` for `Snowflakes`).
+  - Unconditional `Choose(c, a, #000000)` lifting out of `Sum`/`Max` folds into fold filters, descending `smoothstep(r, 0, d)` / `exp(-d^2 * k)` tail extraction, and `NonEmptyFold` loop-invariant divisor factoring out of `Sum` folds (unlocking `I::Stencil` for `Blur`).
+  - Stencil & disk fusion credits in e-sat DAG extraction, `Type::Color` field tabulation in [`fields.rs`](../crates/donder-compiler/src/vm/fields.rs), and proportional acceleration credit in [`Choice::simple_score`](../crates/donder-compiler/src/vm/function.rs).
+- **Trailing-filter & early-exit `I::Disk`** in [`spatial.rs`](../crates/donder-compiler/src/vm/spatial.rs), [`schedule.rs`](../crates/donder-compiler/src/vm/schedule.rs), [`structured.rs`](../crates/donder-compiler/src/vm/fold/structured.rs), [`infer.rs`](../crates/donder-compiler/src/vm/cost/infer.rs), and [`strip.rs`](../crates/donder-runtime/src/dsl/vm/strip.rs): supports `First`/`Last` reductions, compound `disk_test && trailing_filter` predicates, unconsuming field lookups needed by `I::Disk`, and sinking non-disk-input loop ops behind `I::Disk`.
+- **Bounded neighborhood sparsity, fast stencils, scan dark-chunk skipping, and 32-bit `exp()`** in [`emit.rs`](../crates/donder-compiler/src/vm/emit.rs), [`evaluation.rs`](../crates/donder-runtime/src/evaluation.rs), [`strip.rs`](../crates/donder-runtime/src/dsl/vm/strip.rs), [`scan.rs`](../crates/donder-runtime/src/scan.rs), and [`sampling.rs`](../crates/donder-language/src/sampling.rs): 12-bit `read_radius` (`0..=4094`) in `format::Program::flags` enables neighborhood black-strip skipping for shifted reads and stencils (`Grit`, `Blur`, box/exp blurs); register-accumulated, lit-span-clamped bit-exact `I::Stencil` fast path; dark-chunk skipping in `scan_frame` (`Bloom`/`Trail`); and branch-free 32-bit `< 1 ULP` polynomial `exp()`.
+
+Conditions: Windows x64, release build, same-session comparison against pre-pass baseline (`869b3508`) with pixel-equivalence verified across all 30 workloads (`max_diff <= 1` in 8-bit RGB, 27/30 bit-exact `max_diff == 0`). Starter effects and naive particle scripts ran on 32×32 (1,024 px, 24 frames); operators ran on 64×32 (2,048 px, 25% lit / 75% dark, 24 frames).
+
+| Workload | Before (µs/frame) | After (µs/frame) | Speedup | Lane ops / notes |
+| --- | ---: | ---: | ---: | --- |
+| `Blur` (`radius = 12`) | 476.2 | 63.8 | 7.46× | 10,531k → 470k lops (22.4×), `I::Stencil` + `read_radius` |
+| Naive exponential blur (`-24..=24`) | 387.7 | 84.9 | 4.57× | Fast `I::Stencil` + `read_radius` |
+| Naive ring particles (64×) | 469.0 | 118.0 | 3.97× | 14,303k → 4,936k lops, trailing-filter `I::Disk`, no `sqrt` |
+| Naive smoothstep particles (80×) | 402.5 | 101.5 | 3.97× | 17,769k → 6,273k lops, 98.96% pairs culled via `I::Disk` |
+| Naive box blur (`-16..=16`) | 261.7 | 68.5 | 3.82× | Fast `I::Stencil` + `read_radius` |
+| Naive disk particles (80×) | 337.4 | 109.7 | 3.08× | 13,929k → 8,076k lops, 98.97% pairs culled via `I::Disk` |
+| `Snowflakes` (starter) | 108.0 | 47.1 | 2.29× | 4,140k → 1,399k lops, 99.90% pairs culled via `I::Disk` |
+| `Grit` (`tear = 0.3, tear_shift = 8`) | 71.0 | 40.1 | 1.77× | 1,656k → 914k lops via `read_radius = 8` |
+| `Wave` (starter) | 24.6 | 14.6 | 1.68× | Real-arithmetic simplification |
+| `Grit` (`tear = 0.0`) | 48.2 | 32.3 | 1.49× | 1,204k → 688k lops |
+| `Bloom` (starter) | 151.3 | 109.0 | 1.39× | 958k → 713k lops via `scan_frame` dark-chunk skipping |
+| `Meteors` / `Fireworks` (starter) | 110.1 / 43.0 | 85.7 / 34.9 | 1.28× / 1.23× | Host `sqrt` & algebraic cleanup |
+
 ## Compiler and playback, 2026-12-26
 
 Measured after adding:

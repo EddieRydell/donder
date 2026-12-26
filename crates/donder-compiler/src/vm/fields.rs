@@ -114,7 +114,7 @@ impl Facts {
         for n in terms {
             if self[n].stage != Stage::Body
                 || g.domain(n).per_pixel()
-                || !matches!(g.ty(n), Type::Int | Type::Float | Type::Bool)
+                || !matches!(g.ty(n), Type::Int | Type::Float | Type::Bool | Type::Color)
                 || matches!(g.form(n), Name::Fold | Name::Items)
             {
                 continue;

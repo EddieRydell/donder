@@ -169,25 +169,17 @@ fn projection(program: &Program) -> u32 {
     }
 }
 
-/// Whether every signal read in `shared` addresses only the current pixel,
-/// with no whole-frame scans or stencil windows.
-fn local_reads(shared: &Program) -> bool {
-    let program = shared.bytecode();
-    program.scans == 0
-        && !program.has_stencil()
-        && program.instructions().all(|ins| {
-            !matches!(
-                ins,
-                donder_language::vm::Instruction::Read { pixel, .. }
-                    if !matches!(pixel, donder_language::SignalPixel::Current)
-            )
-        })
-}
-
 fn flags(shared: &Program) -> u32 {
     let program = shared.bytecode();
     let stencil = program.has_stencil();
-    [
+    let radius = if program.scans != 0
+        || u32::from(program.read_radius) >= format::PROGRAM_READ_RADIUS_UNBOUNDED
+    {
+        format::PROGRAM_READ_RADIUS_UNBOUNDED
+    } else {
+        u32::from(program.read_radius)
+    };
+    let base = [
         (program.uses_spatial_context(), format::PROGRAM_USES_SPATIAL),
         (program.reads_target(), format::PROGRAM_READS_TARGET),
         (
@@ -196,11 +188,11 @@ fn flags(shared: &Program) -> u32 {
         ),
         (stencil, format::PROGRAM_HAS_STENCIL),
         (program.uses_structure(), format::PROGRAM_USES_STRUCTURE),
-        (local_reads(shared), format::PROGRAM_LOCAL_READS),
     ]
     .iter()
     .filter(|(set, _)| *set)
-    .fold(projection(shared), |flags, (_, flag)| flags | flag)
+    .fold(projection(shared), |flags, (_, flag)| flags | flag);
+    base | (radius << format::PROGRAM_READ_RADIUS_SHIFT)
 }
 
 fn enum_index(enums: &[Identifier], name: &Identifier) -> u32 {

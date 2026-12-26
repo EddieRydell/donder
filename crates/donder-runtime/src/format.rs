@@ -223,8 +223,11 @@ pub(crate) const PROGRAM_HAS_STENCIL: u32 = 1 << 3;
 pub(crate) const PROGRAM_USES_STRUCTURE: u32 = 1 << 4;
 pub(crate) const PROGRAM_ONLY_X: u32 = 1 << 5;
 pub(crate) const PROGRAM_ONLY_Y: u32 = 1 << 6;
-/// Every signal read in the program addresses only the current pixel.
-pub(crate) const PROGRAM_LOCAL_READS: u32 = 1 << 7;
+/// Bits 8..=19 hold the bounded signal read radius (`0..=4094`), or
+/// `PROGRAM_READ_RADIUS_UNBOUNDED` (`0xfff`) for scans, local, or unbounded reads.
+pub(crate) const PROGRAM_READ_RADIUS_SHIFT: u32 = 8;
+pub(crate) const PROGRAM_READ_RADIUS_MASK: u32 = 0xfff;
+pub(crate) const PROGRAM_READ_RADIUS_UNBOUNDED: u32 = 0xfff;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Pod, Zeroable)]
 #[repr(C)]

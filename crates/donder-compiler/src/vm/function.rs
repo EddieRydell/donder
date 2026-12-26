@@ -24,7 +24,15 @@ impl Choice {
         }
     }
     pub(crate) fn simple_score(&self) -> u128 {
-        self.slots.score
+        use super::facts::Fold;
+        let stencils = self
+            .facts
+            .nodes
+            .iter()
+            .filter(|&&n| matches!(self.facts[n].fold, Some(Fold::Stencil { .. })))
+            .count();
+        let accelerated = (self.facts.disks.len() + self.facts.searches.len() + stencils).min(16);
+        (self.slots.score >> (2 * accelerated)).max(1)
     }
     #[cfg(any(test, feature = "tooling"))]
     pub(crate) fn preferred(choices: &[(usize, u128)]) -> Option<usize> {

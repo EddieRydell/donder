@@ -258,7 +258,12 @@ impl<B: Algebra> Interpret<'_, B> {
                 enabled,
             );
             loop_code.append(&mut inputs);
-            Slot::NONE
+            if let Some((arm, rest)) = disk.trailing {
+                self.region(arm, &mut loop_code);
+                self.operand(rest)
+            } else {
+                Slot::NONE
+            }
         } else {
             self.region(region, &mut loop_code);
             filter.map_or(Slot::NONE, |n| self.operand(n))

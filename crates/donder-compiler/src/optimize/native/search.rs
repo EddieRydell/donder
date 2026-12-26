@@ -700,6 +700,21 @@ fn export_seeded_to_search(
             theory.insert_fold((code(*reducer), ej, eb, ef, ed, t));
             if *reducer == Reducer::Sum {
                 seed_fold_invariants(arena, *body, *index, ej, memo, theory);
+                let non_empty = crate::ir::analysis::includes_center(arena, *index, *filter)
+                    || (*filter == arena.common.absent
+                        && matches!(
+                            *arena.op(*index),
+                            Op::Index { start, end, .. }
+                                if donder_search_engine::Band::scalar(1.0, 1.0, false).entirely_le(
+                                    donder_search_engine::Band::cardinality(
+                                        arena.bounds(start),
+                                        arena.bounds(end),
+                                    )
+                                )
+                        ));
+                if non_empty {
+                    theory.insert_non_empty_fold((t,));
+                }
             }
             t
         }
@@ -1181,9 +1196,70 @@ impl ExtractionState {
         matches!(chosen[t.0 as usize], Some(Enode::Const(d)) if d == search_engine::DATUM_ONE)
     }
 
+    #[inline(always)]
+    fn is_square_distance(chosen: &[Option<Enode>], min_stage: &[i64], t: Term) -> bool {
+        let Some(Enode::Binary(op, l, r)) = chosen[t.0 as usize] else {
+            return false;
+        };
+        if Name::at(op) != Name::Add {
+            return false;
+        }
+        let is_sq_diff = |side: Term| -> bool {
+            let Some(Enode::Binary(mop, a, b)) = chosen[side.0 as usize] else {
+                return false;
+            };
+            if Name::at(mop) != Name::Multiply || a != b {
+                return false;
+            }
+            let Some(Enode::Binary(sop, p, c)) = chosen[term_of(a).0 as usize] else {
+                return false;
+            };
+            Name::at(sop) == Name::Subtract
+                && min_stage[term_of(p).0 as usize] == 4
+                && min_stage[term_of(c).0 as usize] < 4
+        };
+        is_sq_diff(term_of(l)) && is_sq_diff(term_of(r))
+    }
+
+    #[inline(always)]
+    fn is_disk_predicate(&self, chosen: &[Option<Enode>], f: Term) -> bool {
+        let Some(Enode::Binary(op, a, b)) = chosen[f.0 as usize] else {
+            return false;
+        };
+        let (d, r) = match Name::at(op) {
+            Name::Less | Name::LessEqual => (term_of(a), term_of(b)),
+            Name::Greater | Name::GreaterEqual => (term_of(b), term_of(a)),
+            _ => return false,
+        };
+        self.min_stage[r.0 as usize] < 4 && Self::is_square_distance(chosen, &self.min_stage, d)
+    }
+
+    #[inline(always)]
+    fn is_disk_filter(&self, chosen: &[Option<Enode>], mut f: Term) -> bool {
+        for _ in 0..4 {
+            if self.is_disk_predicate(chosen, f) {
+                return true;
+            }
+            if let Some(Enode::Choose(c, a, b)) = chosen[f.0 as usize]
+                && matches!(chosen[term_of(b).0 as usize], Some(Enode::Const(d)) if d == search_engine::DATUM_NO)
+            {
+                let ct = term_of(c);
+                if self.is_disk_predicate(chosen, ct) {
+                    return true;
+                }
+                if self.min_stage[ct.0 as usize] < 4 {
+                    f = term_of(a);
+                    continue;
+                }
+            }
+            break;
+        }
+        false
+    }
+
     /// Credit single-use intermediates absorbed by compound VM kernels
     /// (`vm/kernel.rs`: `Pair` / `square_distance`, `ScaledSum`, `Gradient`,
-    /// `Recolor` + `hue_shift`, and broadcast `Mix`).
+    /// `Recolor` + `hue_shift`, broadcast `Mix`, and `I::Disk` spatial culling).
     fn fusion_credit(&self, scratch: &mut DagScratch) -> u128 {
         let mut credit = 0u128;
         let can_absorb = |scratch: &DagScratch, child: Term, stage: i64| -> bool {
@@ -1352,6 +1428,33 @@ impl ExtractionState {
                             scratch.credited[side.0 as usize] = true;
                             credit = credit.saturating_add(enode_head_cost(rn, st));
                             break;
+                        }
+                    }
+                }
+                Enode::Fold(op, j, body, f, _)
+                    if matches!(
+                        Name::at(op),
+                        Name::Sum | Name::Min | Name::Max | Name::First | Name::Last
+                    ) =>
+                {
+                    if self.is_disk_filter(&scratch.chosen, term_of(f)) {
+                        credit = credit.saturating_add(2048);
+                    }
+                    if matches!(Name::at(op), Name::Sum | Name::Max) {
+                        let jt = term_of(j);
+                        let bt = term_of(body);
+                        let is_stencil_body = match scratch.chosen[bt.0 as usize] {
+                            Some(Enode::Read(_, _, _, rj)) => term_of(rj) == jt,
+                            Some(Enode::Binary(bop, x, y)) if Name::at(bop) == Name::Multiply => {
+                                matches!(
+                                    scratch.chosen[term_of(x).0 as usize],
+                                    Some(Enode::Read(_, _, _, rj)) if term_of(rj) == jt
+                                ) && self.min_stage[term_of(y).0 as usize] < 4
+                            }
+                            _ => false,
+                        };
+                        if is_stencil_body {
+                            credit = credit.saturating_add(1024);
                         }
                     }
                 }

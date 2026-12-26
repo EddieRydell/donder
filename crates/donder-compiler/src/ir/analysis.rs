@@ -408,6 +408,7 @@ fn compute_bounds(
             let z = child_bounds(*c);
             match k {
                 Ternary::Rgb => Band::color(x, y, z),
+                Ternary::Hsv => Band::hsv(x, y, z),
                 Ternary::Mix => x.plus(y.minus(x).times(z)),
                 Ternary::Clamp => x.max_band(y).min_band(z),
                 _ => Band::ANY,

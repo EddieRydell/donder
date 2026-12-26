@@ -313,8 +313,12 @@ oatlog::compile_egraph_strict!(
         fn prim_op_power() -> impl Iterator<Item = (i64,)> { once((code(Name::Power),)) }
         #[prim_func(name = "op-less")]
         fn prim_op_less() -> impl Iterator<Item = (i64,)> { once((code(Name::Less),)) }
+        #[prim_func(name = "op-less-equal")]
+        fn prim_op_less_equal() -> impl Iterator<Item = (i64,)> { once((code(Name::LessEqual),)) }
         #[prim_func(name = "op-greater")]
         fn prim_op_greater() -> impl Iterator<Item = (i64,)> { once((code(Name::Greater),)) }
+        #[prim_func(name = "op-greater-equal")]
+        fn prim_op_greater_equal() -> impl Iterator<Item = (i64,)> { once((code(Name::GreaterEqual),)) }
         #[prim_func(name = "op-gradient-sample")]
         fn prim_op_gradient_sample() -> impl Iterator<Item = (i64,)> { once((code(Name::GradientSample),)) }
         #[prim_func(name = "op-rgb")]
@@ -415,6 +419,15 @@ oatlog::compile_egraph_strict!(
             let ok = !matches!(
                 Unary::from(Name::at(op)),
                 Unary::GroupMin | Unary::GroupMax | Unary::Live
+            );
+            ok.then_some(()).into_iter()
+        }
+
+        #[prim_func(name = "is-order-cmp")]
+        fn prim_is_order_cmp(op: i64) -> impl Iterator<Item = ()> {
+            let ok = matches!(
+                Name::at(op),
+                Name::Less | Name::LessEqual | Name::Greater | Name::GreaterEqual
             );
             ok.then_some(()).into_iter()
         }
@@ -681,6 +694,7 @@ oatlog::compile_egraph_strict!(
         ) -> impl Iterator<Item = (Band,)> {
             let b = match Ternary::from(Name::at(op)) {
                 Ternary::Rgb => Band::color(x, y, z),
+                Ternary::Hsv => Band::hsv(x, y, z),
                 Ternary::Mix => x.plus(y.minus(x).times(z)),
                 Ternary::Clamp => x.max_band(y).min_band(z),
                 _ => Band::ANY,
@@ -778,6 +792,16 @@ oatlog::compile_egraph_strict!(
             a.entirely_le(b).then_some(()).into_iter()
         }
 
+        #[prim_func(name = "is-disk-reducer")]
+        fn prim_is_disk_reducer(op: i64) -> impl Iterator<Item = ()> {
+            matches!(
+                Name::at(op),
+                Name::Sum | Name::Min | Name::Max | Name::First | Name::Last
+            )
+            .then_some(())
+            .into_iter()
+        }
+
         #[prim_func(name = "is-covers")]
         fn prim_is_covers(b: Band, lo: OrdF64, hi: OrdF64) -> impl Iterator<Item = ()> {
             b.covers(lo.0, hi.0).then_some(()).into_iter()
@@ -861,7 +885,9 @@ oatlog::compile_egraph_strict!(
         (let $Max (op-max))
         (let $Power (op-power))
         (let $Less (op-less))
+        (let $LessEqual (op-less-equal))
         (let $Greater (op-greater))
+        (let $GreaterEqual (op-greater-equal))
         (let $GradientSample (op-gradient-sample))
         (let $Rgb (op-rgb))
         (let $Hsv (op-hsv))
@@ -1136,10 +1162,21 @@ oatlog::compile_egraph_strict!(
         (relation CheckProduct (Term Term Term))
         (relation StageShift (Term Term Term i64))
         (relation CheckExpSplit (Term Term Term))
+        (relation CheckSqCmp (Term i64 Term Term Term))
+        (relation CheckDiskBound (Term Term Term))
         (relation FoldInvariant (Term Term))
+        (relation NonEmptyFold (Term))
 
         (rule ((CheckAffine orig dist pref) (!= orig dist))
               ((Candidate orig dist pref)) :ruleset validate)
+
+        // Validate sqrt-comparison squaring only when `r * r` stays finite.
+        (rule ((CheckSqCmp n op a b sq) (= bs (bounds sq)) (is-finite bs))
+              ((let r (Binary op a b)) (New r) (Candidate n r 0)) :ruleset validate)
+
+        // Validate ring-to-disk outer bound only when `(c + w)^2` stays finite.
+        (rule ((CheckDiskBound n hi2 r) (= bh (bounds hi2)) (is-finite bh))
+              ((Candidate n r 1)) :ruleset validate)
 
         // Validate exponential splitting only when both split factors stay finite.
         (rule ((CheckExpSplit n ea eb) (= ba (bounds ea)) (is-finite ba)
@@ -1191,8 +1228,18 @@ oatlog::compile_egraph_strict!(
                (is-neg-one exponent) (= bx (bounds x)) (is-finite bx))
               ((let r (Binary $Divide $one x)) (New r) (Candidate n r 0)) :ruleset explore)
         (rule ((= n (Binary $Multiply (Unary $Sqrt x) (Unary $Sqrt x)))
-               (FloatTerm x) (= bx (bounds x)) (is-finite bx) (is-nonnegative bx))
+               (FloatTerm x) (= bx (bounds x)) (is-nonnegative bx))
               ((Candidate n x 0)) :ruleset explore)
+        // Distribute unary negation out of float products so `(-sqrt(u)) * sqrt(u)`
+        // simplifies to `-u` and constant factors fold cleanly.
+        (rule ((= n (Binary $Multiply (Unary $Negate a) b)) (FloatTerm a) (FloatTerm b))
+              ((let p (Binary $Multiply a b)) (New p)
+               (let r (Unary $Negate p)) (New r)
+               (Candidate n r 1)) :ruleset explore)
+        (rule ((= n (Binary $Multiply a (Unary $Negate b))) (FloatTerm a) (FloatTerm b))
+              ((let p (Binary $Multiply a b)) (New p)
+               (let r (Unary $Negate p)) (New r)
+               (Candidate n r 1)) :ruleset explore)
         (rule ((= n (Unary $Exp (Binary $Add a b))) (FloatTerm a) (FloatTerm b)
                (< (min-stage b) (min-stage a)) (= ba (bounds a)) (is-finite ba)
                (= bb (bounds b)) (is-finite bb))
@@ -1433,7 +1480,149 @@ oatlog::compile_egraph_strict!(
                (let r (Binary $Multiply base k)) (New r)
                (Candidate n r 5)) :ruleset explore)
 
-        // Factor loop-invariant multipliers out of Sum folds.
+        // Eliminate sqrt in order comparisons against nonnegative finite bounds:
+        // `sqrt(u) <op> r` <=> `u <op> r * r` when `u >= 0`, `r >= 0`, and `r * r` is finite.
+        // Unlocks `I::Disk` tile culling for `length(p - c) <= r` and avoids per-pixel `Sqrt`.
+        (rule ((= n (Binary op (Unary $Sqrt u) r)) (is-order-cmp op)
+               (FloatTerm u) (FloatTerm r)
+               (= bu (bounds u)) (is-nonnegative bu)
+               (= br (bounds r)) (is-finite br) (is-nonnegative br))
+              ((let r2 (Binary $Multiply r r)) (New r2)
+               (CheckSqCmp n op u r2 r2)) :ruleset explore)
+        (rule ((= n (Binary op r (Unary $Sqrt u))) (is-order-cmp op)
+               (FloatTerm u) (FloatTerm r)
+               (= bu (bounds u)) (is-nonnegative bu)
+               (= br (bounds r)) (is-finite br) (is-nonnegative br))
+              ((let r2 (Binary $Multiply r r)) (New r2)
+               (CheckSqCmp n op r2 u r2)) :ruleset explore)
+
+        // Lift `if cond { body } else { zero/black }` out of Sum/Max fold bodies into the fold
+        // filter so tile-based spatial culling (`I::Disk`), guards, and compaction apply.
+        (rule ((= n (Fold $Sum j (Choose c a $black) $none d)))
+              ((let r (Fold $Sum j a c d)) (New r) (Candidate n r 0)) :ruleset explore)
+        (rule ((= n (Fold $Sum j (Choose c $black b) $none d)))
+              ((let nc (Unary $Not c)) (New nc)
+               (let r (Fold $Sum j b nc d)) (New r) (Candidate n r 0)) :ruleset explore)
+        (rule ((= n (Fold $Sum j (Choose c a $zero) $none d)))
+              ((let r (Fold $Sum j a c d)) (New r) (Candidate n r 0)) :ruleset explore)
+        (rule ((= n (Fold $Sum j (Choose c $zero b) $none d)))
+              ((let nc (Unary $Not c)) (New nc)
+               (let r (Fold $Sum j b nc d)) (New r) (Candidate n r 0)) :ruleset explore)
+        (rule ((= n (Fold $Max j (Choose c a $black) $none $none)) (ColorTerm a))
+              ((let r (Fold $Max j a c $none)) (New r) (Candidate n r 0)) :ruleset explore)
+        (rule ((= n (Fold $Max j (Choose c $black b) $none $none)) (ColorTerm b))
+              ((let nc (Unary $Not c)) (New nc)
+               (let r (Fold $Max j b nc $none)) (New r) (Candidate n r 0)) :ruleset explore)
+
+        // Pure boolean ring-to-squared-disk rewrites for `abs(sqrt(u) - c) <= w`
+        // (all `c, w >= 0`) and `abs(sqrt(u) - c) < w` (when `w <= c`).
+        // Eliminates `sqrt`, `abs`, and `subtract` everywhere (Shockwave, Ball,
+        // LlmRingParticles) and exposes `u < (c + w)^2` to trailing-filter `I::Disk`.
+        (rule ((= n (Binary $LessEqual (Unary $Abs (Binary $Subtract (Unary $Sqrt u) c)) w))
+               (< (min-stage c) 4) (< (min-stage w) 4)
+               (= bu (bounds u)) (is-nonnegative bu)
+               (= bc (bounds c)) (is-finite bc) (is-nonnegative bc)
+               (= bw (bounds w)) (is-finite bw) (is-nonnegative bw))
+              ((let hi (Binary $Add c w)) (New hi)
+               (let hi2 (Binary $Multiply hi hi)) (New hi2)
+               (let diff (Binary $Subtract c w)) (New diff)
+               (let lo (Binary $Max $zero diff)) (New lo)
+               (let lo2 (Binary $Multiply lo lo)) (New lo2)
+               (let outer (Binary $LessEqual u hi2)) (New outer)
+               (let inner (Binary $GreaterEqual u lo2)) (New inner)
+               (let r (Choose outer inner $no)) (New r)
+               (CheckDiskBound n hi2 r)) :ruleset explore)
+        (rule ((= n (Binary $Less (Unary $Abs (Binary $Subtract (Unary $Sqrt u) c)) w))
+               (< (min-stage c) 4) (< (min-stage w) 4)
+               (= bu (bounds u)) (is-nonnegative bu)
+               (= bc (bounds c)) (is-finite bc) (is-nonnegative bc)
+               (= bw (bounds w)) (is-finite bw) (is-nonnegative bw)
+               (is-entirely-le bw bc))
+              ((let hi (Binary $Add c w)) (New hi)
+               (let hi2 (Binary $Multiply hi hi)) (New hi2)
+               (let lo (Binary $Subtract c w)) (New lo)
+               (let lo2 (Binary $Multiply lo lo)) (New lo2)
+               (let outer (Binary $Less u hi2)) (New outer)
+               (let inner (Binary $Greater u lo2)) (New inner)
+               (let r (Choose outer inner $no)) (New r)
+               (CheckDiskBound n hi2 r)) :ruleset explore)
+
+        // Swapped-coordinate symmetry in symmetric `abs(a) <= r && abs(b) <= r` guards
+        // (e.g., Snowflakes' `Three` orientation swap before the box test).
+        (rule ((= n (Choose (Binary $LessEqual (Unary $Abs (Choose s b a)) r)
+                            (Choose (Binary $LessEqual (Unary $Abs (Choose s a b)) r) rest $no)
+                            $no))
+               (FloatTerm a) (FloatTerm b) (FloatTerm r) (< (min-stage s) 4))
+              ((let aa (Unary $Abs a)) (New aa)
+               (let ab (Unary $Abs b)) (New ab)
+               (let ca (Binary $LessEqual aa r)) (New ca)
+               (let cb (Binary $LessEqual ab r)) (New cb)
+               (let inner (Choose cb rest $no)) (New inner)
+               (let res (Choose ca inner $no)) (New res)
+               (Candidate n res 0)) :ruleset explore)
+
+        // Box-to-disk outer spatial bound on reductions (`Sum`, `Min`, `Max`, `First`, `Last`):
+        // `abs(x - cx) <= rx && abs(y - cy) <= ry && rest` implies
+        // `(x - cx)^2 + (y - cy)^2 <= rx^2 + ry^2`, unlocking `I::Disk` tile culling.
+        (rule ((= n (Fold op j body f d)) (is-disk-reducer op)
+               (= f (Choose (Binary $LessEqual (Unary $Abs dx) rx)
+                            (Choose (Binary $LessEqual (Unary $Abs dy) ry) rest $no)
+                            $no))
+               (= dx (Binary $Subtract x cx)) (= dy (Binary $Subtract y cy))
+               (= 4 (min-stage x)) (= 4 (min-stage y))
+               (< (min-stage cx) 4) (< (min-stage cy) 4)
+               (< (min-stage rx) 4) (< (min-stage ry) 4)
+               (= brx (bounds rx)) (is-finite brx) (is-nonnegative brx)
+               (= bry (bounds ry)) (is-finite bry) (is-nonnegative bry))
+              ((let dx2 (Binary $Multiply dx dx)) (New dx2)
+               (let dy2 (Binary $Multiply dy dy)) (New dy2)
+               (let d2 (Binary $Add dx2 dy2)) (New d2)
+               (let rx2 (Binary $Multiply rx rx)) (New rx2)
+               (let ry2 (Binary $Multiply ry ry)) (New ry2)
+               (let r2 (Binary $Add rx2 ry2)) (New r2)
+               (let disk (Binary $LessEqual d2 r2)) (New disk)
+               (let outer (Choose disk f $no)) (New outer)
+               (let r (Fold op j body outer d)) (New r)
+               (CheckDiskBound n r2 r)) :ruleset explore)
+        (rule ((= n (Fold op j body (Choose g f $no) d)) (is-disk-reducer op)
+               (< (min-stage g) 4)
+               (= f (Choose (Binary $LessEqual (Unary $Abs dx) rx)
+                            (Choose (Binary $LessEqual (Unary $Abs dy) ry) rest $no)
+                            $no))
+               (= dx (Binary $Subtract x cx)) (= dy (Binary $Subtract y cy))
+               (= 4 (min-stage x)) (= 4 (min-stage y))
+               (< (min-stage cx) 4) (< (min-stage cy) 4)
+               (< (min-stage rx) 4) (< (min-stage ry) 4)
+               (= brx (bounds rx)) (is-finite brx) (is-nonnegative brx)
+               (= bry (bounds ry)) (is-finite bry) (is-nonnegative bry))
+              ((let dx2 (Binary $Multiply dx dx)) (New dx2)
+               (let dy2 (Binary $Multiply dy dy)) (New dy2)
+               (let d2 (Binary $Add dx2 dy2)) (New d2)
+               (let rx2 (Binary $Multiply rx rx)) (New rx2)
+               (let ry2 (Binary $Multiply ry ry)) (New ry2)
+               (let r2 (Binary $Add rx2 ry2)) (New r2)
+               (let disk (Binary $LessEqual d2 r2)) (New disk)
+               (let inner (Choose disk f $no)) (New inner)
+               (let outer (Choose g inner $no)) (New outer)
+               (let r (Fold op j body outer d)) (New r)
+               (CheckDiskBound n r2 r)) :ruleset explore)
+
+        // Factor loop-invariant multipliers and divisors out of Sum folds.
+        (rule ((= n (Binary $Multiply a (Binary $Divide b c)))
+               (ColorTerm a) (FloatTerm b) (FloatTerm c) (!= b $one))
+              ((let prod (Binary $Multiply a b)) (New prod)
+               (let r (Binary $Divide prod c)) (New r)
+               (Candidate n r 3)) :ruleset explore)
+        (rule ((= n (Fold $Sum j (Binary $Divide b d) f s))
+               (FoldInvariant d j) (NonEmptyFold n) (ColorTerm b) (FloatTerm d))
+              ((let inner (Fold $Sum j b f s)) (New inner)
+               (let r (Binary $Divide inner d)) (New r)
+               (Candidate n r 1)) :ruleset explore)
+        (rule ((= n (Fold $Sum j (Binary $Divide b d) f s))
+               (FoldInvariant d j) (NonEmptyFold n) (FloatTerm b) (FloatTerm d))
+              ((let inner (Fold $Sum j b f s)) (New inner)
+               (let r (Binary $Divide inner d)) (New r)
+               (Candidate n r 1)) :ruleset explore)
         (rule ((= n (Fold $Sum j body f $zero)) (FiniteFactor body a b)
                (FoldInvariant a j) (FloatTerm a) (FloatTerm b)
                (= ba (bounds a)) (is-finite ba))

@@ -52,7 +52,7 @@ pub(crate) fn minimum_for<'a>(
                         .workspace_limit
                         .is_none_or(|limit| cost.storage().arena_words * 4 <= limit) =>
             {
-                Some((i, term.slots.score))
+                Some((i, term.simple_score()))
             }
             Ok(_) => {
                 error = Some(LowerError::Capacity);

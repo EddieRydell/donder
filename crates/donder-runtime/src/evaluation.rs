@@ -674,7 +674,7 @@ fn run_dense<const COMPOSE: bool>(
     strip: &mut Strip<'_, '_>,
     rendered: &mut [Color],
     signals: &mut FrameSignals<'_>,
-    black_fill: Option<Color>,
+    black_fill: Option<(Color, usize)>,
 ) {
     let mut colors = [black(); STRIP];
     for segment in layout.target.segments() {
@@ -686,9 +686,11 @@ fn run_dense<const COMPOSE: bool>(
         let mut offset = 0;
         while offset < segment.len {
             let start = first + offset;
-            if !COMPOSE && let Some(fill) = black_fill {
+            if !COMPOSE && let Some((fill, radius)) = black_fill {
                 let chunk = (segment.len - offset).min(STRIP);
-                if signals.all_black(start, chunk) {
+                let lo = start.saturating_sub(radius);
+                let hi = (start + chunk + radius).min(signals.frames.pixels);
+                if signals.all_black(lo, hi - lo) {
                     rendered[start..start + chunk].fill(fill);
                     offset += chunk;
                     continue;
@@ -798,8 +800,13 @@ fn evaluate_operator(
     let pixels = plan.cursor();
     let pixel = PixelSet::Target(&pixels);
     let layout = StripLayout::new(show, program, plan);
-    let black_fill = (node.black_inputs != NONE && program.flag(format::PROGRAM_LOCAL_READS))
-        .then(|| show.s.colors[node.black_inputs as usize]);
+    let black_fill = if node.black_inputs != NONE {
+        program
+            .read_radius()
+            .map(|radius| (show.s.colors[node.black_inputs as usize], radius))
+    } else {
+        None
+    };
     if plan.dense() {
         run_dense::<false>(layout, &mut strip, rendered, signals, black_fill);
         return;
@@ -807,9 +814,11 @@ fn evaluate_operator(
     let end = rendered.len();
     let mut start = 0;
     while start < end {
-        if let Some(fill) = black_fill {
+        if let Some((fill, radius)) = black_fill {
             let chunk = (end - start).min(STRIP);
-            if signals.all_black(start, chunk) {
+            let lo = start.saturating_sub(radius);
+            let hi = (start + chunk + radius).min(signals.frames.pixels);
+            if signals.all_black(lo, hi - lo) {
                 rendered[start..start + chunk].fill(fill);
                 start += chunk;
                 continue;

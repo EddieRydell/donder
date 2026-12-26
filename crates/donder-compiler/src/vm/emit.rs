@@ -66,6 +66,7 @@ pub(crate) fn encode(graph: &Registers, root: VReg, facts: &Facts, cost: &Cost) 
         (image.depth, image.scans),
         (cost.demand.depth, cost.demand.scans)
     );
+    let read_radius = signal_read_radius(graph, facts, image.scans);
     let program = BytecodeProgram {
         params: graph.slots.params.iter().map(|p| p.ty.clone()).collect(),
         code: code.into(),
@@ -78,10 +79,48 @@ pub(crate) fn encode(graph: &Registers, root: VReg, facts: &Facts, cost: &Cost) 
         resources: image.resources.into(),
         enums: image.enums.into(),
         scans: image.scans,
+        read_radius,
     };
     #[cfg(test)]
     cost.check(&program);
     program
+}
+
+/// Conservative maximum offset any signal read reaches from the current pixel:
+/// `0` when all reads are `Current`, `1..=STRIP` for bounded `Shifted` / `Tap`
+/// reads, or `u16::MAX` when any read is `Local`, `Scan`, or unbounded.
+fn signal_read_radius(graph: &Registers, facts: &Facts, scans: u16) -> u16 {
+    if scans != 0 {
+        return u16::MAX;
+    }
+    let mut radius = 0u16;
+    for &node in &facts.nodes {
+        let index = match graph.form(node) {
+            crate::vm::Name::Scan => return u16::MAX,
+            crate::vm::Name::Read => match graph.pixel(node) {
+                donder_language::SignalPixel::Current => continue,
+                donder_language::SignalPixel::Local(_) => return u16::MAX,
+                donder_language::SignalPixel::Shifted(shift, _) => shift,
+            },
+            crate::vm::Name::Tap => {
+                let Some(loop_id) = graph.loops_of(node).innermost() else {
+                    return u16::MAX;
+                };
+                graph.loop_(loop_id).index
+            }
+            _ => continue,
+        };
+        let iv = graph.interval(index);
+        if !iv.min.is_finite() || !iv.max.is_finite() {
+            return u16::MAX;
+        }
+        let reach = iv.min.abs().max(iv.max.abs());
+        if reach > 4094.0 {
+            return u16::MAX;
+        }
+        radius = radius.max(reach.ceil() as u16);
+    }
+    radius
 }
 
 impl Choice {

@@ -329,6 +329,18 @@ impl Band {
     pub fn color(a: Self, b: Self, c: Self) -> Self {
         Self::Color([a.whole(), b.whole(), c.whole()])
     }
+    pub fn hsv(h: Self, s: Self, v: Self) -> Self {
+        let (hi, si, vi) = (h.whole(), s.whole(), v.whole());
+        if si.min >= 0.0 && si.max <= 1.0 && vi.min >= 0.0 {
+            Self::Scalar(Interval::new(
+                0.0,
+                vi.max,
+                !hi.is_finite() || !si.is_finite() || !vi.is_finite(),
+            ))
+        } else {
+            Self::ANY
+        }
+    }
     pub fn channel(self, i: usize) -> Self {
         Self::Scalar(self.ch(i))
     }

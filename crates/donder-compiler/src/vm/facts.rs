@@ -153,6 +153,8 @@ pub(crate) struct Disk {
     pub(crate) cutoff: VReg,
     pub(crate) enabled: Option<VReg>,
     pub(crate) inclusive: bool,
+    /// Optional trailing filter evaluated only on lanes accepted by the disk.
+    pub(crate) trailing: Option<(RegionId, VReg)>,
 }
 
 pub(crate) struct Guard {

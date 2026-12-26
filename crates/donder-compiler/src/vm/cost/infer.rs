@@ -859,22 +859,45 @@ impl<'a> State<'a> {
             } else {
                 active
             };
-            let mut iteration = self.block(body, active);
-            let masked = !scalar && !first && !filter.is_none() && tail.is_empty();
-            let test = if indexed {
-                let (mask, price) = self.disk(&body[0], active);
-                iteration += price;
-                mask
-            } else {
-                self.facts.get(Bank::Bool, filter).mask(active.mask)
-            };
-            let taking = if !filtered || masked {
-                active
-            } else {
+            let masked = !indexed && !scalar && !first && !filter.is_none() && tail.is_empty();
+            let (mut iteration, test, taking) = if let Some(&Term::Disk { len, .. }) = body.first()
+            {
+                let mut rest = &body[1..];
+                let disk_inputs = take(&mut rest, len);
+                let mut it = self.block(disk_inputs, active);
+                it += self.block(&body[..1], active);
+                let (disk_mask, price) = self.disk(&body[0], active);
+                it += price;
                 if !scalar {
-                    iteration += event(|w| w.filter_lanes = active.len())
+                    it += event(|w| w.filter_lanes = active.len());
                 }
-                active.narrow(test)
+                let after_disk = active.narrow(disk_mask);
+                if rest.is_empty() {
+                    (it, disk_mask, after_disk)
+                } else {
+                    it += self.block(rest, after_disk);
+                    let tail_mask = self.facts.get(Bank::Bool, filter).mask(after_disk.mask);
+                    if !scalar {
+                        it += event(|w| w.filter_lanes = after_disk.len());
+                    }
+                    let combined = match (disk_mask, tail_mask) {
+                        (Some(a), Some(b)) => Some(a & b),
+                        _ => None,
+                    };
+                    (it, combined, after_disk.narrow(tail_mask))
+                }
+            } else {
+                let mut it = self.block(body, active);
+                let mask = self.facts.get(Bank::Bool, filter).mask(active.mask);
+                let taking = if !filtered || masked {
+                    active
+                } else {
+                    if !scalar {
+                        it += event(|w| w.filter_lanes = active.len())
+                    }
+                    active.narrow(mask)
+                };
+                (it, mask, taking)
             };
             let times = times.min(rate);
             let accepted = if self.estimate && filtered && !masked && test.is_none() {

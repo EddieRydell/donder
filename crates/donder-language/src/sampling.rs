@@ -762,10 +762,32 @@ pub const EXP_ZERO: f32 = -104.0;
 
 #[inline(always)]
 fn exp(value: f32) -> f32 {
+    if value.is_nan() || value > 88.722_84 {
+        return f32::NAN;
+    }
     if value <= EXP_ZERO {
-        0.0
+        return 0.0;
+    }
+    const INV_LN2: f32 = core::f32::consts::LOG2_E;
+    const LN2_HI: f32 = 0.693_145_75;
+    const LN2_LO: f32 = 1.428_606_8e-6;
+    let kf = value * INV_LN2;
+    let k = (kf + 0.5_f32.copysign(kf)) as i32;
+    let kd = k as f32;
+    let r = (value - kd * LN2_HI) - kd * LN2_LO;
+    let p = 1.0
+        + r * (1.0
+            + r * (0.5
+                + r * (1.0 / 6.0 + r * (1.0 / 24.0 + r * (1.0 / 120.0 + r * (1.0 / 720.0))))));
+    if (-126..=127).contains(&k) {
+        let scale = f32::from_bits(((k + 127) as u32) << 23);
+        real(p * scale)
     } else {
-        real(libm::expf(value))
+        let k1 = k / 2;
+        let k2 = k - k1;
+        let s1 = f32::from_bits(((k1 + 127) as u32) << 23);
+        let s2 = f32::from_bits(((k2 + 127) as u32) << 23);
+        real((p * s1) * s2)
     }
 }
 

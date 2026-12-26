@@ -1503,13 +1503,13 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             if let Dst::Many(index) = index_dst {
                 each(participating, |i| index[i].set(index_at(i, k)));
             }
+            let mut in_set_one = false;
             let contributing = if body.first().is_some_and(InstructionWord::is_disk) {
                 let disk = InstructionWord::decode(body);
                 let Instruction::Disk { len, .. } = disk else {
                     unreachable!()
                 };
-                let inputs = &body[disk.width()..];
-                debug_assert_eq!(inputs.len(), usize::from(len));
+                let (inputs, rest) = body[disk.width()..].split_at(usize::from(len));
                 self.block(inputs, participating, inner, signals);
                 #[cfg(feature = "work-trace")]
                 {
@@ -1522,7 +1522,16 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                     record(Event::Filter(lanes));
                 }
                 let kept = self.disk(&disk, participating, level.sets[1]);
-                Sel(&level.sets[1][..kept])
+                let hits = Sel(&level.sets[1][..kept]);
+                if rest.is_empty() || hits.0.is_empty() {
+                    in_set_one = true;
+                    hits
+                } else {
+                    self.block(rest, hits, inner, signals);
+                    let condition = self.boolean(filter_slot);
+                    let kept = filter(hits, level.sets[0], |i| condition.at(i));
+                    Sel(&level.sets[0][..kept])
+                }
             } else {
                 self.block(body, participating, inner, signals);
                 // With nothing to run behind it, a filter masks the combination
@@ -1539,6 +1548,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                 if filter_slot.is_none() {
                     participating
                 } else {
+                    in_set_one = true;
                     let condition = self.boolean(filter_slot);
                     let kept = filter(participating, level.sets[1], |i| condition.at(i));
                     Sel(&level.sets[1][..kept])
@@ -1560,7 +1570,7 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             // Decisions can split a range into several runs, so they go to
             // the set `contributing` is not read from. An index, not a branch,
             // so the loop is not duplicated per case in instruction RAM.
-            let free = level.sets[usize::from(filter_slot.is_none())];
+            let free = level.sets[usize::from(!in_set_one)];
             let decided = filter(contributing, free, |i| self.decides(reducer, value, i));
             let decided = Sel(&free[..decided]);
             self.assign(bank, acc, value, decided);
@@ -1657,14 +1667,18 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
             &mut colors[..len],
             &mut locals[..len],
         );
+        let unit_weight =
+            source.len() == 1 && weight.is_scalar() && self.float(weight).at(0) == 1.0;
         // A black neighbor still participates: its factor can be missing.
-        for chunk in (0..len).step_by(STRIP) {
-            let size = (len - chunk).min(STRIP);
-            self.fill_sample(sample, &colors[chunk..chunk + size]);
-            self.block(&source[1..], Sel(&range(0, size as u8)), levels, signals);
-            let computed = self.float(weight);
-            for k in 0..size {
-                weights[chunk + k] = computed.at(k);
+        if !unit_weight {
+            for chunk in (0..len).step_by(STRIP) {
+                let size = (len - chunk).min(STRIP);
+                self.fill_sample(sample, &colors[chunk..chunk + size]);
+                self.block(&source[1..], Sel(&range(0, size as u8)), levels, signals);
+                let computed = self.float(weight);
+                for k in 0..size {
+                    weights[chunk + k] = computed.at(k);
+                }
             }
         }
         let index = self.int_dst(index);
@@ -1690,6 +1704,158 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
         } else {
             (&segments[..0], &runs[..0])
         };
+        // Fast path for uniform-weight Sum stencils with Skip edges and scalar
+        // bounds (box, tent, exponential, and pre-tabulated kernels). Preserves
+        // exact summation order `k = 0..offsets` so strips match lone pixels
+        // bit-for-bit, while keeping accumulators in registers and skipping
+        // black spans.
+        if unit_weight
+            && reducer == Reducer::Sum
+            && edges == Edges::Skip
+            && taps.is_empty()
+            && start.is_scalar()
+            && end.is_scalar()
+        {
+            let scales = self.float(scale);
+            let pixel_src = self.float(pixel);
+            let mut scale_buf = [0.0f32; STRIP];
+            let mut max_scale = 0.0f32;
+            let mut ok = true;
+            for (k, slot) in scale_buf[..offsets].iter_mut().enumerate() {
+                let s = scales.at(k);
+                if !(s.is_finite() && s >= 0.0) {
+                    ok = false;
+                    break;
+                }
+                *slot = s;
+                max_scale = max_scale.max(s);
+            }
+            let mut max_pixel = 0.0f32;
+            if ok {
+                if pixel_src.is_scalar() {
+                    let p = pixel_src.at(0);
+                    ok = p.is_finite() && p >= 0.0;
+                    max_pixel = p;
+                } else {
+                    each(sel, |i| {
+                        let p = pixel_src.at(i);
+                        ok &= p.is_finite() && p >= 0.0;
+                        max_pixel = max_pixel.max(p);
+                    });
+                }
+            }
+            let mut max_color = 0.0f32;
+            let mut any_lit = false;
+            if ok {
+                for &c in &colors[..len] {
+                    if c != Color::BLACK {
+                        any_lit = true;
+                        if !(c.red.is_finite()
+                            && c.green.is_finite()
+                            && c.blue.is_finite()
+                            && c.red >= 0.0
+                            && c.green >= 0.0
+                            && c.blue >= 0.0)
+                        {
+                            ok = false;
+                            break;
+                        }
+                        max_color = max_color.max(c.red).max(c.green).max(c.blue);
+                    }
+                }
+            }
+            let mut max_acc = 0.0f32;
+            if ok {
+                each(sel, |i| {
+                    let (r, g, b) = (acc[0][i].get(), acc[1][i].get(), acc[2][i].get());
+                    ok &= r.is_finite()
+                        && g.is_finite()
+                        && b.is_finite()
+                        && r >= 0.0
+                        && g >= 0.0
+                        && b >= 0.0
+                        && r.is_sign_positive()
+                        && g.is_sign_positive()
+                        && b.is_sign_positive();
+                    max_acc = max_acc.max(r).max(g).max(b);
+                });
+            }
+            if ok && (max_acc + (offsets as f32) * max_color * max_scale * max_pixel) < 1e30 {
+                if !any_lit {
+                    return;
+                }
+                let unit_pixel = pixel_src.is_scalar() && pixel_src.at(0) == 1.0;
+                let base_shift = first - origin;
+                for run in runs {
+                    for segment in segments {
+                        if segment.key != run.key {
+                            continue;
+                        }
+                        let seg_lo = segment.start.max(0) as usize;
+                        let seg_hi = segment.end.max(0) as usize;
+                        let mut lit_lo = seg_lo;
+                        while lit_lo < seg_hi && colors[lit_lo] == Color::BLACK {
+                            lit_lo += 1;
+                        }
+                        if lit_lo == seg_hi {
+                            continue;
+                        }
+                        let mut lit_hi = seg_hi;
+                        while lit_hi > lit_lo && colors[lit_hi - 1] == Color::BLACK {
+                            lit_hi -= 1;
+                        }
+                        let run_lo = run.start.max(0) as usize;
+                        let run_hi = run.end.max(0) as usize;
+                        for (offset, ((ar, ag), ab)) in acc[0][run_lo..run_hi]
+                            .iter()
+                            .zip(&acc[1][run_lo..run_hi])
+                            .zip(&acc[2][run_lo..run_hi])
+                            .enumerate()
+                        {
+                            let i = run_lo + offset;
+                            let at_base = i as i32 + base_shift;
+                            let k_lo = (lit_lo as i32 - at_base).max(0) as usize;
+                            let k_hi = (lit_hi as i32 - at_base).min(offsets as i32);
+                            if (k_lo as i32) >= k_hi {
+                                continue;
+                            }
+                            let k_hi = k_hi as usize;
+                            let src_lo = (at_base + k_lo as i32) as usize;
+                            let src_hi = src_lo + (k_hi - k_lo);
+                            let mut r = ar.get();
+                            let mut g = ag.get();
+                            let mut b = ab.get();
+                            if unit_pixel {
+                                for (&c, &s) in
+                                    colors[src_lo..src_hi].iter().zip(&scale_buf[k_lo..k_hi])
+                                {
+                                    r += c.red * s;
+                                    g += c.green * s;
+                                    b += c.blue * s;
+                                }
+                            } else {
+                                let p = pixel_src.at(i);
+                                for (&c, &s) in
+                                    colors[src_lo..src_hi].iter().zip(&scale_buf[k_lo..k_hi])
+                                {
+                                    let factor = s * p;
+                                    r += c.red * factor;
+                                    g += c.green * factor;
+                                    b += c.blue * factor;
+                                }
+                            }
+                            ar.set(r);
+                            ag.set(g);
+                            ab.set(b);
+                        }
+                    }
+                }
+                return;
+            }
+        }
+        if unit_weight {
+            weights[..len].fill(1.0);
+        }
         let term = Term {
             edges,
             count: self.context.pixel_count,
@@ -2391,6 +2557,8 @@ impl<'m, 'w: 'm> Machine<'m, 'w> {
                     U::Round => map1(sel, dst, a, row::round),
                     #[cfg(not(feature = "iram"))]
                     U::Exp => map1(sel, dst, a, |v| float_unary(U::Exp, v)),
+                    #[cfg(not(feature = "iram"))]
+                    U::Sqrt => map1(sel, dst, a, |v| float_unary(U::Sqrt, v)),
                     #[cfg(not(feature = "iram"))]
                     U::Sin => map1(sel, dst, a, row::sin),
                     #[cfg(not(feature = "iram"))]

@@ -148,7 +148,7 @@ fn detect_tap(arena: &Arena, fold_id: TermId) -> Option<TapSpec> {
 }
 
 /// Recognize neighborhood stencils over normalized folds.
-pub(super) fn recognize_stencils(arena: &mut Arena, root: TermId) -> TermId {
+pub(crate) fn recognize_stencils(arena: &mut Arena, root: TermId) -> TermId {
     let mut taps = HashMap::new();
     for id in collect_reachable(arena, root) {
         if let Some(spec) = detect_tap(arena, id) {

@@ -11,6 +11,7 @@ pub(crate) use link::{connect, fuse, inlineable, observed_color, response, suppl
 #[cfg(any(test, feature = "tooling"))]
 pub(crate) use link::{direct_port, finite_color};
 pub(crate) use package::package;
+pub(crate) use stencil::recognize_stencils;
 
 use self::freeze::{settle_bound_cached, settle_bound_lazy};
 use super::{

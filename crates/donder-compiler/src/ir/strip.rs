@@ -17,6 +17,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 /// Produce the 1..=3 candidate execution roots `[guarded?, selected, packed?]`
 /// in tie-breaking order.
 pub(crate) fn candidates(arena: &mut Arena, selected: TermId) -> Vec<TermId> {
+    let selected = crate::ir::bind::recognize_stencils(arena, selected);
     let reachable = collect_reachable(arena, selected);
     let folds: Vec<TermId> = reachable
         .iter()
@@ -270,6 +271,7 @@ fn propose_guard(arena: &mut Arena, fold_id: TermId) -> Option<TermId> {
         reducer,
         body,
         filter,
+        default,
         ..
     } = *arena.op(fold_id)
     else {
@@ -297,7 +299,11 @@ fn propose_guard(arena: &mut Arena, fold_id: TermId) -> Option<TermId> {
         t
     };
 
-    if reducer != Reducer::Sum {
+    let zero_identity = reducer == Reducer::Sum
+        || (reducer == Reducer::Max
+            && *arena.ty(body) == Type::Color
+            && (default == cm.absent || default == cm.black));
+    if !zero_identity {
         return best.map(|(_, m)| m);
     }
 
@@ -579,6 +585,23 @@ fn endpoints(
 fn find_tails(arena: &mut Arena, t: TermId) -> Vec<(TermId, TermId, TermId)> {
     let mut out = Vec::new();
     let cm = arena.common;
+    let push_tail = |arena: &mut Arena,
+                     out: &mut Vec<(TermId, TermId, TermId)>,
+                     axis: TermId,
+                     pos: TermId,
+                     end: TermId| {
+        if let Op::Unary(Unary::Sqrt, u) = *arena.op(axis)
+            && arena.stage(u) == 4
+            && arena.bounds(u).nonnegative()
+        {
+            let nonneg = arena.intern(Op::Binary(Binary::GreaterEqual, end, cm.zero));
+            let ok = arena.intern(Op::Choose(pos, nonneg, cm.no));
+            let end2 = arena.intern(Op::Binary(Binary::Multiply, end, end));
+            out.push((u, ok, end2));
+        } else {
+            out.push((axis, pos, end));
+        }
+    };
     if arena.stage(t) == 4 {
         let ramp_arg = match *arena.op(t) {
             Op::Binary(Binary::Max, a, b) if b == cm.zero => Some(a),
@@ -591,31 +614,160 @@ fn find_tails(arena: &mut Arena, t: TermId) -> Vec<(TermId, TermId, TermId)> {
             Op::Unary(Unary::Smoothstep, a) => Some(a),
             _ => None,
         };
-        if let Some(arg) = ramp_arg
-            && let Op::Binary(Binary::Subtract, lhs, rhs) = *arena.op(arg)
-        {
-            if lhs == cm.one
-                && let Op::Binary(Binary::Divide, axis, w) = *arena.op(rhs)
-                && arena.stage(axis) == 4
-                && arena.stage(w) < 4
-            {
-                let pos = arena.intern(Op::Binary(Binary::Greater, w, cm.zero));
-                out.push((axis, pos, w));
-            }
-            if *arena.ty(lhs) == Type::Float && arena.stage(rhs) == 4 && arena.stage(lhs) < 4 {
-                let pos = arena.intern(Op::Binary(Binary::Greater, lhs, cm.zero));
-                out.push((rhs, pos, lhs));
+        if let Some(arg) = ramp_arg {
+            match *arena.op(arg) {
+                Op::Binary(Binary::Subtract, lhs, rhs) => {
+                    if lhs == cm.one
+                        && let Op::Binary(Binary::Divide, axis, w) = *arena.op(rhs)
+                        && arena.stage(axis) == 4
+                        && arena.stage(w) < 4
+                    {
+                        let pos = arena.intern(Op::Binary(Binary::Greater, w, cm.zero));
+                        push_tail(arena, &mut out, axis, pos, w);
+                    } else if *arena.ty(lhs) == Type::Float
+                        && arena.stage(lhs) < 4
+                        && arena.stage(rhs) == 4
+                    {
+                        if let Op::Binary(Binary::Multiply, x, y) = *arena.op(rhs) {
+                            let pair = if arena.stage(x) == 4 && arena.stage(y) < 4 {
+                                Some((x, y))
+                            } else if arena.stage(y) == 4 && arena.stage(x) < 4 {
+                                Some((y, x))
+                            } else {
+                                None
+                            };
+                            if let Some((axis, k)) = pair {
+                                let k_pos = arena.intern(Op::Binary(Binary::Greater, k, cm.zero));
+                                let l_pos = arena.intern(Op::Binary(Binary::Greater, lhs, cm.zero));
+                                let pos = arena.intern(Op::Choose(k_pos, l_pos, cm.no));
+                                let end = arena.intern(Op::Binary(Binary::Divide, lhs, k));
+                                push_tail(arena, &mut out, axis, pos, end);
+                            }
+                        } else {
+                            let pos = arena.intern(Op::Binary(Binary::Greater, lhs, cm.zero));
+                            push_tail(arena, &mut out, rhs, pos, lhs);
+                        }
+                    }
+                }
+                Op::Binary(Binary::Add, a, b) => {
+                    let pair = if arena.stage(a) == 4 && arena.stage(b) < 4 {
+                        Some((a, b))
+                    } else if arena.stage(b) == 4 && arena.stage(a) < 4 {
+                        Some((b, a))
+                    } else {
+                        None
+                    };
+                    if let Some((prod, c)) = pair
+                        && let Op::Binary(Binary::Multiply, x, y) = *arena.op(prod)
+                    {
+                        let scaled = if arena.stage(x) == 4 && arena.stage(y) < 4 {
+                            Some((x, y))
+                        } else if arena.stage(y) == 4 && arena.stage(x) < 4 {
+                            Some((y, x))
+                        } else {
+                            None
+                        };
+                        if let Some((axis, neg_k)) = scaled {
+                            let neg = arena.intern(Op::Binary(Binary::Less, neg_k, cm.zero));
+                            let c_pos = arena.intern(Op::Binary(Binary::Greater, c, cm.zero));
+                            let pos = arena.intern(Op::Choose(neg, c_pos, cm.no));
+                            let neg_c = arena.intern(Op::Unary(Unary::Negate, c));
+                            let end = arena.intern(Op::Binary(Binary::Divide, neg_c, neg_k));
+                            push_tail(arena, &mut out, axis, pos, end);
+                        }
+                    }
+                }
+                Op::Binary(Binary::Multiply, a, b) => {
+                    let pair = if arena.stage(a) == 4 && arena.stage(b) < 4 {
+                        Some((a, b))
+                    } else if arena.stage(b) == 4 && arena.stage(a) < 4 {
+                        Some((b, a))
+                    } else {
+                        None
+                    };
+                    if let Some((diff, k)) = pair
+                        && let Op::Binary(Binary::Subtract, lhs, rhs) = *arena.op(diff)
+                    {
+                        if arena.stage(lhs) == 4 && arena.stage(rhs) < 4 {
+                            let neg = arena.intern(Op::Binary(Binary::Less, k, cm.zero));
+                            push_tail(arena, &mut out, lhs, neg, rhs);
+                        } else if arena.stage(lhs) < 4 && arena.stage(rhs) == 4 {
+                            let pos = arena.intern(Op::Binary(Binary::Greater, k, cm.zero));
+                            push_tail(arena, &mut out, rhs, pos, lhs);
+                        }
+                    }
+                }
+                Op::Binary(Binary::Divide, num, w)
+                    if arena.stage(num) == 4 && arena.stage(w) < 4 =>
+                {
+                    if let Op::Binary(Binary::Subtract, lhs, rhs) = *arena.op(num) {
+                        if arena.stage(lhs) == 4 && arena.stage(rhs) < 4 {
+                            let neg = arena.intern(Op::Binary(Binary::Less, w, cm.zero));
+                            push_tail(arena, &mut out, lhs, neg, rhs);
+                        } else if arena.stage(lhs) < 4 && arena.stage(rhs) == 4 {
+                            let pos = arena.intern(Op::Binary(Binary::Greater, w, cm.zero));
+                            push_tail(arena, &mut out, rhs, pos, lhs);
+                        }
+                    }
+                }
+                _ => {}
             }
         }
-        if let Op::Unary(Unary::Exp, inner) = *arena.op(t)
-            && let Op::Binary(Binary::Divide, num, w) = *arena.op(inner)
-            && let Op::Unary(Unary::Negate, axis) = *arena.op(num)
-            && arena.stage(w) < 4
-        {
-            let pos = arena.intern(Op::Binary(Binary::Greater, w, cm.zero));
+        if let Op::Unary(Unary::Exp, inner) = *arena.op(t) {
             let cutoff = arena.const_val(Value::Float(1.0 - EXP_ZERO));
-            let end = arena.intern(Op::Binary(Binary::Multiply, w, cutoff));
-            out.push((axis, pos, end));
+            match *arena.op(inner) {
+                Op::Binary(Binary::Divide, num, w)
+                    if matches!(*arena.op(num), Op::Unary(Unary::Negate, _))
+                        && arena.stage(w) < 4 =>
+                {
+                    let Op::Unary(Unary::Negate, axis) = *arena.op(num) else {
+                        unreachable!()
+                    };
+                    let pos = arena.intern(Op::Binary(Binary::Greater, w, cm.zero));
+                    let end = arena.intern(Op::Binary(Binary::Multiply, w, cutoff));
+                    push_tail(arena, &mut out, axis, pos, end);
+                }
+                Op::Unary(Unary::Negate, prod) => {
+                    if let Op::Binary(Binary::Multiply, x, y) = *arena.op(prod) {
+                        let scaled = if arena.stage(x) == 4 && arena.stage(y) < 4 {
+                            Some((x, y))
+                        } else if arena.stage(y) == 4 && arena.stage(x) < 4 {
+                            Some((y, x))
+                        } else {
+                            None
+                        };
+                        if let Some((axis, k)) = scaled {
+                            let pos = arena.intern(Op::Binary(Binary::Greater, k, cm.zero));
+                            let end = arena.intern(Op::Binary(Binary::Divide, cutoff, k));
+                            push_tail(arena, &mut out, axis, pos, end);
+                        }
+                    } else if arena.stage(prod) == 4 {
+                        push_tail(arena, &mut out, prod, cm.yes, cutoff);
+                    }
+                }
+                Op::Binary(Binary::Multiply, x, y) => {
+                    let scaled = if arena.stage(x) == 4 && arena.stage(y) < 4 {
+                        Some((x, y))
+                    } else if arena.stage(y) == 4 && arena.stage(x) < 4 {
+                        Some((y, x))
+                    } else {
+                        None
+                    };
+                    if let Some((axis, neg_k)) = scaled {
+                        if let Op::Unary(Unary::Negate, raw) = *arena.op(axis) {
+                            let pos = arena.intern(Op::Binary(Binary::Greater, neg_k, cm.zero));
+                            let end = arena.intern(Op::Binary(Binary::Divide, cutoff, neg_k));
+                            push_tail(arena, &mut out, raw, pos, end);
+                        } else {
+                            let pos = arena.intern(Op::Binary(Binary::Less, neg_k, cm.zero));
+                            let neg_cutoff = arena.const_val(Value::Float(EXP_ZERO - 1.0));
+                            let end = arena.intern(Op::Binary(Binary::Divide, neg_cutoff, neg_k));
+                            push_tail(arena, &mut out, axis, pos, end);
+                        }
+                    }
+                }
+                _ => {}
+            }
         }
     }
 
@@ -646,7 +798,7 @@ fn find_tails(arena: &mut Arena, t: TermId) -> Vec<(TermId, TermId, TermId)> {
 fn is_saturating(arena: &Arena, t: TermId, depth: u8) -> bool {
     let cm = arena.common;
     match *arena.op(t) {
-        Op::Unary(Unary::Smoothstep, _) => true,
+        Op::Unary(Unary::Smoothstep | Unary::Exp, _) => true,
         Op::Binary(Binary::Subtract, a, b)
             if a == cm.one && matches!(arena.op(b), Op::Unary(Unary::Smoothstep, _)) =>
         {

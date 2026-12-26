@@ -435,6 +435,16 @@ impl Facts {
             if arms.is_empty() {
                 continue;
             }
+            if !self.baseline
+                && graph.form(node) == Name::Choose
+                && graph.disk_test(selector).is_some()
+                && matches!(
+                    graph.constant_value(graph.args(node)[2]),
+                    Some(Value::Bool(false))
+                )
+            {
+                continue;
+            }
             let cost: Option<usize> = arms.iter().map(|&arm| work[arm]).sum();
             let allowance = if graph.domain(selector).per_pixel() {
                 2
