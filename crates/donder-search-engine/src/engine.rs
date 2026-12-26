@@ -1,10 +1,9 @@
-//! AOT-compiled oatlog equality-saturation engine for per-body search.
+//! AOT-compiled `oatlog` equality-saturation engine for per-body search.
 //!
-//! Replaces runtime-interpreted `search.egg` with statically compiled join
-//! tries, `Copy` extern sorts (`Band`, `TyId`, `DatumId`), named rulesets
-//! with semi-naive timestamp watermarks, and native `:subsume`.
-use super::{Band, Name, code};
-use crate::ir::stage;
+//! Uses statically compiled join tries, `Copy` extern sorts (`Band`, `TyId`,
+//! `DatumId`), named rulesets with semi-naive timestamp watermarks, and
+//! native `:subsume`.
+use crate::{Band, Name, code, stage};
 use donder_language::{
     ir::{Binary, Constant, Context, Domain, Quaternary, Reducer, Ternary, Unary},
     scalar::{self, ScalarOutput},
@@ -13,38 +12,36 @@ use donder_language::{
 use oatlog::runtime::{OrdF64, RelationElement};
 use std::{cell::RefCell, collections::HashMap, iter::once};
 
-#[allow(unreachable_pub)]
 #[derive(Copy, Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
-pub struct TyId(pub(super) u32);
+pub struct TyId(pub u32);
 
 impl RelationElement for TyId {
     const MIN_ID: Self = Self(0);
     const MAX_ID: Self = Self(u32::MAX);
 }
 
-#[allow(unreachable_pub)]
 #[derive(Copy, Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
-pub struct DatumId(pub(super) u32);
+pub struct DatumId(pub u32);
 
 impl RelationElement for DatumId {
     const MIN_ID: Self = Self(0);
     const MAX_ID: Self = Self(u32::MAX);
 }
 
-pub(super) const TY_INT: TyId = TyId(0);
-pub(super) const TY_FLOAT: TyId = TyId(1);
-pub(super) const TY_BOOL: TyId = TyId(2);
-pub(super) const TY_COLOR: TyId = TyId(3);
-pub(super) const TY_VOID: TyId = TyId(4);
+pub const TY_INT: TyId = TyId(0);
+pub const TY_FLOAT: TyId = TyId(1);
+pub const TY_BOOL: TyId = TyId(2);
+pub const TY_COLOR: TyId = TyId(3);
+pub const TY_VOID: TyId = TyId(4);
 
-pub(super) const DATUM_IZ: DatumId = DatumId(0);
-pub(super) const DATUM_IO: DatumId = DatumId(1);
-pub(super) const DATUM_ZERO: DatumId = DatumId(2);
-pub(super) const DATUM_ONE: DatumId = DatumId(3);
-pub(super) const DATUM_BLACK: DatumId = DatumId(4);
-pub(super) const DATUM_MISSING: DatumId = DatumId(5);
-pub(super) const DATUM_YES: DatumId = DatumId(6);
-pub(super) const DATUM_NO: DatumId = DatumId(7);
+pub const DATUM_IZ: DatumId = DatumId(0);
+pub const DATUM_IO: DatumId = DatumId(1);
+pub const DATUM_ZERO: DatumId = DatumId(2);
+pub const DATUM_ONE: DatumId = DatumId(3);
+pub const DATUM_BLACK: DatumId = DatumId(4);
+pub const DATUM_MISSING: DatumId = DatumId(5);
+pub const DATUM_YES: DatumId = DatumId(6);
+pub const DATUM_NO: DatumId = DatumId(7);
 
 const FIXED_TY_COUNT: usize = 5;
 const FIXED_DATUM_COUNT: usize = 8;
@@ -157,10 +154,10 @@ thread_local! {
     static INTERNER: RefCell<SearchInterner> = RefCell::new(SearchInterner::new());
 }
 
-pub(super) struct InternerScope;
+pub struct InternerScope;
 
 impl InternerScope {
-    pub(super) fn enter() -> Self {
+    pub fn enter() -> Self {
         INTERNER.with(|cell| cell.borrow_mut().reset());
         Self
     }
@@ -172,7 +169,7 @@ impl Drop for InternerScope {
     }
 }
 
-pub(super) fn intern_ty(ty: &Type) -> TyId {
+pub fn intern_ty(ty: &Type) -> TyId {
     match ty {
         Type::Int => TY_INT,
         Type::Float => TY_FLOAT,
@@ -183,11 +180,11 @@ pub(super) fn intern_ty(ty: &Type) -> TyId {
     }
 }
 
-pub(super) fn intern_datum(c: &Constant) -> DatumId {
+pub fn intern_datum(c: &Constant) -> DatumId {
     INTERNER.with(|cell| cell.borrow_mut().intern_datum(c.clone()))
 }
 
-pub(super) fn datum_value(id: DatumId) -> Constant {
+pub fn datum_value(id: DatumId) -> Constant {
     INTERNER.with(|cell| cell.borrow().get_datum(id).clone())
 }
 
@@ -217,7 +214,7 @@ fn resolve_output_ty(out: ScalarOutput, first_arg: TyId) -> TyId {
 
 oatlog::compile_egraph_strict!(
     (
-        (extern-sort Band "crate::optimize::native::Band")
+        (extern-sort Band "crate::Band")
         (extern-sort TyId "TyId")
         (extern-sort DatumId "DatumId")
 
@@ -589,7 +586,7 @@ oatlog::compile_egraph_strict!(
         fn prim_unary_range(op: i64, x: Band, ty_t: TyId) -> impl Iterator<Item = (Band,)> {
             let b = match Unary::from(Name::at(op)) {
                 Unary::Negate => {
-                    let r = x.neg();
+                    let r = x.negate();
                     if ty_t == TY_INT { r.wrap() } else { r }
                 }
                 Unary::Abs => {

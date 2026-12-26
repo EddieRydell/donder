@@ -1,0 +1,15 @@
+[package]
+name = "donder-search-engine"
+edition.workspace = true
+version.workspace = true
+description = "AOT-compiled oatlog equality-saturation engine for Donder"
+authors = ["Donder"]
+license = "MIT"
+
+[dependencies]
+donder-language = { workspace = true, features = ["ir"] }
+oatlog.workspace = true
+donder-workspace-hack.workspace = true
+
+[lints]
+workspace = true

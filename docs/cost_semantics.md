@@ -426,7 +426,7 @@ bounds of a fold. Several enum options with the same executable arm
 pay for that arm once. Each lexical class receives the minimum. A
 finite witness starts the relaxation. Positive weights prevent a cycle
 from improving its own price. Once the prices settle, the smallest
-term identity wins a tie. Egglog follows those winners and normalizes
+term identity wins a tie. Extraction follows those winners and normalizes
 the resulting expression.
 
 The score for a closed function counts each distinct reachable term
@@ -511,7 +511,7 @@ counts of pixel reductions. This limits exploration before substitution.
 Group the retained patterns by formal indices in descending order of
 demand covered. Visit candidate bodies round robin, including the generic
 body. A strictly cheaper admissible generic sibling gets the first
-turn. Egglog compares the same reachable-node weights used in extraction.
+turn. Specialization compares the same reachable-node weights used in extraction.
 Otherwise the generic body goes last. This schedule governs which
 matches enter the show graph. The whole-show judgment ranks the resulting
 implementations.

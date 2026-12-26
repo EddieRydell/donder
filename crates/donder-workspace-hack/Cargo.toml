@@ -12,6 +12,8 @@ publish = false
 aho-corasick = { version = "1" }
 bytemuck = { version = "1", default-features = false, features = ["derive", "extern_crate_alloc", "min_const_generics"] }
 camino = { version = "1", default-features = false, features = ["serde1"] }
+clap = { version = "4", features = ["derive"] }
+clap_builder = { version = "4", default-features = false, features = ["color", "help", "std", "suggestions", "usage"] }
 crc32fast = { version = "1" }
 either = { version = "1", default-features = false, features = ["use_std"] }
 erased-serde = { version = "0.4" }
@@ -50,6 +52,8 @@ zerocopy = { version = "0.8", default-features = false, features = ["derive", "s
 aho-corasick = { version = "1" }
 bytemuck = { version = "1", default-features = false, features = ["derive", "extern_crate_alloc", "min_const_generics"] }
 camino = { version = "1", default-features = false, features = ["serde1"] }
+clap = { version = "4", features = ["derive"] }
+clap_builder = { version = "4", default-features = false, features = ["color", "help", "std", "suggestions", "usage"] }
 crc32fast = { version = "1" }
 either = { version = "1", default-features = false, features = ["use_std"] }
 erased-serde = { version = "0.4" }

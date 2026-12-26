@@ -1,5 +1,5 @@
-//! Compositional type, domain, free-binder, and interval-bound inference.
-//! Mirrors `types.egg` and `bounds.egg` in a single O(1)-per-node pass.
+//! Compositional type, domain, free-binder, and interval-bound inference
+//! computed in a single O(1)-per-node pass on interning.
 use super::{Arena, NodeMeta, Op, TermId, stage};
 use crate::optimize::native::Band;
 use donder_language::{
@@ -245,7 +245,7 @@ fn infer_domain_and_free(arena: &Arena, self_id: TermId, op: &Op) -> (Domain, Bo
     }
 }
 
-/// Compute numeric bounds under local hypotheses (`under(m, t)` in `bounds.egg`).
+/// Compute numeric bounds under local hypotheses.
 pub(crate) fn bounds_under(
     arena: &Arena,
     root: TermId,
@@ -326,7 +326,7 @@ fn compute_bounds(
         Op::Unary(k, a) => {
             let x = child_bounds(*a);
             match k {
-                Unary::Negate => wrap_if_int(x.neg()),
+                Unary::Negate => wrap_if_int(x.negate()),
                 Unary::Abs => wrap_if_int(x.abs()),
                 Unary::Floor => x.floor(),
                 Unary::Ceil => x.ceil(),

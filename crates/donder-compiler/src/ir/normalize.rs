@@ -1,6 +1,5 @@
-//! Single-pass bottom-up directed `IR -> IR` reduction and substitution.
-//! Mirrors `legal.egg`, `normalize.egg`, `comparisons.egg`, and `reductions.egg`
-//! without multi-round Datalog traversal overhead.
+//! Single-pass bottom-up directed `IR -> IR` legalization, confluent
+//! normalization, and substitution over [`super::Arena`].
 use super::{Arena, EnvId, Op, ReadMode, TermId, contains_free};
 use crate::optimize::native::Band;
 use donder_language::{
@@ -228,7 +227,7 @@ fn subst_rec(arena: &mut Arena, id: TermId, memo: &mut HashMap<TermId, TermId>) 
     rebuilt
 }
 
-/// Summary of a fixed curve or gradient table (`Profile` / `UnitTable` in `resources.egg`).
+/// Summary of a fixed curve or gradient table.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct TableProfile {
     pub(crate) len: usize,
@@ -243,7 +242,7 @@ impl TableProfile {
     }
 }
 
-/// Profile a curve or gradient value (`resources.egg:28-38`).
+/// Profile a curve or gradient value.
 pub(crate) fn profile_table(v: &Value) -> Option<TableProfile> {
     match v {
         Value::Curve(c) => {
@@ -353,8 +352,7 @@ pub(crate) struct CtxKey {
     pub(crate) windows: Box<[(TermId, WindowKind)]>,
 }
 
-/// Optional call-scoped context for resource-shape and curve-window normalization
-/// (`application.egg:86-104` and `resources.egg:40-105`).
+/// Optional call-scoped context for resource-shape and curve-window normalization.
 #[derive(Clone, Debug)]
 pub(crate) struct NormalizeCtx {
     pub(crate) env: EnvId,
@@ -365,8 +363,8 @@ pub(crate) struct NormalizeCtx {
 }
 
 /// Bottom-up directed normalization. When `optimize` is `false`, only mandatory
-/// legalization (`legal.egg` + open `Integral` lowering) runs; when `true`, all
-/// confluent normalizations (`normalize.egg`, `comparisons.egg`, `reductions.egg`)
+/// legalization (array/table lowering + open `Integral` lowering) runs; when
+/// `true`, all confluent algebraic, comparison, and reduction normalizations
 /// run to a fixed point in one memoized pass.
 pub(crate) fn normalize(arena: &mut Arena, root: TermId, optimize: bool) -> TermId {
     normalize_with_ctx(arena, root, optimize, None)
@@ -812,7 +810,7 @@ fn is_resource(arena: &Arena, ctx: &NormalizeCtx, id: TermId) -> bool {
 
 fn step_context(arena: &mut Arena, op: &Op, ctx: &NormalizeCtx) -> Option<TermId> {
     let cm = arena.common;
-    // Priority -30: curve window queries (`application.egg:86-104`).
+    // Priority -30: curve window queries.
     match *op {
         Op::Binary(Binary::CurveSample, c, a) => {
             if let Some(&win) = ctx.windows.get(&c) {
@@ -885,7 +883,7 @@ fn step_context(arena: &mut Arena, op: &Op, ctx: &NormalizeCtx) -> Option<TermId
         _ => {}
     }
 
-    // Priority -20: prepared coefficients and flat/2-point curve & gradient shapes (`resources.egg:40-71`).
+    // Priority -20: prepared coefficients and flat/2-point curve & gradient shapes.
     match *op {
         Op::Param(e, i) if e == ctx.env => {
             if let Some(x) = ctx.coefficients.get(&i)
@@ -981,7 +979,7 @@ fn step_context(arena: &mut Arena, op: &Op, ctx: &NormalizeCtx) -> Option<TermId
         _ => {}
     }
 
-    // Priority -10: push curve queries into choice/switch/pick arms (`resources.egg:85-105`).
+    // Priority -10: push curve queries into choice/switch/pick arms.
     match *op {
         Op::Binary(k @ (Binary::CurveSample | Binary::CurveIntegral), c, a)
             if is_resource(arena, ctx, c) =>
@@ -1273,7 +1271,7 @@ fn step_local(
             if let Op::Unary(Unary::Not, inner) = *arena.op(cond) {
                 return Some(arena.intern(Op::Choose(inner, b, a)));
             }
-            // Movable nested Choose (normalize.egg:125-136).
+            // Movable nested Choose.
             let dom_ab = arena.domain(a).union(arena.domain(b));
             let movable = (arena.stage(cond) == 4 || super::stage(dom_ab) < 4)
                 && (!arena.free(cond).is_empty()

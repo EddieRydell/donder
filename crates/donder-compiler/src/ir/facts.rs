@@ -1,6 +1,5 @@
 //! Pure-Rust pricing, live-slot collection, and structural sharing / pattern
-//! facts over [`super::Arena`]. Mirrors `prices.egg`, `sharing.egg`, `covers.egg`,
-//! `regions.egg`, and `specialize.egg`'s `live-slots`.
+//! facts over [`super::Arena`].
 use super::{Arena, Op, TermId, contains_free};
 use donder_language::{
     ir::{Binary, Reducer, Unary},
@@ -9,7 +8,7 @@ use donder_language::{
 };
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-/// Cost-dependency operands of a term (`operands-for-cost` in `prices.egg`).
+/// Cost-dependency operands of a term.
 pub(crate) fn cost_operands(arena: &Arena, id: TermId) -> Vec<TermId> {
     match arena.op(id) {
         Op::Absent
@@ -97,7 +96,7 @@ pub(crate) fn term_weight(arena: &Arena, id: TermId) -> u128 {
 }
 
 /// Additive physical score of an implementation root: each distinct term in the
-/// `cost_operands` closure is charged once (`prices.egg` + `score_implementations`).
+/// `cost_operands` closure is charged once.
 pub(crate) fn score_root(arena: &Arena, root: TermId) -> u128 {
     let mut seen = HashSet::new();
     let mut stack = vec![root];
@@ -116,7 +115,7 @@ pub(crate) fn score_root(arena: &Arena, root: TermId) -> u128 {
     total
 }
 
-/// Collect live parameter slot indices referenced by `root` (`live-slots` in `specialize.egg`).
+/// Collect live parameter slot indices referenced by `root`.
 pub(crate) fn live_slots(arena: &Arena, root: TermId) -> BTreeSet<usize> {
     let mut visited = HashSet::new();
     let mut slots = BTreeSet::new();
@@ -189,7 +188,7 @@ fn is_commutative(op: Binary) -> bool {
 }
 
 /// Structural equivalence of `x` (under index `j`) and `y` (under index `k`)
-/// (`same-at` in `sharing.egg:34-52`).
+/// Two terms are structurally equal modulo renaming binder `a` to `b`.
 pub(crate) fn same_at(arena: &Arena, j: TermId, k: TermId, x: TermId, y: TermId) -> bool {
     let mut memo = HashMap::new();
     same_at_rec(arena, j, k, x, y, &mut memo)
@@ -243,7 +242,7 @@ fn same_at_rec(
 }
 
 /// Match a `First`-index search against a `Min`/`Max` over the same constant
-/// interval (`extremum` in `sharing.egg:9-18`).
+/// interval.
 pub(crate) fn extremum_for(arena: &Arena, fold_id: TermId) -> Option<TermId> {
     let cm = arena.common;
     let Op::Fold {

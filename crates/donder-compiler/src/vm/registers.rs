@@ -1,7 +1,7 @@
 //! Give semantic IR terms virtual register numbers for scheduling. A term
 //! local to a fold needs a different register in each instance of that fold.
-//! Each [`Slots`] snapshot is completely self-contained and requires zero
-//! `egglog` lookups during scheduling, cost estimation, or bytecode emission.
+//! Each [`Slots`] snapshot is self-contained for scheduling, cost estimation,
+//! and bytecode emission.
 use crate::{
     ir::{Arena, Op, ReadMode, TermId, facts, stage, strip},
     optimize::native::{Band, Interval, Name},
@@ -753,7 +753,7 @@ impl Registers<'_> {
         self.info(n).deps.to_vec()
     }
 
-    // --- Typed instruction-selection & region facts (replaces covers/regions/sharing.egg) ---
+    // --- Typed instruction-selection & region facts ---
 
     pub(crate) fn uniform_index(&self, n: VReg) -> bool {
         stage(self.domain(n)) < 4

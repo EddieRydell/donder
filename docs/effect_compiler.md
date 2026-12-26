@@ -8,7 +8,7 @@ the runtime. Compilation runs on one thread.
 | Representation | What it contains | Owner |
 | --- | --- | --- |
 | Checked surface language | Typed declarations, helper calls, tuples, local bindings, invocations and the selected show | [Frontend](../crates/donder-frontend/src/check/mod.rs), [checked syntax](../crates/donder-language/src/surface/mod.rs) and [model selection](../crates/donder-model/src/selection/stage.rs) |
-| Semantic IR (`ir::Arena` + AOT `oatlog` + show DAG) | Hash-consed lexical DAG with compositional types/domains/bounds, directed Rust normalizer/binder/stripper, AOT-compiled `oatlog` equality saturation (`search_engine.rs`), and pure-Rust whole-show congruence (`show.rs`) | [IR](../crates/donder-language/src/ir), [Arena](../crates/donder-compiler/src/ir/mod.rs) and [rule index](spec.md#adding-an-equality) |
+| Semantic IR (`ir::Arena` + AOT `oatlog` + show DAG) | Hash-consed lexical DAG with compositional types/domains/bounds, directed Rust normalizer/binder/stripper, AOT-compiled `oatlog` equality saturation (`donder-search-engine`), and pure-Rust whole-show congruence (`show.rs`) | [IR](../crates/donder-language/src/ir), [Arena](../crates/donder-compiler/src/ir/mod.rs) and [rule index](spec.md#adding-an-equality) |
 | VM bytecode | Scheduled, addressed instructions with bindings, playback resources and output routes | [Encoder](../crates/donder-compiler/src/vm/emit.rs), [show builder](../crates/donder-compiler/src/vm/image.rs) and [word codec](../crates/donder-language/src/vm/word.rs) |
 
 The [effect calculus](effect_calculus.md) defines the observation to
@@ -19,10 +19,10 @@ can require more simultaneous registers.
 
 The [production entry point](../crates/donder-compiler/src/vm/prepare.rs)
 imports checked inputs and retains physical handles for the builder.
-[Lowering](../crates/donder-compiler/src/ir/lower.rs), [binding](../crates/donder-compiler/src/ir/bind.rs) and
+[Lowering](../crates/donder-compiler/src/ir/lower.rs), [binding](../crates/donder-compiler/src/ir/bind/mod.rs) and
 [show routing](../crates/donder-compiler/src/compose/show.rs) run directly over the hash-consed
 [`ir::Arena`](../crates/donder-compiler/src/ir/mod.rs).
-Batched AOT-compiled [oatlog equality saturation](../crates/donder-compiler/src/optimize/native/search_engine.rs)
+Batched AOT-compiled [oatlog equality saturation](../crates/donder-search-engine/src/engine.rs)
 optimizes lexical bodies in transient e-graphs. [Strip generation](../crates/donder-compiler/src/ir/strip.rs)
 and the [VM backend](../crates/donder-compiler/src/vm/candidates.rs)
 schedule each requested body, including alternate literal placements.
@@ -35,7 +35,7 @@ then checks the complete layout and encodes the winning functions.
 
 1. [Import](../crates/donder-compiler/src/compose/operands.rs) lowers
    checked definitions into [`ir::Arena`](../crates/donder-compiler/src/ir/mod.rs),
-   binds invocations through [`ir::bind`](../crates/donder-compiler/src/ir/bind.rs)
+   binds invocations through [`ir::bind`](../crates/donder-compiler/src/ir/bind/mod.rs)
    (memoizing instantiation templates, control-freeze steps and residual
    projections on `Database`), and records show nodes in `Addresses`.
    [Show routing](../crates/donder-compiler/src/compose/show.rs) resolves
@@ -659,7 +659,7 @@ shares a register across loops, while different active instances of an
 index have distinct storage. `Slots` stores a self-contained virtual
 register table (`VRegNode`) with precomputed pattern facts and lexical
 scores. The VM records physical operands, users, stages, regions and
-instruction forms without querying `egglog`.
+instruction forms directly from `Slots`.
 
 1. **Resolve demand.** Visit consumers before their arguments.
    Use the [sharing proofs](../crates/donder-compiler/src/ir/facts.rs)

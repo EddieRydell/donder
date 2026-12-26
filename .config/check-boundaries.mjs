@@ -24,7 +24,8 @@ const roots = {
   'language-server': ['frontend', 'language', 'project-io'],
   editor: ['language', 'model', 'project-io'],
   'device-protocol': ['language'],
-  compiler: ['language', 'runtime'],
+  'search-engine': ['language'],
+  compiler: ['language', 'runtime', 'search-engine'],
   runtime: ['language', 'runtime-iram'],
   import: ['audio-analysis', 'language', 'model', 'project-io'],
   output: ['language', 'model', 'runtime'],
@@ -45,7 +46,7 @@ for (const { name, dependencies } of packages) {
     if (dep.name.startsWith('donder-') && !direct.includes(dep.name.slice(7))) {
       throw Error(name + ' directly depends on ' + dep.name)
     }
-    if (dep.name === 'egglog' && name !== 'donder-compiler') throw Error(name + ' directly depends on egglog')
+    if (dep.name === 'oatlog' && name !== 'donder-search-engine') throw Error(name + ' directly depends on oatlog')
   }
 }
 
@@ -55,13 +56,14 @@ for (const root of Object.keys(roots)) {
   const pkg = 'donder-' + root
   const tree = cargo('tree', '-p', pkg, '-e', 'normal,build', '--prefix', 'none', '--format', '{p}|{f}')
   const languages = root === 'language' || allowed.has('compiler') ? ['ir', 'surface', 'vm'] :
+    root === 'search-engine' ? ['ir'] :
     root === 'runtime' ? ['vm'] :
     allowed.has('output') ? ['surface', 'vm'] :
     root === 'device-protocol' ? [] : ['surface']
   for (const line of tree.trim().split(/\r?\n/)) {
     const [spec, features] = line.split('|')
     const name = spec.split(' ')[0]
-    if (name === 'egglog' && !allowed.has('compiler')) throw Error(pkg + ' depends on egglog')
+    if (name === 'oatlog' && !allowed.has('search-engine')) throw Error(pkg + ' depends on oatlog')
     if (!name.startsWith('donder-')) continue
     if (name !== 'donder-workspace-hack' && !allowed.has(name.slice(7))) {
       throw Error(pkg + ' depends on ' + name)

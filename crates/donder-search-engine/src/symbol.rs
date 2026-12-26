@@ -20,13 +20,13 @@ macro_rules! symbols {
 macro_rules! names {
     ($($ty:ident [$($case:ident),+ $(,)?])+ ; $($extra:ident),* $(,)?) => {
         #[derive(Clone, Copy, Hash, PartialEq, Eq, Debug)]
-        pub(crate) enum Name {
+        pub enum Name {
             $($($case,)+)+
             $($extra,)*
         }
 
         impl Name {
-            pub(crate) fn at(code:i64)->Self {
+            pub fn at(code:i64)->Self {
                 const VALUES: &[Name] = &[$($(Name::$case,)+)+$(Name::$extra,)*];
                 VALUES[code as usize]
             }
@@ -60,6 +60,6 @@ names! {
 
 symbols!(Reducer[Min,Max,Sum,Any,All,First,Last,Table,RunningSum]);
 
-pub(crate) fn code(n: impl Into<Name>) -> i64 {
+pub fn code(n: impl Into<Name>) -> i64 {
     n.into() as i64
 }

@@ -104,8 +104,8 @@ arm ::= ([option], fields*, e)
 Write G = (P,S,V,L,o) for a lexical term with parameters P, input
 ports S, subterms V, binders L and output o. Indices below are mathematical
 names for terms and their binders. A product in the checked surface is a
-tree of roots. A public definition has a color output. The [native
-signature](../crates/donder-language/src/ir/terms.egg) uses `Index`
+tree of roots. A public definition has a color output. The [IR
+arena](../crates/donder-compiler/src/ir/mod.rs) uses `Index`
 and `Fold` for the binder and its reduction.
 
 ```text
@@ -193,9 +193,9 @@ An indexed read of local storage (`Entry`), a literal selection (`Pick`),
 
 ### Whole-show terms and equality
 
-The [lexical terms](../crates/donder-language/src/ir/terms.egg) and
-[show terms](../crates/donder-language/src/ir/show.egg) belong to one
-egglog database. Let g
+The [lexical terms](../crates/donder-compiler/src/ir/mod.rs) live in
+`ir::Arena` and the [show terms](../crates/donder-compiler/src/show/row.rs)
+live in the per-show congruence DAG (`show.rs`). Let g
 identify a lexical scope. A local node has type g.A for a value type A.
 A definition takes an environment Γ of parameter values, automation and
 context bindings and k ordered input signals. A residual function takes

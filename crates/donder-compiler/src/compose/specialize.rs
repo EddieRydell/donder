@@ -1052,19 +1052,26 @@ mod tests {
         for (i, &app) in calls.iter().enumerate() {
             assert_eq!(m.projection(app), Some((class, i)));
         }
-        let tuple = m
+        let tuple_calls = m
             .members(class)
-            .iter()
-            .map(|&id| m.node(id))
-            .find(|t| {
-                let f = |i: usize| m.node(t.children[i]).children[0];
+            .into_iter()
+            .filter_map(|id| match m.raw_node(id) {
+                ShowNode::Calls(xs) => Some(xs.as_ref()),
+                _ => None,
+            })
+            .find(|xs| {
+                let f = |i: usize| match *m.raw_node(xs[i]) {
+                    ShowNode::Invoke { func, .. } => func,
+                    _ => panic!("expected Invoke"),
+                };
                 f(0) == f(1)
                     && f(2) == f(3)
                     && f(0) != f(2)
-                    && t.children.iter().all(|&id| m.slots(id).1.len() == 1)
+                    && xs.iter().all(|&id| m.slots(id).1.len() == 1)
             })
-            .unwrap();
-        for (i, &id) in tuple.children.iter().enumerate() {
+            .unwrap()
+            .to_vec();
+        for (i, id) in tuple_calls.into_iter().enumerate() {
             assert_eq!(m.slots(id).1[0], Value::Float([0.25, 0.75][i % 2]));
         }
         assert!(

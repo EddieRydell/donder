@@ -297,7 +297,7 @@ fn show_lists_applications_and_reuses_no_event_identity() {
     let cold = compiler
         .compile(project.show(id, Retain::All).unwrap().program())
         .unwrap();
-    assert_eq!(compiler.nodes().len(), 0);
+    assert_eq!(compiler.node_count(), 0);
     assert!(compiler.show.chosen.is_empty());
     assert!(compiler.show.functions.is_empty());
     let terms = compiler.db.arena.len();
@@ -320,7 +320,7 @@ fn show_lists_applications_and_reuses_no_event_identity() {
         compiler.compile(project.show(id, Retain::All).unwrap().program()),
         Err(crate::TargetError::Capacity { .. })
     ));
-    assert_eq!(compiler.nodes().len(), 0);
+    assert_eq!(compiler.node_count(), 0);
     assert!(compiler.show.equivalents.is_empty());
     assert!(compiler.show.projections.is_empty());
     assert!(compiler.show.chosen.is_empty());

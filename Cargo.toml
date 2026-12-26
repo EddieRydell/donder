@@ -1,5 +1,5 @@
 [workspace]
-members = ["apps/web", "apps/desktop", "apps/desktop/src/preview", "crates/donder-runtime", "crates/donder-runtime-iram", "crates/donder-language", "crates/donder-device-protocol", "crates/donder-model", "crates/donder-data-derive", "crates/donder-frontend", "crates/donder-compiler", "crates/donder-editor", "crates/donder-output", "crates/donder-project-io", "crates/donder-language-server", "crates/donder-cli", "crates/donder-test-support", "crates/donder-audio-analysis", "crates/donder-import", "crates/donder-fixture-capture", "crates/donder-workspace-hack"]
+members = ["apps/web", "apps/desktop", "apps/desktop/src/preview", "crates/donder-runtime", "crates/donder-runtime-iram", "crates/donder-language", "crates/donder-device-protocol", "crates/donder-model", "crates/donder-data-derive", "crates/donder-frontend", "crates/donder-search-engine", "crates/donder-compiler", "crates/donder-editor", "crates/donder-output", "crates/donder-project-io", "crates/donder-language-server", "crates/donder-cli", "crates/donder-test-support", "crates/donder-audio-analysis", "crates/donder-import", "crates/donder-fixture-capture", "crates/donder-workspace-hack"]
 exclude = ["firmware/esp32"]
 resolver = "2"
 
@@ -26,7 +26,8 @@ camino = "1.2.5"
 url = "2.5.8"
 clap = { version = "4.6.6", features = ["derive"] }
 criterion = "0.8.2"
-oatlog = { git = "https://github.com/EddieRydell/oatlog.git", rev = "30b12543428a3173c022c37e0bcc1002794dc2e3" }
+oatlog = { git = "https://github.com/EddieRydell/oatlog.git", rev = "38e3219972846e8aa7aafb432f4687724915eec3" }
+donder-search-engine = { path = "crates/donder-search-engine" }
 donder-frontend = { path = "crates/donder-frontend" }
 donder-compiler = { path = "crates/donder-compiler" }
 donder-audio-analysis = { path = "crates/donder-audio-analysis" }

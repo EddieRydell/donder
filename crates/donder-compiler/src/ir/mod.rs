@@ -54,7 +54,7 @@ pub(crate) struct ParamKey {
     pub(crate) bounds: Band,
 }
 
-/// Exact syntax of a semantic IR node (1-to-1 with `terms.egg`).
+/// Exact syntax of a semantic IR node.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum Op {
     Absent,
@@ -120,21 +120,7 @@ pub(crate) struct NodeMeta {
     pub(crate) bounds: Band,
 }
 
-/// Evaluation stage of a variation domain (`0 = constant/param`, `1 = time/input`,
-/// `2 = target`, `3 = group`, `4 = pixel/signal`).
-pub(crate) fn stage(d: Domain) -> u8 {
-    if d.per_pixel() {
-        4
-    } else if d.intersects(Domain::GROUP) {
-        3
-    } else if d.intersects(Domain::TARGET) {
-        2
-    } else if d.intersects(Domain::INPUT) || d.intersects(Domain::TIME) {
-        1
-    } else {
-        0
-    }
-}
+pub(crate) use donder_search_engine::stage;
 
 /// Pre-interned sentinel and literal [`TermId`]s.
 #[derive(Clone, Copy, Debug)]
@@ -293,12 +279,12 @@ impl Arena {
     }
 
     /// True if `a` runs in a strictly earlier stage than `b` and every free
-    /// binder of `a` is also free in `b` (matches `Earlier` in `normalize.egg`).
+    /// binder of `a` is also free in `b`.
     pub(crate) fn earlier(&self, a: TermId, b: TermId) -> bool {
         self.stage(a) < self.stage(b) && is_subset(self.free(a), self.free(b))
     }
 
-    /// Proven upper bound on iterations of an `Index` node (`capacity` in `bounds.egg`).
+    /// Proven upper bound on iterations of an `Index` node.
     pub(crate) fn index_capacity(&self, index: TermId) -> u32 {
         let Op::Index {
             start, end, limit, ..

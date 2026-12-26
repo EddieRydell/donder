@@ -1,7 +1,7 @@
 //! Whole-show DAG, union-find congruence closure, and execution selection.
 use crate::Compiler;
 mod row;
-pub(crate) use row::{ArgListId, Head, Row, ShowNode};
+pub(crate) use row::{ArgListId, ShowNode};
 
 use crate::ProgramConstants;
 use crate::vm::Choice;
@@ -118,10 +118,6 @@ impl UnionFind {
 }
 
 impl Compiler {
-    pub(crate) fn nodes(&self) -> impl ExactSizeIterator<Item = Row> + '_ {
-        (0..self.show.nodes.len()).map(|i| self.node(Id(i)))
-    }
-
     pub(crate) fn find(&self, id: Id) -> Id {
         self.show.group_ids.get(id.0).copied().unwrap_or(id)
     }
@@ -532,8 +528,7 @@ fn fusion_requires_an_exclusive_producer_and_retains_the_original() {
     let shared_members = m.members(shared_fx);
     assert!(
         !shared_members.iter().any(|&id| {
-            let r = m.node(id);
-            r.head == Head::Invoke && r.signals() == [layer]
+            matches!(m.raw_node(id), ShowNode::Invoke { signals, .. } if signals.as_ref() == [layer])
         }),
         "shared producer should not be fused"
     );
@@ -541,14 +536,14 @@ fn fusion_requires_an_exclusive_producer_and_retains_the_original() {
     // `excl_op` MUST have both the fused alternative (taking `layer` directly) AND retain the unfused original.
     let excl_members = m.members(excl_op);
     let has_fused = excl_members.iter().any(|&id| {
-        let r = m.node(id);
-        r.head == Head::Invoke && r.signals() == [layer]
+        matches!(m.raw_node(id), ShowNode::Invoke { signals, .. } if signals.as_ref() == [layer])
     });
     let has_unfused = excl_members.iter().any(|&id| {
-        let r = m.node(id);
-        r.head == Head::Invoke
-            && r.signals().len() == 1
-            && m.find(r.signals()[0]) == m.find(excl_source)
+        matches!(
+            m.raw_node(id),
+            ShowNode::Invoke { signals, .. }
+                if signals.len() == 1 && m.find(signals[0]) == m.find(excl_source)
+        )
     });
     assert!(
         has_fused,

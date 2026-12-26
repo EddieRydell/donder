@@ -46,7 +46,7 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 ## Compiler and playback, 2026-12-25
 
 Measured after replacing runtime-interpreted `egglog 3.0` completely with
-AOT-compiled [`oatlog`](../crates/donder-compiler/src/optimize/native/search_engine.rs)
+AOT-compiled [`oatlog`](../crates/donder-search-engine/src/engine.rs)
 for per-body equality saturation (`extern-sort` `Copy` lattice values,
 named rulesets with semi-naive timestamp watermarks, native `:subsume`,
 per-ruleset lazy secondary index rebuilds, and static constant seeding)

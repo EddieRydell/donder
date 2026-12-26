@@ -1,5 +1,4 @@
-//! Post-search strip variants: guarded culling and prefix-packed compaction.
-//! Mirrors `strip.egg`, `envelope.egg`, `support.egg`, `finite.egg`, and `cull.egg`
+//! Post-search strip variants: guarded culling and prefix-packed compaction
 //! directly on [`super::Arena`].
 use super::{
     Arena, Op, TermId, analysis,
@@ -16,7 +15,7 @@ use donder_language::{
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 /// Produce the 1..=3 candidate execution roots `[guarded?, selected, packed?]`
-/// in tie-breaking order (`strip.egg:67-80`).
+/// in tie-breaking order.
 pub(crate) fn candidates(arena: &mut Arena, selected: TermId) -> Vec<TermId> {
     let reachable = collect_reachable(arena, selected);
     let folds: Vec<TermId> = reachable
@@ -317,7 +316,7 @@ fn propose_guard(arena: &mut Arena, fold_id: TermId) -> Option<TermId> {
         arena.intern(Op::Choose(base_test, inside, cm.no))
     };
 
-    // Scaled zero-weight skip (`support.egg:51-87`, `cull.egg:22-30`).
+    // Scaled zero-weight skip.
     if let Op::Binary(Binary::Multiply, a, b) = *arena.op(body)
         && *arena.ty(a) == Type::Color
         && *arena.ty(b) == Type::Float
@@ -353,7 +352,7 @@ fn propose_guard(arena: &mut Arena, fold_id: TermId) -> Option<TermId> {
         }
     }
 
-    // Direct body tail (`support.egg:88`, `cull.egg:31-37`).
+    // Direct body tail.
     let body_tails = find_tails(arena, body);
     if !body_tails.is_empty()
         && let Some(valid) = safe_when(arena, body)
@@ -770,7 +769,7 @@ fn safe_when(arena: &mut Arena, r: TermId) -> Option<TermId> {
         return None;
     }
 
-    // Omit unnecessary hypotheses one at a time in reverse order (`finite.egg:54-60`).
+    // Omit unnecessary hypotheses one at a time in reverse order.
     for &(x, b, _) in checks.iter().rev() {
         hyps.remove(&x);
         if !analysis::bounds_under(arena, r, &hyps).is_finite() {

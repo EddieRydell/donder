@@ -5,18 +5,18 @@
 //! theories (`search_engine`). Precomputed `ir::Arena` lattice facts (`ty`,
 //! `stage`, `bounds`) seed each batch on import, and post-extraction
 //! normalization runs directly on `ir::Arena`.
-use super::{
-    Name, code,
-    search_engine::{self, Eclass, Enode, Env, InternerScope, Term, Theory},
-};
+use super::{Name, code};
 use crate::ir::{Arena, EnvId, Op, ReadMode, TermId as ArenaTermId, normalize::normalize};
 use donder_language::{
     Direction, Edges,
     ir::{Binary, Context, Quaternary, Reducer, Ternary, Unary},
     values::{Type, Value as Lit},
 };
+use donder_search_engine::{
+    engine::{self as search_engine, Eclass, Enode, Env, InternerScope, Term, Theory},
+    runtime::{EclassProvider, OrdF64, Relation},
+};
 use indexmap::IndexMap;
-use oatlog::runtime::{EclassProvider, OrdF64, Relation};
 use std::collections::{HashMap, HashSet};
 
 const BATCH_SIZE: usize = 32;

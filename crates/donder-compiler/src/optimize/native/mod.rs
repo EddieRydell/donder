@@ -1,14 +1,10 @@
-//! Interval bounds, opcode alphabet, and AOT-compiled `oatlog` equality
-//! saturation (`search_engine`). All lexical analysis, normalization, binding,
-//! and post-search passes live directly on [`crate::ir::Arena`].
-mod bounds;
+//! Constant data sampling and batched `oatlog` equality-saturation driver.
+//! The compiled `oatlog` theory, interval bounds, and opcode alphabet live in
+//! `donder-search-engine`.
 pub(crate) mod data;
 pub(crate) mod search;
-mod search_engine;
-mod symbol;
 
-pub(crate) use bounds::{Band, Interval};
-pub(crate) use symbol::{Name, code};
+pub(crate) use donder_search_engine::{Band, Interval, Name, code};
 
 #[cfg(test)]
 mod tests {

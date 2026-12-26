@@ -4,7 +4,6 @@ use donder_language::values::Value as Lit;
 use std::hash::{Hash, Hasher};
 
 /// An inclusive range of a numeric value, and whether it may be missing.
-#[allow(unreachable_pub)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Interval {
     pub min: f64,
@@ -13,13 +12,13 @@ pub struct Interval {
 }
 
 impl Interval {
-    pub(crate) const ANY: Self = Self {
+    pub const ANY: Self = Self {
         min: -(f32::MAX as f64),
         max: f32::MAX as f64,
         missing: true,
     };
 
-    pub(crate) fn exact(value: f64) -> Self {
+    pub fn exact(value: f64) -> Self {
         Self {
             min: value,
             max: value,
@@ -28,7 +27,7 @@ impl Interval {
         .normalized()
     }
 
-    pub(crate) fn new(min: f64, max: f64, missing: bool) -> Self {
+    pub fn new(min: f64, max: f64, missing: bool) -> Self {
         Self { min, max, missing }.normalized()
     }
 
@@ -48,7 +47,7 @@ impl Interval {
 
     /// Cardinality of a half-open integer range. Endpoint arithmetic
     /// wraps in the language, but counting the iterations never wraps.
-    pub(crate) fn iterations_to(self, end: Self) -> Self {
+    pub fn iterations_to(self, end: Self) -> Self {
         Self::new(
             (end.min - self.max).max(0.0),
             (end.max - self.min).max(0.0),
@@ -56,7 +55,7 @@ impl Interval {
         )
     }
 
-    pub(crate) fn union(self, other: Self) -> Self {
+    pub fn union(self, other: Self) -> Self {
         Self::new(
             self.min.min(other.min),
             self.max.max(other.max),
@@ -69,7 +68,7 @@ impl Interval {
     }
 
     /// Restrict to a branch where this value is present.
-    pub(crate) fn present(self) -> Self {
+    pub fn present(self) -> Self {
         Self {
             missing: false,
             ..self
@@ -77,12 +76,12 @@ impl Interval {
     }
 
     /// A present real. Missing is the only other inhabitant.
-    pub(crate) fn is_finite(self) -> bool {
+    pub fn is_finite(self) -> bool {
         !self.missing
     }
 
     /// The one finite value the range holds, if it holds one.
-    pub(crate) fn single(self) -> Option<f64> {
+    pub fn single(self) -> Option<f64> {
         (!self.missing && self.min == self.max && self.min.is_finite()).then_some(self.min)
     }
 
@@ -143,7 +142,6 @@ impl Hash for Interval {
 
 /// Colors keep independent missing flags. Arrays have a length and a
 /// range for entries. A channel range never widens the other channels.
-#[allow(unreachable_pub)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Band {
     Scalar(Interval),
@@ -176,71 +174,71 @@ impl oatlog::runtime::RelationElement for Band {
 }
 
 impl Band {
-    pub(crate) const ANY: Self = Self::Scalar(Interval::ANY);
-    pub(crate) fn whole(self) -> Interval {
+    pub const ANY: Self = Self::Scalar(Interval::ANY);
+    pub fn whole(self) -> Interval {
         match self {
             Self::Scalar(a) => a,
             Self::Color([r, g, b]) => r.union(g).union(b),
             Self::List { .. } => Interval::ANY,
         }
     }
-    pub(crate) fn scalar(min: f64, max: f64, missing: bool) -> Self {
+    pub fn scalar(min: f64, max: f64, missing: bool) -> Self {
         Self::Scalar(Interval::new(min, max, missing))
     }
-    pub(crate) fn real() -> Self {
+    pub fn real() -> Self {
         Self::Scalar(Interval::ANY.present())
     }
-    pub(crate) fn time() -> Self {
+    pub fn time() -> Self {
         Self::Scalar(Interval::new(-(u64::MAX as f64), u64::MAX as f64, false))
     }
-    pub(crate) fn duration() -> Self {
+    pub fn duration() -> Self {
         Self::Scalar(Interval::new(0.0, u64::MAX as f64, false))
     }
-    pub(crate) fn ordinal() -> Self {
+    pub fn ordinal() -> Self {
         Self::Scalar(Interval::new(0.0, f64::from(i32::MAX), false))
     }
-    pub(crate) fn is_finite(self) -> bool {
+    pub fn is_finite(self) -> bool {
         self.whole().is_finite()
     }
-    pub(crate) fn present_only(self) -> Self {
+    pub fn present_only(self) -> Self {
         Self::Scalar(self.whole().present())
     }
-    pub(crate) fn optional(self) -> Self {
+    pub fn optional(self) -> Self {
         self.map(|x| Interval { missing: true, ..x })
     }
-    pub(crate) fn nonnegative(self) -> bool {
+    pub fn nonnegative(self) -> bool {
         self.whole().min >= 0.0
     }
-    pub(crate) fn away_from_zero(self) -> bool {
+    pub fn away_from_zero(self) -> bool {
         self.whole().min >= f64::from(f32::MIN_POSITIVE)
             || self.whole().max <= -f64::from(f32::MIN_POSITIVE)
     }
-    pub(crate) fn entirely_less(self, other: Self) -> bool {
+    pub fn entirely_less(self, other: Self) -> bool {
         self.whole().max < other.whole().min
     }
-    pub(crate) fn entirely_le(self, other: Self) -> bool {
+    pub fn entirely_le(self, other: Self) -> bool {
         self.whole().max <= other.whole().min
     }
-    pub(crate) fn exact_int(self) -> Option<i32> {
+    pub fn exact_int(self) -> Option<i32> {
         self.whole().single().map(|v| v as i32)
     }
-    pub(crate) fn exact_float(self) -> Option<f32> {
+    pub fn exact_float(self) -> Option<f32> {
         self.whole().single().map(|v| v as f32)
     }
-    pub(crate) fn covers(self, lo: f64, hi: f64) -> bool {
+    pub fn covers(self, lo: f64, hi: f64) -> bool {
         self.whole().is_finite() && lo <= self.whole().min && hi >= self.whole().max
     }
-    pub(crate) fn interior_range(self, inner: Self) -> bool {
+    pub fn interior_range(self, inner: Self) -> bool {
         let (x, y) = (self.whole(), inner.whole());
         x.min < x.max && x.min <= y.min && y.max <= x.max
     }
-    pub(crate) fn zero_range(self) -> bool {
+    pub fn zero_range(self) -> bool {
         self.whole().min == 0.0 && self.whole().max == 0.0
     }
-    pub(crate) fn neg(self) -> Self {
+    pub fn negate(self) -> Self {
         self.map(|x| Interval::new(-x.max, -x.min, x.missing))
     }
-    pub(crate) fn abs(self) -> Self {
+    pub fn abs(self) -> Self {
         self.map(|x| {
             let lo = if x.excludes_zero() {
                 x.min.abs().min(x.max.abs())
@@ -250,19 +248,19 @@ impl Band {
             Interval::new(lo, x.min.abs().max(x.max.abs()), x.missing)
         })
     }
-    pub(crate) fn floor(self) -> Self {
+    pub fn floor(self) -> Self {
         self.map(|x| x.monotonic(f64::floor))
     }
-    pub(crate) fn ceil(self) -> Self {
+    pub fn ceil(self) -> Self {
         self.map(|x| x.monotonic(f64::ceil))
     }
-    pub(crate) fn round(self) -> Self {
+    pub fn round(self) -> Self {
         self.map(|x| x.monotonic(f64::round))
     }
-    pub(crate) fn exp(self) -> Self {
+    pub fn exp(self) -> Self {
         self.map(|x| x.monotonic(f64::exp))
     }
-    pub(crate) fn sqrt(self) -> Self {
+    pub fn sqrt(self) -> Self {
         self.map(|x| {
             Interval::new(
                 x.min.max(0.0).sqrt(),
@@ -271,10 +269,10 @@ impl Band {
             )
         })
     }
-    pub(crate) fn wrap(self) -> Self {
+    pub fn wrap(self) -> Self {
         self.map(Interval::wrapped)
     }
-    pub(crate) fn to_float(self) -> Self {
+    pub fn to_float(self) -> Self {
         self.map(|x| {
             Interval::new(
                 x.min.max(f64::from(i32::MIN)) as f32 as f64,
@@ -283,19 +281,19 @@ impl Band {
             )
         })
     }
-    pub(crate) fn trunc(self) -> Self {
+    pub fn trunc(self) -> Self {
         self.map(|x| Interval::new(f64::from(x.min as i32), f64::from(x.max as i32), false))
     }
-    pub(crate) fn plus(self, other: Self) -> Self {
+    pub fn plus(self, other: Self) -> Self {
         self.pair(other, |x, y| x.corners(y, |l, h| l + h))
     }
-    pub(crate) fn minus(self, other: Self) -> Self {
+    pub fn minus(self, other: Self) -> Self {
         self.pair(other, |x, y| x.corners(y, |l, h| l - h))
     }
-    pub(crate) fn times(self, other: Self) -> Self {
+    pub fn times(self, other: Self) -> Self {
         self.pair(other, |x, y| x.corners(y, |l, h| l * h))
     }
-    pub(crate) fn quotient(self, other: Self) -> Self {
+    pub fn quotient(self, other: Self) -> Self {
         self.pair(other, |x, y| {
             if y.excludes_zero() {
                 x.corners(y, |l, h| l / h)
@@ -304,7 +302,7 @@ impl Band {
             }
         })
     }
-    pub(crate) fn remainder(self, other: Self, delta: i64) -> Self {
+    pub fn remainder(self, other: Self, delta: i64) -> Self {
         self.pair(other, |x, y| {
             if !y.excludes_zero() {
                 return Interval::ANY;
@@ -313,64 +311,64 @@ impl Band {
             Interval::new(-m, m, x.missing || y.missing)
         })
     }
-    pub(crate) fn min_band(self, other: Self) -> Self {
+    pub fn min_band(self, other: Self) -> Self {
         self.pair(other, |x, y| {
             Interval::new(x.min.min(y.min), x.max.min(y.max), x.missing || y.missing)
         })
     }
-    pub(crate) fn max_band(self, other: Self) -> Self {
+    pub fn max_band(self, other: Self) -> Self {
         self.pair(other, |x, y| {
             Interval::new(x.min.max(y.min), x.max.max(y.max), x.missing || y.missing)
         })
     }
-    pub(crate) fn coalesce(self, other: Self) -> Self {
+    pub fn coalesce(self, other: Self) -> Self {
         self.pair(other, |x, y| {
             Interval::new(x.min.min(y.min), x.max.max(y.max), x.missing && y.missing)
         })
     }
-    pub(crate) fn color(a: Self, b: Self, c: Self) -> Self {
+    pub fn color(a: Self, b: Self, c: Self) -> Self {
         Self::Color([a.whole(), b.whole(), c.whole()])
     }
-    pub(crate) fn channel(self, i: usize) -> Self {
+    pub fn channel(self, i: usize) -> Self {
         Self::Scalar(self.ch(i))
     }
-    pub(crate) fn array(n: usize, entries: Self) -> Self {
+    pub fn array(n: usize, entries: Self) -> Self {
         Self::List {
             length: Interval::exact(n as f64),
             entries: entries.whole(),
         }
     }
-    pub(crate) fn length_band(self) -> Self {
+    pub fn length_band(self) -> Self {
         Self::Scalar(self.length())
     }
-    pub(crate) fn entry(self) -> Self {
+    pub fn entry(self) -> Self {
         match self {
             Self::List { entries, .. } => Self::Scalar(entries),
             _ => Self::ANY,
         }
     }
-    pub(crate) fn last_mark(self) -> Self {
+    pub fn last_mark(self) -> Self {
         Self::Scalar(Interval::new(-1.0, self.length().max - 1.0, false))
     }
-    pub(crate) fn half_open(lo: Self, hi: Self) -> Self {
+    pub fn half_open(lo: Self, hi: Self) -> Self {
         Self::Scalar(Interval::new(lo.whole().min, hi.whole().max - 1.0, false))
     }
-    pub(crate) fn cardinality(lo: Self, hi: Self) -> Self {
+    pub fn cardinality(lo: Self, hi: Self) -> Self {
         Self::Scalar(lo.whole().iterations_to(hi.whole()))
     }
-    pub(crate) fn upper_int(self) -> u32 {
+    pub fn upper_int(self) -> u32 {
         self.whole().max.ceil() as u32
     }
-    pub(crate) fn zero_to(self) -> Self {
+    pub fn zero_to(self) -> Self {
         Self::Scalar(Interval::new(0.0, self.whole().max, false))
     }
-    pub(crate) fn one_to(self) -> Self {
+    pub fn one_to(self) -> Self {
         Self::Scalar(Interval::new(1.0, self.whole().max, false))
     }
-    pub(crate) fn includes_origin(lo: Self, hi: Self) -> bool {
+    pub fn includes_origin(lo: Self, hi: Self) -> bool {
         lo.whole().max <= 0.0 && hi.whole().min > 0.0
     }
-    pub(crate) fn list_range(n: Self, x: Self) -> Self {
+    pub fn list_range(n: Self, x: Self) -> Self {
         Self::List {
             length: n.whole(),
             entries: x.whole(),
@@ -399,7 +397,7 @@ impl Band {
             Self::Scalar(f(self.whole(), other.whole()))
         }
     }
-    pub(crate) fn union(self, other: Self) -> Self {
+    pub fn union(self, other: Self) -> Self {
         if let (
             Self::List {
                 length: a,
@@ -419,7 +417,7 @@ impl Band {
             self.pair(other, Interval::union)
         }
     }
-    pub(crate) fn intersect(self, other: Self) -> Self {
+    pub fn intersect(self, other: Self) -> Self {
         let meet = |a: Interval, b: Interval| {
             Interval::new(a.min.max(b.min), a.max.min(b.max), a.missing && b.missing)
         };
@@ -442,7 +440,7 @@ impl Band {
             _ => self.pair(other, meet),
         }
     }
-    pub(crate) fn datum(v: &Lit) -> Self {
+    pub fn datum(v: &Lit) -> Self {
         let list = |n: usize| Self::List {
             length: Interval::exact(n as f64),
             entries: Interval::ANY,

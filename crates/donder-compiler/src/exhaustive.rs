@@ -1,7 +1,6 @@
 //! Independent, deliberately expensive oracle for the final show graph.
 //! Losing assignments below are scored independently of native selection.
-use crate::show::Head;
-use crate::show::Id;
+use crate::show::{Id, ShowNode};
 use crate::{
     Compiler, VmTarget,
     show::{Binding, Site},
@@ -109,13 +108,17 @@ fn winners(m: &Compiler) -> Picks {
 fn product(show: &Show<'_, '_>) -> Vec<Picks> {
     let m = show.compiler;
     let mut groups = BTreeMap::<Id, Vec<Id>>::new();
-    for (i, e) in m.nodes().enumerate() {
+    for i in 0..m.node_count() {
         let id = Id::from(i);
-        if matches!(e.head, Head::Calls | Head::Layer(..))
-            || (e.head == Head::Invoke
-                && !e.signals().is_empty()
-                && matches!(m.node(e.children[0]).head, Head::Execute(_)))
-        {
+        let node = m.raw_node(id);
+        let selectable = match node {
+            ShowNode::Calls(_) | ShowNode::Layer { .. } => true,
+            ShowNode::Invoke { func, signals, .. } => {
+                !signals.is_empty() && matches!(m.raw_node(*func), ShowNode::Execute { .. })
+            }
+            _ => false,
+        };
+        if selectable {
             groups.entry(m.find(id)).or_default().push(id);
         }
     }
@@ -132,17 +135,19 @@ fn product(show: &Show<'_, '_>) -> Vec<Picks> {
         all = next;
     }
     let mut unique = vec![];
-    let output = m.node(show.root).children[0];
+    let ShowNode::Show { output, .. } = *m.raw_node(show.root) else {
+        panic!("expected Show root");
+    };
     for mut p in all {
         let mut live = std::collections::HashSet::new();
         let mut todo = vec![output];
         while let Some(src) = todo.pop() {
             let id = p[&m.find(src)];
             if live.insert(id) {
-                todo.extend_from_slice(m.node(id).signals());
+                todo.extend_from_slice(m.raw_node(id).signals());
             }
         }
-        p.retain(|_, id| m.node(*id).head == Head::Calls || live.contains(id));
+        p.retain(|_, id| matches!(m.raw_node(*id), ShowNode::Calls(_)) || live.contains(id));
         if !unique.contains(&p) {
             unique.push(p);
         }
@@ -155,29 +160,40 @@ fn product(show: &Show<'_, '_>) -> Vec<Picks> {
 fn score(show: &Show<'_, '_>, selected: &Picks) -> u128 {
     let m = show.compiler;
     fn signal(v: &Compiler, selected: &Picks, id: Id) -> u128 {
-        let e = v.node(selected[&v.find(id)]);
-        let local = if e.head == Head::Invoke {
-            v.show.functions[&e.children[0]].simple_score() + 1
+        let node = v.raw_node(selected[&v.find(id)]);
+        let local = if let ShowNode::Invoke { func, .. } = *node {
+            v.show.functions[&func].simple_score() + 1
         } else {
             1
         };
         local
-            + e.signals()
+            + node
+                .signals()
                 .iter()
                 .map(|&child| signal(v, selected, child))
                 .sum::<u128>()
     }
-    let declarations = &m.node(show.root).children;
-    let mut score = signal(m, selected, declarations[0]);
+    let ShowNode::Show {
+        output,
+        declarations,
+    } = m.raw_node(show.root)
+    else {
+        panic!("expected Show root");
+    };
+    let mut score = signal(m, selected, *output);
     let mut seen = std::collections::HashSet::new();
-    for &id in &declarations[1..] {
-        if let Head::Clip(..) = m.node(id).head {
-            let call = m.node(id).children[0];
-            if seen.insert(m.projection(call).unwrap()) {
-                let (class, index) = m.projection(call).unwrap();
-                let app = m.node(selected[&class]).children[index];
-                score += m.show.functions[&m.node(app).children[0]].simple_score();
-            }
+    for &id in declarations.iter() {
+        if let ShowNode::Clip { app: call, .. } = *m.raw_node(id)
+            && seen.insert(m.projection(call).unwrap())
+        {
+            let (class, index) = m.projection(call).unwrap();
+            let ShowNode::Calls(calls) = m.raw_node(selected[&class]) else {
+                panic!("expected Calls");
+            };
+            let ShowNode::Invoke { func, .. } = *m.raw_node(calls[index]) else {
+                panic!("expected Invoke");
+            };
+            score += m.show.functions[&func].simple_score();
         }
     }
     score

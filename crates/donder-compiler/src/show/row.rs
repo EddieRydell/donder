@@ -1,4 +1,4 @@
-//! Pure-Rust show DAG nodes and on-demand decoded view rows.
+//! Pure-Rust hash-consed whole-show DAG nodes.
 use super::Id;
 use crate::Compiler;
 use crate::ir::{EnvId, TermId};
@@ -72,24 +72,6 @@ pub(crate) enum ShowNode {
     },
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Head {
-    Lambda(EnvId),
-    BoundArguments(u64, u32),
-    Placement(Option<u32>, Option<i32>, Option<u32>, DeclarationKind),
-    Slots(Option<Color>, ArgListId),
-    Timing(u32, u32),
-    Snapshot(usize),
-    Invoke,
-    Calls,
-    Execute(bool),
-    Clip(usize, Option<u32>, bool),
-    Layer(usize, bool),
-    Mix,
-    Black,
-    Show,
-}
-
 impl ShowNode {
     pub(crate) fn signals(&self) -> &[Id] {
         match self {
@@ -98,20 +80,55 @@ impl ShowNode {
             _ => &[],
         }
     }
-}
 
-pub(crate) struct Row {
-    pub(crate) head: Head,
-    pub(crate) children: Box<[Id]>,
-}
-
-impl Row {
-    #[cfg(test)]
-    pub(crate) fn signals(&self) -> &[Id] {
-        match self.head {
-            Head::Invoke => &self.children[2..],
-            Head::Mix => &self.children,
-            _ => &[],
+    pub(crate) fn for_each_child(&self, mut f: impl FnMut(Id)) {
+        match self {
+            Self::Lambda { .. }
+            | Self::Placement { .. }
+            | Self::Timing(..)
+            | Self::Snapshot(_)
+            | Self::Execute { .. }
+            | Self::Black => {}
+            Self::BoundArguments { site, .. } | Self::Slots { site, .. } => f(*site),
+            Self::Invoke {
+                func,
+                argv,
+                signals,
+            } => {
+                f(*func);
+                f(*argv);
+                for &s in signals.iter() {
+                    f(s);
+                }
+            }
+            Self::Calls(xs) | Self::Mix(xs) => {
+                for &x in xs.iter() {
+                    f(x);
+                }
+            }
+            Self::Clip {
+                app, timing, held, ..
+            } => {
+                f(*app);
+                f(*timing);
+                for &h in held.iter() {
+                    f(h);
+                }
+            }
+            Self::Layer { sites, .. } => {
+                for &s in sites.iter() {
+                    f(s);
+                }
+            }
+            Self::Show {
+                output,
+                declarations,
+            } => {
+                f(*output);
+                for &d in declarations.iter() {
+                    f(d);
+                }
+            }
         }
     }
 }
@@ -149,110 +166,5 @@ impl Compiler {
             .nodes
             .get_index(id.0)
             .unwrap_or_else(|| unreachable!("unknown show id"))
-    }
-
-    pub(crate) fn node(&self, id: Id) -> Row {
-        match self.raw_node(id) {
-            ShowNode::Lambda { env, .. } => Row {
-                head: Head::Lambda(*env),
-                children: Box::new([]),
-            },
-            ShowNode::BoundArguments {
-                serial,
-                arity,
-                site,
-            } => Row {
-                head: Head::BoundArguments(*serial, *arity),
-                children: Box::new([*site]),
-            },
-            ShowNode::Placement {
-                target,
-                pixel_count,
-                duration_bits,
-                kind,
-            } => Row {
-                head: Head::Placement(*target, *pixel_count, *duration_bits, *kind),
-                children: Box::new([]),
-            },
-            ShowNode::Slots { dark, site, args } => Row {
-                head: Head::Slots(*dark, *args),
-                children: Box::new([*site]),
-            },
-            ShowNode::Timing(start, duration) => Row {
-                head: Head::Timing(*start, *duration),
-                children: Box::new([]),
-            },
-            ShowNode::Snapshot(index) => Row {
-                head: Head::Snapshot(*index),
-                children: Box::new([]),
-            },
-            ShowNode::Invoke {
-                func,
-                argv,
-                signals,
-            } => {
-                let mut children = Vec::with_capacity(2 + signals.len());
-                children.push(*func);
-                children.push(*argv);
-                children.extend_from_slice(signals);
-                Row {
-                    head: Head::Invoke,
-                    children: children.into_boxed_slice(),
-                }
-            }
-            ShowNode::Calls(calls) => Row {
-                head: Head::Calls,
-                children: calls.clone(),
-            },
-            ShowNode::Execute { local, .. } => Row {
-                head: Head::Execute(*local),
-                children: Box::new([]),
-            },
-            ShowNode::Clip {
-                serial,
-                event,
-                voice,
-                app,
-                timing,
-                held,
-            } => {
-                let mut children = Vec::with_capacity(2 + held.len());
-                children.push(*app);
-                children.push(*timing);
-                children.extend_from_slice(held);
-                Row {
-                    head: Head::Clip(*serial, *event, *voice),
-                    children: children.into_boxed_slice(),
-                }
-            }
-            ShowNode::Layer {
-                index,
-                enabled,
-                sites,
-            } => Row {
-                head: Head::Layer(*index, *enabled),
-                children: sites.clone(),
-            },
-            ShowNode::Mix(inputs) => Row {
-                head: Head::Mix,
-                children: inputs.clone(),
-            },
-            ShowNode::Black => Row {
-                head: Head::Black,
-                children: Box::new([]),
-            },
-            ShowNode::Show {
-                output,
-                declarations,
-            } => {
-                let mut children = Vec::with_capacity(1 + declarations.len());
-                children.push(*output);
-                children.extend_from_slice(declarations);
-                Row {
-                    head: Head::Show,
-                    children: children.into_boxed_slice(),
-                }
-            }
-        }
     }
 }

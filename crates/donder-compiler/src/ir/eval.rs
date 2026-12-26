@@ -1,5 +1,4 @@
 //! Single-shot constant/frame evaluator over [`super::Arena`].
-//! Mirrors `values.egg` and `fold.rs` with zero egglog overhead.
 use super::{Arena, Op, TermId, contains_free};
 use crate::optimize::native::data;
 use donder_language::{
