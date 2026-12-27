@@ -34,6 +34,10 @@ pub(crate) struct Database {
     arena_defs: HashMap<CheckedDefinition, (TermId, EnvId, u32)>,
     selected: HashMap<TermId, TermId>,
     placed: HashMap<PlacedKey, Vec<Shared<Choice>>>,
+    search_state: Option<(
+        donder_esat::engine::Theory,
+        donder_esat::engine::SearchInterner,
+    )>,
     #[cfg(any(test, feature = "tooling"))]
     patterns: IndexSet<Vec<(usize, donder_language::ir::Constant)>>,
 }
@@ -49,7 +53,8 @@ impl Database {
             }
         }
         if !missing.is_empty() {
-            let solved = search::optimize_bodies(&mut self.arena, &missing);
+            let solved =
+                search::optimize_bodies_with(&mut self.arena, &mut self.search_state, &missing);
             for (orig, sel) in missing.into_iter().zip(solved) {
                 self.selected.insert(orig, sel);
             }

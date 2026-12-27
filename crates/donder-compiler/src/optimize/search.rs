@@ -2,18 +2,17 @@
 //!
 //! Pending searched bodies are imported into [`crate::ir::Arena`], analyzed for
 //! finite affine regions, and solved in batches inside AOT-compiled `oatlog`
-//! theories (`search_engine`). Precomputed `ir::Arena` lattice facts (`ty`,
+//! theories (`donder-esat`). Precomputed `ir::Arena` lattice facts (`ty`,
 //! `stage`, `bounds`) seed each batch on import, and post-extraction
 //! normalization runs directly on `ir::Arena`.
 use super::{
     Name,
     affine::collect_affine_candidates,
-    code,
-    dag_extract::{DagScratch, OpaqueNode, env_of, prepare_extraction, term_of},
+    dag_extract::{DagScratch, prepare_extraction},
 };
 use crate::ir::{Arena, EnvId, Op, ReadMode, TermId as ArenaTermId, normalize::normalize};
 use donder_esat::{
-    engine::{self as esat_engine, Eclass, Enode, Env, InternerScope, Term, Theory},
+    engine::{self as esat_engine, Env, SearchInterner, Term, TermEnode, Theory},
     runtime::{EclassProvider, OrdF64, Relation},
 };
 use donder_language::{
@@ -31,7 +30,19 @@ const MAX_GROWTH_PER_BODY: usize = 512;
 /// Run batched equality saturation directly on [`Arena`] roots.
 /// Deduplicates identical roots within the call and returns optimized,
 /// locally-normalized [`ArenaTermId`]s in the same order as `roots`.
+#[cfg(test)]
 pub(crate) fn optimize_bodies(arena: &mut Arena, roots: &[ArenaTermId]) -> Vec<ArenaTermId> {
+    let mut state = None;
+    optimize_bodies_with(arena, &mut state, roots)
+}
+
+/// Run batched equality saturation reusing an optional persistent `(Theory, SearchInterner)`
+/// buffer pair across calls so internal table allocations are amortized across batches.
+pub(crate) fn optimize_bodies_with(
+    arena: &mut Arena,
+    state: &mut Option<(Theory, SearchInterner)>,
+    roots: &[ArenaTermId],
+) -> Vec<ArenaTermId> {
     if roots.is_empty() {
         return Vec::new();
     }
@@ -46,15 +57,29 @@ pub(crate) fn optimize_bodies(arena: &mut Arena, roots: &[ArenaTermId]) -> Vec<A
 
     let mut results: Vec<ArenaTermId> = Vec::with_capacity(unique.len());
     for chunk in unique.chunks(BATCH_SIZE) {
-        results.extend(optimize_batch_arena(arena, chunk));
+        results.extend(optimize_batch_arena(arena, state, chunk));
     }
 
     roots.iter().map(|r| results[seen[r]]).collect()
 }
 
-fn optimize_batch_arena(arena: &mut Arena, batch: &[ArenaTermId]) -> Vec<ArenaTermId> {
-    let _interner = InternerScope::enter();
-    let mut theory = Theory::new();
+fn optimize_batch_arena(
+    arena: &mut Arena,
+    state: &mut Option<(Theory, SearchInterner)>,
+    batch: &[ArenaTermId],
+) -> Vec<ArenaTermId> {
+    let (theory, interner) = match state {
+        Some(pair) => {
+            pair.1.reset();
+            pair.0.reset(&mut pair.1);
+            pair
+        }
+        None => {
+            let mut interner = SearchInterner::new();
+            let theory = Theory::new(&mut interner);
+            state.insert((theory, interner))
+        }
+    };
 
     // Collect finite linear affine candidates purely on `Arena` before opening the batch.
     let mut affine_candidates: Vec<(ArenaTermId, ArenaTermId, i64)> = Vec::new();
@@ -62,15 +87,13 @@ fn optimize_batch_arena(arena: &mut Arena, batch: &[ArenaTermId]) -> Vec<ArenaTe
         collect_affine_candidates(arena, arena_root, &mut affine_candidates);
     }
 
-    let none_term = theory.make();
-    theory.insert_absent((none_term,));
-    seed_builtin_constants(&mut theory, none_term);
+    let none_term = theory.global_none();
+    seed_builtin_constants(theory, none_term);
 
     let mut env_to_dst: HashMap<EnvId, Env> = HashMap::new();
     let mut env_rev: Vec<EnvId> = Vec::new();
     let mut copied_params: HashSet<(EnvId, u32)> = HashSet::new();
     let mut arena_to_dst: HashMap<ArenaTermId, Term> = HashMap::new();
-    let mut opaque_nodes: Vec<OpaqueNode> = Vec::new();
     let mut batch_roots: Vec<Term> = Vec::with_capacity(batch.len());
 
     for &arena_root in batch {
@@ -78,12 +101,12 @@ fn optimize_batch_arena(arena: &mut Arena, batch: &[ArenaTermId]) -> Vec<ArenaTe
             arena,
             arena_root,
             none_term,
-            &mut theory,
+            theory,
+            interner,
             &mut arena_to_dst,
             &mut env_to_dst,
             &mut env_rev,
             &mut copied_params,
-            &mut opaque_nodes,
         );
         batch_roots.push(dst_root);
     }
@@ -93,87 +116,75 @@ fn optimize_batch_arena(arena: &mut Arena, batch: &[ArenaTermId]) -> Vec<ArenaTe
             arena,
             orig,
             none_term,
-            &mut theory,
+            theory,
+            interner,
             &mut arena_to_dst,
             &mut env_to_dst,
             &mut env_rev,
             &mut copied_params,
-            &mut opaque_nodes,
         );
         let dst_dist = export_seeded_to_search(
             arena,
             dist,
             none_term,
-            &mut theory,
+            theory,
+            interner,
             &mut arena_to_dst,
             &mut env_to_dst,
             &mut env_rev,
             &mut copied_params,
-            &mut opaque_nodes,
         );
         theory.insert_check_affine((dst_orig, dst_dist, pref));
     }
 
-    theory.canonicalize();
+    theory.canonicalize(interner);
     let initial_term_count = theory.uf.term_.len() as u32;
 
-    // All imported terms and the 10 built-in constants already have exact `ty`,
-    // `min-stage`, `bounds`, `under`, type predicates, and `FloatLiteral` seeded.
+    // All imported terms and the built-in constants already have exact `ty`,
+    // `min-stage`, `bounds`, `under`, type predicates, and `FloatLiteral` seeded,
+    // so advance `types`/`ranges`/`simplify` cursors past the seeded tick.
+    theory.sync_types();
+    theory.sync_ranges();
+    theory.sync_simplify();
+
     if !affine_candidates.is_empty() {
-        theory.step_validate();
+        theory.step_validate(interner);
     }
 
-    let initial_terms = count_term_enodes(&theory);
+    let initial_terms = theory.term_enode_count();
     let growth_cap = initial_terms.saturating_add(MAX_GROWTH_PER_BODY.saturating_mul(batch.len()));
     let mut fuel = MAX_UNIONS_PER_BODY.saturating_mul(batch.len());
 
-    if admit_candidates(&mut theory, &mut fuel, growth_cap) {
-        settle_analyses(&mut theory);
+    if admit_candidates(theory, interner, &mut fuel, growth_cap) {
+        theory.run_settle(interner);
     }
 
     for _ in 0..MAX_ROUNDS {
-        theory.step_analyze();
-        theory.step_shapes();
-        let explored = theory.step_explore();
+        theory.step_analyze(interner);
+        theory.step_shapes(interner);
+        let explored = theory.step_explore(interner);
         let mut derived = false;
-        while theory.step_derive() {
+        while theory.step_derive(interner) {
             derived = true;
         }
         let mut changed = explored | derived;
         if explored || derived {
-            changed |= settle_analyses(&mut theory);
+            changed |= theory.run_settle(interner);
         }
-        let validated = theory.step_validate();
+        let validated = theory.step_validate(interner);
         changed |= validated;
 
-        let admitted = admit_candidates(&mut theory, &mut fuel, growth_cap);
+        let admitted = admit_candidates(theory, interner, &mut fuel, growth_cap);
         changed |= admitted;
         if admitted || validated {
-            changed |= settle_analyses(&mut theory);
+            changed |= theory.run_settle(interner);
         }
         if !changed || fuel == 0 {
             break;
         }
     }
 
-    // Canonicalize opaque child references before extraction.
-    for node in &mut opaque_nodes {
-        match node {
-            OpaqueNode::Switch(x, xs) | OpaqueNode::Pick(x, xs) => {
-                *x = theory.find(*x);
-                for c in xs.iter_mut() {
-                    *c = theory.find(*c);
-                }
-            }
-            OpaqueNode::Items(xs) => {
-                for c in xs.iter_mut() {
-                    *c = theory.find(*c);
-                }
-            }
-        }
-    }
-
-    let extraction = prepare_extraction(&theory, &opaque_nodes, initial_term_count);
+    let extraction = prepare_extraction(theory, initial_term_count);
 
     let mut env_idx = vec![0usize; theory.uf.env_.len()];
     for (idx, env) in theory.body_env_.iter_all() {
@@ -185,11 +196,12 @@ fn optimize_batch_arena(arena: &mut Arena, batch: &[ArenaTermId]) -> Vec<ArenaTe
     let mut out = Vec::with_capacity(batch.len());
     for root in batch_roots {
         let canon = theory.find(root);
-        let overrides = extraction.refine_root_dag(canon, &opaque_nodes, &mut dag_scratch);
+        let overrides = extraction.refine_root_dag(theory, canon, &mut dag_scratch);
         let ctx = ReconstructCtx {
+            theory,
+            interner,
             best: &extraction.best,
             overrides: &overrides,
-            opaque_nodes: &opaque_nodes,
             env_idx: &env_idx,
             env_rev: &env_rev,
         };
@@ -207,10 +219,7 @@ fn optimize_batch_arena(arena: &mut Arena, batch: &[ArenaTermId]) -> Vec<ArenaTe
 
 fn seed_builtin_constants(theory: &mut Theory, none_term: Term) {
     use super::Band;
-    use esat_engine::{
-        DATUM_BLACK, DATUM_IO, DATUM_IZ, DATUM_MISSING, DATUM_NEG_ONE, DATUM_NO, DATUM_ONE,
-        DATUM_YES, DATUM_ZERO, TY_BOOL, TY_COLOR, TY_FLOAT, TY_INT, TY_VOID,
-    };
+    use esat_engine::{TY_BOOL, TY_COLOR, TY_FLOAT, TY_INT, TY_VOID};
 
     theory.insert_ty((none_term, TY_VOID));
     theory.insert_min_stage((none_term, 0));
@@ -218,40 +227,38 @@ fn seed_builtin_constants(theory: &mut Theory, none_term: Term) {
     theory.insert_under((none_term, none_term, Band::ANY));
 
     let builtins = [
-        (DATUM_IZ, TY_INT, Band::datum(&Lit::Int(0)), None),
-        (DATUM_IO, TY_INT, Band::datum(&Lit::Int(1)), None),
+        (theory.global_iz(), TY_INT, Band::datum(&Lit::Int(0)), None),
+        (theory.global_io(), TY_INT, Band::datum(&Lit::Int(1)), None),
         (
-            DATUM_ZERO,
+            theory.global_zero(),
             TY_FLOAT,
             Band::datum(&Lit::Float(0.0)),
             Some(0.0),
         ),
         (
-            DATUM_ONE,
+            theory.global_one(),
             TY_FLOAT,
             Band::datum(&Lit::Float(1.0)),
             Some(1.0),
         ),
         (
-            DATUM_BLACK,
+            theory.global_black(),
             TY_COLOR,
             Band::datum(&Lit::Color(donder_language::values::Color::BLACK)),
             None,
         ),
-        (DATUM_MISSING, TY_FLOAT, Band::ANY, None),
-        (DATUM_YES, TY_BOOL, Band::ANY, None),
-        (DATUM_NO, TY_BOOL, Band::ANY, None),
+        (theory.global_missing(), TY_FLOAT, Band::ANY, None),
+        (theory.global_yes(), TY_BOOL, Band::ANY, None),
+        (theory.global_no(), TY_BOOL, Band::ANY, None),
         (
-            DATUM_NEG_ONE,
+            theory.global_neg_one(),
             TY_FLOAT,
             Band::datum(&Lit::Float(-1.0)),
             Some(-1.0),
         ),
     ];
 
-    for (datum, ty_id, bounds, flit) in builtins {
-        let t = theory.make();
-        theory.insert_const((datum, t));
+    for (t, ty_id, bounds, flit) in builtins {
         theory.insert_ty((t, ty_id));
         theory.insert_min_stage((t, 0));
         theory.insert_bounds((t, bounds));
@@ -264,6 +271,8 @@ fn seed_builtin_constants(theory: &mut Theory, none_term: Term) {
         } else if ty_id == TY_COLOR {
             theory.insert_color_term((t,));
             theory.insert_real_term((t,));
+            theory.insert_numeric((t,));
+            theory.insert_scalar((t,));
         } else if ty_id == TY_INT {
             theory.insert_numeric((t,));
             theory.insert_scalar((t,));
@@ -282,11 +291,11 @@ fn export_seeded_to_search(
     id: ArenaTermId,
     none_term: Term,
     theory: &mut Theory,
+    interner: &mut SearchInterner,
     memo: &mut HashMap<ArenaTermId, Term>,
     envs: &mut HashMap<EnvId, Env>,
     env_rev: &mut Vec<EnvId>,
     copied_params: &mut HashSet<(EnvId, u32)>,
-    opaque_nodes: &mut Vec<OpaqueNode>,
 ) -> Term {
     if let Some(&mapped) = memo.get(&id) {
         return mapped;
@@ -309,6 +318,7 @@ fn export_seeded_to_search(
     };
 
     let copy_param = |theory: &mut Theory,
+                      interner: &mut SearchInterner,
                       env_id: EnvId,
                       dst_env: Env,
                       slot: u32,
@@ -318,40 +328,36 @@ fn export_seeded_to_search(
         }
         let pk = arena.param_key(env_id, slot);
         let slot_i = i64::from(slot);
-        theory.insert_param_type((dst_env, slot_i, esat_engine::intern_ty(&pk.ty)));
+        theory.insert_param_type((dst_env, slot_i, interner.intern_ty(&pk.ty)));
         theory.insert_param_domain((dst_env, slot_i, i64::from(pk.domain.bits())));
         theory.insert_param_bounds((dst_env, slot_i, pk.bounds));
     };
 
     let out = match arena.op(id) {
-        Op::Absent => {
-            let t = theory.make();
-            theory.insert_absent((t,));
-            t
-        }
+        Op::Absent => none_term,
         Op::Const(c) => {
-            let v = esat_engine::intern_datum(c);
+            let v = interner.intern_datum(c);
             let t = theory.make();
             theory.insert_const((v, t));
             t
         }
         Op::Param(env_id, slot) => {
             let dst_env = get_env(theory, *env_id, envs, env_rev);
-            copy_param(theory, *env_id, dst_env, *slot, copied_params);
+            copy_param(theory, interner, *env_id, dst_env, *slot, copied_params);
             let t = theory.make();
             theory.insert_param((dst_env, i64::from(*slot), t));
             t
         }
         Op::Integral(env_id, slot) => {
             let dst_env = get_env(theory, *env_id, envs, env_rev);
-            copy_param(theory, *env_id, dst_env, *slot, copied_params);
+            copy_param(theory, interner, *env_id, dst_env, *slot, copied_params);
             let t = theory.make();
             theory.insert_integral((dst_env, i64::from(*slot), t));
             t
         }
         Op::Context(k) => {
             let t = theory.make();
-            theory.insert_context((code(*k), t));
+            theory.insert_context((Name::from(*k), t));
             t
         }
         Op::Unary(k, a) => {
@@ -360,14 +366,14 @@ fn export_seeded_to_search(
                 *a,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let t = theory.make();
-            theory.insert_unary((code(*k), ea, t));
+            theory.insert_unary((Name::from(*k), ea, t));
             t
         }
         Op::Binary(k, a, b) => {
@@ -376,25 +382,25 @@ fn export_seeded_to_search(
                 *a,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let eb = export_seeded_to_search(
                 arena,
                 *b,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let t = theory.make();
-            theory.insert_binary((code(*k), ea, eb, t));
+            theory.insert_binary((Name::from(*k), ea, eb, t));
             t
         }
         Op::Ternary(k, a, b, c) => {
@@ -403,36 +409,36 @@ fn export_seeded_to_search(
                 *a,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let eb = export_seeded_to_search(
                 arena,
                 *b,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let ec = export_seeded_to_search(
                 arena,
                 *c,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let t = theory.make();
-            theory.insert_ternary((code(*k), ea, eb, ec, t));
+            theory.insert_ternary((Name::from(*k), ea, eb, ec, t));
             t
         }
         Op::Quaternary(k, a, b, c, d) => {
@@ -441,47 +447,47 @@ fn export_seeded_to_search(
                 *a,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let eb = export_seeded_to_search(
                 arena,
                 *b,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let ec = export_seeded_to_search(
                 arena,
                 *c,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let ed = export_seeded_to_search(
                 arena,
                 *d,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let t = theory.make();
-            theory.insert_quaternary((code(*k), ea, eb, ec, ed, t));
+            theory.insert_quaternary((Name::from(*k), ea, eb, ec, ed, t));
             t
         }
         Op::Choose(a, b, c) => {
@@ -490,33 +496,33 @@ fn export_seeded_to_search(
                 *a,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let eb = export_seeded_to_search(
                 arena,
                 *b,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let ec = export_seeded_to_search(
                 arena,
                 *c,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let t = theory.make();
             theory.insert_choose((ea, eb, ec, t));
@@ -528,11 +534,11 @@ fn export_seeded_to_search(
                 *x,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let mut exs = Vec::with_capacity(xs.len());
             for &c in xs.iter() {
@@ -541,17 +547,16 @@ fn export_seeded_to_search(
                     c,
                     none_term,
                     theory,
+                    interner,
                     memo,
                     envs,
                     env_rev,
                     copied_params,
-                    opaque_nodes,
                 ));
             }
-            let idx = opaque_nodes.len() as i64;
-            opaque_nodes.push(OpaqueNode::Switch(ex, exs));
+            let v = theory.intern_term_vec(exs);
             let t = theory.make();
-            theory.insert_opaque((idx, t));
+            theory.insert_switch((ex, v, t));
             t
         }
         Op::Items(xs) => {
@@ -562,17 +567,16 @@ fn export_seeded_to_search(
                     c,
                     none_term,
                     theory,
+                    interner,
                     memo,
                     envs,
                     env_rev,
                     copied_params,
-                    opaque_nodes,
                 ));
             }
-            let idx = opaque_nodes.len() as i64;
-            opaque_nodes.push(OpaqueNode::Items(exs));
+            let v = theory.intern_term_vec(exs);
             let t = theory.make();
-            theory.insert_opaque((idx, t));
+            theory.insert_items((v, t));
             t
         }
         Op::Pick(x, xs) => {
@@ -581,11 +585,11 @@ fn export_seeded_to_search(
                 *x,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let mut exs = Vec::with_capacity(xs.len());
             for &c in xs.iter() {
@@ -594,17 +598,16 @@ fn export_seeded_to_search(
                     c,
                     none_term,
                     theory,
+                    interner,
                     memo,
                     envs,
                     env_rev,
                     copied_params,
-                    opaque_nodes,
                 ));
             }
-            let idx = opaque_nodes.len() as i64;
-            opaque_nodes.push(OpaqueNode::Pick(ex, exs));
+            let v = theory.intern_term_vec(exs);
             let t = theory.make();
-            theory.insert_opaque((idx, t));
+            theory.insert_pick((ex, v, t));
             t
         }
         Op::Index {
@@ -620,22 +623,22 @@ fn export_seeded_to_search(
                 *start,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let hi = export_seeded_to_search(
                 arena,
                 *end,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let t = theory.make();
             theory.insert_index((
@@ -661,47 +664,47 @@ fn export_seeded_to_search(
                 *index,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let eb = export_seeded_to_search(
                 arena,
                 *body,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let ef = export_seeded_to_search(
                 arena,
                 *filter,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let ed = export_seeded_to_search(
                 arena,
                 *default,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let t = theory.make();
-            theory.insert_fold((code(*reducer), ej, eb, ef, ed, t));
+            theory.insert_fold((Name::from(*reducer), ej, eb, ef, ed, t));
             if *reducer == Reducer::Sum {
                 seed_fold_invariants(arena, *body, *index, ej, memo, theory);
                 let non_empty = crate::ir::analysis::includes_center(arena, *index, *filter)
@@ -734,20 +737,14 @@ fn export_seeded_to_search(
                 *index,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let t = theory.make();
-            theory.insert_read((
-                dst_env,
-                i64::from(*port),
-                code(read_mode_to_name(*mode)),
-                ei,
-                t,
-            ));
+            theory.insert_read((dst_env, i64::from(*port), read_mode_to_name(*mode), ei, t));
             t
         }
         Op::Neighbor(env) => {
@@ -769,25 +766,25 @@ fn export_seeded_to_search(
                 *decay,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let eb = export_seeded_to_search(
                 arena,
                 *body,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let t = theory.make();
-            theory.insert_scan((dst_env, i64::from(*port), code(*direction), ed, eb, t));
+            theory.insert_scan((dst_env, i64::from(*port), Name::from(*direction), ed, eb, t));
             t
         }
         Op::Tap {
@@ -805,50 +802,50 @@ fn export_seeded_to_search(
                 *index,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let ew = export_seeded_to_search(
                 arena,
                 *weight,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let es = export_seeded_to_search(
                 arena,
                 *shift,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let ev = export_seeded_to_search(
                 arena,
                 *value,
                 none_term,
                 theory,
+                interner,
                 memo,
                 envs,
                 env_rev,
                 copied_params,
-                opaque_nodes,
             );
             let t = theory.make();
             theory.insert_tap((
                 dst_env,
                 i64::from(*port),
-                code(read_mode_to_name(*mode)),
+                read_mode_to_name(*mode),
                 ej,
                 ew,
                 es,
@@ -861,7 +858,7 @@ fn export_seeded_to_search(
 
     // Seed precomputed lattice facts from `ir::Arena` directly onto the e-class.
     let node_ty = arena.ty(id);
-    let ty_id = esat_engine::intern_ty(node_ty);
+    let ty_id = interner.intern_ty(node_ty);
     let stage_val = i64::from(arena.stage(id));
     let band_val = arena.bounds(id);
     theory.insert_ty((out, ty_id));
@@ -965,54 +962,16 @@ fn name_to_read_mode(n: Name) -> ReadMode {
     }
 }
 
-fn settle_analyses(theory: &mut Theory) -> bool {
-    let mut any = false;
-    loop {
-        let mut t = false;
-        while theory.step_types() {
-            t = true;
-        }
-        let mut r = false;
-        while theory.step_ranges() {
-            r = true;
-        }
-        let mut s = false;
-        while theory.step_simplify() {
-            s = true;
-        }
-        any |= t | r | s;
-        if !s {
-            break;
-        }
-    }
-    any
-}
-
-fn count_term_enodes(theory: &Theory) -> usize {
-    theory.const_.len()
-        + theory.param_.len()
-        + theory.integral_.len()
-        + theory.context_.len()
-        + theory.unary_.len()
-        + theory.binary_.len()
-        + theory.ternary_.len()
-        + theory.quaternary_.len()
-        + theory.choose_.len()
-        + theory.opaque_.len()
-        + theory.absent_.len()
-        + theory.index_.len()
-        + theory.fold_.len()
-        + theory.read_.len()
-        + theory.neighbor_.len()
-        + theory.scan_.len()
-        + theory.tap_.len()
-}
-
-fn admit_candidates(theory: &mut Theory, fuel: &mut usize, growth_cap: usize) -> bool {
+fn admit_candidates(
+    theory: &mut Theory,
+    interner: &mut SearchInterner,
+    fuel: &mut usize,
+    growth_cap: usize,
+) -> bool {
     if *fuel == 0 {
         return false;
     }
-    let current_terms = count_term_enodes(theory);
+    let current_terms = theory.term_enode_count();
     let mut pending: Vec<(i64, Term, Term)> = Vec::new();
     for (a, b, pref) in theory.candidate_.iter_all() {
         let ra = theory.uf.term_.find(a);
@@ -1043,20 +1002,32 @@ fn admit_candidates(theory: &mut Theory, fuel: &mut usize, growth_cap: usize) ->
         *fuel -= 1;
         any = true;
     }
-    if any { theory.canonicalize() } else { false }
+    let changed = if any {
+        theory.canonicalize(interner)
+    } else {
+        false
+    };
+    if any {
+        let uf = &theory.uf.term_;
+        theory
+            .candidate_
+            .retain_rows(|(a, b, _)| uf.find_imm(a) != uf.find_imm(b));
+    }
+    changed
 }
 
 struct ReconstructCtx<'a> {
-    best: &'a [Option<(u128, Enode)>],
-    overrides: &'a HashMap<Term, Enode>,
-    opaque_nodes: &'a [OpaqueNode],
+    theory: &'a Theory,
+    interner: &'a SearchInterner,
+    best: &'a [Option<(u128, TermEnode)>],
+    overrides: &'a HashMap<Term, TermEnode>,
     env_idx: &'a [usize],
     env_rev: &'a [EnvId],
 }
 
 impl ReconstructCtx<'_> {
-    fn resolve_env(&self, e: Eclass) -> EnvId {
-        self.env_rev[self.env_idx[env_of(e).0 as usize]]
+    fn resolve_env(&self, e: Env) -> EnvId {
+        self.env_rev[self.env_idx[e.0 as usize]]
     }
 
     fn reconstruct(
@@ -1077,67 +1048,71 @@ impl ReconstructCtx<'_> {
             unreachable!("body root must be extractable");
         };
         let op = match node {
-            Enode::Absent() => Op::Absent,
-            Enode::Const(d) => Op::Const(esat_engine::datum_value(d)),
-            Enode::Param(e, slot) => Op::Param(self.resolve_env(e), slot as u32),
-            Enode::Integral(e, slot) => Op::Integral(self.resolve_env(e), slot as u32),
-            Enode::Context(k) => Op::Context(Context::from(Name::at(k))),
-            Enode::Unary(k, a) => {
-                let a = self.reconstruct(arena, term_of(a), cache);
-                Op::Unary(Unary::from(Name::at(k)), a)
+            TermEnode::Absent() => Op::Absent,
+            TermEnode::Const(d) => Op::Const(self.interner.datum_value(d)),
+            TermEnode::Param(e, slot) => Op::Param(self.resolve_env(e), slot as u32),
+            TermEnode::Integral(e, slot) => Op::Integral(self.resolve_env(e), slot as u32),
+            TermEnode::Context(k) => Op::Context(Context::from(k)),
+            TermEnode::Unary(k, a) => {
+                let a = self.reconstruct(arena, a, cache);
+                Op::Unary(Unary::from(k), a)
             }
-            Enode::Binary(k, a, b) => {
-                let a = self.reconstruct(arena, term_of(a), cache);
-                let b = self.reconstruct(arena, term_of(b), cache);
-                Op::Binary(Binary::from(Name::at(k)), a, b)
+            TermEnode::Binary(k, a, b) => {
+                let a = self.reconstruct(arena, a, cache);
+                let b = self.reconstruct(arena, b, cache);
+                Op::Binary(Binary::from(k), a, b)
             }
-            Enode::Ternary(k, a, b, c) => {
-                let a = self.reconstruct(arena, term_of(a), cache);
-                let b = self.reconstruct(arena, term_of(b), cache);
-                let c = self.reconstruct(arena, term_of(c), cache);
-                Op::Ternary(Ternary::from(Name::at(k)), a, b, c)
+            TermEnode::Ternary(k, a, b, c) => {
+                let a = self.reconstruct(arena, a, cache);
+                let b = self.reconstruct(arena, b, cache);
+                let c = self.reconstruct(arena, c, cache);
+                Op::Ternary(Ternary::from(k), a, b, c)
             }
-            Enode::Quaternary(k, a, b, c, d) => {
-                let a = self.reconstruct(arena, term_of(a), cache);
-                let b = self.reconstruct(arena, term_of(b), cache);
-                let c = self.reconstruct(arena, term_of(c), cache);
-                let d = self.reconstruct(arena, term_of(d), cache);
-                Op::Quaternary(Quaternary::from(Name::at(k)), a, b, c, d)
+            TermEnode::Quaternary(k, a, b, c, d) => {
+                let a = self.reconstruct(arena, a, cache);
+                let b = self.reconstruct(arena, b, cache);
+                let c = self.reconstruct(arena, c, cache);
+                let d = self.reconstruct(arena, d, cache);
+                Op::Quaternary(Quaternary::from(k), a, b, c, d)
             }
-            Enode::Choose(a, b, c) => {
-                let a = self.reconstruct(arena, term_of(a), cache);
-                let b = self.reconstruct(arena, term_of(b), cache);
-                let c = self.reconstruct(arena, term_of(c), cache);
+            TermEnode::Choose(a, b, c) => {
+                let a = self.reconstruct(arena, a, cache);
+                let b = self.reconstruct(arena, b, cache);
+                let c = self.reconstruct(arena, c, cache);
                 Op::Choose(a, b, c)
             }
-            Enode::Opaque(idx) => match &self.opaque_nodes[idx as usize] {
-                OpaqueNode::Switch(x, xs) => {
-                    let rx = self.reconstruct(arena, *x, cache);
-                    let rxs: Box<[ArenaTermId]> = xs
-                        .iter()
-                        .map(|&c| self.reconstruct(arena, c, cache))
-                        .collect();
-                    Op::Switch(rx, rxs)
-                }
-                OpaqueNode::Items(xs) => {
-                    let rxs: Box<[ArenaTermId]> = xs
-                        .iter()
-                        .map(|&c| self.reconstruct(arena, c, cache))
-                        .collect();
-                    Op::Items(rxs)
-                }
-                OpaqueNode::Pick(x, xs) => {
-                    let rx = self.reconstruct(arena, *x, cache);
-                    let rxs: Box<[ArenaTermId]> = xs
-                        .iter()
-                        .map(|&c| self.reconstruct(arena, c, cache))
-                        .collect();
-                    Op::Pick(rx, rxs)
-                }
-            },
-            Enode::Index(scope, binder, lo, hi, shared, limit) => {
-                let start = self.reconstruct(arena, term_of(lo), cache);
-                let end = self.reconstruct(arena, term_of(hi), cache);
+            TermEnode::Switch(x, xs) => {
+                let rx = self.reconstruct(arena, x, cache);
+                let rxs: Box<[ArenaTermId]> = self
+                    .theory
+                    .get_term_vec(xs)
+                    .iter()
+                    .map(|&c| self.reconstruct(arena, c, cache))
+                    .collect();
+                Op::Switch(rx, rxs)
+            }
+            TermEnode::Items(xs) => {
+                let rxs: Box<[ArenaTermId]> = self
+                    .theory
+                    .get_term_vec(xs)
+                    .iter()
+                    .map(|&c| self.reconstruct(arena, c, cache))
+                    .collect();
+                Op::Items(rxs)
+            }
+            TermEnode::Pick(x, xs) => {
+                let rx = self.reconstruct(arena, x, cache);
+                let rxs: Box<[ArenaTermId]> = self
+                    .theory
+                    .get_term_vec(xs)
+                    .iter()
+                    .map(|&c| self.reconstruct(arena, c, cache))
+                    .collect();
+                Op::Pick(rx, rxs)
+            }
+            TermEnode::Index(scope, binder, lo, hi, shared, limit) => {
+                let start = self.reconstruct(arena, lo, cache);
+                let end = self.reconstruct(arena, hi, cache);
                 Op::Index {
                     scope: scope as u32,
                     binder: binder as u32,
@@ -1147,57 +1122,54 @@ impl ReconstructCtx<'_> {
                     limit: limit as u32,
                 }
             }
-            Enode::Fold(reducer, idx, body, filter, default) => {
-                let index = self.reconstruct(arena, term_of(idx), cache);
-                let body = self.reconstruct(arena, term_of(body), cache);
-                let filter = self.reconstruct(arena, term_of(filter), cache);
-                let default = self.reconstruct(arena, term_of(default), cache);
+            TermEnode::Fold(reducer, idx, body, filter, default) => {
+                let index = self.reconstruct(arena, idx, cache);
+                let body = self.reconstruct(arena, body, cache);
+                let filter = self.reconstruct(arena, filter, cache);
+                let default = self.reconstruct(arena, default, cache);
                 Op::Fold {
-                    reducer: Reducer::from(Name::at(reducer)),
+                    reducer: Reducer::from(reducer),
                     index,
                     body,
                     filter,
                     default,
                 }
             }
-            Enode::Read(env, port, mode, index) => {
-                let index = self.reconstruct(arena, term_of(index), cache);
+            TermEnode::Read(env, port, mode, index) => {
+                let index = self.reconstruct(arena, index, cache);
                 Op::Read {
                     env: self.resolve_env(env),
                     port: port as u32,
-                    mode: name_to_read_mode(Name::at(mode)),
+                    mode: name_to_read_mode(mode),
                     index,
                 }
             }
-            Enode::Neighbor(env) => Op::Neighbor(self.resolve_env(env)),
-            Enode::Scan(env, port, dir, decay, body) => {
-                let decay = self.reconstruct(arena, term_of(decay), cache);
-                let body = self.reconstruct(arena, term_of(body), cache);
+            TermEnode::Neighbor(env) => Op::Neighbor(self.resolve_env(env)),
+            TermEnode::Scan(env, port, dir, decay, body) => {
+                let decay = self.reconstruct(arena, decay, cache);
+                let body = self.reconstruct(arena, body, cache);
                 Op::Scan {
                     env: self.resolve_env(env),
                     port: port as u32,
-                    direction: Direction::from(Name::at(dir)),
+                    direction: Direction::from(dir),
                     decay,
                     body,
                 }
             }
-            Enode::Tap(env, port, mode, index, weight, shift, value) => {
-                let index = self.reconstruct(arena, term_of(index), cache);
-                let weight = self.reconstruct(arena, term_of(weight), cache);
-                let shift = self.reconstruct(arena, term_of(shift), cache);
-                let value = self.reconstruct(arena, term_of(value), cache);
+            TermEnode::Tap(env, port, mode, index, weight, shift, value) => {
+                let index = self.reconstruct(arena, index, cache);
+                let weight = self.reconstruct(arena, weight, cache);
+                let shift = self.reconstruct(arena, shift, cache);
+                let value = self.reconstruct(arena, value, cache);
                 Op::Tap {
                     env: self.resolve_env(env),
                     port: port as u32,
-                    mode: name_to_read_mode(Name::at(mode)),
+                    mode: name_to_read_mode(mode),
                     index,
                     weight,
                     shift,
                     value,
                 }
-            }
-            _ => {
-                unreachable!("unexpected non-term enode in extraction")
             }
         };
         let out = arena.intern(op);

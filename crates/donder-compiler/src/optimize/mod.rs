@@ -6,7 +6,7 @@ pub(crate) mod data;
 pub(crate) mod extract;
 pub(crate) mod search;
 
-pub(crate) use donder_esat::{Band, Interval, Name, code};
+pub(crate) use donder_esat::{Band, Interval, Name};
 
 #[cfg(test)]
 mod tests {

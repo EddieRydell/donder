@@ -1,6 +1,7 @@
 //! The numeric columns of the IR share one opcode alphabet.
 use donder_language::ir::{Binary, Context, Quaternary, Reducer, Ternary, Unary};
 use donder_language::{Direction, Edges};
+use oatlog::runtime::{RelationElement, ReprU32};
 
 macro_rules! symbols {
     ($ty:ident [$($case:ident),+ $(,)?]) => {
@@ -19,7 +20,8 @@ macro_rules! symbols {
 
 macro_rules! names {
     ($($ty:ident [$($case:ident),+ $(,)?])+ ; $($extra:ident),* $(,)?) => {
-        #[derive(Clone, Copy, Hash, PartialEq, Eq, Debug)]
+        #[repr(u32)]
+        #[derive(Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord, Debug)]
         pub enum Name {
             $($($case,)+)+
             $($extra,)*
@@ -56,6 +58,25 @@ names! {
     Absent,Const,Param,Integral,Context,Unary,Binary,Ternary,Quaternary,Choose,Switch,
     Items,Pick,Binder,Fold,Read,Neighbor,Scan,Tap,
     Int,Float,Color,Bool,Enum,Curve,Other,
+}
+
+#[allow(clippy::derivable_impls)]
+impl Default for Name {
+    fn default() -> Self {
+        Self::IntToFloat
+    }
+}
+
+impl RelationElement for Name {
+    const MIN_ID: Self = Self::IntToFloat;
+    const MAX_ID: Self = Self::Other;
+}
+
+impl ReprU32 for Name {
+    #[inline(always)]
+    fn into_u32(self) -> u32 {
+        self as u32
+    }
 }
 
 symbols!(Reducer[Min,Max,Sum,Any,All,First,Last,Table,RunningSum]);

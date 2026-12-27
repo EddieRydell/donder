@@ -14,7 +14,7 @@ Desktop state is split by workflow under `apps/desktop/src/desktop_state`; keep 
 
 ## Testing
 
-Do not add or modify tests unless specifically requested. Prefer `examples/starter` fixtures for realistic flows and temporary directories for invalid or synthetic documents. The gate, test layout and benchmark workflow are in `docs/testing.md`. Prioritize representative playback performance (ESP32 frame times, missed deadlines, memory) over microbenchmarks; do not chase tiny isolated regressions or add complexity to recover a microbenchmark score. Benchmarks use Criterion only. Do not commit Criterion output.
+Do not add new tests unless specifically requested; modifying existing tests is fine when necessary. Prefer `examples/starter` fixtures for realistic flows and temporary directories for invalid or synthetic documents. The gate, test layout and benchmark workflow are in `docs/testing.md`. Prioritize representative playback performance (ESP32 frame times, missed deadlines, memory) over microbenchmarks; do not chase tiny isolated regressions or add complexity to recover a microbenchmark score. Benchmarks use Criterion only. Do not commit Criterion output.
 
 ## Agent-Specific Instructions
 

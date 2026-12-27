@@ -1,101 +1,89 @@
 //! Bellman-Ford e-graph extraction with per-root VM-kernel fusion-credited DAG refinement.
 use super::Name;
 use donder_esat::{
-    engine::{self as esat_engine, Eclass, Enode, Env, Term, Theory},
-    runtime::Relation,
+    engine::{self as esat_engine, Term, TermEnode, Theory},
+    runtime::{Relation, extract_bellman_ford},
 };
 use std::collections::HashMap;
 
-pub(super) enum OpaqueNode {
-    Switch(Term, Vec<Term>),
-    Items(Vec<Term>),
-    Pick(Term, Vec<Term>),
-}
-
-pub(super) fn term_of(e: Eclass) -> Term {
-    match e {
-        Eclass::Term(t) => t,
-        Eclass::Env(_) => unreachable!("expected Term eclass"),
-    }
-}
-
-pub(super) fn env_of(e: Eclass) -> Env {
-    match e {
-        Eclass::Env(v) => v,
-        Eclass::Term(_) => unreachable!("expected Env eclass"),
-    }
-}
-
-fn enode_head_cost(node: Enode, stage: i64) -> u128 {
+fn enode_head_cost(node: TermEnode, stage: i64) -> u128 {
     let w = donder_esat::stage_weight(stage.clamp(0, 4) as u8);
     match node {
-        Enode::Absent() | Enode::Index(..) => 0,
-        Enode::Unary(op, _) | Enode::Binary(op, _, _) | Enode::Ternary(op, _, _, _) => {
-            w * donder_esat::op_weight(Name::at(op))
+        TermEnode::Absent() | TermEnode::Index(..) => 0,
+        TermEnode::Unary(op, _) | TermEnode::Binary(op, _, _) | TermEnode::Ternary(op, _, _, _) => {
+            w * donder_esat::op_weight(op)
         }
         _ => w,
     }
 }
 
-fn for_each_enode_child(node: Enode, opaque_nodes: &[OpaqueNode], mut f: impl FnMut(Term)) {
+fn for_each_enode_child(theory: &Theory, node: TermEnode, mut f: impl FnMut(Term)) {
     match node {
-        Enode::Absent()
-        | Enode::Const(_)
-        | Enode::Param(_, _)
-        | Enode::Integral(_, _)
-        | Enode::Context(_)
-        | Enode::Neighbor(_) => {}
-        Enode::Unary(_, a) | Enode::Read(_, _, _, a) => f(term_of(a)),
-        Enode::Binary(_, a, b) | Enode::Index(_, _, a, b, _, _) | Enode::Scan(_, _, _, a, b) => {
-            f(term_of(a));
-            f(term_of(b));
+        TermEnode::Absent()
+        | TermEnode::Const(_)
+        | TermEnode::Param(_, _)
+        | TermEnode::Integral(_, _)
+        | TermEnode::Context(_)
+        | TermEnode::Neighbor(_) => {}
+        TermEnode::Unary(_, a) | TermEnode::Read(_, _, _, a) => f(a),
+        TermEnode::Binary(_, a, b)
+        | TermEnode::Index(_, _, a, b, _, _)
+        | TermEnode::Scan(_, _, _, a, b) => {
+            f(a);
+            f(b);
         }
-        Enode::Ternary(_, a, b, c) | Enode::Choose(a, b, c) => {
-            f(term_of(a));
-            f(term_of(b));
-            f(term_of(c));
+        TermEnode::Ternary(_, a, b, c) | TermEnode::Choose(a, b, c) => {
+            f(a);
+            f(b);
+            f(c);
         }
-        Enode::Quaternary(_, a, b, c, d) | Enode::Fold(_, a, b, c, d) => {
-            f(term_of(a));
-            f(term_of(b));
-            f(term_of(c));
-            f(term_of(d));
+        TermEnode::Quaternary(_, a, b, c, d) | TermEnode::Fold(_, a, b, c, d) => {
+            f(a);
+            f(b);
+            f(c);
+            f(d);
         }
         // Tap skips its index child in cost accounting.
-        Enode::Tap(_, _, _, _idx, w, sh, val) => {
-            f(term_of(w));
-            f(term_of(sh));
-            f(term_of(val));
+        TermEnode::Tap(_, _, _, _idx, w, sh, val) => {
+            f(w);
+            f(sh);
+            f(val);
         }
-        Enode::Opaque(idx) => match &opaque_nodes[idx as usize] {
-            OpaqueNode::Switch(x, xs) | OpaqueNode::Pick(x, xs) => {
-                f(*x);
-                for &child in xs {
-                    f(child);
-                }
+        TermEnode::Switch(x, xs) | TermEnode::Pick(x, xs) => {
+            f(x);
+            for &child in theory.get_term_vec(xs) {
+                f(child);
             }
-            OpaqueNode::Items(xs) => {
-                for &child in xs {
-                    f(child);
-                }
+        }
+        TermEnode::Items(xs) => {
+            for &child in theory.get_term_vec(xs) {
+                f(child);
             }
-        },
-        _ => {}
+        }
     }
 }
 
-fn enode_is_synthetic(node: Enode, initial_term_count: u32) -> bool {
-    let syn = |e: Eclass| term_of(e).0 >= initial_term_count;
+fn enode_is_synthetic(theory: &Theory, node: TermEnode, initial_term_count: u32) -> bool {
+    let syn = |t: Term| t.0 >= initial_term_count;
     match node {
-        Enode::Unary(_, a) | Enode::Read(_, _, _, a) => syn(a),
-        Enode::Binary(_, a, b) | Enode::Index(_, _, a, b, _, _) | Enode::Scan(_, _, _, a, b) => {
-            syn(a) || syn(b)
+        TermEnode::Unary(_, a) | TermEnode::Read(_, _, _, a) => syn(a),
+        TermEnode::Binary(_, a, b)
+        | TermEnode::Index(_, _, a, b, _, _)
+        | TermEnode::Scan(_, _, _, a, b) => syn(a) || syn(b),
+        TermEnode::Ternary(_, a, b, c) | TermEnode::Choose(a, b, c) => syn(a) || syn(b) || syn(c),
+        TermEnode::Quaternary(_, a, b, c, d)
+        | TermEnode::Fold(_, a, b, c, d)
+        | TermEnode::Tap(_, _, _, a, b, c, d) => syn(a) || syn(b) || syn(c) || syn(d),
+        TermEnode::Switch(x, xs) | TermEnode::Pick(x, xs) => {
+            syn(x) || theory.get_term_vec(xs).iter().any(|&c| syn(c))
         }
-        Enode::Ternary(_, a, b, c) | Enode::Choose(a, b, c) => syn(a) || syn(b) || syn(c),
-        Enode::Quaternary(_, a, b, c, d)
-        | Enode::Fold(_, a, b, c, d)
-        | Enode::Tap(_, _, _, a, b, c, d) => syn(a) || syn(b) || syn(c) || syn(d),
-        _ => false,
+        TermEnode::Items(xs) => theory.get_term_vec(xs).iter().any(|&c| syn(c)),
+        TermEnode::Absent()
+        | TermEnode::Const(_)
+        | TermEnode::Param(_, _)
+        | TermEnode::Integral(_, _)
+        | TermEnode::Context(_)
+        | TermEnode::Neighbor(_) => false,
     }
 }
 
@@ -103,13 +91,13 @@ pub(super) struct DagScratch {
     visited: Vec<bool>,
     use_count: Vec<u32>,
     credited: Vec<bool>,
-    chosen: Vec<Option<Enode>>,
+    chosen: Vec<Option<TermEnode>>,
     touched: Vec<Term>,
     stack: Vec<Term>,
 }
 
 impl DagScratch {
-    pub(super) fn new(best: &[Option<(u128, Enode)>]) -> Self {
+    pub(super) fn new(best: &[Option<(u128, TermEnode)>]) -> Self {
         let len = best.len();
         Self {
             visited: vec![false; len],
@@ -134,91 +122,88 @@ impl DagScratch {
 }
 
 pub(super) struct ExtractionState {
-    pub(super) best: Vec<Option<(u128, Enode)>>,
+    pub(super) best: Vec<Option<(u128, TermEnode)>>,
     min_stage: Vec<i64>,
     is_float: Vec<bool>,
-    candidates: Vec<Vec<Enode>>,
+    candidates: Vec<Vec<TermEnode>>,
     has_multi_choice: bool,
     initial_term_count: u32,
 }
 
 impl ExtractionState {
     #[inline(always)]
-    fn is_leaf_enode(node: Enode) -> bool {
+    fn is_leaf_enode(node: TermEnode) -> bool {
         matches!(
             node,
-            Enode::Absent()
-                | Enode::Const(_)
-                | Enode::Param(_, _)
-                | Enode::Integral(_, _)
-                | Enode::Context(_)
-                | Enode::Neighbor(_)
+            TermEnode::Absent()
+                | TermEnode::Const(_)
+                | TermEnode::Param(_, _)
+                | TermEnode::Integral(_, _)
+                | TermEnode::Context(_)
+                | TermEnode::Neighbor(_)
         )
     }
 
     #[inline(always)]
-    fn is_zero_const(chosen: &[Option<Enode>], t: Term) -> bool {
-        matches!(chosen[t.0 as usize], Some(Enode::Const(d)) if d == esat_engine::DATUM_ZERO)
+    fn is_zero_const(chosen: &[Option<TermEnode>], t: Term) -> bool {
+        matches!(chosen[t.0 as usize], Some(TermEnode::Const(d)) if d == esat_engine::DATUM_ZERO)
     }
 
     #[inline(always)]
-    fn is_one_const(chosen: &[Option<Enode>], t: Term) -> bool {
-        matches!(chosen[t.0 as usize], Some(Enode::Const(d)) if d == esat_engine::DATUM_ONE)
+    fn is_one_const(chosen: &[Option<TermEnode>], t: Term) -> bool {
+        matches!(chosen[t.0 as usize], Some(TermEnode::Const(d)) if d == esat_engine::DATUM_ONE)
     }
 
     #[inline(always)]
-    fn is_square_distance(chosen: &[Option<Enode>], min_stage: &[i64], t: Term) -> bool {
-        let Some(Enode::Binary(op, l, r)) = chosen[t.0 as usize] else {
+    fn is_square_distance(chosen: &[Option<TermEnode>], min_stage: &[i64], t: Term) -> bool {
+        let Some(TermEnode::Binary(op, l, r)) = chosen[t.0 as usize] else {
             return false;
         };
-        if Name::at(op) != Name::Add {
+        if op != Name::Add {
             return false;
         }
         let is_sq_diff = |side: Term| -> bool {
-            let Some(Enode::Binary(mop, a, b)) = chosen[side.0 as usize] else {
+            let Some(TermEnode::Binary(mop, a, b)) = chosen[side.0 as usize] else {
                 return false;
             };
-            if Name::at(mop) != Name::Multiply || a != b {
+            if mop != Name::Multiply || a != b {
                 return false;
             }
-            let Some(Enode::Binary(sop, p, c)) = chosen[term_of(a).0 as usize] else {
+            let Some(TermEnode::Binary(sop, p, c)) = chosen[a.0 as usize] else {
                 return false;
             };
-            Name::at(sop) == Name::Subtract
-                && min_stage[term_of(p).0 as usize] == 4
-                && min_stage[term_of(c).0 as usize] < 4
+            sop == Name::Subtract && min_stage[p.0 as usize] == 4 && min_stage[c.0 as usize] < 4
         };
-        is_sq_diff(term_of(l)) && is_sq_diff(term_of(r))
+        is_sq_diff(l) && is_sq_diff(r)
     }
 
     #[inline(always)]
-    fn is_disk_predicate(&self, chosen: &[Option<Enode>], f: Term) -> bool {
-        let Some(Enode::Binary(op, a, b)) = chosen[f.0 as usize] else {
+    fn is_disk_predicate(&self, chosen: &[Option<TermEnode>], f: Term) -> bool {
+        let Some(TermEnode::Binary(op, a, b)) = chosen[f.0 as usize] else {
             return false;
         };
-        let (d, r) = match Name::at(op) {
-            Name::Less | Name::LessEqual => (term_of(a), term_of(b)),
-            Name::Greater | Name::GreaterEqual => (term_of(b), term_of(a)),
+        let (d, r) = match op {
+            Name::Less | Name::LessEqual => (a, b),
+            Name::Greater | Name::GreaterEqual => (b, a),
             _ => return false,
         };
         self.min_stage[r.0 as usize] < 4 && Self::is_square_distance(chosen, &self.min_stage, d)
     }
 
     #[inline(always)]
-    fn is_disk_filter(&self, chosen: &[Option<Enode>], mut f: Term) -> bool {
+    fn is_disk_filter(&self, chosen: &[Option<TermEnode>], mut f: Term) -> bool {
         for _ in 0..4 {
             if self.is_disk_predicate(chosen, f) {
                 return true;
             }
-            if let Some(Enode::Choose(c, a, b)) = chosen[f.0 as usize]
-                && matches!(chosen[term_of(b).0 as usize], Some(Enode::Const(d)) if d == esat_engine::DATUM_NO)
+            if let Some(TermEnode::Choose(c, a, b)) = chosen[f.0 as usize]
+                && matches!(chosen[b.0 as usize], Some(TermEnode::Const(d)) if d == esat_engine::DATUM_NO)
             {
-                let ct = term_of(c);
-                if self.is_disk_predicate(chosen, ct) {
+                if self.is_disk_predicate(chosen, c) {
                     return true;
                 }
-                if self.min_stage[ct.0 as usize] < 4 {
-                    f = term_of(a);
+                if self.min_stage[c.0 as usize] < 4 {
+                    f = a;
                     continue;
                 }
             }
@@ -236,12 +221,12 @@ impl ExtractionState {
             let ci = child.0 as usize;
             !scratch.credited[ci] && scratch.use_count[ci] == 1 && self.min_stage[ci] == stage
         };
-        let uniform_mul = |node: Enode| -> bool {
-            if let Enode::Binary(op, a, b) = node
-                && Name::at(op) == Name::Multiply
+        let uniform_mul = |node: TermEnode| -> bool {
+            if let TermEnode::Binary(op, a, b) = node
+                && op == Name::Multiply
             {
-                let sa = self.min_stage[term_of(a).0 as usize];
-                let sb = self.min_stage[term_of(b).0 as usize];
+                let sa = self.min_stage[a.0 as usize];
+                let sb = self.min_stage[b.0 as usize];
                 (sa == 4 && sb < 4) || (sb == 4 && sa < 4)
             } else {
                 false
@@ -260,31 +245,26 @@ impl ExtractionState {
             let st = self.min_stage[ti];
 
             match node {
-                Enode::Binary(op, l, r) if st == 4 && self.is_float[ti] => {
-                    let name = Name::at(op);
-                    let lt = term_of(l);
-                    let rt = term_of(r);
+                TermEnode::Binary(op, lt, rt) if st == 4 && self.is_float[ti] => {
                     // 1. Pair / square_distance: Add(Mul(x, a), Mul(y, b)).
-                    if name == Name::Add
+                    if op == Name::Add
                         && lt != rt
                         && can_absorb(scratch, lt, 4)
                         && can_absorb(scratch, rt, 4)
                         && let (
-                            Some(ln @ Enode::Binary(lop, x, a)),
-                            Some(rn @ Enode::Binary(rop, y, b)),
+                            Some(ln @ TermEnode::Binary(lop, xt, a)),
+                            Some(rn @ TermEnode::Binary(rop, yt, b)),
                         ) = (scratch.chosen[lt.0 as usize], scratch.chosen[rt.0 as usize])
-                        && Name::at(lop) == Name::Multiply
-                        && Name::at(rop) == Name::Multiply
+                        && lop == Name::Multiply
+                        && rop == Name::Multiply
                     {
                         scratch.credited[lt.0 as usize] = true;
                         scratch.credited[rt.0 as usize] = true;
                         credit = credit
                             .saturating_add(enode_head_cost(ln, 4))
                             .saturating_add(enode_head_cost(rn, 4));
-                        let xt = term_of(x);
-                        let yt = term_of(y);
-                        if xt == term_of(a)
-                            && yt == term_of(b)
+                        if xt == a
+                            && yt == b
                             && xt != yt
                             && scratch.use_count[xt.0 as usize] == 2
                             && scratch.use_count[yt.0 as usize] == 2
@@ -293,11 +273,11 @@ impl ExtractionState {
                             && self.min_stage[xt.0 as usize] == 4
                             && self.min_stage[yt.0 as usize] == 4
                             && let (
-                                Some(xn @ Enode::Binary(xop, _, _)),
-                                Some(yn @ Enode::Binary(yop, _, _)),
+                                Some(xn @ TermEnode::Binary(xop, _, _)),
+                                Some(yn @ TermEnode::Binary(yop, _, _)),
                             ) = (scratch.chosen[xt.0 as usize], scratch.chosen[yt.0 as usize])
-                            && Name::at(xop) == Name::Subtract
-                            && Name::at(yop) == Name::Subtract
+                            && xop == Name::Subtract
+                            && yop == Name::Subtract
                         {
                             scratch.credited[xt.0 as usize] = true;
                             scratch.credited[yt.0 as usize] = true;
@@ -308,14 +288,14 @@ impl ExtractionState {
                         continue;
                     }
                     // 2. ScaledSum: Add(Mul(x, a), y), Sub(Mul(x, a), y), Add(y, Mul(x, a)).
-                    if matches!(name, Name::Add | Name::Subtract)
+                    if matches!(op, Name::Add | Name::Subtract)
                         && can_absorb(scratch, lt, 4)
                         && let Some(ln) = scratch.chosen[lt.0 as usize]
                         && uniform_mul(ln)
                     {
                         scratch.credited[lt.0 as usize] = true;
                         credit = credit.saturating_add(enode_head_cost(ln, 4));
-                    } else if name == Name::Add
+                    } else if op == Name::Add
                         && can_absorb(scratch, rt, 4)
                         && let Some(rn) = scratch.chosen[rt.0 as usize]
                         && uniform_mul(rn)
@@ -324,18 +304,17 @@ impl ExtractionState {
                         credit = credit.saturating_add(enode_head_cost(rn, 4));
                     }
                 }
-                Enode::Binary(op, sample, w) if Name::at(op) == Name::Multiply => {
-                    let st_t = term_of(sample);
-                    let wt = term_of(w);
+                TermEnode::Binary(Name::Multiply, st_t, wt) => {
                     if can_absorb(scratch, st_t, st)
                         && can_absorb(scratch, wt, st)
-                        && let Some(sn @ Enode::Binary(sop, _, _)) = scratch.chosen[st_t.0 as usize]
-                        && Name::at(sop) == Name::GradientSample
-                        && let Some(wn @ Enode::Ternary(wop, _, lo, hi)) =
+                        && let Some(sn @ TermEnode::Binary(sop, _, _)) =
+                            scratch.chosen[st_t.0 as usize]
+                        && sop == Name::GradientSample
+                        && let Some(wn @ TermEnode::Ternary(wop, _, lo, hi)) =
                             scratch.chosen[wt.0 as usize]
-                        && Name::at(wop) == Name::Clamp
-                        && Self::is_zero_const(&scratch.chosen, term_of(lo))
-                        && Self::is_one_const(&scratch.chosen, term_of(hi))
+                        && wop == Name::Clamp
+                        && Self::is_zero_const(&scratch.chosen, lo)
+                        && Self::is_one_const(&scratch.chosen, hi)
                     {
                         scratch.credited[st_t.0 as usize] = true;
                         scratch.credited[wt.0 as usize] = true;
@@ -344,18 +323,18 @@ impl ExtractionState {
                             .saturating_add(enode_head_cost(wn, st));
                     }
                 }
-                Enode::Ternary(op, h, s, v) if Name::at(op) == Name::Hsv => {
-                    let ht = term_of(h);
-                    let st_t = term_of(s);
-                    let vt = term_of(v);
+                TermEnode::Ternary(Name::Hsv, ht, st_t, vt) => {
                     if can_absorb(scratch, st_t, st)
                         && can_absorb(scratch, vt, st)
-                        && let (Some(sn @ Enode::Unary(sop, c1)), Some(vn @ Enode::Unary(vop, c2))) = (
+                        && let (
+                            Some(sn @ TermEnode::Unary(sop, c1)),
+                            Some(vn @ TermEnode::Unary(vop, c2)),
+                        ) = (
                             scratch.chosen[st_t.0 as usize],
                             scratch.chosen[vt.0 as usize],
                         )
-                        && Name::at(sop) == Name::Saturation
-                        && Name::at(vop) == Name::Intensity
+                        && sop == Name::Saturation
+                        && vop == Name::Intensity
                         && c1 == c2
                     {
                         scratch.credited[st_t.0 as usize] = true;
@@ -364,15 +343,15 @@ impl ExtractionState {
                             .saturating_add(enode_head_cost(sn, st))
                             .saturating_add(enode_head_cost(vn, st));
                         if can_absorb(scratch, ht, st)
-                            && let Some(hn @ Enode::Binary(hop, ha, hb)) =
+                            && let Some(hn @ TermEnode::Binary(hop, ha, hb)) =
                                 scratch.chosen[ht.0 as usize]
-                            && Name::at(hop) == Name::Add
+                            && hop == Name::Add
                         {
-                            for side in [term_of(ha), term_of(hb)] {
+                            for side in [ha, hb] {
                                 if can_absorb(scratch, side, st)
-                                    && let Some(on @ Enode::Unary(oop, oc)) =
+                                    && let Some(on @ TermEnode::Unary(oop, oc)) =
                                         scratch.chosen[side.0 as usize]
-                                    && Name::at(oop) == Name::Hue
+                                    && oop == Name::Hue
                                     && oc == c1
                                 {
                                     scratch.credited[ht.0 as usize] = true;
@@ -386,12 +365,12 @@ impl ExtractionState {
                         }
                     }
                 }
-                Enode::Ternary(op, a, b, _) if Name::at(op) == Name::Mix => {
-                    for side in [term_of(b), term_of(a)] {
+                TermEnode::Ternary(Name::Mix, a, b, _) => {
+                    for side in [b, a] {
                         if can_absorb(scratch, side, st)
-                            && let Some(rn @ Enode::Ternary(rop, r, g, bl)) =
+                            && let Some(rn @ TermEnode::Ternary(rop, r, g, bl)) =
                                 scratch.chosen[side.0 as usize]
-                            && Name::at(rop) == Name::Rgb
+                            && rop == Name::Rgb
                             && r == g
                             && g == bl
                         {
@@ -401,25 +380,23 @@ impl ExtractionState {
                         }
                     }
                 }
-                Enode::Fold(op, j, body, f, _)
+                TermEnode::Fold(op, jt, bt, f, _)
                     if matches!(
-                        Name::at(op),
+                        op,
                         Name::Sum | Name::Min | Name::Max | Name::First | Name::Last
                     ) =>
                 {
-                    if self.is_disk_filter(&scratch.chosen, term_of(f)) {
+                    if self.is_disk_filter(&scratch.chosen, f) {
                         credit = credit.saturating_add(2048);
                     }
-                    if matches!(Name::at(op), Name::Sum | Name::Max) {
-                        let jt = term_of(j);
-                        let bt = term_of(body);
+                    if matches!(op, Name::Sum | Name::Max) {
                         let is_stencil_body = match scratch.chosen[bt.0 as usize] {
-                            Some(Enode::Read(_, _, _, rj)) => term_of(rj) == jt,
-                            Some(Enode::Binary(bop, x, y)) if Name::at(bop) == Name::Multiply => {
+                            Some(TermEnode::Read(_, _, _, rj)) => rj == jt,
+                            Some(TermEnode::Binary(Name::Multiply, x, y)) => {
                                 matches!(
-                                    scratch.chosen[term_of(x).0 as usize],
-                                    Some(Enode::Read(_, _, _, rj)) if term_of(rj) == jt
-                                ) && self.min_stage[term_of(y).0 as usize] < 4
+                                    scratch.chosen[x.0 as usize],
+                                    Some(TermEnode::Read(_, _, _, rj)) if rj == jt
+                                ) && self.min_stage[y.0 as usize] < 4
                             }
                             _ => false,
                         };
@@ -434,12 +411,7 @@ impl ExtractionState {
         credit
     }
 
-    fn dag_cost(
-        &self,
-        root: Term,
-        opaque_nodes: &[OpaqueNode],
-        scratch: &mut DagScratch,
-    ) -> Option<u128> {
+    fn dag_cost(&self, theory: &Theory, root: Term, scratch: &mut DagScratch) -> Option<u128> {
         scratch.reset();
         let root_idx = root.0 as usize;
         scratch.visited[root_idx] = true;
@@ -454,7 +426,7 @@ impl ExtractionState {
                 break;
             };
             total = total.saturating_add(enode_head_cost(node, self.min_stage[idx]));
-            for_each_enode_child(node, opaque_nodes, |c| {
+            for_each_enode_child(theory, node, |c| {
                 let ci = c.0 as usize;
                 scratch.use_count[ci] += 1;
                 if !scratch.visited[ci] {
@@ -473,13 +445,13 @@ impl ExtractionState {
 
     fn reaches(
         &self,
-        start_node: Enode,
+        theory: &Theory,
+        start_node: TermEnode,
         target: Term,
-        opaque_nodes: &[OpaqueNode],
         scratch: &mut DagScratch,
     ) -> bool {
         scratch.reset();
-        for_each_enode_child(start_node, opaque_nodes, |c| scratch.stack.push(c));
+        for_each_enode_child(theory, start_node, |c| scratch.stack.push(c));
         let mut found = false;
         while let Some(t) = scratch.stack.pop() {
             if t == target {
@@ -493,7 +465,7 @@ impl ExtractionState {
             scratch.visited[idx] = true;
             scratch.touched.push(t);
             if let Some(node) = scratch.chosen[idx] {
-                for_each_enode_child(node, opaque_nodes, |c| {
+                for_each_enode_child(theory, node, |c| {
                     if !scratch.visited[c.0 as usize] {
                         scratch.stack.push(c);
                     }
@@ -508,11 +480,11 @@ impl ExtractionState {
     /// Returns only the e-class overrides that strictly improve the root's DAG cost.
     pub(super) fn refine_root_dag(
         &self,
+        theory: &Theory,
         root: Term,
-        opaque_nodes: &[OpaqueNode],
         scratch: &mut DagScratch,
-    ) -> HashMap<Term, Enode> {
-        let mut overrides: HashMap<Term, Enode> = HashMap::new();
+    ) -> HashMap<Term, TermEnode> {
+        let mut overrides: HashMap<Term, TermEnode> = HashMap::new();
         if !self.has_multi_choice {
             return overrides;
         }
@@ -532,7 +504,7 @@ impl ExtractionState {
                 if self.candidates[idx].len() > 1 && !Self::is_leaf_enode(node) {
                     has_choice = true;
                 }
-                for_each_enode_child(node, opaque_nodes, |c| {
+                for_each_enode_child(theory, node, |c| {
                     if !scratch.visited[c.0 as usize] {
                         scratch.stack.push(c);
                     }
@@ -544,7 +516,7 @@ impl ExtractionState {
             return overrides;
         }
 
-        let Some(mut cur_cost) = self.dag_cost(root, opaque_nodes, scratch) else {
+        let Some(mut cur_cost) = self.dag_cost(theory, root, scratch) else {
             return overrides;
         };
 
@@ -560,7 +532,7 @@ impl ExtractionState {
                 scratch.visited[idx] = true;
                 scratch.touched.push(t);
                 if let Some(node) = scratch.chosen[idx] {
-                    for_each_enode_child(node, opaque_nodes, |c| {
+                    for_each_enode_child(theory, node, |c| {
                         if !scratch.visited[c.0 as usize] {
                             scratch.stack.push(c);
                         }
@@ -588,7 +560,7 @@ impl ExtractionState {
                 let mut best_alt = prev_node;
                 let mut best_key = (
                     cur_cost,
-                    enode_is_synthetic(prev_node, self.initial_term_count),
+                    enode_is_synthetic(theory, prev_node, self.initial_term_count),
                     prev_node,
                 );
 
@@ -596,14 +568,14 @@ impl ExtractionState {
                     if alt == prev_node {
                         continue;
                     }
-                    if self.reaches(alt, t, opaque_nodes, scratch) {
+                    if self.reaches(theory, alt, t, scratch) {
                         continue;
                     }
                     scratch.chosen[ti] = Some(alt);
-                    if let Some(alt_cost) = self.dag_cost(root, opaque_nodes, scratch) {
+                    if let Some(alt_cost) = self.dag_cost(theory, root, scratch) {
                         let key = (
                             alt_cost,
-                            enode_is_synthetic(alt, self.initial_term_count),
+                            enode_is_synthetic(theory, alt, self.initial_term_count),
                             alt,
                         );
                         if key < best_key {
@@ -641,11 +613,7 @@ impl ExtractionState {
 
 /// Bottom-up Bellman-Ford extraction (deduplicating identical child e-classes
 /// within each enode) plus per-class candidate lists for per-root DAG refinement.
-pub(super) fn prepare_extraction(
-    theory: &Theory,
-    opaque_nodes: &[OpaqueNode],
-    initial_term_count: u32,
-) -> ExtractionState {
+pub(super) fn prepare_extraction(theory: &Theory, initial_term_count: u32) -> ExtractionState {
     let num_terms = theory.uf.term_.len();
     let mut min_stage = vec![0i64; num_terms];
     for (t, s) in theory.min_stage_.iter_all() {
@@ -658,65 +626,34 @@ pub(super) fn prepare_extraction(
         }
     }
 
-    let mut raw_enodes = Vec::new();
-    theory.serialize(&mut raw_enodes);
-
-    let mut enodes: Vec<(Enode, Term)> = Vec::with_capacity(raw_enodes.len());
-    let mut candidates: Vec<Vec<Enode>> = vec![Vec::new(); num_terms];
-    for (node, ec) in raw_enodes {
-        let Eclass::Term(t) = ec else {
-            continue;
-        };
-        if matches!(node, Enode::Raised(..)) {
-            continue;
-        }
+    let mut enodes: Vec<(TermEnode, Term)> = Vec::with_capacity(theory.term_enode_count());
+    let mut candidates: Vec<Vec<TermEnode>> = vec![Vec::new(); num_terms];
+    theory.for_each_term_enode(|t, node| {
         candidates[t.0 as usize].push(node);
         enodes.push((node, t));
-    }
+    });
 
-    let mut best: Vec<Option<(u128, bool, Enode)>> = vec![None; num_terms];
     let mut seen_children: Vec<Term> = Vec::with_capacity(8);
-
-    loop {
-        let mut changed = false;
-        for &(node, t) in &enodes {
-            let head_cost = enode_head_cost(node, min_stage[t.0 as usize]);
-
-            seen_children.clear();
-            let mut sum = Some(head_cost);
-            for_each_enode_child(node, opaque_nodes, |c| {
-                if !seen_children.contains(&c) {
-                    seen_children.push(c);
-                    sum = sum
-                        .zip(best[c.0 as usize].map(|(cost, _, _)| cost))
-                        .map(|(acc, cc)| acc.saturating_add(cc));
-                }
-            });
-
-            let Some(cost) = sum else {
-                continue;
-            };
-            let syn = enode_is_synthetic(node, initial_term_count);
-            let slot = &mut best[t.0 as usize];
-            let better = match *slot {
-                None => true,
-                Some((cur_cost, cur_syn, cur_node)) => {
-                    (cost, syn, node) < (cur_cost, cur_syn, cur_node)
-                }
-            };
-            if better {
-                *slot = Some((cost, syn, node));
-                changed = true;
+    let raw_best = extract_bellman_ford(num_terms, &enodes, |t, node, costs| {
+        let head_cost = enode_head_cost(node, min_stage[t.0 as usize]);
+        seen_children.clear();
+        let mut sum = Some(head_cost);
+        for_each_enode_child(theory, node, |c| {
+            if !seen_children.contains(&c) {
+                seen_children.push(c);
+                sum = sum
+                    .zip(costs[c.0 as usize])
+                    .map(|(acc, (cc, _))| acc.saturating_add(cc));
             }
-        }
-        if !changed {
-            break;
-        }
-    }
+        });
+        let cost = sum?;
+        let syn = enode_is_synthetic(theory, node, initial_term_count);
+        Some((cost, syn))
+    });
 
-    let best = best
+    let best = raw_best
         .into_iter()
-        .map(|slot| slot.map(|(cost, _, node)| (cost, node)))
+        .map(|slot| slot.map(|((cost, _), node)| (cost, node)))
         .collect();
 
     let has_multi_choice = candidates.iter().any(|c| c.len() > 1);
