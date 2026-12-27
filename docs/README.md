@@ -23,6 +23,7 @@ pages with relative paths.
   correspondence.
 - [Effect language](effect_language.md): declarations, builtins, numeric rules,
   limits and the standard effect and operator libraries.
+- [Compiler overview](compiler.md): why Donder compiles light shows, the optimization pipeline and a worked example.
 - [Effect compiler](effect_compiler.md): source to dataflow IR, the global
   signal graph, scheduling and bytecode.
 - [Effect calculus](effect_calculus.md) covers index abstraction, observations and lowering rules.

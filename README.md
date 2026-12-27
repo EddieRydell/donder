@@ -109,6 +109,7 @@ The user guides are also published at
 - [Fixture authoring](docs/fixture_authoring.md): lines, arcs, grids and
   matrices, layouts and groups
 - [ESP32 controllers](docs/esp32_loading.md): install, set up and play
+- [How the compiler works](docs/compiler.md): an introduction to the compiler behind Donder's real-time effects.
 - [Performance](docs/performance.md) and [architecture](docs/architecture.md)
 - [All documentation](docs/README.md)
 
@@ -117,12 +118,12 @@ The user guides are also published at
 Donder project and show formats change
 without migrations for now.
 
-Donder is currently very un user friendly. A lot of the UI is very vibe coded but I'm
-working on tuning it to be more intuitive and less janky. If you have trouble with something
-when creating a sequence or editing a profile, you can always ask an LLM to figure it
-out for you. I've found this works especially well for setting up layouts and fixtures. The
-layout, controllers and patch of an xLights or Vixen profile import into a new project with
-File > Import Project; see [profile import](docs/profile_import.md).
+The editor is still in early development, and some authoring workflows are
+rough around the edges. An LLM can help with creating effects, setting up
+layouts and fixtures, and editing the text-based project.
+
+The layout, controllers and patch of an xLights or Vixen profile import into
+a new project with File > Import Project; see [profile import](docs/profile_import.md).
 
 Donder controllers are classic ESP32 boards with 4 MB flash, including the
 QuinLED Dig-Quad, with up to 800 pixels on four outputs of 200 per controller. Larger
