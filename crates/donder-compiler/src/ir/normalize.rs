@@ -8,7 +8,9 @@ use donder_language::{
     scalar,
     values::{Type, Value},
 };
+use indexmap::Equivalent;
 use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
 
 /// Simultaneous substitution over an [`Arena`] DAG (memoized single pass).
 pub(crate) fn substitute(
@@ -343,13 +345,65 @@ pub(crate) enum WindowKind {
 /// Structural hash key for [`NormalizeCtx`] capturing every property that
 /// normalization can observe (unit/zero/-1 float coefficients, table profiles,
 /// and curve window descriptors), independent of arbitrary numeric values.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct CtxKey {
     pub(crate) env: EnvId,
     pub(crate) unit_coeffs: Box<[(u32, i8)]>,
     pub(crate) curves: Box<[(u32, CurveInfo)]>,
     pub(crate) gradients: Box<[(u32, GradientInfo)]>,
     pub(crate) windows: Box<[(TermId, WindowKind)]>,
+}
+
+impl Hash for CtxKey {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.env.hash(state);
+        self.unit_coeffs.as_ref().hash(state);
+        self.curves.as_ref().hash(state);
+        self.gradients.as_ref().hash(state);
+        self.windows.as_ref().hash(state);
+    }
+}
+
+/// Borrowed view of [`CtxKey`] for zero-allocation map lookups.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct CtxKeyRef<'a> {
+    pub(crate) env: EnvId,
+    pub(crate) unit_coeffs: &'a [(u32, i8)],
+    pub(crate) curves: &'a [(u32, CurveInfo)],
+    pub(crate) gradients: &'a [(u32, GradientInfo)],
+    pub(crate) windows: &'a [(TermId, WindowKind)],
+}
+
+impl CtxKeyRef<'_> {
+    pub(crate) fn to_owned_key(self) -> CtxKey {
+        CtxKey {
+            env: self.env,
+            unit_coeffs: self.unit_coeffs.into(),
+            curves: self.curves.into(),
+            gradients: self.gradients.into(),
+            windows: self.windows.into(),
+        }
+    }
+}
+
+impl Hash for CtxKeyRef<'_> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.env.hash(state);
+        self.unit_coeffs.hash(state);
+        self.curves.hash(state);
+        self.gradients.hash(state);
+        self.windows.hash(state);
+    }
+}
+
+impl Equivalent<CtxKey> for CtxKeyRef<'_> {
+    fn equivalent(&self, key: &CtxKey) -> bool {
+        self.env == key.env
+            && self.unit_coeffs == key.unit_coeffs.as_ref()
+            && self.curves == key.curves.as_ref()
+            && self.gradients == key.gradients.as_ref()
+            && self.windows == key.windows.as_ref()
+    }
 }
 
 /// Optional call-scoped context for resource-shape and curve-window normalization.

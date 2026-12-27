@@ -12,17 +12,17 @@ use super::{
 };
 use crate::ir::{Arena, EnvId, Op, ReadMode, TermId as ArenaTermId, normalize::normalize};
 use donder_esat::{
-    engine::{self as esat_engine, Env, SearchInterner, Term, TermEnode, Theory},
-    runtime::{EclassProvider, OrdF64, Relation},
+    engine::{Env, SearchInterner, Term, TermEnode, TermMeta, Theory},
+    runtime::{EclassProvider, Relation},
+    stage,
 };
 use donder_language::{
     Direction, Edges,
     ir::{Binary, Context, Quaternary, Reducer, Ternary, Unary},
-    values::{Type, Value as Lit},
 };
 use std::collections::{HashMap, HashSet};
 
-const BATCH_SIZE: usize = 32;
+const BATCH_SIZE: usize = 8;
 const MAX_ROUNDS: usize = 20;
 const MAX_UNIONS_PER_BODY: usize = 64;
 const MAX_GROWTH_PER_BODY: usize = 512;
@@ -88,7 +88,6 @@ fn optimize_batch_arena(
     }
 
     let none_term = theory.global_none();
-    seed_builtin_constants(theory, none_term);
 
     let mut env_to_dst: HashMap<EnvId, Env> = HashMap::new();
     let mut env_rev: Vec<EnvId> = Vec::new();
@@ -140,10 +139,9 @@ fn optimize_batch_arena(
     theory.canonicalize(interner);
     let initial_term_count = theory.uf.term_.len() as u32;
 
-    // All imported terms and the built-in constants already have exact `ty`,
-    // `min-stage`, `bounds`, `under`, type predicates, and `FloatLiteral` seeded,
-    // so advance `types`/`ranges`/`simplify` cursors past the seeded tick.
-    theory.sync_types();
+    // All imported terms already have eager `term-meta` (including `fract-range`
+    // and `includes_center` fold bounds) and were pre-normalized on `Arena`, so
+    // advance `ranges`/`simplify` cursors past the seeded tick.
     theory.sync_ranges();
     theory.sync_simplify();
 
@@ -217,74 +215,6 @@ fn optimize_batch_arena(
     out
 }
 
-fn seed_builtin_constants(theory: &mut Theory, none_term: Term) {
-    use super::Band;
-    use esat_engine::{TY_BOOL, TY_COLOR, TY_FLOAT, TY_INT, TY_VOID};
-
-    theory.insert_ty((none_term, TY_VOID));
-    theory.insert_min_stage((none_term, 0));
-    theory.insert_bounds((none_term, Band::ANY));
-    theory.insert_under((none_term, none_term, Band::ANY));
-
-    let builtins = [
-        (theory.global_iz(), TY_INT, Band::datum(&Lit::Int(0)), None),
-        (theory.global_io(), TY_INT, Band::datum(&Lit::Int(1)), None),
-        (
-            theory.global_zero(),
-            TY_FLOAT,
-            Band::datum(&Lit::Float(0.0)),
-            Some(0.0),
-        ),
-        (
-            theory.global_one(),
-            TY_FLOAT,
-            Band::datum(&Lit::Float(1.0)),
-            Some(1.0),
-        ),
-        (
-            theory.global_black(),
-            TY_COLOR,
-            Band::datum(&Lit::Color(donder_language::values::Color::BLACK)),
-            None,
-        ),
-        (theory.global_missing(), TY_FLOAT, Band::ANY, None),
-        (theory.global_yes(), TY_BOOL, Band::ANY, None),
-        (theory.global_no(), TY_BOOL, Band::ANY, None),
-        (
-            theory.global_neg_one(),
-            TY_FLOAT,
-            Band::datum(&Lit::Float(-1.0)),
-            Some(-1.0),
-        ),
-    ];
-
-    for (t, ty_id, bounds, flit) in builtins {
-        theory.insert_ty((t, ty_id));
-        theory.insert_min_stage((t, 0));
-        theory.insert_bounds((t, bounds));
-        theory.insert_under((none_term, t, bounds));
-        if ty_id == TY_FLOAT {
-            theory.insert_float_term((t,));
-            theory.insert_real_term((t,));
-            theory.insert_numeric((t,));
-            theory.insert_scalar((t,));
-        } else if ty_id == TY_COLOR {
-            theory.insert_color_term((t,));
-            theory.insert_real_term((t,));
-            theory.insert_numeric((t,));
-            theory.insert_scalar((t,));
-        } else if ty_id == TY_INT {
-            theory.insert_numeric((t,));
-            theory.insert_scalar((t,));
-        } else if ty_id == TY_BOOL {
-            theory.insert_scalar((t,));
-        }
-        if let Some(f) = flit {
-            theory.insert_float_literal((t, OrdF64(f)));
-        }
-    }
-}
-
 #[allow(clippy::too_many_arguments)]
 fn export_seeded_to_search(
     arena: &Arena,
@@ -317,8 +247,7 @@ fn export_seeded_to_search(
         dst_env
     };
 
-    let copy_param = |theory: &mut Theory,
-                      interner: &mut SearchInterner,
+    let copy_param = |interner: &mut SearchInterner,
                       env_id: EnvId,
                       dst_env: Env,
                       slot: u32,
@@ -327,10 +256,8 @@ fn export_seeded_to_search(
             return;
         }
         let pk = arena.param_key(env_id, slot);
-        let slot_i = i64::from(slot);
-        theory.insert_param_type((dst_env, slot_i, interner.intern_ty(&pk.ty)));
-        theory.insert_param_domain((dst_env, slot_i, i64::from(pk.domain.bits())));
-        theory.insert_param_bounds((dst_env, slot_i, pk.bounds));
+        let ty_id = interner.intern_ty(&pk.ty);
+        interner.register_param(dst_env.0, slot, ty_id, stage(pk.domain), pk.bounds);
     };
 
     let out = match arena.op(id) {
@@ -343,14 +270,14 @@ fn export_seeded_to_search(
         }
         Op::Param(env_id, slot) => {
             let dst_env = get_env(theory, *env_id, envs, env_rev);
-            copy_param(theory, interner, *env_id, dst_env, *slot, copied_params);
+            copy_param(interner, *env_id, dst_env, *slot, copied_params);
             let t = theory.make();
             theory.insert_param((dst_env, i64::from(*slot), t));
             t
         }
         Op::Integral(env_id, slot) => {
             let dst_env = get_env(theory, *env_id, envs, env_rev);
-            copy_param(theory, interner, *env_id, dst_env, *slot, copied_params);
+            copy_param(interner, *env_id, dst_env, *slot, copied_params);
             let t = theory.make();
             theory.insert_integral((dst_env, i64::from(*slot), t));
             t
@@ -856,42 +783,26 @@ fn export_seeded_to_search(
         }
     };
 
-    // Seed precomputed lattice facts from `ir::Arena` directly onto the e-class.
-    let node_ty = arena.ty(id);
-    let ty_id = interner.intern_ty(node_ty);
-    let stage_val = i64::from(arena.stage(id));
-    let band_val = arena.bounds(id);
-    theory.insert_ty((out, ty_id));
-    theory.insert_min_stage((out, stage_val));
-    theory.insert_bounds((out, band_val));
-    theory.insert_under((none_term, out, band_val));
-    match node_ty {
-        Type::Float => {
-            theory.insert_float_term((out,));
-            theory.insert_real_term((out,));
-            theory.insert_numeric((out,));
-            theory.insert_scalar((out,));
+    // Eager `oatlog` `(analysis term-meta ...)` populates all hooked constructors
+    // automatically during `canonicalize()`. Seed `term-meta` explicitly only for
+    // `TermVec` constructors (`Switch`, `Items`, `Pick`) and the two arena-only
+    // bound tightenings (`a - floor(a)` and `includes_center` folds).
+    let needs_explicit_meta = match arena.op(id) {
+        Op::Switch(..) | Op::Items(..) | Op::Pick(..) => true,
+        Op::Binary(Binary::Subtract, a, b) => {
+            matches!(arena.op(*b), Op::Unary(Unary::Floor, inner) if inner == a)
         }
-        Type::Color => {
-            theory.insert_color_term((out,));
-            theory.insert_real_term((out,));
-            theory.insert_numeric((out,));
-            theory.insert_scalar((out,));
-        }
-        Type::Int => {
-            theory.insert_numeric((out,));
-            theory.insert_scalar((out,));
-        }
-        Type::Bool => {
-            theory.insert_scalar((out,));
-        }
-        _ => {}
-    }
-    if let Op::Const(c) = arena.op(id)
-        && let Lit::Float(x) = c.value
-        && !x.is_nan()
-    {
-        theory.insert_float_literal((out, OrdF64(f64::from(x))));
+        Op::Fold {
+            reducer: Reducer::Sum,
+            index,
+            filter,
+            ..
+        } => crate::ir::analysis::includes_center(arena, *index, *filter),
+        _ => false,
+    };
+    if needs_explicit_meta {
+        let ty_id = interner.intern_ty(arena.ty(id));
+        theory.insert_term_meta((out, TermMeta::new(ty_id, arena.stage(id), arena.bounds(id))));
     }
 
     memo.insert(id, out);

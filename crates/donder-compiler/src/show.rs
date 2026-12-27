@@ -12,6 +12,7 @@ use donder_language::values::Value;
 use donder_language::{Shared, time::SampleDuration, time::SampleTime, values::Color};
 use indexmap::IndexSet;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 /// Logical observations of one live control. IDs are local to a show.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
@@ -71,7 +72,7 @@ pub(crate) struct PendingCall {
 #[derive(Default)]
 pub(crate) struct Addresses {
     pub(super) nodes: IndexSet<ShowNode>,
-    pub(super) arg_lists: IndexSet<Box<[Constant]>>,
+    pub(super) arg_lists: IndexSet<Arc<[Constant]>>,
     pub(crate) pending_calls: HashMap<Id, PendingCall>,
     pub(crate) equivalents: Vec<(Id, Id)>,
     pub(crate) close_calls: Vec<(Id, Id)>,

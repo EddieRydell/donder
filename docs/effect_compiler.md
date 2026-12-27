@@ -36,8 +36,8 @@ then checks the complete layout and encodes the winning functions.
 1. [Import](../crates/donder-compiler/src/compose/operands.rs) lowers
    checked definitions into [`ir::Arena`](../crates/donder-compiler/src/ir/mod.rs),
    binds invocations through [`ir::bind`](../crates/donder-compiler/src/ir/bind/mod.rs)
-   (memoizing instantiation templates, control-freeze steps and residual
-   projections on `Database`), and records show nodes in `Addresses`.
+   (memoizing whole-call effect packaging, instantiation templates,
+   control-freeze steps and residual projections on `Database`), and records show nodes in `Addresses`.
    [Show routing](../crates/donder-compiler/src/compose/show.rs) resolves
    signal compaction, bypass elimination, packaging and 4-step
    exclusive-producer fusion on `Arena`, recording closed `Lambda`,
@@ -161,7 +161,8 @@ sort. A term names exact syntax, including the order and multiplicity of
 its operands. During batched equality saturation in
 [`engine.rs`](../crates/donder-esat/src/engine.rs),
 `Term` is the native AOT-compiled e-graph sort: unions, congruence,
-`:subsume` simplifications, monotone `min-stage` and `bounds` analyses,
+`:subsume` simplifications, eager `TermMeta` analysis (type, min-stage,
+bounds, iteration counts and float literals),
 and Bellman-Ford extraction run directly on `Term` inside isolated
 transient batch e-graphs, keeping competing rewrites scoped to a batch
 without polluting the persistent `Arena` or show DAG.
@@ -439,14 +440,14 @@ The loader and language server both use source checking alone.
 
 Each search starts at a normalized `Arena` root after binding and
 specialization. [Batched search](../crates/donder-compiler/src/optimize/search.rs)
-groups up to 32 uncached bodies per transient AOT-compiled `oatlog`
-`Theory`, seeding each imported term's `ty`, `min-stage`, `bounds`,
-`under`, type predicates and `FloatLiteral` directly from `ir::Arena`.
+groups up to 8 uncached bodies per transient AOT-compiled `oatlog`
+`Theory`, maintaining per-e-class type, min-stage, bounds, iteration counts
+and float-literal facts eagerly via `oatlog`'s `(analysis term-meta ...)`
+hook on insert and merge, alongside parameter metadata on `SearchInterner`.
 Strictly-dominant simplifications in
 [`engine.rs`](../crates/donder-esat/src/engine.rs)
 use native `:subsume` / `(subsume ...)` to hide superseded enodes from
-future matching and extraction, and `(New t)` guards incremental
-type/range propagation to newly constructed search terms.
+future matching and extraction.
 
 [Affine collection](../crates/donder-compiler/src/optimize/affine.rs) on `ir::Arena` first proposes one distributed candidate
 per eligible maximal linear region. A shared expression begins a separate

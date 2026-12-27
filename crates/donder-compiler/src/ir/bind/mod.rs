@@ -15,25 +15,27 @@ pub(crate) use stencil::recognize_stencils;
 
 use self::freeze::{settle_bound_cached, settle_bound_lazy};
 use super::{
-    Arena, EnvId, EnvSpec, Op, ParamKey, TermId,
+    Arena, EnvId, Op, ParamKey, TermId,
     normalize::{
-        CtxKey, CurveInfo, GradientInfo, NormalizeCtx, WindowKind, normalize, normalize_with_ctx,
-        profile_table,
+        CtxKey, CtxKeyRef, CurveInfo, GradientInfo, NormalizeCtx, WindowKind, normalize,
+        normalize_with_ctx, profile_table,
     },
 };
 use crate::{
     compose::shape,
     optimize::{Band, Interval},
-    show::Binding,
+    show::{Binding, LiveInput},
 };
 use donder_language::{
-    AutomationMapping, AutomationSource, Shared,
+    AutomationBinding, AutomationMapping, AutomationSource, Shared,
     ir::{Binary, Constant, Context, Domain, Param, Ternary, Unary},
     scalar,
     values::{Curve, CurvePoint, GradientSpace, Type, Value},
 };
+use indexmap::{Equivalent, IndexMap};
 use std::{
     collections::{HashMap, HashSet},
+    hash::{Hash, Hasher},
     sync::Arc,
 };
 
@@ -55,6 +57,16 @@ pub(crate) struct PackagedCall {
     pub(crate) env: EnvId,
     pub(crate) arity: u32,
     pub(crate) values: Vec<Constant>,
+}
+
+/// Memoized packaged effect call whose playback argument list is already
+/// normalized and shared via `Arc<[Constant]>`.
+#[derive(Clone)]
+pub(crate) struct CachedEffectCall {
+    pub(crate) root: TermId,
+    pub(crate) env: EnvId,
+    pub(crate) arity: u32,
+    pub(crate) values: Arc<[Constant]>,
 }
 
 pub(super) fn is_closed(arena: &Arena, id: TermId) -> bool {
@@ -146,7 +158,7 @@ pub(super) fn collect_reachable(arena: &Arena, root: TermId) -> Vec<TermId> {
     order
 }
 
-#[derive(Clone, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq)]
 struct InstKey {
     def_root: TermId,
     env: EnvId,
@@ -155,6 +167,52 @@ struct InstKey {
     duration_term: Option<TermId>,
     pixel_count_term: Option<TermId>,
     ctx_key: CtxKey,
+}
+
+impl Hash for InstKey {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.def_root.hash(state);
+        self.env.hash(state);
+        self.arguments.as_ref().hash(state);
+        self.integrals.as_ref().hash(state);
+        self.duration_term.hash(state);
+        self.pixel_count_term.hash(state);
+        self.ctx_key.hash(state);
+    }
+}
+
+struct InstKeyRef<'a> {
+    def_root: TermId,
+    env: EnvId,
+    arguments: &'a [TermId],
+    integrals: &'a [Option<TermId>],
+    duration_term: Option<TermId>,
+    pixel_count_term: Option<TermId>,
+    ctx_key: CtxKeyRef<'a>,
+}
+
+impl Hash for InstKeyRef<'_> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.def_root.hash(state);
+        self.env.hash(state);
+        self.arguments.hash(state);
+        self.integrals.hash(state);
+        self.duration_term.hash(state);
+        self.pixel_count_term.hash(state);
+        self.ctx_key.hash(state);
+    }
+}
+
+impl Equivalent<InstKey> for InstKeyRef<'_> {
+    fn equivalent(&self, key: &InstKey) -> bool {
+        self.def_root == key.def_root
+            && self.env == key.env
+            && self.duration_term == key.duration_term
+            && self.pixel_count_term == key.pixel_count_term
+            && self.arguments == key.arguments.as_ref()
+            && self.integrals == key.integrals.as_ref()
+            && self.ctx_key.equivalent(&key.ctx_key)
+    }
 }
 
 #[derive(Clone)]
@@ -171,8 +229,202 @@ pub(super) struct CapturePlan {
     pub(super) candidates: Box<[CaptureCandidate]>,
 }
 
-pub(super) type PackageProjKey = (TermId, EnvId, EnvId, Box<[TermId]>, Box<[TermId]>);
-pub(super) type FreezeStepKey = (TermId, Box<[Option<Constant>]>, Option<CtxKey>);
+#[derive(Clone, PartialEq, Eq)]
+pub(super) struct PackageProjKey {
+    pub(super) root: TermId,
+    pub(super) src_env: EnvId,
+    pub(super) dst_env: EnvId,
+    pub(super) normal: Box<[TermId]>,
+    pub(super) inv: Box<[TermId]>,
+}
+
+impl Hash for PackageProjKey {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.root.hash(state);
+        self.src_env.hash(state);
+        self.dst_env.hash(state);
+        self.normal.as_ref().hash(state);
+        self.inv.as_ref().hash(state);
+    }
+}
+
+pub(super) struct PackageProjKeyRef<'a> {
+    pub(super) root: TermId,
+    pub(super) src_env: EnvId,
+    pub(super) dst_env: EnvId,
+    pub(super) normal: &'a [TermId],
+    pub(super) inv: &'a [TermId],
+}
+
+impl Hash for PackageProjKeyRef<'_> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.root.hash(state);
+        self.src_env.hash(state);
+        self.dst_env.hash(state);
+        self.normal.hash(state);
+        self.inv.hash(state);
+    }
+}
+
+impl Equivalent<PackageProjKey> for PackageProjKeyRef<'_> {
+    fn equivalent(&self, key: &PackageProjKey) -> bool {
+        self.root == key.root
+            && self.src_env == key.src_env
+            && self.dst_env == key.dst_env
+            && self.normal == key.normal.as_ref()
+            && self.inv == key.inv.as_ref()
+    }
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub(super) struct FreezeStepKey {
+    pub(super) root: TermId,
+    pub(super) vals: Box<[Option<Constant>]>,
+    pub(super) ctx_key: Option<CtxKey>,
+}
+
+impl Hash for FreezeStepKey {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.root.hash(state);
+        self.vals.as_ref().hash(state);
+        match &self.ctx_key {
+            None => 0u8.hash(state),
+            Some(c) => {
+                1u8.hash(state);
+                c.hash(state);
+            }
+        }
+    }
+}
+
+pub(super) struct FreezeStepKeyRef<'a> {
+    pub(super) root: TermId,
+    pub(super) vals: &'a [Option<Constant>],
+    pub(super) ctx_key: Option<CtxKeyRef<'a>>,
+}
+
+impl Hash for FreezeStepKeyRef<'_> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.root.hash(state);
+        self.vals.hash(state);
+        match &self.ctx_key {
+            None => 0u8.hash(state),
+            Some(c) => {
+                1u8.hash(state);
+                c.hash(state);
+            }
+        }
+    }
+}
+
+impl Equivalent<FreezeStepKey> for FreezeStepKeyRef<'_> {
+    fn equivalent(&self, key: &FreezeStepKey) -> bool {
+        self.root == key.root
+            && self.vals == key.vals.as_ref()
+            && match (&self.ctx_key, &key.ctx_key) {
+                (None, None) => true,
+                (Some(a), Some(b)) => a.equivalent(b),
+                _ => false,
+            }
+    }
+}
+
+struct EffectCallKey {
+    def_root: TermId,
+    values: Box<[Value]>,
+    automation: Box<[AutomationBinding]>,
+    duration_bits: Option<u32>,
+    pixel_count: Option<i32>,
+    live: Box<[LiveInput]>,
+}
+
+impl PartialEq for EffectCallKey {
+    fn eq(&self, other: &Self) -> bool {
+        self.def_root == other.def_root
+            && self.duration_bits == other.duration_bits
+            && self.pixel_count == other.pixel_count
+            && self.live == other.live
+            && self.values.len() == other.values.len()
+            && self.automation.len() == other.automation.len()
+            && self
+                .values
+                .iter()
+                .zip(other.values.iter())
+                .all(|(a, b)| a.same(b))
+            && self
+                .automation
+                .iter()
+                .zip(other.automation.iter())
+                .all(|(a, b)| a.same(b))
+    }
+}
+
+impl Eq for EffectCallKey {}
+
+impl Hash for EffectCallKey {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.def_root.hash(state);
+        self.duration_bits.hash(state);
+        self.pixel_count.hash(state);
+        self.live.as_ref().hash(state);
+        self.values.len().hash(state);
+        for v in &self.values {
+            v.hash_same(state);
+        }
+        self.automation.len().hash(state);
+        for a in &self.automation {
+            a.hash_same(state);
+        }
+    }
+}
+
+struct EffectCallRef<'a> {
+    def_root: TermId,
+    values: &'a [Value],
+    automation: &'a [AutomationBinding],
+    duration_bits: Option<u32>,
+    pixel_count: Option<i32>,
+    live: &'a [LiveInput],
+}
+
+impl Hash for EffectCallRef<'_> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.def_root.hash(state);
+        self.duration_bits.hash(state);
+        self.pixel_count.hash(state);
+        self.live.hash(state);
+        self.values.len().hash(state);
+        for v in self.values {
+            v.hash_same(state);
+        }
+        self.automation.len().hash(state);
+        for a in self.automation {
+            a.hash_same(state);
+        }
+    }
+}
+
+impl Equivalent<EffectCallKey> for EffectCallRef<'_> {
+    fn equivalent(&self, key: &EffectCallKey) -> bool {
+        self.def_root == key.def_root
+            && self.duration_bits == key.duration_bits
+            && self.pixel_count == key.pixel_count
+            && self.live == key.live.as_ref()
+            && self.values.len() == key.values.len()
+            && self.automation.len() == key.automation.len()
+            && self
+                .values
+                .iter()
+                .zip(key.values.iter())
+                .all(|(a, b)| a.same(b))
+            && self
+                .automation
+                .iter()
+                .zip(key.automation.iter())
+                .all(|(a, b)| a.same(b))
+    }
+}
+
 type PlainBindKey = (TermId, bool, bool);
 
 /// Structural memoization tables for binding, control freezing, and packaging
@@ -180,12 +432,48 @@ type PlainBindKey = (TermId, bool, bool);
 /// observed structural shapes, so entries stay valid across compiles.
 #[derive(Default)]
 pub(crate) struct BindCache {
+    packaged_effects: IndexMap<EffectCallKey, CachedEffectCall>,
     plain_bind: HashMap<PlainBindKey, (EnvId, TermId)>,
-    inst_norm: HashMap<InstKey, TermId>,
+    inst_norm: IndexMap<InstKey, TermId>,
     pub(super) root_meta: HashMap<TermId, (Box<[TermId]>, bool)>,
-    pub(super) freeze_step: HashMap<FreezeStepKey, TermId>,
-    pub(super) capture_plan: HashMap<(TermId, EnvId), CapturePlan>,
-    pub(super) package_proj: HashMap<PackageProjKey, TermId>,
+    pub(super) freeze_step: IndexMap<FreezeStepKey, TermId>,
+    pub(super) capture_plan: HashMap<(TermId, EnvId), Arc<CapturePlan>>,
+    pub(super) package_proj: IndexMap<PackageProjKey, TermId>,
+}
+
+impl BindCache {
+    pub(crate) fn get_packaged_effect(
+        &self,
+        def_root: TermId,
+        call: &Binding<'_>,
+    ) -> Option<CachedEffectCall> {
+        let lookup = EffectCallRef {
+            def_root,
+            values: call.invocation.params().values(),
+            automation: call.invocation.automation(),
+            duration_bits: call.constants.duration_seconds.map(f32::to_bits),
+            pixel_count: call.constants.pixel_count,
+            live: &call.live,
+        };
+        self.packaged_effects.get(&lookup).cloned()
+    }
+
+    pub(crate) fn insert_packaged_effect(
+        &mut self,
+        def_root: TermId,
+        call: &Binding<'_>,
+        result: CachedEffectCall,
+    ) {
+        let key = EffectCallKey {
+            def_root,
+            values: call.invocation.params().values().into(),
+            automation: call.invocation.automation().into(),
+            duration_bits: call.constants.duration_seconds.map(f32::to_bits),
+            pixel_count: call.constants.pixel_count,
+            live: call.live.as_slice().into(),
+        };
+        self.packaged_effects.insert(key, result);
+    }
 }
 
 pub(crate) struct DefSig<'a> {
@@ -259,9 +547,7 @@ pub(crate) fn bind_invocation(
                 });
                 idx
             });
-            let env = arena.intern_env(EnvSpec::Interface {
-                params: slots.into_boxed_slice(),
-            });
+            let env = arena.intern_env_interface(&slots);
             let now = arena.intern(Op::Context(Context::Time));
             let mut arguments = Vec::with_capacity(def_params.len());
             let mut integrals: Vec<Option<TermId>> = vec![None; def_params.len()];
@@ -419,7 +705,11 @@ pub(crate) fn bind_invocation(
         source: DriverSourceSpec,
     }
 
-    let mut drivers: Vec<Option<DriverSpec>> = (0..def_params.len()).map(|_| None).collect();
+    let mut drivers: Vec<Option<DriverSpec>> = if automation.is_empty() {
+        Vec::new()
+    } else {
+        (0..def_params.len()).map(|_| None).collect()
+    };
 
     for binding in automation {
         if binding.mapping == AutomationMapping::LiveMarks {
@@ -591,9 +881,7 @@ pub(crate) fn bind_invocation(
         }
     }
 
-    let env = arena.intern_env(EnvSpec::Interface {
-        params: slots.into_boxed_slice(),
-    });
+    let env = arena.intern_env_interface(&slots);
 
     let now = arena.intern(Op::Context(Context::Time));
     let origin = arena.intern(Op::Context(Context::Origin));
@@ -605,119 +893,135 @@ pub(crate) fn bind_invocation(
     let mut integrals: Vec<Option<TermId>> = vec![None; def_params.len()];
     let mut window_entries: Vec<(TermId, WindowKind)> = Vec::new();
 
-    for (i, driver_opt) in drivers.into_iter().enumerate() {
-        let idx = i as u32;
-        let param_term = arena.intern(Op::Param(env, idx));
-        let Some(driver) = driver_opt else {
+    if drivers.is_empty() {
+        for (i, slot) in integrals.iter_mut().enumerate() {
+            let idx = i as u32;
+            let param_term = arena.intern(Op::Param(env, idx));
             arguments.push(param_term);
             if arena.param_key(env, idx).ty == Type::Float {
-                integrals[i] = Some(arena.intern(Op::Binary(Binary::Multiply, param_term, now)));
+                *slot = Some(arena.intern(Op::Binary(Binary::Multiply, param_term, now)));
             }
-            continue;
-        };
-
-        let p_min = arena.intern(Op::Param(env, driver.min));
-        let p_max = arena.intern(Op::Param(env, driver.max));
-
-        let (amount_at, area, curve_window) = match driver.source {
-            DriverSourceSpec::OwnCurve { curve } => {
-                let c_term = arena.intern(Op::Param(env, curve));
-                let at = arena.intern(Op::Binary(Binary::Divide, now, clip_duration));
-                let amt = arena.intern(Op::Binary(Binary::CurveSample, c_term, at));
-                let hi = arena.intern(Op::Binary(Binary::CurveIntegral, c_term, at));
-                let lo = arena.intern(Op::Binary(Binary::CurveIntegral, c_term, zero));
-                let diff = arena.intern(Op::Binary(Binary::Subtract, hi, lo));
-                let area = arena.intern(Op::Binary(Binary::Multiply, clip_duration, diff));
-                (amt, area, Some((c_term, at)))
-            }
-            DriverSourceSpec::ShowCurve {
-                curve,
-                start,
-                inv,
-                dur,
-            } => {
-                let c_term = arena.intern(Op::Param(env, curve));
-                let p_start = arena.intern(Op::Param(env, start));
-                let p_inv = arena.intern(Op::Param(env, inv));
-                let p_dur = arena.intern(Op::Param(env, dur));
-                let delta = arena.intern(Op::Binary(Binary::Subtract, origin, p_start));
-                let elapsed = arena.intern(Op::Binary(Binary::Add, now, delta));
-                let at = arena.intern(Op::Binary(Binary::Multiply, elapsed, p_inv));
-                let begin = arena.intern(Op::Binary(Binary::Multiply, delta, p_inv));
-                let amt = arena.intern(Op::Binary(Binary::CurveSample, c_term, at));
-                let hi = arena.intern(Op::Binary(Binary::CurveIntegral, c_term, at));
-                let lo = arena.intern(Op::Binary(Binary::CurveIntegral, c_term, begin));
-                let diff = arena.intern(Op::Binary(Binary::Subtract, hi, lo));
-                let area = arena.intern(Op::Binary(Binary::Multiply, p_dur, diff));
-                (amt, area, Some((c_term, at)))
-            }
-            DriverSourceSpec::LiveInput {
-                value,
-                base,
-                since,
-                snapshot,
-            } => {
-                let pv = arena.intern(Op::Param(env, value));
-                let pb = arena.intern(Op::Param(env, base));
-                let ps = arena.intern(Op::Param(env, since));
-                let y = arena.intern(Op::Unary(Unary::Live, pv));
-                let live_since = arena.intern(Op::Unary(Unary::Live, ps));
-                let live_base = arena.intern(Op::Unary(Unary::Live, pb));
-                let since_delta = arena.intern(Op::Binary(Binary::Subtract, origin, live_since));
-                let dt = arena.intern(Op::Binary(Binary::Add, since_delta, now));
-                let prod = arena.intern(Op::Binary(Binary::Multiply, y, dt));
-                let raw_area = arena.intern(Op::Binary(Binary::Add, live_base, prod));
-                let area = if let Some(snap) = snapshot {
-                    let psnap = arena.intern(Op::Param(env, snap));
-                    let live_snap = arena.intern(Op::Unary(Unary::Live, psnap));
-                    arena.intern(Op::Binary(Binary::Subtract, raw_area, live_snap))
-                } else {
-                    raw_area
-                };
-                (y, area, None)
-            }
-        };
-
-        let base_int = arena.intern(Op::Binary(Binary::Multiply, p_min, now));
-        let span = arena.intern(Op::Binary(Binary::Subtract, p_max, p_min));
-        let scaled_area = arena.intern(Op::Binary(Binary::Multiply, span, area));
-        integrals[i] = Some(arena.intern(Op::Binary(Binary::Add, base_int, scaled_area)));
-
-        let arg = match driver.kind {
-            DriverKindSpec::Int => {
-                let mixed = arena.intern(Op::Ternary(Ternary::Mix, p_min, p_max, amount_at));
-                let rounded = arena.intern(Op::Unary(Unary::Round, mixed));
-                arena.intern(Op::Unary(Unary::FloatToInt, rounded))
-            }
-            DriverKindSpec::Bool => arena.intern(Op::Binary(Binary::GreaterEqual, amount_at, half)),
-            DriverKindSpec::Float => {
-                arena.intern(Op::Ternary(Ternary::Mix, p_min, p_max, amount_at))
-            }
-            DriverKindSpec::Enum(opts) => {
-                let n = opts.len();
-                let choices: Box<[TermId]> = opts
-                    .into_iter()
-                    .map(|c| arena.intern(Op::Const(c)))
-                    .collect();
-                let n_f = arena.const_val(Value::Float(n as f32));
-                let scaled = arena.intern(Op::Binary(Binary::Multiply, amount_at, n_f));
-                let floored = arena.intern(Op::Unary(Unary::Floor, scaled));
-                let j = arena.intern(Op::Unary(Unary::FloatToInt, floored));
-                let last = arena.const_val(Value::Int(n as i32 - 1));
-                let clamped = arena.intern(Op::Binary(Binary::Min, j, last));
-                arena.intern(Op::Pick(clamped, choices))
-            }
-            DriverKindSpec::Curve => {
-                if let Some((curve, at)) = curve_window {
-                    window_entries.push((param_term, WindowKind::Shifted { curve, at }));
-                } else {
-                    let mixed = arena.intern(Op::Ternary(Ternary::Mix, p_min, p_max, amount_at));
-                    window_entries.push((param_term, WindowKind::Live(mixed)));
+        }
+    } else {
+        for (i, driver_opt) in drivers.into_iter().enumerate() {
+            let idx = i as u32;
+            let param_term = arena.intern(Op::Param(env, idx));
+            let Some(driver) = driver_opt else {
+                arguments.push(param_term);
+                if arena.param_key(env, idx).ty == Type::Float {
+                    integrals[i] =
+                        Some(arena.intern(Op::Binary(Binary::Multiply, param_term, now)));
                 }
-                param_term
-            }
-        };
-        arguments.push(arg);
+                continue;
+            };
+
+            let p_min = arena.intern(Op::Param(env, driver.min));
+            let p_max = arena.intern(Op::Param(env, driver.max));
+
+            let (amount_at, area, curve_window) = match driver.source {
+                DriverSourceSpec::OwnCurve { curve } => {
+                    let c_term = arena.intern(Op::Param(env, curve));
+                    let at = arena.intern(Op::Binary(Binary::Divide, now, clip_duration));
+                    let amt = arena.intern(Op::Binary(Binary::CurveSample, c_term, at));
+                    let hi = arena.intern(Op::Binary(Binary::CurveIntegral, c_term, at));
+                    let lo = arena.intern(Op::Binary(Binary::CurveIntegral, c_term, zero));
+                    let diff = arena.intern(Op::Binary(Binary::Subtract, hi, lo));
+                    let area = arena.intern(Op::Binary(Binary::Multiply, clip_duration, diff));
+                    (amt, area, Some((c_term, at)))
+                }
+                DriverSourceSpec::ShowCurve {
+                    curve,
+                    start,
+                    inv,
+                    dur,
+                } => {
+                    let c_term = arena.intern(Op::Param(env, curve));
+                    let p_start = arena.intern(Op::Param(env, start));
+                    let p_inv = arena.intern(Op::Param(env, inv));
+                    let p_dur = arena.intern(Op::Param(env, dur));
+                    let delta = arena.intern(Op::Binary(Binary::Subtract, origin, p_start));
+                    let elapsed = arena.intern(Op::Binary(Binary::Add, now, delta));
+                    let at = arena.intern(Op::Binary(Binary::Multiply, elapsed, p_inv));
+                    let begin = arena.intern(Op::Binary(Binary::Multiply, delta, p_inv));
+                    let amt = arena.intern(Op::Binary(Binary::CurveSample, c_term, at));
+                    let hi = arena.intern(Op::Binary(Binary::CurveIntegral, c_term, at));
+                    let lo = arena.intern(Op::Binary(Binary::CurveIntegral, c_term, begin));
+                    let diff = arena.intern(Op::Binary(Binary::Subtract, hi, lo));
+                    let area = arena.intern(Op::Binary(Binary::Multiply, p_dur, diff));
+                    (amt, area, Some((c_term, at)))
+                }
+                DriverSourceSpec::LiveInput {
+                    value,
+                    base,
+                    since,
+                    snapshot,
+                } => {
+                    let pv = arena.intern(Op::Param(env, value));
+                    let pb = arena.intern(Op::Param(env, base));
+                    let ps = arena.intern(Op::Param(env, since));
+                    let y = arena.intern(Op::Unary(Unary::Live, pv));
+                    let live_since = arena.intern(Op::Unary(Unary::Live, ps));
+                    let live_base = arena.intern(Op::Unary(Unary::Live, pb));
+                    let since_delta =
+                        arena.intern(Op::Binary(Binary::Subtract, origin, live_since));
+                    let dt = arena.intern(Op::Binary(Binary::Add, since_delta, now));
+                    let prod = arena.intern(Op::Binary(Binary::Multiply, y, dt));
+                    let raw_area = arena.intern(Op::Binary(Binary::Add, live_base, prod));
+                    let area = if let Some(snap) = snapshot {
+                        let psnap = arena.intern(Op::Param(env, snap));
+                        let live_snap = arena.intern(Op::Unary(Unary::Live, psnap));
+                        arena.intern(Op::Binary(Binary::Subtract, raw_area, live_snap))
+                    } else {
+                        raw_area
+                    };
+                    (y, area, None)
+                }
+            };
+
+            let base_int = arena.intern(Op::Binary(Binary::Multiply, p_min, now));
+            let span = arena.intern(Op::Binary(Binary::Subtract, p_max, p_min));
+            let scaled_area = arena.intern(Op::Binary(Binary::Multiply, span, area));
+            integrals[i] = Some(arena.intern(Op::Binary(Binary::Add, base_int, scaled_area)));
+
+            let arg = match driver.kind {
+                DriverKindSpec::Int => {
+                    let mixed = arena.intern(Op::Ternary(Ternary::Mix, p_min, p_max, amount_at));
+                    let rounded = arena.intern(Op::Unary(Unary::Round, mixed));
+                    arena.intern(Op::Unary(Unary::FloatToInt, rounded))
+                }
+                DriverKindSpec::Bool => {
+                    arena.intern(Op::Binary(Binary::GreaterEqual, amount_at, half))
+                }
+                DriverKindSpec::Float => {
+                    arena.intern(Op::Ternary(Ternary::Mix, p_min, p_max, amount_at))
+                }
+                DriverKindSpec::Enum(opts) => {
+                    let n = opts.len();
+                    let choices: Box<[TermId]> = opts
+                        .into_iter()
+                        .map(|c| arena.intern(Op::Const(c)))
+                        .collect();
+                    let n_f = arena.const_val(Value::Float(n as f32));
+                    let scaled = arena.intern(Op::Binary(Binary::Multiply, amount_at, n_f));
+                    let floored = arena.intern(Op::Unary(Unary::Floor, scaled));
+                    let j = arena.intern(Op::Unary(Unary::FloatToInt, floored));
+                    let last = arena.const_val(Value::Int(n as i32 - 1));
+                    let clamped = arena.intern(Op::Binary(Binary::Min, j, last));
+                    arena.intern(Op::Pick(clamped, choices))
+                }
+                DriverKindSpec::Curve => {
+                    if let Some((curve, at)) = curve_window {
+                        window_entries.push((param_term, WindowKind::Shifted { curve, at }));
+                    } else {
+                        let mixed =
+                            arena.intern(Op::Ternary(Ternary::Mix, p_min, p_max, amount_at));
+                        window_entries.push((param_term, WindowKind::Live(mixed)));
+                    }
+                    param_term
+                }
+            };
+            arguments.push(arg);
+        }
     }
 
     unit_coeffs.sort_unstable_by_key(|&(slot, _)| slot);
@@ -725,12 +1029,12 @@ pub(crate) fn bind_invocation(
     gradient_entries.sort_unstable_by_key(|&(slot, _)| slot);
     window_entries.sort_unstable_by_key(|&(id, _)| id);
 
-    let ctx_key = CtxKey {
+    let ctx_key = CtxKeyRef {
         env,
-        unit_coeffs: unit_coeffs.into_boxed_slice(),
-        curves: curve_entries.into_boxed_slice(),
-        gradients: gradient_entries.into_boxed_slice(),
-        windows: window_entries.into_boxed_slice(),
+        unit_coeffs: &unit_coeffs,
+        curves: &curve_entries,
+        gradients: &gradient_entries,
+        windows: &window_entries,
     };
 
     let mut lazy_ctx: Option<Arc<NormalizeCtx>> = None;
@@ -738,7 +1042,7 @@ pub(crate) fn bind_invocation(
         slot: &'a mut Option<Arc<NormalizeCtx>>,
         values: &[Constant],
         coeff_slots: &[u32],
-        key: &CtxKey,
+        key: CtxKeyRef<'_>,
     ) -> &'a NormalizeCtx {
         slot.get_or_insert_with(|| {
             let coefficients = coeff_slots
@@ -761,16 +1065,16 @@ pub(crate) fn bind_invocation(
     let duration_term = duration_slot.map(|s| arena.intern(Op::Param(env, s)));
     let pixel_count_term = pixel_count_slot.map(|s| arena.intern(Op::Param(env, s)));
 
-    let inst_key = InstKey {
+    let inst_lookup = InstKeyRef {
         def_root,
         env,
-        arguments: arguments.as_slice().into(),
-        integrals: integrals.as_slice().into(),
+        arguments: &arguments,
+        integrals: &integrals,
         duration_term,
         pixel_count_term,
-        ctx_key: ctx_key.clone(),
+        ctx_key,
     };
-    let normalized = if let Some(&cached) = cache.inst_norm.get(&inst_key) {
+    let normalized = if let Some(&cached) = cache.inst_norm.get(&inst_lookup) {
         cached
     } else {
         let mut inst_memo = HashMap::new();
@@ -783,9 +1087,20 @@ pub(crate) fn bind_invocation(
             pixel_count_term,
             &mut inst_memo,
         );
-        let ctx_ref = materialize_ctx(&mut lazy_ctx, &values, &coeff_slots, &ctx_key);
+        let ctx_ref = materialize_ctx(&mut lazy_ctx, &values, &coeff_slots, ctx_key);
         let norm = normalize_with_ctx(arena, instantiated, true, Some(ctx_ref));
-        cache.inst_norm.insert(inst_key, norm);
+        cache.inst_norm.insert(
+            InstKey {
+                def_root,
+                env,
+                arguments: arguments.into_boxed_slice(),
+                integrals: integrals.into_boxed_slice(),
+                duration_term,
+                pixel_count_term,
+                ctx_key: ctx_key.to_owned_key(),
+            },
+            norm,
+        );
         norm
     };
     let settled = settle_bound_lazy(
@@ -793,15 +1108,15 @@ pub(crate) fn bind_invocation(
         normalized,
         env,
         &values,
-        Some(&ctx_key),
+        Some(ctx_key),
         &mut lazy_ctx,
         |slot| {
-            materialize_ctx(slot, &values, &coeff_slots, &ctx_key);
+            materialize_ctx(slot, &values, &coeff_slots, ctx_key);
         },
         cache,
     );
     if retain_ctx {
-        materialize_ctx(&mut lazy_ctx, &values, &coeff_slots, &ctx_key);
+        materialize_ctx(&mut lazy_ctx, &values, &coeff_slots, ctx_key);
     }
 
     BoundCall {

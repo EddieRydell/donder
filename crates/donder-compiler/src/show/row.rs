@@ -7,6 +7,7 @@ use donder_language::{
     surface::DeclarationKind,
     values::{Color, Value},
 };
+use std::sync::Arc;
 
 /// Interned index of a closed call's constant argument slice.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -150,7 +151,12 @@ impl Compiler {
                     .unwrap_or_else(|| unreachable!("invalid prepared argument"));
             c.value = bound;
         }
-        let (i, _) = self.show.arg_lists.insert_full(args.into_boxed_slice());
+        let (i, _) = self.show.arg_lists.insert_full(Arc::from(args));
+        ArgListId(i)
+    }
+
+    pub(crate) fn intern_bound_args(&mut self, args: Arc<[Constant]>) -> ArgListId {
+        let (i, _) = self.show.arg_lists.insert_full(args);
         ArgListId(i)
     }
 

@@ -1,9 +1,11 @@
 //! Control freezing and fixed-point settling for bound invocations.
-use super::{BindCache, collect_reachable, is_closed, loops::adjust_loops};
+use super::{
+    BindCache, FreezeStepKey, FreezeStepKeyRef, collect_reachable, is_closed, loops::adjust_loops,
+};
 use crate::ir::{
     Arena, EnvId, Op, TermId,
     eval::Evaluator,
-    normalize::{CtxKey, NormalizeCtx, normalize_with_ctx},
+    normalize::{CtxKeyRef, NormalizeCtx, normalize_with_ctx},
 };
 use donder_language::{
     ir::{Constant, Domain},
@@ -57,41 +59,48 @@ pub(super) fn settle_bound_lazy(
     mut root: TermId,
     env: EnvId,
     frame: &[Constant],
-    ctx_key: Option<&CtxKey>,
+    ctx_key: Option<CtxKeyRef<'_>>,
     lazy_ctx: &mut Option<Arc<NormalizeCtx>>,
     mut ensure_ctx: impl FnMut(&mut Option<Arc<NormalizeCtx>>),
     cache: &mut BindCache,
 ) -> TermId {
+    let mut vals: Vec<Option<Constant>> = Vec::new();
     loop {
         ensure_root_meta(arena, root, cache);
         let selectors = &cache.root_meta[&root].0;
         if selectors.is_empty() {
             break;
         }
-        let vals: Box<[Option<Constant>]> = {
+        vals.clear();
+        vals.reserve(selectors.len());
+        {
             let mut eval: Option<Evaluator<'_>> = None;
-            selectors
-                .iter()
-                .map(|&s| match *arena.op(s) {
+            for &s in selectors.iter() {
+                let v = match *arena.op(s) {
                     Op::Param(_, slot) if arena.domain(s) == Domain::PARAM => {
                         frame.get(slot as usize).cloned()
                     }
                     _ => eval
                         .get_or_insert_with(|| Evaluator::new(arena, frame))
                         .eval(s),
-                })
-                .collect()
-        };
+                };
+                vals.push(v);
+            }
+        }
         if vals.iter().all(Option::is_none) {
             break;
         }
-        let key = (root, vals, ctx_key.cloned());
-        let next = if let Some(&cached) = cache.freeze_step.get(&key) {
+        let lookup = FreezeStepKeyRef {
+            root,
+            vals: &vals,
+            ctx_key,
+        };
+        let next = if let Some(&cached) = cache.freeze_step.get(&lookup) {
             cached
         } else {
             let selectors = cache.root_meta[&root].0.clone();
             let mut decisions = HashMap::with_capacity(selectors.len());
-            for (&s, v) in selectors.iter().zip(key.1.iter()) {
+            for (&s, v) in selectors.iter().zip(vals.iter()) {
                 if let Some(c) = v {
                     decisions.insert(s, c.clone());
                 }
@@ -100,7 +109,14 @@ pub(super) fn settle_bound_lazy(
             let frozen = freeze_rec(arena, root, &decisions, &mut memo);
             ensure_ctx(lazy_ctx);
             let norm = normalize_with_ctx(arena, frozen, true, lazy_ctx.as_deref());
-            cache.freeze_step.insert(key, norm);
+            cache.freeze_step.insert(
+                FreezeStepKey {
+                    root,
+                    vals: vals.as_slice().into(),
+                    ctx_key: ctx_key.map(CtxKeyRef::to_owned_key),
+                },
+                norm,
+            );
             norm
         };
         if next == root {

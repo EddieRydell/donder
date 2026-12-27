@@ -14,7 +14,8 @@ use donder_language::{
     ir::{Binary, Constant, Context, Domain, Quaternary, Reducer, Ternary, Unary},
     values::{Color, Type, Value},
 };
-use indexmap::IndexSet;
+use indexmap::{Equivalent, IndexSet};
+use std::hash::{Hash, Hasher};
 
 /// An interned lexical environment (declaration scope or closed interface).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -40,10 +41,41 @@ pub(crate) enum ReadMode {
 
 /// Environment identity: local declaration scopes stay distinct by `scope`;
 /// closed interfaces share identity purely by their parameter signature.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum EnvSpec {
     Local { scope: u32, params: Box<[ParamKey]> },
     Interface { params: Box<[ParamKey]> },
+}
+
+impl Hash for EnvSpec {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        match self {
+            Self::Local { scope, params } => {
+                0u8.hash(state);
+                scope.hash(state);
+                params.as_ref().hash(state);
+            }
+            Self::Interface { params } => {
+                1u8.hash(state);
+                params.as_ref().hash(state);
+            }
+        }
+    }
+}
+
+struct InterfaceLookup<'a>(&'a [ParamKey]);
+
+impl Hash for InterfaceLookup<'_> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        1u8.hash(state);
+        self.0.hash(state);
+    }
+}
+
+impl Equivalent<EnvSpec> for InterfaceLookup<'_> {
+    fn equivalent(&self, key: &EnvSpec) -> bool {
+        matches!(key, EnvSpec::Interface { params } if params.as_ref() == self.0)
+    }
 }
 
 /// Hashable, canonical parameter formal (exact match to `SlotType(Ty, Domain, Band)`).
@@ -188,6 +220,16 @@ impl Arena {
 
     pub(crate) fn intern_env(&mut self, spec: EnvSpec) -> EnvId {
         let (idx, _) = self.envs.insert_full(spec);
+        EnvId(idx as u32)
+    }
+
+    pub(crate) fn intern_env_interface(&mut self, params: &[ParamKey]) -> EnvId {
+        if let Some(idx) = self.envs.get_index_of(&InterfaceLookup(params)) {
+            return EnvId(idx as u32);
+        }
+        let (idx, _) = self.envs.insert_full(EnvSpec::Interface {
+            params: params.into(),
+        });
         EnvId(idx as u32)
     }
 

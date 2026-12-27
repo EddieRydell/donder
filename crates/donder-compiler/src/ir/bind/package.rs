@@ -1,11 +1,11 @@
 //! Residual capture planning, constant/reciprocal projection, and packaging.
 use super::{
-    BindCache, BoundCall, CaptureCandidate, CapturePlan, PackageProjKey, PackagedCall, is_closed,
-    visit_children,
+    BindCache, BoundCall, CaptureCandidate, CapturePlan, PackageProjKey, PackageProjKeyRef,
+    PackagedCall, is_closed, visit_children,
 };
 use crate::{
     ir::{
-        Arena, EnvId, EnvSpec, Op, ParamKey, TermId,
+        Arena, EnvId, Op, ParamKey, TermId,
         eval::Evaluator,
         normalize::{normalize, profile_table, reciprocal},
     },
@@ -15,7 +15,10 @@ use donder_language::{
     ir::{Binary, Constant, Domain, Reducer},
     values::Type,
 };
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::{
+    collections::{BTreeSet, HashMap, HashSet},
+    sync::Arc,
+};
 fn build_capture_plan(arena: &Arena, root: TermId, env: EnvId) -> CapturePlan {
     let runtime_slots: Box<[(u32, ParamKey)]> = arena
         .env_params(env)
@@ -101,11 +104,12 @@ fn build_capture_plan(arena: &Arena, root: TermId, env: EnvId) -> CapturePlan {
 /// and normalize.
 pub(crate) fn package(arena: &mut Arena, call: &BoundCall, cache: &mut BindCache) -> PackagedCall {
     let plan_key = (call.root, call.env);
-    let plan = cache
-        .capture_plan
-        .entry(plan_key)
-        .or_insert_with(|| build_capture_plan(arena, call.root, call.env))
-        .clone();
+    let plan = Arc::clone(
+        cache
+            .capture_plan
+            .entry(plan_key)
+            .or_insert_with(|| Arc::new(build_capture_plan(arena, call.root, call.env))),
+    );
     let mut evaluated: Vec<Constant> = Vec::with_capacity(plan.candidates.len());
     let mut all_ok = true;
     {
@@ -181,17 +185,8 @@ pub(crate) fn package(arena: &mut Arena, call: &BoundCall, cache: &mut BindCache
         vs.push(v);
     }
 
-    let interface_env = arena.intern_env(EnvSpec::Interface {
-        params: ps.into_boxed_slice(),
-    });
-    let proj_key = (
-        call.root,
-        call.env,
-        interface_env,
-        normal_terms.into_boxed_slice(),
-        inv_terms.into_boxed_slice(),
-    );
-    let projected = project(arena, call, interface_env, proj_key, cache);
+    let interface_env = arena.intern_env_interface(&ps);
+    let projected = project(arena, call, interface_env, &normal_terms, &inv_terms, cache);
     PackagedCall {
         root: projected,
         env: interface_env,
@@ -204,10 +199,18 @@ fn project(
     arena: &mut Arena,
     call: &BoundCall,
     interface_env: EnvId,
-    proj_key: PackageProjKey,
+    normal_terms: &[TermId],
+    inv_terms: &[TermId],
     cache: &mut BindCache,
 ) -> TermId {
-    if let Some(&cached) = cache.package_proj.get(&proj_key) {
+    let lookup = PackageProjKeyRef {
+        root: call.root,
+        src_env: call.env,
+        dst_env: interface_env,
+        normal: normal_terms,
+        inv: inv_terms,
+    };
+    if let Some(&cached) = cache.package_proj.get(&lookup) {
         return cached;
     }
     let mut normal_map: HashMap<TermId, u32> = HashMap::new();
@@ -221,11 +224,11 @@ fn project(
             slot += 1;
         }
     }
-    for &t in &proj_key.3 {
+    for &t in normal_terms {
         normal_map.insert(t, slot);
         slot += 1;
     }
-    for &t in &proj_key.4 {
+    for &t in inv_terms {
         inv_map.insert(t, slot);
         slot += 1;
     }
@@ -239,7 +242,16 @@ fn project(
         &mut proj_memo,
     );
     let normalized = normalize(arena, projected, true);
-    cache.package_proj.insert(proj_key, normalized);
+    cache.package_proj.insert(
+        PackageProjKey {
+            root: call.root,
+            src_env: call.env,
+            dst_env: interface_env,
+            normal: normal_terms.into(),
+            inv: inv_terms.into(),
+        },
+        normalized,
+    );
     normalized
 }
 
@@ -347,11 +359,8 @@ fn package_slow(arena: &mut Arena, call: &BoundCall, cache: &mut BindCache) -> P
         vs.push(v.clone());
     }
 
-    let interface_env = arena.intern_env(EnvSpec::Interface {
-        params: ps.into_boxed_slice(),
-    });
-    let proj_key = (call.root, call.env, interface_env, normal_list, inv_list);
-    let projected = project(arena, call, interface_env, proj_key, cache);
+    let interface_env = arena.intern_env_interface(&ps);
+    let projected = project(arena, call, interface_env, &normal_list, &inv_list, cache);
 
     PackagedCall {
         root: projected,

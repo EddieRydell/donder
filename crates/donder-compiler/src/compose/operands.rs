@@ -40,7 +40,7 @@ impl crate::Compiler {
                 env: pkg.env,
                 ports: pkg.arity,
             });
-            let arg_id = self.intern_args(pkg.values);
+            let arg_id = self.intern_bound_args(pkg.values);
             let slots = self.add_node(ShowNode::Slots {
                 dark: None,
                 site,

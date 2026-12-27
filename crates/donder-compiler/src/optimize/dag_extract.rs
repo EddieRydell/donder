@@ -616,14 +616,11 @@ impl ExtractionState {
 pub(super) fn prepare_extraction(theory: &Theory, initial_term_count: u32) -> ExtractionState {
     let num_terms = theory.uf.term_.len();
     let mut min_stage = vec![0i64; num_terms];
-    for (t, s) in theory.min_stage_.iter_all() {
-        min_stage[t.0 as usize] = s;
-    }
     let mut is_float = vec![false; num_terms];
-    for (t, ty) in theory.ty_.iter_all() {
-        if ty == esat_engine::TY_FLOAT {
-            is_float[t.0 as usize] = true;
-        }
+    for (t, meta) in theory.term_meta_.iter_all() {
+        let idx = t.0 as usize;
+        min_stage[idx] = i64::from(meta.min_stage);
+        is_float[idx] = meta.ty == esat_engine::TY_FLOAT;
     }
 
     let mut enodes: Vec<(TermEnode, Term)> = Vec::with_capacity(theory.term_enode_count());

@@ -137,9 +137,12 @@ impl Database {
 
     /// Bind and immediately package an effect call without retaining its transient `BoundCall`
     /// or materializing `NormalizeCtx` on cache hits.
-    pub(crate) fn package_effect(&mut self, call: Binding<'_>) -> bind::PackagedCall {
+    pub(crate) fn package_effect(&mut self, call: Binding<'_>) -> bind::CachedEffectCall {
         let def = call.invocation.definition();
         let (root, _, arity) = self.arena_definition(&def);
+        if let Some(cached) = self.bind_cache.get_packaged_effect(root, &call) {
+            return cached;
+        }
         let params = def.body().graph.params();
         let bound = bind::bind_invocation(
             &mut self.arena,
@@ -148,12 +151,34 @@ impl Database {
                 arity,
                 params,
             },
-            call,
+            Binding {
+                invocation: call.invocation,
+                constants: call.constants,
+                live: call.live.clone(),
+            },
             &[],
             false,
             &mut self.bind_cache,
         );
-        bind::package(&mut self.arena, &bound, &mut self.bind_cache)
+        let mut packaged = bind::package(&mut self.arena, &bound, &mut self.bind_cache);
+        for c in &mut packaged.values {
+            let bound_val =
+                c.ty.bind_value(std::mem::replace(
+                    &mut c.value,
+                    donder_language::values::Value::Void,
+                ))
+                .unwrap_or_else(|| unreachable!("invalid prepared argument"));
+            c.value = bound_val;
+        }
+        let result = bind::CachedEffectCall {
+            root: packaged.root,
+            env: packaged.env,
+            arity: packaged.arity,
+            values: std::sync::Arc::from(packaged.values),
+        };
+        self.bind_cache
+            .insert_packaged_effect(root, &call, result.clone());
+        result
     }
 
     /// Only diagnostics and listings need a source name. A closed

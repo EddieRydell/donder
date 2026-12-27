@@ -43,6 +43,37 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 - Keep captures, profiles and Criterion output under `target/`; commit only a
   short dated summary here.
 
+## Compiler and playback, 2026-12-27 (oatlog eager analyses, dirty-table skipping, and bind memoization)
+
+Measured after adding:
+- **`oatlog` engine upgrades** (forked `oatlog`):
+  - Per-table `last_modified: TimeStamp` tracking, ruleset-level and per-branch dirty-table early skip, and per-branch lazy deferred secondary-index rebuilds.
+  - Native eager `(analysis ...)` support (`UnarySymbolicFd` populated on insert and union inside `canonicalize()`, preserving semi-naive `new`/`by_ts`/`last_modified` tracking).
+- **Eager `TermMeta` analysis & search tuning** in [`engine.rs`](../crates/donder-esat/src/engine.rs), [`bounds.rs`](../crates/donder-esat/src/bounds.rs), [`search.rs`](../crates/donder-compiler/src/optimize/search.rs), and [`dag_extract.rs`](../crates/donder-compiler/src/optimize/dag_extract.rs):
+  - Replaced 13 Datalog tables (`ty`, `min-stage`, `bounds`, `FloatLiteral`, `FloatTerm`, `ColorTerm`, `RealTerm`, `Numeric`, `Scalar`, `param-*`) and the `types` ruleset with a single eager `(analysis term-meta ...)` (`TermMeta`) plus `SearchInterner` parameter metadata, and removed `$none` sentinel rows from `under`/`Compute`.
+  - Added cycle guards on `Product` and `StageShift` explore rules, constrained float `Product` reassociation to lower-stage constants, and lowered `BATCH_SIZE` from `32` to `8`.
+- **`import_bind` & `package_effect` memoization** in [`bind/mod.rs`](../crates/donder-compiler/src/ir/bind/mod.rs), [`bind/freeze.rs`](../crates/donder-compiler/src/ir/bind/freeze.rs), [`bind/package.rs`](../crates/donder-compiler/src/ir/bind/package.rs), [`database.rs`](../crates/donder-compiler/src/database.rs), [`ir/mod.rs`](../crates/donder-compiler/src/ir/mod.rs), [`ir/normalize.rs`](../crates/donder-compiler/src/ir/normalize.rs), and [`show.rs`](../crates/donder-compiler/src/show.rs):
+  - Whole-call `package_effect` memoization (`CachedEffectCall`) with `Arc<[Constant]>` shared argument packs, zero-allocation `Equivalent`-based lookups for `intern_env_interface`, `inst_norm`, `freeze_step`, and `package_proj`, `Arc<CapturePlan>` sharing, and skipping `drivers` allocation when `automation.is_empty()`.
+
+Conditions: Windows x64, single compiler thread (`workers=1`, pinned via `pin_benchmark_thread`), release `compiler_search` Criterion harness (`--sample-size 10 --warm-up-time 1 --measurement-time 2`), without local media. Peak heap and allocation counts measured in release with a counting wrapper over `mimalloc`.
+
+| Show | `checked_fresh` | `checked_unchanged` | `checked_incremental` | `uniform_64_frames` | `dense_60_frames` | Image bytes | Workspace bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Starter (`layer_test`) | 4.90 ms | 1.24 ms | 1.24 ms | 1.54 ms | 1.94 ms | 52,188 | 147,612 |
+| Hero (`stanford_room`) | 8.59 ms | 1.13 ms | 1.10 ms | 526.9 µs | 321.9 µs | 28,760 | 27,844 |
+| FE!N (`rydell_house`) | 41.45 ms | 17.70 ms | 18.41 ms | 93.88 ms | 97.08 ms | 1,307,772 | 1,182,128 |
+| Diamond Mine (`rydell_house`) | 151.42 ms | 18.52 ms | 18.95 ms | 217.34 ms | 191.13 ms | 1,181,908 | 1,544,864 |
+| Ding Dong (`rydell_house`) | 70.37 ms | 36.20 ms | 36.51 ms | 35.75 ms | 33.23 ms | 807,336 | 826,856 |
+| Most Wonderful Time (`rydell_house`) | 133.11 ms | 33.58 ms | 33.67 ms | 89.97 ms | 66.76 ms | 856,468 | 1,189,308 |
+
+Relative to the pre-pass baseline (same-session pinned release profile and `work-trace` over 64 frames; exact `lane_ops` parity on all 6 shows):
+- **Starter (`layer_test`)**: `checked_fresh` 6.2 ms → 4.90 ms (-21%), `checked_unchanged` 1.5 ms → 1.24 ms (-17%), peak heap 3.7 → 3.28 MiB.
+- **Hero (`stanford_room`)**: `checked_fresh` 9.6 ms → 8.59 ms (-11%), `checked_unchanged` 2.3 ms → 1.13 ms (-51%), peak heap 5.2 → 3.06 MiB (-41%).
+- **FE!N (`rydell_house`)**: `checked_fresh` 52.0 ms → 41.45 ms (-20%), `checked_unchanged` 25.5 ms → 17.70 ms (-31%), peak heap 29.9 → 27.27 MiB, `workspace_bytes` -1,876 B.
+- **Diamond Mine (`rydell_house`)**: `checked_fresh` 194.7 ms → 151.42 ms (-22%), `checked_unchanged` 25.7 ms → 18.52 ms (-28%), peak heap 54.7 → 48.52 MiB (-11%).
+- **Ding Dong (`rydell_house`)**: `checked_fresh` 121.2 ms → 70.37 ms (-42%, 1.72×), `checked_unchanged` 106.5 ms → 36.20 ms (-66%, 2.94×), fresh allocations 651k (277 MiB) → 272k (130.9 MiB, -58% allocs / -53% bytes).
+- **Most Wonderful Time (`rydell_house`)**: `checked_fresh` 169.5 ms → 133.11 ms (-21%), `checked_unchanged` 105.9 ms → 33.58 ms (-68%, 3.15×), fresh allocations 717k (293 MiB) → 487k (200.9 MiB, -32% allocs / -31% bytes), peak heap 43.6 → 39.53 MiB.
+
 ## Compiler and playback, 2026-12-26 (e-sat spatial culling, stencils, and sparse operators)
 
 Measured after adding:

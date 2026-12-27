@@ -63,6 +63,14 @@ impl Interval {
         )
     }
 
+    pub fn intersect(self, other: Self) -> Self {
+        Self::new(
+            self.min.max(other.min),
+            self.max.min(other.max),
+            self.missing && other.missing,
+        )
+    }
+
     fn excludes_zero(self) -> bool {
         self.min > 0.0 || self.max < 0.0
     }

@@ -1,12 +1,13 @@
 //! AOT-compiled `oatlog` equality-saturation engine for per-body search.
 //!
 //! Uses statically compiled join tries, `Copy` extern sorts (`Band`, `Name`,
-//! `TyId`, `DatumId`), inline `extern-const` jump tables, explicit
-//! `SearchInterner` context, named rulesets with semi-naive timestamp
-//! watermarks, and native `:subsume`.
-use crate::{Band, Name, stage};
+//! `TyId`, `DatumId`, `TermMeta`), eager on-insert/on-merge e-class analysis
+//! (`(analysis term-meta ...)`), inline `extern-const` jump tables, explicit
+//! `SearchInterner` context, named rulesets with dirty-table early skip, and
+//! native `:subsume`.
+use crate::{Band, Interval, Name, stage};
 use donder_language::{
-    ir::{Binary, Constant, Context, Domain, Quaternary, Reducer, Ternary, Unary},
+    ir::{Binary, Constant, Context, Quaternary, Reducer, Ternary, Unary},
     scalar::{self, ScalarOutput},
     values::{Color, Type, Value as Lit},
 };
@@ -60,13 +61,93 @@ pub const DATUM_NEG_ONE: DatumId = DatumId(8);
 const FIXED_TY_COUNT: usize = 5;
 const FIXED_DATUM_COUNT: usize = 9;
 
-/// Explicit per-session interner for non-`Copy` types and literal constants,
-/// passed into the `oatlog` theory via `(extern-context "SearchInterner")`.
+/// Sentinel bit-pattern indicating a `Term` e-class has no known finite float literal.
+pub const NO_FLOAT_LIT: u64 = f64::NAN.to_bits();
+
+/// Eager per-e-class lattice metadata maintained automatically by `oatlog`'s
+/// `(analysis term-meta ...)` inside `canonicalize()`.
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+pub struct TermMeta {
+    pub ty: TyId,
+    pub min_stage: u8,
+    pub bounds: Band,
+    pub iter_count: Interval,
+    pub index_bound_stage: u8,
+    pub float_lit_bits: u64,
+}
+
+impl Default for TermMeta {
+    fn default() -> Self {
+        Self {
+            ty: TY_VOID,
+            min_stage: 4,
+            bounds: Band::ANY,
+            iter_count: Interval::ANY,
+            index_bound_stage: 4,
+            float_lit_bits: NO_FLOAT_LIT,
+        }
+    }
+}
+
+impl RelationElement for TermMeta {
+    const MIN_ID: Self = Self {
+        ty: TyId::MIN_ID,
+        min_stage: 0,
+        bounds: Band::MIN_ID,
+        iter_count: Interval::ANY,
+        index_bound_stage: 0,
+        float_lit_bits: 0,
+    };
+    const MAX_ID: Self = Self {
+        ty: TyId::MAX_ID,
+        min_stage: u8::MAX,
+        bounds: Band::MAX_ID,
+        iter_count: Interval::ANY,
+        index_bound_stage: u8::MAX,
+        float_lit_bits: u64::MAX,
+    };
+}
+
+impl TermMeta {
+    #[inline]
+    pub const fn new(ty: TyId, min_stage: u8, bounds: Band) -> Self {
+        Self {
+            ty,
+            min_stage,
+            bounds,
+            iter_count: Interval::ANY,
+            index_bound_stage: 4,
+            float_lit_bits: NO_FLOAT_LIT,
+        }
+    }
+}
+
+#[derive(Copy, Clone, Debug)]
+struct ParamMeta {
+    ty: TyId,
+    stage: u8,
+    bounds: Band,
+}
+
+impl Default for ParamMeta {
+    fn default() -> Self {
+        Self {
+            ty: TY_VOID,
+            stage: 0,
+            bounds: Band::ANY,
+        }
+    }
+}
+
+/// Explicit per-session interner for non-`Copy` types, literal constants, and
+/// per-environment formal parameter metadata, passed into the `oatlog` theory
+/// via `(extern-context "SearchInterner")`.
 pub struct SearchInterner {
     tys: Vec<Type>,
     ty_map: HashMap<Type, TyId>,
     datums: Vec<Constant>,
     datum_map: HashMap<Constant, DatumId>,
+    params: Vec<Vec<ParamMeta>>,
 }
 
 impl Default for SearchInterner {
@@ -82,6 +163,7 @@ impl SearchInterner {
             ty_map: HashMap::with_capacity(16),
             datums: Vec::with_capacity(64),
             datum_map: HashMap::with_capacity(64),
+            params: Vec::with_capacity(16),
         };
         this.seed_fixed();
         this
@@ -134,6 +216,31 @@ impl SearchInterner {
                 self.datum_map.remove(&c);
             }
         }
+        for slots in &mut self.params {
+            slots.clear();
+        }
+    }
+
+    pub fn register_param(&mut self, env_id: u32, slot: u32, ty: TyId, stage: u8, bounds: Band) {
+        let ei = env_id as usize;
+        if ei >= self.params.len() {
+            self.params.resize_with(ei + 1, Vec::new);
+        }
+        let slots = &mut self.params[ei];
+        let si = slot as usize;
+        if si >= slots.len() {
+            slots.resize(si + 1, ParamMeta::default());
+        }
+        slots[si] = ParamMeta { ty, stage, bounds };
+    }
+
+    #[inline]
+    fn get_param(&self, env_id: u32, slot: i64) -> ParamMeta {
+        self.params
+            .get(env_id as usize)
+            .and_then(|slots| slots.get(slot as usize))
+            .copied()
+            .unwrap_or_default()
     }
 
     pub fn intern_ty(&mut self, ty: &Type) -> TyId {
@@ -206,10 +313,112 @@ impl SearchInterner {
     }
 }
 
+#[inline]
+fn context_bounds_impl(op: Name) -> Band {
+    match Context::from(op) {
+        Context::Time | Context::Origin => Band::time(),
+        Context::Duration => Band::duration(),
+        Context::PixelX
+        | Context::PixelY
+        | Context::PixelZ
+        | Context::TargetMinX
+        | Context::TargetMinY
+        | Context::TargetMaxX
+        | Context::TargetMaxY
+        | Context::TargetMinZ
+        | Context::TargetMaxZ => Band::real(),
+        Context::PixelIndex
+        | Context::PixelMember
+        | Context::PixelStrand
+        | Context::PixelAlong
+        | Context::TargetCount
+        | Context::TargetMembers
+        | Context::TargetStrands
+        | Context::TargetStrandLength => Band::ordinal(),
+        Context::FrameRate => Band::ANY,
+    }
+}
+
+#[inline]
+fn unary_range_impl(op: Name, x: Band, ty_t: TyId) -> Band {
+    match Unary::from(op) {
+        Unary::Negate => {
+            let r = x.negate();
+            if ty_t == TY_INT { r.wrap() } else { r }
+        }
+        Unary::Abs => {
+            let r = x.abs();
+            if ty_t == TY_INT { r.wrap() } else { r }
+        }
+        Unary::Floor => x.floor(),
+        Unary::Ceil => x.ceil(),
+        Unary::Round => x.round(),
+        Unary::Exp => x.exp(),
+        Unary::Sqrt => x.sqrt(),
+        Unary::IntToFloat => x.to_float(),
+        Unary::Intensity => x,
+        Unary::Sin | Unary::Cos => Band::scalar(-1.0, 1.0, !x.is_finite()),
+        Unary::Smoothstep | Unary::Rand => Band::scalar(0.0, 1.0, !x.is_finite()),
+        Unary::FloatToInt => {
+            let tr = x.trunc();
+            if x.is_finite() {
+                tr
+            } else {
+                tr.union(Band::scalar(0.0, 0.0, false))
+            }
+        }
+        Unary::Red => x.channel(0),
+        Unary::Green => x.channel(1),
+        Unary::Blue => x.channel(2),
+        Unary::Len => x.length_band(),
+        _ => Band::ANY,
+    }
+}
+
+#[inline]
+fn binary_range_impl(op: Name, x: Band, y: Band, ty_a: TyId, ty_t: TyId) -> Band {
+    match Binary::from(op) {
+        Binary::Add => {
+            let r = x.plus(y);
+            if ty_t == TY_INT { r.wrap() } else { r }
+        }
+        Binary::Subtract => {
+            let r = x.minus(y);
+            if ty_t == TY_INT { r.wrap() } else { r }
+        }
+        Binary::Multiply => {
+            let r = x.times(y);
+            if ty_t == TY_INT { r.wrap() } else { r }
+        }
+        Binary::Max => x.max_band(y),
+        Binary::Min => x.min_band(y),
+        Binary::ValueOr => x.coalesce(y),
+        Binary::Divide if ty_a != TY_INT => x.quotient(y),
+        Binary::Remainder if ty_a != TY_INT => x.remainder(y, 0),
+        Binary::Remainder => x.present_only().remainder(y.present_only(), 1),
+        Binary::CurveSample if x.is_finite() => x.optional(),
+        Binary::Index | Binary::Entry => x.entry(),
+        Binary::MarkLastIndex => x.last_mark(),
+        _ => Band::ANY,
+    }
+}
+
+#[inline]
+fn ternary_range_impl(op: Name, x: Band, y: Band, z: Band) -> Band {
+    match Ternary::from(op) {
+        Ternary::Rgb => Band::color(x, y, z),
+        Ternary::Hsv => Band::hsv(x, y, z),
+        Ternary::Mix => x.plus(y.minus(x).times(z)),
+        Ternary::Clamp => x.max_band(y).min_band(z),
+        _ => Band::ANY,
+    }
+}
+
 oatlog::compile_egraph_strict!(
     (
         (extern-context "SearchInterner")
         (extern-sort Band "crate::Band")
+        (extern-sort TermMeta "TermMeta")
         (extern-sort Name "crate::Name" :repr-u32)
         (extern-sort TyId "TyId" :repr-u32)
         (extern-sort DatumId "DatumId" :repr-u32)
@@ -295,73 +504,368 @@ oatlog::compile_egraph_strict!(
         )
     )
     {
-        // --- Type, stage, and predicate helpers ---
-        #[prim_func(name = "literal-type")]
-        fn prim_literal_type(ctx: &mut SearchInterner, d: DatumId) -> TyId {
-            let ty = ctx.get_datum(d).ty.clone();
-            ctx.intern_ty_owned(ty)
-        }
-
-        #[prim_func(name = "float-value")]
-        fn prim_float_value(ctx: &SearchInterner, d: DatumId) -> Option<OrdF64> {
-            scalar::as_float(&ctx.get_datum(d).value)
-                .filter(|x| !x.is_nan())
-                .map(|x| OrdF64(f64::from(x)))
-        }
-
-        #[prim_func(name = "stage-of")]
-        fn prim_stage_of(bits: i64) -> i64 {
-            i64::from(stage(Domain::from_bits(bits as u8)))
-        }
-
-        #[prim_func(name = "context-ty")]
-        fn prim_context_ty(ctx: &mut SearchInterner, op: Name) -> TyId {
-            ctx.intern_ty_owned(Context::from(op).ty())
-        }
-
-        #[prim_func(name = "context-stage")]
-        fn prim_context_stage(op: Name) -> i64 {
-            i64::from(stage(Context::from(op).domain()))
-        }
-
-        #[prim_func(name = "unary-ty")]
-        fn prim_unary_ty(ctx: &mut SearchInterner, op: Name, arg: TyId) -> TyId {
-            ctx.resolve_output_ty(Unary::from(op).output(), arg)
-        }
-
-        #[prim_func(name = "binary-ty")]
-        fn prim_binary_ty(ctx: &mut SearchInterner, op: Name, arg: TyId) -> TyId {
-            ctx.resolve_output_ty(Binary::from(op).output(), arg)
-        }
-
-        #[prim_func(name = "ternary-ty")]
-        fn prim_ternary_ty(ctx: &mut SearchInterner, op: Name, arg: TyId) -> TyId {
-            ctx.resolve_output_ty(Ternary::from(op).output(), arg)
-        }
-
-        #[prim_func(name = "quaternary-ty")]
-        fn prim_quaternary_ty(ctx: &mut SearchInterner, op: Name, arg: TyId) -> TyId {
-            ctx.resolve_output_ty(Quaternary::from(op).output(), arg)
-        }
-
-        #[prim_func(name = "unary-stage")]
-        fn prim_unary_stage(op: Name, s: i64) -> i64 {
-            match Unary::from(op) {
-                Unary::GroupMin | Unary::GroupMax => 3,
-                Unary::Live => s.max(1),
-                _ => s,
+        // --- Eager TermMeta analysis transfer & merge primitives ---
+        #[prim_func(name = "merge-term-meta")]
+        fn prim_merge_term_meta(a: TermMeta, b: TermMeta) -> TermMeta {
+            debug_assert_eq!(a.ty, b.ty);
+            let float_lit_bits = if a.float_lit_bits == NO_FLOAT_LIT {
+                b.float_lit_bits
+            } else if b.float_lit_bits == NO_FLOAT_LIT {
+                a.float_lit_bits
+            } else {
+                a.float_lit_bits.min(b.float_lit_bits)
+            };
+            TermMeta {
+                ty: a.ty,
+                min_stage: a.min_stage.min(b.min_stage),
+                bounds: a.bounds.intersect(b.bounds),
+                iter_count: a.iter_count.intersect(b.iter_count),
+                index_bound_stage: a.index_bound_stage.min(b.index_bound_stage),
+                float_lit_bits,
             }
         }
 
-        #[prim_func(name = "fold-ty")]
-        fn prim_fold_ty(ctx: &mut SearchInterner, op: Name, body: TyId) -> TyId {
-            match Reducer::from(op) {
+        #[prim_func(name = "meta-absent")]
+        fn prim_meta_absent() -> TermMeta {
+            TermMeta::new(TY_VOID, 0, Band::ANY)
+        }
+
+        #[prim_func(name = "meta-const")]
+        fn prim_meta_const(ctx: &mut SearchInterner, d: DatumId) -> TermMeta {
+            let (ty_val, bounds, float_lit_bits) = {
+                let c = ctx.get_datum(d);
+                let bounds = Band::datum(&c.value);
+                let float_lit_bits = scalar::as_float(&c.value)
+                    .filter(|x| !x.is_nan())
+                    .map_or(NO_FLOAT_LIT, |x| (f64::from(x) + 0.0).to_bits());
+                (c.ty.clone(), bounds, float_lit_bits)
+            };
+            let ty = ctx.intern_ty_owned(ty_val);
+            TermMeta {
+                ty,
+                min_stage: 0,
+                bounds,
+                iter_count: Interval::ANY,
+                index_bound_stage: 4,
+                float_lit_bits,
+            }
+        }
+
+        #[prim_func(name = "meta-param")]
+        fn prim_meta_param(ctx: &SearchInterner, e: Env, i: i64) -> TermMeta {
+            let p = ctx.get_param(e.0, i);
+            TermMeta::new(p.ty, p.stage, p.bounds)
+        }
+
+        #[prim_func(name = "meta-integral")]
+        fn prim_meta_integral(_e: Env, _i: i64) -> TermMeta {
+            TermMeta::new(TY_FLOAT, 1, Band::ANY)
+        }
+
+        #[prim_func(name = "meta-context")]
+        fn prim_meta_context(ctx: &mut SearchInterner, k: Name) -> TermMeta {
+            let c = Context::from(k);
+            let ty = ctx.intern_ty_owned(c.ty());
+            let st = stage(c.domain());
+            TermMeta::new(ty, st, context_bounds_impl(k))
+        }
+
+        #[prim_func(name = "meta-neighbor")]
+        fn prim_meta_neighbor(_e: Env) -> TermMeta {
+            TermMeta::new(TY_COLOR, 4, Band::ANY)
+        }
+
+        #[prim_func(name = "meta-read")]
+        fn prim_meta_read(_e: Env, _i: i64, _m: Name, _a: TermMeta) -> TermMeta {
+            TermMeta::new(TY_COLOR, 4, Band::ANY)
+        }
+
+        #[prim_func(name = "meta-scan")]
+        fn prim_meta_scan(_e: Env, _i: i64, _d: Name, _a: TermMeta, _b: TermMeta) -> TermMeta {
+            TermMeta::new(TY_COLOR, 4, Band::ANY)
+        }
+
+        #[prim_func(name = "meta-tap")]
+        fn prim_meta_tap(
+            _e: Env,
+            _i: i64,
+            _m: Name,
+            _j: TermMeta,
+            _a: TermMeta,
+            _b: TermMeta,
+            _c: TermMeta,
+        ) -> TermMeta {
+            TermMeta::new(TY_COLOR, 4, Band::ANY)
+        }
+
+        #[prim_func(name = "meta-unary")]
+        fn prim_meta_unary(ctx: &mut SearchInterner, op: Name, a: TermMeta) -> TermMeta {
+            let u = Unary::from(op);
+            let ty = ctx.resolve_output_ty(u.output(), a.ty);
+            let st = match u {
+                Unary::GroupMin | Unary::GroupMax => 3,
+                Unary::Live => a.min_stage.max(1),
+                _ => a.min_stage,
+            };
+            let bounds = unary_range_impl(op, a.bounds, ty);
+            TermMeta::new(ty, st, bounds)
+        }
+
+        #[prim_func(name = "meta-binary")]
+        fn prim_meta_binary(
+            ctx: &mut SearchInterner,
+            op: Name,
+            a_id: Term,
+            a: TermMeta,
+            b_id: Term,
+            b: TermMeta,
+        ) -> TermMeta {
+            let ty = ctx.resolve_output_ty(Binary::from(op).output(), a.ty);
+            let st = a.min_stage.max(b.min_stage);
+            let mut bounds = binary_range_impl(op, a.bounds, b.bounds, a.ty, ty);
+            if op == Name::Multiply && a_id == b_id && a.ty != TY_INT {
+                let abs = a.bounds.abs();
+                bounds = bounds.intersect(abs.times(abs));
+            }
+            TermMeta::new(ty, st, bounds)
+        }
+
+        #[prim_func(name = "meta-ternary")]
+        fn prim_meta_ternary(
+            ctx: &mut SearchInterner,
+            op: Name,
+            a: TermMeta,
+            b: TermMeta,
+            c: TermMeta,
+        ) -> TermMeta {
+            let ty = ctx.resolve_output_ty(Ternary::from(op).output(), a.ty);
+            let st = a.min_stage.max(b.min_stage).max(c.min_stage);
+            let bounds = ternary_range_impl(op, a.bounds, b.bounds, c.bounds);
+            TermMeta::new(ty, st, bounds)
+        }
+
+        #[prim_func(name = "meta-quaternary")]
+        fn prim_meta_quaternary(
+            ctx: &mut SearchInterner,
+            op: Name,
+            a: TermMeta,
+            b: TermMeta,
+            c: TermMeta,
+            d: TermMeta,
+        ) -> TermMeta {
+            let ty = ctx.resolve_output_ty(Quaternary::from(op).output(), a.ty);
+            let st = a
+                .min_stage
+                .max(b.min_stage)
+                .max(c.min_stage)
+                .max(d.min_stage);
+            TermMeta::new(ty, st, Band::ANY)
+        }
+
+        #[prim_func(name = "meta-choose")]
+        fn prim_meta_choose(c: TermMeta, a: TermMeta, b: TermMeta) -> TermMeta {
+            let st = c.min_stage.max(a.min_stage).max(b.min_stage);
+            TermMeta::new(a.ty, st, a.bounds.union(b.bounds))
+        }
+
+        #[prim_func(name = "meta-index")]
+        fn prim_meta_index(
+            _scope: i64,
+            _binder: i64,
+            lo: TermMeta,
+            hi: TermMeta,
+            shared: bool,
+            _limit: i64,
+        ) -> TermMeta {
+            let bound_stage = lo.min_stage.max(hi.min_stage);
+            let min_stage = if shared { 0 } else { bound_stage };
+            let bounds = Band::half_open(lo.bounds, hi.bounds);
+            let iter_count = Band::cardinality(lo.bounds, hi.bounds).whole();
+            TermMeta {
+                ty: TY_INT,
+                min_stage,
+                bounds,
+                iter_count,
+                index_bound_stage: bound_stage,
+                float_lit_bits: NO_FLOAT_LIT,
+            }
+        }
+
+        #[prim_func(name = "meta-fold")]
+        fn prim_meta_fold(
+            ctx: &mut SearchInterner,
+            op: Name,
+            j: TermMeta,
+            body: TermMeta,
+            filter: TermMeta,
+            seed: TermMeta,
+        ) -> TermMeta {
+            let reducer = Reducer::from(op);
+            let ty = match reducer {
                 Reducer::Table | Reducer::RunningSum => {
-                    let t = ctx.get_ty(body).clone();
+                    let t = ctx.get_ty(body.ty).clone();
                     ctx.intern_ty_owned(Type::array(t))
                 }
-                _ => body,
-            }
+                _ => body.ty,
+            };
+            let st = j
+                .index_bound_stage
+                .max(body.min_stage)
+                .max(filter.min_stage)
+                .max(seed.min_stage);
+            let n = Band::Scalar(j.iter_count);
+            let contrib = if filter.ty == TY_VOID { n } else { n.zero_to() };
+            let bounds = match reducer {
+                Reducer::Sum if body.ty == TY_INT && body.bounds.is_finite() => {
+                    body.bounds.times(contrib).wrap()
+                }
+                Reducer::Min | Reducer::Max if body.ty == TY_FLOAT => {
+                    if Band::scalar(1.0, 1.0, false).entirely_le(contrib) {
+                        body.bounds
+                    } else {
+                        body.bounds.optional()
+                    }
+                }
+                Reducer::Table => {
+                    Band::list_range(n, body.bounds.union(Band::scalar(0.0, 0.0, false)))
+                }
+                Reducer::RunningSum => {
+                    let len = n.plus(Band::scalar(1.0, 1.0, false));
+                    if body.ty == TY_INT && body.bounds.is_finite() {
+                        Band::list_range(len, body.bounds.times(n.zero_to()).wrap())
+                    } else {
+                        Band::list_range(len, Band::ANY)
+                    }
+                }
+                _ => Band::ANY,
+            };
+            TermMeta::new(ty, st, bounds)
+        }
+
+        #[prim_func(name = "with-fract-bounds")]
+        fn prim_with_fract_bounds(ma: TermMeta) -> TermMeta {
+            TermMeta::new(ma.ty, 4, Band::scalar(0.0, 1.0, !ma.bounds.is_finite()))
+        }
+
+        // --- Inline TermMeta predicates & accessors ---
+        #[prim_func(name = "meta-ty")]
+        fn prim_meta_ty(m: TermMeta) -> TyId {
+            m.ty
+        }
+
+        #[prim_func(name = "meta-bounds")]
+        fn prim_meta_bounds(m: TermMeta) -> Band {
+            m.bounds
+        }
+
+        #[prim_func(name = "meta-float-lit")]
+        fn prim_meta_float_lit(m: TermMeta) -> Option<OrdF64> {
+            (m.float_lit_bits != NO_FLOAT_LIT).then(|| OrdF64(f64::from_bits(m.float_lit_bits)))
+        }
+
+        #[prim_func(name = "is-float")]
+        fn prim_is_float(m: TermMeta) -> bool {
+            m.ty == TY_FLOAT
+        }
+
+        #[prim_func(name = "is-color")]
+        fn prim_is_color(m: TermMeta) -> bool {
+            m.ty == TY_COLOR
+        }
+
+        #[prim_func(name = "is-int")]
+        fn prim_is_int(m: TermMeta) -> bool {
+            m.ty == TY_INT
+        }
+
+        #[prim_func(name = "is-real")]
+        fn prim_is_real(m: TermMeta) -> bool {
+            m.ty == TY_FLOAT || m.ty == TY_COLOR
+        }
+
+        #[prim_func(name = "is-numeric")]
+        fn prim_is_numeric(m: TermMeta) -> bool {
+            matches!(m.ty, TY_INT | TY_FLOAT | TY_COLOR)
+        }
+
+        #[prim_func(name = "is-scalar")]
+        fn prim_is_scalar(m: TermMeta) -> bool {
+            matches!(m.ty, TY_INT | TY_FLOAT | TY_BOOL | TY_COLOR)
+        }
+
+        #[prim_func(name = "same-ty")]
+        fn prim_same_ty(a: TermMeta, b: TermMeta) -> bool {
+            a.ty == b.ty
+        }
+
+        #[prim_func(name = "is-stage4")]
+        fn prim_is_stage4(m: TermMeta) -> bool {
+            m.min_stage == 4
+        }
+
+        #[prim_func(name = "is-low-stage")]
+        fn prim_is_low_stage(m: TermMeta) -> bool {
+            m.min_stage < 4
+        }
+
+        #[prim_func(name = "stage-lt")]
+        fn prim_stage_lt(a: TermMeta, b: TermMeta) -> bool {
+            a.min_stage < b.min_stage
+        }
+
+        #[prim_func(name = "is-finite-meta")]
+        fn prim_is_finite_meta(m: TermMeta) -> bool {
+            m.bounds.is_finite()
+        }
+
+        #[prim_func(name = "is-nonnegative-meta")]
+        fn prim_is_nonnegative_meta(m: TermMeta) -> bool {
+            m.bounds.nonnegative()
+        }
+
+        #[prim_func(name = "is-may-be-negative-meta")]
+        fn prim_is_may_be_negative_meta(m: TermMeta) -> bool {
+            !m.bounds.nonnegative()
+        }
+
+        #[prim_func(name = "is-away-from-zero-meta")]
+        fn prim_is_away_from_zero_meta(m: TermMeta) -> bool {
+            m.bounds.away_from_zero()
+        }
+
+        #[prim_func(name = "is-zero-range-meta")]
+        fn prim_is_zero_range_meta(m: TermMeta) -> bool {
+            m.bounds.zero_range()
+        }
+
+        #[prim_func(name = "is-entirely-le-meta")]
+        fn prim_is_entirely_le_meta(a: TermMeta, b: TermMeta) -> bool {
+            a.bounds.entirely_le(b.bounds)
+        }
+
+        #[prim_func(name = "is-zero-lit")]
+        fn prim_is_zero_lit(m: TermMeta) -> bool {
+            m.float_lit_bits != NO_FLOAT_LIT && f64::from_bits(m.float_lit_bits) == 0.0
+        }
+
+        #[prim_func(name = "is-one-lit")]
+        fn prim_is_one_lit(m: TermMeta) -> bool {
+            m.float_lit_bits != NO_FLOAT_LIT && f64::from_bits(m.float_lit_bits) == 1.0
+        }
+
+        #[prim_func(name = "is-half-lit")]
+        fn prim_is_half_lit(m: TermMeta) -> bool {
+            m.float_lit_bits != NO_FLOAT_LIT && f64::from_bits(m.float_lit_bits) == 0.5
+        }
+
+        #[prim_func(name = "is-neg-one-lit")]
+        fn prim_is_neg_one_lit(m: TermMeta) -> bool {
+            m.float_lit_bits != NO_FLOAT_LIT && f64::from_bits(m.float_lit_bits) == -1.0
+        }
+
+        #[prim_func(name = "param-bounds")]
+        fn prim_param_bounds(ctx: &SearchInterner, e: Env, i: i64) -> Band {
+            ctx.get_param(e.0, i).bounds
         }
 
         #[prim_func(name = "is-pointwise-unary")]
@@ -504,7 +1008,7 @@ oatlog::compile_egraph_strict!(
             ((2..=64).contains(&k) && ratio == k as f64).then_some(k)
         }
 
-        // --- Band interval transfer primitives ---
+        // --- Band interval transfer primitives (for conditional `under(h, t)`) ---
         #[prim_func(name = "meet-bounds")]
         fn prim_meet_bounds(a: Band, b: Band) -> Band {
             a.intersect(b)
@@ -522,103 +1026,22 @@ oatlog::compile_egraph_strict!(
 
         #[prim_func(name = "context-bounds")]
         fn prim_context_bounds(op: Name) -> Band {
-            match Context::from(op) {
-                Context::Time | Context::Origin => Band::time(),
-                Context::Duration => Band::duration(),
-                Context::PixelX
-                | Context::PixelY
-                | Context::PixelZ
-                | Context::TargetMinX
-                | Context::TargetMinY
-                | Context::TargetMaxX
-                | Context::TargetMaxY
-                | Context::TargetMinZ
-                | Context::TargetMaxZ => Band::real(),
-                Context::PixelIndex
-                | Context::PixelMember
-                | Context::PixelStrand
-                | Context::PixelAlong
-                | Context::TargetCount
-                | Context::TargetMembers
-                | Context::TargetStrands
-                | Context::TargetStrandLength => Band::ordinal(),
-                Context::FrameRate => Band::ANY,
-            }
+            context_bounds_impl(op)
         }
 
         #[prim_func(name = "unary-range")]
         fn prim_unary_range(op: Name, x: Band, ty_t: TyId) -> Band {
-            match Unary::from(op) {
-                Unary::Negate => {
-                    let r = x.negate();
-                    if ty_t == TY_INT { r.wrap() } else { r }
-                }
-                Unary::Abs => {
-                    let r = x.abs();
-                    if ty_t == TY_INT { r.wrap() } else { r }
-                }
-                Unary::Floor => x.floor(),
-                Unary::Ceil => x.ceil(),
-                Unary::Round => x.round(),
-                Unary::Exp => x.exp(),
-                Unary::Sqrt => x.sqrt(),
-                Unary::IntToFloat => x.to_float(),
-                Unary::Intensity => x,
-                Unary::Sin | Unary::Cos => Band::scalar(-1.0, 1.0, !x.is_finite()),
-                Unary::Smoothstep | Unary::Rand => Band::scalar(0.0, 1.0, !x.is_finite()),
-                Unary::FloatToInt => {
-                    let tr = x.trunc();
-                    if x.is_finite() {
-                        tr
-                    } else {
-                        tr.union(Band::scalar(0.0, 0.0, false))
-                    }
-                }
-                Unary::Red => x.channel(0),
-                Unary::Green => x.channel(1),
-                Unary::Blue => x.channel(2),
-                Unary::Len => x.length_band(),
-                _ => Band::ANY,
-            }
+            unary_range_impl(op, x, ty_t)
         }
 
         #[prim_func(name = "binary-range")]
         fn prim_binary_range(op: Name, x: Band, y: Band, ty_a: TyId, ty_t: TyId) -> Band {
-            match Binary::from(op) {
-                Binary::Add => {
-                    let r = x.plus(y);
-                    if ty_t == TY_INT { r.wrap() } else { r }
-                }
-                Binary::Subtract => {
-                    let r = x.minus(y);
-                    if ty_t == TY_INT { r.wrap() } else { r }
-                }
-                Binary::Multiply => {
-                    let r = x.times(y);
-                    if ty_t == TY_INT { r.wrap() } else { r }
-                }
-                Binary::Max => x.max_band(y),
-                Binary::Min => x.min_band(y),
-                Binary::ValueOr => x.coalesce(y),
-                Binary::Divide if ty_a != TY_INT => x.quotient(y),
-                Binary::Remainder if ty_a != TY_INT => x.remainder(y, 0),
-                Binary::Remainder => x.present_only().remainder(y.present_only(), 1),
-                Binary::CurveSample if x.is_finite() => x.optional(),
-                Binary::Index | Binary::Entry => x.entry(),
-                Binary::MarkLastIndex => x.last_mark(),
-                _ => Band::ANY,
-            }
+            binary_range_impl(op, x, y, ty_a, ty_t)
         }
 
         #[prim_func(name = "ternary-range")]
         fn prim_ternary_range(op: Name, x: Band, y: Band, z: Band) -> Band {
-            match Ternary::from(op) {
-                Ternary::Rgb => Band::color(x, y, z),
-                Ternary::Hsv => Band::hsv(x, y, z),
-                Ternary::Mix => x.plus(y.minus(x).times(z)),
-                Ternary::Clamp => x.max_band(y).min_band(z),
-                _ => Band::ANY,
-            }
+            ternary_range_impl(op, x, y, z)
         }
 
         #[prim_func(name = "square-range")]
@@ -683,34 +1106,9 @@ oatlog::compile_egraph_strict!(
             x.is_finite()
         }
 
-        #[prim_func(name = "is-nonnegative")]
-        fn prim_is_nonnegative(x: Band) -> bool {
-            x.nonnegative()
-        }
-
-        #[prim_func(name = "is-may-be-negative")]
-        fn prim_is_may_be_negative(x: Band) -> bool {
-            !x.nonnegative()
-        }
-
-        #[prim_func(name = "is-away-from-zero")]
-        fn prim_is_away_from_zero(x: Band) -> bool {
-            x.away_from_zero()
-        }
-
-        #[prim_func(name = "is-zero-range")]
-        fn prim_is_zero_range(x: Band) -> bool {
-            x.zero_range()
-        }
-
         #[prim_func(name = "is-at-least-one")]
         fn prim_is_at_least_one(n: Band) -> bool {
             Band::scalar(1.0, 1.0, false).entirely_le(n)
-        }
-
-        #[prim_func(name = "is-entirely-le")]
-        fn prim_is_entirely_le(a: Band, b: Band) -> bool {
-            a.entirely_le(b)
         }
 
         #[prim_func(name = "is-disk-reducer")]
@@ -730,21 +1128,6 @@ oatlog::compile_egraph_strict!(
         fn prim_is_neg_one(x: OrdF64) -> bool {
             x.0 == -1.0
         }
-
-        #[prim_func(name = "is-zero-f64")]
-        fn prim_is_zero_f64(x: OrdF64) -> bool {
-            x.0 == 0.0
-        }
-
-        #[prim_func(name = "is-one-f64")]
-        fn prim_is_one_f64(x: OrdF64) -> bool {
-            x.0 == 1.0
-        }
-
-        #[prim_func(name = "is-half-f64")]
-        fn prim_is_half_f64(x: OrdF64) -> bool {
-            x.0 == 0.5
-        }
     }
     (
         // Canonical constant terms (exposed via `theory.global_*()`).
@@ -759,72 +1142,40 @@ oatlog::compile_egraph_strict!(
         (let $no (Const $DATUM_NO))
         (let $neg_one (Const $DATUM_NEG_ONE))
 
-        // Per-body formal parameter metadata.
-        (function param-type (Env i64) TyId :no-merge)
-        (function param-domain (Env i64) i64 :no-merge)
-        (function param-bounds (Env i64) Band :no-merge)
+        // Eager per-e-class metadata analysis (`ty`, `min_stage`, `bounds`, `iter_count`, `float_lit`).
+        (analysis term-meta (Term) TermMeta
+            :merge (merge-term-meta old new)
+            :on-insert (
+                (Absent meta-absent)
+                (Const meta-const)
+                (Param meta-param)
+                (Integral meta-integral)
+                (Context meta-context)
+                (Neighbor meta-neighbor)
+                (Read meta-read)
+                (Scan meta-scan)
+                (Tap meta-tap)
+                (Unary meta-unary)
+                (Binary meta-binary)
+                (Ternary meta-ternary)
+                (Quaternary meta-quaternary)
+                (Choose meta-choose)
+                (Index meta-index)
+                (Fold meta-fold)
+            ))
 
-        // E-class analyses directly on Term.
-        (ruleset types)
-        (function ty (Term) TyId :no-merge)
-        (function min-stage (Term) i64 :merge (min old new))
-
-        (rule ((= t (Absent))) ((set (ty t) $TY_VOID) (set (min-stage t) 0)) :ruleset types)
-        (rule ((= t (Const v))) ((set (ty t) (literal-type v)) (set (min-stage t) 0)) :ruleset types)
-        (rule ((= t (Param e i)) (= a (param-type e i)) (= d (param-domain e i)))
-              ((set (ty t) a) (set (min-stage t) (stage-of d))) :ruleset types)
-        (rule ((= t (Integral e i))) ((set (ty t) $TY_FLOAT) (set (min-stage t) 1)) :ruleset types)
-        (rule ((= t (Context k))) ((set (ty t) (context-ty k)) (set (min-stage t) (context-stage k))) :ruleset types)
-        (rule ((= t (Neighbor e))) ((set (ty t) $TY_COLOR) (set (min-stage t) 4)) :ruleset types)
-        (rule ((= t (Read e i mode a))) ((set (ty t) $TY_COLOR) (set (min-stage t) 4)) :ruleset types)
-        (rule ((= t (Scan e i dir a b))) ((set (ty t) $TY_COLOR) (set (min-stage t) 4)) :ruleset types)
-        (rule ((= t (Tap e i mode j a b c))) ((set (ty t) $TY_COLOR) (set (min-stage t) 4)) :ruleset types)
-
-        (rule ((= t (Unary k a)) (= x (ty a)) (= s (min-stage a)))
-              ((set (ty t) (unary-ty k x)) (set (min-stage t) (unary-stage k s))) :ruleset types)
-        (rule ((= t (Binary k a b)) (= x (ty a)) (= sa (min-stage a)) (= sb (min-stage b)))
-              ((set (ty t) (binary-ty k x)) (set (min-stage t) (max sa sb))) :ruleset types)
-        (rule ((= t (Ternary k a b c)) (= x (ty a)) (= sa (min-stage a)) (= sb (min-stage b)) (= sc (min-stage c)))
-              ((set (ty t) (ternary-ty k x)) (set (min-stage t) (max sa (max sb sc)))) :ruleset types)
-        (rule ((= t (Quaternary k a b c d)) (= x (ty a)) (= sa (min-stage a)) (= sb (min-stage b)) (= sc (min-stage c)) (= sd (min-stage d)))
-              ((set (ty t) (quaternary-ty k x)) (set (min-stage t) (max (max sa sb) (max sc sd)))) :ruleset types)
-        (rule ((= t (Choose c a b)) (= x (ty a)) (= sc (min-stage c)) (= sa (min-stage a)) (= sb (min-stage b)))
-              ((set (ty t) x) (set (min-stage t) (max sc (max sa sb)))) :ruleset types)
-
-        (rule ((= j (Index e id lo hi true limit)))
-              ((set (ty j) $TY_INT) (set (min-stage j) 0)) :ruleset types)
-        (rule ((= j (Index e id lo hi false limit)) (= l (min-stage lo)) (= h (min-stage hi)))
-              ((set (ty j) $TY_INT) (set (min-stage j) (max l h))) :ruleset types)
-        (rule ((= t (Fold k j body f seed)) (= j (Index e id lo hi share limit))
-               (= x (ty body)) (= a (min-stage lo)) (= b (min-stage hi)) (= c (min-stage body))
-               (= d (min-stage f)) (= h (min-stage seed)))
-              ((set (ty t) (fold-ty k x))
-               (set (min-stage t) (max (max a b) (max c (max d h))))) :ruleset types)
-
-        (relation FloatTerm (Term))
-        (relation ColorTerm (Term))
-        (relation RealTerm (Term))
-        (relation Numeric (Term))
-        (relation Scalar (Term))
-        (relation FloatLiteral (Term f64))
-        (rule ((= $TY_FLOAT (ty t))) ((FloatTerm t) (RealTerm t) (Numeric t) (Scalar t)) :ruleset types)
-        (rule ((= $TY_COLOR (ty t))) ((ColorTerm t) (RealTerm t) (Numeric t) (Scalar t)) :ruleset types)
-        (rule ((= $TY_INT (ty t))) ((Numeric t) (Scalar t)) :ruleset types)
-        (rule ((= $TY_BOOL (ty t))) ((Scalar t)) :ruleset types)
-        (rule ((= t (Const v)) (= x (float-value v))) ((FloatLiteral t x)) :ruleset types)
-
-        // Interval analysis directly on e-classes (hypothesis `h == $none` means empty facts;
-        // `h != $none` means `{ h -> present_only(bounds(h)) }`).
+        // Conditional interval analysis for `CheckZero` (`h` hypothesis means
+        // `{ h -> present_only(bounds(h)) }`), plus `fract-range` tightening.
         (ruleset ranges)
-        (function bounds (Term) Band :merge (meet-bounds old new))
         (function under (Term Term) Band :merge (meet-bounds old new))
         (relation Estimate (Term Term))
         (relation Compute (Term Term))
 
-        (rule ((= _ (ty t))) ((Compute $none t)) :ruleset ranges)
-        (rule ((= b (under $none t))) ((set (bounds t) b)) :ruleset ranges)
-        (rule ((Estimate h t) (!= h $none) (= h t) (= r (bounds h)))
-              ((set (under h t) (present-only r))) :ruleset ranges)
+        (rule ((= t (Binary $Subtract a (Unary $Floor a))) (= ma (term-meta a)))
+              ((set (term-meta t) (with-fract-bounds ma))) :ruleset ranges)
+
+        (rule ((Estimate h t) (= h t) (= mh (term-meta h)))
+              ((set (under h t) (present-only (meta-bounds mh)))) :ruleset ranges)
         (rule ((Estimate h t) (!= h t)) ((Compute h t)) :ruleset ranges)
         (rule ((Estimate h t) (!= h t) (= t (Unary _ a))) ((Estimate h a)) :ruleset ranges)
         (rule ((Estimate h t) (!= h t) (= t (Binary _ a b))) ((Estimate h a) (Estimate h b)) :ruleset ranges)
@@ -838,7 +1189,7 @@ oatlog::compile_egraph_strict!(
               ((Estimate h j) (Estimate h a) (Estimate h b) (Estimate h c)) :ruleset ranges)
 
         (rule ((Compute h t) (= t (Const v))) ((set (under h t) (value-bounds v))) :ruleset ranges)
-        (rule ((Compute h t) (= t (Param e i)) (= b (param-bounds e i))) ((set (under h t) b)) :ruleset ranges)
+        (rule ((Compute h t) (= t (Param e i))) ((set (under h t) (param-bounds e i))) :ruleset ranges)
         (rule ((Compute h t) (= t (Context k))) ((set (under h t) (context-bounds k))) :ruleset ranges)
         (rule ((Compute h t) (= t (Absent))) ((set (under h t) $ANY_BAND)) :ruleset ranges)
         (rule ((Compute h t) (= t (Integral e i))) ((set (under h t) $ANY_BAND)) :ruleset ranges)
@@ -849,14 +1200,16 @@ oatlog::compile_egraph_strict!(
         (rule ((Compute h t) (= t (Quaternary op a b c d))) ((set (under h t) $ANY_BAND)) :ruleset ranges)
         (rule ((Compute h t)
                (any-of ((= t (Switch _ _))) ((= t (Items _))) ((= t (Pick _ _))))
-               (= b (bounds t)))
-              ((set (under h t) b)) :ruleset ranges)
+               (= mt (term-meta t)))
+              ((set (under h t) (meta-bounds mt))) :ruleset ranges)
 
-        (rule ((Compute h t) (= t (Unary op a)) (= x (under h a)) (= k (ty t)))
-              ((set (under h t) (unary-range op x k))) :ruleset ranges)
-        (rule ((Compute h t) (= t (Binary op a b)) (= x (under h a)) (= y (under h b)) (= ka (ty a)) (= kt (ty t)))
-              ((set (under h t) (binary-range op x y ka kt))) :ruleset ranges)
-        (rule ((Compute h t) (= t (Binary $Multiply a a)) (= x (under h a)) (= ka (ty a)) (!= ka $TY_INT))
+        (rule ((Compute h t) (= t (Unary op a)) (= x (under h a)) (= mt (term-meta t)))
+              ((set (under h t) (unary-range op x (meta-ty mt)))) :ruleset ranges)
+        (rule ((Compute h t) (= t (Binary op a b)) (= x (under h a)) (= y (under h b))
+               (= ma (term-meta a)) (= mt (term-meta t)))
+              ((set (under h t) (binary-range op x y (meta-ty ma) (meta-ty mt)))) :ruleset ranges)
+        (rule ((Compute h t) (= t (Binary $Multiply a a)) (= x (under h a))
+               (= ma (term-meta a)) (!= (meta-ty ma) $TY_INT))
               ((set (under h t) (square-range x))) :ruleset ranges)
         (rule ((Compute h t) (= t (Binary $Subtract a (Unary $Floor a))) (= x (under h a)))
               ((set (under h t) (fract-range x))) :ruleset ranges)
@@ -875,12 +1228,12 @@ oatlog::compile_egraph_strict!(
               ((set (contributions h t) (zero-to n))) :ruleset ranges)
         (rule ((Compute h t) (= t (Fold op j x f d)) (is-scalar-fold op))
               ((set (under h t) $ANY_BAND)) :ruleset ranges)
-        (rule ((Compute h t) (= t (Fold $Sum j a f d)) (= $TY_INT (ty a)) (= x (under h a))
+        (rule ((Compute h t) (= t (Fold $Sum j a f d)) (= ma (term-meta a)) (is-int ma) (= x (under h a))
                (is-finite x) (= n (contributions h t)))
               ((set (under h t) (sum-int-range x n))) :ruleset ranges)
-        (rule ((Compute h t) (= t (Fold op j a f d)) (is-min-max op) (= $TY_FLOAT (ty a)) (= x (under h a)))
+        (rule ((Compute h t) (= t (Fold op j a f d)) (is-min-max op) (= ma (term-meta a)) (is-float ma) (= x (under h a)))
               ((set (under h t) (optional-band x))) :ruleset ranges)
-        (rule ((Compute h t) (= t (Fold op j a f d)) (is-min-max op) (= $TY_FLOAT (ty a))
+        (rule ((Compute h t) (= t (Fold op j a f d)) (is-min-max op) (= ma (term-meta a)) (is-float ma)
                (= x (under h a)) (= n (contributions h t)) (is-at-least-one n))
               ((set (under h t) x)) :ruleset ranges)
         (rule ((Compute h t) (= t (Fold $Table j a f d)) (= x (under h a)) (= n (count-of h j)))
@@ -888,16 +1241,16 @@ oatlog::compile_egraph_strict!(
         (rule ((Compute h t) (= t (Fold $RunningSum j a f d)) (= n (count-of h j)))
               ((set (under h t) (running-sum-unknown n))) :ruleset ranges)
         (rule ((Compute h t) (= t (Fold $RunningSum j a f d)) (= x (under h a)) (= n (count-of h j))
-               (= $TY_INT (ty a)) (is-finite x))
+               (= ma (term-meta a)) (is-int ma) (is-finite x))
               ((set (under h t) (running-sum-int x n))) :ruleset ranges)
 
         // Native :subsume simplifications for terms constructed during search.
         (ruleset simplify)
-        (rule ((= t (Unary op (Const a))) (= k (ty t)) (= x (eval-unary op a k)))
+        (rule ((= t (Unary op (Const a))) (= mt (term-meta t)) (= x (eval-unary op a (meta-ty mt))))
               ((let r (Const x)) (union t r) (subsume (Unary op (Const a)))) :ruleset simplify)
-        (rule ((= t (Binary op (Const a) (Const b))) (= k (ty t)) (= x (eval-binary op a b k)))
+        (rule ((= t (Binary op (Const a) (Const b))) (= mt (term-meta t)) (= x (eval-binary op a b (meta-ty mt))))
               ((let r (Const x)) (union t r) (subsume (Binary op (Const a) (Const b)))) :ruleset simplify)
-        (rule ((= t (Ternary op (Const a) (Const b) (Const c))) (= k (ty t)) (= x (eval-ternary op a b c k)))
+        (rule ((= t (Ternary op (Const a) (Const b) (Const c))) (= mt (term-meta t)) (= x (eval-ternary op a b c (meta-ty mt))))
               ((let r (Const x)) (union t r) (subsume (Ternary op (Const a) (Const b) (Const c)))) :ruleset simplify)
 
         (rule ((= t (Unary $Red (Ternary $Rgb r g b))))
@@ -942,33 +1295,34 @@ oatlog::compile_egraph_strict!(
               ((union t a) (subsume (Binary $Min a a))) :ruleset simplify)
         (rule ((= t (Binary $Max a a)))
               ((union t a) (subsume (Binary $Max a a))) :ruleset simplify)
-        (rule ((= t (Binary $Multiply $black x)) (= bx (bounds x)) (is-finite bx))
+        (rule ((= t (Binary $Multiply $black x)) (= mx (term-meta x)) (is-finite-meta mx))
               ((union t $black) (subsume (Binary $Multiply $black x))) :ruleset simplify)
-        (rule ((= t (Binary $Multiply a $zero)) (= ba (bounds a)) (is-finite ba) (= $TY_COLOR (ty a)))
+        (rule ((= t (Binary $Multiply a $zero)) (= ma (term-meta a)) (is-color ma) (is-finite-meta ma))
               ((union t $black) (subsume (Binary $Multiply a $zero))) :ruleset simplify)
-        (rule ((= t (Binary $Multiply a $zero)) (= ba (bounds a)) (is-finite ba) (= $TY_FLOAT (ty a)))
+        (rule ((= t (Binary $Multiply a $zero)) (= ma (term-meta a)) (is-float ma) (is-finite-meta ma))
               ((union t $zero) (subsume (Binary $Multiply a $zero))) :ruleset simplify)
-        (rule ((= t (Binary $Multiply $zero a)) (= ba (bounds a)) (is-finite ba) (= $TY_FLOAT (ty a)))
+        (rule ((= t (Binary $Multiply $zero a)) (= ma (term-meta a)) (is-float ma) (is-finite-meta ma))
               ((union t $zero) (subsume (Binary $Multiply $zero a))) :ruleset simplify)
-        (rule ((= t (Binary $Power a $zero)) (= ba (bounds a)) (is-finite ba))
+        (rule ((= t (Binary $Power a $zero)) (= ma (term-meta a)) (is-finite-meta ma))
               ((union t $one) (subsume (Binary $Power a $zero))) :ruleset simplify)
         (rule ((= t (Binary $Power a $one)))
               ((union t a) (subsume (Binary $Power a $one))) :ruleset simplify)
-        (rule ((= t (Ternary $Hsv h s $zero)) (= bs (bounds s)) (is-finite bs))
+        (rule ((= t (Ternary $Hsv h s $zero)) (= ms (term-meta s)) (is-finite-meta ms))
               ((union t $black) (subsume (Ternary $Hsv h s $zero))) :ruleset simplify)
-        (rule ((= t (Ternary $Hsv h s v)) (FloatLiteral s sv) (is-zero-f64 sv)
-               (= bv (bounds v)) (is-finite bv))
+        (rule ((= t (Ternary $Hsv h s v)) (= ms (term-meta s)) (is-zero-lit ms)
+               (= mv (term-meta v)) (is-finite-meta mv))
               ((let r (Ternary $Rgb v v v)) (union t r) (subsume (Ternary $Hsv h s v))) :ruleset simplify)
-        (rule ((= t (Unary $Sqrt (Binary $Multiply x x))) (FloatTerm x)
-               (= bt (bounds t)) (is-finite bt))
+        (rule ((= t (Unary $Sqrt (Binary $Multiply x x))) (= mx (term-meta x)) (is-float mx)
+               (= mt (term-meta t)) (is-finite-meta mt))
               ((let r (Unary $Abs x)) (union t r) (subsume (Unary $Sqrt (Binary $Multiply x x)))) :ruleset simplify)
-        (rule ((= t (Ternary $Mix a a k)) (= ba (bounds a)) (is-finite ba) (= bk (bounds k)) (is-finite bk))
+        (rule ((= t (Ternary $Mix a a k)) (= ma (term-meta a)) (is-finite-meta ma)
+               (= mk (term-meta k)) (is-finite-meta mk))
               ((union t a) (subsume (Ternary $Mix a a k))) :ruleset simplify)
-        (rule ((= t (Ternary $Mix a b k)) (FloatLiteral k kv) (is-zero-f64 kv)
-               (= bb (bounds b)) (is-finite bb))
+        (rule ((= t (Ternary $Mix a b k)) (= mk (term-meta k)) (is-zero-lit mk)
+               (= mb (term-meta b)) (is-finite-meta mb))
               ((union t a) (subsume (Ternary $Mix a b k))) :ruleset simplify)
-        (rule ((= t (Ternary $Mix a b k)) (FloatLiteral k kv) (is-one-f64 kv)
-               (= ba (bounds a)) (is-finite ba))
+        (rule ((= t (Ternary $Mix a b k)) (= mk (term-meta k)) (is-one-lit mk)
+               (= ma (term-meta a)) (is-finite-meta ma))
               ((union t b) (subsume (Ternary $Mix a b k))) :ruleset simplify)
         (rule ((= t (Choose $yes a b)))
               ((union t a) (subsume (Choose $yes a b))) :ruleset simplify)
@@ -984,7 +1338,7 @@ oatlog::compile_egraph_strict!(
               ((let r (Choose c b a)) (union t r) (subsume (Choose (Unary $Not c) a b))) :ruleset simplify)
 
         (schedule settle
-            (saturate (seq (saturate types) (saturate ranges) (saturate simplify))))
+            (saturate (seq (saturate ranges) (saturate simplify))))
 
         // Equality saturation rules directly on Term.
         (ruleset analyze)
@@ -1006,14 +1360,14 @@ oatlog::compile_egraph_strict!(
         (relation Exponential (Term Term Term f64))
         (relation FiniteFactor (Term Term Term))
 
-        (rule ((FloatTerm t) (= bt (bounds t)) (is-zero-range bt))
+        (rule ((= mt (term-meta t)) (is-float mt) (is-zero-range-meta mt))
               ((Zero t)) :ruleset analyze)
 
         (rule ((= n (Unary $Exp x))) ((Factor x x 1.0)) :ruleset analyze)
         (rule ((= n (Unary $Exp (Binary $Divide x y))))
               ((Factor x x 1.0) (Factor y y 1.0)) :ruleset analyze)
         (rule ((any-of ((= p (Binary $Multiply x y))) ((= p (Binary $Multiply y x))))
-               (FloatLiteral y k))
+               (= my (term-meta y)) (= k (meta-float-lit my)))
               ((Factor p x k)) :ruleset analyze)
         (rule ((= n (Unary $Exp p)) (Factor p x k))
               ((Exponential n x $none k)) :ruleset shapes)
@@ -1036,16 +1390,16 @@ oatlog::compile_egraph_strict!(
               ((Candidate orig dist pref)) :ruleset validate)
 
         // Validate sqrt-comparison squaring only when `r * r` stays finite.
-        (rule ((CheckSqCmp n op a b sq) (= bs (bounds sq)) (is-finite bs))
+        (rule ((CheckSqCmp n op a b sq) (= ms (term-meta sq)) (is-finite-meta ms))
               ((let r (Binary op a b)) (Candidate n r 0)) :ruleset validate)
 
         // Validate ring-to-disk outer bound only when `(c + w)^2` stays finite.
-        (rule ((CheckDiskBound n hi2 r) (= bh (bounds hi2)) (is-finite bh))
+        (rule ((CheckDiskBound n hi2 r) (= mh (term-meta hi2)) (is-finite-meta mh))
               ((Candidate n r 1)) :ruleset validate)
 
         // Validate exponential splitting only when both split factors stay finite.
-        (rule ((CheckExpSplit n ea eb) (= ba (bounds ea)) (is-finite ba)
-               (= bb (bounds eb)) (is-finite bb))
+        (rule ((CheckExpSplit n ea eb) (= ma (term-meta ea)) (is-finite-meta ma)
+               (= mb (term-meta eb)) (is-finite-meta mb))
               ((let r (Binary $Multiply ea eb)) (Candidate n r 2)) :ruleset validate)
 
         // x +/- z equals x if z is always zero whenever x is present.
@@ -1054,13 +1408,13 @@ oatlog::compile_egraph_strict!(
               ((Candidate n x 7)) :ruleset validate)
 
         // A color operand always comes first in a well-typed product.
-        (rule ((CheckScale n x k) (= bk (bounds k)) (is-finite bk) (ColorTerm x))
+        (rule ((CheckScale n x k) (= mk (term-meta k)) (is-finite-meta mk) (= mx (term-meta x)) (is-color mx))
               ((let r (Binary $Multiply x k)) (Candidate n r 8)) :ruleset validate)
-        (rule ((CheckScale n x k) (= bk (bounds k)) (is-finite bk) (FloatTerm x) (FloatTerm k))
+        (rule ((CheckScale n x k) (= mk (term-meta k)) (is-finite-meta mk) (is-float mk) (= mx (term-meta x)) (is-float mx))
               ((let r (Binary $Multiply x k)) (Candidate n r 8)) :ruleset validate)
-        (rule ((CheckScale n x k) (= bk (bounds k)) (is-finite bk) (FloatTerm x) (ColorTerm k))
+        (rule ((CheckScale n x k) (= mk (term-meta k)) (is-finite-meta mk) (is-color mk) (= mx (term-meta x)) (is-float mx))
               ((let r (Binary $Multiply k x)) (Candidate n r 8)) :ruleset validate)
-        (rule ((CheckProduct n x k) (= bk (bounds k)) (is-finite bk))
+        (rule ((CheckProduct n x k) (= mk (term-meta k)) (is-finite-meta mk))
               ((let r (Binary $Multiply x k)) (Candidate n r 9)) :ruleset validate)
 
         // Integral powers by squaring (positive and negative integer exponents).
@@ -1081,48 +1435,50 @@ oatlog::compile_egraph_strict!(
         (rule ((RaiseNeg n x k pref) (= y (raised x k)))
               ((let r (Binary $Divide $one y)) (Candidate n r pref)) :ruleset validate)
 
-        (rule ((= n (Binary $Power x y)) (FloatTerm x) (FloatLiteral y exponent) (= k (int-exponent exponent)))
+        (rule ((= n (Binary $Power x y)) (= mx (term-meta x)) (is-float mx)
+               (= my (term-meta y)) (= exponent (meta-float-lit my)) (= k (int-exponent exponent)))
               ((Raise n x k 0)) :ruleset explore)
-        (rule ((= n (Binary $Power x y)) (FloatTerm x) (FloatLiteral y exponent)
-               (= k (neg-int-exponent exponent)) (= bx (bounds x)) (is-finite bx))
+        (rule ((= n (Binary $Power x y)) (= mx (term-meta x)) (is-float mx) (is-finite-meta mx)
+               (= my (term-meta y)) (= exponent (meta-float-lit my)) (= k (neg-int-exponent exponent)))
               ((RaiseNeg n x k 0)) :ruleset explore)
-        (rule ((= n (Binary $Power x y)) (FloatTerm x) (FloatLiteral y exponent)
-               (is-half-f64 exponent) (= bx (bounds x)) (is-finite bx) (is-nonnegative bx))
+        (rule ((= n (Binary $Power x y)) (= mx (term-meta x)) (is-float mx) (is-finite-meta mx) (is-nonnegative-meta mx)
+               (= my (term-meta y)) (is-half-lit my))
               ((let r (Unary $Sqrt x)) (Candidate n r 0)) :ruleset explore)
-        (rule ((= n (Binary $Power x y)) (FloatTerm x) (FloatLiteral y exponent)
-               (is-neg-one exponent) (= bx (bounds x)) (is-finite bx))
+        (rule ((= n (Binary $Power x y)) (= mx (term-meta x)) (is-float mx) (is-finite-meta mx)
+               (= my (term-meta y)) (is-neg-one-lit my))
               ((let r (Binary $Divide $one x)) (Candidate n r 0)) :ruleset explore)
         (rule ((= n (Binary $Multiply (Unary $Sqrt x) (Unary $Sqrt x)))
-               (FloatTerm x) (= bx (bounds x)) (is-nonnegative bx))
+               (= mx (term-meta x)) (is-float mx) (is-nonnegative-meta mx))
               ((Candidate n x 0)) :ruleset explore)
         // Distribute unary negation out of float products so `(-sqrt(u)) * sqrt(u)`
         // simplifies to `-u` and constant factors fold cleanly.
         (rule ((any-of ((= n (Binary $Multiply (Unary $Negate a) b)))
                        ((= n (Binary $Multiply a (Unary $Negate b)))))
-               (FloatTerm a) (FloatTerm b))
+               (= ma (term-meta a)) (is-float ma) (= mb (term-meta b)) (is-float mb))
               ((let p (Binary $Multiply a b))
                (let r (Unary $Negate p))
                (Candidate n r 1)) :ruleset explore)
         (rule ((any-of ((= n (Unary $Exp (Binary $Add a b))))
                        ((= n (Unary $Exp (Binary $Add b a)))))
-               (FloatTerm a) (FloatTerm b)
-               (< (min-stage b) (min-stage a)) (= ba (bounds a)) (is-finite ba)
-               (= bb (bounds b)) (is-finite bb))
+               (= ma (term-meta a)) (is-float ma) (is-finite-meta ma)
+               (= mb (term-meta b)) (is-float mb) (is-finite-meta mb)
+               (stage-lt mb ma))
               ((let ea (Unary $Exp a)) (let eb (Unary $Exp b))
                (CheckExpSplit n ea eb)) :ruleset explore)
         (rule ((Exponential n x y p) (Exponential base x y q) (= k (power-ratio p q)))
               ((Raise n base k -1)) :ruleset explore)
-        (rule ((= n (Ternary $Mix a b t)) (FloatLiteral a v) (is-zero-f64 v))
+        (rule ((= n (Ternary $Mix a b t)) (= ma (term-meta a)) (is-zero-lit ma))
               ((let r (Binary $Multiply b t)) (Candidate n r 1)) :ruleset explore)
-        (rule ((= n (Ternary $Mix a b t)) (FloatLiteral t tv) (is-half-f64 tv)
-               (RealTerm a) (= ba (bounds a)) (is-finite ba) (= bb (bounds b)) (is-finite bb))
+        (rule ((= n (Ternary $Mix a b t)) (= mt (term-meta t)) (is-half-lit mt)
+               (= ma (term-meta a)) (is-real ma) (is-finite-meta ma)
+               (= mb (term-meta b)) (is-finite-meta mb))
               ((let s (Binary $Add a b)) (CheckScale n s t)) :ruleset explore)
 
         // Evaluate a tail expression under a strict comparison at the clamp boundary.
         (relation Threshold (Term bool Term Term Term Term))
-        (rule ((= c (Binary $Less x k)) (= n (Choose c a b)) (FloatTerm n))
+        (rule ((= c (Binary $Less x k)) (= n (Choose c a b)) (= mn (term-meta n)) (is-float mn))
               ((Threshold n true x k a b)) :ruleset shapes)
-        (rule ((= c (Binary $Greater x k)) (= n (Choose c a b)) (FloatTerm n))
+        (rule ((= c (Binary $Greater x k)) (= n (Choose c a b)) (= mn (term-meta n)) (is-float mn))
               ((Threshold n false x k a b)) :ruleset shapes)
         (relation At (bool Term Term Term i64))
         (relation AtValue (bool Term Term Term i64 Term))
@@ -1130,10 +1486,12 @@ oatlog::compile_egraph_strict!(
         (rule ((At side x k y d) (= y (Const _)))
               ((AtValue side x k y d y)) :ruleset derive)
         (rule ((At true x k y d) (> d 0) (= y (Ternary $Clamp x k h))
-               (= bk (bounds k)) (is-finite bk) (= bh (bounds h)) (is-finite bh) (is-entirely-le bk bh))
+               (= mk (term-meta k)) (is-finite-meta mk)
+               (= mh (term-meta h)) (is-finite-meta mh) (is-entirely-le-meta mk mh))
               ((AtValue true x k y d k)) :ruleset derive)
         (rule ((At false x k y d) (> d 0) (= y (Ternary $Clamp x l k))
-               (= bl (bounds l)) (is-finite bl) (= bk (bounds k)) (is-finite bk) (is-entirely-le bl bk))
+               (= ml (term-meta l)) (is-finite-meta ml)
+               (= mk (term-meta k)) (is-finite-meta mk) (is-entirely-le-meta ml mk))
               ((AtValue false x k y d k)) :ruleset derive)
         (rule ((At s x k y d) (> d 0) (= y (Binary op a b)) (is-edge-arith op))
               ((At s x k a (- d 1)) (At s x k b (- d 1))) :ruleset derive)
@@ -1145,63 +1503,72 @@ oatlog::compile_egraph_strict!(
 
         // Lift pure pointwise work out of a pixel-dependent select.
         (relation PixelSelect (Term Term Term Term))
-        (rule ((= n (Choose c a b)) (= 4 (min-stage c)))
+        (rule ((= n (Choose c a b)) (= mc (term-meta c)) (is-stage4 mc))
               ((PixelSelect n c a b)) :ruleset analyze)
         (rule ((PixelSelect n c a b) (!= a b) (= a (Unary op x)) (= b (Unary op y))
-               (Scalar x) (= (ty x) (ty y)) (is-pointwise-unary op))
+               (= mx (term-meta x)) (is-scalar mx) (= my (term-meta y)) (same-ty mx my) (is-pointwise-unary op))
               ((let inner (Choose c x y)) (let r (Unary op inner)) (Candidate n r 3)) :ruleset explore)
         (rule ((PixelSelect n c a b) (!= a b) (= a (Binary op x y)) (= b (Binary op x v))
-               (is-liftable op) (= (ty y) (ty v)))
+               (is-liftable op) (= my (term-meta y)) (= mv (term-meta v)) (same-ty my mv))
               ((let inner (Choose c y v)) (let r (Binary op x inner)) (Candidate n r 3)) :ruleset explore)
         (rule ((PixelSelect n c a b) (!= a b) (= a (Binary op x y)) (= b (Binary op u y))
-               (is-liftable op) (= (ty x) (ty u)) (Numeric x))
+               (is-liftable op) (= mx (term-meta x)) (is-numeric mx) (= mu (term-meta u)) (same-ty mx mu))
               ((let inner (Choose c x u)) (let r (Binary op inner y)) (Candidate n r 3)) :ruleset explore)
-        (rule ((PixelSelect n c a b) (= b (Binary $Multiply a k)) (ColorTerm a) (FloatTerm k))
+        (rule ((PixelSelect n c a b) (= b (Binary $Multiply a k))
+               (= ma (term-meta a)) (is-color ma) (= mk (term-meta k)) (is-float mk))
               ((let inner (Choose c $one k)) (let r (Binary $Multiply a inner)) (Candidate n r 4)) :ruleset explore)
-        (rule ((PixelSelect n c a b) (= a (Binary $Multiply b k)) (ColorTerm b) (FloatTerm k))
+        (rule ((PixelSelect n c a b) (= a (Binary $Multiply b k))
+               (= mb (term-meta b)) (is-color mb) (= mk (term-meta k)) (is-float mk))
               ((let inner (Choose c k $one)) (let r (Binary $Multiply b inner)) (Candidate n r 4)) :ruleset explore)
 
         (rule ((= n (Binary $GradientSample p (Ternary $Clamp x l h)))
-               (= p (Param e i)) (FloatLiteral l lo) (FloatLiteral h hi)
-               (= pb (param-bounds e i)) (is-covers pb lo hi))
+               (= p (Param e i)) (= ml (term-meta l)) (= lo (meta-float-lit ml))
+               (= mh (term-meta h)) (= hi (meta-float-lit mh))
+               (is-covers (param-bounds e i) lo hi))
               ((let r (Binary $GradientSample p x)) (Candidate n r 5)) :ruleset explore)
 
         (rule ((any-of ((= n (Binary $Add x b))) ((= n (Binary $Add b x))))
-               (Factor b t v) (is-neg-one v) (RealTerm n))
+               (Factor b t v) (is-neg-one v) (= mn (term-meta n)) (is-real mn))
               ((let r (Binary $Subtract x t)) (Candidate n r 6)) :ruleset explore)
-        (rule ((= n (Binary $Subtract x b)) (Factor b t v) (is-neg-one v) (RealTerm n))
+        (rule ((= n (Binary $Subtract x b)) (Factor b t v) (is-neg-one v) (= mn (term-meta n)) (is-real mn))
               ((let r (Binary $Add x t)) (Candidate n r 6)) :ruleset explore)
 
         // Factor a shared multiplier.
-        (rule ((= p (Binary $Multiply a b)) (= bp (bounds p)) (is-finite bp))
+        (rule ((= p (Binary $Multiply a b)) (= mp (term-meta p)) (is-finite-meta mp))
               ((FiniteFactor p a b) (FiniteFactor p b a)) :ruleset analyze)
-        (rule ((= n (Binary $Add a b)) (RealTerm n) (FiniteFactor a common t) (FiniteFactor b common u)
-               (RealTerm t) (= (ty t) (ty u)))
+        (rule ((= n (Binary $Add a b)) (= mn (term-meta n)) (is-real mn)
+               (FiniteFactor a common t) (FiniteFactor b common u)
+               (= mt (term-meta t)) (is-real mt) (= mu (term-meta u)) (same-ty mt mu))
               ((let r (Binary $Add t u)) (CheckScale n common r)) :ruleset explore)
-        (rule ((= n (Binary $Subtract a b)) (RealTerm n) (FiniteFactor a common t) (FiniteFactor b common u)
-               (RealTerm t) (= (ty t) (ty u)))
+        (rule ((= n (Binary $Subtract a b)) (= mn (term-meta n)) (is-real mn)
+               (FiniteFactor a common t) (FiniteFactor b common u)
+               (= mt (term-meta t)) (is-real mt) (= mu (term-meta u)) (same-ty mt mu))
               ((let r (Binary $Subtract t u)) (CheckScale n common r)) :ruleset explore)
 
-        (rule ((= n (Binary $Add a b)) (FloatTerm n) (Zero b))
+        (rule ((= n (Binary $Add a b)) (= mn (term-meta n)) (is-float mn) (Zero b))
               ((CheckZero n a b)) :ruleset explore)
-        (rule ((= n (Binary $Subtract a b)) (FloatTerm n) (Zero b))
+        (rule ((= n (Binary $Subtract a b)) (= mn (term-meta n)) (is-float mn) (Zero b))
               ((CheckZero n a b)) :ruleset explore)
 
         (relation Product (Term Term Term Term))
-        (rule ((= n (Binary $Multiply inner k)) (FiniteFactor inner x t))
+        (rule ((= n (Binary $Multiply inner k)) (!= n inner) (FiniteFactor inner x t) (!= n x) (!= inner x))
               ((Product n k x t)) :ruleset shapes)
-        (rule ((= n (Binary $Multiply k inner)) (FiniteFactor inner x t) (FloatTerm k) (FloatTerm inner))
+        (rule ((= n (Binary $Multiply k inner)) (!= n inner) (FiniteFactor inner x t) (!= n x) (!= inner x)
+               (= mk (term-meta k)) (is-float mk) (= mi (term-meta inner)) (is-float mi))
               ((Product n k x t)) :ruleset shapes)
-        (rule ((Product n k x t) (ColorTerm x) (FloatTerm t))
+        (rule ((Product n k x t) (= mx (term-meta x)) (is-color mx) (= mt (term-meta t)) (is-float mt))
               ((let r (Binary $Multiply k t)) (CheckProduct n x r)) :ruleset explore)
-        (rule ((Product n k x t) (= 4 (min-stage x)) (FloatTerm x) (< (min-stage t) 4) (FloatTerm t))
+        (rule ((Product n k x t) (= mx (term-meta x)) (is-stage4 mx) (is-float mx)
+               (= mt (term-meta t)) (is-low-stage mt) (is-float mt)
+               (= mk (term-meta k)) (is-low-stage mk))
               ((let r (Binary $Multiply t k)) (CheckProduct n x r)) :ruleset explore)
 
         // Reciprocal hoisting: hoist lower-stage float divisors whose present
         // values are bounded away from zero (so `1 / d` cannot overflow to NaN
         // for any present `d`; missing `d` stays missing on both sides).
-        (rule ((= n (Binary $Divide x d)) (RealTerm x) (FloatTerm d) (!= d $one)
-               (< (min-stage d) (min-stage x)) (= bd (bounds d)) (is-away-from-zero bd))
+        (rule ((= n (Binary $Divide x d)) (!= d $one)
+               (= mx (term-meta x)) (is-real mx)
+               (= md (term-meta d)) (is-float md) (stage-lt md mx) (is-away-from-zero-meta md))
               ((let inv (Binary $Divide $one d))
                (let r (Binary $Multiply x inv))
                (Candidate n r 4)) :ruleset explore)
@@ -1211,107 +1578,116 @@ oatlog::compile_egraph_strict!(
         //   kind 1: parent = high - low
         //   kind 2: parent = low - high
         (rule ((any-of ((= p (Binary $Add high low))) ((= p (Binary $Add low high))))
-               (RealTerm p) (= (ty high) (ty low))
-               (= 4 (min-stage high)) (< (min-stage low) 4) (= bl (bounds low)) (is-finite bl))
+               (= mp (term-meta p)) (is-real mp)
+               (= mh (term-meta high)) (is-stage4 mh)
+               (= ml (term-meta low)) (same-ty mh ml) (is-low-stage ml) (is-finite-meta ml))
               ((StageShift p high low 0)) :ruleset shapes)
-        (rule ((= p (Binary $Subtract high low)) (RealTerm p) (= (ty high) (ty low))
-               (= 4 (min-stage high)) (< (min-stage low) 4) (= bl (bounds low)) (is-finite bl))
+        (rule ((= p (Binary $Subtract high low)) (= mp (term-meta p)) (is-real mp)
+               (= mh (term-meta high)) (is-stage4 mh)
+               (= ml (term-meta low)) (same-ty mh ml) (is-low-stage ml) (is-finite-meta ml))
               ((StageShift p high low 1)) :ruleset shapes)
-        (rule ((= p (Binary $Subtract low high)) (RealTerm p) (= (ty high) (ty low))
-               (= 4 (min-stage high)) (< (min-stage low) 4) (= bl (bounds low)) (is-finite bl))
+        (rule ((= p (Binary $Subtract low high)) (= mp (term-meta p)) (is-real mp)
+               (= mh (term-meta high)) (is-stage4 mh)
+               (= ml (term-meta low)) (same-ty mh ml) (is-low-stage ml) (is-finite-meta ml))
               ((StageShift p high low 2)) :ruleset shapes)
 
         (rule ((any-of ((= n (Binary $Add p low2))) ((= n (Binary $Add low2 p))))
-               (StageShift p high low1 0) (= (ty high) (ty low2))
-               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+               (StageShift p high low1 0) (!= n p) (!= n high)
+               (= mh (term-meta high)) (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
               ((let inner (Binary $Add low1 low2))
                (let r (Binary $Add high inner))
                (Candidate n r 4)) :ruleset explore)
-        (rule ((= n (Binary $Subtract p low2)) (StageShift p high low1 0) (= (ty high) (ty low2))
-               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+        (rule ((= n (Binary $Subtract p low2)) (StageShift p high low1 0) (!= n p) (!= n high)
+               (= mh (term-meta high)) (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
               ((let inner (Binary $Subtract low1 low2))
                (let r (Binary $Add high inner))
                (Candidate n r 4)) :ruleset explore)
-        (rule ((= n (Binary $Subtract low2 p)) (StageShift p high low1 0) (= (ty high) (ty low2))
-               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+        (rule ((= n (Binary $Subtract low2 p)) (StageShift p high low1 0) (!= n p) (!= n high)
+               (= mh (term-meta high)) (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
               ((let inner (Binary $Subtract low2 low1))
                (let r (Binary $Subtract inner high))
                (Candidate n r 4)) :ruleset explore)
         (rule ((any-of ((= n (Binary $Add p low2))) ((= n (Binary $Add low2 p))))
-               (StageShift p high low1 1) (= (ty high) (ty low2))
-               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+               (StageShift p high low1 1) (!= n p) (!= n high)
+               (= mh (term-meta high)) (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
               ((let inner (Binary $Subtract low2 low1))
                (let r (Binary $Add high inner))
                (Candidate n r 4)) :ruleset explore)
-        (rule ((= n (Binary $Subtract p low2)) (StageShift p high low1 1) (= (ty high) (ty low2))
-               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+        (rule ((= n (Binary $Subtract p low2)) (StageShift p high low1 1) (!= n p) (!= n high)
+               (= mh (term-meta high)) (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
               ((let inner (Binary $Add low1 low2))
                (let r (Binary $Subtract high inner))
                (Candidate n r 4)) :ruleset explore)
-        (rule ((= n (Binary $Subtract low2 p)) (StageShift p high low1 1) (= (ty high) (ty low2))
-               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+        (rule ((= n (Binary $Subtract low2 p)) (StageShift p high low1 1) (!= n p) (!= n high)
+               (= mh (term-meta high)) (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
               ((let inner (Binary $Add low2 low1))
                (let r (Binary $Subtract inner high))
                (Candidate n r 4)) :ruleset explore)
         (rule ((any-of ((= n (Binary $Add p low2))) ((= n (Binary $Add low2 p))))
-               (StageShift p high low1 2) (= (ty high) (ty low2))
-               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+               (StageShift p high low1 2) (!= n p) (!= n high)
+               (= mh (term-meta high)) (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
               ((let inner (Binary $Add low1 low2))
                (let r (Binary $Subtract inner high))
                (Candidate n r 4)) :ruleset explore)
-        (rule ((= n (Binary $Subtract p low2)) (StageShift p high low1 2) (= (ty high) (ty low2))
-               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+        (rule ((= n (Binary $Subtract p low2)) (StageShift p high low1 2) (!= n p) (!= n high)
+               (= mh (term-meta high)) (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
               ((let inner (Binary $Subtract low1 low2))
                (let r (Binary $Subtract inner high))
                (Candidate n r 4)) :ruleset explore)
-        (rule ((= n (Binary $Subtract low2 p)) (StageShift p high low1 2) (= (ty high) (ty low2))
-               (< (min-stage low2) 4) (= b2 (bounds low2)) (is-finite b2))
+        (rule ((= n (Binary $Subtract low2 p)) (StageShift p high low1 2) (!= n p) (!= n high)
+               (= mh (term-meta high)) (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
               ((let inner (Binary $Subtract low2 low1))
                (let r (Binary $Add high inner))
                (Candidate n r 4)) :ruleset explore)
 
         // Color & HSV hoisting / factoring / RGB-space desaturation.
         (rule ((= n (Ternary $Hsv (Unary $Hue c) (Unary $Saturation c) (Unary $Intensity c)))
-               (= bc (bounds c)) (is-finite bc) (is-nonnegative bc))
+               (= mc (term-meta c)) (is-finite-meta mc) (is-nonnegative-meta mc))
               ((Candidate n c 0)) :ruleset explore)
         (rule ((any-of ((= n (Ternary $Hsv (Unary $Hue c) (Unary $Saturation c) (Binary $Multiply (Unary $Intensity c) k))))
                        ((= n (Ternary $Hsv (Unary $Hue c) (Unary $Saturation c) (Binary $Multiply k (Unary $Intensity c))))))
-               (FloatTerm k) (= bc (bounds c)) (is-finite bc) (is-nonnegative bc))
+               (= mk (term-meta k)) (is-float mk)
+               (= mc (term-meta c)) (is-finite-meta mc) (is-nonnegative-meta mc))
               ((let r (Binary $Multiply c k))
                (Candidate n r 1)) :ruleset explore)
         (rule ((any-of ((= n (Ternary $Hsv (Unary $Hue c) (Binary $Multiply (Unary $Saturation c) k) v)))
                        ((= n (Ternary $Hsv (Unary $Hue c) (Binary $Multiply k (Unary $Saturation c)) v))))
-               (= v (Unary $Intensity c)) (FloatTerm k)
-               (= bc (bounds c)) (is-finite bc) (is-nonnegative bc)
-               (= bk (bounds k)) (is-finite bk))
+               (= v (Unary $Intensity c))
+               (= mk (term-meta k)) (is-float mk) (is-finite-meta mk)
+               (= mc (term-meta c)) (is-finite-meta mc) (is-nonnegative-meta mc))
               ((let gray (Ternary $Rgb v v v))
                (let r (Ternary $Mix gray c k))
                (Candidate n r 1)) :ruleset explore)
         (rule ((= n (Ternary $Hsv (Unary $Hue c) (Ternary $Mix (Unary $Saturation c) z t) v))
-               (= v (Unary $Intensity c)) (FloatLiteral z zv) (is-zero-f64 zv)
-               (= bc (bounds c)) (is-finite bc) (is-nonnegative bc)
-               (= bt (bounds t)) (is-finite bt))
+               (= v (Unary $Intensity c)) (= mz (term-meta z)) (is-zero-lit mz)
+               (= mc (term-meta c)) (is-finite-meta mc) (is-nonnegative-meta mc)
+               (= mt (term-meta t)) (is-finite-meta mt))
               ((let gray (Ternary $Rgb v v v))
                (let r (Ternary $Mix c gray t))
                (Candidate n r 1)) :ruleset explore)
         (rule ((= n (Ternary $Hsv h s v)) (!= v $one)
-               (< (min-stage h) (min-stage v)) (< (min-stage s) (min-stage v))
-               (= bh (bounds h)) (is-finite bh) (= bs (bounds s)) (is-finite bs)
-               (= bv (bounds v)) (is-finite bv))
+               (= mh (term-meta h)) (is-finite-meta mh)
+               (= ms (term-meta s)) (is-finite-meta ms)
+               (= mv (term-meta v)) (is-finite-meta mv)
+               (stage-lt mh mv) (stage-lt ms mv))
               ((let unit (Ternary $Hsv h s $one))
                (let r (Binary $Multiply unit v))
                (Candidate n r 3)) :ruleset explore)
         (rule ((= n (Ternary $Hsv h s v)) (FiniteFactor v v1 v2)
-               (< (min-stage v2) (min-stage v1))
-               (= bh (bounds h)) (is-finite bh) (= bs (bounds s)) (is-finite bs)
-               (= b1 (bounds v1)) (is-finite b1) (= b2 (bounds v2)) (is-finite b2))
+               (= mh (term-meta h)) (is-finite-meta mh)
+               (= ms (term-meta s)) (is-finite-meta ms)
+               (= m1 (term-meta v1)) (is-finite-meta m1)
+               (= m2 (term-meta v2)) (is-finite-meta m2)
+               (stage-lt m2 m1))
               ((let inner (Ternary $Hsv h s v1))
                (let r (Binary $Multiply inner v2))
                (Candidate n r 5)) :ruleset explore)
         (rule ((= n (Ternary $Rgb r1 g1 b1))
                (FiniteFactor r1 a k) (FiniteFactor g1 b k) (FiniteFactor b1 c k)
-               (FloatTerm k) (= ba (bounds a)) (is-finite ba)
-               (= bb (bounds b)) (is-finite bb) (= bc (bounds c)) (is-finite bc))
+               (= mk (term-meta k)) (is-float mk)
+               (= ma (term-meta a)) (is-finite-meta ma)
+               (= mb (term-meta b)) (is-finite-meta mb)
+               (= mc (term-meta c)) (is-finite-meta mc))
               ((let base (Ternary $Rgb a b c))
                (let r (Binary $Multiply base k))
                (Candidate n r 5)) :ruleset explore)
@@ -1321,45 +1697,39 @@ oatlog::compile_egraph_strict!(
         // For a possibly-negative lower-stage `r`, guard the sign at `r`'s stage (`r >= 0 ? r * r : -1.0 | missing`).
         // Unlocks `I::Disk` tile culling for `length(p - c) <= r` and avoids per-pixel `Sqrt`.
         (rule ((= n (Binary op (Unary $Sqrt u) r)) (is-order-cmp op)
-               (FloatTerm u) (FloatTerm r)
-               (= bu (bounds u)) (is-nonnegative bu)
-               (= br (bounds r)) (is-finite br) (is-nonnegative br))
+               (= mu (term-meta u)) (is-float mu) (is-nonnegative-meta mu)
+               (= mr (term-meta r)) (is-float mr) (is-finite-meta mr) (is-nonnegative-meta mr))
               ((let r2 (Binary $Multiply r r))
                (CheckSqCmp n op u r2 r2)) :ruleset explore)
         (rule ((= n (Binary op r (Unary $Sqrt u))) (is-order-cmp op)
-               (FloatTerm u) (FloatTerm r)
-               (= bu (bounds u)) (is-nonnegative bu)
-               (= br (bounds r)) (is-finite br) (is-nonnegative br))
+               (= mu (term-meta u)) (is-float mu) (is-nonnegative-meta mu)
+               (= mr (term-meta r)) (is-float mr) (is-finite-meta mr) (is-nonnegative-meta mr))
               ((let r2 (Binary $Multiply r r))
                (CheckSqCmp n op r2 u r2)) :ruleset explore)
         (rule ((= n (Binary op (Unary $Sqrt u) r)) (is-lt-cmp op)
-               (FloatTerm u) (FloatTerm r) (< (min-stage r) (min-stage u))
-               (= bu (bounds u)) (is-nonnegative bu)
-               (= br (bounds r)) (is-finite br) (is-may-be-negative br))
+               (= mu (term-meta u)) (is-float mu) (is-nonnegative-meta mu)
+               (= mr (term-meta r)) (is-float mr) (stage-lt mr mu) (is-finite-meta mr) (is-may-be-negative-meta mr))
               ((let r2 (Binary $Multiply r r))
                (let nonneg (Binary $GreaterEqual r $zero))
                (let rhs (Choose nonneg r2 $missing))
                (CheckSqCmp n op u rhs r2)) :ruleset explore)
         (rule ((= n (Binary op (Unary $Sqrt u) r)) (is-gt-cmp op)
-               (FloatTerm u) (FloatTerm r) (< (min-stage r) (min-stage u))
-               (= bu (bounds u)) (is-nonnegative bu)
-               (= br (bounds r)) (is-finite br) (is-may-be-negative br))
+               (= mu (term-meta u)) (is-float mu) (is-nonnegative-meta mu)
+               (= mr (term-meta r)) (is-float mr) (stage-lt mr mu) (is-finite-meta mr) (is-may-be-negative-meta mr))
               ((let r2 (Binary $Multiply r r))
                (let nonneg (Binary $GreaterEqual r $zero))
                (let rhs (Choose nonneg r2 $neg_one))
                (CheckSqCmp n op u rhs r2)) :ruleset explore)
         (rule ((= n (Binary op r (Unary $Sqrt u))) (is-gt-cmp op)
-               (FloatTerm u) (FloatTerm r) (< (min-stage r) (min-stage u))
-               (= bu (bounds u)) (is-nonnegative bu)
-               (= br (bounds r)) (is-finite br) (is-may-be-negative br))
+               (= mu (term-meta u)) (is-float mu) (is-nonnegative-meta mu)
+               (= mr (term-meta r)) (is-float mr) (stage-lt mr mu) (is-finite-meta mr) (is-may-be-negative-meta mr))
               ((let r2 (Binary $Multiply r r))
                (let nonneg (Binary $GreaterEqual r $zero))
                (let lhs (Choose nonneg r2 $missing))
                (CheckSqCmp n op lhs u r2)) :ruleset explore)
         (rule ((= n (Binary op r (Unary $Sqrt u))) (is-lt-cmp op)
-               (FloatTerm u) (FloatTerm r) (< (min-stage r) (min-stage u))
-               (= bu (bounds u)) (is-nonnegative bu)
-               (= br (bounds r)) (is-finite br) (is-may-be-negative br))
+               (= mu (term-meta u)) (is-float mu) (is-nonnegative-meta mu)
+               (= mr (term-meta r)) (is-float mr) (stage-lt mr mu) (is-finite-meta mr) (is-may-be-negative-meta mr))
               ((let r2 (Binary $Multiply r r))
                (let nonneg (Binary $GreaterEqual r $zero))
                (let lhs (Choose nonneg r2 $neg_one))
@@ -1377,9 +1747,9 @@ oatlog::compile_egraph_strict!(
         (rule ((= n (Fold $Sum j (Choose c $zero b) $none d)))
               ((let nc (Unary $Not c))
                (let r (Fold $Sum j b nc d)) (Candidate n r 0)) :ruleset explore)
-        (rule ((= n (Fold $Max j (Choose c a $black) $none $none)) (ColorTerm a))
+        (rule ((= n (Fold $Max j (Choose c a $black) $none $none)) (= ma (term-meta a)) (is-color ma))
               ((let r (Fold $Max j a c $none)) (Candidate n r 0)) :ruleset explore)
-        (rule ((= n (Fold $Max j (Choose c $black b) $none $none)) (ColorTerm b))
+        (rule ((= n (Fold $Max j (Choose c $black b) $none $none)) (= mb (term-meta b)) (is-color mb))
               ((let nc (Unary $Not c))
                (let r (Fold $Max j b nc $none)) (Candidate n r 0)) :ruleset explore)
 
@@ -1388,10 +1758,9 @@ oatlog::compile_egraph_strict!(
         // Eliminates `sqrt`, `abs`, and `subtract` everywhere (Shockwave, Ball,
         // LlmRingParticles) and exposes `u < (c + w)^2` to trailing-filter `I::Disk`.
         (rule ((= n (Binary $LessEqual (Unary $Abs (Binary $Subtract (Unary $Sqrt u) c)) w))
-               (< (min-stage c) 4) (< (min-stage w) 4)
-               (= bu (bounds u)) (is-nonnegative bu)
-               (= bc (bounds c)) (is-finite bc) (is-nonnegative bc)
-               (= bw (bounds w)) (is-finite bw) (is-nonnegative bw))
+               (= mu (term-meta u)) (is-nonnegative-meta mu)
+               (= mc (term-meta c)) (is-low-stage mc) (is-finite-meta mc) (is-nonnegative-meta mc)
+               (= mw (term-meta w)) (is-low-stage mw) (is-finite-meta mw) (is-nonnegative-meta mw))
               ((let hi (Binary $Add c w))
                (let hi2 (Binary $Multiply hi hi))
                (let diff (Binary $Subtract c w))
@@ -1402,11 +1771,10 @@ oatlog::compile_egraph_strict!(
                (let r (Choose outer inner $no))
                (CheckDiskBound n hi2 r)) :ruleset explore)
         (rule ((= n (Binary $Less (Unary $Abs (Binary $Subtract (Unary $Sqrt u) c)) w))
-               (< (min-stage c) 4) (< (min-stage w) 4)
-               (= bu (bounds u)) (is-nonnegative bu)
-               (= bc (bounds c)) (is-finite bc) (is-nonnegative bc)
-               (= bw (bounds w)) (is-finite bw) (is-nonnegative bw)
-               (is-entirely-le bw bc))
+               (= mu (term-meta u)) (is-nonnegative-meta mu)
+               (= mc (term-meta c)) (is-low-stage mc) (is-finite-meta mc) (is-nonnegative-meta mc)
+               (= mw (term-meta w)) (is-low-stage mw) (is-finite-meta mw) (is-nonnegative-meta mw)
+               (is-entirely-le-meta mw mc))
               ((let hi (Binary $Add c w))
                (let hi2 (Binary $Multiply hi hi))
                (let lo (Binary $Subtract c w))
@@ -1421,7 +1789,8 @@ oatlog::compile_egraph_strict!(
         (rule ((= n (Choose (Binary $LessEqual (Unary $Abs (Choose s b a)) r)
                             (Choose (Binary $LessEqual (Unary $Abs (Choose s a b)) r) rest $no)
                             $no))
-               (FloatTerm a) (FloatTerm b) (FloatTerm r) (< (min-stage s) 4))
+               (= ma (term-meta a)) (is-float ma) (= mb (term-meta b)) (is-float mb)
+               (= mr (term-meta r)) (is-float mr) (= ms (term-meta s)) (is-low-stage ms))
               ((let aa (Unary $Abs a))
                (let ab (Unary $Abs b))
                (let ca (Binary $LessEqual aa r))
@@ -1438,11 +1807,10 @@ oatlog::compile_egraph_strict!(
                             (Choose (Binary $LessEqual (Unary $Abs dy) ry) rest $no)
                             $no))
                (= dx (Binary $Subtract x cx)) (= dy (Binary $Subtract y cy))
-               (= 4 (min-stage x)) (= 4 (min-stage y))
-               (< (min-stage cx) 4) (< (min-stage cy) 4)
-               (< (min-stage rx) 4) (< (min-stage ry) 4)
-               (= brx (bounds rx)) (is-finite brx) (is-nonnegative brx)
-               (= bry (bounds ry)) (is-finite bry) (is-nonnegative bry))
+               (= mx (term-meta x)) (is-stage4 mx) (= my (term-meta y)) (is-stage4 my)
+               (= mcx (term-meta cx)) (is-low-stage mcx) (= mcy (term-meta cy)) (is-low-stage mcy)
+               (= mrx (term-meta rx)) (is-low-stage mrx) (is-finite-meta mrx) (is-nonnegative-meta mrx)
+               (= mry (term-meta ry)) (is-low-stage mry) (is-finite-meta mry) (is-nonnegative-meta mry))
               ((let dx2 (Binary $Multiply dx dx))
                (let dy2 (Binary $Multiply dy dy))
                (let d2 (Binary $Add dx2 dy2))
@@ -1454,16 +1822,15 @@ oatlog::compile_egraph_strict!(
                (let r (Fold op j body outer d))
                (CheckDiskBound n r2 r)) :ruleset explore)
         (rule ((= n (Fold op j body (Choose g f $no) d)) (is-disk-reducer op)
-               (< (min-stage g) 4)
+               (= mg (term-meta g)) (is-low-stage mg)
                (= f (Choose (Binary $LessEqual (Unary $Abs dx) rx)
                             (Choose (Binary $LessEqual (Unary $Abs dy) ry) rest $no)
                             $no))
                (= dx (Binary $Subtract x cx)) (= dy (Binary $Subtract y cy))
-               (= 4 (min-stage x)) (= 4 (min-stage y))
-               (< (min-stage cx) 4) (< (min-stage cy) 4)
-               (< (min-stage rx) 4) (< (min-stage ry) 4)
-               (= brx (bounds rx)) (is-finite brx) (is-nonnegative brx)
-               (= bry (bounds ry)) (is-finite bry) (is-nonnegative bry))
+               (= mx (term-meta x)) (is-stage4 mx) (= my (term-meta y)) (is-stage4 my)
+               (= mcx (term-meta cx)) (is-low-stage mcx) (= mcy (term-meta cy)) (is-low-stage mcy)
+               (= mrx (term-meta rx)) (is-low-stage mrx) (is-finite-meta mrx) (is-nonnegative-meta mrx)
+               (= mry (term-meta ry)) (is-low-stage mry) (is-finite-meta mry) (is-nonnegative-meta mry))
               ((let dx2 (Binary $Multiply dx dx))
                (let dy2 (Binary $Multiply dy dy))
                (let d2 (Binary $Add dx2 dy2))
@@ -1477,29 +1844,36 @@ oatlog::compile_egraph_strict!(
                (CheckDiskBound n r2 r)) :ruleset explore)
 
         // Factor loop-invariant multipliers and divisors out of Sum folds.
-        (rule ((= n (Binary $Multiply a (Binary $Divide b c)))
-               (ColorTerm a) (FloatTerm b) (FloatTerm c) (!= b $one))
+        (rule ((= n (Binary $Multiply a (Binary $Divide b c))) (!= b $one)
+               (= ma (term-meta a)) (is-color ma)
+               (= mb (term-meta b)) (is-float mb)
+               (= mc (term-meta c)) (is-float mc))
               ((let prod (Binary $Multiply a b))
                (let r (Binary $Divide prod c))
                (Candidate n r 3)) :ruleset explore)
         (rule ((= n (Fold $Sum j (Binary $Divide b d) f s))
-               (FoldInvariant d j) (NonEmptyFold n) (RealTerm b) (FloatTerm d))
+               (FoldInvariant d j) (NonEmptyFold n)
+               (= mb (term-meta b)) (is-real mb)
+               (= md (term-meta d)) (is-float md))
               ((let inner (Fold $Sum j b f s))
                (let r (Binary $Divide inner d))
                (Candidate n r 1)) :ruleset explore)
         (rule ((= n (Fold $Sum j body f $zero)) (FiniteFactor body a b)
-               (FoldInvariant a j) (FloatTerm a) (FloatTerm b)
-               (= ba (bounds a)) (is-finite ba))
+               (FoldInvariant a j)
+               (= ma (term-meta a)) (is-float ma) (is-finite-meta ma)
+               (= mb (term-meta b)) (is-float mb))
               ((let inner (Fold $Sum j b f $zero))
                (CheckScale n a inner)) :ruleset explore)
         (rule ((= n (Fold $Sum j body f $black)) (FiniteFactor body a b)
-               (FoldInvariant a j) (ColorTerm a) (FloatTerm b)
-               (= ba (bounds a)) (is-finite ba))
+               (FoldInvariant a j)
+               (= ma (term-meta a)) (is-color ma) (is-finite-meta ma)
+               (= mb (term-meta b)) (is-float mb))
               ((let inner (Fold $Sum j b f $zero))
                (CheckScale n a inner)) :ruleset explore)
         (rule ((= n (Fold $Sum j body f $black)) (FiniteFactor body a b)
-               (FoldInvariant a j) (FloatTerm a) (ColorTerm b)
-               (= ba (bounds a)) (is-finite ba))
+               (FoldInvariant a j)
+               (= ma (term-meta a)) (is-float ma) (is-finite-meta ma)
+               (= mb (term-meta b)) (is-color mb))
               ((let inner (Fold $Sum j b f $black))
                (CheckScale n a inner)) :ruleset explore)
     )
