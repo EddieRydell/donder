@@ -6,6 +6,9 @@ description = "Donder domain model: fixtures, layouts, setups, sequences and the
 authors = ["Donder"]
 license = "MIT"
 
+[lib]
+doctest = false
+
 [dependencies]
 donder-language = { workspace = true, features = ["surface"] }
 glam.workspace = true

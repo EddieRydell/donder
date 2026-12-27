@@ -1,10 +1,13 @@
 [package]
-name = "donder-search-engine"
+name = "donder-esat"
 edition.workspace = true
 version.workspace = true
 description = "AOT-compiled oatlog equality-saturation engine for Donder"
 authors = ["Donder"]
 license = "MIT"
+
+[lib]
+doctest = false
 
 [dependencies]
 donder-language = { workspace = true, features = ["ir"] }

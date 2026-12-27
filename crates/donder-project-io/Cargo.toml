@@ -6,6 +6,9 @@ description = "Donder project import and export IO"
 authors = ["Donder"]
 license = "MIT"
 
+[lib]
+doctest = false
+
 [features]
 assets = ["dep:ab_glyph", "dep:image", "dep:donder-audio-analysis"]
 

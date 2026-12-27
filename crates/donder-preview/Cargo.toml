@@ -6,7 +6,7 @@ description = "Donder Preview renderer and offscreen exports"
 license = "MIT"
 
 [lib]
-path = "lib.rs"
+doctest = false
 
 [dependencies]
 bytemuck.workspace = true

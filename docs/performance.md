@@ -46,7 +46,7 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 ## Compiler and playback, 2026-12-26 (e-sat spatial culling, stencils, and sparse operators)
 
 Measured after adding:
-- **E-sat spatial & algebraic rewrites** in [`engine.rs`](../crates/donder-search-engine/src/engine.rs), [`bounds.rs`](../crates/donder-search-engine/src/bounds.rs), [`search.rs`](../crates/donder-compiler/src/optimize/native/search.rs), and [`strip.rs`](../crates/donder-compiler/src/ir/strip.rs):
+- **E-sat spatial & algebraic rewrites** in [`engine.rs`](../crates/donder-esat/src/engine.rs), [`bounds.rs`](../crates/donder-esat/src/bounds.rs), [`search.rs`](../crates/donder-compiler/src/optimize/search.rs), and [`strip.rs`](../crates/donder-compiler/src/ir/strip.rs):
   - `sqrt(u) <op> r -> u <op> r * r` order-comparison squaring, unary negation distribution `(-a) * b -> -(a * b)`, relaxed `sqrt(x) * sqrt(x) -> x` (nonnegative only), and `Band::hsv` nonnegative color bounds.
   - Pure boolean ring-to-squared-disk rewrites `abs(sqrt(u) - c) <=/< w -> (u <=/< (c + w)^2) && (u >=/> (c - w)^2)` (eliminating `sqrt`/`abs`/`subtract` and exposing `I::Disk`).
   - Swapped-coordinate symmetry and 2D box-to-disk outer bounds on `Sum`/`Min`/`Max`/`First`/`Last` folds (unlocking `I::Disk` for `Snowflakes`).
@@ -76,7 +76,7 @@ Conditions: Windows x64, release build, same-session comparison against pre-pass
 
 Measured after adding:
 - **Per-strip black skipping** in [`donder-runtime`](../crates/donder-runtime/src/evaluation.rs) (`PROGRAM_LOCAL_READS` flag in [`format.rs`](../crates/donder-runtime/src/format.rs), set in [`host/builder.rs`](../crates/donder-runtime/src/host/builder.rs)): operators whose signal reads are all `SignalPixel::Current` (no scans or stencils) and whose all-black output is a compiler-proven constant fill all-black strips directly without invoking `fill_run`/`fill_strip`/`strip.run`.
-- **VM-primitive-aware DAG extraction & top-level `ScaledSum`** in [`search.rs`](../crates/donder-compiler/src/optimize/native/search.rs), [`registers.rs`](../crates/donder-compiler/src/vm/registers.rs), [`strip.rs`](../crates/donder-runtime/src/dsl/vm/strip.rs), and [`engine.rs`](../crates/donder-search-engine/src/engine.rs): unlocked `Kernel::ScaledSum` (`I::Pair`) for all per-pixel float expressions, added a scalar-offset `map1` fast path in `I::Pair`, added a guarded scalar-divisor reciprocal fast path (`d.is_finite() && d.abs() >= f32::MIN_POSITIVE`) in `FloatBinary::Divide` and `FloatTable::Divide`, unified SSOT op/stage weights (`donder-search-engine`) with per-root fusion-credited DAG extraction (`Pair`/`square_distance`, `ScaledSum`, `Gradient`, `Recolor`, broadcast `Mix`), extended `collect_affine_candidates` to distribute `(x ± a) * k` with finite scales/offsets, dropped the redundant `is-finite` guard on `away_from_zero` float reciprocal hoisting, and added RGB-space HSV identity/intensity/desaturation rewrites.
+- **VM-primitive-aware DAG extraction & top-level `ScaledSum`** in [`dag_extract.rs`](../crates/donder-compiler/src/optimize/dag_extract.rs), [`registers.rs`](../crates/donder-compiler/src/vm/registers.rs), [`strip.rs`](../crates/donder-runtime/src/dsl/vm/strip.rs), and [`engine.rs`](../crates/donder-esat/src/engine.rs): unlocked `Kernel::ScaledSum` (`I::Pair`) for all per-pixel float expressions, added a scalar-offset `map1` fast path in `I::Pair`, added a guarded scalar-divisor reciprocal fast path (`d.is_finite() && d.abs() >= f32::MIN_POSITIVE`) in `FloatBinary::Divide` and `FloatTable::Divide`, unified SSOT op/stage weights (`donder-esat`) with per-root fusion-credited DAG extraction (`Pair`/`square_distance`, `ScaledSum`, `Gradient`, `Recolor`, broadcast `Mix`), extended `collect_affine_candidates` to distribute `(x ± a) * k` with finite scales/offsets, dropped the redundant `is-finite` guard on `away_from_zero` float reciprocal hoisting, and added RGB-space HSV identity/intensity/desaturation rewrites.
 
 Conditions: Windows x64, single compiler thread (`workers=1`, pinned via
 `pin_benchmark_thread`), release `compiler_search` Criterion harness
@@ -102,7 +102,7 @@ Relative to the 2026-12-25 `oatlog` baseline:
 ## Compiler and playback, 2026-12-25
 
 Measured after replacing runtime-interpreted `egglog 3.0` completely with
-AOT-compiled [`oatlog`](../crates/donder-search-engine/src/engine.rs)
+AOT-compiled [`oatlog`](../crates/donder-esat/src/engine.rs)
 for per-body equality saturation (`extern-sort` `Copy` lattice values,
 named rulesets with semi-naive timestamp watermarks, native `:subsume`,
 per-ruleset lazy secondary index rebuilds, and static constant seeding)

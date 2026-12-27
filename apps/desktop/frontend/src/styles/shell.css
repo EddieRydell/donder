@@ -1,0 +1,589 @@
+* {
+  box-sizing: border-box;
+}
+
+/* Base element styles belong to the desktop app shell. :where() keeps each
+   rule's original specificity. */
+
+/* Default scrollbars for desktop webviews; dedicated editor rails keep their
+   diagnostic markers and explicitly hide their underlying native scrollbars. */
+:where(html.donder-app-shell) ::-webkit-scrollbar {
+  width: var(--donder-scrollbar-width);
+  height: var(--donder-scrollbar-width);
+}
+
+:where(html.donder-app-shell) ::-webkit-scrollbar-track,
+:where(html.donder-app-shell) ::-webkit-scrollbar-corner {
+  background: var(--donder-bg-rail);
+}
+
+:where(html.donder-app-shell) ::-webkit-scrollbar-thumb {
+  min-width: var(--donder-scrollbar-thumb-min-height);
+  min-height: var(--donder-scrollbar-thumb-min-height);
+  border: var(--donder-scrollbar-thumb-inset) solid var(--donder-bg-rail);
+  border-radius: calc(var(--donder-radius-md) + var(--donder-scrollbar-thumb-inset));
+  background: var(--donder-scrollbar-thumb);
+  background-clip: padding-box;
+}
+
+:where(html.donder-app-shell) ::-webkit-scrollbar-thumb:hover,
+:where(html.donder-app-shell) ::-webkit-scrollbar-thumb:active {
+  background-color: var(--donder-scrollbar-thumb-hover);
+}
+
+:where(html.donder-app-shell) ::-webkit-scrollbar-button {
+  display: none;
+}
+
+/* The desktop window is a fixed app shell. */
+html.donder-app-shell,
+html.donder-app-shell body {
+  height: 100%;
+  margin: var(--donder-space-0);
+  overflow: hidden;
+}
+
+html.donder-app-shell body {
+  overscroll-behavior: none;
+  background: var(--donder-bg);
+  color: var(--donder-text);
+  font-family: var(--donder-font-ui);
+  user-select: none;
+}
+
+/* Like a native app, the window selects only text that is editable or worth
+   copying: inputs and error and warning messages. */
+
+:where(html.donder-app-shell) button,
+:where(html.donder-app-shell) input,
+:where(html.donder-app-shell) select,
+:where(html.donder-app-shell) textarea {
+  color: var(--donder-text);
+  font: inherit;
+}
+
+:where(html.donder-app-shell) :where(input, textarea)::placeholder {
+  color: var(--donder-text-muted);
+}
+
+:where(html.donder-app-shell) button:focus,
+:where(html.donder-app-shell) [role="menuitem"]:focus,
+:where(html.donder-app-shell) [role="menuitem"]:focus-visible {
+  outline: none;
+}
+
+:where(html.donder-app-shell) :where(button, [role="spinbutton"], [role="switch"]):focus-visible {
+  outline: var(--donder-border-width) solid var(--donder-focus);
+  outline-offset: calc(-1 * var(--donder-border-width));
+}
+
+#root {
+  height: 100%;
+  overflow: auto;
+}
+
+.app-shell {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--donder-titlebar-height) minmax(0, 1fr) var(--donder-statusbar-height);
+  min-height: var(--donder-editor-min-height);
+  height: 100%;
+}
+
+.app-loading {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  background: var(--donder-bg);
+  color: var(--donder-text);
+}
+
+.titlebar {
+  position: relative;
+  z-index: var(--donder-z-titlebar);
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) var(--donder-titlebar-actions-width);
+  align-items: center;
+  border-bottom: var(--donder-border-width) solid var(--donder-border);
+  background: var(--donder-bg-panel);
+  cursor: default;
+}
+
+.titlebar-mac {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-left: var(--donder-titlebar-traffic-light-inset);
+  padding-right: var(--donder-space-8);
+}
+
+.titlebar-web {
+  grid-template-columns: auto auto minmax(max-content, 1fr) auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.titlebar-history {
+  display: flex;
+  gap: var(--donder-space-2);
+  justify-self: start;
+  padding-left: var(--donder-space-8);
+}
+
+.titlebar-mac .brand {
+  padding-left: var(--donder-space-0);
+}
+
+.titlebar-mac .brand-logo {
+  height: var(--donder-titlebar-brand-height-mac);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  padding-left: var(--donder-space-16);
+  padding-right: var(--donder-space-8);
+}
+
+.brand-logo {
+  display: block;
+  width: auto;
+  height: var(--donder-titlebar-brand-height);
+}
+
+.brand-cloud {
+  fill: var(--donder-brand-cloud);
+}
+
+.brand-wordmark {
+  fill: var(--donder-text);
+  stroke: var(--donder-bg-panel);
+  stroke-width: var(--donder-brand-gap-width);
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.menu-row,
+.window-controls,
+.status-bar {
+  display: flex;
+  align-items: center;
+}
+
+.menu-row,
+.window-controls {
+  -webkit-app-region: no-drag;
+}
+
+.menu-trigger {
+  height: var(--donder-control-height-md);
+  border: 0;
+  background: transparent;
+}
+
+.menu-trigger {
+  padding: var(--donder-space-0) var(--donder-space-12);
+  font-size: var(--donder-font-size-md);
+  color: var(--donder-text-secondary);
+}
+
+.menu-trigger:hover,
+.menu-trigger[data-highlighted],
+.menu-trigger[data-state="open"],
+.window-controls .kit-icon-button:hover {
+  background: var(--donder-hover);
+}
+
+.menu-trigger[data-state="open"] {
+  color: var(--donder-text);
+}
+
+.menu-trigger:focus-visible {
+  outline: none;
+}
+
+.window-controls {
+  grid-column: 4;
+  justify-self: end;
+  height: 100%;
+}
+
+.window-controls .kit-icon-button {
+  width: var(--donder-titlebar-control-width);
+  height: 100%;
+  border-radius: 0;
+}
+
+.window-controls .window-close:hover {
+  background: var(--donder-close-hover);
+}
+
+.workbench {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+}
+
+.project-panel-shell {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--donder-activity-bar-width) minmax(0, 1fr) var(--donder-resize-handle-width);
+  min-width: calc(var(--donder-activity-bar-width) + var(--donder-resize-handle-width));
+  max-width: clamp(var(--donder-project-panel-min-width), 100% - var(--donder-editor-min-width), var(--donder-project-panel-max-width) + var(--donder-activity-bar-width) + var(--donder-resize-handle-width));
+  flex: 0 0 auto;
+  min-height: 0;
+  background: var(--donder-bg-panel);
+}
+
+.project-panel-shell.collapsed {
+  width: calc(var(--donder-activity-bar-width) + var(--donder-resize-handle-width));
+  grid-template-columns: var(--donder-activity-bar-width) var(--donder-resize-handle-width);
+  background: var(--donder-bg-rail);
+}
+
+.workspace-resize-handle {
+  position: relative;
+  z-index: var(--donder-z-resize);
+  width: var(--donder-resize-handle-width);
+  min-width: var(--donder-resize-handle-width);
+  height: 100%;
+  border-inline: var(--donder-border-width) solid var(--donder-border);
+  background: var(--donder-bg-rail);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.workspace-resize-handle:hover,
+.workspace-resize-handle:focus-visible {
+  background: var(--donder-hover);
+}
+
+.workspace-resize-handle:focus-visible {
+  outline: var(--donder-border-width) solid var(--donder-accent);
+  outline-offset: -1px;
+}
+
+.workspace-resize-handle.collapsed {
+  background: var(--donder-surface-collapsed);
+}
+
+.workspace-resize-handle.collapsed::after {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  width: 2px;
+  height: 44px;
+  border-radius: var(--donder-radius-sm);
+  background: var(--donder-scrollbar-thumb-hover);
+  content: "";
+  transform: translateY(-50%);
+}
+
+.tree-row {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 100%;
+  gap: var(--donder-space-4);
+  padding-right: var(--donder-space-8);
+  /* An object document's row is tinted by its kind (ExplorerView's ROLE_STYLES). */
+  background: color-mix(in srgb, var(--tree-row-tint, transparent) 7%, transparent);
+  color: var(--donder-text);
+  outline: none;
+  font-size: var(--donder-font-size-lg);
+}
+
+.tree-row-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--donder-icon-size-xs);
+  flex: 0 0 var(--donder-icon-size-xs);
+}
+
+.tree-row span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tree-row:hover {
+  background: var(--donder-hover);
+  color: var(--donder-text-strong);
+}
+
+.tree-row.selected {
+  background: var(--donder-surface-accent-selected);
+  color: var(--donder-white);
+}
+
+/* The tab strip, then any banners, the GUI's breadcrumb and toolbar at their own heights, then the editor. */
+.editor-shell {
+  display: flex;
+  flex-direction: column;
+  min-width: var(--donder-editor-min-width);
+  flex: 1;
+  background: var(--donder-bg);
+}
+
+.editor-shell > * { flex: none; }
+.editor-shell > .tab-strip { height: var(--donder-panel-header-height); }
+.editor-shell > .editor-toolbar { min-height: var(--donder-toolbar-height); }
+.editor-shell > .gui-breadcrumb { height: var(--donder-control-height-md); }
+.editor-shell > .conflict-banner { height: var(--donder-conflict-banner-height); }
+.editor-shell > :is(.gui-projection, .resource-editor-frame) { flex: 1; min-height: 0; }
+
+.gui-breadcrumb {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  gap: var(--donder-space-2);
+  border-bottom: var(--donder-border-width) solid var(--donder-border);
+  background: var(--donder-bg-panel);
+  padding: 0 var(--donder-space-8);
+  color: var(--donder-text-muted);
+  font-size: var(--donder-font-size-md);
+}
+.gui-breadcrumb-step { display: inline-flex; flex: 0 1 auto; align-items: center; gap: var(--donder-space-2); min-width: 0; }
+.gui-breadcrumb-step > svg { flex: none; }
+.gui-breadcrumb-step > .kit-button { min-width: 0; }
+.gui-breadcrumb-label,
+.gui-breadcrumb-current { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gui-breadcrumb-current { flex: 0 1 auto; color: var(--donder-text-strong); }
+
+.empty-editor {
+  display: grid;
+  place-items: center;
+  color: var(--donder-text-muted);
+}
+
+.tab-strip {
+  display: flex;
+  position: relative;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-bottom: var(--donder-border-width) solid var(--donder-border);
+  background: var(--donder-bg-panel);
+}
+
+.tab-strip::-webkit-scrollbar {
+  height: var(--donder-space-4);
+}
+.tab-strip::-webkit-scrollbar-thumb { border: 0; }
+
+.tab {
+  position: relative;
+  display: flex;
+  container-type: inline-size;
+  flex: 0 1 184px;
+  align-items: center;
+  max-width: var(--donder-project-panel-min-width);
+  min-width: var(--donder-tab-min-width);
+  height: calc(100% - var(--donder-space-4));
+  margin-top: var(--donder-space-4);
+  padding: 0;
+  border: 0;
+  border-radius: var(--donder-radius-md) var(--donder-radius-md) 0 0;
+  border-right: var(--donder-border-width) solid var(--donder-border);
+  background: var(--donder-bg-panel);
+  color: var(--donder-text-tab);
+  font-size: var(--donder-font-size-md);
+}
+
+.tab.active {
+  min-width: 104px;
+  z-index: 2;
+}
+
+.tab.active::after {
+  position: absolute;
+  left: calc(-1 * var(--donder-radius-md));
+  bottom: 0;
+  z-index: -1;
+  width: calc(100% + 2 * var(--donder-radius-md));
+  height: var(--donder-radius-md);
+  background: inherit;
+  content: "";
+  pointer-events: none;
+  clip-path: polygon(
+    0% 0%,
+    0% 100%,
+    var(--donder-radius-md) 100%,
+    var(--donder-radius-md) 0%,
+    calc(100% - var(--donder-radius-md)) 0%,
+    calc(100% - var(--donder-radius-md)) 100%,
+    100% 100%,
+    100% 0%
+  );
+  --tab-inverse-mask: linear-gradient(
+    90deg,
+    transparent var(--donder-radius-md),
+    black var(--donder-radius-md),
+    black calc(100% - var(--donder-radius-md)),
+    transparent calc(100% - var(--donder-radius-md))
+  ), radial-gradient(var(--donder-radius-md) at var(--donder-radius-md) 0, transparent 98%, black) calc(-1 * var(--donder-radius-md));
+  -webkit-mask: var(--tab-inverse-mask);
+  mask: var(--tab-inverse-mask);
+}
+
+.tab-select {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--donder-space-8);
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--donder-icon-button-size) 0 var(--donder-space-12);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.tab.active {
+  background: var(--donder-surface-accent-active);
+  color: var(--donder-text-strong);
+  font-weight: var(--donder-font-weight-semibold);
+}
+
+.tab:hover {
+  background: var(--donder-hover);
+  color: var(--donder-text-strong);
+}
+
+.tab.dragging {
+  z-index: 4;
+  box-shadow: var(--donder-shadow-float);
+  cursor: grabbing;
+}
+
+.tab.dragging .tab-select {
+  cursor: grabbing;
+}
+
+.tab-close {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--donder-space-4) + (var(--donder-icon-button-size) - var(--donder-tab-close-size)) / 2);
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: var(--donder-space-0);
+  width: var(--donder-tab-close-size);
+  height: var(--donder-tab-close-size);
+  border: 0;
+  border-radius: var(--donder-radius-sm);
+  background: transparent;
+  color: var(--donder-text-muted);
+  pointer-events: auto;
+  transform: translateY(-50%);
+}
+
+.tab-close:hover,
+.tab-close:focus-visible {
+  color: var(--donder-text-strong);
+}
+
+.tab-close:hover svg,
+.tab-close:focus-visible svg {
+  stroke-width: 3;
+}
+
+.tab span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container (width < 110px) {
+  .tab-select { gap: var(--donder-space-2); padding-inline: var(--donder-space-4) var(--donder-icon-button-size); }
+  .tab:not(:hover, :focus-within, .active) .tab-close { opacity: 0; }
+  .tab:not(:hover, :focus-within, .active) .tab-select { padding-right: var(--donder-space-4); }
+}
+
+@container (width < 70px) {
+  .tab-select { padding-right: var(--donder-space-4); }
+  .tab:hover .tab-close, .tab:focus-within .tab-close { background: var(--donder-bg-rail); }
+}
+
+/* The unsaved dot always keeps its space, so tab widths never change, and only appears once a file
+   stays unsaved: autosave's brief dirty state on each keystroke never flashes it. */
+.dirty-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: var(--donder-radius-circle);
+  background: var(--donder-warning);
+  opacity: 0;
+}
+
+.dirty-dot.unsaved {
+  animation: dirty-dot-show var(--donder-transition-fast) calc(var(--donder-unsaved-indicator-delay-ms) * 1ms) forwards;
+}
+
+@keyframes dirty-dot-show {
+  to {
+    opacity: 1;
+  }
+}
+
+.conflict-dot {
+  width: var(--donder-resize-handle-width);
+  height: var(--donder-resize-handle-width);
+  flex: 0 0 8px;
+  border-radius: var(--donder-border-width-strong);
+  background: var(--donder-danger);
+}
+
+.conflict-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--donder-space-8);
+  min-width: 0;
+  border-bottom: var(--donder-border-width) solid var(--donder-border-conflict);
+  background: var(--donder-danger-bg);
+  padding: var(--donder-space-0) var(--donder-space-12);
+  color: var(--donder-danger-text);
+  font-size: var(--donder-font-size-md);
+}
+
+.conflict-banner span {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-invalid-banner {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: var(--donder-space-8);
+  border-bottom: var(--donder-border-width) solid var(--donder-warning);
+  background: var(--donder-warning-surface);
+  padding: var(--donder-space-4) var(--donder-space-12);
+  color: var(--donder-text-strong);
+  font-size: var(--donder-font-size-md);
+}
+
+.project-invalid-banner span {
+  min-width: 0;
+  flex: 1;
+}
+
+.resource-editor-frame.conflicted .editor-host {
+  opacity: var(--donder-opacity-subdued);
+}
+
+.editor-host {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}

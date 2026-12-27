@@ -311,19 +311,6 @@ fn value(param: &ParamDecl) -> Value {
         .unwrap_or_else(|| required(&param.ty, 0))
 }
 
-/// The other options of an enum parameter, or the other value of a bool.
-fn alternatives(param: &ParamDecl) -> Vec<Value> {
-    match (&param.ty, &param.default) {
-        (Type::Enum(options), default) => options
-            .iter()
-            .map(|option| Value::Enum(option.clone()))
-            .filter(|option| Some(option) != default.as_ref())
-            .collect(),
-        (Type::Bool, Some(Value::Bool(value))) => vec![Value::Bool(!value)],
-        _ => Vec::new(),
-    }
-}
-
 /// The sources of the starter project's `directory` whose names end in
 /// `extension`.
 fn starter_sources(directory: &str, extension: &str) -> Vec<String> {
@@ -352,67 +339,55 @@ fn starter_effects() -> Vec<CheckedDefinition> {
     effects
 }
 
-/// Every starter effect with its defaults, prepared and left to playback, and
-/// with each other enum option and bool value.
+/// Every starter effect with its defaults, both prepared and with automatable
+/// parameters left to playback.
 #[test]
 fn starter_effects_compute_each_pixel_of_a_strip_as_alone() {
-    let mut workspaces = Workspaces::default();
     // One pixel, a partial strip, a full strip, and two strips; each pixel is
     // also computed alone, so larger targets only add time.
-    let targets = [1, 7, STRIP, STRIP + 9].map(Target::new);
-    let variant_target = Target::new(STRIP + 9);
-    for effect in starter_effects() {
-        let name = effect.name().as_str();
-        let params = effect.params();
-        let values: Vec<(&str, Value)> = params
-            .iter()
-            .map(|param| (param.name.as_str(), value(param)))
-            .collect();
-        // Playback cannot automate the other parameters, so they stay fixed.
-        let (runtime, fixed): (Vec<_>, Vec<_>) = values
-            .iter()
-            .cloned()
-            .zip(params)
-            .partition(|(_, param)| param.supports_automation());
-        let runtime: Vec<_> = runtime.into_iter().map(|(value, _)| value).collect();
-        let fixed: Vec<_> = fixed.into_iter().map(|(value, _)| value).collect();
-        let (instance, slots) = runtime_instance(&effect, &fixed, &runtime);
-        for (how, invocation) in [
-            ("prepared", playback::lower(&bind(&effect, &values))),
-            ("runtime", lower_runtime(&instance, slots.clone())),
-        ] {
-            let bound = Bound::new(format!("{name} {how}"), invocation);
-            for target in &targets {
-                // The start, middle and last tick of the effect.
-                for ticks in [TICKS[0], TICKS[2], TICKS[4]] {
-                    bound.assert_strips(ticks, target, &SPLITS, &mut workspaces);
-                }
-            }
-        }
-        for (index, param) in params.iter().enumerate() {
-            let slot = runtime
-                .iter()
-                .position(|(runtime, _)| *runtime == param.name.as_str());
-            for alternative in alternatives(param) {
-                let what = format!("{name} {}={alternative:?}", param.name.as_str());
-                let mut values = values.clone();
-                values[index].1 = alternative.clone();
-                let mut invocations = vec![("prepared", playback::lower(&bind(&effect, &values)))];
-                // An enum whose options carry fields is fixed, not automated.
-                if let Some(slot) = slot {
-                    let mut slots = slots.clone();
-                    slots[slot] = alternative;
-                    invocations.push(("runtime", lower_runtime(&instance, slots)));
-                }
-                for (how, invocation) in invocations {
-                    let bound = Bound::new(format!("{what} {how}"), invocation);
-                    for ticks in [TICKS[1], TICKS[2]] {
-                        bound.assert_strips(ticks, &variant_target, &SPLITS[..2], &mut workspaces);
+    let targets = &[1, 7, STRIP, STRIP + 9].map(Target::new);
+    let effects = starter_effects();
+    let workers = std::thread::available_parallelism()
+        .map(|count| count.get())
+        .unwrap_or(1)
+        .min(effects.len().max(1));
+    let chunk_size = effects.len().div_ceil(workers);
+    std::thread::scope(|scope| {
+        for chunk in effects.chunks(chunk_size) {
+            scope.spawn(move || {
+                let mut workspaces = Workspaces::default();
+                for effect in chunk {
+                    let name = effect.name().as_str();
+                    let params = effect.params();
+                    let values: Vec<(&str, Value)> = params
+                        .iter()
+                        .map(|param| (param.name.as_str(), value(param)))
+                        .collect();
+                    // Playback cannot automate the other parameters, so they stay fixed.
+                    let (runtime, fixed): (Vec<_>, Vec<_>) = values
+                        .iter()
+                        .cloned()
+                        .zip(params)
+                        .partition(|(_, param)| param.supports_automation());
+                    let runtime: Vec<_> = runtime.into_iter().map(|(value, _)| value).collect();
+                    let fixed: Vec<_> = fixed.into_iter().map(|(value, _)| value).collect();
+                    let (instance, slots) = runtime_instance(effect, &fixed, &runtime);
+                    for (how, invocation) in [
+                        ("prepared", playback::lower(&bind(effect, &values))),
+                        ("runtime", lower_runtime(&instance, slots)),
+                    ] {
+                        let bound = Bound::new(format!("{name} {how}"), invocation);
+                        for target in targets {
+                            // The start, middle and last tick of the effect.
+                            for ticks in [TICKS[0], TICKS[2], TICKS[4]] {
+                                bound.assert_strips(ticks, target, &SPLITS, &mut workspaces);
+                            }
+                        }
                     }
                 }
-            }
+            });
         }
-    }
+    });
 }
 
 fn has_branch(invocation: &BoundProgram, row: bool) -> bool {

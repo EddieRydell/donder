@@ -1,7 +1,7 @@
 //! Single-pass bottom-up directed `IR -> IR` legalization, confluent
 //! normalization, and substitution over [`super::Arena`].
 use super::{Arena, EnvId, Op, ReadMode, TermId, contains_free};
-use crate::optimize::native::Band;
+use crate::optimize::Band;
 use donder_language::{
     Edges,
     ir::{Binary, Constant, Context, Reducer, Ternary, Unary},
@@ -691,16 +691,6 @@ fn default_only(arena: &Arena, a: TermId, b: TermId) -> bool {
     false
 }
 
-fn opposite_cmp(op: Binary) -> Option<Binary> {
-    match op {
-        Binary::Less => Some(Binary::Greater),
-        Binary::Greater => Some(Binary::Less),
-        Binary::LessEqual => Some(Binary::GreaterEqual),
-        Binary::GreaterEqual => Some(Binary::LessEqual),
-        _ => None,
-    }
-}
-
 fn enum_index(c: &Constant) -> Option<usize> {
     let (Type::Enum(names), Value::Enum(name)) = (&c.ty, &c.value) else {
         return None;
@@ -1196,14 +1186,6 @@ fn step_local(
                 let inv_id = arena.intern(Op::Const(inv));
                 return Some(arena.intern(Op::Binary(Binary::Multiply, a, inv_id)));
             }
-            if *arena.ty(b) == Type::Float
-                && arena.stage(b) > 0
-                && arena.bounds(b).away_from_zero()
-                && arena.earlier(b, a)
-            {
-                let inv = arena.intern(Op::Binary(Binary::Divide, c.one, b));
-                return Some(arena.intern(Op::Binary(Binary::Multiply, a, inv)));
-            }
         }
         Op::Binary(Binary::Min | Binary::Max, a, b) if a == b => {
             return Some(a);
@@ -1396,7 +1378,7 @@ fn step_local(
         _ => {}
     }
 
-    // Priority 10..=17: integer clamp elimination and sqrt-comparison squaring.
+    // Priority 10..=17: integer clamp elimination.
     if let Op::Binary(k, a, b) = op {
         match k {
             Binary::Min if *arena.ty(a) == Type::Int => {
@@ -1416,37 +1398,6 @@ fn step_local(
                 }
             }
             _ => {}
-        }
-
-        if let Some(inv_k) = opposite_cmp(k) {
-            let root_case = if let Op::Unary(Unary::Sqrt, x) = *arena.op(a) {
-                Some((k, x, b))
-            } else if let Op::Unary(Unary::Sqrt, x) = *arena.op(b) {
-                Some((inv_k, x, a))
-            } else {
-                None
-            };
-            if let Some((rk, x, r)) = root_case {
-                let bx = arena.bounds(x);
-                let br = arena.bounds(r);
-                if bx.nonnegative() && *arena.ty(r) == Type::Float && br.times(br).is_finite() {
-                    let sq = arena.intern(Op::Binary(Binary::Multiply, r, r));
-                    if br.nonnegative() {
-                        return Some(arena.intern(Op::Binary(rk, x, sq)));
-                    }
-                    if arena.earlier(r, x) {
-                        let nonneg = arena.intern(Op::Binary(Binary::GreaterEqual, r, c.zero));
-                        let rhs = if matches!(rk, Binary::Greater | Binary::GreaterEqual) {
-                            let neg = arena.intern(Op::Binary(Binary::Less, r, c.zero));
-                            let below = arena.intern(Op::Choose(neg, c.neg_one, c.missing));
-                            arena.intern(Op::Choose(nonneg, sq, below))
-                        } else {
-                            arena.intern(Op::Choose(nonneg, sq, c.missing))
-                        };
-                        return Some(arena.intern(Op::Binary(rk, x, rhs)));
-                    }
-                }
-            }
         }
 
         // Priority 70..=71: range-decided comparisons and equalities.

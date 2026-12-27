@@ -7,6 +7,9 @@ authors = ["Donder"]
 license = "MIT"
 default-run = "donder-desktop"
 
+[lib]
+doctest = false
+
 [dependencies]
 tempfile.workspace = true
 uuid.workspace = true

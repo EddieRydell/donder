@@ -63,7 +63,7 @@ impl DesktopState {
             .ok_or("Open a valid project to test outputs.")?;
         let test = build(&session)?;
         let output = {
-            let mut service = lock_unpoisoned(&self.live_output);
+            let mut service = lock_unpoisoned(&self.playback.live_output);
             if service.stopping() {
                 return Err("Wait for output to finish stopping before starting a test.".into());
             }
@@ -208,7 +208,7 @@ mod tests {
                 assert_eq!(slots, [0, 47, 47, 47, 0, 0]);
                 break;
             }
-            *lock_unpoisoned(&state.sequence) = None;
+            *lock_unpoisoned(&state.playback.sequence) = None;
             state.set_live_output_active(true);
             assert_eq!(state.snapshot().live_output.state, LiveOutputState::Testing);
             assert_eq!(state.live_output_snapshot().state, LiveOutputState::Testing);
@@ -228,7 +228,7 @@ mod tests {
                 }
                 assert!(Instant::now() < deadline);
             }
-            assert!(!lock_unpoisoned(&state.live_output).take_pending_start());
+            assert!(!lock_unpoisoned(&state.playback.live_output).take_pending_start());
             let deadline = Instant::now() + Duration::from_secs(2);
             while state.live_output_snapshot().state == LiveOutputState::Stopping {
                 assert!(Instant::now() < deadline, "stop was not acknowledged");

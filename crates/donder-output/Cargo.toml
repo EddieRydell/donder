@@ -6,6 +6,9 @@ description = "Donder E1.31 and Art-Net output transports and FSEQ export"
 authors = ["Donder"]
 license = "MIT"
 
+[lib]
+doctest = false
+
 [dependencies]
 donder-model.workspace = true
 donder-runtime.workspace = true

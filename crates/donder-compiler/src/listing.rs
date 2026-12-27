@@ -164,9 +164,9 @@ impl crate::Compiler {
 }
 
 #[cfg(test)]
-impl crate::lower::Database {
+impl crate::database::Database {
     /// Decode only for the independent tests.
-    pub(crate) fn assignments(&self, pattern: crate::lower::PatternId) -> Vec<(usize, Value)> {
+    pub(crate) fn assignments(&self, pattern: crate::database::PatternId) -> Vec<(usize, Value)> {
         let mut values: Vec<_> = self
             .pattern_entries(pattern)
             .iter()

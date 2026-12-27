@@ -6,6 +6,9 @@ description = "Donder song decoding and beat and downbeat detection"
 authors = ["Donder"]
 license = "MIT"
 
+[lib]
+doctest = false
+
 [dependencies]
 fs-err.workspace = true
 realfft.workspace = true

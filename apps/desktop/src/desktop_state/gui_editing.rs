@@ -335,9 +335,12 @@ impl DesktopState {
             .keys()
             .map(|document| document.path().to_string())
             .collect();
-        let texts =
-            generated_source_texts(&edited, &paths, &mut lock_unpoisoned(&self.document_texts))
-                .map_err(GuiProblem::without_site)?;
+        let texts = generated_source_texts(
+            &edited,
+            &paths,
+            &mut lock_unpoisoned(&self.checks.document_texts),
+        )
+        .map_err(GuiProblem::without_site)?;
         {
             let _filesystem = lock_unpoisoned(&self.filesystem);
             fs_err::remove_file(edited.source().absolute_path(document))
@@ -552,7 +555,7 @@ impl DesktopState {
         let generated_text = generated_source_texts(
             &edited,
             &affected_paths,
-            &mut lock_unpoisoned(&self.document_texts),
+            &mut lock_unpoisoned(&self.checks.document_texts),
         )
         .map_err(GuiProblem::without_site)?;
         let status = if changes.is_empty() {
@@ -631,7 +634,7 @@ impl DesktopState {
 
     pub(crate) fn undo_active_edit(&self) -> AppSnapshot {
         let _authoring = lock_unpoisoned(&self.authoring);
-        let Some(entry) = lock_unpoisoned(&self.gui_history).peek_undo() else {
+        let Some(entry) = lock_unpoisoned(&self.gui_history).peek_undo().cloned() else {
             return self.update_snapshot(|snapshot| {
                 snapshot.status = "No GUI edit to undo".to_string();
             });
@@ -639,7 +642,7 @@ impl DesktopState {
         let generated_text = match generated_source_texts(
             &entry.before,
             &entry.affected_paths,
-            &mut lock_unpoisoned(&self.document_texts),
+            &mut lock_unpoisoned(&self.checks.document_texts),
         ) {
             Ok(text) => text,
             Err(message) => {
@@ -660,7 +663,7 @@ impl DesktopState {
 
     pub(crate) fn redo_active_edit(&self) -> AppSnapshot {
         let _authoring = lock_unpoisoned(&self.authoring);
-        let Some(entry) = lock_unpoisoned(&self.gui_history).peek_redo() else {
+        let Some(entry) = lock_unpoisoned(&self.gui_history).peek_redo().cloned() else {
             return self.update_snapshot(|snapshot| {
                 snapshot.status = "No GUI edit to redo".to_string();
             });
@@ -668,7 +671,7 @@ impl DesktopState {
         let generated_text = match generated_source_texts(
             &entry.after,
             &entry.affected_paths,
-            &mut lock_unpoisoned(&self.document_texts),
+            &mut lock_unpoisoned(&self.checks.document_texts),
         ) {
             Ok(text) => text,
             Err(message) => {

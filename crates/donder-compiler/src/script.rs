@@ -100,7 +100,7 @@ impl crate::VmTarget {
     }
 
     fn open(&self, d: &CheckedDefinition, baseline: bool) -> Result<Program, TargetError> {
-        let mut db = crate::lower::Database::default();
+        let mut db = crate::database::Database::default();
         let choices = candidates::open(&mut db, d, baseline);
         standalone::minimum_for(&choices, self)
             .map(|c| c.encode())

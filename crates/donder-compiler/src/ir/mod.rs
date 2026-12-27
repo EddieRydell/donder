@@ -8,7 +8,7 @@ pub(crate) mod lower;
 pub(crate) mod normalize;
 pub(crate) mod strip;
 
-use crate::optimize::native::Band;
+use crate::optimize::Band;
 use donder_language::{
     Direction, Edges,
     ir::{Binary, Constant, Context, Domain, Quaternary, Reducer, Ternary, Unary},
@@ -120,7 +120,7 @@ pub(crate) struct NodeMeta {
     pub(crate) bounds: Band,
 }
 
-pub(crate) use donder_search_engine::stage;
+pub(crate) use donder_esat::stage;
 
 /// Pre-interned sentinel and literal [`TermId`]s.
 #[derive(Clone, Copy, Debug)]
@@ -278,12 +278,6 @@ impl Arena {
         }
     }
 
-    /// True if `a` runs in a strictly earlier stage than `b` and every free
-    /// binder of `a` is also free in `b`.
-    pub(crate) fn earlier(&self, a: TermId, b: TermId) -> bool {
-        self.stage(a) < self.stage(b) && is_subset(self.free(a), self.free(b))
-    }
-
     /// Proven upper bound on iterations of an `Index` node.
     pub(crate) fn index_capacity(&self, index: TermId) -> u32 {
         let Op::Index {
@@ -295,10 +289,6 @@ impl Arena {
         let count = Band::cardinality(self.bounds(start), self.bounds(end));
         limit.min(count.upper_int())
     }
-}
-
-pub(crate) fn is_subset(sub: &[TermId], sup: &[TermId]) -> bool {
-    sub.iter().all(|x| sup.binary_search(x).is_ok())
 }
 
 pub(crate) fn contains_free(free: &[TermId], binder: TermId) -> bool {

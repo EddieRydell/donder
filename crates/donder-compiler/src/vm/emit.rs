@@ -159,7 +159,7 @@ fn analysis_does_not_emit_and_binding_is_checked() {
     let doc = donder_frontend::check_script(source).unwrap();
     let definition = doc.script.definitions().next().unwrap();
     EMISSIONS.set(0);
-    let mut db = crate::lower::Database::default();
+    let mut db = crate::database::Database::default();
     let options = super::candidates::open(&mut db, definition, false);
     let selected = super::cost::standalone::minimum(&options).unwrap();
     assert_eq!(EMISSIONS.get(), 0);

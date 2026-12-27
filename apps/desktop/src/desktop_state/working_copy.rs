@@ -181,9 +181,9 @@ impl DesktopState {
 
     pub(super) fn settled_authoring(&self) -> std::sync::MutexGuard<'_, ()> {
         loop {
-            self.working_copy.finish_pending();
+            self.checks.working_copy.finish_pending();
             let guard = lock_unpoisoned(&self.authoring);
-            if self.working_copy.is_idle() {
+            if self.checks.working_copy.is_idle() {
                 return guard;
             }
             drop(guard);
@@ -320,7 +320,7 @@ impl DesktopState {
 
     /// The latest project check, for the language server.
     pub(crate) fn project_check(&self) -> Option<Arc<donder_language_server::ProjectCheck>> {
-        lock_unpoisoned(&self.project_check).clone()
+        lock_unpoisoned(&self.checks.project_check).clone()
     }
 
     /// Keep a check's diagnostics, index and texts for the language server,
@@ -336,7 +336,7 @@ impl DesktopState {
         if let Some(session) = &mut report.session {
             let paths = self.visible_deferred(session);
             if !paths.is_empty() {
-                let mut cache = lock_unpoisoned(&self.check_cache);
+                let mut cache = lock_unpoisoned(&self.checks.check_cache);
                 for path in &paths {
                     cache.request_document(path);
                 }
@@ -356,7 +356,7 @@ impl DesktopState {
             report.diagnostics.clone(),
             std::mem::take(&mut report.index),
         );
-        *lock_unpoisoned(&self.project_check) = Some(Arc::new(check));
+        *lock_unpoisoned(&self.checks.project_check) = Some(Arc::new(check));
         self.apply_analysis(report);
     }
 
@@ -376,9 +376,9 @@ impl DesktopState {
     }
 
     pub(super) fn invalidate_prepared_project(&self) {
-        self.render_refresh.invalidate_pending();
+        self.checks.render_refresh.invalidate_pending();
         self.stop_live_output();
-        *lock_unpoisoned(&self.sequence) = None;
+        *lock_unpoisoned(&self.playback.sequence) = None;
     }
 
     pub(super) fn schedule_working_copy(&self, save: bool) {
@@ -410,7 +410,7 @@ impl DesktopState {
                 autosave_generation: self.autosave_generation.load(Ordering::Acquire),
             }
         };
-        self.working_copy.schedule(request);
+        self.checks.working_copy.schedule(request);
     }
 
     pub(super) fn complete_working_copy(
@@ -891,7 +891,7 @@ mod tests {
             panic!("The edit omitted the sequence projection");
         };
         assert_eq!(document.duration_seconds, 300.0);
-        state.working_copy.finish_pending();
+        state.checks.working_copy.finish_pending();
         assert!(state.snapshot().active_buffer.unwrap().dirty);
         assert_eq!(
             fs_err::read_to_string(root.join(SEQUENCE)).unwrap(),
@@ -900,7 +900,7 @@ mod tests {
         let mut settings = state.snapshot().settings;
         settings.autosave_project_edits = true;
         state.update_app_settings(settings);
-        state.working_copy.finish_pending();
+        state.checks.working_copy.finish_pending();
         let buffer = state.snapshot().active_buffer.unwrap();
         assert!(!buffer.dirty);
         assert_eq!(buffer.document_revision, buffer.saved_revision);
@@ -934,7 +934,7 @@ mod tests {
             state.get_gui_document(previous).document,
             GuiDocument::Blocked { .. }
         ));
-        assert!(lock_unpoisoned(&state.sequence).is_none());
+        assert!(lock_unpoisoned(&state.playback.sequence).is_none());
         assert_eq!(
             fs_err::read_to_string(root.join(SEQUENCE)).unwrap(),
             invalid
@@ -986,7 +986,7 @@ mod tests {
             .to_string();
         let path = path.as_str();
         state.open_file_path(path);
-        state.working_copy.finish_pending();
+        state.checks.working_copy.finish_pending();
         let snapshot = state.snapshot();
         assert_eq!(snapshot.project_health, ProjectHealth::Ready);
         assert!(
@@ -1010,7 +1010,7 @@ mod tests {
                 ),
             })
             .unwrap();
-        state.working_copy.finish_pending();
+        state.checks.working_copy.finish_pending();
         assert_eq!(
             state.snapshot().project_health,
             ProjectHealth::Ready,
@@ -1045,7 +1045,7 @@ mod tests {
         };
         let report = crate::state_tasks::analyze_working_copy(&old, &mut Default::default());
         edit(&state, format!("{}\n# newest\n", initial_text));
-        state.working_copy.finish_pending();
+        state.checks.working_copy.finish_pending();
         state.complete_working_copy(old, report);
         assert!(state.snapshot().active_buffer.as_ref().unwrap().dirty);
         assert_eq!(
@@ -1109,11 +1109,11 @@ mod tests {
         let external = format!("{original}\n# external\n");
         fs_err::write(root.join(SEQUENCE), &external).unwrap();
         state.reconcile_external_files().unwrap();
-        state.working_copy.finish_pending();
+        state.checks.working_copy.finish_pending();
         assert_eq!(state.active_working_text(), external);
         let mine = format!("{original}\n# mine\n");
         edit(&state, mine.clone());
-        state.working_copy.finish_pending();
+        state.checks.working_copy.finish_pending();
         fs_err::write(root.join(SEQUENCE), &original).unwrap();
         // No watcher event: the save boundary must still detect the conflict.
         assert!(state.save_all().is_err());
@@ -1223,10 +1223,10 @@ mod tests {
         );
         assert!(result.is_ok());
         edit(&state, "invalid: [".into());
-        state.working_copy.finish_pending();
+        state.checks.working_copy.finish_pending();
         state.complete_render_refresh(request, result.map_err(|e| e.to_string()));
         assert_eq!(state.snapshot().project_health, ProjectHealth::Invalid);
-        assert!(lock_unpoisoned(&state.sequence).is_none());
+        assert!(lock_unpoisoned(&state.playback.sequence).is_none());
     }
 
     #[test]
@@ -1269,7 +1269,7 @@ mod tests {
         let original = state.active_working_text();
         let text = format!("{original}\n# unsaved\n");
         edit(&state, text.clone());
-        state.working_copy.finish_pending();
+        state.checks.working_copy.finish_pending();
         let request = {
             let _authoring = lock_unpoisoned(&state.authoring);
             let mut settings = state.snapshot().settings;
@@ -1295,7 +1295,7 @@ mod tests {
             state.update_app_settings_locked(settings);
             request
         };
-        state.working_copy.finish_pending();
+        state.checks.working_copy.finish_pending();
         state.complete_working_copy(request, None);
         assert_eq!(
             fs_err::read_to_string(root.join(SEQUENCE)).unwrap(),
@@ -1348,10 +1348,10 @@ mod tests {
         let (_temporary, root, state) = project();
         let original = state.active_working_text();
         edit(&state, format!("{original}\n# mine\n"));
-        state.working_copy.finish_pending();
+        state.checks.working_copy.finish_pending();
         fs_err::write(root.join(SEQUENCE), format!("{original}\n# theirs\n")).unwrap();
         state.reconcile_external_files().unwrap();
-        state.working_copy.finish_pending();
+        state.checks.working_copy.finish_pending();
         assert!(
             transition(
                 &state,

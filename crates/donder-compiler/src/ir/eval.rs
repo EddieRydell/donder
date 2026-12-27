@@ -1,6 +1,6 @@
 //! Single-shot constant/frame evaluator over [`super::Arena`].
 use super::{Arena, Op, TermId, contains_free};
-use crate::optimize::native::data;
+use crate::optimize::data;
 use donder_language::{
     ir::{Binary, Constant, Domain, Reducer},
     sampling::clamp_array_index,

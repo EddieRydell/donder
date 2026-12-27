@@ -28,7 +28,7 @@ pub mod tooling {
 }
 
 mod compose;
-mod lower;
+mod database;
 #[cfg(any(test, feature = "tooling"))]
 mod semantics;
 #[cfg(any(test, feature = "tooling"))]
@@ -63,7 +63,7 @@ pub struct VmTarget {
 /// builder owns event identities, VM schedules and physical addresses.
 pub struct Compiler {
     pub(crate) target: VmTarget,
-    pub(crate) db: lower::Database,
+    pub(crate) db: database::Database,
     pub(crate) show: show::Addresses,
 }
 impl Default for Compiler {
@@ -76,7 +76,7 @@ impl Compiler {
     pub fn new(target: VmTarget) -> Self {
         Self {
             target,
-            db: lower::Database::default(),
+            db: database::Database::default(),
             show: Default::default(),
         }
     }

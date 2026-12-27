@@ -5,6 +5,9 @@ version.workspace = true
 description = "Shared typed project editing and editor projection for Donder hosts"
 license = "MIT"
 
+[lib]
+doctest = false
+
 [dependencies]
 camino.workspace = true
 donder-language = { workspace = true, features = ["surface"] }

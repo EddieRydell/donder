@@ -1,7 +1,7 @@
 //! Compositional type, domain, free-binder, and interval-bound inference
 //! computed in a single O(1)-per-node pass on interning.
 use super::{Arena, NodeMeta, Op, TermId, stage};
-use crate::optimize::native::Band;
+use crate::optimize::Band;
 use donder_language::{
     ir::{Binary, Context, Domain, Reducer, Ternary, Unary},
     scalar::ScalarOutput,

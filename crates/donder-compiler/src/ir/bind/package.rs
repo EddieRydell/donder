@@ -1,7 +1,7 @@
 //! Residual capture planning, constant/reciprocal projection, and packaging.
 use super::{
     BindCache, BoundCall, CaptureCandidate, CapturePlan, PackageProjKey, PackagedCall, is_closed,
-    stencil::recognize_stencils, visit_children,
+    visit_children,
 };
 use crate::{
     ir::{
@@ -9,7 +9,7 @@ use crate::{
         eval::Evaluator,
         normalize::{normalize, profile_table, reciprocal},
     },
-    optimize::native::Band,
+    optimize::Band,
 };
 use donder_language::{
     ir::{Binary, Constant, Domain, Reducer},
@@ -98,7 +98,7 @@ fn build_capture_plan(arena: &Arena, root: TermId, env: EnvId) -> CapturePlan {
 }
 
 /// Project a bound call onto its playback inputs and captured constants/reciprocals,
-/// normalize, and recognize stencils.
+/// and normalize.
 pub(crate) fn package(arena: &mut Arena, call: &BoundCall, cache: &mut BindCache) -> PackagedCall {
     let plan_key = (call.root, call.env);
     let plan = cache
@@ -191,16 +191,16 @@ pub(crate) fn package(arena: &mut Arena, call: &BoundCall, cache: &mut BindCache
         normal_terms.into_boxed_slice(),
         inv_terms.into_boxed_slice(),
     );
-    let stenciled = project_and_stencil(arena, call, interface_env, proj_key, cache);
+    let projected = project(arena, call, interface_env, proj_key, cache);
     PackagedCall {
-        root: stenciled,
+        root: projected,
         env: interface_env,
         arity: call.arity,
         values: vs,
     }
 }
 
-fn project_and_stencil(
+fn project(
     arena: &mut Arena,
     call: &BoundCall,
     interface_env: EnvId,
@@ -239,9 +239,8 @@ fn project_and_stencil(
         &mut proj_memo,
     );
     let normalized = normalize(arena, projected, true);
-    let res = recognize_stencils(arena, normalized);
-    cache.package_proj.insert(proj_key, res);
-    res
+    cache.package_proj.insert(proj_key, normalized);
+    normalized
 }
 
 fn package_slow(arena: &mut Arena, call: &BoundCall, cache: &mut BindCache) -> PackagedCall {
@@ -352,10 +351,10 @@ fn package_slow(arena: &mut Arena, call: &BoundCall, cache: &mut BindCache) -> P
         params: ps.into_boxed_slice(),
     });
     let proj_key = (call.root, call.env, interface_env, normal_list, inv_list);
-    let stenciled = project_and_stencil(arena, call, interface_env, proj_key, cache);
+    let projected = project(arena, call, interface_env, proj_key, cache);
 
     PackagedCall {
-        root: stenciled,
+        root: projected,
         env: interface_env,
         arity: call.arity,
         values: vs,

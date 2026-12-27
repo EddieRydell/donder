@@ -60,7 +60,6 @@ struct Playback {
 
 /// Lives in a dedicated browser worker. Never receives host filesystem paths.
 #[wasm_bindgen]
-#[derive(Default)]
 pub struct Editor {
     language: language::Language,
     cache: ProjectCheckCache,
@@ -69,10 +68,26 @@ pub struct Editor {
     session: Option<ProjectSession>,
     sources: SharedSources,
     playback: Option<Playback>,
-    history: Vec<(SharedSources, ProjectSession)>,
-    future: Vec<(SharedSources, ProjectSession)>,
+    history: donder_editor::EditHistory<(SharedSources, ProjectSession)>,
     pending: Option<Pending>,
     text_cache: DocumentTextCache,
+}
+
+impl Default for Editor {
+    fn default() -> Self {
+        Self {
+            language: language::Language::default(),
+            cache: ProjectCheckCache::default(),
+            blobs: BTreeMap::new(),
+            staged: BTreeMap::new(),
+            session: None,
+            sources: SharedSources::default(),
+            playback: None,
+            history: donder_editor::EditHistory::new(12),
+            pending: None,
+            text_cache: DocumentTextCache::default(),
+        }
+    }
 }
 
 #[wasm_bindgen]
@@ -110,9 +125,9 @@ impl Editor {
     }
 
     pub fn undo(&mut self) -> Result<String, String> {
-        let (sources, session) = self.history.pop().ok_or("Nothing to undo.")?;
+        let (sources, session) = self.history.pop_undo().ok_or("Nothing to undo.")?;
         self.pending = None;
-        self.future.push((
+        self.history.push_redo((
             std::mem::replace(&mut self.sources, sources),
             self.session.replace(session).ok_or("No project.")?,
         ));
@@ -121,8 +136,8 @@ impl Editor {
     }
 
     pub fn redo(&mut self) -> Result<String, String> {
-        let (sources, session) = self.future.pop().ok_or("Nothing to redo.")?;
-        self.history.push((
+        let (sources, session) = self.history.pop_redo().ok_or("Nothing to redo.")?;
+        self.history.push_undo_from_redo((
             std::mem::replace(&mut self.sources, sources),
             self.session.replace(session).ok_or("No project.")?,
         ));
@@ -388,18 +403,15 @@ impl Editor {
     fn summary(&self, diagnostics: &[String]) -> Result<String, String> {
         let session = self.session.as_ref().ok_or("Open a project first.")?;
         let names = sequences(session).map(|(_, name)| name).collect::<Vec<_>>();
-        Ok(json!({"revision":revision(&self.sources),"sequences":names,"diagnostics":diagnostics,"canUndo":!self.history.is_empty(),"canRedo":!self.future.is_empty()}).to_string())
+        let history = self.history.state();
+        Ok(json!({"revision":revision(&self.sources),"sequences":names,"diagnostics":diagnostics,"canUndo":history.can_undo,"canRedo":history.can_redo}).to_string())
     }
 
     fn commit(&mut self, sources: SharedSources, session: ProjectSession) {
-        self.future.clear();
         self.pending = None;
         let prior = std::mem::replace(&mut self.sources, sources);
         if let Some(previous) = self.session.replace(session) {
-            if self.history.len() == 12 {
-                self.history.remove(0);
-            }
-            self.history.push((prior, previous));
+            self.history.push_undo((prior, previous));
         }
         self.playback = None;
     }

@@ -6,6 +6,9 @@ description = "Donder source checking and editor services"
 authors = ["Donder"]
 license = "MIT"
 
+[lib]
+doctest = false
+
 [dependencies]
 donder-language = { workspace = true, features = ["surface"] }
 camino.workspace = true

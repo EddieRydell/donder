@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { URL } from "node:url";
 
 export function installThemeDom() {
-  const stylesheet = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const stylesheet = readFileSync(new URL("../styles/tokens.css", import.meta.url), "utf8");
   const cssVariables = new Map(
     [...stylesheet.matchAll(/^\s*(--donder-[\w-]+):\s*([^;]+);/gm)].map(([, name, value]) => [name, value.trim()])
   );

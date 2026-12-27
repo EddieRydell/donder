@@ -141,7 +141,7 @@ impl DesktopState {
             }
             self.export_session_locked(request)?
         };
-        lock_unpoisoned(&self.preview_exporter).export(
+        lock_unpoisoned(&self.playback.preview_exporter).export(
             &session,
             id,
             (appearance, self.preview_view()),
@@ -160,7 +160,7 @@ impl DesktopState {
         progress: impl FnMut(ExportProgress),
     ) -> Result<(), String> {
         let (session, id) = self.sequence_export_session(request)?;
-        lock_unpoisoned(&self.preview_exporter).export(
+        lock_unpoisoned(&self.playback.preview_exporter).export(
             &session,
             id,
             (appearance, self.preview_view()),

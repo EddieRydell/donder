@@ -2,7 +2,7 @@
 use super::{collect_reachable, is_closed};
 use crate::{
     ir::{Arena, EnvId, Op, TermId, analysis, eval::Evaluator, normalize::substitute},
-    optimize::native::Band,
+    optimize::Band,
 };
 use donder_language::{
     ir::{Binary, Constant, Domain, Reducer, Unary},

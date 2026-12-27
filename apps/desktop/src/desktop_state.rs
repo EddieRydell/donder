@@ -37,6 +37,52 @@ impl std::ops::Deref for DesktopState {
     }
 }
 
+/// Background project checks, working-copy analysis, derivations, and render refresh.
+struct CheckServices {
+    document_texts: Mutex<donder_project_io::DocumentTextCache>,
+    check_cache: Mutex<donder_project_io::ProjectCheckCache>,
+    project_check: Mutex<Option<Arc<donder_language_server::ProjectCheck>>>,
+    working_copy: LatestScheduler<WorkingCopyPayload>,
+    external_reconcile: LatestScheduler<(u32, Result<(), String>)>,
+    render_refresh: LatestScheduler<RenderRefreshPayload>,
+    derivations: LatestScheduler<audio_analysis::DerivationPayload>,
+    derived_results: Mutex<audio_analysis::DerivedResults>,
+}
+
+/// Audio transport, sequence/performance playback, live output, and input learning.
+struct PlaybackServices {
+    audio: Arc<Mutex<crate::audio::AudioEngine>>,
+    /// The open sequence as it plays, once prepared.
+    sequence: Mutex<Option<crate::playing::Playing>>,
+    preview_exporter: Mutex<donder_preview::PreviewExporter>,
+    /// The generation of the latest show to play, a sequence's or a performance's.
+    generation: std::sync::atomic::AtomicU32,
+    live_output: Mutex<crate::output::LiveOutputService>,
+    /// Whether the user turned live output on, for every sequence and performance.
+    live_output_enabled: AtomicBool,
+    perform: Mutex<perform::PerformService>,
+    learn: Mutex<learn::LearnService>,
+    transport_operation: Mutex<()>,
+}
+
+/// Donder hardware controller discovery, show upload/playback, and live console feeds.
+struct DeviceServices {
+    playback: crate::device::playback::DevicePlaybackService,
+    /// A performance's inputs to the Donder controllers that play it.
+    console_feed: crate::device::console::ConsoleFeed,
+    /// Runs while live output drives Donder controllers or a view lists them.
+    discovery: Mutex<Option<crate::device::discovery::DeviceDiscovery>>,
+    /// Open views that list Donder controllers.
+    watchers: Mutex<u32>,
+    /// Whether live output drives the project's Donder controllers.
+    live: AtomicBool,
+    reconcile: LatestScheduler<()>,
+    failures: Mutex<crate::device::playback::DeviceFailures>,
+    /// When playing reaches the window end the controllers were scheduled to
+    /// wrap or stop at; the next reconcile schedules the one after.
+    window_end: Mutex<Option<std::time::Instant>>,
+}
+
 pub(crate) struct DesktopServices {
     workspace: Mutex<WorkspaceState>,
     authoring: Mutex<()>,
@@ -46,43 +92,9 @@ pub(crate) struct DesktopServices {
     gui_history: Mutex<GuiHistory>,
     /// The GUI edit that waits for confirmation, until the next edit.
     pending_gui_edit: Mutex<Option<gui_editing::PendingGuiEdit>>,
-    /// Printed clips reused between the texts of successive GUI edits.
-    document_texts: Mutex<donder_project_io::DocumentTextCache>,
-    /// Documents read by earlier project checks, reused by later ones.
-    check_cache: Mutex<donder_project_io::ProjectCheckCache>,
-    /// The latest project check, which the language server publishes.
-    project_check: Mutex<Option<Arc<donder_language_server::ProjectCheck>>>,
-    working_copy: LatestScheduler<WorkingCopyPayload>,
-    external_reconcile: LatestScheduler<(u32, Result<(), String>)>,
-    render_refresh: LatestScheduler<RenderRefreshPayload>,
-    derivations: LatestScheduler<audio_analysis::DerivationPayload>,
-    derived_results: Mutex<audio_analysis::DerivedResults>,
-    audio: Arc<Mutex<crate::audio::AudioEngine>>,
-    /// The open sequence as it plays, once prepared.
-    sequence: Mutex<Option<crate::playing::Playing>>,
-    preview_exporter: Mutex<donder_preview::PreviewExporter>,
-    /// The generation of the latest show to play, a sequence's or a performance's.
-    playing_generation: std::sync::atomic::AtomicU32,
-    live_output: Mutex<crate::output::LiveOutputService>,
-    perform: Mutex<perform::PerformService>,
-    learn: Mutex<learn::LearnService>,
-    device_playback: crate::device::playback::DevicePlaybackService,
-    /// A performance's inputs to the Donder controllers that play it.
-    console_feed: crate::device::console::ConsoleFeed,
-    /// Runs while live output drives Donder controllers or a view lists them.
-    discovery: Mutex<Option<crate::device::discovery::DeviceDiscovery>>,
-    /// Open views that list Donder controllers.
-    device_watchers: Mutex<u32>,
-    /// Whether live output drives the project's Donder controllers.
-    devices_live: AtomicBool,
-    /// Whether the user turned live output on, for every sequence and performance.
-    live_output_enabled: AtomicBool,
-    device_reconcile: LatestScheduler<()>,
-    device_failures: Mutex<crate::device::playback::DeviceFailures>,
-    /// When playing reaches the window end the controllers were scheduled to
-    /// wrap or stop at; the next reconcile schedules the one after.
-    device_window_end: Mutex<Option<std::time::Instant>>,
-    transport_operation: Mutex<()>,
+    checks: CheckServices,
+    playback: PlaybackServices,
+    devices: DeviceServices,
     sequence_clip_raster: Mutex<crate::sequence_clip_raster::SequenceClipRasterService>,
     filesystem: Arc<Mutex<()>>,
     persistence: PersistenceService,
@@ -117,99 +129,106 @@ impl DesktopState {
                     weak: weak.clone(),
                     gui_history: Mutex::new(GuiHistory::new(100)),
                     pending_gui_edit: Mutex::new(None),
-                    document_texts: Mutex::new(donder_project_io::DocumentTextCache::default()),
-                    check_cache: Mutex::new(donder_project_io::ProjectCheckCache::default()),
-                    project_check: Mutex::new(None),
-                    working_copy: LatestScheduler::new(move |request| {
-                        if let Some(state) = analysis_state.upgrade() {
-                            let state = DesktopState(state);
-                            let result = crate::state_tasks::analyze_working_copy(
-                                &request,
-                                &mut lock_unpoisoned(&state.check_cache),
-                            );
-                            state.complete_working_copy(request, result);
-                        }
-                    }),
-                    external_reconcile: LatestScheduler::new(
-                        move |(epoch, event): (u32, Result<(), String>)| {
-                            if let Some(inner) = external_state.upgrade() {
-                                let state = DesktopState(inner);
-                                let _authoring = lock_unpoisoned(&state.authoring);
-                                if state.snapshot().project_epoch != epoch {
-                                    return;
+                    checks: CheckServices {
+                        document_texts: Mutex::new(donder_project_io::DocumentTextCache::default()),
+                        check_cache: Mutex::new(donder_project_io::ProjectCheckCache::default()),
+                        project_check: Mutex::new(None),
+                        working_copy: LatestScheduler::new(move |request| {
+                            if let Some(state) = analysis_state.upgrade() {
+                                let state = DesktopState(state);
+                                let result = crate::state_tasks::analyze_working_copy(
+                                    &request,
+                                    &mut lock_unpoisoned(&state.checks.check_cache),
+                                );
+                                state.complete_working_copy(request, result);
+                            }
+                        }),
+                        external_reconcile: LatestScheduler::new(
+                            move |(epoch, event): (u32, Result<(), String>)| {
+                                if let Some(inner) = external_state.upgrade() {
+                                    let state = DesktopState(inner);
+                                    let _authoring = lock_unpoisoned(&state.authoring);
+                                    if state.snapshot().project_epoch != epoch {
+                                        return;
+                                    }
+                                    if let Err(error) = event.and_then(|()| {
+                                        state.reconcile_external_files_locked().map(|_| ())
+                                    }) {
+                                        state.snapshot_with_error(&error);
+                                    }
                                 }
-                                if let Err(error) = event.and_then(|()| {
-                                    state.reconcile_external_files_locked().map(|_| ())
-                                }) {
-                                    state.snapshot_with_error(&error);
+                            },
+                        ),
+                        render_refresh: LatestScheduler::new({
+                            // Owned by the refresh worker; it keeps unchanged clips lowered between edits.
+                            let mut compiler = donder_compiler::Compiler::default();
+                            move |request: RenderRefreshPayload| {
+                                let result = request
+                                    .project
+                                    .project()
+                                    .show(
+                                        donder_model::ShowId::Sequence(request.sequence_id),
+                                        donder_model::Retain::All,
+                                    )
+                                    .map_err(|e| e.to_string())
+                                    .and_then(|selected| {
+                                        compiler
+                                            .compile(selected.program())
+                                            .map_err(|e| e.to_string())
+                                    });
+                                if let Some(state) = render_state.upgrade() {
+                                    DesktopState(state).complete_render_refresh(request, result);
                                 }
                             }
-                        },
-                    ),
-                    render_refresh: LatestScheduler::new({
-                        // Owned by the refresh worker; it keeps unchanged clips lowered between edits.
-                        let mut compiler = donder_compiler::Compiler::default();
-                        move |request: RenderRefreshPayload| {
-                            let result = request
-                                .project
-                                .project()
-                                .show(
-                                    donder_model::ShowId::Sequence(request.sequence_id),
-                                    donder_model::Retain::All,
-                                )
-                                .map_err(|e| e.to_string())
-                                .and_then(|selected| {
-                                    compiler
-                                        .compile(selected.program())
-                                        .map_err(|e| e.to_string())
-                                });
-                            if let Some(state) = render_state.upgrade() {
-                                DesktopState(state).complete_render_refresh(request, result);
+                        }),
+                        derived_results: Mutex::default(),
+                        derivations: LatestScheduler::new({
+                            move |request| {
+                                if let Some(state) = derivation_state.upgrade() {
+                                    let (epoch, derived) =
+                                        lock_unpoisoned(&state.checks.derived_results)
+                                            .derive(request);
+                                    DesktopState(state).complete_derivations(epoch, derived);
+                                }
                             }
-                        }
-                    }),
-                    derived_results: Mutex::default(),
-                    derivations: LatestScheduler::new({
-                        move |request| {
-                            if let Some(state) = derivation_state.upgrade() {
-                                let (epoch, derived) =
-                                    lock_unpoisoned(&state.derived_results).derive(request);
-                                DesktopState(state).complete_derivations(epoch, derived);
+                        }),
+                    },
+                    playback: PlaybackServices {
+                        audio,
+                        sequence: Mutex::new(None),
+                        preview_exporter: Mutex::default(),
+                        generation: std::sync::atomic::AtomicU32::new(0),
+                        live_output: Mutex::new(output),
+                        live_output_enabled: AtomicBool::new(false),
+                        perform: Mutex::new(perform::PerformService::default()),
+                        learn: Mutex::new(learn::LearnService::default()),
+                        transport_operation: Mutex::new(()),
+                    },
+                    devices: DeviceServices {
+                        playback: crate::device::playback::DevicePlaybackService::new({
+                            let weak = weak.clone();
+                            move |error| {
+                                if let Some(inner) = weak.upgrade() {
+                                    DesktopState(inner)
+                                        .update_snapshot(|snapshot| snapshot.status = error);
+                                }
                             }
-                        }
-                    }),
-                    audio,
-                    sequence: Mutex::new(None),
-                    preview_exporter: Mutex::default(),
-                    playing_generation: std::sync::atomic::AtomicU32::new(0),
-                    live_output: Mutex::new(output),
-                    perform: Mutex::new(perform::PerformService::default()),
-                    learn: Mutex::new(learn::LearnService::default()),
-                    device_playback: crate::device::playback::DevicePlaybackService::new({
-                        let weak = weak.clone();
-                        move |error| {
-                            if let Some(inner) = weak.upgrade() {
-                                DesktopState(inner)
-                                    .update_snapshot(|snapshot| snapshot.status = error);
+                        }),
+                        console_feed: crate::device::console::ConsoleFeed::default(),
+                        discovery: Mutex::new(None),
+                        watchers: Mutex::new(0),
+                        live: AtomicBool::new(false),
+                        reconcile: LatestScheduler::new({
+                            let weak = weak.clone();
+                            move |()| {
+                                if let Some(inner) = weak.upgrade() {
+                                    DesktopState(inner).reconcile_devices();
+                                }
                             }
-                        }
-                    }),
-                    console_feed: crate::device::console::ConsoleFeed::default(),
-                    discovery: Mutex::new(None),
-                    device_watchers: Mutex::new(0),
-                    devices_live: AtomicBool::new(false),
-                    live_output_enabled: AtomicBool::new(false),
-                    device_reconcile: LatestScheduler::new({
-                        let weak = weak.clone();
-                        move |()| {
-                            if let Some(inner) = weak.upgrade() {
-                                DesktopState(inner).reconcile_devices();
-                            }
-                        }
-                    }),
-                    device_failures: Mutex::new(std::collections::BTreeMap::new()),
-                    device_window_end: Mutex::new(None),
-                    transport_operation: Mutex::new(()),
+                        }),
+                        failures: Mutex::new(std::collections::BTreeMap::new()),
+                        window_end: Mutex::new(None),
+                    },
                     sequence_clip_raster: Mutex::new(
                         crate::sequence_clip_raster::SequenceClipRasterService::new(),
                     ),
@@ -234,9 +253,11 @@ impl DesktopState {
     pub(crate) fn apply_persisted_settings(&self) -> AppSnapshot {
         let settings = sanitize_app_settings(self.persistence.settings());
         let workspace_layout = sanitize_workspace_layout(self.persistence.workspace_layout());
-        self.live_output_enabled
+        self.playback
+            .live_output_enabled
             .store(self.persistence.live_output(), Ordering::Release);
-        let live_output = self.live_output_view(lock_unpoisoned(&self.live_output).snapshot());
+        let live_output =
+            self.live_output_view(lock_unpoisoned(&self.playback.live_output).snapshot());
         self.update_snapshot(|snapshot| {
             snapshot.settings = settings;
             snapshot.workspace_layout = workspace_layout;
@@ -249,12 +270,12 @@ impl DesktopState {
     }
 
     pub(crate) fn audio_snapshot(&self) -> AudioTransportSnapshot {
-        lock_unpoisoned(&self.audio).snapshot()
+        lock_unpoisoned(&self.playback.audio).snapshot()
     }
 
     pub(crate) fn live_output_snapshot(&self) -> donder_editor::dto::LiveOutputSnapshot {
         self.resume_live_output_if_ready();
-        let output = lock_unpoisoned(&self.live_output).snapshot();
+        let output = lock_unpoisoned(&self.playback.live_output).snapshot();
         self.live_output_view(output)
     }
 
@@ -362,13 +383,15 @@ impl DesktopState {
     }
 
     pub(crate) fn live_output_enabled(&self) -> bool {
-        self.live_output_enabled.load(Ordering::Acquire)
+        self.playback.live_output_enabled.load(Ordering::Acquire)
     }
 
     /// Turn live output on or off for every sequence and performance; the
     /// choice outlasts the project and the app.
     pub(crate) fn set_live_output_active(&self, active: bool) -> AppSnapshot {
-        self.live_output_enabled.store(active, Ordering::Release);
+        self.playback
+            .live_output_enabled
+            .store(active, Ordering::Release);
         let error = self
             .persistence
             .record_live_output(active)
@@ -378,7 +401,7 @@ impl DesktopState {
             self.start_live_output().err().or(error)
         } else {
             self.set_devices_live(false);
-            lock_unpoisoned(&self.live_output).disable();
+            lock_unpoisoned(&self.playback.live_output).disable();
             error
         };
         self.publish_live_output(error)
@@ -410,7 +433,7 @@ impl DesktopState {
             let Some(playing) = playing else {
                 return Ok(None);
             };
-            let mut service = lock_unpoisoned(&self.live_output);
+            let mut service = lock_unpoisoned(&self.playback.live_output);
             if service.stopping() {
                 service.defer_start();
                 return Ok(Some(donder));
@@ -428,7 +451,7 @@ impl DesktopState {
 
     /// Publish live output's current state, with `error` as the status.
     fn publish_live_output(&self, error: Option<String>) -> AppSnapshot {
-        let output = self.live_output_view(lock_unpoisoned(&self.live_output).snapshot());
+        let output = self.live_output_view(lock_unpoisoned(&self.playback.live_output).snapshot());
         self.update_snapshot(|snapshot| {
             snapshot.live_output = output;
             if let Some(error) = error {
@@ -439,7 +462,8 @@ impl DesktopState {
 
     /// The generation of the next show to play.
     pub(super) fn next_playing_generation(&self) -> u32 {
-        self.playing_generation
+        self.playback
+            .generation
             .fetch_add(1, Ordering::AcqRel)
             .wrapping_add(1)
     }
@@ -465,13 +489,13 @@ impl DesktopState {
         if self.is_performing() {
             return;
         }
-        let output = lock_unpoisoned(&self.live_output).disable();
+        let output = lock_unpoisoned(&self.playback.live_output).disable();
         let output = self.live_output_view(output);
         lock_unpoisoned(&self.workspace).view.live_output = output;
     }
 
     fn resume_live_output_if_ready(&self) {
-        if lock_unpoisoned(&self.live_output).take_pending_start()
+        if lock_unpoisoned(&self.playback.live_output).take_pending_start()
             && self.live_output_enabled()
             && let Err(error) = self.start_live_output()
         {
@@ -480,7 +504,7 @@ impl DesktopState {
     }
 
     pub(crate) fn shutdown_live_output(&self) {
-        lock_unpoisoned(&self.live_output).shutdown();
+        lock_unpoisoned(&self.playback.live_output).shutdown();
     }
 }
 

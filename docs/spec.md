@@ -24,7 +24,7 @@ the compiler, project model, parser and `oatlog`.
 | Checked surface | [Script checking](../crates/donder-frontend/src/check/mod.rs), [expressions](../crates/donder-language/src/surface/expressions.rs), [invocations](../crates/donder-language/src/surface/mod.rs), [sequence](../crates/donder-model/src/selection/stage.rs), [console](../crates/donder-model/src/selection/console.rs) and [signal wiring](../crates/donder-model/src/selection/composition.rs) |
 | Surface → IR | [Lowering](../crates/donder-compiler/src/ir/lower.rs), [binding](../crates/donder-compiler/src/ir/bind/mod.rs), [sites](../crates/donder-compiler/src/compose/operands.rs) and [show input](../crates/donder-compiler/src/vm/prepare.rs) |
 | IR analysis | [Arena](../crates/donder-compiler/src/ir/mod.rs), [types, domains and bounds](../crates/donder-compiler/src/ir/analysis.rs), [frame evaluator](../crates/donder-compiler/src/ir/eval.rs) and [resource shapes](../crates/donder-compiler/src/ir/normalize.rs) |
-| IR → IR | [Rule index below](#adding-an-equality), [batched e-sat](../crates/donder-compiler/src/optimize/native/search.rs) and [specialization](../crates/donder-compiler/src/compose/specialize.rs) |
+| IR → IR | [Rule index below](#adding-an-equality), [batched e-sat](../crates/donder-compiler/src/optimize/search.rs) and [specialization](../crates/donder-compiler/src/compose/specialize.rs) |
 | Selection | [Lexical scoring](../crates/donder-compiler/src/ir/facts.rs), [show congruence](../crates/donder-compiler/src/show.rs) and [whole-show extraction](../crates/donder-compiler/src/optimize/extract.rs) |
 | IR → VM | [Virtual registers](../crates/donder-compiler/src/vm/registers.rs), [physical schedule](../crates/donder-compiler/src/vm/schedule.rs), [structured](../crates/donder-compiler/src/vm/fold/structured.rs) and [pointwise](../crates/donder-compiler/src/vm/pointwise.rs) instructions, [storage and words](../crates/donder-compiler/src/vm/emit.rs) and [show placement](../crates/donder-compiler/src/vm/image.rs) |
 | Resources | [Function judgment](../crates/donder-compiler/src/vm/cost/function.rs), [event algebra](../crates/donder-compiler/src/vm/cost/algebra.rs), [work estimates](../crates/donder-compiler/src/vm/cost/infer.rs), [lifetimes](../crates/donder-compiler/src/vm/cost/lifetimes.rs), [live signals](../crates/donder-compiler/src/vm/layout.rs), [show admission](../crates/donder-compiler/src/vm/extraction.rs), [image counts](../crates/donder-runtime/src/host/builder/image.rs) and [pools](../crates/donder-runtime/src/host/builder/pool/resources.rs) |
@@ -42,7 +42,7 @@ change in rounding can also change a branch or a random seed.
 | --- | --- |
 | Mandatory lowering of an array or table observation | [Directed normalizer (`optimize = false`)](../crates/donder-compiler/src/ir/normalize.rs) |
 | A directed simplification | [Directed normalizer](../crates/donder-compiler/src/ir/normalize.rs) |
-| A competing expression | [Batched `oatlog` e-sat rules](../crates/donder-search-engine/src/engine.rs) and [affine collector / admission driver](../crates/donder-compiler/src/optimize/native/search.rs) |
+| A competing expression | [Batched `oatlog` e-sat rules](../crates/donder-esat/src/engine.rs), [affine collector](../crates/donder-compiler/src/optimize/affine.rs), and [admission driver](../crates/donder-compiler/src/optimize/search.rs) |
 | An application or residual parameter | [Instantiation, controls, capture and packaging](../crates/donder-compiler/src/ir/bind/mod.rs) and [specialization](../crates/donder-compiler/src/compose/specialize.rs) |
 | An ordered fold or neighborhood | [Loop bounds](../crates/donder-compiler/src/ir/bind/loops.rs), [stencils](../crates/donder-compiler/src/ir/bind/stencil.rs), and [support, masking and stable compaction](../crates/donder-compiler/src/ir/strip.rs) |
 | A signal equivalence | [Show routing and fusion](../crates/donder-compiler/src/compose/show.rs), [linking](../crates/donder-compiler/src/ir/bind/link.rs) and [show congruence](../crates/donder-compiler/src/show.rs) |
@@ -55,7 +55,7 @@ applying confluent rules (`optimize = false` for mandatory legalization,
 `optimize = true` for all directed simplifications) to a fixed point.
 Keep directed rules terminating and guard partial numerical operations.
 
-[Batched equality saturation](../crates/donder-search-engine/src/engine.rs)
+[Batched equality saturation](../crates/donder-esat/src/engine.rs)
 operates directly on `Term` inside transient AOT-compiled `oatlog` batch
 theories. Strictly-dominant simplifications use `:subsume` / `(subsume ...)`
 to hide superseded enodes; competing equivalences emit

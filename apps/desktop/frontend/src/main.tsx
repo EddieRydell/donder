@@ -5,7 +5,7 @@ import "./styles.css";
 import { App } from "./ui/App";
 import { isMac } from "./platform";
 
-// Platform-specific style tokens key off this attribute in styles.css.
+// Platform-specific style tokens key off this attribute in styles/tokens.css.
 if (isMac) document.documentElement.setAttribute("data-platform", "mac");
 
 const root = document.getElementById("root");

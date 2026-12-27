@@ -1,0 +1,308 @@
+:root {
+  color-scheme: dark;
+  --donder-bg: #17181b;
+  --donder-bg-panel: #202226;
+  --donder-bg-rail: #1d1f23;
+  --donder-bg-page: #111214;
+  --donder-border: #373b42;
+  --donder-border-soft: #30343a;
+  --donder-border-control: #454a53;
+  --donder-text: #ebe7df;
+  --donder-text-strong: #fffaf0;
+  --donder-text-muted: #a8a29a;
+  --donder-text-soft: #c7c0b6;
+  --donder-hover: #2c3036;
+  --donder-accent: #aeb4bc;
+  --donder-brand-cloud: #646b75;
+  --donder-editor-cursor: #d3d3d3;
+  --donder-accent-bg: #3b4149;
+  --donder-warning: #f0c46b;
+  --donder-danger: #cc7473;
+  --donder-danger-bg: #2c1f21;
+  --donder-danger-border: #5e3434;
+  --donder-danger-text: #ffd7d7;
+  --donder-warning-surface: #292319;
+  --donder-default-sequence-color: #38bdf8;
+  --donder-code-keyword: #d99adf;
+  --donder-code-name: #87c7ff;
+  --donder-code-function: #8fd6b5;
+  --donder-code-string: #e8bf7a;
+  --donder-code-number: #f09a86;
+  --donder-code-type: #a6d189;
+  --donder-code-line-height: 20px;
+  --donder-code-padding: 12px;
+
+  --donder-canvas-background: #0d0f12;
+  --donder-canvas-grid: var(--donder-border-soft);
+  --donder-canvas-guide: #456a83;
+  --donder-canvas-axis: #59626d;
+  --donder-canvas-major-grid: #343b44;
+  --donder-canvas-label: #7d858f;
+  --donder-preview-background: #000000;
+  --donder-preview-unlit: #000000;
+  --donder-layout-selected: #d7dbe0;
+  --donder-automation: #8ecae6;
+  --donder-playhead: #d6a35a;
+  --donder-mark-blue: #38bdf8;
+  --donder-mark-orange: #f97316;
+  --donder-mark-green: #22c55e;
+  --donder-mark-pink: #e879f9;
+  --donder-mark-yellow: #facc15;
+  --donder-mark-red: #ef4444;
+  --donder-graph-blue: #50a0ff;
+  --donder-graph-red: #f45b69;
+  --donder-graph-green: #37a987;
+  --donder-graph-yellow: #f6b84b;
+  --donder-graph-purple: #9b6dff;
+  --donder-graph-pink: #e86fb0;
+  --donder-graph-grid: var(--donder-hover);
+  --donder-graph-edge-neutral: var(--donder-text-graph-port);
+  --donder-white: #ffffff;
+  --donder-sequence-lane-alternate: #15171a;
+  --donder-sequence-lane-selected: rgb(174 180 188 / 12%);
+  --donder-sequence-grid: #484e58;
+  --donder-spectrogram: var(--donder-graph-blue);
+  --donder-timeline-major: #343941;
+  --donder-timeline-minor: #1f2227;
+  --donder-text-faint: #696b70;
+  --donder-overlay: rgb(255 250 240 / 10%);
+  --donder-clip-selected: #f0f0f0;
+  --donder-clip-hover: #d8d2c9;
+  --donder-clip-border: #8a8d93;
+  --donder-automation-fill: rgb(142 202 230 / 28%);
+  --donder-automation-graph: #070809;
+  --donder-automation-graph-grid: #16191d;
+  --donder-automation-graph-major-grid: #24282e;
+  --donder-automation-surface: #0d1519;
+  --donder-automation-header: rgb(142 202 230 / 13%);
+  --donder-automation-header-selected: rgb(142 202 230 / 22%);
+  --donder-automation-curve-fill: rgb(142 202 230 / 16%);
+  --donder-automation-curve-shadow: rgb(2 7 9 / 78%);
+  --donder-automation-point-fill: #eaf8ff;
+  --donder-automation-point-stroke: #0a1013;
+  --donder-automation-label: #d7edf7;
+  --donder-automation-label-muted: #83a3b2;
+  --donder-accent-subtle: rgb(174 180 188 / 14%);
+  --donder-sequence-range-fill: rgb(174 180 188 / 7%);
+  --donder-sequence-range-ruler-fill: rgb(174 180 188 / 24%);
+  --donder-sequence-seek-hover: rgb(240 196 107 / 55%);
+  --donder-mark-marquee: var(--donder-mark-blue);
+  --donder-mark-marquee-fill: rgb(142 202 230 / 12%);
+  --donder-sequence-slice-line: var(--donder-warning);
+  --donder-sequence-slice-guide: rgb(240 196 107 / 45%);
+  --donder-clip-marquee-fill: rgb(240 196 107 / 12%);
+  --donder-minimap-mask: rgb(17 18 20 / 72%);
+  --donder-empty-gradient: #17181b;
+  --donder-text-secondary: #d8d2c9;
+  --donder-project-file-project: var(--donder-text-strong);
+  --donder-project-file-controller: var(--donder-mark-orange);
+  --donder-project-file-input-device: var(--donder-mark-green);
+  --donder-project-file-console: var(--donder-mark-blue);
+  --donder-project-file-layout: var(--donder-graph-blue);
+  --donder-project-file-fixture: var(--donder-graph-green);
+  --donder-project-file-curve: var(--donder-graph-purple);
+  --donder-project-file-gradient: var(--donder-mark-pink);
+  --donder-project-file-script: var(--donder-graph-yellow);
+  --donder-project-file-sequence: var(--donder-graph-pink);
+  --donder-close-hover: #b83a3a;
+  --donder-object-overview-row-min-height: 68px;
+  --donder-object-overview-icon-size: 36px;
+  --donder-object-overview-icon-glyph-size: 18px;
+
+  --donder-surface-collapsed: #25282d;
+  --donder-scrollbar-thumb-hover: #626873;
+
+  --donder-text-tab: #cfc8bd;
+  --donder-surface-control-hover: #3a3f46;
+
+  --donder-border-conflict: #5e3434;
+
+  --donder-scrollbar-thumb: #4b5058;
+
+  --donder-alpha-black-38: rgb(0 0 0 / 38%);
+
+  --donder-surface-accent-active: #454b54;
+  --donder-text-accent-strong: #f0f2f4;
+
+  --donder-grid-spatial-major: #343a42;
+  --donder-error-underline: #171a1fdd;
+  --donder-text-graph: #c7cbd1;
+
+  --donder-alpha-black-28: rgb(0 0 0 / 28%);
+  --donder-alpha-scrollbar-26: rgb(98 104 115 / 26%);
+
+  --donder-surface-accent-selected: #2b3037;
+  --donder-text-accent: #d7dbe0;
+  --donder-text-unavailable: #696b70;
+
+  --donder-surface-accent-subtle: #30353d;
+  --donder-text-disabled: #8f9298;
+  --donder-text-disabled-subtle: #55585f;
+  --donder-text-blocked: #e4d6c3;
+  --donder-text-diagnostic: #ffb9b9;
+  --donder-surface-control: #272a2f;
+  --donder-focus: #7aa2f7;
+  --donder-surface-tooltip: #12151b;
+  --donder-text-tooltip: #e5e0d8;
+  --donder-alpha-black-45: rgb(0 0 0 / 45%);
+
+  --donder-alpha-white-38: rgb(255 255 255 / 38%);
+  --donder-text-graph-port: #b9bec6;
+  --donder-alpha-automation-45: rgb(142 202 230 / 45%);
+  --donder-alpha-text-38: rgb(255 250 240 / 38%);
+
+  --donder-border-hover: #5a606b;
+
+  /* typography */
+  --donder-font-ui: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --donder-font-code: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --donder-canvas-font: 12px Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --donder-canvas-label-font: 11px Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --donder-sequence-font: 12px Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --donder-sequence-heading-font: 700 12px Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --donder-font-size-xs: 10px;
+  --donder-font-size-sm: 11px;
+  --donder-font-size-md: 12px;
+  --donder-font-size-lg: 13px;
+  --donder-font-size-xl: 14px;
+  --donder-font-size-dialog: 16px;
+  --donder-font-weight-medium: 500;
+  --donder-font-weight-semibold: 600;
+  --donder-font-weight-bold: 700;
+  --donder-line-height-normal: 1.35;
+  --donder-letter-spacing-label: 0.08em;
+  --donder-text-transform-label: uppercase;
+  --donder-transition-fast: 120ms var(--donder-ease-standard);
+  --donder-transition-transform: transform var(--donder-transition-fast);
+
+  /* spacing */
+  --donder-space-0: 0;
+  --donder-space-2: 2px;
+  --donder-space-4: 4px;
+  --donder-space-8: 8px;
+  --donder-space-12: 12px;
+  --donder-space-16: 16px;
+  --donder-space-20: 20px;
+  --donder-space-24: 24px;
+
+  /* dimensions */
+  --donder-titlebar-height: 38px;
+  --donder-statusbar-height: 26px;
+  --donder-toolbar-height: 32px;
+  --donder-panel-header-height: 34px;
+  --donder-control-height-sm: 24px;
+  --donder-control-height-md: 28px;
+  --donder-control-height-lg: 30px;
+  --donder-sequence-speed-slider-width: 96px;
+  --donder-sequence-speed-input-width: 64px;
+  --donder-window-field-width: 52px;
+  --donder-icon-button-size: 28px;
+  --donder-icon-size-sm: 14px;
+  --donder-icon-size-md: 16px;
+  --donder-icon-size-xs: 13px;
+  --donder-activity-bar-width: 46px;
+  --donder-activity-icon-size: 22px;
+  --donder-activity-badge-size: 16px;
+  --donder-sidebar-heading-height: 35px;
+  --donder-command-dialog-width: 620px;
+  --donder-command-dialog-max-height: 440px;
+  --donder-search-preview-max-lines: 2;
+  --donder-scrollbar-width: 14px;
+  --donder-scrollbar-thumb-inset: 2px;
+  --donder-resize-handle-width: 8px;
+  --donder-gui-grid-template-collapsed: minmax(0, 1fr) var(--donder-resize-handle-width);
+  --donder-titlebar-control-width: 46px;
+  --donder-titlebar-brand-height: 22px;
+  --donder-titlebar-brand-height-mac: 18px;
+  /* The gap cut around the wordmark, in logo units. */
+  --donder-brand-gap-width: 7px;
+  --donder-titlebar-actions-width: 138px;
+  --donder-titlebar-traffic-light-inset: 78px;
+  --donder-conflict-banner-height: 36px;
+  --donder-tab-min-width: 44px;
+  --donder-editor-min-width: 560px;
+  --donder-canvas-min-width: 300px;
+  --donder-editor-min-height: 376px;
+  --donder-tab-close-size: 20px;
+  --donder-project-panel-min-width: 220px;
+  --donder-project-panel-max-width: 520px;
+  --donder-inspector-min-width: 240px;
+  --donder-path-refactor-max-width: 680px;
+  --donder-graph-dialog-max-width: 1180px;
+  --donder-editor-tooltip-max-width: 420px;
+  --donder-inspector-padding: var(--donder-space-12);
+  --donder-inspector-section-spacing: var(--donder-space-12);
+  --donder-curve-gradient-height: 54px;
+  --donder-curve-point-row-height: 22px;
+  --donder-color-picker-trigger-width: 28px;
+  --donder-small-icon-button-width: 30px;
+
+  /* shape */
+  --donder-border-width: 1px;
+  --donder-border-width-strong: 2px;
+  --donder-border-width-accent: 3px;
+  --donder-radius-sm: 2px;
+  --donder-radius-md: 3px;
+  --donder-radius-circle: 50%;
+
+  /* elevation and layering */
+  --donder-shadow-float: 0 4px 12px var(--donder-alpha-black-45);
+
+  --donder-z-notification: 10;
+  --donder-z-dialog-overlay: 20;
+  --donder-z-dialog: 30;
+  --donder-z-titlebar: 50;
+  --donder-z-context-menu: 100;
+  --donder-z-resize: 4;
+  --donder-z-scrollbar-thumb: 2;
+  --donder-z-sequence-gutter: 3;
+  --donder-z-color-picker: 240;
+  --donder-z-dialog-content: 31;
+  --donder-z-graph-handle: 3;
+  --donder-z-graph-resize: 2;
+  --donder-z-sequence-waveform: 0;
+  --donder-z-sequence-transport: 4;
+
+  /* motion and opacity */
+  --donder-ease-standard: ease;
+  --donder-opacity-muted: 0.55;
+  --donder-opacity-overlay: 0.45;
+  --donder-opacity-subdued: 0.82;
+
+
+  /* responsive and accessibility */
+  --donder-learn-pulse-duration: 1s;
+  --donder-number-range-shrink: 1000;
+  --donder-z-kit-tip: 260;
+  --donder-field-label-width: 88px;
+  --donder-sequence-audio-strip-top: 28px;
+  --donder-scrollbar-thumb-min-height: 28px;
+  --donder-graph-node-header-height: 36px;
+  --donder-graph-node-body-padding: 12px;
+  --donder-graph-port-row-height: 28px;
+  --donder-graph-port-hit-size: 24px;
+  --donder-graph-port-dot-size: 10px;
+  --donder-graph-node-stroke-width-strong: 2px;
+  --donder-visual-line-width: 1px;
+  --donder-visual-min-size: 1px;
+  --donder-visual-hairline-offset: 0.5px;
+  --donder-sequence-shared-badge-width: 32px;
+  --donder-sequence-finder-width: 360px;
+  --donder-sequence-marker-half-width: 3px;
+  --donder-sequence-marker-width: 7px;
+  --donder-sequence-marker-height: 4px;
+  --donder-sequence-playhead-head-width: 11px;
+  --donder-sequence-playhead-head-height: 9px;
+  --donder-unsaved-indicator-delay-ms: 400;
+
+  /* spatial editors */
+  --donder-spatial-snap-field-width: 6rem;
+  --donder-spatial-guide-panel-height: 20rem;
+  --donder-spatial-readout-left: 64px;
+  --donder-spatial-readout-bottom: 34px;
+}
+
+/* macOS centers its traffic lights in a standard 28pt title bar drawn over the content. */
+:root[data-platform="mac"] {
+  --donder-titlebar-height: 28px;
+}

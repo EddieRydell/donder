@@ -315,7 +315,7 @@ fn translated_keys_preserve_each_lane_and_iteration() {
     // Build the untiled control directly. Extraction only sees the deterministic
     // schedule, so changing a price cannot request a second lowering.
     for tile in [false, true] {
-        let mut db = crate::lower::Database::default();
+        let mut db = crate::database::Database::default();
         let mut choices = crate::vm::candidates::open(&mut db, &d, false);
         if !tile {
             for choice in &mut choices {

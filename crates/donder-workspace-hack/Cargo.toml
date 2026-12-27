@@ -7,6 +7,9 @@ edition.workspace = true
 version.workspace = true
 publish = false
 
+[lib]
+doctest = false
+
 ### BEGIN HAKARI SECTION
 [dependencies]
 aho-corasick = { version = "1" }

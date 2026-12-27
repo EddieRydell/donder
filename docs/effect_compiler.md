@@ -8,7 +8,7 @@ the runtime. Compilation runs on one thread.
 | Representation | What it contains | Owner |
 | --- | --- | --- |
 | Checked surface language | Typed declarations, helper calls, tuples, local bindings, invocations and the selected show | [Frontend](../crates/donder-frontend/src/check/mod.rs), [checked syntax](../crates/donder-language/src/surface/mod.rs) and [model selection](../crates/donder-model/src/selection/stage.rs) |
-| Semantic IR (`ir::Arena` + AOT `oatlog` + show DAG) | Hash-consed lexical DAG with compositional types/domains/bounds, directed Rust normalizer/binder/stripper, AOT-compiled `oatlog` equality saturation (`donder-search-engine`), and pure-Rust whole-show congruence (`show.rs`) | [IR](../crates/donder-language/src/ir), [Arena](../crates/donder-compiler/src/ir/mod.rs) and [rule index](spec.md#adding-an-equality) |
+| Semantic IR (`ir::Arena` + AOT `oatlog` + show DAG) | Hash-consed lexical DAG with compositional types/domains/bounds, directed Rust normalizer/binder/stripper, AOT-compiled `oatlog` equality saturation (`donder-esat`), and pure-Rust whole-show congruence (`show.rs`) | [IR](../crates/donder-language/src/ir), [Arena](../crates/donder-compiler/src/ir/mod.rs) and [rule index](spec.md#adding-an-equality) |
 | VM bytecode | Scheduled, addressed instructions with bindings, playback resources and output routes | [Encoder](../crates/donder-compiler/src/vm/emit.rs), [show builder](../crates/donder-compiler/src/vm/image.rs) and [word codec](../crates/donder-language/src/vm/word.rs) |
 
 The [effect calculus](effect_calculus.md) defines the observation to
@@ -22,7 +22,7 @@ imports checked inputs and retains physical handles for the builder.
 [Lowering](../crates/donder-compiler/src/ir/lower.rs), [binding](../crates/donder-compiler/src/ir/bind/mod.rs) and
 [show routing](../crates/donder-compiler/src/compose/show.rs) run directly over the hash-consed
 [`ir::Arena`](../crates/donder-compiler/src/ir/mod.rs).
-Batched AOT-compiled [oatlog equality saturation](../crates/donder-search-engine/src/engine.rs)
+Batched AOT-compiled [oatlog equality saturation](../crates/donder-esat/src/engine.rs)
 optimizes lexical bodies in transient e-graphs. [Strip generation](../crates/donder-compiler/src/ir/strip.rs)
 and the [VM backend](../crates/donder-compiler/src/vm/candidates.rs)
 schedule each requested body, including alternate literal placements.
@@ -45,9 +45,9 @@ then checks the complete layout and encodes the winning functions.
 2. [Specialization](../crates/donder-compiler/src/compose/specialize.rs)
    groups closed calls into families, builds the shortlist, and schedules
    budgeted specialization waves. Each wave batches uncached bodies into
-   [batched oatlog equality saturation](../crates/donder-compiler/src/optimize/native/search.rs),
+   [batched oatlog equality saturation](../crates/donder-compiler/src/optimize/search.rs),
    generates guarded/compacted [strip candidates](../crates/donder-compiler/src/ir/strip.rs),
-   and builds VM placements through [`place_selected`](../crates/donder-compiler/src/lower.rs).
+   and builds VM placements through [`place_selected`](../crates/donder-compiler/src/database.rs).
 3. [Closing the show](../crates/donder-compiler/src/show.rs) validates
    show signatures and runs union-find congruence over signals and
    `Calls` tuples. [Extraction](../crates/donder-compiler/src/optimize/extract.rs)
@@ -159,7 +159,7 @@ environment and signal arity.
 transient search e-graphs by `oatlog` `Term`) is the sole expression
 sort. A term names exact syntax, including the order and multiplicity of
 its operands. During batched equality saturation in
-[`search_engine.rs`](../crates/donder-compiler/src/optimize/native/search_engine.rs),
+[`engine.rs`](../crates/donder-esat/src/engine.rs),
 `Term` is the native AOT-compiled e-graph sort: unions, congruence,
 `:subsume` simplifications, monotone `min-stage` and `bounds` analyses,
 and Bellman-Ford extraction run directly on `Term` inside isolated
@@ -223,7 +223,7 @@ literal to the right lets `0 + x` and `x + 0` reach the same identity
 rule. Both map to `x` before equality saturation ever runs.
 
 The [compiler](../crates/donder-compiler/src/lib.rs) owns one persistent
-[`Database`](../crates/donder-compiler/src/lower.rs) holding the
+[`Database`](../crates/donder-compiler/src/database.rs) holding the
 append-only `ir::Arena` and structural bind/package/search/placement
 caches. Event IDs, show nodes, signal equivalences, specialization
 families, VM placements and selected show witnesses live in `self.show`
@@ -246,13 +246,7 @@ The rules cover the following cases.
   zero by definition. Reconstructing chroma as maximum minus minimum
   in this case would incorrectly give one.
 - reciprocal multiplication for a finite nonzero constant with a finite
-  reciprocal, or a dynamic divisor whose reciprocal can be evaluated
-  earlier and whose magnitude is bounded below by the least normal float.
-- a square root of a radicand that is never negative compared with a bound
-  into the radicand compared with the bound's square, sparing the root. A
-  bound that may be negative squares to what the root compares the same way
-  with (missing for `<` and `<=`, −1 for `>` and `>=`). The square must be
-  provably finite. Moving the sign test is useful for earlier-stage bounds.
+  reciprocal;
 - `value_or(x, y)` whose every choice is `y` or missing into `y`;
 - a choice on `a && b` or `a || b` becomes nested choices on `a` and then `b`, so
   the second test is evaluated only when it decides;
@@ -364,11 +358,11 @@ can run for up to 32,768 iterations during preparation. This limit
 never truncates a playback loop.
 
 [Binding and packaging](../crates/donder-compiler/src/ir/bind.rs)
-settle fixed controls, normalize the live arm and tighten loop bounds.
+settle fixed controls, normalize the live arm and tighten loop bounds
+(deriving shared indices).
 Capture identifies fixed values used directly by dynamic expressions
 (stopping top-down at the maximal closed frontier). These values become
 ordered parameter slots. A fixed divisor can supply a reciprocal slot.
-Packaging also derives shared indices and stencil contributions.
 Two clips with different values can use the same resulting body.
 The image builder interns identical encoded words and resource handles.
 Live values and voice state occupy separate storage.
@@ -392,8 +386,8 @@ Eliminating a branch can remove its other inputs.
 Specialization orders families by exposure and static trip counts, with
 the [generation limits](cost_semantics.md#whole-show-extraction) applied
 to the product of alternatives, and compiles conservative budget waves in
-batches through [`search::optimize_bodies`](../crates/donder-compiler/src/optimize/native/search.rs)
-and [`Database::place_selected`](../crates/donder-compiler/src/lower.rs).
+batches through [`search::optimize_bodies`](../crates/donder-compiler/src/optimize/search.rs)
+and [`Database::place_selected`](../crates/donder-compiler/src/database.rs).
 
 A `Calls` tuple groups effects that can use the same substitutions.
 `CloseCall` and `Position` associate each source application with its
@@ -444,17 +438,17 @@ table of up to 200 entries can be legal at a call known to use 16 entries.
 The loader and language server both use source checking alone.
 
 Each search starts at a normalized `Arena` root after binding and
-specialization. [Batched search](../crates/donder-compiler/src/optimize/native/search.rs)
+specialization. [Batched search](../crates/donder-compiler/src/optimize/search.rs)
 groups up to 32 uncached bodies per transient AOT-compiled `oatlog`
 `Theory`, seeding each imported term's `ty`, `min-stage`, `bounds`,
 `under`, type predicates and `FloatLiteral` directly from `ir::Arena`.
 Strictly-dominant simplifications in
-[`search_engine.rs`](../crates/donder-compiler/src/optimize/native/search_engine.rs)
+[`engine.rs`](../crates/donder-esat/src/engine.rs)
 use native `:subsume` / `(subsume ...)` to hide superseded enodes from
 future matching and extraction, and `(New t)` guards incremental
 type/range propagation to newly constructed search terms.
 
-Affine collection on `ir::Arena` first proposes one distributed candidate
+[Affine collection](../crates/donder-compiler/src/optimize/affine.rs) on `ir::Arena` first proposes one distributed candidate
 per eligible maximal linear region. A shared expression begins a separate
 region. Distribution requires both spellings to be finite. The consumer
 of a finite region can be a denominator, a random seed or a discontinuous
@@ -467,15 +461,23 @@ budget.
 Recursive proofs settle inside each round. Exponentiation by squaring
 requests the half exponent down to one. `AtValue` follows at most four
 arithmetic or clamp levels to evaluate an arm at a threshold. The proved
-value must belong to the class of the arm it replaces.
+value must belong to the class of the arm it replaces. Equality saturation
+also owns dynamic reciprocal hoisting (for a lower-stage divisor bounded
+away from zero by at least the least normal float) and square-root
+comparison squaring (for a nonnegative radicand compared with a bound
+whose square is provably finite, guarding possibly-negative earlier-stage
+bounds with missing for `<`/`<=` and −1 for `>`/`>=`), so extraction can
+weigh DAG sharing, `I::Disk` culling and division-matching rules against
+the rewritten form.
 
 A flat `Vec`-indexed Bellman-Ford pass (`compute_best_enodes`) selects
 the minimum-cost witness for every root in the batch using the stage/op
 cost model, reconstructs each selected expression back into `ir::Arena`,
 and runs local directed normalization.
 
-[Strip variants](../crates/donder-compiler/src/ir/strip.rs) can also
-offer guarded and compacted forms on `ir::Arena`. The closed-body score
+[Strip variants](../crates/donder-compiler/src/ir/strip.rs) recognize
+neighborhood stencils (`Op::Tap`) and can also offer guarded and compacted
+forms on `ir::Arena`. The closed-body score
 in [`ir::facts`](../crates/donder-compiler/src/ir/facts.rs) charges each
 distinct required term once. The VM maps an implementation to physical
 registers directly from `ir::Arena`. No selected expression is lowered

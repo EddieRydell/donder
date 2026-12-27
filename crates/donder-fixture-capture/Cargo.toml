@@ -6,6 +6,9 @@ description = "Donder fixture shapes measured from a phone video of a coded test
 authors = ["Donder"]
 license = "MIT"
 
+[lib]
+doctest = false
+
 [dependencies]
 donder-language = { workspace = true, features = ["surface"] }
 donder-model.workspace = true

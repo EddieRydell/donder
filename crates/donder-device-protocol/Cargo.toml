@@ -6,6 +6,9 @@ description = "The wire protocol between the Donder editor and its controllers"
 authors = ["Donder"]
 license = "MIT"
 
+[lib]
+doctest = false
+
 [dependencies]
 donder-language = { path = "../donder-language", default-features = false }
 serde = { workspace = true, features = ["alloc"] }

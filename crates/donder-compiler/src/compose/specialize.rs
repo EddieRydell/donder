@@ -893,8 +893,8 @@ impl Compiler {
 }
 
 #[cfg(test)]
-impl crate::lower::Database {
-    pub(crate) fn mask(&self, p: crate::lower::PatternId) -> Vec<usize> {
+impl crate::database::Database {
+    pub(crate) fn mask(&self, p: crate::database::PatternId) -> Vec<usize> {
         self.assignments(p).into_iter().map(|(k, _)| k).collect()
     }
 
@@ -904,7 +904,7 @@ impl crate::lower::Database {
         rows: impl IntoIterator<Item = impl IntoIterator<Item = &'a Value>>,
         ticks: &[u128],
         uses: &[usize],
-    ) -> Vec<(crate::lower::PatternId, Vec<usize>, bool)> {
+    ) -> Vec<(crate::database::PatternId, Vec<usize>, bool)> {
         let params = self.params(env);
         let rows: Vec<Vec<Value>> = rows
             .into_iter()
@@ -957,7 +957,7 @@ mod tests {
         let mut ticks = vec![1; patterns.len()];
         ticks[999] = 50;
         let shortlist =
-            |db: &mut crate::lower::Database, patterns: &[Vec<Value>], ticks: &[u128]| {
+            |db: &mut crate::database::Database, patterns: &[Vec<Value>], ticks: &[u128]| {
                 let choices = db.patterns(env, patterns, ticks, &[1; 1000]);
                 assert_eq!(choices.len(), 2 * WIDTH);
                 for (p, rows, _) in &choices {

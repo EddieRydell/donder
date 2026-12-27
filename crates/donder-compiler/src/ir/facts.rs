@@ -66,7 +66,7 @@ pub(crate) fn cost_operands(arena: &Arena, id: TermId) -> Vec<TermId> {
 }
 
 fn op_multiplier(op: &Op) -> u128 {
-    use donder_search_engine::{Name, op_weight};
+    use donder_esat::{Name, op_weight};
     match op {
         Op::Unary(u, _) => op_weight(Name::from(*u)),
         Op::Binary(b, _, _) => op_weight(Name::from(*b)),
@@ -79,7 +79,7 @@ pub(crate) fn term_weight(arena: &Arena, id: TermId) -> u128 {
     if id == arena.common.absent {
         return 0;
     }
-    donder_search_engine::stage_weight(arena.stage(id)) * op_multiplier(arena.op(id))
+    donder_esat::stage_weight(arena.stage(id)) * op_multiplier(arena.op(id))
 }
 
 /// Additive physical score of an implementation root: each distinct term in the

@@ -5,7 +5,7 @@ use crate::ir::{
     bind::{self, BindCache, BoundCall},
     lower as ir_lower, strip,
 };
-use crate::optimize::native::search;
+use crate::optimize::search;
 use crate::show::Binding;
 use crate::vm::{Choice, candidates::place_arena};
 use donder_language::{Shared, ir::Param, surface::CheckedDefinition};

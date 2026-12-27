@@ -222,8 +222,8 @@ impl DesktopState {
                 "Structural path changes require every open text buffer to be saved.".to_string(),
             );
         }
-        self.working_copy.invalidate_pending();
-        self.render_refresh.invalidate_pending();
+        self.checks.working_copy.invalidate_pending();
+        self.checks.render_refresh.invalidate_pending();
         let candidate = {
             let _filesystem = lock_unpoisoned(&self.filesystem);
             donder_project_io::apply_path_change(&project, &plan)?
@@ -547,7 +547,7 @@ impl DesktopState {
                 match generated_source_texts(
                     edited,
                     &paths,
-                    &mut lock_unpoisoned(&self.document_texts),
+                    &mut lock_unpoisoned(&self.checks.document_texts),
                 ) {
                     Ok(texts) => Some(texts),
                     Err(message) => return self.snapshot_with_error(&message),

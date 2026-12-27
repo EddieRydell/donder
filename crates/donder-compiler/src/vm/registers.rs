@@ -4,7 +4,7 @@
 //! and bytecode emission.
 use crate::{
     ir::{Arena, Op, ReadMode, TermId, facts, stage, strip},
-    optimize::native::{Band, Interval, Name},
+    optimize::{Band, Interval, Name},
 };
 use donder_language::{
     SignalPixel,

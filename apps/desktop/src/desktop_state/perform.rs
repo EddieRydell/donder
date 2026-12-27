@@ -257,7 +257,7 @@ impl DesktopState {
             .project_session()
             .map(|session| project_consoles(&session))
             .unwrap_or_default();
-        let perform = lock_unpoisoned(&self.perform);
+        let perform = lock_unpoisoned(&self.playback.perform);
         PerformSnapshot {
             revision: perform.revision,
             consoles,
@@ -267,7 +267,7 @@ impl DesktopState {
 
     /// Whether the running performance already reads MIDI from `port`.
     pub(super) fn performance_reads_midi(&self, port: Option<&str>) -> bool {
-        lock_unpoisoned(&self.perform)
+        lock_unpoisoned(&self.playback.perform)
             .performance
             .as_ref()
             .is_some_and(|performance| {
@@ -281,7 +281,7 @@ impl DesktopState {
 
     /// Whether the running performance already listens for OSC on `port`.
     pub(super) fn performance_reads_osc(&self, port: u16) -> bool {
-        lock_unpoisoned(&self.perform)
+        lock_unpoisoned(&self.playback.perform)
             .performance
             .as_ref()
             .is_some_and(|performance| {
@@ -291,7 +291,9 @@ impl DesktopState {
     }
 
     pub(crate) fn is_performing(&self) -> bool {
-        lock_unpoisoned(&self.perform).performance.is_some()
+        lock_unpoisoned(&self.playback.perform)
+            .performance
+            .is_some()
     }
 
     /// Arm the project's `console`th console and start its session.
@@ -322,7 +324,7 @@ impl DesktopState {
         // The performance reads the devices itself, so learning lets go of them.
         self.end_learning(None);
         {
-            let mut perform = lock_unpoisoned(&self.perform);
+            let mut perform = lock_unpoisoned(&self.playback.perform);
             self.arm_performance(&mut perform, &session, console_id, described, false)?;
         }
         self.preview_wake.notify();
@@ -533,7 +535,9 @@ impl DesktopState {
                 Vec::new(),
             ),
         };
-        self.console_feed.perform(generation, events.clone());
+        self.devices
+            .console_feed
+            .perform(generation, events.clone());
         perform.revision = perform.revision.wrapping_add(1);
         perform.performance = Some(Performance {
             playing: Playing {
@@ -571,7 +575,7 @@ impl DesktopState {
     /// start again. A console that cannot be armed keeps performing as it was.
     pub(super) fn rearm_performance(&self, session: &ProjectSession) {
         let rearmed = {
-            let mut perform = lock_unpoisoned(&self.perform);
+            let mut perform = lock_unpoisoned(&self.playback.perform);
             let Some(current) = perform.performance.as_ref() else {
                 return;
             };
@@ -617,7 +621,7 @@ impl DesktopState {
     /// returns to the sequence.
     pub(crate) fn stop_performing(&self) -> PerformSnapshot {
         let stopped = {
-            let mut perform = lock_unpoisoned(&self.perform);
+            let mut perform = lock_unpoisoned(&self.playback.perform);
             let stopped = perform.performance.take().is_some();
             if stopped {
                 perform.revision = perform.revision.wrapping_add(1);
@@ -625,9 +629,9 @@ impl DesktopState {
             stopped
         };
         if stopped {
-            self.console_feed.stop();
+            self.devices.console_feed.stop();
             // Output that is on returns to the sequence once it stopped.
-            lock_unpoisoned(&self.live_output).disable();
+            lock_unpoisoned(&self.playback.live_output).disable();
             if self.live_output_enabled() {
                 self.restart_live_output();
             } else {
@@ -830,7 +834,7 @@ impl DesktopState {
     /// Stamp an input on the session clock and fan it out to every evaluator,
     /// in order.
     fn route(&self, input: impl FnOnce(&mut Performance, SampleTime) -> Option<Vec<ConsoleEvent>>) {
-        let mut perform = lock_unpoisoned(&self.perform);
+        let mut perform = lock_unpoisoned(&self.playback.perform);
         let Some(performance) = perform.performance.as_mut() else {
             return;
         };
@@ -840,8 +844,10 @@ impl DesktopState {
         };
         performance.playing.events.extend_from_slice(&events);
         if !events.is_empty() {
-            lock_unpoisoned(&self.live_output).events(&events);
-            self.console_feed.events(performance.generation(), &events);
+            lock_unpoisoned(&self.playback.live_output).events(&events);
+            self.devices
+                .console_feed
+                .events(performance.generation(), &events);
         }
         perform.revision = perform.revision.wrapping_add(1);
         drop(perform);
@@ -852,20 +858,20 @@ impl DesktopState {
     /// sequence. It holds the performance while `with` runs, so live output
     /// that starts misses none of its inputs.
     pub(super) fn with_playing<R>(&self, with: impl FnOnce(Option<&Playing>) -> R) -> R {
-        let perform = lock_unpoisoned(&self.perform);
+        let perform = lock_unpoisoned(&self.playback.perform);
         match perform.performance.as_ref() {
             Some(performance) => with(Some(&performance.playing)),
-            None => with(lock_unpoisoned(&self.sequence).as_ref()),
+            None => with(lock_unpoisoned(&self.playback.sequence).as_ref()),
         }
     }
 
     /// Keeps clips lowered between preparations of the performance.
     pub(super) fn take_compiler(&self) -> Compiler {
-        std::mem::take(&mut lock_unpoisoned(&self.perform).compiler)
+        std::mem::take(&mut lock_unpoisoned(&self.playback.perform).compiler)
     }
 
     pub(super) fn keep_compiler(&self, cache: Compiler) {
-        lock_unpoisoned(&self.perform).compiler = cache;
+        lock_unpoisoned(&self.playback.perform).compiler = cache;
     }
 
     /// The performance's inputs from the `from`th on, while `generation` is
@@ -875,7 +881,7 @@ impl DesktopState {
         generation: u32,
         from: usize,
     ) -> Option<Vec<ConsoleEvent>> {
-        lock_unpoisoned(&self.perform)
+        lock_unpoisoned(&self.playback.perform)
             .performance
             .as_ref()
             .filter(|performance| performance.generation() == generation)
@@ -885,7 +891,7 @@ impl DesktopState {
     /// The performance's colors now, as every evaluator renders them.
     #[cfg(test)]
     fn render_performance_colors(&self) -> Option<Vec<donder_language::values::Color>> {
-        let perform = lock_unpoisoned(&self.perform);
+        let perform = lock_unpoisoned(&self.playback.perform);
         let performance = perform.performance.as_ref()?;
         let mut playback = performance.playing.show.clone().into_playback();
         for event in &performance.playing.events {

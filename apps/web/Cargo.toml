@@ -6,6 +6,7 @@ description = "Browser host for the Donder editor and show compiler"
 license = "MIT"
 
 [lib]
+doctest = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]

@@ -6,6 +6,9 @@ description = "Donder local project command line client"
 authors = ["Donder"]
 license = "MIT"
 
+[lib]
+doctest = false
+
 [dependencies]
 donder-preview.workspace = true
 donder-editor.workspace = true

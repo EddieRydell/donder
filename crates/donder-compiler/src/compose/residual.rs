@@ -2,7 +2,7 @@
 //! share one native database so two independently bound calls can fuse.
 //! Dropping the last handle releases the database and its external values.
 use crate::ir::bind::{self, BoundCall};
-use crate::{LiveWords, ProgramConstants, TargetError, lower::Database, show::Binding};
+use crate::{LiveWords, ProgramConstants, TargetError, database::Database, show::Binding};
 use donder_language::{AutomationMapping, AutomationSource, surface::Invocation, values::Color};
 use std::{
     cell::RefCell,
@@ -137,7 +137,7 @@ impl Residual {
                     .unwrap_or_else(|| unreachable!("invalid prepared argument"))
             })
             .collect();
-        let body = crate::lower::Body {
+        let body = crate::database::Body {
             root: packaged.root,
             env: packaged.env,
             inputs: packaged.arity,

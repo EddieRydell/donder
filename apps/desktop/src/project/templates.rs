@@ -26,7 +26,7 @@ pub(crate) fn write_new_project_files(
 pub(crate) fn new_test_project_files(
     project_name: &str,
 ) -> Result<Vec<ProjectBoilerplateFile>, String> {
-    let css = include_str!("../../frontend/src/styles.css");
+    let css = include_str!("../../frontend/src/styles/tokens.css");
     let color = css
         .split_once("--donder-default-sequence-color:")
         .expect("Project color CSS token")

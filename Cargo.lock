@@ -1806,12 +1806,12 @@ dependencies = [
  "camino",
  "crc32fast",
  "criterion",
+ "donder-esat",
  "donder-frontend",
  "donder-language",
  "donder-model",
  "donder-project-io",
  "donder-runtime",
- "donder-search-engine",
  "donder-test-support",
  "donder-workspace-hack",
  "fs-err",
@@ -1898,6 +1898,15 @@ dependencies = [
  "serde",
  "serde_json",
  "specta",
+]
+
+[[package]]
+name = "donder-esat"
+version = "0.3.0"
+dependencies = [
+ "donder-language",
+ "donder-workspace-hack",
+ "oatlog",
 ]
 
 [[package]]
@@ -2062,15 +2071,6 @@ dependencies = [
 [[package]]
 name = "donder-runtime-iram"
 version = "0.3.0"
-
-[[package]]
-name = "donder-search-engine"
-version = "0.3.0"
-dependencies = [
- "donder-language",
- "donder-workspace-hack",
- "oatlog",
-]
 
 [[package]]
 name = "donder-test-support"

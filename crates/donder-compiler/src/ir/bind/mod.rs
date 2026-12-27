@@ -23,7 +23,7 @@ use super::{
 };
 use crate::{
     compose::shape,
-    optimize::native::{Band, Interval},
+    optimize::{Band, Interval},
     show::Binding,
 };
 use donder_language::{

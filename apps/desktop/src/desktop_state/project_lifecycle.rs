@@ -15,12 +15,13 @@ impl DesktopState {
         self.record_playhead();
         self.stop_performing();
         if let Err(error) = self
-            .device_playback
+            .devices
+            .playback
             .stop_for_source(self.snapshot().project_epoch, None)
         {
             return self.device_transport_error(error);
         }
-        self.working_copy.invalidate_pending();
+        self.checks.working_copy.invalidate_pending();
         let root = root.to_path_buf();
         self.set_devices_live(false);
         self.stop_live_output();
@@ -35,7 +36,7 @@ impl DesktopState {
             };
         // Open from a single captured source input, including project configuration.
         let report = {
-            let mut cache = lock_unpoisoned(&self.check_cache);
+            let mut cache = lock_unpoisoned(&self.checks.check_cache);
             *cache = Default::default();
             donder_project_io::check_editor_project(&root, &sources, &mut cache)
         };
@@ -195,7 +196,7 @@ impl DesktopState {
         let failed = result.is_err();
         let diagnostics = result.unwrap_or_else(|errors| errors);
         // A failed body must continue to be checked until it is fixed.
-        let mut cache = lock_unpoisoned(&self.check_cache);
+        let mut cache = lock_unpoisoned(&self.checks.check_cache);
         for path in paths {
             cache.request_document(path);
         }
@@ -235,7 +236,8 @@ impl DesktopState {
                 };
             }
         });
-        if has_diagnostics && let Some(check) = lock_unpoisoned(&self.project_check).as_mut() {
+        if has_diagnostics && let Some(check) = lock_unpoisoned(&self.checks.project_check).as_mut()
+        {
             Arc::make_mut(check).set_diagnostics(&snapshot.diagnostics);
         }
         if failed {

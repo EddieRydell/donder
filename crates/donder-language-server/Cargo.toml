@@ -6,6 +6,9 @@ description = "Donder language server core, independent of its transport"
 authors = ["Donder"]
 license = "MIT"
 
+[lib]
+doctest = false
+
 [dependencies]
 donder-frontend.workspace = true
 fs-err.workspace = true

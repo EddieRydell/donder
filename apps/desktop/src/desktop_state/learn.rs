@@ -83,7 +83,10 @@ impl DesktopState {
             learned,
             _listeners: listeners,
         };
-        if let Some(previous) = lock_unpoisoned(&self.learn).session.replace(session) {
+        if let Some(previous) = lock_unpoisoned(&self.playback.learn)
+            .session
+            .replace(session)
+        {
             let _ = previous.learned.send(None);
         }
         Ok(receiver)
@@ -92,7 +95,7 @@ impl DesktopState {
     /// Stop learning, or only the request `token` made; the caller waiting for
     /// an input gets `None`.
     pub(crate) fn end_learning(&self, token: Option<u32>) {
-        let mut service = lock_unpoisoned(&self.learn);
+        let mut service = lock_unpoisoned(&self.playback.learn);
         if service
             .session
             .as_ref()
@@ -169,7 +172,7 @@ impl DesktopState {
 
     /// Hand `learned` to the session when `source` is what it listens to.
     fn finish_learning(&self, source: impl FnOnce(&Source) -> bool, learned: LearnedInput) {
-        let mut service = lock_unpoisoned(&self.learn);
+        let mut service = lock_unpoisoned(&self.playback.learn);
         if service
             .session
             .as_ref()

@@ -6,6 +6,9 @@ description = "Portable Donder show playback: admitted images played in a caller
 authors = ["Donder"]
 license = "MIT"
 
+[lib]
+doctest = false
+
 [features]
 default = ["atomic", "host"]
 atomic = ["donder-language/atomic"]

@@ -2,7 +2,7 @@
 use super::{collect_reachable, visit_children};
 use crate::{
     ir::{Arena, EnvId, Op, ReadMode, TermId, analysis, contains_free, normalize::substitute},
-    optimize::native::Band,
+    optimize::Band,
 };
 use donder_language::{
     Edges,

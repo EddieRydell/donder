@@ -1,6 +1,6 @@
 //! Deterministic VM lowering shared by resource analysis and final encoding.
 use crate::LowerError;
-pub(crate) use crate::optimize::native::Name;
+pub(crate) use crate::optimize::Name;
 pub(crate) mod candidates;
 #[cfg_attr(
     not(any(test, feature = "tooling")),

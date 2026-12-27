@@ -7,6 +7,9 @@ authors = ["Donder"]
 license = "MIT"
 publish = false
 
+[lib]
+doctest = false
+
 [dependencies]
 donder-frontend.workspace = true
 donder-compiler = { workspace = true, features = ["tooling"] }

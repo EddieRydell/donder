@@ -407,7 +407,7 @@ lo ∈ [a,b]     hi ∈ [c,d]
 ```
 
 The [range analysis](../crates/donder-compiler/src/ir/analysis.rs)
-uses the [cardinality primitive](../crates/donder-compiler/src/optimize/native/bounds.rs)
+uses the [cardinality primitive](../crates/donder-esat/src/bounds.rs)
 for this rule. A prefix adds one to each length bound. Once the VM has
 proved the field fits, emit `max(hi,lo) − lo` for the entry count. Both
 operands fit an integer and the difference is between zero and the proved

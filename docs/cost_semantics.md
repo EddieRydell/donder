@@ -414,7 +414,7 @@ cardinality can reuse a producer cost. Unknown nonlinear inputs can still
 prevent recovery of a joint distribution. The independent decoded-code
 bounds judgment never substitutes this phase or an estimated cardinality.
 
-[Lexical scoring](../crates/donder-search-engine/src/lib.rs)
+[Lexical scoring](../crates/donder-esat/src/lib.rs)
 multiplies a stage weight by an operation weight. The stage weights are
 128 for pixels, 4 for strips and targets, and 1 for earlier stages.
 Operation weights reflect target VM / ESP32 cost: `Power` is 24;

@@ -48,7 +48,7 @@ impl DesktopState {
     }
 
     fn enqueue_render_refresh(&self, request: RenderRefreshPayload) {
-        let failed = !self.render_refresh.schedule(request);
+        let failed = !self.checks.render_refresh.schedule(request);
         if failed {
             self.set_render_error_if_changed("Render refresh worker is unavailable.".to_string());
         }
@@ -73,7 +73,7 @@ impl DesktopState {
         }
         match show {
             Ok(show) => {
-                *lock_unpoisoned(&self.sequence) = Some(crate::playing::Playing {
+                *lock_unpoisoned(&self.playback.sequence) = Some(crate::playing::Playing {
                     id: donder_model::ShowId::Sequence(request.sequence_id),
                     show,
                     clock: crate::playing::PlayClock::Audio,
@@ -98,7 +98,7 @@ impl DesktopState {
 
     pub(super) fn unload_render_session(&self) {
         self.stop_live_output();
-        *lock_unpoisoned(&self.sequence) = None;
+        *lock_unpoisoned(&self.playback.sequence) = None;
         self.schedule_device_reconcile();
     }
 }

@@ -89,7 +89,7 @@ impl DesktopState {
         if files.is_empty() && immediate.is_empty() {
             return;
         }
-        self.derivations.schedule(DerivationPayload {
+        self.checks.derivations.schedule(DerivationPayload {
             project_epoch: self.snapshot().project_epoch,
             files,
             immediate,
@@ -146,11 +146,12 @@ impl DesktopState {
             .ok_or("The sequence changed.")?;
         let session = self.project_session().ok_or("No open project.")?;
         donder_editor::preview_audio_curve(&session, id, settings, clip, |path, key| {
-            let (_, values) = lock_unpoisoned(&self.derived_results).derive(DerivationPayload {
-                project_epoch: self.snapshot().project_epoch,
-                files: vec![(path.to_owned(), vec![key])],
-                immediate: vec![],
-            });
+            let (_, values) =
+                lock_unpoisoned(&self.checks.derived_results).derive(DerivationPayload {
+                    project_epoch: self.snapshot().project_epoch,
+                    files: vec![(path.to_owned(), vec![key])],
+                    immediate: vec![],
+                });
             values
                 .into_iter()
                 .next()

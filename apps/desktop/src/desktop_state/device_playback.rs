@@ -68,16 +68,16 @@ impl DeviceLinks {
 
 impl DesktopState {
     pub(super) fn schedule_device_reconcile(&self) {
-        self.device_reconcile.schedule(());
+        self.devices.reconcile.schedule(());
     }
 
     pub(super) fn devices_live(&self) -> bool {
-        self.devices_live.load(Ordering::Acquire)
+        self.devices.live.load(Ordering::Acquire)
     }
 
     /// Live output drives the project's Donder controllers, or releases them.
     pub(super) fn set_devices_live(&self, live: bool) {
-        if self.devices_live.swap(live, Ordering::AcqRel) != live {
+        if self.devices.live.swap(live, Ordering::AcqRel) != live {
             self.update_discovery();
             self.schedule_device_reconcile();
         }
@@ -86,7 +86,7 @@ impl DesktopState {
     /// A view that lists Donder controllers opened or closed.
     pub(crate) fn watch_devices(&self, watching: bool) {
         {
-            let mut watchers = lock_unpoisoned(&self.device_watchers);
+            let mut watchers = lock_unpoisoned(&self.devices.watchers);
             *watchers = if watching {
                 watchers.saturating_add(1)
             } else {
@@ -100,9 +100,9 @@ impl DesktopState {
     /// Discovery runs while live output drives Donder controllers or a view
     /// lists them; dropping it shuts its daemon down.
     fn update_discovery(&self) {
-        let wanted = self.devices_live() || *lock_unpoisoned(&self.device_watchers) > 0;
+        let wanted = self.devices_live() || *lock_unpoisoned(&self.devices.watchers) > 0;
         let stopped = {
-            let mut discovery = lock_unpoisoned(&self.discovery);
+            let mut discovery = lock_unpoisoned(&self.devices.discovery);
             if !wanted {
                 discovery.take()
             } else {
@@ -121,7 +121,7 @@ impl DesktopState {
     }
 
     fn advertised(&self) -> Advertisements {
-        lock_unpoisoned(&self.discovery)
+        lock_unpoisoned(&self.devices.discovery)
             .as_ref()
             .map(DeviceDiscovery::devices)
             .unwrap_or_default()
@@ -133,14 +133,15 @@ impl DesktopState {
     /// while live output is off, then publish the device list. Performs
     /// network I/O on the reconcile task.
     pub(super) fn reconcile_devices(&self) {
-        let _operation = lock_unpoisoned(&self.transport_operation);
-        *lock_unpoisoned(&self.device_window_end) = None;
+        let _operation = lock_unpoisoned(&self.playback.transport_operation);
+        *lock_unpoisoned(&self.devices.window_end) = None;
         if !self.devices_live() {
-            self.console_feed.stop();
+            self.devices.console_feed.stop();
             // Releasing a binding stops the show it plays.
-            self.device_playback
+            self.devices
+                .playback
                 .sync(self.snapshot().project_epoch, Vec::new());
-            lock_unpoisoned(&self.device_failures).clear();
+            lock_unpoisoned(&self.devices.failures).clear();
         } else {
             self.connect_setup_devices();
             if let Err(error) = self.play_on_devices() {
@@ -159,21 +160,22 @@ impl DesktopState {
         let Some(playing) = self.with_playing(|playing| {
             playing.map(|playing| (playing.id, playing.clock, playing.generation))
         }) else {
-            self.console_feed.stop();
+            self.devices.console_feed.stop();
             return Ok(());
         };
         let (id, clock, generation) = playing;
         let session = matches!(clock, crate::playing::PlayClock::Session(_));
         if !session {
-            self.console_feed.stop();
+            self.devices.console_feed.stop();
         }
-        let joined = |address| self.console_feed.has_joined(generation, address);
-        if !self.device_playback.has_devices()
-            || (session && self.device_playback.addresses().into_iter().all(joined))
+        let joined = |address| self.devices.console_feed.has_joined(generation, address);
+        if !self.devices.playback.has_devices()
+            || (session && self.devices.playback.addresses().into_iter().all(joined))
         {
             return Ok(());
         }
-        let Some((timeline, rate)) = clock.anchor(&mut lock_unpoisoned(&self.audio)) else {
+        let Some((timeline, rate)) = clock.anchor(&mut lock_unpoisoned(&self.playback.audio))
+        else {
             return Ok(());
         };
         let action = match timeline {
@@ -184,13 +186,13 @@ impl DesktopState {
             Timeline::Ended => return Ok(()),
         };
         let duration = self.prepare_device_show(id, generation)?;
-        let at = self.device_playback.deadline();
+        let at = self.devices.playback.deadline();
         let position = seconds_to_micros(timeline.position_at(at))?.min(duration);
-        let scheduled = self.device_playback.schedule(at, action, position, rate);
+        let scheduled = self.devices.playback.schedule(at, action, position, rate);
         if session {
             for address in scheduled.addresses() {
                 if !joined(address) {
-                    self.console_feed.join(generation, address);
+                    self.devices.console_feed.join(generation, address);
                 }
             }
         }
@@ -202,17 +204,18 @@ impl DesktopState {
         std::thread::sleep(at.saturating_duration_since(Instant::now()));
         // An end too close to schedule passes first; the reconcile after it
         // takes up the transport from there.
-        if end_at >= self.device_playback.deadline() {
+        if end_at >= self.devices.playback.deadline() {
             let (action, position) = match end {
                 WindowEnd::Wrap { start, .. } => (Action::Play, start),
                 WindowEnd::Stop { home, .. } => (Action::Stop, home),
             };
             let scheduled =
-                self.device_playback
+                self.devices
+                    .playback
                     .schedule(end_at, action, seconds_to_micros(position)?, rate);
             self.record_device_failures(scheduled.failures);
         }
-        *lock_unpoisoned(&self.device_window_end) = Some(end_at);
+        *lock_unpoisoned(&self.devices.window_end) = Some(end_at);
         Ok(())
     }
 
@@ -232,24 +235,25 @@ impl DesktopState {
             })
             .collect();
         let failures = self
-            .device_playback
+            .devices
+            .playback
             .sync(self.snapshot().project_epoch, wanted)
             .into_iter()
             .filter_map(|(id, result)| result.err().map(|error| (id, error)))
             .collect();
-        *lock_unpoisoned(&self.device_failures) = failures;
+        *lock_unpoisoned(&self.devices.failures) = failures;
     }
 
     fn record_device_failures(&self, failures: DeviceFailures) {
-        lock_unpoisoned(&self.device_failures).extend(failures);
+        lock_unpoisoned(&self.devices.failures).extend(failures);
     }
 
     fn device_links(&self) -> DeviceLinks {
         DeviceLinks {
             live: self.devices_live(),
             advertised: self.advertised(),
-            connections: self.device_playback.connections(),
-            failures: lock_unpoisoned(&self.device_failures).clone(),
+            connections: self.devices.playback.connections(),
+            failures: lock_unpoisoned(&self.devices.failures).clone(),
         }
     }
 
@@ -319,8 +323,9 @@ impl DesktopState {
                 connection: links.connection(id, used.contains(id)),
             })
             .collect::<Vec<_>>();
-        let live_output = self.live_output_view(lock_unpoisoned(&self.live_output).snapshot());
-        let error = lock_unpoisoned(&self.discovery)
+        let live_output =
+            self.live_output_view(lock_unpoisoned(&self.playback.live_output).snapshot());
+        let error = lock_unpoisoned(&self.devices.discovery)
             .as_ref()
             .and_then(|discovery| discovery.error().map(str::to_string));
         let snapshot = self.snapshot();
@@ -422,7 +427,7 @@ impl DesktopState {
             .duration()
             .as_ticks();
         let mut compiler = self.take_compiler();
-        let prepared = self.device_playback.prepare(
+        let prepared = self.devices.playback.prepare(
             self.snapshot().project_epoch,
             generation,
             &source,

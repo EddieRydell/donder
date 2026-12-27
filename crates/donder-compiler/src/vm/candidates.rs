@@ -1,11 +1,11 @@
 //! Only selected terms can acquire a VM schedule. All variants of a
 //! physical placement read directly from [`crate::ir::Arena`].
 use super::{Choice, Slots, schedule::schedule};
+#[cfg(any(test, feature = "tooling"))]
+use crate::database::{Database, PatternId};
 use crate::ir::{Arena, TermId};
 #[cfg(any(test, feature = "tooling"))]
 use crate::ir::{facts, normalize, strip};
-#[cfg(any(test, feature = "tooling"))]
-use crate::lower::{Database, PatternId};
 use donder_language::Shared;
 #[cfg(any(test, feature = "tooling"))]
 use std::collections::HashMap;
@@ -14,7 +14,7 @@ use std::collections::HashMap;
 impl Database {
     pub(crate) fn implementations(
         &mut self,
-        body: crate::lower::Body,
+        body: crate::database::Body,
         assignment: Option<PatternId>,
     ) -> Vec<Shared<Choice>> {
         let env_len = self.arena.env_params(body.env).len();
@@ -82,7 +82,7 @@ fn place(choices: &mut Vec<Shared<Choice>>, slots: Slots, baseline: bool) {
 
 #[cfg(any(test, feature = "tooling"))]
 pub(crate) fn open(
-    db: &mut crate::lower::Database,
+    db: &mut crate::database::Database,
     definition: &donder_language::surface::CheckedDefinition,
     baseline: bool,
 ) -> Vec<Shared<Choice>> {

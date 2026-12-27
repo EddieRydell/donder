@@ -7,7 +7,7 @@ use crate::ir::{
     normalize::{normalize, normalize_with_ctx, substitute},
 };
 #[cfg(any(test, feature = "tooling"))]
-use crate::{ir::analysis, optimize::native::Band};
+use crate::{ir::analysis, optimize::Band};
 use donder_language::{
     ir::{Binary, Constant, Domain},
     values::{Color, Type, Value},

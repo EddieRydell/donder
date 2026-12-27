@@ -42,9 +42,10 @@ pub const DATUM_BLACK: DatumId = DatumId(4);
 pub const DATUM_MISSING: DatumId = DatumId(5);
 pub const DATUM_YES: DatumId = DatumId(6);
 pub const DATUM_NO: DatumId = DatumId(7);
+pub const DATUM_NEG_ONE: DatumId = DatumId(8);
 
 const FIXED_TY_COUNT: usize = 5;
-const FIXED_DATUM_COUNT: usize = 8;
+const FIXED_DATUM_COUNT: usize = 9;
 
 struct SearchInterner {
     tys: Vec<Type>,
@@ -94,6 +95,7 @@ impl SearchInterner {
             (DATUM_MISSING, mk(Lit::Float(f32::NAN))),
             (DATUM_YES, mk(Lit::Bool(true))),
             (DATUM_NO, mk(Lit::Bool(false))),
+            (DATUM_NEG_ONE, mk(Lit::Float(-1.0))),
         ] {
             let id = self.intern_datum(c);
             debug_assert_eq!(id, expected);
@@ -271,6 +273,8 @@ oatlog::compile_egraph_strict!(
         fn prim_datum_yes() -> impl Iterator<Item = (DatumId,)> { once((DATUM_YES,)) }
         #[prim_func(name = "datum-no")]
         fn prim_datum_no() -> impl Iterator<Item = (DatumId,)> { once((DATUM_NO,)) }
+        #[prim_func(name = "datum-neg-one")]
+        fn prim_datum_neg_one() -> impl Iterator<Item = (DatumId,)> { once((DATUM_NEG_ONE,)) }
 
         // --- Opcode constants used in structural rewrites ---
         #[prim_func(name = "op-red")]
@@ -429,6 +433,18 @@ oatlog::compile_egraph_strict!(
                 Name::at(op),
                 Name::Less | Name::LessEqual | Name::Greater | Name::GreaterEqual
             );
+            ok.then_some(()).into_iter()
+        }
+
+        #[prim_func(name = "is-lt-cmp")]
+        fn prim_is_lt_cmp(op: i64) -> impl Iterator<Item = ()> {
+            let ok = matches!(Name::at(op), Name::Less | Name::LessEqual);
+            ok.then_some(()).into_iter()
+        }
+
+        #[prim_func(name = "is-gt-cmp")]
+        fn prim_is_gt_cmp(op: i64) -> impl Iterator<Item = ()> {
+            let ok = matches!(Name::at(op), Name::Greater | Name::GreaterEqual);
             ok.then_some(()).into_iter()
         }
 
@@ -769,6 +785,11 @@ oatlog::compile_egraph_strict!(
             x.nonnegative().then_some(()).into_iter()
         }
 
+        #[prim_func(name = "is-may-be-negative")]
+        fn prim_is_may_be_negative(x: Band) -> impl Iterator<Item = ()> {
+            (!x.nonnegative()).then_some(()).into_iter()
+        }
+
         #[prim_func(name = "is-away-from-zero")]
         fn prim_is_away_from_zero(x: Band) -> impl Iterator<Item = ()> {
             x.away_from_zero().then_some(()).into_iter()
@@ -863,6 +884,7 @@ oatlog::compile_egraph_strict!(
         (let $missing (Const (datum-missing)))
         (let $yes (Const (datum-yes)))
         (let $no (Const (datum-no)))
+        (let $neg_one (Const (datum-neg-one)))
 
         // Cached opcode globals.
         (let $Red (op-red))
@@ -1480,8 +1502,9 @@ oatlog::compile_egraph_strict!(
                (let r (Binary $Multiply base k)) (New r)
                (Candidate n r 5)) :ruleset explore)
 
-        // Eliminate sqrt in order comparisons against nonnegative finite bounds:
+        // Eliminate sqrt in order comparisons against finite bounds:
         // `sqrt(u) <op> r` <=> `u <op> r * r` when `u >= 0`, `r >= 0`, and `r * r` is finite.
+        // For a possibly-negative lower-stage `r`, guard the sign at `r`'s stage (`r >= 0 ? r * r : -1.0 | missing`).
         // Unlocks `I::Disk` tile culling for `length(p - c) <= r` and avoids per-pixel `Sqrt`.
         (rule ((= n (Binary op (Unary $Sqrt u) r)) (is-order-cmp op)
                (FloatTerm u) (FloatTerm r)
@@ -1495,6 +1518,38 @@ oatlog::compile_egraph_strict!(
                (= br (bounds r)) (is-finite br) (is-nonnegative br))
               ((let r2 (Binary $Multiply r r)) (New r2)
                (CheckSqCmp n op r2 u r2)) :ruleset explore)
+        (rule ((= n (Binary op (Unary $Sqrt u) r)) (is-lt-cmp op)
+               (FloatTerm u) (FloatTerm r) (< (min-stage r) (min-stage u))
+               (= bu (bounds u)) (is-nonnegative bu)
+               (= br (bounds r)) (is-finite br) (is-may-be-negative br))
+              ((let r2 (Binary $Multiply r r)) (New r2)
+               (let nonneg (Binary $GreaterEqual r $zero)) (New nonneg)
+               (let rhs (Choose nonneg r2 $missing)) (New rhs)
+               (CheckSqCmp n op u rhs r2)) :ruleset explore)
+        (rule ((= n (Binary op (Unary $Sqrt u) r)) (is-gt-cmp op)
+               (FloatTerm u) (FloatTerm r) (< (min-stage r) (min-stage u))
+               (= bu (bounds u)) (is-nonnegative bu)
+               (= br (bounds r)) (is-finite br) (is-may-be-negative br))
+              ((let r2 (Binary $Multiply r r)) (New r2)
+               (let nonneg (Binary $GreaterEqual r $zero)) (New nonneg)
+               (let rhs (Choose nonneg r2 $neg_one)) (New rhs)
+               (CheckSqCmp n op u rhs r2)) :ruleset explore)
+        (rule ((= n (Binary op r (Unary $Sqrt u))) (is-gt-cmp op)
+               (FloatTerm u) (FloatTerm r) (< (min-stage r) (min-stage u))
+               (= bu (bounds u)) (is-nonnegative bu)
+               (= br (bounds r)) (is-finite br) (is-may-be-negative br))
+              ((let r2 (Binary $Multiply r r)) (New r2)
+               (let nonneg (Binary $GreaterEqual r $zero)) (New nonneg)
+               (let lhs (Choose nonneg r2 $missing)) (New lhs)
+               (CheckSqCmp n op lhs u r2)) :ruleset explore)
+        (rule ((= n (Binary op r (Unary $Sqrt u))) (is-lt-cmp op)
+               (FloatTerm u) (FloatTerm r) (< (min-stage r) (min-stage u))
+               (= bu (bounds u)) (is-nonnegative bu)
+               (= br (bounds r)) (is-finite br) (is-may-be-negative br))
+              ((let r2 (Binary $Multiply r r)) (New r2)
+               (let nonneg (Binary $GreaterEqual r $zero)) (New nonneg)
+               (let lhs (Choose nonneg r2 $neg_one)) (New lhs)
+               (CheckSqCmp n op lhs u r2)) :ruleset explore)
 
         // Lift `if cond { body } else { zero/black }` out of Sum/Max fold bodies into the fold
         // filter so tile-based spatial culling (`I::Disk`), guards, and compaction apply.

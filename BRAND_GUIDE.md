@@ -53,7 +53,7 @@ Use contrast, borders, weight, and placement before color.
 
 ## 4. Color System
 
-Every static value is a `--donder-*` custom property in `apps/desktop/frontend/src/styles.css` and reaches TypeScript through `theme.ts`.
+Every static visual value is a `--donder-*` custom property in `apps/desktop/frontend/src/styles/tokens.css` and reaches TypeScript through `theme.ts`.
 
 ### 4.1 Neutral Tokens
 

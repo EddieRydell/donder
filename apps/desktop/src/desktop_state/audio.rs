@@ -6,7 +6,7 @@ use donder_editor::dto::{
 
 impl DesktopState {
     pub(crate) fn load_sequence_audio(&self, request: GuiDocumentRequest) -> AppSnapshot {
-        let _operation = lock_unpoisoned(&self.transport_operation);
+        let _operation = lock_unpoisoned(&self.playback.transport_operation);
         let _authoring = lock_unpoisoned(&self.authoring);
         if request.project_revision != self.snapshot().project_revision
             || self.project_session().is_none()
@@ -29,7 +29,8 @@ impl DesktopState {
         // Donder controllers playing a performance keep playing it.
         if !self.is_performing()
             && let Err(error) = self
-                .device_playback
+                .devices
+                .playback
                 .stop_for_source(self.snapshot().project_epoch, sequence_address.as_ref())
         {
             return self.device_transport_error(error);
@@ -46,8 +47,8 @@ impl DesktopState {
             .then(|| sequence.duration.as_seconds_f64())
         });
         let audio_transport = match silent_duration {
-            Some(duration) => lock_unpoisoned(&self.audio).load_silent_sequence(duration),
-            None => lock_unpoisoned(&self.audio).load(audio),
+            Some(duration) => lock_unpoisoned(&self.playback.audio).load_silent_sequence(duration),
+            None => lock_unpoisoned(&self.playback.audio).load(audio),
         };
         let view_key = project
             .as_ref()
@@ -74,17 +75,18 @@ impl DesktopState {
     }
 
     pub(crate) fn unload_audio(&self) -> AppSnapshot {
-        let _operation = lock_unpoisoned(&self.transport_operation);
+        let _operation = lock_unpoisoned(&self.playback.transport_operation);
         let _authoring = lock_unpoisoned(&self.authoring);
         if !self.is_performing()
             && let Err(error) = self
-                .device_playback
+                .devices
+                .playback
                 .stop_for_source(self.snapshot().project_epoch, None)
         {
             return self.device_transport_error(error);
         }
         self.record_playhead();
-        let audio_transport = lock_unpoisoned(&self.audio).unload();
+        let audio_transport = lock_unpoisoned(&self.playback.audio).unload();
         lock_unpoisoned(&self.workspace).transport_view_key = None;
         if self.snapshot().project_health == donder_editor::dto::ProjectHealth::Ready {
             lock_unpoisoned(&self.workspace).render_target = None;
@@ -105,7 +107,7 @@ impl DesktopState {
                 snapshot.status = "Stop performing to play a sequence.".into();
             });
         }
-        let audio_transport = lock_unpoisoned(&self.audio).play();
+        let audio_transport = lock_unpoisoned(&self.playback.audio).play();
         self.follow_on_devices();
         self.update_snapshot(|snapshot| {
             snapshot.audio_transport = audio_transport;
@@ -121,25 +123,25 @@ impl DesktopState {
     }
 
     pub(crate) fn audio_pause(&self) -> AppSnapshot {
-        let audio_transport = lock_unpoisoned(&self.audio).pause();
+        let audio_transport = lock_unpoisoned(&self.playback.audio).pause();
         self.follow_on_devices();
         self.playhead_moved(audio_transport)
     }
 
     pub(crate) fn audio_stop(&self) -> AppSnapshot {
-        let audio_transport = lock_unpoisoned(&self.audio).stop();
+        let audio_transport = lock_unpoisoned(&self.playback.audio).stop();
         self.follow_on_devices();
         self.playhead_moved(audio_transport)
     }
 
     pub(crate) fn audio_rewind_to_zero(&self) -> AppSnapshot {
-        let audio_transport = lock_unpoisoned(&self.audio).rewind_to_zero();
+        let audio_transport = lock_unpoisoned(&self.playback.audio).rewind_to_zero();
         self.follow_on_devices();
         self.playhead_moved(audio_transport)
     }
 
     pub(crate) fn audio_seek(&self, position_seconds: f64) -> AppSnapshot {
-        let audio_transport = lock_unpoisoned(&self.audio).seek(position_seconds);
+        let audio_transport = lock_unpoisoned(&self.playback.audio).seek(position_seconds);
         self.follow_on_devices();
         self.playhead_moved(audio_transport)
     }
@@ -161,7 +163,7 @@ impl DesktopState {
         &self,
         rate: donder_language::time::PlaybackRate,
     ) -> AppSnapshot {
-        let audio_transport = lock_unpoisoned(&self.audio).set_playback_rate(rate);
+        let audio_transport = lock_unpoisoned(&self.playback.audio).set_playback_rate(rate);
         self.follow_on_devices();
         self.update_snapshot(|snapshot| {
             snapshot.audio_transport = audio_transport;
@@ -172,7 +174,7 @@ impl DesktopState {
         &self,
         range: Option<PlaybackRange>,
     ) -> Result<AppSnapshot, String> {
-        let audio_transport = lock_unpoisoned(&self.audio).set_range(range)?;
+        let audio_transport = lock_unpoisoned(&self.playback.audio).set_range(range)?;
         self.record_sequence_transport(&audio_transport);
         self.follow_on_devices();
         Ok(self.update_snapshot(|snapshot| {
@@ -181,7 +183,7 @@ impl DesktopState {
     }
 
     pub(crate) fn audio_set_looping(&self, looping: bool) -> AppSnapshot {
-        let audio_transport = lock_unpoisoned(&self.audio).set_looping(looping);
+        let audio_transport = lock_unpoisoned(&self.playback.audio).set_looping(looping);
         self.record_sequence_transport(&audio_transport);
         self.follow_on_devices();
         self.update_snapshot(|snapshot| {
@@ -192,7 +194,7 @@ impl DesktopState {
     /// Observes the transport for the playback poll. Past the window end the
     /// controllers were scheduled for, they are scheduled for the next one.
     pub(crate) fn poll_audio_transport(&self) -> AudioTransportSnapshot {
-        if lock_unpoisoned(&self.device_window_end)
+        if lock_unpoisoned(&self.devices.window_end)
             .take_if(|end| std::time::Instant::now() >= *end)
             .is_some()
         {
@@ -218,7 +220,7 @@ impl DesktopState {
         ) {
             return audio_transport;
         }
-        let mut audio = lock_unpoisoned(&self.audio);
+        let mut audio = lock_unpoisoned(&self.playback.audio);
         audio.set_looping(saved.looping);
         // A sequence that has since gotten shorter may no longer contain its saved range.
         let audio_transport = match audio.set_range(saved.range) {
@@ -258,7 +260,7 @@ impl DesktopState {
     }
 
     pub(crate) fn preview_content_identity(&self) -> crate::preview::PreviewContentIdentity {
-        self.render_refresh.finish_pending();
+        self.checks.render_refresh.finish_pending();
         let _authoring = lock_unpoisoned(&self.authoring);
         let snapshot = self.snapshot();
         crate::preview::PreviewContentIdentity {
@@ -279,7 +281,7 @@ impl DesktopState {
     }
 
     pub(crate) fn preview_content(&self) -> Result<crate::preview::PreviewContent, String> {
-        self.render_refresh.finish_pending();
+        self.checks.render_refresh.finish_pending();
         let _authoring = lock_unpoisoned(&self.authoring);
         let Some(session) = self.project_session() else {
             return Ok(crate::preview::PreviewContent {
@@ -362,7 +364,7 @@ mod tests {
             state.audio_pause().audio_transport.state,
             AudioTransportState::Paused
         );
-        state.render_refresh.finish_pending();
+        state.checks.render_refresh.finish_pending();
         let (id, frame_rate, frame_count) = state
             .with_playing(|playing| {
                 playing.map(|playing| {

@@ -4,7 +4,7 @@ use super::{
     Arena, Op, TermId, analysis,
     normalize::{normalize, substitute},
 };
-use crate::optimize::native::Band;
+use crate::optimize::Band;
 use donder_language::{
     ir::{Binary, Context, Reducer, Ternary, Unary},
     sampling::EXP_ZERO,

@@ -19,7 +19,7 @@ cargo fmt
 pnpm check
 ```
 
-`pnpm check` runs the following steps in order.
+`pnpm check` runs the following checks (overlapping independent Rust, frontend and storage tracks).
 
 1. Check formatting, workspace-hack freshness and production dependency boundaries.
 2. Run Clippy on every target with warnings denied, then run the workspace Rust

@@ -6,6 +6,9 @@ description = "Import an xLights show's or Vixen profile's layout, controllers a
 authors = ["Donder"]
 license = "MIT"
 
+[lib]
+doctest = false
+
 [dependencies]
 fs-err.workspace = true
 camino.workspace = true

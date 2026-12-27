@@ -1,6 +1,6 @@
 //! Lower a checked surface definition directly into [`super::Arena`].
 use super::{Arena, EnvId, EnvSpec, Op, ParamKey, ReadMode, TermId};
-use crate::optimize::native::{Band, Interval};
+use crate::optimize::{Band, Interval};
 use donder_language::{
     SignalPixel,
     ir::Param,

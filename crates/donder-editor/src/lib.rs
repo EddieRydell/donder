@@ -33,5 +33,7 @@ pub use source_documents::document_for_editor_path;
 mod audio_curve;
 pub mod exports;
 pub use audio_curve::preview_audio_curve;
+mod history;
+pub use history::EditHistory;
 mod search;
 pub use search::ProjectSearch;
