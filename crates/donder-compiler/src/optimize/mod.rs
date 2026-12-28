@@ -1,6 +1,7 @@
 //! Per-body equality saturation (`donder-esat`), constant data sampling,
 //! and whole-show extraction.
 mod affine;
+mod cull;
 mod dag_extract;
 pub(crate) mod data;
 pub(crate) mod extract;
@@ -26,7 +27,7 @@ mod tests {
         let product = arena.intern(Op::Binary(Binary::Multiply, x, x));
         let root = normalize(&mut arena, power, true);
         assert_eq!(root, power);
-        let selected = optimize_bodies(&mut arena, &[root])[0];
+        let selected = optimize_bodies(&mut arena, &[root])[0][0];
         assert_eq!(selected, product);
     }
 
@@ -48,10 +49,10 @@ mod tests {
 
         let selected = optimize_bodies(&mut arena, &[ratio, seeded]);
         assert_eq!(
-            selected[0],
+            selected[0][0],
             arena.intern(Op::Binary(Binary::Divide, one, scaled))
         );
-        assert_eq!(selected[1], arena.intern(Op::Unary(Unary::Rand, scaled)));
+        assert_eq!(selected[1][0], arena.intern(Op::Unary(Unary::Rand, scaled)));
     }
 
     #[test]

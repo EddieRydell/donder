@@ -5,9 +5,13 @@
 //! (`(analysis term-meta ...)`), inline `extern-const` jump tables, explicit
 //! `SearchInterner` context, named rulesets with dirty-table early skip, and
 //! native `:subsume`.
-use crate::{Band, Interval, Name, stage};
+use crate::{
+    Band, Interval, Name,
+    confluent::{self, ChooseArg, ConstResult, OperandInfo, ScalarKind, SpecialConst},
+    stage,
+};
 use donder_language::{
-    ir::{Binary, Constant, Context, Quaternary, Reducer, Ternary, Unary},
+    ir::{Binary, Constant, Context, Domain, Quaternary, Reducer, Ternary, Unary},
     scalar::{self, ScalarOutput},
     values::{Color, Type, Value as Lit},
 };
@@ -67,17 +71,33 @@ pub const NO_FLOAT_LIT: u64 = f64::NAN.to_bits();
 /// Sentinel indicating a `Term` e-class has no known constant `DatumId`.
 pub const NO_DATUM: DatumId = DatumId(u32::MAX);
 
+/// Sentinel indicating a `Term` e-class is not an `Index` binder (or overflowed 64 bits).
+pub const NO_INDEX_BIT: u8 = u8::MAX;
+
+pub const META_HAS_ORDERED: u8 = 1 << 0;
+pub const META_HAS_VARYING: u8 = 1 << 1;
+pub const META_FREE_OVERFLOW: u8 = 1 << 2;
+pub const META_INDEX_BOUND_VARYING: u8 = 1 << 3;
+
+#[inline]
+pub fn is_varying_domain(d: Domain) -> bool {
+    d.intersects(Domain::PIXEL.union(Domain::SIGNAL).union(Domain::TARGET))
+}
+
 /// Eager per-e-class lattice metadata maintained automatically by `oatlog`'s
 /// `(analysis term-meta ...)` inside `canonicalize()`.
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub struct TermMeta {
     pub ty: TyId,
     pub min_stage: u8,
+    pub index_bound_stage: u8,
+    pub flags: u8,
+    pub index_bit: u8,
     pub bounds: Band,
     pub iter_count: Interval,
-    pub index_bound_stage: u8,
     pub float_lit_bits: u64,
     pub const_datum: DatumId,
+    pub free_indices: u64,
 }
 
 impl Default for TermMeta {
@@ -85,11 +105,14 @@ impl Default for TermMeta {
         Self {
             ty: TY_VOID,
             min_stage: 4,
+            index_bound_stage: 4,
+            flags: META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW,
+            index_bit: NO_INDEX_BIT,
             bounds: Band::ANY,
             iter_count: Interval::ANY,
-            index_bound_stage: 4,
             float_lit_bits: NO_FLOAT_LIT,
             const_datum: NO_DATUM,
+            free_indices: 0,
         }
     }
 }
@@ -98,20 +121,26 @@ impl RelationElement for TermMeta {
     const MIN_ID: Self = Self {
         ty: TyId::MIN_ID,
         min_stage: 0,
+        index_bound_stage: 0,
+        flags: 0,
+        index_bit: 0,
         bounds: Band::MIN_ID,
         iter_count: Interval::ANY,
-        index_bound_stage: 0,
         float_lit_bits: 0,
         const_datum: DatumId::MIN_ID,
+        free_indices: 0,
     };
     const MAX_ID: Self = Self {
         ty: TyId::MAX_ID,
         min_stage: u8::MAX,
+        index_bound_stage: u8::MAX,
+        flags: u8::MAX,
+        index_bit: u8::MAX,
         bounds: Band::MAX_ID,
         iter_count: Interval::ANY,
-        index_bound_stage: u8::MAX,
         float_lit_bits: u64::MAX,
         const_datum: DatumId::MAX_ID,
+        free_indices: u64::MAX,
     };
 }
 
@@ -121,19 +150,157 @@ impl TermMeta {
         Self {
             ty,
             min_stage,
+            index_bound_stage: 4,
+            flags: 0,
+            index_bit: NO_INDEX_BIT,
             bounds,
             iter_count: Interval::ANY,
-            index_bound_stage: 4,
             float_lit_bits: NO_FLOAT_LIT,
             const_datum: NO_DATUM,
+            free_indices: 0,
         }
     }
+
+    #[inline]
+    pub const fn with_facts(
+        ty: TyId,
+        min_stage: u8,
+        bounds: Band,
+        flags: u8,
+        free_indices: u64,
+    ) -> Self {
+        Self {
+            ty,
+            min_stage,
+            index_bound_stage: 4,
+            flags,
+            index_bit: NO_INDEX_BIT,
+            bounds,
+            iter_count: Interval::ANY,
+            float_lit_bits: NO_FLOAT_LIT,
+            const_datum: NO_DATUM,
+            free_indices,
+        }
+    }
+
+    #[inline]
+    pub const fn has_ordered(self) -> bool {
+        (self.flags & META_HAS_ORDERED) != 0
+    }
+
+    #[inline]
+    pub const fn has_varying(self) -> bool {
+        (self.flags & META_HAS_VARYING) != 0
+    }
+
+    #[inline]
+    pub const fn free_overflow(self) -> bool {
+        (self.flags & META_FREE_OVERFLOW) != 0
+    }
+
+    #[inline]
+    pub const fn index_bound_varying(self) -> bool {
+        (self.flags & META_INDEX_BOUND_VARYING) != 0
+    }
+
+    #[inline]
+    pub const fn has_any_free(self) -> bool {
+        self.free_indices != 0 || self.free_overflow()
+    }
+
+    #[inline]
+    pub const fn own_index_mask(self) -> u64 {
+        if self.index_bit < 64 {
+            1u64 << self.index_bit
+        } else {
+            0
+        }
+    }
+
+    #[inline]
+    pub const fn contains_index(self, j: Self) -> bool {
+        if self.free_overflow() || j.index_bit >= 64 {
+            true
+        } else {
+            (self.free_indices & (1u64 << j.index_bit)) != 0
+        }
+    }
+
+    #[inline]
+    pub const fn is_invariant_in(self, j: Self) -> bool {
+        !self.contains_index(j)
+    }
+
+    #[inline]
+    pub const fn only_free_index(self, j: Self) -> bool {
+        !self.free_overflow() && j.index_bit < 64 && self.free_indices == (1u64 << j.index_bit)
+    }
+
+    #[inline]
+    fn operand_info(self) -> OperandInfo {
+        let kind = match self.ty {
+            TY_INT => ScalarKind::Int,
+            TY_FLOAT => ScalarKind::Float,
+            TY_BOOL => ScalarKind::Bool,
+            TY_COLOR => ScalarKind::Color,
+            _ => ScalarKind::Other,
+        };
+        let special = match self.const_datum {
+            DATUM_IZ => SpecialConst::IntZero,
+            DATUM_IO => SpecialConst::IntOne,
+            DATUM_ZERO => SpecialConst::FloatZero,
+            DATUM_ONE => SpecialConst::FloatOne,
+            DATUM_BLACK => SpecialConst::Black,
+            DATUM_MISSING => SpecialConst::Missing,
+            DATUM_YES => SpecialConst::Yes,
+            DATUM_NO => SpecialConst::No,
+            _ if self.float_lit_bits != NO_FLOAT_LIT => {
+                let f = f64::from_bits(self.float_lit_bits);
+                if f == 0.0 {
+                    SpecialConst::FloatZero
+                } else if f == 1.0 {
+                    SpecialConst::FloatOne
+                } else {
+                    SpecialConst::None
+                }
+            }
+            _ => SpecialConst::None,
+        };
+        OperandInfo {
+            kind,
+            special,
+            bounds: self.bounds,
+        }
+    }
+}
+
+#[inline]
+fn const_result_datum(res: ConstResult) -> DatumId {
+    match res {
+        ConstResult::Zero => DATUM_ZERO,
+        ConstResult::One => DATUM_ONE,
+        ConstResult::Black => DATUM_BLACK,
+        ConstResult::Yes => DATUM_YES,
+        ConstResult::No => DATUM_NO,
+    }
+}
+
+#[inline]
+fn combine_free(a: TermMeta, b: TermMeta) -> (u8, u64) {
+    let flags = (a.flags | b.flags) & (META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW);
+    let free = if (flags & META_FREE_OVERFLOW) != 0 {
+        0
+    } else {
+        a.free_indices | b.free_indices
+    };
+    (flags, free)
 }
 
 #[derive(Copy, Clone, Debug)]
 struct ParamMeta {
     ty: TyId,
     stage: u8,
+    has_varying: bool,
     bounds: Band,
 }
 
@@ -142,6 +309,7 @@ impl Default for ParamMeta {
         Self {
             ty: TY_VOID,
             stage: 0,
+            has_varying: false,
             bounds: Band::ANY,
         }
     }
@@ -156,6 +324,7 @@ pub struct SearchInterner {
     datums: Vec<Constant>,
     datum_map: HashMap<Constant, DatumId>,
     params: Vec<Vec<ParamMeta>>,
+    index_bits: HashMap<(i64, i64), u8>,
 }
 
 impl Default for SearchInterner {
@@ -172,6 +341,7 @@ impl SearchInterner {
             datums: Vec::with_capacity(64),
             datum_map: HashMap::with_capacity(64),
             params: Vec::with_capacity(16),
+            index_bits: HashMap::with_capacity(16),
         };
         this.seed_fixed();
         this
@@ -227,9 +397,32 @@ impl SearchInterner {
         for slots in &mut self.params {
             slots.clear();
         }
+        self.index_bits.clear();
     }
 
-    pub fn register_param(&mut self, env_id: u32, slot: u32, ty: TyId, stage: u8, bounds: Band) {
+    pub fn index_bit(&mut self, scope: i64, binder: i64) -> u8 {
+        if let Some(&bit) = self.index_bits.get(&(scope, binder)) {
+            return bit;
+        }
+        let next = self.index_bits.len();
+        if next < 64 {
+            let bit = next as u8;
+            self.index_bits.insert((scope, binder), bit);
+            bit
+        } else {
+            NO_INDEX_BIT
+        }
+    }
+
+    pub fn register_param(
+        &mut self,
+        env_id: u32,
+        slot: u32,
+        ty: TyId,
+        stage: u8,
+        has_varying: bool,
+        bounds: Band,
+    ) {
         let ei = env_id as usize;
         if ei >= self.params.len() {
             self.params.resize_with(ei + 1, Vec::new);
@@ -239,7 +432,17 @@ impl SearchInterner {
         if si >= slots.len() {
             slots.resize(si + 1, ParamMeta::default());
         }
-        slots[si] = ParamMeta { ty, stage, bounds };
+        slots[si] = ParamMeta {
+            ty,
+            stage,
+            has_varying,
+            bounds,
+        };
+    }
+
+    #[inline]
+    pub fn param_bounds(&self, env_id: u32, slot: i64) -> Band {
+        self.get_param(env_id, slot).bounds
     }
 
     #[inline]
@@ -305,6 +508,10 @@ impl SearchInterner {
         &self.datums[id.0 as usize]
     }
 
+    pub fn datum_ref(&self, id: DatumId) -> &Constant {
+        self.get_datum(id)
+    }
+
     pub fn datum_value(&self, id: DatumId) -> Constant {
         self.get_datum(id).clone()
     }
@@ -322,7 +529,7 @@ impl SearchInterner {
 }
 
 #[inline]
-fn context_bounds_impl(op: Name) -> Band {
+pub fn context_bounds_impl(op: Name) -> Band {
     match Context::from(op) {
         Context::Time | Context::Origin => Band::time(),
         Context::Duration => Band::duration(),
@@ -348,7 +555,7 @@ fn context_bounds_impl(op: Name) -> Band {
 }
 
 #[inline]
-fn unary_range_impl(op: Name, x: Band, ty_t: TyId) -> Band {
+pub fn unary_range_impl(op: Name, x: Band, ty_t: TyId) -> Band {
     match Unary::from(op) {
         Unary::Negate => {
             let r = x.negate();
@@ -384,7 +591,7 @@ fn unary_range_impl(op: Name, x: Band, ty_t: TyId) -> Band {
 }
 
 #[inline]
-fn binary_range_impl(op: Name, x: Band, y: Band, ty_a: TyId, ty_t: TyId) -> Band {
+pub fn binary_range_impl(op: Name, x: Band, y: Band, ty_a: TyId, ty_t: TyId) -> Band {
     match Binary::from(op) {
         Binary::Add => {
             let r = x.plus(y);
@@ -412,7 +619,7 @@ fn binary_range_impl(op: Name, x: Band, y: Band, ty_a: TyId, ty_t: TyId) -> Band
 }
 
 #[inline]
-fn ternary_range_impl(op: Name, x: Band, y: Band, z: Band) -> Band {
+pub fn ternary_range_impl(op: Name, x: Band, y: Band, z: Band) -> Band {
     match Ternary::from(op) {
         Ternary::Rgb => Band::color(x, y, z),
         Ternary::Hsv => Band::hsv(x, y, z),
@@ -503,6 +710,8 @@ oatlog::compile_egraph_strict!(
                 (Pick Term TermVec)
                 (Index i64 i64 Term Term bool i64)
                 (Fold Name Term Term Term Term)
+                (GuardedFold Name Term Term Term Term i64)
+                (PackedFold Name Term Term Term Term bool)
                 (Read Env i64 Name Term)
                 (Neighbor Env)
                 (Scan Env i64 Name Term Term)
@@ -530,14 +739,35 @@ oatlog::compile_egraph_strict!(
             } else {
                 a.const_datum.min(b.const_datum)
             };
+            let (overflow, free_indices) = match (a.free_overflow(), b.free_overflow()) {
+                (true, true) => (true, 0),
+                (true, false) => (false, b.free_indices),
+                (false, true) => (false, a.free_indices),
+                (false, false) => (false, a.free_indices & b.free_indices),
+            };
+            let mut flags = (a.flags & b.flags)
+                & (META_HAS_ORDERED | META_HAS_VARYING | META_INDEX_BOUND_VARYING);
+            if overflow {
+                flags |= META_FREE_OVERFLOW;
+            }
+            let index_bit = if a.index_bit == NO_INDEX_BIT {
+                b.index_bit
+            } else if b.index_bit == NO_INDEX_BIT {
+                a.index_bit
+            } else {
+                a.index_bit.min(b.index_bit)
+            };
             TermMeta {
                 ty: a.ty,
                 min_stage: a.min_stage.min(b.min_stage),
+                index_bound_stage: a.index_bound_stage.min(b.index_bound_stage),
+                flags,
+                index_bit,
                 bounds: a.bounds.intersect(b.bounds),
                 iter_count: a.iter_count.intersect(b.iter_count),
-                index_bound_stage: a.index_bound_stage.min(b.index_bound_stage),
                 float_lit_bits,
                 const_datum,
+                free_indices,
             }
         }
 
@@ -560,18 +790,22 @@ oatlog::compile_egraph_strict!(
             TermMeta {
                 ty,
                 min_stage: 0,
+                index_bound_stage: 4,
+                flags: 0,
+                index_bit: NO_INDEX_BIT,
                 bounds,
                 iter_count: Interval::ANY,
-                index_bound_stage: 4,
                 float_lit_bits,
                 const_datum: d,
+                free_indices: 0,
             }
         }
 
         #[prim_func(name = "meta-param")]
         fn prim_meta_param(ctx: &SearchInterner, e: Env, i: i64) -> TermMeta {
             let p = ctx.get_param(e.0, i);
-            TermMeta::new(p.ty, p.stage, p.bounds)
+            let flags = if p.has_varying { META_HAS_VARYING } else { 0 };
+            TermMeta::with_facts(p.ty, p.stage, p.bounds, flags, 0)
         }
 
         #[prim_func(name = "meta-integral")]
@@ -583,23 +817,37 @@ oatlog::compile_egraph_strict!(
         fn prim_meta_context(ctx: &mut SearchInterner, k: Name) -> TermMeta {
             let c = Context::from(k);
             let ty = ctx.intern_ty_owned(c.ty());
-            let st = stage(c.domain());
-            TermMeta::new(ty, st, context_bounds_impl(k))
+            let dom = c.domain();
+            let st = stage(dom);
+            let flags = if is_varying_domain(dom) {
+                META_HAS_VARYING
+            } else {
+                0
+            };
+            TermMeta::with_facts(ty, st, context_bounds_impl(k), flags, 0)
         }
 
         #[prim_func(name = "meta-neighbor")]
         fn prim_meta_neighbor(_e: Env) -> TermMeta {
-            TermMeta::new(TY_COLOR, 4, Band::ANY)
+            TermMeta::with_facts(TY_COLOR, 4, Band::ANY, META_HAS_VARYING, 0)
         }
 
         #[prim_func(name = "meta-read")]
-        fn prim_meta_read(_e: Env, _i: i64, _m: Name, _a: TermMeta) -> TermMeta {
-            TermMeta::new(TY_COLOR, 4, Band::ANY)
+        fn prim_meta_read(_e: Env, _i: i64, _m: Name, a: TermMeta) -> TermMeta {
+            let flags = (a.flags & (META_HAS_ORDERED | META_FREE_OVERFLOW)) | META_HAS_VARYING;
+            TermMeta::with_facts(TY_COLOR, 4, Band::ANY, flags, a.free_indices)
         }
 
         #[prim_func(name = "meta-scan")]
-        fn prim_meta_scan(_e: Env, _i: i64, _d: Name, _a: TermMeta, _b: TermMeta) -> TermMeta {
-            TermMeta::new(TY_COLOR, 4, Band::ANY)
+        fn prim_meta_scan(_e: Env, _i: i64, _d: Name, a: TermMeta, b: TermMeta) -> TermMeta {
+            let (flags, free) = combine_free(a, b);
+            TermMeta::with_facts(
+                TY_COLOR,
+                4,
+                Band::ANY,
+                flags | META_HAS_ORDERED | META_HAS_VARYING,
+                free,
+            )
         }
 
         #[prim_func(name = "meta-tap")]
@@ -607,12 +855,24 @@ oatlog::compile_egraph_strict!(
             _e: Env,
             _i: i64,
             _m: Name,
-            _j: TermMeta,
-            _a: TermMeta,
-            _b: TermMeta,
-            _c: TermMeta,
+            j: TermMeta,
+            a: TermMeta,
+            b: TermMeta,
+            c: TermMeta,
         ) -> TermMeta {
-            TermMeta::new(TY_COLOR, 4, Band::ANY)
+            let flags = (j.flags | a.flags | b.flags | c.flags) & META_FREE_OVERFLOW;
+            let free = if flags != 0 {
+                0
+            } else {
+                j.free_indices | a.free_indices | b.free_indices | c.free_indices
+            };
+            TermMeta::with_facts(
+                TY_COLOR,
+                4,
+                Band::ANY,
+                flags | META_HAS_ORDERED | META_HAS_VARYING,
+                free,
+            )
         }
 
         #[prim_func(name = "meta-unary")]
@@ -625,7 +885,11 @@ oatlog::compile_egraph_strict!(
                 _ => a.min_stage,
             };
             let bounds = unary_range_impl(op, a.bounds, ty);
-            TermMeta::new(ty, st, bounds)
+            let mut flags = a.flags & (META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW);
+            if matches!(u, Unary::GroupMin | Unary::GroupMax) {
+                flags &= !META_HAS_VARYING;
+            }
+            TermMeta::with_facts(ty, st, bounds, flags, a.free_indices)
         }
 
         #[prim_func(name = "meta-binary")]
@@ -644,7 +908,8 @@ oatlog::compile_egraph_strict!(
                 let abs = a.bounds.abs();
                 bounds = bounds.intersect(abs.times(abs));
             }
-            TermMeta::new(ty, st, bounds)
+            let (flags, free) = combine_free(a, b);
+            TermMeta::with_facts(ty, st, bounds, flags, free)
         }
 
         #[prim_func(name = "meta-ternary")]
@@ -658,7 +923,14 @@ oatlog::compile_egraph_strict!(
             let ty = ctx.resolve_output_ty(Ternary::from(op).output(), a.ty);
             let st = a.min_stage.max(b.min_stage).max(c.min_stage);
             let bounds = ternary_range_impl(op, a.bounds, b.bounds, c.bounds);
-            TermMeta::new(ty, st, bounds)
+            let flags = (a.flags | b.flags | c.flags)
+                & (META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW);
+            let free = if (flags & META_FREE_OVERFLOW) != 0 {
+                0
+            } else {
+                a.free_indices | b.free_indices | c.free_indices
+            };
+            TermMeta::with_facts(ty, st, bounds, flags, free)
         }
 
         #[prim_func(name = "meta-quaternary")]
@@ -676,19 +948,34 @@ oatlog::compile_egraph_strict!(
                 .max(b.min_stage)
                 .max(c.min_stage)
                 .max(d.min_stage);
-            TermMeta::new(ty, st, Band::ANY)
+            let flags = (a.flags | b.flags | c.flags | d.flags)
+                & (META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW);
+            let free = if (flags & META_FREE_OVERFLOW) != 0 {
+                0
+            } else {
+                a.free_indices | b.free_indices | c.free_indices | d.free_indices
+            };
+            TermMeta::with_facts(ty, st, Band::ANY, flags, free)
         }
 
         #[prim_func(name = "meta-choose")]
         fn prim_meta_choose(c: TermMeta, a: TermMeta, b: TermMeta) -> TermMeta {
             let st = c.min_stage.max(a.min_stage).max(b.min_stage);
-            TermMeta::new(a.ty, st, a.bounds.union(b.bounds))
+            let flags = (c.flags | a.flags | b.flags)
+                & (META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW);
+            let free = if (flags & META_FREE_OVERFLOW) != 0 {
+                0
+            } else {
+                c.free_indices | a.free_indices | b.free_indices
+            };
+            TermMeta::with_facts(a.ty, st, a.bounds.union(b.bounds), flags, free)
         }
 
         #[prim_func(name = "meta-index")]
         fn prim_meta_index(
-            _scope: i64,
-            _binder: i64,
+            ctx: &mut SearchInterner,
+            scope: i64,
+            binder: i64,
             lo: TermMeta,
             hi: TermMeta,
             shared: bool,
@@ -698,14 +985,35 @@ oatlog::compile_egraph_strict!(
             let min_stage = if shared { 0 } else { bound_stage };
             let bounds = Band::half_open(lo.bounds, hi.bounds);
             let iter_count = Band::cardinality(lo.bounds, hi.bounds).whole();
+            let bit = ctx.index_bit(scope, binder);
+            let bound_varying = lo.has_varying() || hi.has_varying();
+            let overflow = lo.free_overflow() || hi.free_overflow() || bit == NO_INDEX_BIT;
+            let mut flags = (lo.flags | hi.flags) & META_HAS_ORDERED;
+            if bound_varying {
+                flags |= META_INDEX_BOUND_VARYING;
+                if !shared {
+                    flags |= META_HAS_VARYING;
+                }
+            }
+            if overflow {
+                flags |= META_FREE_OVERFLOW;
+            }
+            let free_indices = if overflow {
+                0
+            } else {
+                lo.free_indices | hi.free_indices | (1u64 << bit)
+            };
             TermMeta {
                 ty: TY_INT,
                 min_stage,
+                index_bound_stage: bound_stage,
+                flags,
+                index_bit: bit,
                 bounds,
                 iter_count,
-                index_bound_stage: bound_stage,
                 float_lit_bits: NO_FLOAT_LIT,
                 const_datum: NO_DATUM,
+                free_indices,
             }
         }
 
@@ -757,12 +1065,34 @@ oatlog::compile_egraph_strict!(
                 }
                 _ => Band::ANY,
             };
-            TermMeta::new(ty, st, bounds)
+            let overflow =
+                j.free_overflow() || body.free_overflow() || filter.free_overflow() || seed.free_overflow();
+            let mut flags = META_HAS_ORDERED;
+            if j.index_bound_varying() || body.has_varying() || filter.has_varying() || seed.has_varying()
+            {
+                flags |= META_HAS_VARYING;
+            }
+            if overflow {
+                flags |= META_FREE_OVERFLOW;
+            }
+            let free_indices = if overflow {
+                0
+            } else {
+                (j.free_indices | body.free_indices | filter.free_indices | seed.free_indices)
+                    & !j.own_index_mask()
+            };
+            TermMeta::with_facts(ty, st, bounds, flags, free_indices)
         }
 
         #[prim_func(name = "with-fract-bounds")]
         fn prim_with_fract_bounds(ma: TermMeta) -> TermMeta {
-            TermMeta::new(ma.ty, 4, Band::scalar(0.0, 1.0, !ma.bounds.is_finite()))
+            TermMeta::with_facts(
+                ma.ty,
+                ma.min_stage,
+                Band::scalar(0.0, 1.0, !ma.bounds.is_finite()),
+                ma.flags & (META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW),
+                ma.free_indices,
+            )
         }
 
         // --- Inline TermMeta predicates & accessors ---
@@ -971,23 +1301,11 @@ oatlog::compile_egraph_strict!(
                     return Some(ctx.intern_datum_owned(c));
                 }
             }
-            if mt.const_datum == NO_DATUM {
-                if mt.ty == TY_INT
-                    && let Some(v) = mt.bounds.exact_int()
-                {
-                    return Some(ctx.intern_datum_owned(Constant {
-                        ty: Type::Int,
-                        value: Lit::Int(v),
-                    }));
-                }
-                if mt.ty == TY_FLOAT
-                    && let Some(v) = mt.bounds.exact_float()
-                {
-                    return Some(ctx.intern_datum_owned(Constant {
-                        ty: Type::Float,
-                        value: Lit::Float(v),
-                    }));
-                }
+            if mt.const_datum == NO_DATUM
+                && let Some(val) = confluent::exact_scalar_value(mt.operand_info().kind, mt.bounds)
+            {
+                let ty = scalar::value_type(&val);
+                return Some(ctx.intern_datum_owned(Constant { ty, value: val }));
             }
             None
         }
@@ -1000,48 +1318,16 @@ oatlog::compile_egraph_strict!(
             b: Term,
             mb: TermMeta,
         ) -> Option<Term> {
-            match Binary::from(op) {
-                Binary::Add => {
-                    if matches!(mb.const_datum, DATUM_IZ | DATUM_ZERO | DATUM_BLACK) {
-                        return Some(a);
-                    }
-                    if matches!(ma.const_datum, DATUM_IZ | DATUM_ZERO | DATUM_BLACK) {
-                        return Some(b);
-                    }
-                }
-                Binary::Subtract if matches!(mb.const_datum, DATUM_IZ | DATUM_ZERO) => {
-                    return Some(a);
-                }
-                Binary::Multiply => {
-                    if matches!(mb.const_datum, DATUM_IO | DATUM_ONE) {
-                        return Some(a);
-                    }
-                    if matches!(ma.const_datum, DATUM_IO | DATUM_ONE) {
-                        return Some(b);
-                    }
-                }
-                Binary::Divide if matches!(mb.const_datum, DATUM_IO | DATUM_ONE) => {
-                    return Some(a);
-                }
-                bin @ (Binary::Min | Binary::Max) => {
-                    if a == b {
-                        return Some(a);
-                    }
-                    if ma.ty == TY_INT
-                        && let Some(left) = ma.bounds.decide_int_minmax(bin, mb.bounds)
-                    {
-                        return Some(if left { a } else { b });
-                    }
-                }
-                Binary::Power if mb.const_datum == DATUM_ONE => {
-                    return Some(a);
-                }
-                Binary::ValueOr if a == b || ma.const_datum == DATUM_MISSING => {
-                    return Some(b);
-                }
-                _ => {}
-            }
-            None
+            confluent::simplify_binary_term(
+                Binary::from(op),
+                a == b,
+                ma.operand_info(),
+                mb.operand_info(),
+            )
+            .map(|arg| match arg {
+                ChooseArg::First => a,
+                ChooseArg::Second | ChooseArg::Third => b,
+            })
         }
 
         #[prim_func(name = "simplify-binary-const")]
@@ -1069,63 +1355,19 @@ oatlog::compile_egraph_strict!(
                     return Some(ctx.intern_datum_owned(c));
                 }
             }
-            match bin {
-                Binary::Multiply => {
-                    if (ma.const_datum == DATUM_BLACK && mb.bounds.is_finite())
-                        || (mb.const_datum == DATUM_BLACK && ma.bounds.is_finite())
-                    {
-                        return Some(DATUM_BLACK);
-                    }
-                    if mb.const_datum == DATUM_ZERO && ma.bounds.is_finite() {
-                        if ma.ty == TY_COLOR {
-                            return Some(DATUM_BLACK);
-                        }
-                        if ma.ty == TY_FLOAT {
-                            return Some(DATUM_ZERO);
-                        }
-                    }
-                    if ma.const_datum == DATUM_ZERO && mb.bounds.is_finite() {
-                        if mb.ty == TY_COLOR {
-                            return Some(DATUM_BLACK);
-                        }
-                        if mb.ty == TY_FLOAT {
-                            return Some(DATUM_ZERO);
-                        }
-                    }
-                }
-                Binary::Power if mb.const_datum == DATUM_ZERO && ma.bounds.is_finite() => {
-                    return Some(DATUM_ONE);
-                }
-                Binary::Equal | Binary::NotEqual if a == b && ma.ty != TY_FLOAT => {
-                    return Some(if bin == Binary::Equal {
-                        DATUM_YES
-                    } else {
-                        DATUM_NO
-                    });
-                }
-                _ => {
-                    if let Some(res) = ma.bounds.decide_comparison(bin, mb.bounds) {
-                        return Some(if res { DATUM_YES } else { DATUM_NO });
-                    }
-                }
+            if let Some(res) = confluent::simplify_binary_const(
+                bin,
+                a == b,
+                ma.operand_info(),
+                mb.operand_info(),
+            ) {
+                return Some(const_result_datum(res));
             }
-            if mt.const_datum == NO_DATUM {
-                if mt.ty == TY_INT
-                    && let Some(v) = mt.bounds.exact_int()
-                {
-                    return Some(ctx.intern_datum_owned(Constant {
-                        ty: Type::Int,
-                        value: Lit::Int(v),
-                    }));
-                }
-                if mt.ty == TY_FLOAT
-                    && let Some(v) = mt.bounds.exact_float()
-                {
-                    return Some(ctx.intern_datum_owned(Constant {
-                        ty: Type::Float,
-                        value: Lit::Float(v),
-                    }));
-                }
+            if mt.const_datum == NO_DATUM
+                && let Some(val) = confluent::exact_scalar_value(mt.operand_info().kind, mt.bounds)
+            {
+                let ty = scalar::value_type(&val);
+                return Some(ctx.intern_datum_owned(Constant { ty, value: val }));
             }
             None
         }
@@ -1137,24 +1379,21 @@ oatlog::compile_egraph_strict!(
             ma: TermMeta,
             b: Term,
             mb: TermMeta,
-            _c: Term,
+            c: Term,
             mc: TermMeta,
         ) -> Option<Term> {
-            if Ternary::from(op) == Ternary::Mix {
-                if a == b && ma.bounds.is_finite() && mc.bounds.is_finite() {
-                    return Some(a);
-                }
-                if mc.float_lit_bits != NO_FLOAT_LIT {
-                    let k = f64::from_bits(mc.float_lit_bits);
-                    if k == 0.0 && mb.bounds.is_finite() {
-                        return Some(a);
-                    }
-                    if k == 1.0 && ma.bounds.is_finite() {
-                        return Some(b);
-                    }
-                }
-            }
-            None
+            confluent::simplify_ternary_term(
+                Ternary::from(op),
+                a == b,
+                ma.operand_info(),
+                mb.operand_info(),
+                mc.operand_info(),
+            )
+            .map(|arg| match arg {
+                ChooseArg::First => a,
+                ChooseArg::Second => b,
+                ChooseArg::Third => c,
+            })
         }
 
         #[prim_func(name = "simplify-ternary-const")]
@@ -1185,26 +1424,19 @@ oatlog::compile_egraph_strict!(
                     return Some(ctx.intern_datum_owned(c));
                 }
             }
-            if tern == Ternary::Hsv && mc.const_datum == DATUM_ZERO && mb.bounds.is_finite() {
-                return Some(DATUM_BLACK);
+            if let Some(res) = confluent::simplify_ternary_const(
+                tern,
+                ma.operand_info(),
+                mb.operand_info(),
+                mc.operand_info(),
+            ) {
+                return Some(const_result_datum(res));
             }
-            if mt.const_datum == NO_DATUM {
-                if mt.ty == TY_INT
-                    && let Some(v) = mt.bounds.exact_int()
-                {
-                    return Some(ctx.intern_datum_owned(Constant {
-                        ty: Type::Int,
-                        value: Lit::Int(v),
-                    }));
-                }
-                if mt.ty == TY_FLOAT
-                    && let Some(v) = mt.bounds.exact_float()
-                {
-                    return Some(ctx.intern_datum_owned(Constant {
-                        ty: Type::Float,
-                        value: Lit::Float(v),
-                    }));
-                }
+            if mt.const_datum == NO_DATUM
+                && let Some(val) = confluent::exact_scalar_value(mt.operand_info().kind, mt.bounds)
+            {
+                let ty = scalar::value_type(&val);
+                return Some(ctx.intern_datum_owned(Constant { ty, value: val }));
             }
             None
         }
@@ -1218,19 +1450,17 @@ oatlog::compile_egraph_strict!(
             b: Term,
             mb: TermMeta,
         ) -> Option<Term> {
-            if mc.const_datum == DATUM_YES {
-                return Some(a);
-            }
-            if mc.const_datum == DATUM_NO {
-                return Some(b);
-            }
-            if a == b {
-                return Some(a);
-            }
-            if ma.const_datum == DATUM_YES && mb.const_datum == DATUM_NO {
-                return Some(c);
-            }
-            None
+            confluent::simplify_choose_term(
+                a == b,
+                mc.operand_info(),
+                ma.operand_info(),
+                mb.operand_info(),
+            )
+            .map(|arg| match arg {
+                ChooseArg::First => c,
+                ChooseArg::Second => a,
+                ChooseArg::Third => b,
+            })
         }
 
         #[prim_func(name = "simplify-choose-const")]
@@ -1241,23 +1471,11 @@ oatlog::compile_egraph_strict!(
             _mb: TermMeta,
             mt: TermMeta,
         ) -> Option<DatumId> {
-            if mt.const_datum == NO_DATUM {
-                if mt.ty == TY_INT
-                    && let Some(v) = mt.bounds.exact_int()
-                {
-                    return Some(ctx.intern_datum_owned(Constant {
-                        ty: Type::Int,
-                        value: Lit::Int(v),
-                    }));
-                }
-                if mt.ty == TY_FLOAT
-                    && let Some(v) = mt.bounds.exact_float()
-                {
-                    return Some(ctx.intern_datum_owned(Constant {
-                        ty: Type::Float,
-                        value: Lit::Float(v),
-                    }));
-                }
+            if mt.const_datum == NO_DATUM
+                && let Some(val) = confluent::exact_scalar_value(mt.operand_info().kind, mt.bounds)
+            {
+                let ty = scalar::value_type(&val);
+                return Some(ctx.intern_datum_owned(Constant { ty, value: val }));
             }
             None
         }

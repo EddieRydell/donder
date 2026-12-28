@@ -41,10 +41,10 @@ change in rounding can also change a branch or a random seed.
 | Change | Where to put it |
 | --- | --- |
 | Mandatory lowering of an array or table observation | [Directed normalizer (`optimize = false`)](../crates/donder-compiler/src/ir/normalize.rs) |
-| A directed simplification | [Directed normalizer](../crates/donder-compiler/src/ir/normalize.rs) |
+| A directed simplification | [Shared confluent helpers](../crates/donder-esat/src/confluent.rs) and [directed normalizer](../crates/donder-compiler/src/ir/normalize.rs) |
 | A competing expression | [Batched `oatlog` e-sat rules](../crates/donder-esat/src/engine.rs), [affine collector](../crates/donder-compiler/src/optimize/affine.rs), and [admission driver](../crates/donder-compiler/src/optimize/search.rs) |
 | An application or residual parameter | [Instantiation, controls, capture and packaging](../crates/donder-compiler/src/ir/bind/mod.rs) and [specialization](../crates/donder-compiler/src/compose/specialize.rs) |
-| An ordered fold or neighborhood | [Loop bounds](../crates/donder-compiler/src/ir/bind/loops.rs), [stencils](../crates/donder-compiler/src/ir/bind/stencil.rs), and [support, masking and stable compaction](../crates/donder-compiler/src/ir/strip.rs) |
+| An ordered fold or neighborhood | [Loop bounds](../crates/donder-compiler/src/ir/bind/loops.rs) and [in-e-graph stencils, support, masking and stable compaction](../crates/donder-compiler/src/optimize/cull.rs) |
 | A signal equivalence | [Show routing and fusion](../crates/donder-compiler/src/compose/show.rs), [linking](../crates/donder-compiler/src/ir/bind/link.rs) and [show congruence](../crates/donder-compiler/src/show.rs) |
 | A specialization shared by several calls | [Families, shortlist and wave budgeting](../crates/donder-compiler/src/compose/specialize.rs) |
 | A pattern implementable by one VM instruction | [Sharing and pricing](../crates/donder-compiler/src/ir/facts.rs) and [virtual register facts](../crates/donder-compiler/src/vm/registers.rs). The [backend](../crates/donder-compiler/src/vm/kernel.rs) checks uses, register shape and placement. |
@@ -57,11 +57,14 @@ Keep directed rules terminating and guard partial numerical operations.
 
 [Batched equality saturation](../crates/donder-esat/src/engine.rs)
 operates directly on `Term` inside transient AOT-compiled `oatlog` batch
-theories. Strictly-dominant simplifications use `:subsume` / `(subsume ...)`
-to hide superseded enodes; competing equivalences emit
-`(Candidate lhs rhs priority)` for `admit_candidates` admission and mark
-newly constructed terms with `(New t)` for incremental type and range
-propagation.
+theories. Eager `(analysis term-meta ...)` maintains types, stages, interval
+bounds, free-index sets and literal metadata inside `canonicalize()`.
+Strictly-dominant simplifications run via eager `(confluent ...)` hooks and
+`(ruleset simplify :confluent)` (with automatic `:subsume`); competing
+equivalences emit `(Candidate lhs rhs priority)` for `admit_candidates`
+admission, while [in-e-graph culling](../crates/donder-compiler/src/optimize/cull.rs)
+synthesizes `Tap`, `GuardedFold` and `PackedFold` enodes directly inside the
+saturation loop for [multi-witness extraction](../crates/donder-compiler/src/optimize/dag_extract.rs).
 
 Record equivalences in [`show.rs`](../crates/donder-compiler/src/show.rs)
 for signals or tuples of the same signature. A clip retains its event

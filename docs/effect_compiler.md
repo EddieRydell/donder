@@ -8,7 +8,7 @@ the runtime. Compilation runs on one thread.
 | Representation | What it contains | Owner |
 | --- | --- | --- |
 | Checked surface language | Typed declarations, helper calls, tuples, local bindings, invocations and the selected show | [Frontend](../crates/donder-frontend/src/check/mod.rs), [checked syntax](../crates/donder-language/src/surface/mod.rs) and [model selection](../crates/donder-model/src/selection/stage.rs) |
-| Semantic IR (`ir::Arena` + AOT `oatlog` + show DAG) | Hash-consed lexical DAG with compositional types/domains/bounds, directed Rust normalizer/binder/stripper, AOT-compiled `oatlog` equality saturation (`donder-esat`), and pure-Rust whole-show congruence (`show.rs`) | [IR](../crates/donder-language/src/ir), [Arena](../crates/donder-compiler/src/ir/mod.rs) and [rule index](spec.md#adding-an-equality) |
+| Semantic IR (`ir::Arena` + AOT `oatlog` + show DAG) | Hash-consed lexical DAG with compositional types/domains/bounds, directed Rust normalizer/binder, AOT-compiled `oatlog` equality saturation (`donder-esat`) with in-e-graph culling/stencils (`cull.rs`) and multi-witness DAG extraction (`dag_extract.rs`), and pure-Rust whole-show congruence (`show.rs`) | [IR](../crates/donder-language/src/ir), [Arena](../crates/donder-compiler/src/ir/mod.rs) and [rule index](spec.md#adding-an-equality) |
 | VM bytecode | Scheduled, addressed instructions with bindings, playback resources and output routes | [Encoder](../crates/donder-compiler/src/vm/emit.rs), [show builder](../crates/donder-compiler/src/vm/image.rs) and [word codec](../crates/donder-language/src/vm/word.rs) |
 
 The [effect calculus](effect_calculus.md) defines the observation to
@@ -23,9 +23,11 @@ imports checked inputs and retains physical handles for the builder.
 [show routing](../crates/donder-compiler/src/compose/show.rs) run directly over the hash-consed
 [`ir::Arena`](../crates/donder-compiler/src/ir/mod.rs).
 Batched AOT-compiled [oatlog equality saturation](../crates/donder-esat/src/engine.rs)
-optimizes lexical bodies in transient e-graphs. [Strip generation](../crates/donder-compiler/src/ir/strip.rs)
-and the [VM backend](../crates/donder-compiler/src/vm/candidates.rs)
-schedule each requested body, including alternate literal placements.
+optimizes lexical bodies in transient e-graphs—including in-e-graph
+[stencils, guards, and prefix compaction](../crates/donder-compiler/src/optimize/cull.rs)
+with [multi-witness DAG extraction](../crates/donder-compiler/src/optimize/dag_extract.rs).
+The [VM backend](../crates/donder-compiler/src/vm/candidates.rs)
+schedules each requested body candidate, including alternate literal placements.
 [Whole-show extraction](../crates/donder-compiler/src/optimize/extract.rs)
 chooses the show over [`show.rs`](../crates/donder-compiler/src/show.rs) congruence classes
 from the implementations that fit. The [pipeline](../crates/donder-compiler/src/vm/pipeline.rs)
@@ -46,8 +48,10 @@ then checks the complete layout and encodes the winning functions.
    groups closed calls into families, builds the shortlist, and schedules
    budgeted specialization waves. Each wave batches uncached bodies into
    [batched oatlog equality saturation](../crates/donder-compiler/src/optimize/search.rs),
-   generates guarded/compacted [strip candidates](../crates/donder-compiler/src/ir/strip.rs),
-   and builds VM placements through [`place_selected`](../crates/donder-compiler/src/database.rs).
+   which performs algebraic search, [stencil/guard/compaction synthesis](../crates/donder-compiler/src/optimize/cull.rs),
+   and [multi-witness extraction](../crates/donder-compiler/src/optimize/dag_extract.rs)
+   to yield `[guarded?, base, packed?]` candidates for
+   [`place_selected`](../crates/donder-compiler/src/database.rs).
 3. [Closing the show](../crates/donder-compiler/src/show.rs) validates
    show signatures and runs union-find congruence over signals and
    `Calls` tuples. [Extraction](../crates/donder-compiler/src/optimize/extract.rs)
@@ -472,14 +476,19 @@ bounds with missing for `<`/`<=` and −1 for `>`/`>=`), so extraction can
 weigh DAG sharing, `I::Disk` culling and division-matching rules against
 the rewritten form.
 
-A flat `Vec`-indexed Bellman-Ford pass (`compute_best_enodes`) selects
-the minimum-cost witness for every root in the batch using the stage/op
-cost model, reconstructs each selected expression back into `ir::Arena`,
-and runs local directed normalization.
+A flat `Vec`-indexed Bellman-Ford pass (`prepare_extraction`) plus per-root
+fusion-credited DAG refinement (`refine_root_dag`) extracts up to three
+deduplicated witnesses `[guarded?, base, packed?]` from the saturated e-graph:
+the base expression (preferring recognized `Op::Tap` stencils and `I::Disk`
+filters), a guarded variant from `GuardedFold` enodes (with synthesized guards
+already simplified and optimized by e-sat), and a prefix-packed variant
+desugared from `PackedFold` enodes. Each witness is reconstructed into
+`ir::Arena` and locally normalized.
 
-[Strip variants](../crates/donder-compiler/src/ir/strip.rs) recognize
-neighborhood stencils (`Op::Tap`) and can also offer guarded and compacted
-forms on `ir::Arena`. The closed-body score
+[In-e-graph culling and stencils](../crates/donder-compiler/src/optimize/cull.rs)
+recognize neighborhood stencils (`Op::Tap`), vanishing-tail support guards,
+strip-extent masks (`GuardedFold`), and prefix-packed folds (`PackedFold`)
+directly inside the saturation loop. The closed-body score
 in [`ir::facts`](../crates/donder-compiler/src/ir/facts.rs) charges each
 distinct required term once. The VM maps an implementation to physical
 registers directly from `ir::Arena`. No selected expression is lowered
@@ -496,7 +505,7 @@ This argument concerns that subexpression. It makes no claim about the
 optimal VM program. Floating-point reassociation can change rounding,
 especially at discontinuities, hashes and underflow boundaries.
 
-[Support inference](../crates/donder-compiler/src/ir/strip.rs) can discard a
+[Support inference](../crates/donder-compiler/src/optimize/cull.rs) can discard a
 finite term in a sum when it must round to zero. A product needs one zero
 factor. Both terms of a sum or difference must vanish on the same axis.
 For a family of `exp(-x / w)` with positive, uniform widths the rule
@@ -562,7 +571,7 @@ Compatible fields batch together. Each physical choice refers to the
 native root and its register assignment. It fixes the uses, regions,
 kernels and placement consumed by both admission and emission.
 
-The [stable compaction rule](../crates/donder-compiler/src/ir/strip.rs) applies to
+The [stable compaction rule](../crates/donder-compiler/src/optimize/cull.rs) applies to
 a sum, minimum or maximum over a fixed range with an index-dependent
 guard that is uniform across the target and a remaining pixel filter.
 Write `P[j]` for the number of passing indices before offset `j`. Form
@@ -647,7 +656,7 @@ loop-invariant inputs. If any comparison fails, including on NaN, keep
 the original contribution even at zero weight. No inference runs during
 playback.
 
-[Strip masking](../crates/donder-compiler/src/ir/strip.rs) also constructs a conservative strip predicate for eligible
+[Strip masking](../crates/donder-compiler/src/optimize/cull.rs) also constructs a conservative strip predicate for eligible
 per-pixel filters. It carries strip extents through arithmetic, monotone
 functions, remainders by uniform divisors and choices, and bounds sine,
 cosine and atan2 by their ranges. It uses the pixel operations for rounding

@@ -9,7 +9,10 @@ use std::collections::HashMap;
 fn enode_head_cost(node: TermEnode, stage: i64) -> u128 {
     let w = donder_esat::stage_weight(stage.clamp(0, 4) as u8);
     match node {
-        TermEnode::Absent() | TermEnode::Index(..) => 0,
+        TermEnode::Absent() | TermEnode::Index(..) | TermEnode::Tap(..) => 0,
+        TermEnode::Fold(..) | TermEnode::GuardedFold(..) | TermEnode::PackedFold(..) => {
+            4096u128.saturating_add(w)
+        }
         TermEnode::Unary(op, _) | TermEnode::Binary(op, _, _) | TermEnode::Ternary(op, _, _, _) => {
             w * donder_esat::op_weight(op)
         }
@@ -17,7 +20,7 @@ fn enode_head_cost(node: TermEnode, stage: i64) -> u128 {
     }
 }
 
-fn for_each_enode_child(theory: &Theory, node: TermEnode, mut f: impl FnMut(Term)) {
+pub(super) fn for_each_enode_child(theory: &Theory, node: TermEnode, mut f: impl FnMut(Term)) {
     match node {
         TermEnode::Absent()
         | TermEnode::Const(_)
@@ -37,7 +40,10 @@ fn for_each_enode_child(theory: &Theory, node: TermEnode, mut f: impl FnMut(Term
             f(b);
             f(c);
         }
-        TermEnode::Quaternary(_, a, b, c, d) | TermEnode::Fold(_, a, b, c, d) => {
+        TermEnode::Quaternary(_, a, b, c, d)
+        | TermEnode::Fold(_, a, b, c, d)
+        | TermEnode::GuardedFold(_, a, b, c, d, _)
+        | TermEnode::PackedFold(_, a, b, c, d, _) => {
             f(a);
             f(b);
             f(c);
@@ -73,6 +79,8 @@ fn enode_is_synthetic(theory: &Theory, node: TermEnode, initial_term_count: u32)
         TermEnode::Ternary(_, a, b, c) | TermEnode::Choose(a, b, c) => syn(a) || syn(b) || syn(c),
         TermEnode::Quaternary(_, a, b, c, d)
         | TermEnode::Fold(_, a, b, c, d)
+        | TermEnode::GuardedFold(_, a, b, c, d, _)
+        | TermEnode::PackedFold(_, a, b, c, d, _)
         | TermEnode::Tap(_, _, _, a, b, c, d) => syn(a) || syn(b) || syn(c) || syn(d),
         TermEnode::Switch(x, xs) | TermEnode::Pick(x, xs) => {
             syn(x) || theory.get_term_vec(xs).iter().any(|&c| syn(c))
@@ -91,7 +99,7 @@ pub(super) struct DagScratch {
     visited: Vec<bool>,
     use_count: Vec<u32>,
     credited: Vec<bool>,
-    chosen: Vec<Option<TermEnode>>,
+    pub(super) chosen: Vec<Option<TermEnode>>,
     touched: Vec<Term>,
     stack: Vec<Term>,
 }
@@ -126,7 +134,11 @@ pub(super) struct ExtractionState {
     min_stage: Vec<i64>,
     is_float: Vec<bool>,
     candidates: Vec<Vec<TermEnode>>,
+    guarded_folds: Vec<Vec<TermEnode>>,
+    packed_folds: Vec<Vec<TermEnode>>,
     has_multi_choice: bool,
+    has_guarded: bool,
+    has_packed: bool,
     initial_term_count: u32,
 }
 
@@ -380,7 +392,7 @@ impl ExtractionState {
                         }
                     }
                 }
-                TermEnode::Fold(op, jt, bt, f, _)
+                TermEnode::Fold(op, jt, bt, f, _) | TermEnode::GuardedFold(op, jt, bt, f, _, _)
                     if matches!(
                         op,
                         Name::Sum | Name::Min | Name::Max | Name::First | Name::Last
@@ -390,18 +402,22 @@ impl ExtractionState {
                         credit = credit.saturating_add(2048);
                     }
                     if matches!(op, Name::Sum | Name::Max) {
-                        let is_stencil_body = match scratch.chosen[bt.0 as usize] {
-                            Some(TermEnode::Read(_, _, _, rj)) => rj == jt,
-                            Some(TermEnode::Binary(Name::Multiply, x, y)) => {
-                                matches!(
-                                    scratch.chosen[x.0 as usize],
-                                    Some(TermEnode::Read(_, _, _, rj)) if rj == jt
-                                ) && self.min_stage[y.0 as usize] < 4
+                        if matches!(scratch.chosen[bt.0 as usize], Some(TermEnode::Tap(..))) {
+                            credit = credit.saturating_add(2048);
+                        } else {
+                            let is_stencil_body = match scratch.chosen[bt.0 as usize] {
+                                Some(TermEnode::Read(_, _, _, rj)) => rj == jt,
+                                Some(TermEnode::Binary(Name::Multiply, x, y)) => {
+                                    matches!(
+                                        scratch.chosen[x.0 as usize],
+                                        Some(TermEnode::Read(_, _, _, rj)) if rj == jt
+                                    ) && self.min_stage[y.0 as usize] < 4
+                                }
+                                _ => false,
+                            };
+                            if is_stencil_body {
+                                credit = credit.saturating_add(1024);
                             }
-                            _ => false,
-                        };
-                        if is_stencil_body {
-                            credit = credit.saturating_add(1024);
                         }
                     }
                 }
@@ -485,12 +501,27 @@ impl ExtractionState {
         scratch: &mut DagScratch,
     ) -> HashMap<Term, TermEnode> {
         let mut overrides: HashMap<Term, TermEnode> = HashMap::new();
+        self.refine_root_dag_into(theory, root, &[], &mut overrides, scratch);
+        overrides
+    }
+
+    fn refine_root_dag_into(
+        &self,
+        theory: &Theory,
+        root: Term,
+        pinned: &[Term],
+        overrides: &mut HashMap<Term, TermEnode>,
+        scratch: &mut DagScratch,
+    ) {
         if !self.has_multi_choice {
-            return overrides;
+            return;
         }
         scratch.reset();
+        for (&t, &node) in overrides.iter() {
+            scratch.chosen[t.0 as usize] = Some(node);
+        }
 
-        // Check quickly if any reachable non-leaf e-class even has multiple candidate enodes.
+        // Check quickly if any reachable non-leaf, non-pinned e-class has multiple candidates.
         scratch.stack.push(root);
         let mut has_choice = false;
         while let Some(t) = scratch.stack.pop() {
@@ -501,7 +532,10 @@ impl ExtractionState {
             scratch.visited[idx] = true;
             scratch.touched.push(t);
             if let Some(node) = scratch.chosen[idx] {
-                if self.candidates[idx].len() > 1 && !Self::is_leaf_enode(node) {
+                if self.candidates[idx].len() > 1
+                    && !Self::is_leaf_enode(node)
+                    && !pinned.contains(&t)
+                {
                     has_choice = true;
                 }
                 for_each_enode_child(theory, node, |c| {
@@ -513,11 +547,19 @@ impl ExtractionState {
         }
         scratch.reset();
         if !has_choice {
-            return overrides;
+            for &t in overrides.keys() {
+                let ti = t.0 as usize;
+                scratch.chosen[ti] = self.best[ti].map(|(_, node)| node);
+            }
+            return;
         }
 
         let Some(mut cur_cost) = self.dag_cost(theory, root, scratch) else {
-            return overrides;
+            for &t in overrides.keys() {
+                let ti = t.0 as usize;
+                scratch.chosen[ti] = self.best[ti].map(|(_, node)| node);
+            }
+            return;
         };
 
         for _ in 0..2 {
@@ -546,6 +588,7 @@ impl ExtractionState {
                 .filter(|&t| {
                     let ti = t.0 as usize;
                     self.candidates[ti].len() > 1
+                        && !pinned.contains(&t)
                         && scratch.chosen[ti].is_some_and(|n| !Self::is_leaf_enode(n))
                 })
                 .collect();
@@ -606,8 +649,146 @@ impl ExtractionState {
             let ti = t.0 as usize;
             scratch.chosen[ti] = self.best[ti].map(|(_, node)| node);
         }
+    }
 
-        overrides
+    /// Build the guarded witness overrides for `root` (replacing every reachable
+    /// fold e-class that has a non-trivial `GuardedFold` with its best guarded
+    /// enode), or `None` if no reachable fold has a guard.
+    pub(super) fn guarded_overrides(
+        &self,
+        theory: &Theory,
+        root: Term,
+        base_overrides: &HashMap<Term, TermEnode>,
+        scratch: &mut DagScratch,
+    ) -> Option<HashMap<Term, TermEnode>> {
+        if !self.has_guarded {
+            return None;
+        }
+        scratch.reset();
+        for (&t, &node) in base_overrides {
+            scratch.chosen[t.0 as usize] = Some(node);
+        }
+
+        let mut reachable_folds = Vec::new();
+        scratch.stack.push(root);
+        while let Some(t) = scratch.stack.pop() {
+            let ti = t.0 as usize;
+            if scratch.visited[ti] {
+                continue;
+            }
+            scratch.visited[ti] = true;
+            scratch.touched.push(t);
+            if let Some(node) = scratch.chosen[ti] {
+                if !self.guarded_folds[ti].is_empty() && matches!(node, TermEnode::Fold(..)) {
+                    reachable_folds.push((t, node));
+                }
+                for_each_enode_child(theory, node, |c| {
+                    if !scratch.visited[c.0 as usize] {
+                        scratch.stack.push(c);
+                    }
+                });
+            }
+        }
+        scratch.reset();
+
+        let mut pinned = Vec::new();
+        let mut overrides = base_overrides.clone();
+        for (fold_t, base_node) in reachable_folds {
+            let base_filter = match base_node {
+                TermEnode::Fold(_, _, _, f, _) => Some(f),
+                _ => None,
+            };
+            let mut best_choice: Option<((i64, u128, TermEnode), TermEnode)> = None;
+            for &gf in &self.guarded_folds[fold_t.0 as usize] {
+                let TermEnode::GuardedFold(_, _, _, f, _, rank) = gf else {
+                    continue;
+                };
+                if base_filter == Some(f) {
+                    continue;
+                }
+                if self.reaches(theory, gf, fold_t, scratch) {
+                    continue;
+                }
+                let filter_cost = self
+                    .dag_cost(theory, f, scratch)
+                    .unwrap_or(u128::MAX)
+                    .saturating_sub(if self.is_disk_filter(&scratch.chosen, f) {
+                        2048
+                    } else {
+                        0
+                    });
+                let key = (rank, filter_cost, gf);
+                if best_choice.is_none_or(|(bk, _)| key < bk) {
+                    best_choice = Some((key, gf));
+                }
+            }
+            if let Some((_, gf)) = best_choice {
+                overrides.insert(fold_t, gf);
+                pinned.push(fold_t);
+            }
+        }
+
+        for &t in base_overrides.keys() {
+            let ti = t.0 as usize;
+            scratch.chosen[ti] = self.best[ti].map(|(_, node)| node);
+        }
+
+        if pinned.is_empty() {
+            return None;
+        }
+
+        self.refine_root_dag_into(theory, root, &pinned, &mut overrides, scratch);
+        Some(overrides)
+    }
+
+    /// Build the prefix-packed witness overrides for `root` (replacing every
+    /// reachable fold e-class that has a `PackedFold`), or `None` if none apply.
+    pub(super) fn packed_overrides(
+        &self,
+        theory: &Theory,
+        root: Term,
+        base_overrides: &HashMap<Term, TermEnode>,
+        scratch: &mut DagScratch,
+    ) -> Option<HashMap<Term, TermEnode>> {
+        if !self.has_packed {
+            return None;
+        }
+        scratch.reset();
+        for (&t, &node) in base_overrides {
+            scratch.chosen[t.0 as usize] = Some(node);
+        }
+
+        let mut overrides = base_overrides.clone();
+        let mut any = false;
+        scratch.stack.push(root);
+        while let Some(t) = scratch.stack.pop() {
+            let ti = t.0 as usize;
+            if scratch.visited[ti] {
+                continue;
+            }
+            scratch.visited[ti] = true;
+            scratch.touched.push(t);
+            if let Some(node) = scratch.chosen[ti] {
+                if let Some(&pf) = self.packed_folds[ti].iter().min()
+                    && matches!(node, TermEnode::Fold(..))
+                {
+                    overrides.insert(t, pf);
+                    any = true;
+                }
+                for_each_enode_child(theory, node, |c| {
+                    if !scratch.visited[c.0 as usize] {
+                        scratch.stack.push(c);
+                    }
+                });
+            }
+        }
+        scratch.reset();
+        for &t in base_overrides.keys() {
+            let ti = t.0 as usize;
+            scratch.chosen[ti] = self.best[ti].map(|(_, node)| node);
+        }
+
+        any.then_some(overrides)
     }
 }
 
@@ -625,9 +806,23 @@ pub(super) fn prepare_extraction(theory: &Theory, initial_term_count: u32) -> Ex
 
     let mut enodes: Vec<(TermEnode, Term)> = Vec::with_capacity(theory.term_enode_count());
     let mut candidates: Vec<Vec<TermEnode>> = vec![Vec::new(); num_terms];
-    theory.for_each_term_enode(|t, node| {
-        candidates[t.0 as usize].push(node);
-        enodes.push((node, t));
+    let mut guarded_folds: Vec<Vec<TermEnode>> = vec![Vec::new(); num_terms];
+    let mut packed_folds: Vec<Vec<TermEnode>> = vec![Vec::new(); num_terms];
+    let mut has_guarded = false;
+    let mut has_packed = false;
+    theory.for_each_term_enode(|t, node| match node {
+        TermEnode::GuardedFold(..) => {
+            guarded_folds[t.0 as usize].push(node);
+            has_guarded = true;
+        }
+        TermEnode::PackedFold(..) => {
+            packed_folds[t.0 as usize].push(node);
+            has_packed = true;
+        }
+        _ => {
+            candidates[t.0 as usize].push(node);
+            enodes.push((node, t));
+        }
     });
 
     let mut seen_children: Vec<Term> = Vec::with_capacity(8);
@@ -659,7 +854,11 @@ pub(super) fn prepare_extraction(theory: &Theory, initial_term_count: u32) -> Ex
         min_stage,
         is_float,
         candidates,
+        guarded_folds,
+        packed_folds,
         has_multi_choice,
+        has_guarded,
+        has_packed,
         initial_term_count,
     }
 }

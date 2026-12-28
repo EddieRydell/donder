@@ -558,7 +558,7 @@ impl Compiler {
             let family = &families[fi];
             let choices = self
                 .db
-                .place_selected(selected, family.env, family.arity, &keep);
+                .place_selected(&selected, family.env, family.arity, &keep);
 
             let keep_box: Box<[usize]> = keep.clone().into_boxed_slice();
             let mut offers = Vec::with_capacity(choices.len());
@@ -623,7 +623,7 @@ impl Compiler {
         for ((pat, _, keep), selected) in prepared.into_iter().zip(selected_roots) {
             let choices = self
                 .db
-                .place_selected(selected, family.env, family.arity, &keep);
+                .place_selected(&selected, family.env, family.arity, &keep);
 
             let keep_box: Box<[usize]> = keep.clone().into_boxed_slice();
             let mut offers = Vec::with_capacity(choices.len());

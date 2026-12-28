@@ -2,6 +2,7 @@
 //! normalization, and substitution over [`super::Arena`].
 use super::{Arena, EnvId, Op, ReadMode, TermId, contains_free};
 use crate::optimize::Band;
+use donder_esat::confluent::{self, ChooseArg, ConstResult, OperandInfo, ScalarKind, SpecialConst};
 use donder_language::{
     Edges,
     ir::{Binary, Constant, Context, Reducer, Ternary, Unary},
@@ -1083,6 +1084,45 @@ fn step_context(arena: &mut Arena, op: &Op, ctx: &NormalizeCtx) -> Option<TermId
     None
 }
 
+fn arena_operand_info(arena: &Arena, id: TermId) -> OperandInfo {
+    let c = arena.common;
+    let special = if id == c.iz {
+        SpecialConst::IntZero
+    } else if id == c.io {
+        SpecialConst::IntOne
+    } else if id == c.zero {
+        SpecialConst::FloatZero
+    } else if id == c.one {
+        SpecialConst::FloatOne
+    } else if id == c.black {
+        SpecialConst::Black
+    } else if id == c.missing {
+        SpecialConst::Missing
+    } else if id == c.yes {
+        SpecialConst::Yes
+    } else if id == c.no {
+        SpecialConst::No
+    } else {
+        SpecialConst::None
+    };
+    OperandInfo {
+        kind: ScalarKind::from_type(arena.ty(id)),
+        special,
+        bounds: arena.bounds(id),
+    }
+}
+
+fn const_result_term(arena: &Arena, res: ConstResult) -> TermId {
+    let c = arena.common;
+    match res {
+        ConstResult::Zero => c.zero,
+        ConstResult::One => c.one,
+        ConstResult::Black => c.black,
+        ConstResult::Yes => c.yes,
+        ConstResult::No => c.no,
+    }
+}
+
 fn step_local(
     arena: &mut Arena,
     id: TermId,
@@ -1208,52 +1248,8 @@ fn step_local(
             }
         }
 
-        Op::Binary(Binary::Add, a, b) if b == c.iz || b == c.zero || b == c.black => {
-            return Some(a);
-        }
-        Op::Binary(Binary::Subtract, a, b) if b == c.iz || b == c.zero => {
-            return Some(a);
-        }
-        Op::Binary(Binary::Multiply, a, b) => {
-            if b == c.io || b == c.one {
-                return Some(a);
-            }
-            if a == c.black && arena.is_finite(b) {
-                return Some(c.black);
-            }
-            if b == c.zero && arena.is_finite(a) {
-                if *arena.ty(a) == Type::Color {
-                    return Some(c.black);
-                }
-                if *arena.ty(a) == Type::Float {
-                    return Some(c.zero);
-                }
-            }
-        }
-        Op::Binary(Binary::Divide, a, b) => {
-            if b == c.io || b == c.one {
-                return Some(a);
-            }
-            if let Some(cb) = arena.as_const(b)
-                && let Some(inv) = reciprocal(cb)
-            {
-                let inv_id = arena.intern(Op::Const(inv));
-                return Some(arena.intern(Op::Binary(Binary::Multiply, a, inv_id)));
-            }
-        }
-        Op::Binary(Binary::Min | Binary::Max, a, b) if a == b => {
-            return Some(a);
-        }
-        Op::Binary(Binary::Power, a, b) => {
-            if b == c.zero && arena.is_finite(a) {
-                return Some(c.one);
-            }
-            if b == c.one {
-                return Some(a);
-            }
-        }
-        Op::Binary(k @ (Binary::Equal | Binary::NotEqual), a, b) => {
-            if *arena.ty(a) == Type::Color {
+        Op::Binary(k, a, b) => {
+            if matches!(k, Binary::Equal | Binary::NotEqual) && *arena.ty(a) == Type::Color {
                 let ar = arena.intern(Op::Unary(Unary::Red, a));
                 let br = arena.intern(Op::Unary(Unary::Red, b));
                 let ag = arena.intern(Op::Unary(Unary::Green, a));
@@ -1271,35 +1267,55 @@ fn step_local(
                     arena.intern(Op::Unary(Unary::Not, all))
                 });
             }
-            if a == b && *arena.ty(a) != Type::Float {
-                return Some(if k == Binary::Equal { c.yes } else { c.no });
+            let info_a = arena_operand_info(arena, a);
+            let info_b = arena_operand_info(arena, b);
+            if let Some(arg) = confluent::simplify_binary_term(k, a == b, info_a, info_b) {
+                return Some(match arg {
+                    ChooseArg::First => a,
+                    ChooseArg::Second | ChooseArg::Third => b,
+                });
+            }
+            if let Some(res) = confluent::simplify_binary_const(k, a == b, info_a, info_b) {
+                return Some(const_result_term(arena, res));
+            }
+            if k == Binary::Divide
+                && let Some(cb) = arena.as_const(b)
+                && let Some(inv) = reciprocal(cb)
+            {
+                let inv_id = arena.intern(Op::Const(inv));
+                return Some(arena.intern(Op::Binary(Binary::Multiply, a, inv_id)));
+            }
+            if k == Binary::ValueOr && default_only(arena, a, b) {
+                return Some(b);
             }
         }
-        Op::Binary(Binary::ValueOr, a, b) if default_only(arena, a, b) => {
-            return Some(b);
-        }
 
-        Op::Ternary(Ternary::Hsv, _, s, v) if v == c.zero && arena.is_finite(s) => {
-            return Some(c.black);
-        }
-        Op::Ternary(Ternary::Mix, a, b, k)
-            if a == b && arena.is_finite(a) && arena.is_finite(k) =>
-        {
-            return Some(a);
+        Op::Ternary(k, a, b, d) => {
+            let info_a = arena_operand_info(arena, a);
+            let info_b = arena_operand_info(arena, b);
+            let info_d = arena_operand_info(arena, d);
+            if let Some(arg) = confluent::simplify_ternary_term(k, a == b, info_a, info_b, info_d) {
+                return Some(match arg {
+                    ChooseArg::First => a,
+                    ChooseArg::Second => b,
+                    ChooseArg::Third => d,
+                });
+            }
+            if let Some(res) = confluent::simplify_ternary_const(k, info_a, info_b, info_d) {
+                return Some(const_result_term(arena, res));
+            }
         }
 
         Op::Choose(cond, a, b) => {
-            if cond == c.yes {
-                return Some(a);
-            }
-            if cond == c.no {
-                return Some(b);
-            }
-            if a == b {
-                return Some(a);
-            }
-            if a == c.yes && b == c.no {
-                return Some(cond);
+            let info_c = arena_operand_info(arena, cond);
+            let info_a = arena_operand_info(arena, a);
+            let info_b = arena_operand_info(arena, b);
+            if let Some(arg) = confluent::simplify_choose_term(a == b, info_c, info_a, info_b) {
+                return Some(match arg {
+                    ChooseArg::First => cond,
+                    ChooseArg::Second => a,
+                    ChooseArg::Third => b,
+                });
             }
             if a == c.no && b == c.yes {
                 return Some(arena.intern(Op::Unary(Unary::Not, cond)));
@@ -1432,36 +1448,12 @@ fn step_local(
         _ => {}
     }
 
-    // Priority 10..=17: integer clamp elimination (shared with `donder-esat`).
-    if let Op::Binary(k, a, b) = op {
-        if *arena.ty(a) == Type::Int
-            && let Some(left) = arena.bounds(a).decide_int_minmax(k, arena.bounds(b))
-        {
-            return Some(if left { a } else { b });
-        }
-
-        // Priority 70..=71: range-decided comparisons and equalities (shared with `donder-esat`).
-        if let Some(res) = arena.bounds(a).decide_comparison(k, arena.bounds(b)) {
-            return Some(if res { c.yes } else { c.no });
-        }
-    }
-
     // Priority 100: point-interval constant folding for computed scalars.
-    if is_computed(&op) {
-        let b = arena.bounds(id);
-        match arena.ty(id) {
-            Type::Int => {
-                if let Some(v) = b.exact_int() {
-                    return Some(arena.const_val(Value::Int(v)));
-                }
-            }
-            Type::Float => {
-                if let Some(v) = b.exact_float() {
-                    return Some(arena.const_val(Value::Float(v)));
-                }
-            }
-            _ => {}
-        }
+    if is_computed(&op)
+        && let Some(val) =
+            confluent::exact_scalar_value(ScalarKind::from_type(arena.ty(id)), arena.bounds(id))
+    {
+        return Some(arena.const_val(val));
     }
 
     None

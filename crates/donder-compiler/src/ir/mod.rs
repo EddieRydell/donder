@@ -6,7 +6,6 @@ pub(crate) mod eval;
 pub(crate) mod facts;
 pub(crate) mod lower;
 pub(crate) mod normalize;
-pub(crate) mod strip;
 
 use crate::optimize::Band;
 use donder_language::{
@@ -162,7 +161,6 @@ pub(crate) struct CommonTerms {
     pub(crate) io: TermId,
     pub(crate) zero: TermId,
     pub(crate) one: TermId,
-    pub(crate) neg_one: TermId,
     pub(crate) black: TermId,
     pub(crate) missing: TermId,
     pub(crate) yes: TermId,
@@ -196,7 +194,6 @@ impl Arena {
                 io: TermId(0),
                 zero: TermId(0),
                 one: TermId(0),
-                neg_one: TermId(0),
                 black: TermId(0),
                 missing: TermId(0),
                 yes: TermId(0),
@@ -209,7 +206,6 @@ impl Arena {
             io: arena.const_val(Value::Int(1)),
             zero: arena.const_val(Value::Float(0.0)),
             one: arena.const_val(Value::Float(1.0)),
-            neg_one: arena.const_val(Value::Float(-1.0)),
             black: arena.const_val(Value::Color(Color::BLACK)),
             missing: arena.const_val(Value::Float(f32::NAN)),
             yes: arena.const_val(Value::Bool(true)),

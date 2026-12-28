@@ -2,11 +2,48 @@
 //! facts over [`super::Arena`].
 use super::{Arena, Op, TermId, contains_free};
 use donder_language::{
-    ir::{Binary, Reducer},
+    ir::{Binary, Quaternary, Reducer, Ternary, Unary},
     scalar,
     values::Type,
 };
 use std::collections::{BTreeSet, HashMap, HashSet};
+
+/// True if `op` is a loop/signal barrier (cannot be freely speculatively masked).
+pub(crate) fn is_barrier(op: &Op) -> bool {
+    matches!(
+        op,
+        Op::Fold { .. } | Op::Read { .. } | Op::Scan { .. } | Op::Tap { .. }
+    )
+}
+
+/// True if `op` is an expensive transcendental, lookup, or color-space operation.
+pub(crate) fn is_costly(op: &Op) -> bool {
+    matches!(
+        op,
+        Op::Unary(Unary::Exp | Unary::Log | Unary::Tan, _)
+            | Op::Binary(
+                Binary::Atan2 | Binary::Power | Binary::GradientSample | Binary::CurveIntegral,
+                _,
+                _
+            )
+            | Op::Ternary(
+                Ternary::Hsv
+                    | Ternary::CurveFirstCrossing
+                    | Ternary::CurveLastCrossing
+                    | Ternary::TrackAt,
+                _,
+                _,
+                _
+            )
+            | Op::Quaternary(
+                Quaternary::GlyphCoverage | Quaternary::ImageColor,
+                _,
+                _,
+                _,
+                _
+            )
+    )
+}
 
 /// Cost-dependency operands of a term.
 pub(crate) fn cost_operands(arena: &Arena, id: TermId) -> Vec<TermId> {

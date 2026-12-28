@@ -3,7 +3,7 @@
 //! Each [`Slots`] snapshot is self-contained for scheduling, cost estimation,
 //! and bytecode emission.
 use crate::{
-    ir::{Arena, Op, ReadMode, TermId, facts, stage, strip},
+    ir::{Arena, Op, ReadMode, TermId, facts, stage},
     optimize::{Band, Interval, Name},
 };
 use donder_language::{
@@ -543,8 +543,8 @@ impl Slots {
             let group_guard =
                 matches!(op, Op::Choose(c, _, _) if arena.domain(*c).intersects(Domain::GROUP));
             let indicator_count = match_indicator_count(arena, t);
-            let prefer_mask = strip::is_barrier(op)
-                || strip::is_costly(op)
+            let prefer_mask = facts::is_barrier(op)
+                || facts::is_costly(op)
                 || (domain.per_pixel()
                     && ty == Type::Color
                     && (is_channel_op(op) || matches!(op, Op::Choose(..))));

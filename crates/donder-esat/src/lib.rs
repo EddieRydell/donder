@@ -16,6 +16,7 @@
 )]
 
 mod bounds;
+pub mod confluent;
 pub mod engine;
 mod symbol;
 

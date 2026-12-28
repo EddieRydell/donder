@@ -3,7 +3,7 @@
 use crate::ir::{
     Arena, EnvId, TermId,
     bind::{self, BindCache, BoundCall},
-    lower as ir_lower, strip,
+    lower as ir_lower,
 };
 use crate::optimize::search;
 use crate::show::Binding;
@@ -25,14 +25,14 @@ pub(crate) struct Body {
     pub(crate) inputs: u32,
 }
 
-type PlacedKey = (TermId, EnvId, u32, Box<[usize]>);
+type PlacedKey = (Box<[TermId]>, EnvId, u32, Box<[usize]>);
 
 #[derive(Default)]
 pub(crate) struct Database {
     pub(crate) arena: Arena,
     pub(crate) bind_cache: BindCache,
     arena_defs: HashMap<CheckedDefinition, (TermId, EnvId, u32)>,
-    selected: HashMap<TermId, TermId>,
+    selected: HashMap<TermId, Box<[TermId]>>,
     placed: HashMap<PlacedKey, Vec<Shared<Choice>>>,
     search_state: Option<(
         donder_esat::engine::Theory,
@@ -44,8 +44,9 @@ pub(crate) struct Database {
 
 impl Database {
     /// Run batched equality saturation on any uncached `Arena` roots and
-    /// return the memoized selected roots in the same order.
-    pub(crate) fn optimize_bodies(&mut self, roots: &[TermId]) -> Vec<TermId> {
+    /// return the memoized candidate root slices `[guarded?, base, packed?]`
+    /// in the same order.
+    pub(crate) fn optimize_bodies(&mut self, roots: &[TermId]) -> Vec<Box<[TermId]>> {
         let mut missing: Vec<TermId> = Vec::new();
         for &r in roots {
             if !self.selected.contains_key(&r) {
@@ -59,24 +60,23 @@ impl Database {
                 self.selected.insert(orig, sel);
             }
         }
-        roots.iter().map(|r| self.selected[r]).collect()
+        roots.iter().map(|r| self.selected[r].clone()).collect()
     }
 
-    /// Generate and memoize VM placement choices for a selected `Arena` body.
+    /// Generate and memoize VM placement choices for selected candidate `Arena` roots.
     pub(crate) fn place_selected(
         &mut self,
-        selected: TermId,
+        cand_roots: &[TermId],
         env: EnvId,
         inputs: u32,
         keep: &[usize],
     ) -> Vec<Shared<Choice>> {
-        let key: PlacedKey = (selected, env, inputs, keep.into());
+        let key: PlacedKey = (cand_roots.into(), env, inputs, keep.into());
         if let Some(cached) = self.placed.get(&key) {
             return cached.clone();
         }
-        let cand_roots = strip::candidates(&mut self.arena, selected);
         let params = self.params(env);
-        let choices = place_arena(&self.arena, &cand_roots, &params, inputs, keep);
+        let choices = place_arena(&self.arena, cand_roots, &params, inputs, keep);
         self.placed.insert(key, choices.clone());
         choices
     }

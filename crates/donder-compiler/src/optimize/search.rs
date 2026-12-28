@@ -8,17 +8,26 @@
 use super::{
     Name,
     affine::collect_affine_candidates,
+    cull::{CullStep, run_cull_and_stencil},
     dag_extract::{DagScratch, prepare_extraction},
 };
-use crate::ir::{Arena, EnvId, Op, ReadMode, TermId as ArenaTermId, normalize::normalize};
+use crate::ir::{
+    Arena, EnvId, Op, ReadMode, TermId as ArenaTermId,
+    normalize::{normalize, substitute},
+};
 use donder_esat::{
-    engine::{Env, SearchInterner, Term, TermEnode, TermMeta, Theory},
+    engine::{
+        Env, META_FREE_OVERFLOW, META_HAS_ORDERED, META_HAS_VARYING, SearchInterner, Term,
+        TermEnode, TermMeta, Theory, is_varying_domain,
+    },
     runtime::{EclassProvider, Relation},
     stage,
 };
 use donder_language::{
     Direction, Edges,
     ir::{Binary, Context, Quaternary, Reducer, Ternary, Unary},
+    scalar,
+    values::Value,
 };
 use std::collections::{HashMap, HashSet};
 
@@ -29,9 +38,10 @@ const MAX_GROWTH_PER_BODY: usize = 512;
 
 /// Run batched equality saturation directly on [`Arena`] roots.
 /// Deduplicates identical roots within the call and returns optimized,
-/// locally-normalized [`ArenaTermId`]s in the same order as `roots`.
+/// locally-normalized candidate root slices `[guarded?, base, packed?]`
+/// in the same order as `roots`.
 #[cfg(test)]
-pub(crate) fn optimize_bodies(arena: &mut Arena, roots: &[ArenaTermId]) -> Vec<ArenaTermId> {
+pub(crate) fn optimize_bodies(arena: &mut Arena, roots: &[ArenaTermId]) -> Vec<Box<[ArenaTermId]>> {
     let mut state = None;
     optimize_bodies_with(arena, &mut state, roots)
 }
@@ -42,7 +52,7 @@ pub(crate) fn optimize_bodies_with(
     arena: &mut Arena,
     state: &mut Option<(Theory, SearchInterner)>,
     roots: &[ArenaTermId],
-) -> Vec<ArenaTermId> {
+) -> Vec<Box<[ArenaTermId]>> {
     if roots.is_empty() {
         return Vec::new();
     }
@@ -55,19 +65,19 @@ pub(crate) fn optimize_bodies_with(
         }
     }
 
-    let mut results: Vec<ArenaTermId> = Vec::with_capacity(unique.len());
+    let mut results: Vec<Box<[ArenaTermId]>> = Vec::with_capacity(unique.len());
     for chunk in unique.chunks(BATCH_SIZE) {
         results.extend(optimize_batch_arena(arena, state, chunk));
     }
 
-    roots.iter().map(|r| results[seen[r]]).collect()
+    roots.iter().map(|r| results[seen[r]].clone()).collect()
 }
 
 fn optimize_batch_arena(
     arena: &mut Arena,
     state: &mut Option<(Theory, SearchInterner)>,
     batch: &[ArenaTermId],
-) -> Vec<ArenaTermId> {
+) -> Vec<Box<[ArenaTermId]>> {
     let (theory, interner) = match state {
         Some(pair) => {
             pair.1.reset();
@@ -156,32 +166,50 @@ fn optimize_batch_arena(
         theory.run_settle(interner);
     }
 
-    for _ in 0..MAX_ROUNDS {
-        theory.step_analyze(interner);
-        theory.step_shapes(interner);
-        let explored = theory.step_explore(interner);
-        let mut derived = false;
-        while theory.step_derive(interner) {
-            derived = true;
-        }
-        let mut changed = explored | derived;
-        if explored || derived {
-            changed |= theory.run_settle(interner);
-        }
-        let validated = theory.step_validate(interner);
-        changed |= validated;
+    let mut rounds_used = 0usize;
+    let saturate_phase = |theory: &mut Theory,
+                          interner: &mut SearchInterner,
+                          fuel: &mut usize,
+                          rounds_used: &mut usize| {
+        while *rounds_used < MAX_ROUNDS && *fuel > 0 {
+            *rounds_used += 1;
+            theory.step_analyze(interner);
+            theory.step_shapes(interner);
+            let explored = theory.step_explore(interner);
+            let mut derived = false;
+            while theory.step_derive(interner) {
+                derived = true;
+            }
+            let mut changed = explored | derived;
+            if explored || derived {
+                changed |= theory.run_settle(interner);
+            }
+            let validated = theory.step_validate(interner);
+            changed |= validated;
 
-        let admitted = admit_candidates(theory, interner, &mut fuel, growth_cap);
-        changed |= admitted;
-        if admitted || validated {
-            changed |= theory.run_settle(interner);
+            let admitted = admit_candidates(theory, interner, fuel, growth_cap);
+            changed |= admitted;
+            if admitted || validated {
+                changed |= theory.run_settle(interner);
+            }
+            if !changed {
+                break;
+            }
         }
-        if !changed || fuel == 0 {
-            break;
-        }
-    }
+    };
 
-    let extraction = prepare_extraction(theory, initial_term_count);
+    saturate_phase(theory, interner, &mut fuel, &mut rounds_used);
+
+    let (extraction, mut reused_overrides) =
+        match run_cull_and_stencil(theory, interner, &batch_roots, initial_term_count) {
+            CullStep::Unchanged(Some((ext, overrides))) => (ext, Some(overrides)),
+            CullStep::Unchanged(None) => (prepare_extraction(theory, initial_term_count), None),
+            CullStep::Changed => {
+                theory.run_settle(interner);
+                saturate_phase(theory, interner, &mut fuel, &mut rounds_used);
+                (prepare_extraction(theory, initial_term_count), None)
+            }
+        };
 
     let mut env_idx = vec![0usize; theory.uf.env_.len()];
     for (idx, env) in theory.body_env_.iter_all() {
@@ -191,25 +219,69 @@ fn optimize_batch_arena(
     let mut base_recon_cache: Vec<Option<ArenaTermId>> = vec![None; theory.uf.term_.len()];
     let mut dag_scratch = DagScratch::new(&extraction.best);
     let mut out = Vec::with_capacity(batch.len());
-    for root in batch_roots {
+    for (root_i, root) in batch_roots.into_iter().enumerate() {
         let canon = theory.find(root);
-        let overrides = extraction.refine_root_dag(theory, canon, &mut dag_scratch);
-        let ctx = ReconstructCtx {
-            theory,
-            interner,
-            best: &extraction.best,
-            overrides: &overrides,
-            env_idx: &env_idx,
-            env_rev: &env_rev,
+        let base_overrides = match reused_overrides.as_mut() {
+            Some(list) => std::mem::take(&mut list[root_i]),
+            None => extraction.refine_root_dag(theory, canon, &mut dag_scratch),
         };
-        let extracted_id = if overrides.is_empty() {
-            ctx.reconstruct(arena, canon, &mut base_recon_cache)
-        } else {
+        let base_id = {
+            let ctx = ReconstructCtx {
+                theory,
+                interner,
+                best: &extraction.best,
+                overrides: &base_overrides,
+                env_idx: &env_idx,
+                env_rev: &env_rev,
+            };
+            let raw = if base_overrides.is_empty() {
+                ctx.reconstruct(arena, canon, &mut base_recon_cache)
+            } else {
+                let mut local_cache: Vec<Option<ArenaTermId>> = vec![None; theory.uf.term_.len()];
+                ctx.reconstruct(arena, canon, &mut local_cache)
+            };
+            normalize(arena, raw, true)
+        };
+
+        let mut witnesses: Vec<ArenaTermId> = Vec::with_capacity(3);
+        if let Some(guarded_ov) =
+            extraction.guarded_overrides(theory, canon, &base_overrides, &mut dag_scratch)
+        {
+            let ctx = ReconstructCtx {
+                theory,
+                interner,
+                best: &extraction.best,
+                overrides: &guarded_ov,
+                env_idx: &env_idx,
+                env_rev: &env_rev,
+            };
             let mut local_cache: Vec<Option<ArenaTermId>> = vec![None; theory.uf.term_.len()];
-            ctx.reconstruct(arena, canon, &mut local_cache)
-        };
-        let normalized_id = normalize(arena, extracted_id, true);
-        out.push(normalized_id);
+            let raw = ctx.reconstruct(arena, canon, &mut local_cache);
+            let guarded_id = normalize(arena, raw, true);
+            if guarded_id != base_id {
+                witnesses.push(guarded_id);
+            }
+        }
+        witnesses.push(base_id);
+        if let Some(packed_ov) =
+            extraction.packed_overrides(theory, canon, &base_overrides, &mut dag_scratch)
+        {
+            let ctx = ReconstructCtx {
+                theory,
+                interner,
+                best: &extraction.best,
+                overrides: &packed_ov,
+                env_idx: &env_idx,
+                env_rev: &env_rev,
+            };
+            let mut local_cache: Vec<Option<ArenaTermId>> = vec![None; theory.uf.term_.len()];
+            let raw = ctx.reconstruct(arena, canon, &mut local_cache);
+            let packed_id = normalize(arena, raw, true);
+            if !witnesses.contains(&packed_id) {
+                witnesses.push(packed_id);
+            }
+        }
+        out.push(witnesses.into_boxed_slice());
     }
     out
 }
@@ -256,7 +328,14 @@ fn export_seeded_to_search(
         }
         let pk = arena.param_key(env_id, slot);
         let ty_id = interner.intern_ty(&pk.ty);
-        interner.register_param(dst_env.0, slot, ty_id, stage(pk.domain), pk.bounds);
+        interner.register_param(
+            dst_env.0,
+            slot,
+            ty_id,
+            stage(pk.domain),
+            is_varying_domain(pk.domain),
+            pk.bounds,
+        );
     };
 
     let out = match arena.op(id) {
@@ -801,7 +880,17 @@ fn export_seeded_to_search(
     };
     if needs_explicit_meta {
         let ty_id = interner.intern_ty(arena.ty(id));
-        theory.insert_term_meta((out, TermMeta::new(ty_id, arena.stage(id), arena.bounds(id))));
+        let (flags, free_indices) = arena_meta_facts(arena, id, interner);
+        theory.insert_term_meta((
+            out,
+            TermMeta::with_facts(
+                ty_id,
+                arena.stage(id),
+                arena.bounds(id),
+                flags,
+                free_indices,
+            ),
+        ));
     }
 
     memo.insert(id, out);
@@ -851,6 +940,74 @@ fn seed_fold_invariants(
             _ => {}
         }
     }
+}
+
+fn arena_has_ordered(arena: &Arena, root: ArenaTermId) -> bool {
+    let mut visited = HashSet::new();
+    let mut stack = vec![root];
+    while let Some(id) = stack.pop() {
+        if !visited.insert(id) {
+            continue;
+        }
+        match arena.op(id) {
+            Op::Fold { .. } | Op::Scan { .. } | Op::Tap { .. } => return true,
+            Op::Unary(_, a) | Op::Read { index: a, .. } => stack.push(*a),
+            Op::Binary(_, a, b)
+            | Op::Index {
+                start: a, end: b, ..
+            } => {
+                stack.push(*a);
+                stack.push(*b);
+            }
+            Op::Ternary(_, a, b, c) | Op::Choose(a, b, c) => {
+                stack.push(*a);
+                stack.push(*b);
+                stack.push(*c);
+            }
+            Op::Quaternary(_, a, b, c, d) => {
+                stack.push(*a);
+                stack.push(*b);
+                stack.push(*c);
+                stack.push(*d);
+            }
+            Op::Switch(i, xs) | Op::Pick(i, xs) => {
+                stack.push(*i);
+                stack.extend_from_slice(xs);
+            }
+            Op::Items(xs) => stack.extend_from_slice(xs),
+            Op::Absent
+            | Op::Const(_)
+            | Op::Param(..)
+            | Op::Integral(..)
+            | Op::Context(_)
+            | Op::Neighbor(_) => {}
+        }
+    }
+    false
+}
+
+fn arena_meta_facts(arena: &Arena, id: ArenaTermId, interner: &mut SearchInterner) -> (u8, u64) {
+    let mut flags = 0u8;
+    if arena_has_ordered(arena, id) {
+        flags |= META_HAS_ORDERED;
+    }
+    if is_varying_domain(arena.domain(id)) {
+        flags |= META_HAS_VARYING;
+    }
+    let mut free_indices = 0u64;
+    for &idx_id in arena.free(id) {
+        if let Op::Index { scope, binder, .. } = *arena.op(idx_id) {
+            let bit = interner.index_bit(i64::from(scope), i64::from(binder));
+            if bit < 64 {
+                free_indices |= 1u64 << bit;
+            } else {
+                flags |= META_FREE_OVERFLOW;
+                free_indices = 0;
+                break;
+            }
+        }
+    }
+    (flags, free_indices)
 }
 
 fn read_mode_to_name(m: ReadMode) -> Name {
@@ -1032,7 +1189,8 @@ impl ReconstructCtx<'_> {
                     limit: limit as u32,
                 }
             }
-            TermEnode::Fold(reducer, idx, body, filter, default) => {
+            TermEnode::Fold(reducer, idx, body, filter, default)
+            | TermEnode::GuardedFold(reducer, idx, body, filter, default, _) => {
                 let index = self.reconstruct(arena, idx, cache);
                 let body = self.reconstruct(arena, body, cache);
                 let filter = self.reconstruct(arena, filter, cache);
@@ -1043,6 +1201,71 @@ impl ReconstructCtx<'_> {
                     body,
                     filter,
                     default,
+                }
+            }
+            TermEnode::PackedFold(reducer, idx, body, test, rest, negated) => {
+                let old_index = self.reconstruct(arena, idx, cache);
+                let body_id = self.reconstruct(arena, body, cache);
+                let test_id = self.reconstruct(arena, test, cache);
+                let rest_id = self.reconstruct(arena, rest, cache);
+                let Op::Index {
+                    scope,
+                    binder,
+                    start,
+                    end,
+                    ..
+                } = *arena.op(old_index)
+                else {
+                    unreachable!("PackedFold index must be Index");
+                };
+                let lo = arena
+                    .as_const(start)
+                    .and_then(|c| scalar::as_int(&c.value))
+                    .unwrap_or_else(|| unreachable!("PackedFold start must be int const"));
+                let hi = arena
+                    .as_const(end)
+                    .and_then(|c| scalar::as_int(&c.value))
+                    .unwrap_or_else(|| unreachable!("PackedFold end must be int const"));
+                let n = (i64::from(hi) - i64::from(lo)) as u32;
+                let cm = arena.common;
+                let bit = if negated {
+                    arena.intern(Op::Choose(test_id, cm.zero, cm.one))
+                } else {
+                    arena.intern(Op::Choose(test_id, cm.one, cm.zero))
+                };
+                let n_const = arena.const_val(Value::Int(n as i32));
+                let prefix = arena.intern(Op::Fold {
+                    reducer: Reducer::RunningSum,
+                    index: old_index,
+                    body: bit,
+                    filter: cm.absent,
+                    default: cm.absent,
+                });
+                let entry = arena.intern(Op::Binary(Binary::Entry, prefix, n_const));
+                let count = arena.intern(Op::Unary(Unary::FloatToInt, entry));
+                let accepted = arena.intern(Op::Index {
+                    scope,
+                    binder,
+                    start: cm.iz,
+                    end: count,
+                    shared: false,
+                    limit: n,
+                });
+                let acc_f = arena.intern(Op::Unary(Unary::IntToFloat, accepted));
+                let position =
+                    arena.intern(Op::Ternary(Ternary::Partition, prefix, n_const, acc_f));
+                let pos_minus_1 = arena.intern(Op::Binary(Binary::Subtract, position, cm.io));
+                let original = arena.intern(Op::Binary(Binary::Add, start, pos_minus_1));
+                let mut sub = HashMap::new();
+                sub.insert(old_index, original);
+                let a = substitute(arena, body_id, &sub);
+                let b = substitute(arena, rest_id, &sub);
+                Op::Fold {
+                    reducer: Reducer::from(reducer),
+                    index: accepted,
+                    body: a,
+                    filter: b,
+                    default: cm.absent,
                 }
             }
             TermEnode::Read(env, port, mode, index) => {

@@ -5,7 +5,7 @@ use super::{Choice, Slots, schedule::schedule};
 use crate::database::{Database, PatternId};
 use crate::ir::{Arena, TermId};
 #[cfg(any(test, feature = "tooling"))]
-use crate::ir::{facts, normalize, strip};
+use crate::ir::{facts, normalize};
 use donder_language::Shared;
 #[cfg(any(test, feature = "tooling"))]
 use std::collections::HashMap;
@@ -40,8 +40,7 @@ impl Database {
                 (norm, (0..env_len).collect())
             }
         };
-        let selected = self.optimize_bodies(&[specialized])[0];
-        let cand_roots = strip::candidates(&mut self.arena, selected);
+        let cand_roots = self.optimize_bodies(&[specialized]).remove(0);
         let params = self.params(body.env);
         place_arena(&self.arena, &cand_roots, &params, body.inputs, &keep)
     }
