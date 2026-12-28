@@ -147,26 +147,40 @@ impl SignalSession {
         let dark_call = bind::supply_black(&mut db.arena, &compacted, -1);
         let dark = bind::observed_color(&db.arena, &dark_call);
         let black_ports: Box<[PortBlack]> = if compacted.arity >= 2 {
-            (0..compacted.arity as usize)
-                .map(|p| {
-                    let sub = bind::supply_black(&mut db.arena, &compacted, p as i32);
-                    let resp = bind::response(&db.arena, &sub).or_else(|| {
-                        let sub_pkg = bind::package(&mut db.arena, &sub, &mut db.bind_cache);
-                        let opt = db.optimize_bodies(&[(sub_pkg.root, inputs_nonneg)])[0][0];
-                        if opt == db.arena.common.black {
-                            Some(-1)
-                        } else {
-                            bind::direct_port(&db.arena, opt).map(|r| r as i32)
-                        }
-                    });
-                    match resp {
-                        Some(r) if r < 0 => PortBlack::Black,
-                        Some(r) => {
-                            let r = r as usize;
-                            PortBlack::PassThrough(if r < p { r } else { r + 1 })
-                        }
-                        None => PortBlack::Run,
+            let arity = compacted.arity as usize;
+            let mut responses: Vec<Option<i32>> = vec![None; arity];
+            let mut probe_ports: Vec<usize> = Vec::new();
+            let mut probe_roots: Vec<(TermId, bool)> = Vec::new();
+            for (p, resp) in responses.iter_mut().enumerate() {
+                let sub = bind::supply_black(&mut db.arena, &compacted, p as i32);
+                if let Some(r) = bind::response(&db.arena, &sub) {
+                    *resp = Some(r);
+                } else {
+                    let sub_pkg = bind::package(&mut db.arena, &sub, &mut db.bind_cache);
+                    probe_ports.push(p);
+                    probe_roots.push((sub_pkg.root, inputs_nonneg));
+                }
+            }
+            if !probe_roots.is_empty() {
+                let opts = db.probe_black_ports(&probe_roots);
+                for (p, opt) in probe_ports.into_iter().zip(opts) {
+                    responses[p] = if opt == db.arena.common.black {
+                        Some(-1)
+                    } else {
+                        bind::direct_port(&db.arena, opt).map(|r| r as i32)
+                    };
+                }
+            }
+            responses
+                .into_iter()
+                .enumerate()
+                .map(|(p, resp)| match resp {
+                    Some(r) if r < 0 => PortBlack::Black,
+                    Some(r) => {
+                        let r = r as usize;
+                        PortBlack::PassThrough(if r < p { r } else { r + 1 })
                     }
+                    None => PortBlack::Run,
                 })
                 .collect()
         } else {
@@ -469,7 +483,7 @@ impl Compiler {
 
         // 2. Open the persistent `Signal` Theory (separate from `search_state` so
         //    memoized `db.optimize_bodies` can run without buffer contention).
-        let mut signal_state = self.db.signal_state.take();
+        let mut signal_state = None;
         let (theory, interner) = search::open_theory(&mut signal_state);
         let mut session = SignalSession::new();
         let mut orig_sig: HashMap<Id, Signal> = HashMap::new();
@@ -707,8 +721,9 @@ impl Compiler {
             .collect();
         orig_pairs.sort_unstable_by_key(|&(id, _)| id);
 
-        // Return `signal_state` to `self.db` to reuse allocations on incremental compiles.
-        self.db.signal_state = signal_state;
+        // Drop `signal_state` immediately so it never overlaps in memory with
+        // whole-show `Term` saturation.
+        drop(signal_state);
 
         let mut exported: HashMap<Signal, Id> = HashMap::new();
         let black_show = self.add_node(ShowNode::Black);

@@ -33,12 +33,9 @@ pub(crate) struct Database {
     pub(crate) bind_cache: BindCache,
     arena_defs: HashMap<CheckedDefinition, (TermId, EnvId, u32)>,
     selected: HashMap<(TermId, bool), Box<[TermId]>>,
+    black_port_cache: HashMap<(TermId, bool), TermId>,
     placed: HashMap<PlacedKey, Vec<Shared<Choice>>>,
     search_state: Option<(
-        donder_esat::engine::Theory,
-        donder_esat::engine::SearchInterner,
-    )>,
-    pub(crate) signal_state: Option<(
         donder_esat::engine::Theory,
         donder_esat::engine::SearchInterner,
     )>,
@@ -52,7 +49,6 @@ impl Database {
     /// memoized `selected` and `placed` caches intact.
     pub(crate) fn release_scratch(&mut self) {
         self.search_state = None;
-        self.signal_state = None;
     }
 
     /// Run batched equality saturation on any uncached `(ArenaTermId, finite_nonneg)`
@@ -73,6 +69,29 @@ impl Database {
             }
         }
         roots.iter().map(|r| self.selected[r].clone()).collect()
+    }
+
+    /// Batch-probe whether specialized operator bodies collapse to black or a
+    /// direct pass-through port without running stage-1 guard specialization or
+    /// polluting `selected` with single-port probe bodies.
+    pub(crate) fn probe_black_ports(&mut self, roots: &[(TermId, bool)]) -> Vec<TermId> {
+        let mut missing: Vec<(TermId, bool)> = Vec::new();
+        for &r in roots {
+            if !self.black_port_cache.contains_key(&r) {
+                missing.push(r);
+            }
+        }
+        if !missing.is_empty() {
+            let solved = search::optimize_bodies_no_spec_with(
+                &mut self.arena,
+                &mut self.search_state,
+                &missing,
+            );
+            for (orig, cands) in missing.into_iter().zip(solved) {
+                self.black_port_cache.insert(orig, cands[0]);
+            }
+        }
+        roots.iter().map(|r| self.black_port_cache[r]).collect()
     }
 
     /// Generate and memoize VM placement choices for selected candidate `Arena` roots.

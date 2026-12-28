@@ -209,6 +209,26 @@ pub(crate) fn optimize_bodies_with(
     state: &mut Option<(Theory, SearchInterner)>,
     roots: &[(ArenaTermId, bool)],
 ) -> Vec<Box<[ArenaTermId]>> {
+    optimize_bodies_impl(arena, state, roots, true)
+}
+
+/// Same as [`optimize_bodies_with`] without stage-1 conditional specialization
+/// (used for `black_ports` probes that only check whether a body collapses to
+/// black or a direct pass-through port).
+pub(crate) fn optimize_bodies_no_spec_with(
+    arena: &mut Arena,
+    state: &mut Option<(Theory, SearchInterner)>,
+    roots: &[(ArenaTermId, bool)],
+) -> Vec<Box<[ArenaTermId]>> {
+    optimize_bodies_impl(arena, state, roots, false)
+}
+
+fn optimize_bodies_impl(
+    arena: &mut Arena,
+    state: &mut Option<(Theory, SearchInterner)>,
+    roots: &[(ArenaTermId, bool)],
+    run_spec: bool,
+) -> Vec<Box<[ArenaTermId]>> {
     if roots.is_empty() {
         return Vec::new();
     }
@@ -221,7 +241,7 @@ pub(crate) fn optimize_bodies_with(
         }
     }
 
-    let results = optimize_batch_arena(arena, state, &unique);
+    let results = optimize_batch_arena(arena, state, &unique, run_spec);
 
     roots.iter().map(|r| results[seen[r]].clone()).collect()
 }
@@ -230,6 +250,7 @@ fn optimize_batch_arena(
     arena: &mut Arena,
     state: &mut Option<(Theory, SearchInterner)>,
     batch: &[(ArenaTermId, bool)],
+    run_spec: bool,
 ) -> Vec<Box<[ArenaTermId]>> {
     let (theory, interner) = open_theory(state);
     let mut maps = ExportMaps::default();
@@ -250,11 +271,75 @@ fn optimize_batch_arena(
     }
 
     theory.canonicalize(interner);
+
+    // Pre-explore in-e-graph stage-1 conditional specialization: runs while
+    // every e-class still has a single canonical enode (avoiding multi-enode
+    // fanout and a second Bellman-Ford extraction), then immediately releases
+    // all spec scratch tables before `explore` runs on both original and fast
+    // path roots.
+    let mut raw_specs: Vec<(Term, Term, Term, Term)> = Vec::new();
+    if run_spec {
+        let canon_roots: Vec<Term> = batch_roots.iter().map(|&r| theory.find(r)).collect();
+        let canon_root_set: HashSet<Term> = canon_roots.iter().copied().collect();
+        let mut root_metas: HashMap<Term, TermMeta> = HashMap::new();
+        let mut stage_of: HashMap<Term, u8> = HashMap::new();
+        for (t, m) in theory.term_meta_.iter_all() {
+            let ct = theory.uf.term_.find_imm(t);
+            if canon_root_set.contains(&ct) {
+                root_metas.insert(ct, m);
+            }
+            stage_of.insert(ct, m.min_stage);
+        }
+        let mut guarded_roots: HashSet<Term> = HashSet::new();
+        for (c, _, _, out) in theory.choose_.iter_all() {
+            let out_c = theory.uf.term_.find_imm(out);
+            if canon_root_set.contains(&out_c)
+                && stage_of
+                    .get(&theory.uf.term_.find_imm(c))
+                    .copied()
+                    .unwrap_or(4)
+                    <= 1
+            {
+                guarded_roots.insert(out_c);
+            }
+        }
+        let mut any_spec_root = false;
+        for &canon in &canon_roots {
+            let Some(&meta) = root_metas.get(&canon) else {
+                continue;
+            };
+            if meta.ty != donder_esat::engine::TY_COLOR
+                || meta.min_stage < 4
+                || guarded_roots.contains(&canon)
+            {
+                continue;
+            }
+            theory.insert_body_root((canon,));
+            any_spec_root = true;
+        }
+        if any_spec_root {
+            theory.run_run_spec(interner);
+            for (g, val, orig, fast) in theory.spec_val_.iter_all() {
+                let orig_c = theory.uf.term_.find_imm(orig);
+                let fast_c = theory.uf.term_.find_imm(fast);
+                if canon_root_set.contains(&orig_c) && fast_c != orig_c {
+                    raw_specs.push((
+                        theory.uf.term_.find_imm(g),
+                        theory.uf.term_.find_imm(val),
+                        orig_c,
+                        fast_c,
+                    ));
+                }
+            }
+            theory.release_spec_val();
+        }
+    }
+
     let initial_term_count = theory.uf.term_.len() as u32;
 
-    // All imported terms already have eager `term-meta` (including `fract-range`
-    // and `includes_center` fold bounds) and confluent `simplify` settled inside
-    // `canonicalize()`, so advance `ranges` past the seeded tick.
+    // All imported (and pre-explore specialized) terms already have eager
+    // `term-meta` and confluent `simplify` settled inside `canonicalize()`, so
+    // advance `ranges` past the seeded tick.
     theory.sync_ranges();
 
     if any_affine {
@@ -279,10 +364,16 @@ fn optimize_batch_arena(
         MAX_ROUNDS,
     );
 
-    let (mut extraction, mut reused_overrides) =
+    let (extraction, mut reused_overrides) =
         match run_cull_and_stencil(theory, interner, &batch_roots, initial_term_count) {
-            CullStep::Unchanged(Some((ext, overrides))) => (ext, Some(overrides)),
-            CullStep::Unchanged(None) => (prepare_extraction(theory, initial_term_count), None),
+            CullStep::Unchanged(Some((ext, overrides))) => {
+                theory.run_release_explore(interner);
+                (ext, Some(overrides))
+            }
+            CullStep::Unchanged(None) => {
+                theory.run_release_explore(interner);
+                (prepare_extraction(theory, initial_term_count), None)
+            }
             CullStep::Changed => {
                 theory.run_settle(interner);
                 run_term_saturation(
@@ -293,90 +384,46 @@ fn optimize_batch_arena(
                     &mut rounds_used,
                     MAX_ROUNDS,
                 );
+                theory.run_release_explore(interner);
                 (prepare_extraction(theory, initial_term_count), None)
             }
         };
 
-    // In-e-graph stage-1 conditional specialization: seed stage-4 color roots
-    // (that are not already guarded by a top-level stage-1 `Choose`) and run
-    // `run_spec` inside `oatlog`, then score specialized fast paths with the
-    // exact Bellman-Ford cost model.
-    let mut root_metas: HashMap<Term, TermMeta> = HashMap::new();
-    let canon_roots: Vec<Term> = batch_roots.iter().map(|&r| theory.find(r)).collect();
-    let canon_root_set: HashSet<Term> = canon_roots.iter().copied().collect();
-    let mut stage_of: HashMap<Term, u8> = HashMap::new();
-    for (t, m) in theory.term_meta_.iter_all() {
-        let ct = theory.uf.term_.find_imm(t);
-        if canon_root_set.contains(&ct) {
-            root_metas.insert(ct, m);
-        }
-        stage_of.insert(ct, m.min_stage);
-    }
-    let mut any_spec_root = false;
-    for &canon in &canon_roots {
-        let Some(&meta) = root_metas.get(&canon) else {
-            continue;
-        };
-        if meta.ty != donder_esat::engine::TY_COLOR || meta.min_stage < 4 {
-            continue;
-        }
-        let already_guarded = matches!(
-            extraction.best.get(canon.0 as usize).and_then(|s| *s),
-            Some((_, TermEnode::Choose(c, _, _)))
-                if stage_of.get(&theory.find(c)).copied().unwrap_or(4) <= 1
-        );
-        if already_guarded {
-            continue;
-        }
-        theory.insert_body_root((canon,));
-        any_spec_root = true;
-    }
-
+    // Score pre-explore stage-1 specializations against the single final
+    // Bellman-Ford extraction (both original and fast paths have now been
+    // saturated by `explore`).
     let mut stage1_guards: HashMap<Term, (Term, Term, Term)> = HashMap::new();
-    if any_spec_root {
-        theory.run_run_spec(interner);
+    if !raw_specs.is_empty() {
         let black_c = theory.find(theory.global_black());
-        let mut raw_specs: Vec<(Term, Term, Term, Term)> = Vec::new();
-        for (g, val, orig, fast) in theory.spec_val_.iter_all() {
-            let orig_c = theory.uf.term_.find_imm(orig);
-            let fast_c = theory.uf.term_.find_imm(fast);
-            if canon_root_set.contains(&orig_c) && fast_c != orig_c {
-                raw_specs.push((
-                    theory.uf.term_.find_imm(g),
-                    theory.uf.term_.find_imm(val),
-                    orig_c,
-                    fast_c,
-                ));
+        let mut best_cost_for: HashMap<Term, u128> = HashMap::new();
+        for (g, val, orig, fast) in raw_specs {
+            let orig_c = theory.find(orig);
+            let fast_c = theory.find(fast);
+            if fast_c == orig_c {
+                continue;
             }
-        }
-        if !raw_specs.is_empty() {
-            extraction = prepare_extraction(theory, initial_term_count);
-            reused_overrides = None;
-            let mut best_cost_for: HashMap<Term, u128> = HashMap::new();
-            for (g, val, orig_c, fast_c) in raw_specs {
-                let Some((orig_cost, _)) = extraction.best.get(orig_c.0 as usize).and_then(|s| *s)
-                else {
-                    continue;
-                };
-                let Some((fast_cost, fast_node)) =
-                    extraction.best.get(fast_c.0 as usize).and_then(|s| *s)
-                else {
-                    continue;
-                };
-                let total_collapse = fast_c == black_c
-                    || matches!(fast_node, TermEnode::Read(_, _, Name::Current, _));
-                let major_win = fast_cost.saturating_mul(2) <= orig_cost
-                    && orig_cost.saturating_sub(fast_cost) >= 12 * 128;
-                if !((total_collapse && orig_cost >= 4 * 128) || major_win) {
-                    continue;
-                }
-                if best_cost_for
-                    .get(&orig_c)
-                    .is_none_or(|&prev| fast_cost < prev)
-                {
-                    best_cost_for.insert(orig_c, fast_cost);
-                    stage1_guards.insert(orig_c, (g, val, fast_c));
-                }
+            let Some((orig_cost, _)) = extraction.best.get(orig_c.0 as usize).and_then(|s| *s)
+            else {
+                continue;
+            };
+            let Some((fast_cost, fast_node)) =
+                extraction.best.get(fast_c.0 as usize).and_then(|s| *s)
+            else {
+                continue;
+            };
+            let total_collapse =
+                fast_c == black_c || matches!(fast_node, TermEnode::Read(_, _, Name::Current, _));
+            let major_win = fast_cost.saturating_mul(2) <= orig_cost
+                && orig_cost.saturating_sub(fast_cost) >= 12 * 128;
+            if !((total_collapse && orig_cost >= 4 * 128) || major_win) {
+                continue;
+            }
+            if best_cost_for
+                .get(&orig_c)
+                .is_none_or(|&prev| fast_cost < prev)
+            {
+                best_cost_for.insert(orig_c, fast_cost);
+                stage1_guards.insert(orig_c, (theory.find(g), theory.find(val), fast_c));
             }
         }
     }
@@ -795,8 +842,11 @@ fn export_seeded_to_search(
                     copied_params,
                 ));
             }
-            let v = theory.intern_term_vec(exs);
             let t = theory.make();
+            for &elem in &exs {
+                theory.insert_vec_child((t, elem));
+            }
+            let v = theory.intern_term_vec(exs);
             theory.insert_switch((ex, v, t));
             t
         }
@@ -817,8 +867,11 @@ fn export_seeded_to_search(
                     copied_params,
                 ));
             }
-            let v = theory.intern_term_vec(exs);
             let t = theory.make();
+            for &elem in &exs {
+                theory.insert_vec_child((t, elem));
+            }
+            let v = theory.intern_term_vec(exs);
             theory.insert_items((v, t));
             t
         }
@@ -852,8 +905,11 @@ fn export_seeded_to_search(
                     copied_params,
                 ));
             }
-            let v = theory.intern_term_vec(exs);
             let t = theory.make();
+            for &elem in &exs {
+                theory.insert_vec_child((t, elem));
+            }
+            let v = theory.intern_term_vec(exs);
             theory.insert_pick((ex, v, t));
             t
         }

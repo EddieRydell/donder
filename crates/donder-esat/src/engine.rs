@@ -393,8 +393,6 @@ pub struct SearchInterner {
     params: Vec<Vec<ParamMeta>>,
     env_finite_nonneg: Vec<bool>,
     index_bits: HashMap<(i64, i64), u8>,
-    guard_bits: HashMap<(u32, u32), i64>,
-    guard_bit_counts: HashMap<u32, u8>,
 }
 
 impl Default for SearchInterner {
@@ -413,8 +411,6 @@ impl SearchInterner {
             params: Vec::with_capacity(16),
             env_finite_nonneg: Vec::with_capacity(16),
             index_bits: HashMap::with_capacity(16),
-            guard_bits: HashMap::with_capacity(16),
-            guard_bit_counts: HashMap::with_capacity(16),
         };
         this.seed_fixed();
         this
@@ -472,8 +468,6 @@ impl SearchInterner {
         }
         self.env_finite_nonneg.clear();
         self.index_bits.clear();
-        self.guard_bits.clear();
-        self.guard_bit_counts.clear();
     }
 
     pub fn set_env_finite_nonneg(&mut self, env_id: u32, val: bool) {
@@ -490,21 +484,6 @@ impl SearchInterner {
             .get(env_id as usize)
             .copied()
             .unwrap_or(false)
-    }
-
-    pub fn guard_bit_for(&mut self, root_id: u32, term_id: u32) -> Option<i64> {
-        if let Some(&bit) = self.guard_bits.get(&(root_id, term_id)) {
-            return Some(bit);
-        }
-        let next = self.guard_bit_counts.entry(root_id).or_insert(0);
-        if *next < 62 {
-            let bit = 1i64 << *next;
-            *next += 1;
-            self.guard_bits.insert((root_id, term_id), bit);
-            Some(bit)
-        } else {
-            None
-        }
     }
 
     pub fn index_bit(&mut self, scope: i64, binder: i64) -> u8 {
@@ -1613,11 +1592,6 @@ oatlog::compile_egraph_strict!(
             m.min_stage == 0
         }
 
-        #[prim_func(name = "is-nonzero-stage")]
-        fn prim_is_nonzero_stage(m: TermMeta) -> bool {
-            m.min_stage > 0
-        }
-
         #[prim_func(name = "is-add-sub")]
         fn prim_is_add_sub(op: Name) -> bool {
             matches!(op, Name::Add | Name::Subtract)
@@ -1631,21 +1605,6 @@ oatlog::compile_egraph_strict!(
         #[prim_func(name = "bitor")]
         fn prim_bitor(a: i64, b: i64) -> i64 {
             a | b
-        }
-
-        #[prim_func(name = "has-bit")]
-        fn prim_has_bit(mask: i64, bit: i64) -> bool {
-            (mask & bit) != 0
-        }
-
-        #[prim_func(name = "lacks-bit")]
-        fn prim_lacks_bit(mask: i64, bit: i64) -> bool {
-            (mask & bit) == 0
-        }
-
-        #[prim_func(name = "guard-bit")]
-        fn prim_guard_bit(ctx: &mut SearchInterner, r: Term, g: Term) -> Option<i64> {
-            ctx.guard_bit_for(r.0, g.0)
         }
 
         #[prim_func(name = "merge-spec")]
@@ -2934,21 +2893,21 @@ oatlog::compile_egraph_strict!(
 
         // --- In-e-graph stage-1 conditional specialization ---
         // Discovers stage-1 float controllers along color-typed stage-4 paths from
-        // each `BodyRoot`, computes exact per-term dependency bitmasks, and
-        // evaluates `fast` under `g == 0.0` / `g == 1.0` inside `oatlog` so all
+        // each `BodyRoot`, propagates upward dependency tags `(dep t g)` only over
+        // dependent terms, demands top-down specialization along the dependent spine,
+        // and evaluates `fast` under `g == 0.0` / `g == 1.0` inside `oatlog` so all
         // eager confluent hooks and `simplify` rules collapse dead subtrees.
         (ruleset spec_cands)
-        (ruleset spec_mask)
+        (ruleset spec_dep)
         (ruleset spec_need)
         (ruleset spec_eval)
 
         (relation BodyRoot (Term))
-        (relation SpecScope (Term Term))
         (relation ColorReach (Term Term))
         (relation GuardCand (Term Term Term))
-        (function guard-bit-of (Term Term) i64 :no-merge)
-        (function guard-mask (Term Term) i64 :merge (bitor old new))
-        (relation SpecNeed (Term Term Term Term))
+        (relation VecChild (Term Term))
+        (function dep (Term Term) i64 :merge (bitor old new))
+        (relation SpecNeed (Term Term Term))
         (function spec-val (Term Term Term) Term :merge (merge-spec old new))
 
         // Phase 1 (`spec_cands`): walk only the stage-4 color spine from each
@@ -2992,6 +2951,9 @@ oatlog::compile_egraph_strict!(
                (= h (Binary op a b)) (is-add-sub op)
                (= ma (term-meta a)) (is-stage1-guard-var ma))
               ((GuardCand r a $zero)) :ruleset spec_cands)
+        (rule ((ColorReach r t) (= t (Ternary $Hsv _ _ v))
+               (= mv (term-meta v)) (is-stage1-guard-var mv))
+              ((GuardCand r v $zero)) :ruleset spec_cands)
 
         // Unwrap linear stage-1 wrappers (`amount = scream * k`, `1 + 0.38 * scream`).
         (rule ((GuardCand r g $zero) (= g (Binary $Multiply a b))
@@ -3011,130 +2973,105 @@ oatlog::compile_egraph_strict!(
                (= ma (term-meta a)) (is-stage0-meta ma))
               ((GuardCand r b $zero)) :ruleset spec_cands)
 
-        // Phase 2 (`spec_mask`): compute per-root dependency bitmasks only for
-        // roots that actually have guard candidates, stopping at stage-0 subtrees.
-        (rule ((GuardCand r g _) (= bit (guard-bit r g)))
-              ((SpecScope r r) (set (guard-bit-of r g) bit) (set (guard-mask r g) bit))
-              :ruleset spec_mask)
-        (rule ((SpecScope r t)) ((set (guard-mask r t) 0)) :ruleset spec_mask)
-        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Unary _ a)))
-              ((SpecScope r a)) :ruleset spec_mask)
-        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Binary _ a b)))
-              ((SpecScope r a) (SpecScope r b)) :ruleset spec_mask)
-        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Ternary _ a b c)))
-              ((SpecScope r a) (SpecScope r b) (SpecScope r c)) :ruleset spec_mask)
-        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Quaternary _ a b c d)))
-              ((SpecScope r a) (SpecScope r b) (SpecScope r c) (SpecScope r d)) :ruleset spec_mask)
-        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Choose c a b)))
-              ((SpecScope r c) (SpecScope r a) (SpecScope r b)) :ruleset spec_mask)
-        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Read _ _ _ idx)))
-              ((SpecScope r idx)) :ruleset spec_mask)
-        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Scan _ _ _ d b)))
-              ((SpecScope r d) (SpecScope r b)) :ruleset spec_mask)
-        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Tap _ _ _ idx w sh v)))
-              ((SpecScope r idx) (SpecScope r w) (SpecScope r sh) (SpecScope r v)) :ruleset spec_mask)
-        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Index _ _ lo hi _ _)))
-              ((SpecScope r lo) (SpecScope r hi)) :ruleset spec_mask)
-        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Fold _ j body f d)))
-              ((SpecScope r j) (SpecScope r body) (SpecScope r f) (SpecScope r d)) :ruleset spec_mask)
-        // Conservatively treat TermVec-bearing nodes as dependent on every guard var.
-        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt)
-               (any-of ((= t (Switch _ _))) ((= t (Pick _ _))) ((= t (Items _)))))
-              ((set (guard-mask r t) -1)) :ruleset spec_mask)
+        // Phase 2 (`spec_dep`): propagate `(dep t g) = 1` strictly upward from
+        // each distinct guard var `g` (zero `SpecScope`, zero zero-rows).
+        (rule ((GuardCand _ g _)) ((set (dep g g) 1)) :ruleset spec_dep)
+        (rule ((= (dep a g) 1)
+               (any-of ((= t (Unary _ a)))
+                       ((= t (Binary _ a _))) ((= t (Binary _ _ a)))
+                       ((= t (Ternary _ a _ _))) ((= t (Ternary _ _ a _))) ((= t (Ternary _ _ _ a)))
+                       ((= t (Quaternary _ a _ _ _))) ((= t (Quaternary _ _ a _ _)))
+                       ((= t (Quaternary _ _ _ a _))) ((= t (Quaternary _ _ _ _ a)))
+                       ((= t (Choose a _ _))) ((= t (Choose _ a _))) ((= t (Choose _ _ a)))
+                       ((= t (Switch a _))) ((= t (Pick a _))) ((VecChild t a))
+                       ((= t (Read _ _ _ a)))
+                       ((= t (Scan _ _ _ a _))) ((= t (Scan _ _ _ _ a)))
+                       ((= t (Tap _ _ _ a _ _ _))) ((= t (Tap _ _ _ _ a _ _)))
+                       ((= t (Tap _ _ _ _ _ a _))) ((= t (Tap _ _ _ _ _ _ a)))
+                       ((= t (Index _ _ a _ _ _))) ((= t (Index _ _ _ a _ _)))
+                       ((= t (Fold _ a _ _ _))) ((= t (Fold _ _ a _ _)))
+                       ((= t (Fold _ _ _ a _))) ((= t (Fold _ _ _ _ a)))))
+              ((set (dep t g) 1)) :ruleset spec_dep)
 
-        (rule ((SpecScope r t) (= t (Unary _ a)) (= ma (guard-mask r a)) (!= ma 0))
-              ((set (guard-mask r t) ma)) :ruleset spec_mask)
-        (rule ((SpecScope r t) (= t (Binary _ a b)) (= ma (guard-mask r a)) (= mb (guard-mask r b))
-               (= m (bitor ma mb)) (!= m 0))
-              ((set (guard-mask r t) m)) :ruleset spec_mask)
-        (rule ((SpecScope r t) (= t (Ternary _ a b c))
-               (= ma (guard-mask r a)) (= mb (guard-mask r b)) (= mc (guard-mask r c))
-               (= m (bitor (bitor ma mb) mc)) (!= m 0))
-              ((set (guard-mask r t) m)) :ruleset spec_mask)
-        (rule ((SpecScope r t) (= t (Quaternary _ a b c d))
-               (= ma (guard-mask r a)) (= mb (guard-mask r b)) (= mc (guard-mask r c)) (= md (guard-mask r d))
-               (= m (bitor (bitor ma mb) (bitor mc md))) (!= m 0))
-              ((set (guard-mask r t) m)) :ruleset spec_mask)
-        (rule ((SpecScope r t) (= t (Choose c a b))
-               (= mc (guard-mask r c)) (= ma (guard-mask r a)) (= mb (guard-mask r b))
-               (= m (bitor (bitor mc ma) mb)) (!= m 0))
-              ((set (guard-mask r t) m)) :ruleset spec_mask)
-        (rule ((SpecScope r t) (= t (Read _ _ _ idx)) (= m (guard-mask r idx)) (!= m 0))
-              ((set (guard-mask r t) m)) :ruleset spec_mask)
-        (rule ((SpecScope r t) (= t (Scan _ _ _ d b)) (= md (guard-mask r d)) (= mb (guard-mask r b))
-               (= m (bitor md mb)) (!= m 0))
-              ((set (guard-mask r t) m)) :ruleset spec_mask)
-        (rule ((SpecScope r t) (= t (Tap _ _ _ idx w sh v))
-               (= m1 (bitor (guard-mask r idx) (guard-mask r w)))
-               (= m2 (bitor (guard-mask r sh) (guard-mask r v)))
-               (= m (bitor m1 m2)) (!= m 0))
-              ((set (guard-mask r t) m)) :ruleset spec_mask)
-        (rule ((SpecScope r t) (= t (Index _ _ lo hi _ _))
-               (= m (bitor (guard-mask r lo) (guard-mask r hi))) (!= m 0))
-              ((set (guard-mask r t) m)) :ruleset spec_mask)
-        (rule ((SpecScope r t) (= t (Fold _ j body f d))
-               (= m1 (bitor (guard-mask r j) (guard-mask r body)))
-               (= m2 (bitor (guard-mask r f) (guard-mask r d)))
-               (= m (bitor m1 m2)) (!= m 0))
-              ((set (guard-mask r t) m)) :ruleset spec_mask)
-
-        // Top-down demand along dependent subterms; invariant children map to themselves.
-        (rule ((GuardCand r g val) (= bit (guard-bit-of r g)) (= mr (guard-mask r r)) (has-bit mr bit))
-              ((SpecNeed r g val r) (set (spec-val g val g) val)) :ruleset spec_need)
-        (rule ((SpecNeed r g val t) (!= t g) (= bit (guard-bit-of r g)) (= t (Unary _ a))
-               (= ma (guard-mask r a)) (has-bit ma bit))
-              ((SpecNeed r g val a)) :ruleset spec_need)
-        (rule ((SpecNeed r g val t) (!= t g) (= bit (guard-bit-of r g))
+        // Phase 3 (`spec_need`): walk top-down along dependent subterms and mark
+        // direct invariant children with `(dep a g) = 0` (`bitor` keeps `1` unchanged).
+        (rule ((GuardCand r g val) (= (dep r g) 1))
+              ((SpecNeed g val r) (set (spec-val g val g) val)) :ruleset spec_need)
+        (rule ((SpecNeed g val t) (!= t g) (= t (Unary _ a)) (= (dep a g) 1))
+              ((SpecNeed g val a)) :ruleset spec_need)
+        (rule ((SpecNeed g val t) (!= t g)
+               (any-of ((= t (Binary _ a _))) ((= t (Binary _ _ a)))
+                       ((= t (Ternary _ a _ _))) ((= t (Ternary _ _ a _))) ((= t (Ternary _ _ _ a)))
+                       ((= t (Quaternary _ a _ _ _))) ((= t (Quaternary _ _ a _ _)))
+                       ((= t (Quaternary _ _ _ a _))) ((= t (Quaternary _ _ _ _ a)))
+                       ((= t (Choose a _ _))) ((= t (Choose _ a _))) ((= t (Choose _ _ a)))))
+              ((set (dep a g) 0)) :ruleset spec_need)
+        (rule ((SpecNeed g val t) (!= t g)
                (any-of ((= t (Binary _ a _))) ((= t (Binary _ _ a)))
                        ((= t (Ternary _ a _ _))) ((= t (Ternary _ _ a _))) ((= t (Ternary _ _ _ a)))
                        ((= t (Quaternary _ a _ _ _))) ((= t (Quaternary _ _ a _ _)))
                        ((= t (Quaternary _ _ _ a _))) ((= t (Quaternary _ _ _ _ a)))
                        ((= t (Choose a _ _))) ((= t (Choose _ a _))) ((= t (Choose _ _ a))))
-               (= ma (guard-mask r a)) (has-bit ma bit))
-              ((SpecNeed r g val a)) :ruleset spec_need)
-        (rule ((SpecNeed r g val t) (!= t g) (= bit (guard-bit-of r g))
+               (= (dep a g) 1))
+              ((SpecNeed g val a)) :ruleset spec_need)
+        (rule ((SpecNeed g val t) (!= t g)
                (any-of ((= t (Binary _ a _))) ((= t (Binary _ _ a)))
                        ((= t (Ternary _ a _ _))) ((= t (Ternary _ _ a _))) ((= t (Ternary _ _ _ a)))
                        ((= t (Quaternary _ a _ _ _))) ((= t (Quaternary _ _ a _ _)))
                        ((= t (Quaternary _ _ _ a _))) ((= t (Quaternary _ _ _ _ a)))
                        ((= t (Choose a _ _))) ((= t (Choose _ a _))) ((= t (Choose _ _ a))))
-               (= ma (guard-mask r a)) (lacks-bit ma bit))
+               (= (dep a g) 0))
               ((set (spec-val g val a) a)) :ruleset spec_need)
-        (rule ((SpecNeed r g val t) (!= t g) (= bit (guard-bit-of r g))
-               (= t (Fold _ j _ _ _)) (= mj (guard-mask r j)) (lacks-bit mj bit)
+        (rule ((SpecNeed g val t) (!= t g) (= t (Fold _ j _ _ _)))
+              ((set (dep j g) 0)) :ruleset spec_need)
+        (rule ((SpecNeed g val t) (!= t g)
+               (= t (Fold _ j _ _ _)) (= (dep j g) 0)
+               (any-of ((= t (Fold _ _ a _ _))) ((= t (Fold _ _ _ a _))) ((= t (Fold _ _ _ _ a)))))
+              ((set (dep a g) 0)) :ruleset spec_need)
+        (rule ((SpecNeed g val t) (!= t g)
+               (= t (Fold _ j _ _ _)) (= (dep j g) 0)
                (any-of ((= t (Fold _ _ a _ _))) ((= t (Fold _ _ _ a _))) ((= t (Fold _ _ _ _ a))))
-               (= ma (guard-mask r a)) (has-bit ma bit))
-              ((SpecNeed r g val a)) :ruleset spec_need)
-        (rule ((SpecNeed r g val t) (!= t g) (= bit (guard-bit-of r g))
-               (= t (Fold _ j _ _ _)) (= mj (guard-mask r j)) (lacks-bit mj bit)
+               (= (dep a g) 1))
+              ((SpecNeed g val a)) :ruleset spec_need)
+        (rule ((SpecNeed g val t) (!= t g)
+               (= t (Fold _ j _ _ _)) (= (dep j g) 0)
                (any-of ((= t (Fold _ _ a _ _))) ((= t (Fold _ _ _ a _))) ((= t (Fold _ _ _ _ a))))
-               (= ma (guard-mask r a)) (lacks-bit ma bit))
+               (= (dep a g) 0))
               ((set (spec-val g val a) a)) :ruleset spec_need)
 
         // Bottom-up specialization inside the e-graph using `spec-val` function congruence.
-        (rule ((SpecNeed _ g val t) (!= t g) (= t (Unary op a)) (= na (spec-val g val a)))
+        (rule ((SpecNeed g val t) (!= t g) (= t (Unary op a)) (= na (spec-val g val a)))
               ((let r (Unary op na)) (set (spec-val g val t) r)) :ruleset spec_eval)
-        (rule ((SpecNeed _ g val t) (!= t g) (= t (Binary op a b))
+        (rule ((SpecNeed g val t) (!= t g) (= t (Binary op a b))
                (= na (spec-val g val a)) (= nb (spec-val g val b)))
               ((let r (Binary op na nb)) (set (spec-val g val t) r)) :ruleset spec_eval)
-        (rule ((SpecNeed _ g val t) (!= t g) (= t (Ternary op a b c))
+        (rule ((SpecNeed g val t) (!= t g) (= t (Ternary op a b c))
                (= na (spec-val g val a)) (= nb (spec-val g val b)) (= nc (spec-val g val c)))
               ((let r (Ternary op na nb nc)) (set (spec-val g val t) r)) :ruleset spec_eval)
-        (rule ((SpecNeed _ g val t) (!= t g) (= t (Quaternary op a b c d))
+        (rule ((SpecNeed g val t) (!= t g) (= t (Quaternary op a b c d))
                (= na (spec-val g val a)) (= nb (spec-val g val b))
                (= nc (spec-val g val c)) (= nd (spec-val g val d)))
               ((let r (Quaternary op na nb nc nd)) (set (spec-val g val t) r)) :ruleset spec_eval)
-        (rule ((SpecNeed _ g val t) (!= t g) (= t (Choose c a b))
+        (rule ((SpecNeed g val t) (!= t g) (= t (Choose c a b))
                (= nc (spec-val g val c)) (= na (spec-val g val a)) (= nb (spec-val g val b)))
               ((let r (Choose nc na nb)) (set (spec-val g val t) r)) :ruleset spec_eval)
-        (rule ((SpecNeed _ g val t) (!= t g) (= t (Fold op j body f d))
+        (rule ((SpecNeed g val t) (!= t g) (= t (Fold op j body f d))
                (= nbody (spec-val g val body)) (= nf (spec-val g val f)) (= nd (spec-val g val d)))
               ((let r (Fold op j nbody nf nd)) (set (spec-val g val t) r)) :ruleset spec_eval)
 
         (schedule run_spec
             (saturate spec_cands)
-            (saturate spec_mask)
+            (saturate spec_dep)
             (saturate spec_need)
-            (saturate spec_eval))
+            (clear BodyRoot ColorReach GuardCand VecChild dep)
+            (saturate spec_eval)
+            (clear SpecNeed))
+
+        (schedule release_explore
+            (clear under Estimate Compute count-of contributions
+                   Extremum Zero Factor Exponential FiniteFactor
+                   Candidate CheckAffine CheckZero CheckScale CheckProduct StageShift
+                   CheckExpSplit CheckSqCmp CheckDiskBound FoldInvariant NonEmptyFold
+                   Raise RaiseNeg RequiredPower raised Threshold At AtValue PixelSelect Product))
     )
 );
