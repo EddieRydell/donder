@@ -51,6 +51,10 @@ pub struct OperandInfo {
     pub kind: ScalarKind,
     pub special: SpecialConst,
     pub bounds: Band,
+    /// Proven finite (non-missing) under real arithmetic.
+    pub defined: bool,
+    /// Proven finite and non-negative (channel-wise for colors).
+    pub nonneg: bool,
 }
 
 /// Which existing operand an operator collapses to.
@@ -114,6 +118,14 @@ pub fn simplify_binary_term(
             if same {
                 return Some(ChooseArg::First);
             }
+            if op == Binary::Max {
+                if a.special == SpecialConst::Black && b.nonneg {
+                    return Some(ChooseArg::Second);
+                }
+                if b.special == SpecialConst::Black && a.nonneg {
+                    return Some(ChooseArg::First);
+                }
+            }
             if a.kind == ScalarKind::Int
                 && let Some(left) = a.bounds.decide_int_minmax(op, b.bounds)
             {
@@ -145,12 +157,12 @@ pub fn simplify_binary_const(
 ) -> Option<ConstResult> {
     match op {
         Binary::Multiply => {
-            if (a.special == SpecialConst::Black && b.bounds.is_finite())
-                || (b.special == SpecialConst::Black && a.bounds.is_finite())
+            if (a.special == SpecialConst::Black && b.defined)
+                || (b.special == SpecialConst::Black && a.defined)
             {
                 return Some(ConstResult::Black);
             }
-            if b.special == SpecialConst::FloatZero && a.bounds.is_finite() {
+            if b.special == SpecialConst::FloatZero && a.defined {
                 if a.kind == ScalarKind::Color {
                     return Some(ConstResult::Black);
                 }
@@ -158,7 +170,7 @@ pub fn simplify_binary_const(
                     return Some(ConstResult::Zero);
                 }
             }
-            if a.special == SpecialConst::FloatZero && b.bounds.is_finite() {
+            if a.special == SpecialConst::FloatZero && b.defined {
                 if b.kind == ScalarKind::Color {
                     return Some(ConstResult::Black);
                 }
@@ -202,13 +214,13 @@ pub fn simplify_ternary_term(
     c: OperandInfo,
 ) -> Option<ChooseArg> {
     if op == Ternary::Mix {
-        if same_ab && a.bounds.is_finite() && c.bounds.is_finite() {
+        if same_ab && a.defined && c.defined {
             return Some(ChooseArg::First);
         }
-        if c.special == SpecialConst::FloatZero && b.bounds.is_finite() {
+        if c.special == SpecialConst::FloatZero && b.defined {
             return Some(ChooseArg::First);
         }
-        if c.special == SpecialConst::FloatOne && a.bounds.is_finite() {
+        if c.special == SpecialConst::FloatOne && a.defined {
             return Some(ChooseArg::Second);
         }
     }
@@ -219,11 +231,11 @@ pub fn simplify_ternary_term(
 #[inline]
 pub fn simplify_ternary_const(
     op: Ternary,
-    _a: OperandInfo,
+    a: OperandInfo,
     b: OperandInfo,
     c: OperandInfo,
 ) -> Option<ConstResult> {
-    if op == Ternary::Hsv && c.special == SpecialConst::FloatZero && b.bounds.is_finite() {
+    if op == Ternary::Hsv && c.special == SpecialConst::FloatZero && a.defined && b.defined {
         return Some(ConstResult::Black);
     }
     None

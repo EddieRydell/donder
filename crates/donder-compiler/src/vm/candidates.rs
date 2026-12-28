@@ -40,7 +40,7 @@ impl Database {
                 (norm, (0..env_len).collect())
             }
         };
-        let cand_roots = self.optimize_bodies(&[specialized]).remove(0);
+        let cand_roots = self.optimize_bodies(&[(specialized, false)]).remove(0);
         let params = self.params(body.env);
         place_arena(&self.arena, &cand_roots, &params, body.inputs, &keep)
     }

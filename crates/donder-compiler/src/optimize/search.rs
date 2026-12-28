@@ -34,6 +34,163 @@ const MAX_ROUNDS: usize = 20;
 const MAX_UNIONS_PER_BODY: usize = 64;
 const MAX_GROWTH_PER_BODY: usize = 512;
 
+/// Reusable scratch maps for exporting `Arena` terms and environments into a `Theory`.
+#[derive(Default)]
+pub(crate) struct ExportMaps {
+    pub(crate) env_to_dst: HashMap<(EnvId, bool), Env>,
+    pub(crate) env_rev: Vec<EnvId>,
+    pub(crate) copied_params: HashSet<(Env, u32)>,
+    pub(crate) arena_to_dst: HashMap<(ArenaTermId, bool), Term>,
+    affine_buf: Vec<(ArenaTermId, ArenaTermId, i64)>,
+}
+
+/// Reset or allocate the reusable `(Theory, SearchInterner)` pair.
+pub(crate) fn open_theory(
+    state: &mut Option<(Theory, SearchInterner)>,
+) -> (&mut Theory, &mut SearchInterner) {
+    match state {
+        Some(pair) => {
+            pair.1.reset();
+            pair.0.reset(&mut pair.1);
+            (&mut pair.0, &mut pair.1)
+        }
+        None => {
+            let mut interner = SearchInterner::new();
+            let theory = Theory::new(&mut interner);
+            let pair = state.insert((theory, interner));
+            (&mut pair.0, &mut pair.1)
+        }
+    }
+}
+
+/// Export an `Arena` term into `theory` with a dedicated scoped `Env` (used by
+/// `Signal` e-sat so per-operator identity parameter bindings stay isolated).
+pub(crate) fn export_term_scoped(
+    arena: &Arena,
+    arena_root: ArenaTermId,
+    scope_env: (EnvId, Env),
+    finite_nonneg: bool,
+    theory: &mut Theory,
+    interner: &mut SearchInterner,
+    maps: &mut ExportMaps,
+) -> Term {
+    let none_term = theory.global_none();
+    interner.set_env_finite_nonneg(scope_env.1.0, finite_nonneg);
+    let mut local_memo: HashMap<(ArenaTermId, bool), Term> = HashMap::new();
+    export_seeded_to_search(
+        arena,
+        arena_root,
+        none_term,
+        finite_nonneg,
+        Some(scope_env),
+        theory,
+        interner,
+        &mut local_memo,
+        &mut maps.env_to_dst,
+        &mut maps.env_rev,
+        &mut maps.copied_params,
+    )
+}
+
+/// Export an `Arena` root (and its finite linear affine candidates) into `theory`.
+/// Returns `(dst_root, has_affine)`.
+fn export_term_with_affine(
+    arena: &mut Arena,
+    arena_root: ArenaTermId,
+    finite_nonneg: bool,
+    theory: &mut Theory,
+    interner: &mut SearchInterner,
+    maps: &mut ExportMaps,
+) -> (Term, bool) {
+    let none_term = theory.global_none();
+    maps.affine_buf.clear();
+    collect_affine_candidates(arena, arena_root, &mut maps.affine_buf);
+    let dst_root = export_seeded_to_search(
+        arena,
+        arena_root,
+        none_term,
+        finite_nonneg,
+        None,
+        theory,
+        interner,
+        &mut maps.arena_to_dst,
+        &mut maps.env_to_dst,
+        &mut maps.env_rev,
+        &mut maps.copied_params,
+    );
+    let has_affine = !maps.affine_buf.is_empty();
+    for i in 0..maps.affine_buf.len() {
+        let (orig, dist, pref) = maps.affine_buf[i];
+        let dst_orig = export_seeded_to_search(
+            arena,
+            orig,
+            none_term,
+            finite_nonneg,
+            None,
+            theory,
+            interner,
+            &mut maps.arena_to_dst,
+            &mut maps.env_to_dst,
+            &mut maps.env_rev,
+            &mut maps.copied_params,
+        );
+        let dst_dist = export_seeded_to_search(
+            arena,
+            dist,
+            none_term,
+            finite_nonneg,
+            None,
+            theory,
+            interner,
+            &mut maps.arena_to_dst,
+            &mut maps.env_to_dst,
+            &mut maps.env_rev,
+            &mut maps.copied_params,
+        );
+        theory.insert_check_affine((dst_orig, dst_dist, pref));
+    }
+    (dst_root, has_affine)
+}
+
+/// Run bounded equality-saturation rounds on `Term`s inside `theory`.
+fn run_term_saturation(
+    theory: &mut Theory,
+    interner: &mut SearchInterner,
+    fuel: &mut usize,
+    growth_cap: usize,
+    rounds_used: &mut usize,
+    max_rounds: usize,
+) -> bool {
+    let mut any_changed = false;
+    while *rounds_used < max_rounds && *fuel > 0 {
+        *rounds_used += 1;
+        theory.step_analyze(interner);
+        theory.step_shapes(interner);
+        let explored = theory.step_explore(interner);
+        let mut derived = false;
+        while theory.step_derive(interner) {
+            derived = true;
+        }
+        let mut changed = explored | derived;
+        if explored || derived {
+            changed |= theory.run_settle(interner);
+        }
+        let validated = theory.step_validate(interner);
+        changed |= validated;
+
+        let admitted = admit_candidates(theory, interner, fuel, growth_cap);
+        changed |= admitted;
+        if admitted || validated {
+            changed |= theory.run_settle(interner);
+        }
+        any_changed |= changed;
+        if !changed {
+            break;
+        }
+    }
+    any_changed
+}
+
 /// Run batched equality saturation directly on [`Arena`] roots.
 /// Deduplicates identical roots within the call and returns optimized,
 /// locally-normalized candidate root slices `[guarded?, base, packed?]`
@@ -41,7 +198,8 @@ const MAX_GROWTH_PER_BODY: usize = 512;
 #[cfg(test)]
 pub(crate) fn optimize_bodies(arena: &mut Arena, roots: &[ArenaTermId]) -> Vec<Box<[ArenaTermId]>> {
     let mut state = None;
-    optimize_bodies_with(arena, &mut state, roots)
+    let pairs: Vec<(ArenaTermId, bool)> = roots.iter().map(|&r| (r, false)).collect();
+    optimize_bodies_with(arena, &mut state, &pairs)
 }
 
 /// Run batched equality saturation reusing an optional persistent `(Theory, SearchInterner)`
@@ -49,13 +207,13 @@ pub(crate) fn optimize_bodies(arena: &mut Arena, roots: &[ArenaTermId]) -> Vec<B
 pub(crate) fn optimize_bodies_with(
     arena: &mut Arena,
     state: &mut Option<(Theory, SearchInterner)>,
-    roots: &[ArenaTermId],
+    roots: &[(ArenaTermId, bool)],
 ) -> Vec<Box<[ArenaTermId]>> {
     if roots.is_empty() {
         return Vec::new();
     }
-    let mut unique: Vec<ArenaTermId> = Vec::new();
-    let mut seen: HashMap<ArenaTermId, usize> = HashMap::new();
+    let mut unique: Vec<(ArenaTermId, bool)> = Vec::new();
+    let mut seen: HashMap<(ArenaTermId, bool), usize> = HashMap::new();
     for &r in roots {
         if let std::collections::hash_map::Entry::Vacant(e) = seen.entry(r) {
             e.insert(unique.len());
@@ -71,74 +229,24 @@ pub(crate) fn optimize_bodies_with(
 fn optimize_batch_arena(
     arena: &mut Arena,
     state: &mut Option<(Theory, SearchInterner)>,
-    batch: &[ArenaTermId],
+    batch: &[(ArenaTermId, bool)],
 ) -> Vec<Box<[ArenaTermId]>> {
-    let (theory, interner) = match state {
-        Some(pair) => {
-            pair.1.reset();
-            pair.0.reset(&mut pair.1);
-            pair
-        }
-        None => {
-            let mut interner = SearchInterner::new();
-            let theory = Theory::new(&mut interner);
-            state.insert((theory, interner))
-        }
-    };
-
-    // Collect finite linear affine candidates purely on `Arena` before opening the batch.
-    let mut affine_candidates: Vec<(ArenaTermId, ArenaTermId, i64)> = Vec::new();
-    for &arena_root in batch {
-        collect_affine_candidates(arena, arena_root, &mut affine_candidates);
-    }
-
-    let none_term = theory.global_none();
-
-    let mut env_to_dst: HashMap<EnvId, Env> = HashMap::new();
-    let mut env_rev: Vec<EnvId> = Vec::new();
-    let mut copied_params: HashSet<(EnvId, u32)> = HashSet::new();
-    let mut arena_to_dst: HashMap<ArenaTermId, Term> = HashMap::new();
+    let (theory, interner) = open_theory(state);
+    let mut maps = ExportMaps::default();
     let mut batch_roots: Vec<Term> = Vec::with_capacity(batch.len());
+    let mut any_affine = false;
 
-    for &arena_root in batch {
-        let dst_root = export_seeded_to_search(
+    for &(arena_root, finite_nonneg) in batch {
+        let (dst_root, has_affine) = export_term_with_affine(
             arena,
             arena_root,
-            none_term,
+            finite_nonneg,
             theory,
             interner,
-            &mut arena_to_dst,
-            &mut env_to_dst,
-            &mut env_rev,
-            &mut copied_params,
+            &mut maps,
         );
         batch_roots.push(dst_root);
-    }
-
-    for &(orig, dist, pref) in &affine_candidates {
-        let dst_orig = export_seeded_to_search(
-            arena,
-            orig,
-            none_term,
-            theory,
-            interner,
-            &mut arena_to_dst,
-            &mut env_to_dst,
-            &mut env_rev,
-            &mut copied_params,
-        );
-        let dst_dist = export_seeded_to_search(
-            arena,
-            dist,
-            none_term,
-            theory,
-            interner,
-            &mut arena_to_dst,
-            &mut env_to_dst,
-            &mut env_rev,
-            &mut copied_params,
-        );
-        theory.insert_check_affine((dst_orig, dst_dist, pref));
+        any_affine |= has_affine;
     }
 
     theory.canonicalize(interner);
@@ -149,7 +257,7 @@ fn optimize_batch_arena(
     // `canonicalize()`, so advance `ranges` past the seeded tick.
     theory.sync_ranges();
 
-    if !affine_candidates.is_empty() {
+    if any_affine {
         theory.step_validate(interner);
     }
 
@@ -162,54 +270,122 @@ fn optimize_batch_arena(
     }
 
     let mut rounds_used = 0usize;
-    let saturate_phase = |theory: &mut Theory,
-                          interner: &mut SearchInterner,
-                          fuel: &mut usize,
-                          rounds_used: &mut usize| {
-        while *rounds_used < MAX_ROUNDS && *fuel > 0 {
-            *rounds_used += 1;
-            theory.step_analyze(interner);
-            theory.step_shapes(interner);
-            let explored = theory.step_explore(interner);
-            let mut derived = false;
-            while theory.step_derive(interner) {
-                derived = true;
-            }
-            let mut changed = explored | derived;
-            if explored || derived {
-                changed |= theory.run_settle(interner);
-            }
-            let validated = theory.step_validate(interner);
-            changed |= validated;
+    run_term_saturation(
+        theory,
+        interner,
+        &mut fuel,
+        growth_cap,
+        &mut rounds_used,
+        MAX_ROUNDS,
+    );
 
-            let admitted = admit_candidates(theory, interner, fuel, growth_cap);
-            changed |= admitted;
-            if admitted || validated {
-                changed |= theory.run_settle(interner);
-            }
-            if !changed {
-                break;
-            }
-        }
-    };
-
-    saturate_phase(theory, interner, &mut fuel, &mut rounds_used);
-
-    let (extraction, mut reused_overrides) =
+    let (mut extraction, mut reused_overrides) =
         match run_cull_and_stencil(theory, interner, &batch_roots, initial_term_count) {
             CullStep::Unchanged(Some((ext, overrides))) => (ext, Some(overrides)),
             CullStep::Unchanged(None) => (prepare_extraction(theory, initial_term_count), None),
             CullStep::Changed => {
                 theory.run_settle(interner);
-                saturate_phase(theory, interner, &mut fuel, &mut rounds_used);
+                run_term_saturation(
+                    theory,
+                    interner,
+                    &mut fuel,
+                    growth_cap,
+                    &mut rounds_used,
+                    MAX_ROUNDS,
+                );
                 (prepare_extraction(theory, initial_term_count), None)
             }
         };
+
+    // In-e-graph stage-1 conditional specialization: seed stage-4 color roots
+    // (that are not already guarded by a top-level stage-1 `Choose`) and run
+    // `run_spec` inside `oatlog`, then score specialized fast paths with the
+    // exact Bellman-Ford cost model.
+    let mut root_metas: HashMap<Term, TermMeta> = HashMap::new();
+    let canon_roots: Vec<Term> = batch_roots.iter().map(|&r| theory.find(r)).collect();
+    let canon_root_set: HashSet<Term> = canon_roots.iter().copied().collect();
+    let mut stage_of: HashMap<Term, u8> = HashMap::new();
+    for (t, m) in theory.term_meta_.iter_all() {
+        let ct = theory.uf.term_.find_imm(t);
+        if canon_root_set.contains(&ct) {
+            root_metas.insert(ct, m);
+        }
+        stage_of.insert(ct, m.min_stage);
+    }
+    let mut any_spec_root = false;
+    for &canon in &canon_roots {
+        let Some(&meta) = root_metas.get(&canon) else {
+            continue;
+        };
+        if meta.ty != donder_esat::engine::TY_COLOR || meta.min_stage < 4 {
+            continue;
+        }
+        let already_guarded = matches!(
+            extraction.best.get(canon.0 as usize).and_then(|s| *s),
+            Some((_, TermEnode::Choose(c, _, _)))
+                if stage_of.get(&theory.find(c)).copied().unwrap_or(4) <= 1
+        );
+        if already_guarded {
+            continue;
+        }
+        theory.insert_body_root((canon,));
+        any_spec_root = true;
+    }
+
+    let mut stage1_guards: HashMap<Term, (Term, Term, Term)> = HashMap::new();
+    if any_spec_root {
+        theory.run_run_spec(interner);
+        let black_c = theory.find(theory.global_black());
+        let mut raw_specs: Vec<(Term, Term, Term, Term)> = Vec::new();
+        for (g, val, orig, fast) in theory.spec_val_.iter_all() {
+            let orig_c = theory.uf.term_.find_imm(orig);
+            let fast_c = theory.uf.term_.find_imm(fast);
+            if canon_root_set.contains(&orig_c) && fast_c != orig_c {
+                raw_specs.push((
+                    theory.uf.term_.find_imm(g),
+                    theory.uf.term_.find_imm(val),
+                    orig_c,
+                    fast_c,
+                ));
+            }
+        }
+        if !raw_specs.is_empty() {
+            extraction = prepare_extraction(theory, initial_term_count);
+            reused_overrides = None;
+            let mut best_cost_for: HashMap<Term, u128> = HashMap::new();
+            for (g, val, orig_c, fast_c) in raw_specs {
+                let Some((orig_cost, _)) = extraction.best.get(orig_c.0 as usize).and_then(|s| *s)
+                else {
+                    continue;
+                };
+                let Some((fast_cost, fast_node)) =
+                    extraction.best.get(fast_c.0 as usize).and_then(|s| *s)
+                else {
+                    continue;
+                };
+                let total_collapse = fast_c == black_c
+                    || matches!(fast_node, TermEnode::Read(_, _, Name::Current, _));
+                let major_win = fast_cost.saturating_mul(2) <= orig_cost
+                    && orig_cost.saturating_sub(fast_cost) >= 12 * 128;
+                if !((total_collapse && orig_cost >= 4 * 128) || major_win) {
+                    continue;
+                }
+                if best_cost_for
+                    .get(&orig_c)
+                    .is_none_or(|&prev| fast_cost < prev)
+                {
+                    best_cost_for.insert(orig_c, fast_cost);
+                    stage1_guards.insert(orig_c, (g, val, fast_c));
+                }
+            }
+        }
+    }
 
     let mut env_idx = vec![0usize; theory.uf.env_.len()];
     for (idx, env) in theory.body_env_.iter_all() {
         env_idx[env.0 as usize] = idx as usize;
     }
+    let env_rev = maps.env_rev;
 
     let num_terms = theory.uf.term_.len();
     let mut base_recon_cache = StampedCache::new(num_terms);
@@ -222,7 +398,7 @@ fn optimize_batch_arena(
             Some(list) => std::mem::take(&mut list[root_i]),
             None => extraction.refine_root_dag(theory, canon, &mut dag_scratch),
         };
-        let base_id = {
+        let mut base_id = {
             let ctx = ReconstructCtx {
                 theory,
                 interner,
@@ -238,6 +414,26 @@ fn optimize_batch_arena(
                 ctx.reconstruct(arena, canon, &mut local_recon_cache)
             }
         };
+        let guard_prefix = stage1_guards.get(&canon).map(|&(g, val, fast_c)| {
+            let fast_overrides = extraction.refine_root_dag(theory, fast_c, &mut dag_scratch);
+            let ctx = ReconstructCtx {
+                theory,
+                interner,
+                best: &extraction.best,
+                overrides: &fast_overrides,
+                env_idx: &env_idx,
+                env_rev: &env_rev,
+            };
+            local_recon_cache.clear();
+            let g_id = ctx.reconstruct(arena, g, &mut local_recon_cache);
+            let val_id = ctx.reconstruct(arena, val, &mut local_recon_cache);
+            let fast_id = ctx.reconstruct(arena, fast_c, &mut local_recon_cache);
+            let cond_id = arena.intern(Op::Binary(Binary::Equal, g_id, val_id));
+            (cond_id, fast_id)
+        });
+        if let Some((cond_id, fast_id)) = guard_prefix {
+            base_id = arena.intern(Op::Choose(cond_id, fast_id, base_id));
+        }
 
         let mut witnesses: Vec<ArenaTermId> = Vec::with_capacity(3);
         if let Some(guarded_ov) =
@@ -252,7 +448,10 @@ fn optimize_batch_arena(
                 env_rev: &env_rev,
             };
             local_recon_cache.clear();
-            let guarded_id = ctx.reconstruct(arena, canon, &mut local_recon_cache);
+            let mut guarded_id = ctx.reconstruct(arena, canon, &mut local_recon_cache);
+            if let Some((cond_id, fast_id)) = guard_prefix {
+                guarded_id = arena.intern(Op::Choose(cond_id, fast_id, guarded_id));
+            }
             if guarded_id != base_id {
                 witnesses.push(guarded_id);
             }
@@ -271,7 +470,10 @@ fn optimize_batch_arena(
             };
             local_recon_cache.clear();
             let raw = ctx.reconstruct(arena, canon, &mut local_recon_cache);
-            let packed_id = normalize(arena, raw, true);
+            let mut packed_id = normalize(arena, raw, true);
+            if let Some((cond_id, fast_id)) = guard_prefix {
+                packed_id = arena.intern(Op::Choose(cond_id, fast_id, packed_id));
+            }
             if !witnesses.contains(&packed_id) {
                 witnesses.push(packed_id);
             }
@@ -286,30 +488,39 @@ fn export_seeded_to_search(
     arena: &Arena,
     id: ArenaTermId,
     none_term: Term,
+    finite_nonneg: bool,
+    scope_env: Option<(EnvId, Env)>,
     theory: &mut Theory,
     interner: &mut SearchInterner,
-    memo: &mut HashMap<ArenaTermId, Term>,
-    envs: &mut HashMap<EnvId, Env>,
+    memo: &mut HashMap<(ArenaTermId, bool), Term>,
+    envs: &mut HashMap<(EnvId, bool), Env>,
     env_rev: &mut Vec<EnvId>,
-    copied_params: &mut HashSet<(EnvId, u32)>,
+    copied_params: &mut HashSet<(Env, u32)>,
 ) -> Term {
-    if let Some(&mapped) = memo.get(&id) {
+    if let Some(&mapped) = memo.get(&(id, finite_nonneg)) {
         return mapped;
     }
 
     let get_env = |theory: &mut Theory,
+                   interner: &mut SearchInterner,
                    env_id: EnvId,
-                   envs: &mut HashMap<EnvId, Env>,
+                   envs: &mut HashMap<(EnvId, bool), Env>,
                    env_rev: &mut Vec<EnvId>|
      -> Env {
-        if let Some(&dst_env) = envs.get(&env_id) {
+        if let Some((src, dst)) = scope_env
+            && src == env_id
+        {
+            return dst;
+        }
+        if let Some(&dst_env) = envs.get(&(env_id, finite_nonneg)) {
             return dst_env;
         }
         let idx = env_rev.len() as i64;
         env_rev.push(env_id);
         let dst_env = theory.make();
         theory.insert_body_env((idx, dst_env));
-        envs.insert(env_id, dst_env);
+        interner.set_env_finite_nonneg(dst_env.0, finite_nonneg);
+        envs.insert((env_id, finite_nonneg), dst_env);
         dst_env
     };
 
@@ -317,8 +528,8 @@ fn export_seeded_to_search(
                       env_id: EnvId,
                       dst_env: Env,
                       slot: u32,
-                      copied_params: &mut HashSet<(EnvId, u32)>| {
-        if !copied_params.insert((env_id, slot)) {
+                      copied_params: &mut HashSet<(Env, u32)>| {
+        if !copied_params.insert((dst_env, slot)) {
             return;
         }
         let pk = arena.param_key(env_id, slot);
@@ -342,14 +553,14 @@ fn export_seeded_to_search(
             t
         }
         Op::Param(env_id, slot) => {
-            let dst_env = get_env(theory, *env_id, envs, env_rev);
+            let dst_env = get_env(theory, interner, *env_id, envs, env_rev);
             copy_param(interner, *env_id, dst_env, *slot, copied_params);
             let t = theory.make();
             theory.insert_param((dst_env, i64::from(*slot), t));
             t
         }
         Op::Integral(env_id, slot) => {
-            let dst_env = get_env(theory, *env_id, envs, env_rev);
+            let dst_env = get_env(theory, interner, *env_id, envs, env_rev);
             copy_param(interner, *env_id, dst_env, *slot, copied_params);
             let t = theory.make();
             theory.insert_integral((dst_env, i64::from(*slot), t));
@@ -365,6 +576,8 @@ fn export_seeded_to_search(
                 arena,
                 *a,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -381,6 +594,8 @@ fn export_seeded_to_search(
                 arena,
                 *a,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -392,6 +607,8 @@ fn export_seeded_to_search(
                 arena,
                 *b,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -408,6 +625,8 @@ fn export_seeded_to_search(
                 arena,
                 *a,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -419,6 +638,8 @@ fn export_seeded_to_search(
                 arena,
                 *b,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -430,6 +651,8 @@ fn export_seeded_to_search(
                 arena,
                 *c,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -446,6 +669,8 @@ fn export_seeded_to_search(
                 arena,
                 *a,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -457,6 +682,8 @@ fn export_seeded_to_search(
                 arena,
                 *b,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -468,6 +695,8 @@ fn export_seeded_to_search(
                 arena,
                 *c,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -479,6 +708,8 @@ fn export_seeded_to_search(
                 arena,
                 *d,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -495,6 +726,8 @@ fn export_seeded_to_search(
                 arena,
                 *a,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -506,6 +739,8 @@ fn export_seeded_to_search(
                 arena,
                 *b,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -517,6 +752,8 @@ fn export_seeded_to_search(
                 arena,
                 *c,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -533,6 +770,8 @@ fn export_seeded_to_search(
                 arena,
                 *x,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -546,6 +785,8 @@ fn export_seeded_to_search(
                     arena,
                     c,
                     none_term,
+                    finite_nonneg,
+                    scope_env,
                     theory,
                     interner,
                     memo,
@@ -566,6 +807,8 @@ fn export_seeded_to_search(
                     arena,
                     c,
                     none_term,
+                    finite_nonneg,
+                    scope_env,
                     theory,
                     interner,
                     memo,
@@ -584,6 +827,8 @@ fn export_seeded_to_search(
                 arena,
                 *x,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -597,6 +842,8 @@ fn export_seeded_to_search(
                     arena,
                     c,
                     none_term,
+                    finite_nonneg,
+                    scope_env,
                     theory,
                     interner,
                     memo,
@@ -622,6 +869,8 @@ fn export_seeded_to_search(
                 arena,
                 *start,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -633,6 +882,8 @@ fn export_seeded_to_search(
                 arena,
                 *end,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -663,6 +914,8 @@ fn export_seeded_to_search(
                 arena,
                 *index,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -674,6 +927,8 @@ fn export_seeded_to_search(
                 arena,
                 *body,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -685,6 +940,8 @@ fn export_seeded_to_search(
                 arena,
                 *filter,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -696,6 +953,8 @@ fn export_seeded_to_search(
                 arena,
                 *default,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -706,7 +965,7 @@ fn export_seeded_to_search(
             let t = theory.make();
             theory.insert_fold((Name::from(*reducer), ej, eb, ef, ed, t));
             if *reducer == Reducer::Sum {
-                seed_fold_invariants(arena, *body, *index, ej, memo, theory);
+                seed_fold_invariants(arena, *body, *index, ej, finite_nonneg, memo, theory);
                 let non_empty = crate::ir::analysis::includes_center(arena, *index, *filter)
                     || (*filter == arena.common.absent
                         && matches!(
@@ -731,11 +990,13 @@ fn export_seeded_to_search(
             mode,
             index,
         } => {
-            let dst_env = get_env(theory, *env, envs, env_rev);
+            let dst_env = get_env(theory, interner, *env, envs, env_rev);
             let ei = export_seeded_to_search(
                 arena,
                 *index,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -748,7 +1009,7 @@ fn export_seeded_to_search(
             t
         }
         Op::Neighbor(env) => {
-            let dst_env = get_env(theory, *env, envs, env_rev);
+            let dst_env = get_env(theory, interner, *env, envs, env_rev);
             let t = theory.make();
             theory.insert_neighbor((dst_env, t));
             t
@@ -760,11 +1021,13 @@ fn export_seeded_to_search(
             decay,
             body,
         } => {
-            let dst_env = get_env(theory, *env, envs, env_rev);
+            let dst_env = get_env(theory, interner, *env, envs, env_rev);
             let ed = export_seeded_to_search(
                 arena,
                 *decay,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -776,6 +1039,8 @@ fn export_seeded_to_search(
                 arena,
                 *body,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -796,11 +1061,13 @@ fn export_seeded_to_search(
             shift,
             value,
         } => {
-            let dst_env = get_env(theory, *env, envs, env_rev);
+            let dst_env = get_env(theory, interner, *env, envs, env_rev);
             let ej = export_seeded_to_search(
                 arena,
                 *index,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -812,6 +1079,8 @@ fn export_seeded_to_search(
                 arena,
                 *weight,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -823,6 +1092,8 @@ fn export_seeded_to_search(
                 arena,
                 *shift,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -834,6 +1105,8 @@ fn export_seeded_to_search(
                 arena,
                 *value,
                 none_term,
+                finite_nonneg,
+                scope_env,
                 theory,
                 interner,
                 memo,
@@ -888,7 +1161,7 @@ fn export_seeded_to_search(
         ));
     }
 
-    memo.insert(id, out);
+    memo.insert((id, finite_nonneg), out);
     out
 }
 
@@ -897,7 +1170,8 @@ fn seed_fold_invariants(
     body: ArenaTermId,
     index: ArenaTermId,
     dst_index: Term,
-    memo: &HashMap<ArenaTermId, Term>,
+    finite_nonneg: bool,
+    memo: &HashMap<(ArenaTermId, bool), Term>,
     theory: &mut Theory,
 ) {
     let mut visited = HashSet::new();
@@ -907,7 +1181,7 @@ fn seed_fold_invariants(
             continue;
         }
         if !arena.free(id).contains(&index) {
-            if let Some(&dst) = memo.get(&id) {
+            if let Some(&dst) = memo.get(&(id, finite_nonneg)) {
                 theory.insert_fold_invariant((dst, dst_index));
             }
             continue;

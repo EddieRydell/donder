@@ -497,6 +497,60 @@ pub(crate) fn fuse(
     })
 }
 
+/// Inline a binary `Mix(a, b)` (`max(a, b)`) into `consumer`'s `Current`-only `port`.
+///
+/// The remaining ports of `consumer` (excluding `port`) stay at `0..consumer.arity - 1`,
+/// and the two mixed inputs occupy `consumer.arity - 1` and `consumer.arity`.
+pub(crate) fn fuse_mix(arena: &mut Arena, consumer: &BoundCall, port: usize) -> Option<BoundCall> {
+    if port >= consumer.arity as usize
+        || !inlineable(arena, consumer.root, consumer.arity, port as u32)
+    {
+        return None;
+    }
+    let dest_env = consumer.env;
+    let p_a = consumer.arity - 1;
+    let p_b = consumer.arity;
+    let absent = arena.common.absent;
+    let read_a = arena.intern(Op::Read {
+        env: dest_env,
+        port: p_a,
+        mode: ReadMode::Current,
+        index: absent,
+    });
+    let read_b = arena.intern(Op::Read {
+        env: dest_env,
+        port: p_b,
+        mode: ReadMode::Current,
+        index: absent,
+    });
+    let mixed = arena.intern(Op::Binary(Binary::Max, read_a, read_b));
+
+    let cons_ports = relocated(consumer.arity, 0, port as i32);
+    let mut cons_memo = HashMap::new();
+    let wired = wire_rec(
+        arena,
+        consumer.root,
+        dest_env,
+        0,
+        0,
+        &cons_ports,
+        mixed,
+        &consumer.frame,
+        &mut cons_memo,
+    );
+
+    let norm = normalize(arena, wired, true);
+    let settled = settle_bound(arena, norm, dest_env, &consumer.frame, None);
+
+    Some(BoundCall {
+        root: settled,
+        env: dest_env,
+        arity: consumer.arity + 1,
+        frame: consumer.frame.clone(),
+        ctx: None,
+    })
+}
+
 /// Evaluate `call.root` under `call.frame` if it is a closed constant color.
 pub(crate) fn observed_color(arena: &Arena, call: &BoundCall) -> Option<Color> {
     if !is_closed(arena, call.root) {

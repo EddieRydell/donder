@@ -41,7 +41,7 @@ fn link_kind(arena: &Arena, id: ArenaTermId) -> LinkKind {
             if op == Binary::Divide
                 && is_per_pixel(arena, a)
                 && !is_per_pixel(arena, b)
-                && arena.bounds(b).away_from_zero()
+                && b != arena.common.zero
             {
                 return LinkKind::DivRight;
             }
@@ -174,7 +174,14 @@ pub(super) fn collect_affine_candidates(
         }
 
         impl AffineWalk<'_> {
-            fn walk(&mut self, t: ArenaTermId, is_root: bool, neg: bool, scale: ArenaTermId) {
+            fn walk(
+                &mut self,
+                t: ArenaTermId,
+                is_root: bool,
+                neg: bool,
+                scale: ArenaTermId,
+                scale_ok: bool,
+            ) {
                 if *self.unsafe_rewrite {
                     return;
                 }
@@ -186,32 +193,34 @@ pub(super) fn collect_affine_candidates(
                     match *self.arena.op(t) {
                         Op::Binary(op, a, b) if kind == LinkKind::AddSub => {
                             if scale != self.one {
-                                if !self.arena.is_finite(scale) {
+                                if !scale_ok {
                                     *self.unsafe_rewrite = true;
                                     return;
                                 }
                                 *self.changed_shape = true;
                             }
                             let sub = op == Binary::Subtract;
-                            self.walk(a, false, neg, scale);
-                            self.walk(b, false, neg ^ sub, scale);
+                            self.walk(a, false, neg, scale, scale_ok);
+                            self.walk(b, false, neg ^ sub, scale, scale_ok);
                         }
                         Op::Unary(Unary::Negate, a) if kind == LinkKind::Negate => {
-                            self.walk(a, false, !neg, scale);
+                            self.walk(a, false, !neg, scale, scale_ok);
                         }
                         Op::Binary(Binary::Multiply, a, b) if kind == LinkKind::ScaleRight => {
                             if scale != self.one {
                                 *self.changed_shape = true;
                             }
+                            let next_ok = scale_ok && self.arena.is_finite(b);
                             let next = self.arena.intern(Op::Binary(Binary::Multiply, scale, b));
-                            self.walk(a, false, neg, next);
+                            self.walk(a, false, neg, next, next_ok);
                         }
                         Op::Binary(Binary::Multiply, a, b) if kind == LinkKind::ScaleLeft => {
                             if scale != self.one {
                                 *self.changed_shape = true;
                             }
+                            let next_ok = scale_ok && self.arena.is_finite(a);
                             let next = self.arena.intern(Op::Binary(Binary::Multiply, scale, a));
-                            self.walk(b, false, neg, next);
+                            self.walk(b, false, neg, next, next_ok);
                         }
                         Op::Binary(Binary::Divide, a, b) if kind == LinkKind::DivRight => {
                             *self.changed_shape = true;
@@ -221,7 +230,7 @@ pub(super) fn collect_affine_candidates(
                             } else {
                                 self.arena.intern(Op::Binary(Binary::Multiply, scale, inv))
                             };
-                            self.walk(a, false, neg, next);
+                            self.walk(a, false, neg, next, scale_ok);
                         }
                         _ => unreachable!(),
                     }
@@ -231,11 +240,11 @@ pub(super) fn collect_affine_candidates(
                 let (key, piece_scale) = if is_per_pixel(self.arena, t) {
                     (Some(t), scale)
                 } else {
-                    let prod = self.arena.intern(Op::Binary(Binary::Multiply, t, scale));
-                    if !self.arena.is_finite(prod) {
+                    if !scale_ok || !self.arena.is_finite(t) {
                         *self.unsafe_rewrite = true;
                         return;
                     }
+                    let prod = self.arena.intern(Op::Binary(Binary::Multiply, t, scale));
                     (None, prod)
                 };
 
@@ -248,7 +257,7 @@ pub(super) fn collect_affine_candidates(
                     }
                     let op = if neg { Binary::Subtract } else { Binary::Add };
                     let combined = self.arena.intern(Op::Binary(op, prev, piece_scale));
-                    if !self.arena.is_finite(combined) {
+                    if key.is_some() && !self.arena.is_finite(combined) {
                         *self.unsafe_rewrite = true;
                         return;
                     }
@@ -278,7 +287,7 @@ pub(super) fn collect_affine_candidates(
             changed_shape: &mut changed_shape,
             unsafe_rewrite: &mut unsafe_rewrite,
         };
-        walker.walk(region_root, true, false, one);
+        walker.walk(region_root, true, false, one, true);
 
         if unsafe_rewrite || !changed_shape || nodes_expanded <= 1 {
             continue;

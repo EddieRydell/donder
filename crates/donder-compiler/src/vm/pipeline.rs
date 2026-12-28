@@ -67,6 +67,7 @@ impl Compiler {
     ) -> Result<Emission<'id>, TargetError> {
         let domain = builder.domain();
         self.saturate(listing.as_deref_mut());
+        self.db.release_scratch();
         let score = self.extract(root)?;
         let memory = Show {
             compiler: self,

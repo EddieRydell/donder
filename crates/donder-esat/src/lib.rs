@@ -43,7 +43,7 @@ pub fn stage(d: Domain) -> u8 {
 }
 
 /// Execution-frequency multiplier for an evaluation stage (`0..=4`).
-pub fn stage_weight(stage: u8) -> u128 {
+pub const fn stage_weight(stage: u8) -> u128 {
     match stage {
         0 | 1 => 1,
         2 | 3 => 4,

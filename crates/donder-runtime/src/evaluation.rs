@@ -10,8 +10,8 @@
 //! (see `docs/performance.md`); `pnpm firmware:build` checks the placement.
 #![cfg_attr(feature = "iram", allow(unsafe_code))]
 use crate::dsl::{
-    Bound, Contributions, Extent, OUTSIDE, Pixels, RunContext, STRIP, ScanQuery, Strip,
-    StripSignals, StripWorkspace,
+    Bound, Contributions, Extent, OUTSIDE, Pixels, QueryBypass, RunContext, STRIP, ScanQuery,
+    Strip, StripSignals, StripWorkspace,
 };
 use crate::format::{self, NONE};
 use crate::resources::{LiveView, ParamsView};
@@ -428,14 +428,19 @@ impl FrameSignals<'_> {
         }
     }
 
+    /// Whether every pixel of input `input` in `start..start + len` is black.
+    #[inline(always)]
+    fn port_black(&self, input: usize, start: usize, len: usize) -> bool {
+        !self.frame(input)[start..start + len]
+            .iter()
+            .any(|&color| color != black())
+    }
+
     /// Whether every input pixel in `start..start + len` is black.
     #[inline(always)]
     fn all_black(&self, start: usize, len: usize) -> bool {
         for input in 0..self.frames.inputs.len() {
-            if self.frame(input)[start..start + len]
-                .iter()
-                .any(|&color| color != black())
-            {
+            if !self.port_black(input, start, len) {
                 return false;
             }
         }
@@ -612,8 +617,21 @@ fn evaluate_layer(
             }
         }
         let mut strip = sampler.strip(workspace);
+        if let QueryBypass::Uniform(color) = strip.probe_query(signals) {
+            if color != black() {
+                for segment in target.segments() {
+                    let base = base(show, segment.fixture, segment.first_cell);
+                    for destination in &mut rendered[base..base + segment.len] {
+                        #[cfg(feature = "work-trace")]
+                        crate::trace::record(crate::trace::Event::Compose);
+                        compose_max(destination, color);
+                    }
+                }
+            }
+            continue;
+        }
         if !cacheable && target.dense() {
-            run_dense::<true>(layout, &mut strip, rendered, signals, None);
+            run_dense::<true>(layout, &mut strip, rendered, signals, None, None);
             continue;
         }
         // Strips gather pixels across fixtures: each pending pixel's target
@@ -665,6 +683,34 @@ fn period(axis: &[crate::arena::Lane<f32>]) -> usize {
     crate::targets::axis_period(axis.len(), |i| axis[i].get().to_bits())
 }
 
+/// Fast-path a strip when an input port with a proven black bypass is black
+/// across the strip's read window `[lo..hi]`.
+#[inline(always)]
+#[iram]
+fn try_black_port_strip(
+    rendered: &mut [Color],
+    signals: &FrameSignals<'_>,
+    black_ports: &[u32],
+    start: usize,
+    chunk: usize,
+    radius: usize,
+) -> bool {
+    let lo = start.saturating_sub(radius);
+    let hi = (start + chunk + radius).min(signals.frames.pixels);
+    for (port, &action) in black_ports.iter().enumerate() {
+        if action != format::PORT_BLACK_RUN && signals.port_black(port, lo, hi - lo) {
+            if action == format::PORT_BLACK_ZERO {
+                rendered[start..start + chunk].fill(black());
+            } else {
+                rendered[start..start + chunk]
+                    .copy_from_slice(&signals.frame(action as usize)[start..start + chunk]);
+            }
+            return true;
+        }
+    }
+    false
+}
+
 /// Contiguous clip spans compose into the destination in place. Operators
 /// write the full plan in target order, so their output needs no scratch copy.
 #[iram]
@@ -675,6 +721,7 @@ fn run_dense<const COMPOSE: bool>(
     rendered: &mut [Color],
     signals: &mut FrameSignals<'_>,
     black_fill: Option<(Color, usize)>,
+    black_ports: Option<(&[u32], usize)>,
 ) {
     let mut colors = [black(); STRIP];
     for segment in layout.target.segments() {
@@ -686,12 +733,20 @@ fn run_dense<const COMPOSE: bool>(
         let mut offset = 0;
         while offset < segment.len {
             let start = first + offset;
-            if !COMPOSE && let Some((fill, radius)) = black_fill {
+            if !COMPOSE {
                 let chunk = (segment.len - offset).min(STRIP);
-                let lo = start.saturating_sub(radius);
-                let hi = (start + chunk + radius).min(signals.frames.pixels);
-                if signals.all_black(lo, hi - lo) {
-                    rendered[start..start + chunk].fill(fill);
+                if let Some((fill, radius)) = black_fill {
+                    let lo = start.saturating_sub(radius);
+                    let hi = (start + chunk + radius).min(signals.frames.pixels);
+                    if signals.all_black(lo, hi - lo) {
+                        rendered[start..start + chunk].fill(fill);
+                        offset += chunk;
+                        continue;
+                    }
+                }
+                if let Some((ports, radius)) = black_ports
+                    && try_black_port_strip(rendered, signals, ports, start, chunk, radius)
+                {
                     offset += chunk;
                     continue;
                 }
@@ -772,6 +827,12 @@ fn run_gathered(
     }
 }
 
+enum OperatorOutcome {
+    Rendered,
+    Black,
+    PassThrough(usize),
+}
+
 /// Operator `node` over every plan-target pixel into `rendered`.
 #[inline(never)]
 #[iram]
@@ -782,7 +843,7 @@ fn evaluate_operator(
     rendered: &mut [Color],
     signals: &mut FrameSignals<'_>,
     programs: &mut Programs<'_, '_>,
-) {
+) -> OperatorOutcome {
     let program = show.program(node.program);
     let context = run_context(
         show,
@@ -797,25 +858,52 @@ fn evaluate_operator(
         params,
     };
     let mut strip = Strip::new(bound, &context, workspace);
+    match strip.probe_query(signals) {
+        QueryBypass::Uniform(color) => {
+            rendered.fill(color);
+            return if color == black() {
+                OperatorOutcome::Black
+            } else {
+                OperatorOutcome::Rendered
+            };
+        }
+        QueryBypass::PassThrough(port) => {
+            rendered.copy_from_slice(signals.frame(port));
+            return OperatorOutcome::PassThrough(port);
+        }
+        QueryBypass::Run => {}
+    }
     let pixels = plan.cursor();
     let pixel = PixelSet::Target(&pixels);
     let layout = StripLayout::new(show, program, plan);
+    let radius = program.read_radius();
     let black_fill = if node.black_inputs != NONE {
-        program
-            .read_radius()
-            .map(|radius| (show.s.colors[node.black_inputs as usize], radius))
+        radius.map(|r| (show.s.colors[node.black_inputs as usize], r))
+    } else {
+        None
+    };
+    let port_actions = show.black_ports(node);
+    let black_ports = if port_actions.iter().any(|&a| a != format::PORT_BLACK_RUN) {
+        radius.map(|r| (port_actions, r))
     } else {
         None
     };
     if plan.dense() {
-        run_dense::<false>(layout, &mut strip, rendered, signals, black_fill);
-        return;
+        run_dense::<false>(
+            layout,
+            &mut strip,
+            rendered,
+            signals,
+            black_fill,
+            black_ports,
+        );
+        return OperatorOutcome::Rendered;
     }
     let end = rendered.len();
     let mut start = 0;
     while start < end {
+        let chunk = (end - start).min(STRIP);
         if let Some((fill, radius)) = black_fill {
-            let chunk = (end - start).min(STRIP);
             let lo = start.saturating_sub(radius);
             let hi = (start + chunk + radius).min(signals.frames.pixels);
             if signals.all_black(lo, hi - lo) {
@@ -823,6 +911,12 @@ fn evaluate_operator(
                 start += chunk;
                 continue;
             }
+        }
+        if let Some((ports, radius)) = black_ports
+            && try_black_port_strip(rendered, signals, ports, start, chunk, radius)
+        {
+            start += chunk;
+            continue;
         }
         let shape = fill_strip(strip.pixels(), layout, start..end, pixel);
         signals.first = start;
@@ -837,6 +931,7 @@ fn evaluate_operator(
         crate::trace::record(crate::trace::Event::Geometry(shape.len));
         start += shape.len;
     }
+    OperatorOutcome::Rendered
 }
 
 #[inline(always)]
@@ -985,21 +1080,68 @@ mod frames {
                         color == black()
                     }
                     format::NODE_OPERATOR => {
-                        evaluate_operator(show, node, plan, rendered, &mut signals, &mut programs);
-                        false
-                    }
-                    _ => {
-                        rendered.fill(black());
-                        if !inputs_black {
-                            for input in 0..inputs.len() {
-                                for (target, &color) in
-                                    rendered.iter_mut().zip(signals.frame(input))
-                                {
-                                    compose_max(target, color);
-                                }
+                        let mut bypassed = None;
+                        for (port, &action) in show.black_ports(node).iter().enumerate() {
+                            if action != format::PORT_BLACK_RUN
+                                && black_frames[show.s.nodes[inputs[port] as usize].buffer as usize]
+                                    .get()
+                            {
+                                bypassed = Some(action);
+                                break;
                             }
                         }
-                        inputs_black
+                        if let Some(action) = bypassed {
+                            if action == format::PORT_BLACK_ZERO {
+                                rendered.fill(black());
+                                true
+                            } else {
+                                let src = action as usize;
+                                rendered.copy_from_slice(signals.frame(src));
+                                black_frames[show.s.nodes[inputs[src] as usize].buffer as usize]
+                                    .get()
+                            }
+                        } else {
+                            match evaluate_operator(
+                                show,
+                                node,
+                                plan,
+                                rendered,
+                                &mut signals,
+                                &mut programs,
+                            ) {
+                                OperatorOutcome::Rendered => false,
+                                OperatorOutcome::Black => true,
+                                OperatorOutcome::PassThrough(port) => black_frames
+                                    [show.s.nodes[inputs[port] as usize].buffer as usize]
+                                    .get(),
+                            }
+                        }
+                    }
+                    _ => {
+                        if inputs_black {
+                            rendered.fill(black());
+                            true
+                        } else {
+                            let mut copied = false;
+                            for (input, &node_id) in inputs.iter().enumerate() {
+                                if black_frames[show.s.nodes[node_id as usize].buffer as usize]
+                                    .get()
+                                {
+                                    continue;
+                                }
+                                if !copied {
+                                    rendered.copy_from_slice(signals.frame(input));
+                                    copied = true;
+                                } else {
+                                    for (target, &color) in
+                                        rendered.iter_mut().zip(signals.frame(input))
+                                    {
+                                        compose_max(target, color);
+                                    }
+                                }
+                            }
+                            !copied
+                        }
                     }
                 }
             };

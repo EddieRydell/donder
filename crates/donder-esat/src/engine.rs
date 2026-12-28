@@ -78,6 +78,10 @@ pub const META_HAS_ORDERED: u8 = 1 << 0;
 pub const META_HAS_VARYING: u8 = 1 << 1;
 pub const META_FREE_OVERFLOW: u8 = 1 << 2;
 pub const META_INDEX_BOUND_VARYING: u8 = 1 << 3;
+/// Proven finite (non-missing) under normal real arithmetic.
+pub const META_DEFINED: u8 = 1 << 4;
+/// Proven finite and non-negative (channel-wise for colors).
+pub const META_NONNEG: u8 = 1 << 5;
 
 #[inline]
 pub fn is_varying_domain(d: Domain) -> bool {
@@ -161,14 +165,28 @@ const fn s4_depth(min_stage: u8, child_max: u8) -> u8 {
     }
 }
 
+#[inline]
+fn bounds_defined_flags(bounds: Band) -> u8 {
+    if bounds.is_finite() {
+        if bounds.nonnegative() {
+            META_DEFINED | META_NONNEG
+        } else {
+            META_DEFINED
+        }
+    } else {
+        0
+    }
+}
+
 impl TermMeta {
     #[inline]
-    pub const fn new(ty: TyId, min_stage: u8, bounds: Band) -> Self {
+    pub fn new(ty: TyId, min_stage: u8, bounds: Band) -> Self {
+        let def = bounds_defined_flags(bounds);
         Self {
             ty,
             min_stage,
             index_bound_stage: 4,
-            flags: 0,
+            flags: def,
             index_bit: NO_INDEX_BIT,
             bounds,
             iter_count: Interval::ANY,
@@ -181,13 +199,7 @@ impl TermMeta {
     }
 
     #[inline]
-    pub const fn with_facts(
-        ty: TyId,
-        min_stage: u8,
-        bounds: Band,
-        flags: u8,
-        free_indices: u64,
-    ) -> Self {
+    pub fn with_facts(ty: TyId, min_stage: u8, bounds: Band, flags: u8, free_indices: u64) -> Self {
         Self::with_depth(
             ty,
             min_stage,
@@ -200,7 +212,7 @@ impl TermMeta {
     }
 
     #[inline]
-    pub const fn with_depth(
+    pub fn with_depth(
         ty: TyId,
         min_stage: u8,
         bounds: Band,
@@ -209,11 +221,12 @@ impl TermMeta {
         min_depth: u8,
         stage4_depth: u8,
     ) -> Self {
+        let def = bounds_defined_flags(bounds);
         Self {
             ty,
             min_stage,
             index_bound_stage: 4,
-            flags,
+            flags: flags | def,
             index_bit: NO_INDEX_BIT,
             bounds,
             iter_count: Interval::ANY,
@@ -223,6 +236,16 @@ impl TermMeta {
             stage4_depth,
             free_indices,
         }
+    }
+
+    #[inline]
+    pub const fn is_defined(self) -> bool {
+        (self.flags & META_DEFINED) != 0
+    }
+
+    #[inline]
+    pub const fn is_nonneg(self) -> bool {
+        (self.flags & META_NONNEG) != 0
     }
 
     #[inline]
@@ -312,6 +335,8 @@ impl TermMeta {
             kind,
             special,
             bounds: self.bounds,
+            defined: self.is_defined(),
+            nonneg: self.is_nonneg(),
         }
     }
 }
@@ -366,7 +391,10 @@ pub struct SearchInterner {
     datums: Vec<Constant>,
     datum_map: HashMap<Constant, DatumId>,
     params: Vec<Vec<ParamMeta>>,
+    env_finite_nonneg: Vec<bool>,
     index_bits: HashMap<(i64, i64), u8>,
+    guard_bits: HashMap<(u32, u32), i64>,
+    guard_bit_counts: HashMap<u32, u8>,
 }
 
 impl Default for SearchInterner {
@@ -383,7 +411,10 @@ impl SearchInterner {
             datums: Vec::with_capacity(64),
             datum_map: HashMap::with_capacity(64),
             params: Vec::with_capacity(16),
+            env_finite_nonneg: Vec::with_capacity(16),
             index_bits: HashMap::with_capacity(16),
+            guard_bits: HashMap::with_capacity(16),
+            guard_bit_counts: HashMap::with_capacity(16),
         };
         this.seed_fixed();
         this
@@ -439,7 +470,41 @@ impl SearchInterner {
         for slots in &mut self.params {
             slots.clear();
         }
+        self.env_finite_nonneg.clear();
         self.index_bits.clear();
+        self.guard_bits.clear();
+        self.guard_bit_counts.clear();
+    }
+
+    pub fn set_env_finite_nonneg(&mut self, env_id: u32, val: bool) {
+        let ei = env_id as usize;
+        if ei >= self.env_finite_nonneg.len() {
+            self.env_finite_nonneg.resize(ei + 1, false);
+        }
+        self.env_finite_nonneg[ei] = val;
+    }
+
+    #[inline]
+    pub fn env_finite_nonneg(&self, env_id: u32) -> bool {
+        self.env_finite_nonneg
+            .get(env_id as usize)
+            .copied()
+            .unwrap_or(false)
+    }
+
+    pub fn guard_bit_for(&mut self, root_id: u32, term_id: u32) -> Option<i64> {
+        if let Some(&bit) = self.guard_bits.get(&(root_id, term_id)) {
+            return Some(bit);
+        }
+        let next = self.guard_bit_counts.entry(root_id).or_insert(0);
+        if *next < 62 {
+            let bit = 1i64 << *next;
+            *next += 1;
+            self.guard_bits.insert((root_id, term_id), bit);
+            Some(bit)
+        } else {
+            None
+        }
     }
 
     pub fn index_bit(&mut self, scope: i64, binder: i64) -> u8 {
@@ -737,6 +802,7 @@ oatlog::compile_egraph_strict!(
         (extern-const $Last Name "Name::Last")
         (extern-const $Table Name "Name::Table")
         (extern-const $RunningSum Name "Name::RunningSum")
+        (extern-const $Current Name "Name::Current")
         (extern-const $Local Name "Name::Local")
         (extern-const $Skip Name "Name::Skip")
         (extern-const $PixelIndex Name "Name::PixelIndex")
@@ -771,6 +837,14 @@ oatlog::compile_egraph_strict!(
             )
             (sort TermVec (Vec Term))
         )
+
+        (sort Signal)
+        (sort SignalVec (Vec Signal))
+        (constructor SigBlack () Signal)
+        (constructor SigLayer (i64) Signal)
+        (constructor SigMix (Signal Signal) Signal :commutative)
+        (constructor SigOp (i64 Term SignalVec) Signal)
+        (relation SigPort (SignalVec i64 Signal))
     )
     {
         // --- Eager TermMeta analysis transfer & merge primitives ---
@@ -800,9 +874,12 @@ oatlog::compile_egraph_strict!(
             };
             let mut flags = (a.flags & b.flags)
                 & (META_HAS_ORDERED | META_HAS_VARYING | META_INDEX_BOUND_VARYING);
+            flags |= (a.flags | b.flags) & (META_DEFINED | META_NONNEG);
             if overflow {
                 flags |= META_FREE_OVERFLOW;
             }
+            let bounds = a.bounds.intersect(b.bounds);
+            flags |= bounds_defined_flags(bounds);
             let index_bit = if a.index_bit == NO_INDEX_BIT {
                 b.index_bit
             } else if b.index_bit == NO_INDEX_BIT {
@@ -816,7 +893,7 @@ oatlog::compile_egraph_strict!(
                 index_bound_stage: a.index_bound_stage.min(b.index_bound_stage),
                 flags,
                 index_bit,
-                bounds: a.bounds.intersect(b.bounds),
+                bounds,
                 iter_count: a.iter_count.intersect(b.iter_count),
                 float_lit_bits,
                 const_datum,
@@ -846,7 +923,7 @@ oatlog::compile_egraph_strict!(
                 ty,
                 min_stage: 0,
                 index_bound_stage: 4,
-                flags: 0,
+                flags: bounds_defined_flags(bounds),
                 index_bit: NO_INDEX_BIT,
                 bounds,
                 iter_count: Interval::ANY,
@@ -876,22 +953,33 @@ oatlog::compile_egraph_strict!(
             let ty = ctx.intern_ty_owned(c.ty());
             let dom = c.domain();
             let st = stage(dom);
-            let flags = if is_varying_domain(dom) {
+            let mut flags = if is_varying_domain(dom) {
                 META_HAS_VARYING
             } else {
                 0
             };
+            if !matches!(c, Context::FrameRate) {
+                flags |= META_DEFINED;
+            }
             TermMeta::with_facts(ty, st, context_bounds_impl(k), flags, 0)
         }
 
         #[prim_func(name = "meta-neighbor")]
-        fn prim_meta_neighbor(_e: Env) -> TermMeta {
-            TermMeta::with_facts(TY_COLOR, 4, Band::ANY, META_HAS_VARYING, 0)
+        fn prim_meta_neighbor(ctx: &SearchInterner, e: Env) -> TermMeta {
+            let mut flags = META_HAS_VARYING;
+            if ctx.env_finite_nonneg(e.0) {
+                flags |= META_DEFINED | META_NONNEG;
+            }
+            TermMeta::with_facts(TY_COLOR, 4, Band::ANY, flags, 0)
         }
 
         #[prim_func(name = "meta-read")]
-        fn prim_meta_read(_e: Env, _i: i64, _m: Name, a: TermMeta) -> TermMeta {
-            let flags = (a.flags & (META_HAS_ORDERED | META_FREE_OVERFLOW)) | META_HAS_VARYING;
+        fn prim_meta_read(ctx: &SearchInterner, e: Env, _i: i64, _m: Name, a: TermMeta) -> TermMeta {
+            let mut flags =
+                (a.flags & (META_HAS_ORDERED | META_FREE_OVERFLOW)) | META_HAS_VARYING;
+            if ctx.env_finite_nonneg(e.0) && (a.ty == TY_VOID || a.is_defined()) {
+                flags |= META_DEFINED | META_NONNEG;
+            }
             TermMeta::with_depth(
                 TY_COLOR,
                 4,
@@ -904,22 +992,38 @@ oatlog::compile_egraph_strict!(
         }
 
         #[prim_func(name = "meta-scan")]
-        fn prim_meta_scan(_e: Env, _i: i64, _d: Name, a: TermMeta, b: TermMeta) -> TermMeta {
-            let (flags, free) = combine_free(a, b);
+        fn prim_meta_scan(
+            ctx: &SearchInterner,
+            e: Env,
+            _i: i64,
+            _d: Name,
+            a: TermMeta,
+            b: TermMeta,
+        ) -> TermMeta {
+            let (mut flags, free) = combine_free(a, b);
+            flags |= META_HAS_ORDERED | META_HAS_VARYING;
+            if ctx.env_finite_nonneg(e.0) && a.is_defined() && b.is_defined() {
+                flags |= META_DEFINED;
+                if a.is_nonneg() && b.is_nonneg() {
+                    flags |= META_NONNEG;
+                }
+            }
             TermMeta::with_depth(
                 TY_COLOR,
                 4,
                 Band::ANY,
-                flags | META_HAS_ORDERED | META_HAS_VARYING,
+                flags,
                 free,
                 a.min_depth.max(b.min_depth).saturating_add(1),
                 s4_depth(4, a.stage4_depth.max(b.stage4_depth)),
             )
         }
 
+        #[allow(clippy::too_many_arguments)]
         #[prim_func(name = "meta-tap")]
         fn prim_meta_tap(
-            _e: Env,
+            ctx: &SearchInterner,
+            e: Env,
             _i: i64,
             _m: Name,
             j: TermMeta,
@@ -927,12 +1031,16 @@ oatlog::compile_egraph_strict!(
             b: TermMeta,
             c: TermMeta,
         ) -> TermMeta {
-            let flags = (j.flags | a.flags | b.flags | c.flags) & META_FREE_OVERFLOW;
+            let mut flags = (j.flags | a.flags | b.flags | c.flags) & META_FREE_OVERFLOW;
             let free = if flags != 0 {
                 0
             } else {
                 j.free_indices | a.free_indices | b.free_indices | c.free_indices
             };
+            flags |= META_HAS_ORDERED | META_HAS_VARYING;
+            if ctx.env_finite_nonneg(e.0) && a.is_defined() && b.is_defined() && c.is_defined() {
+                flags |= META_DEFINED;
+            }
             let md = j
                 .min_depth
                 .max(a.min_depth)
@@ -946,15 +1054,7 @@ oatlog::compile_egraph_strict!(
                     .max(b.stage4_depth)
                     .max(c.stage4_depth),
             );
-            TermMeta::with_depth(
-                TY_COLOR,
-                4,
-                Band::ANY,
-                flags | META_HAS_ORDERED | META_HAS_VARYING,
-                free,
-                md,
-                s4d,
-            )
+            TermMeta::with_depth(TY_COLOR, 4, Band::ANY, flags, free, md, s4d)
         }
 
         #[prim_func(name = "meta-unary")]
@@ -970,6 +1070,56 @@ oatlog::compile_egraph_strict!(
             let mut flags = a.flags & (META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW);
             if matches!(u, Unary::GroupMin | Unary::GroupMax) {
                 flags &= !META_HAS_VARYING;
+            }
+            if a.is_defined()
+                && (matches!(
+                    u,
+                    Unary::Negate
+                        | Unary::Abs
+                        | Unary::Floor
+                        | Unary::Ceil
+                        | Unary::Round
+                        | Unary::Sin
+                        | Unary::Cos
+                        | Unary::Smoothstep
+                        | Unary::Rand
+                        | Unary::IntToFloat
+                        | Unary::FloatToInt
+                        | Unary::Red
+                        | Unary::Green
+                        | Unary::Blue
+                        | Unary::Hue
+                        | Unary::Saturation
+                        | Unary::Intensity
+                        | Unary::Invert
+                        | Unary::Not
+                        | Unary::Len
+                ) || (u == Unary::Sqrt && a.is_nonneg()))
+            {
+                flags |= META_DEFINED;
+                if matches!(
+                    u,
+                    Unary::Abs
+                        | Unary::Smoothstep
+                        | Unary::Rand
+                        | Unary::Saturation
+                        | Unary::Intensity
+                        | Unary::Sqrt
+                ) || (a.is_nonneg()
+                    && matches!(
+                        u,
+                        Unary::Red
+                            | Unary::Green
+                            | Unary::Blue
+                            | Unary::Floor
+                            | Unary::Ceil
+                            | Unary::Round
+                            | Unary::IntToFloat
+                            | Unary::FloatToInt
+                    ))
+                {
+                    flags |= META_NONNEG;
+                }
             }
             TermMeta::with_depth(
                 ty,
@@ -991,14 +1141,55 @@ oatlog::compile_egraph_strict!(
             b_id: Term,
             b: TermMeta,
         ) -> TermMeta {
-            let ty = ctx.resolve_output_ty(Binary::from(op).output(), a.ty);
+            let bin = Binary::from(op);
+            let ty = ctx.resolve_output_ty(bin.output(), a.ty);
             let st = a.min_stage.max(b.min_stage);
             let mut bounds = binary_range_impl(op, a.bounds, b.bounds, a.ty, ty);
             if op == Name::Multiply && a_id == b_id && a.ty != TY_INT {
                 let abs = a.bounds.abs();
                 bounds = bounds.intersect(abs.times(abs));
             }
-            let (flags, free) = combine_free(a, b);
+            let (mut flags, free) = combine_free(a, b);
+            let defined = match bin {
+                Binary::ValueOr => a.is_defined() || b.is_defined(),
+                Binary::Divide => {
+                    a.is_defined()
+                        && b.is_defined()
+                        && (a.ty == TY_INT || b.bounds.away_from_zero())
+                }
+                Binary::Remainder => a.ty == TY_INT && a.is_defined() && b.is_defined(),
+                Binary::CurveSample | Binary::GradientSample => b.is_defined(),
+                Binary::Add
+                | Binary::Subtract
+                | Binary::Multiply
+                | Binary::Min
+                | Binary::Max
+                | Binary::Atan2
+                | Binary::Equal
+                | Binary::NotEqual
+                | Binary::Less
+                | Binary::LessEqual
+                | Binary::Greater
+                | Binary::GreaterEqual => a.is_defined() && b.is_defined(),
+                _ => false,
+            };
+            if defined {
+                flags |= META_DEFINED;
+                if matches!(bin, Binary::GradientSample)
+                    || (a.is_nonneg()
+                        && b.is_nonneg()
+                        && (matches!(
+                            bin,
+                            Binary::Add
+                                | Binary::Multiply
+                                | Binary::Min
+                                | Binary::Max
+                                | Binary::ValueOr
+                        ) || (bin == Binary::Divide && b.bounds.away_from_zero())))
+                {
+                    flags |= META_NONNEG;
+                }
+            }
             TermMeta::with_depth(
                 ty,
                 st,
@@ -1018,16 +1209,43 @@ oatlog::compile_egraph_strict!(
             b: TermMeta,
             c: TermMeta,
         ) -> TermMeta {
-            let ty = ctx.resolve_output_ty(Ternary::from(op).output(), a.ty);
+            let tern = Ternary::from(op);
+            let ty = ctx.resolve_output_ty(tern.output(), a.ty);
             let st = a.min_stage.max(b.min_stage).max(c.min_stage);
             let bounds = ternary_range_impl(op, a.bounds, b.bounds, c.bounds);
-            let flags = (a.flags | b.flags | c.flags)
+            let mut flags = (a.flags | b.flags | c.flags)
                 & (META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW);
             let free = if (flags & META_FREE_OVERFLOW) != 0 {
                 0
             } else {
                 a.free_indices | b.free_indices | c.free_indices
             };
+            if matches!(
+                tern,
+                Ternary::Rgb | Ternary::Hsv | Ternary::Mix | Ternary::Clamp
+            ) && a.is_defined()
+                && b.is_defined()
+                && c.is_defined()
+            {
+                flags |= META_DEFINED;
+                let nonneg = match tern {
+                    Ternary::Rgb => a.is_nonneg() && b.is_nonneg() && c.is_nonneg(),
+                    Ternary::Hsv => c.is_nonneg(),
+                    Ternary::Mix => {
+                        let tb = c.bounds.whole();
+                        tb.is_finite()
+                            && tb.min >= 0.0
+                            && tb.max <= 1.0
+                            && a.is_nonneg()
+                            && b.is_nonneg()
+                    }
+                    Ternary::Clamp => b.is_nonneg() && c.is_nonneg(),
+                    _ => false,
+                };
+                if nonneg {
+                    flags |= META_NONNEG;
+                }
+            }
             TermMeta::with_depth(
                 ty,
                 st,
@@ -1085,13 +1303,19 @@ oatlog::compile_egraph_strict!(
         #[prim_func(name = "meta-choose")]
         fn prim_meta_choose(c: TermMeta, a: TermMeta, b: TermMeta) -> TermMeta {
             let st = c.min_stage.max(a.min_stage).max(b.min_stage);
-            let flags = (c.flags | a.flags | b.flags)
+            let mut flags = (c.flags | a.flags | b.flags)
                 & (META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW);
             let free = if (flags & META_FREE_OVERFLOW) != 0 {
                 0
             } else {
                 c.free_indices | a.free_indices | b.free_indices
             };
+            if c.is_defined() && a.is_defined() && b.is_defined() {
+                flags |= META_DEFINED;
+                if a.is_nonneg() && b.is_nonneg() {
+                    flags |= META_NONNEG;
+                }
+            }
             TermMeta::with_depth(
                 a.ty,
                 st,
@@ -1234,11 +1458,15 @@ oatlog::compile_egraph_strict!(
 
         #[prim_func(name = "with-fract-bounds")]
         fn prim_with_fract_bounds(ma: TermMeta) -> TermMeta {
+            let mut flags = ma.flags & (META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW);
+            if ma.is_defined() {
+                flags |= META_DEFINED | META_NONNEG;
+            }
             TermMeta::with_depth(
                 ma.ty,
                 ma.min_stage,
                 Band::scalar(0.0, 1.0, !ma.bounds.is_finite()),
-                ma.flags & (META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW),
+                flags,
                 ma.free_indices,
                 ma.min_depth.saturating_add(2),
                 s4_depth(ma.min_stage, ma.stage4_depth.saturating_add(1)),
@@ -1359,6 +1587,70 @@ oatlog::compile_egraph_strict!(
         #[prim_func(name = "is-finite-meta")]
         fn prim_is_finite_meta(m: TermMeta) -> bool {
             m.bounds.is_finite()
+        }
+
+        #[prim_func(name = "is-defined-meta")]
+        fn prim_is_defined_meta(m: TermMeta) -> bool {
+            m.is_defined()
+        }
+
+        #[prim_func(name = "is-nonneg-meta")]
+        fn prim_is_nonneg_meta(m: TermMeta) -> bool {
+            m.is_nonneg()
+        }
+
+        #[prim_func(name = "is-stage1-guard-var")]
+        fn prim_is_stage1_guard_var(m: TermMeta) -> bool {
+            m.ty == TY_FLOAT
+                && m.min_stage == 1
+                && m.const_datum == NO_DATUM
+                && m.float_lit_bits == NO_FLOAT_LIT
+                && !m.has_any_free()
+        }
+
+        #[prim_func(name = "is-stage0-meta")]
+        fn prim_is_stage0_meta(m: TermMeta) -> bool {
+            m.min_stage == 0
+        }
+
+        #[prim_func(name = "is-nonzero-stage")]
+        fn prim_is_nonzero_stage(m: TermMeta) -> bool {
+            m.min_stage > 0
+        }
+
+        #[prim_func(name = "is-add-sub")]
+        fn prim_is_add_sub(op: Name) -> bool {
+            matches!(op, Name::Add | Name::Subtract)
+        }
+
+        #[prim_func(name = "is-color-propagate-bin")]
+        fn prim_is_color_propagate_bin(op: Name) -> bool {
+            matches!(op, Name::Add | Name::Max | Name::Multiply)
+        }
+
+        #[prim_func(name = "bitor")]
+        fn prim_bitor(a: i64, b: i64) -> i64 {
+            a | b
+        }
+
+        #[prim_func(name = "has-bit")]
+        fn prim_has_bit(mask: i64, bit: i64) -> bool {
+            (mask & bit) != 0
+        }
+
+        #[prim_func(name = "lacks-bit")]
+        fn prim_lacks_bit(mask: i64, bit: i64) -> bool {
+            (mask & bit) == 0
+        }
+
+        #[prim_func(name = "guard-bit")]
+        fn prim_guard_bit(ctx: &mut SearchInterner, r: Term, g: Term) -> Option<i64> {
+            ctx.guard_bit_for(r.0, g.0)
+        }
+
+        #[prim_func(name = "merge-spec")]
+        fn prim_merge_spec(a: Term, b: Term) -> Term {
+            if a.0 <= b.0 { a } else { b }
         }
 
         #[prim_func(name = "is-nonnegative-meta")]
@@ -1831,6 +2123,7 @@ oatlog::compile_egraph_strict!(
         (let $yes (Const $DATUM_YES))
         (let $no (Const $DATUM_NO))
         (let $neg_one (Const $DATUM_NEG_ONE))
+        (let $sig_black (SigBlack))
 
         // Eager per-e-class metadata analysis (`ty`, `min_stage`, `bounds`, `iter_count`, `float_lit`).
         (analysis term-meta (Term) TermMeta
@@ -1952,6 +2245,32 @@ oatlog::compile_egraph_strict!(
         // Structural 2-level confluent simplifications: settled automatically
         // inside `canonicalize()` with dirty-table early skip and auto `:subsume`.
         (ruleset simplify :confluent)
+
+        // Confluent Signal simplifications, parameter identity bindings, and
+        // cross-sort Term -> Signal collapse.
+        (relation SigParamVal (Env i64 Term))
+        (relation SigNonneg (Signal))
+        (SigNonneg $sig_black)
+        (rule ((= s (SigLayer _))) ((SigNonneg s)) :ruleset simplify)
+        (rule ((= s (SigMix a b)) (SigNonneg a) (SigNonneg b))
+              ((SigNonneg s)) :ruleset simplify)
+        (rule ((= s (SigOp _ body _)) (= mb (term-meta body)) (is-nonneg-meta mb))
+              ((SigNonneg s)) :ruleset simplify)
+        (rule ((= p (Param e i)) (SigParamVal e i c))
+              ((union p c) (subsume (Param e i))) :ruleset simplify)
+        (rule ((= t (Ternary $Hsv (Unary $Hue c) (Unary $Saturation c) (Unary $Intensity c)))
+               (= mc (term-meta c)) (is-nonneg-meta mc))
+              ((union t c)
+               (subsume (Ternary $Hsv (Unary $Hue c) (Unary $Saturation c) (Unary $Intensity c))))
+              :ruleset simplify)
+
+        (rewrite (SigMix $sig_black x) x :ruleset simplify)
+        (rewrite (SigMix x $sig_black) x :ruleset simplify)
+        (rewrite (SigMix x x) x :ruleset simplify)
+        (rule ((= s (SigOp op $black inputs)))
+              ((union s $sig_black) (subsume (SigOp op $black inputs))) :ruleset simplify)
+        (rule ((= s (SigOp op body inputs)) (= body (Read _ p $Current _)) (SigPort inputs p src))
+              ((union s src) (subsume (SigOp op body inputs))) :ruleset simplify)
 
         (rewrite (Read e p $Local (Binary $Add (Context $PixelIndex) x))
                  (Read e p $Skip x) :ruleset simplify)
@@ -2292,12 +2611,11 @@ oatlog::compile_egraph_strict!(
                (= mk (term-meta k)) (is-low-stage mk))
               ((let r (Binary $Multiply t k)) (CheckProduct n x r)) :ruleset explore)
 
-        // Reciprocal hoisting: hoist lower-stage float divisors whose present
-        // values are bounded away from zero (so `1 / d` cannot overflow to NaN
-        // for any present `d`; missing `d` stays missing on both sides).
-        (rule ((= n (Binary $Divide x d)) (!= d $one)
+        // Reciprocal hoisting: hoist lower-stage float divisors (`real(x / d)`
+        // maps `d == 0` and missing `d` to `NaN`, matching `real(x * real(1 / d))`).
+        (rule ((= n (Binary $Divide x d)) (!= x $one) (!= d $one) (!= d $zero)
                (= mx (term-meta x)) (is-real mx)
-               (= md (term-meta d)) (is-float md) (stage-lt md mx) (is-away-from-zero-meta md))
+               (= md (term-meta d)) (is-float md) (stage-lt md mx))
               ((let inv (Binary $Divide $one d))
                (let r (Binary $Multiply x inv))
                (Candidate n r 4)) :ruleset explore)
@@ -2381,9 +2699,6 @@ oatlog::compile_egraph_strict!(
                (Candidate n r 4)) :ruleset explore)
 
         // Color & HSV hoisting / factoring / RGB-space desaturation.
-        (rule ((= n (Ternary $Hsv (Unary $Hue c) (Unary $Saturation c) (Unary $Intensity c)))
-               (= mc (term-meta c)) (is-finite-meta mc) (is-nonnegative-meta mc))
-              ((Candidate n c 0)) :ruleset explore)
         (rule ((any-of ((= n (Ternary $Hsv (Unary $Hue c) (Unary $Saturation c) (Binary $Multiply (Unary $Intensity c) k))))
                        ((= n (Ternary $Hsv (Unary $Hue c) (Unary $Saturation c) (Binary $Multiply k (Unary $Intensity c))))))
                (= mk (term-meta k)) (is-float mk)
@@ -2616,5 +2931,210 @@ oatlog::compile_egraph_strict!(
                (= mb (term-meta b)) (is-color mb))
               ((let inner (Fold $Sum j b f $black))
                (CheckScale n a inner)) :ruleset explore)
+
+        // --- In-e-graph stage-1 conditional specialization ---
+        // Discovers stage-1 float controllers along color-typed stage-4 paths from
+        // each `BodyRoot`, computes exact per-term dependency bitmasks, and
+        // evaluates `fast` under `g == 0.0` / `g == 1.0` inside `oatlog` so all
+        // eager confluent hooks and `simplify` rules collapse dead subtrees.
+        (ruleset spec_cands)
+        (ruleset spec_mask)
+        (ruleset spec_need)
+        (ruleset spec_eval)
+
+        (relation BodyRoot (Term))
+        (relation SpecScope (Term Term))
+        (relation ColorReach (Term Term))
+        (relation GuardCand (Term Term Term))
+        (function guard-bit-of (Term Term) i64 :no-merge)
+        (function guard-mask (Term Term) i64 :merge (bitor old new))
+        (relation SpecNeed (Term Term Term Term))
+        (function spec-val (Term Term Term) Term :merge (merge-spec old new))
+
+        // Phase 1 (`spec_cands`): walk only the stage-4 color spine from each
+        // `BodyRoot` to discover stage-1 float guard candidates.
+        (rule ((BodyRoot r)) ((ColorReach r r)) :ruleset spec_cands)
+        (rule ((ColorReach r t) (= t (Binary op a b)) (is-color-propagate-bin op)
+               (= ma (term-meta a)) (is-color ma) (is-stage4 ma))
+              ((ColorReach r a)) :ruleset spec_cands)
+        (rule ((ColorReach r t) (= t (Binary op a b)) (is-color-propagate-bin op)
+               (= mb (term-meta b)) (is-color mb) (is-stage4 mb))
+              ((ColorReach r b)) :ruleset spec_cands)
+        (rule ((ColorReach r t) (= t (Ternary $Mix a b _))
+               (= ma (term-meta a)) (is-color ma) (is-stage4 ma))
+              ((ColorReach r a)) :ruleset spec_cands)
+        (rule ((ColorReach r t) (= t (Ternary $Mix a b _))
+               (= mb (term-meta b)) (is-color mb) (is-stage4 mb))
+              ((ColorReach r b)) :ruleset spec_cands)
+        (rule ((ColorReach r t) (= t (Choose _ a b))
+               (= ma (term-meta a)) (is-color ma) (is-stage4 ma))
+              ((ColorReach r a)) :ruleset spec_cands)
+        (rule ((ColorReach r t) (= t (Choose _ a b))
+               (= mb (term-meta b)) (is-color mb) (is-stage4 mb))
+              ((ColorReach r b)) :ruleset spec_cands)
+
+        (rule ((ColorReach r t) (= t (Ternary $Mix a b w))
+               (= mw (term-meta w)) (is-stage1-guard-var mw))
+              ((GuardCand r w $zero) (GuardCand r w $one)) :ruleset spec_cands)
+        (rule ((ColorReach r t) (= t (Binary $Multiply a b))
+               (= ma (term-meta a)) (is-stage4 ma)
+               (= mb (term-meta b)) (is-stage1-guard-var mb))
+              ((GuardCand r b $zero) (GuardCand r b $one)) :ruleset spec_cands)
+        (rule ((ColorReach r t) (= t (Binary $Multiply a b))
+               (= mb (term-meta b)) (is-stage4 mb)
+               (= ma (term-meta a)) (is-stage1-guard-var ma))
+              ((GuardCand r a $zero) (GuardCand r a $one)) :ruleset spec_cands)
+        (rule ((ColorReach r t) (= t (Ternary $Hsv h _ _))
+               (= h (Binary op a b)) (is-add-sub op)
+               (= mb (term-meta b)) (is-stage1-guard-var mb))
+              ((GuardCand r b $zero)) :ruleset spec_cands)
+        (rule ((ColorReach r t) (= t (Ternary $Hsv h _ _))
+               (= h (Binary op a b)) (is-add-sub op)
+               (= ma (term-meta a)) (is-stage1-guard-var ma))
+              ((GuardCand r a $zero)) :ruleset spec_cands)
+
+        // Unwrap linear stage-1 wrappers (`amount = scream * k`, `1 + 0.38 * scream`).
+        (rule ((GuardCand r g $zero) (= g (Binary $Multiply a b))
+               (= ma (term-meta a)) (is-stage1-guard-var ma)
+               (= mb (term-meta b)) (is-low-stage mb))
+              ((GuardCand r a $zero)) :ruleset spec_cands)
+        (rule ((GuardCand r g $zero) (= g (Binary $Multiply a b))
+               (= mb (term-meta b)) (is-stage1-guard-var mb)
+               (= ma (term-meta a)) (is-low-stage ma))
+              ((GuardCand r b $zero)) :ruleset spec_cands)
+        (rule ((GuardCand r g $zero) (= g (Binary op a b)) (is-add-sub op)
+               (= ma (term-meta a)) (is-stage1-guard-var ma)
+               (= mb (term-meta b)) (is-stage0-meta mb))
+              ((GuardCand r a $zero)) :ruleset spec_cands)
+        (rule ((GuardCand r g $zero) (= g (Binary op a b)) (is-add-sub op)
+               (= mb (term-meta b)) (is-stage1-guard-var mb)
+               (= ma (term-meta a)) (is-stage0-meta ma))
+              ((GuardCand r b $zero)) :ruleset spec_cands)
+
+        // Phase 2 (`spec_mask`): compute per-root dependency bitmasks only for
+        // roots that actually have guard candidates, stopping at stage-0 subtrees.
+        (rule ((GuardCand r g _) (= bit (guard-bit r g)))
+              ((SpecScope r r) (set (guard-bit-of r g) bit) (set (guard-mask r g) bit))
+              :ruleset spec_mask)
+        (rule ((SpecScope r t)) ((set (guard-mask r t) 0)) :ruleset spec_mask)
+        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Unary _ a)))
+              ((SpecScope r a)) :ruleset spec_mask)
+        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Binary _ a b)))
+              ((SpecScope r a) (SpecScope r b)) :ruleset spec_mask)
+        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Ternary _ a b c)))
+              ((SpecScope r a) (SpecScope r b) (SpecScope r c)) :ruleset spec_mask)
+        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Quaternary _ a b c d)))
+              ((SpecScope r a) (SpecScope r b) (SpecScope r c) (SpecScope r d)) :ruleset spec_mask)
+        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Choose c a b)))
+              ((SpecScope r c) (SpecScope r a) (SpecScope r b)) :ruleset spec_mask)
+        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Read _ _ _ idx)))
+              ((SpecScope r idx)) :ruleset spec_mask)
+        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Scan _ _ _ d b)))
+              ((SpecScope r d) (SpecScope r b)) :ruleset spec_mask)
+        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Tap _ _ _ idx w sh v)))
+              ((SpecScope r idx) (SpecScope r w) (SpecScope r sh) (SpecScope r v)) :ruleset spec_mask)
+        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Index _ _ lo hi _ _)))
+              ((SpecScope r lo) (SpecScope r hi)) :ruleset spec_mask)
+        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt) (= t (Fold _ j body f d)))
+              ((SpecScope r j) (SpecScope r body) (SpecScope r f) (SpecScope r d)) :ruleset spec_mask)
+        // Conservatively treat TermVec-bearing nodes as dependent on every guard var.
+        (rule ((SpecScope r t) (= mt (term-meta t)) (is-nonzero-stage mt)
+               (any-of ((= t (Switch _ _))) ((= t (Pick _ _))) ((= t (Items _)))))
+              ((set (guard-mask r t) -1)) :ruleset spec_mask)
+
+        (rule ((SpecScope r t) (= t (Unary _ a)) (= ma (guard-mask r a)) (!= ma 0))
+              ((set (guard-mask r t) ma)) :ruleset spec_mask)
+        (rule ((SpecScope r t) (= t (Binary _ a b)) (= ma (guard-mask r a)) (= mb (guard-mask r b))
+               (= m (bitor ma mb)) (!= m 0))
+              ((set (guard-mask r t) m)) :ruleset spec_mask)
+        (rule ((SpecScope r t) (= t (Ternary _ a b c))
+               (= ma (guard-mask r a)) (= mb (guard-mask r b)) (= mc (guard-mask r c))
+               (= m (bitor (bitor ma mb) mc)) (!= m 0))
+              ((set (guard-mask r t) m)) :ruleset spec_mask)
+        (rule ((SpecScope r t) (= t (Quaternary _ a b c d))
+               (= ma (guard-mask r a)) (= mb (guard-mask r b)) (= mc (guard-mask r c)) (= md (guard-mask r d))
+               (= m (bitor (bitor ma mb) (bitor mc md))) (!= m 0))
+              ((set (guard-mask r t) m)) :ruleset spec_mask)
+        (rule ((SpecScope r t) (= t (Choose c a b))
+               (= mc (guard-mask r c)) (= ma (guard-mask r a)) (= mb (guard-mask r b))
+               (= m (bitor (bitor mc ma) mb)) (!= m 0))
+              ((set (guard-mask r t) m)) :ruleset spec_mask)
+        (rule ((SpecScope r t) (= t (Read _ _ _ idx)) (= m (guard-mask r idx)) (!= m 0))
+              ((set (guard-mask r t) m)) :ruleset spec_mask)
+        (rule ((SpecScope r t) (= t (Scan _ _ _ d b)) (= md (guard-mask r d)) (= mb (guard-mask r b))
+               (= m (bitor md mb)) (!= m 0))
+              ((set (guard-mask r t) m)) :ruleset spec_mask)
+        (rule ((SpecScope r t) (= t (Tap _ _ _ idx w sh v))
+               (= m1 (bitor (guard-mask r idx) (guard-mask r w)))
+               (= m2 (bitor (guard-mask r sh) (guard-mask r v)))
+               (= m (bitor m1 m2)) (!= m 0))
+              ((set (guard-mask r t) m)) :ruleset spec_mask)
+        (rule ((SpecScope r t) (= t (Index _ _ lo hi _ _))
+               (= m (bitor (guard-mask r lo) (guard-mask r hi))) (!= m 0))
+              ((set (guard-mask r t) m)) :ruleset spec_mask)
+        (rule ((SpecScope r t) (= t (Fold _ j body f d))
+               (= m1 (bitor (guard-mask r j) (guard-mask r body)))
+               (= m2 (bitor (guard-mask r f) (guard-mask r d)))
+               (= m (bitor m1 m2)) (!= m 0))
+              ((set (guard-mask r t) m)) :ruleset spec_mask)
+
+        // Top-down demand along dependent subterms; invariant children map to themselves.
+        (rule ((GuardCand r g val) (= bit (guard-bit-of r g)) (= mr (guard-mask r r)) (has-bit mr bit))
+              ((SpecNeed r g val r) (set (spec-val g val g) val)) :ruleset spec_need)
+        (rule ((SpecNeed r g val t) (!= t g) (= bit (guard-bit-of r g)) (= t (Unary _ a))
+               (= ma (guard-mask r a)) (has-bit ma bit))
+              ((SpecNeed r g val a)) :ruleset spec_need)
+        (rule ((SpecNeed r g val t) (!= t g) (= bit (guard-bit-of r g))
+               (any-of ((= t (Binary _ a _))) ((= t (Binary _ _ a)))
+                       ((= t (Ternary _ a _ _))) ((= t (Ternary _ _ a _))) ((= t (Ternary _ _ _ a)))
+                       ((= t (Quaternary _ a _ _ _))) ((= t (Quaternary _ _ a _ _)))
+                       ((= t (Quaternary _ _ _ a _))) ((= t (Quaternary _ _ _ _ a)))
+                       ((= t (Choose a _ _))) ((= t (Choose _ a _))) ((= t (Choose _ _ a))))
+               (= ma (guard-mask r a)) (has-bit ma bit))
+              ((SpecNeed r g val a)) :ruleset spec_need)
+        (rule ((SpecNeed r g val t) (!= t g) (= bit (guard-bit-of r g))
+               (any-of ((= t (Binary _ a _))) ((= t (Binary _ _ a)))
+                       ((= t (Ternary _ a _ _))) ((= t (Ternary _ _ a _))) ((= t (Ternary _ _ _ a)))
+                       ((= t (Quaternary _ a _ _ _))) ((= t (Quaternary _ _ a _ _)))
+                       ((= t (Quaternary _ _ _ a _))) ((= t (Quaternary _ _ _ _ a)))
+                       ((= t (Choose a _ _))) ((= t (Choose _ a _))) ((= t (Choose _ _ a))))
+               (= ma (guard-mask r a)) (lacks-bit ma bit))
+              ((set (spec-val g val a) a)) :ruleset spec_need)
+        (rule ((SpecNeed r g val t) (!= t g) (= bit (guard-bit-of r g))
+               (= t (Fold _ j _ _ _)) (= mj (guard-mask r j)) (lacks-bit mj bit)
+               (any-of ((= t (Fold _ _ a _ _))) ((= t (Fold _ _ _ a _))) ((= t (Fold _ _ _ _ a))))
+               (= ma (guard-mask r a)) (has-bit ma bit))
+              ((SpecNeed r g val a)) :ruleset spec_need)
+        (rule ((SpecNeed r g val t) (!= t g) (= bit (guard-bit-of r g))
+               (= t (Fold _ j _ _ _)) (= mj (guard-mask r j)) (lacks-bit mj bit)
+               (any-of ((= t (Fold _ _ a _ _))) ((= t (Fold _ _ _ a _))) ((= t (Fold _ _ _ _ a))))
+               (= ma (guard-mask r a)) (lacks-bit ma bit))
+              ((set (spec-val g val a) a)) :ruleset spec_need)
+
+        // Bottom-up specialization inside the e-graph using `spec-val` function congruence.
+        (rule ((SpecNeed _ g val t) (!= t g) (= t (Unary op a)) (= na (spec-val g val a)))
+              ((let r (Unary op na)) (set (spec-val g val t) r)) :ruleset spec_eval)
+        (rule ((SpecNeed _ g val t) (!= t g) (= t (Binary op a b))
+               (= na (spec-val g val a)) (= nb (spec-val g val b)))
+              ((let r (Binary op na nb)) (set (spec-val g val t) r)) :ruleset spec_eval)
+        (rule ((SpecNeed _ g val t) (!= t g) (= t (Ternary op a b c))
+               (= na (spec-val g val a)) (= nb (spec-val g val b)) (= nc (spec-val g val c)))
+              ((let r (Ternary op na nb nc)) (set (spec-val g val t) r)) :ruleset spec_eval)
+        (rule ((SpecNeed _ g val t) (!= t g) (= t (Quaternary op a b c d))
+               (= na (spec-val g val a)) (= nb (spec-val g val b))
+               (= nc (spec-val g val c)) (= nd (spec-val g val d)))
+              ((let r (Quaternary op na nb nc nd)) (set (spec-val g val t) r)) :ruleset spec_eval)
+        (rule ((SpecNeed _ g val t) (!= t g) (= t (Choose c a b))
+               (= nc (spec-val g val c)) (= na (spec-val g val a)) (= nb (spec-val g val b)))
+              ((let r (Choose nc na nb)) (set (spec-val g val t) r)) :ruleset spec_eval)
+        (rule ((SpecNeed _ g val t) (!= t g) (= t (Fold op j body f d))
+               (= nbody (spec-val g val body)) (= nf (spec-val g val f)) (= nd (spec-val g val d)))
+              ((let r (Fold op j nbody nf nd)) (set (spec-val g val t) r)) :ruleset spec_eval)
+
+        (schedule run_spec
+            (saturate spec_cands)
+            (saturate spec_mask)
+            (saturate spec_need)
+            (saturate spec_eval))
     )
 );

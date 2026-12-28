@@ -389,6 +389,16 @@ impl Compiler {
         (dark, self.arg_constants(args))
     }
 
+    pub(crate) fn slot_black_ports(&self, id: Id) -> &[donder_runtime::builder::PortBlack] {
+        let ShowNode::Invoke { argv, .. } = *self.raw_node(id) else {
+            unreachable!("unbound function")
+        };
+        let ShowNode::Slots { black_ports, .. } = self.raw_node(argv) else {
+            unreachable!("unbound function")
+        };
+        black_ports
+    }
+
     #[cfg(test)]
     pub(crate) fn slots(&self, id: Id) -> (Option<Color>, Vec<Value>) {
         let (dark, args) = self.slot_constants(id);

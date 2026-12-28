@@ -736,6 +736,15 @@ pub(crate) struct Bound<'a> {
     pub(crate) params: ParamsView<'a>,
 }
 
+/// Frame-uniform bypass discovered by running a program's `query` block once
+/// when its `body` is a single top-level scalar `Branch`.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum QueryBypass {
+    Run,
+    Uniform(Color),
+    PassThrough(usize),
+}
+
 pub(crate) struct Strip<'a, 'w> {
     bound: Bound<'a>,
     context: RunContext,
@@ -745,6 +754,7 @@ pub(crate) struct Strip<'a, 'w> {
     /// Pixel count and extent of the initialized target block.
     shape: Option<(i32, [u32; 9])>,
     extent: Extent,
+    query_ran: bool,
 }
 
 #[iram]
@@ -762,7 +772,83 @@ impl<'a, 'w> Strip<'a, 'w> {
             scratch: Scratch::new(workspace.arena, bound.program),
             shape: None,
             extent: Extent::default(),
+            query_ran: false,
         }
+    }
+
+    /// If `body` is a single top-level scalar `Branch` with a trivial bypass arm
+    /// (constant uniform color or single `Current` signal pass-through) finalized
+    /// in `query`, run `query` once and return the bypass when that arm is selected.
+    pub(crate) fn probe_query(&mut self, signals: &mut dyn StripSignals) -> QueryBypass {
+        if !self.bound.program.flag(crate::format::PROGRAM_QUERY_BYPASS) {
+            return QueryBypass::Run;
+        }
+        let code = self.bound.program.code;
+        let record = self.bound.program.record;
+        let (query, rest) = code.split_at(record.query_end as usize);
+        let (_target, body) = rest.split_at((record.target_end - record.query_end) as usize);
+        let Instruction::Branch {
+            condition,
+            then_len,
+            else_len,
+        } = decoded(&body[..1])
+        else {
+            return QueryBypass::Run;
+        };
+        let (then_len, _else_len) = (usize::from(then_len), usize::from(else_len));
+        let then_code = &body[1..1 + then_len];
+        let else_code = &body[1 + then_len..];
+        let result = Slot::from_bits(record.result as u16);
+        let machine = Machine {
+            bound: self.bound,
+            context: &self.context,
+            clock: self.clock,
+            extent: self.extent,
+            ws: self.workspace,
+            scratch: &self.scratch,
+        };
+        #[cfg(feature = "work-trace")]
+        if !self.query_ran {
+            crate::trace::record(Event::Query {
+                query,
+                target: _target,
+                body,
+                params: self.bound.params.words,
+            });
+        }
+        if !self.query_ran {
+            let one = range(0, 1);
+            machine.block(query, Sel(&one), machine.ws.levels, signals);
+            self.query_ran = true;
+        }
+        let arm = if machine.boolean(condition).at(0) {
+            then_code
+        } else {
+            else_code
+        };
+        if arm.is_empty() && result.is_scalar() {
+            return QueryBypass::Uniform(color_at(machine.color(result), 0));
+        }
+        if arm.len() == 1 {
+            match decoded(arm) {
+                Instruction::Move {
+                    bank: Bank::Color,
+                    dst,
+                    src,
+                } if dst == result && src.is_scalar() => {
+                    return QueryBypass::Uniform(color_at(machine.color(src), 0));
+                }
+                Instruction::Read {
+                    dst,
+                    input,
+                    pixel: SignalPixel::Current,
+                } if dst == result => {
+                    return QueryBypass::PassThrough(usize::from(input));
+                }
+                _ => {}
+            }
+        }
+        QueryBypass::Run
     }
 
     pub(crate) fn pixels(&self) -> &Pixels<'w> {
@@ -800,7 +886,7 @@ impl<'a, 'w> Strip<'a, 'w> {
         let (target, body) = rest.split_at((record.target_end - record.query_end) as usize);
         #[cfg(feature = "work-trace")]
         {
-            if initialize.is_none() {
+            if initialize.is_none() && !self.query_ran {
                 crate::trace::record(Event::Query {
                     query,
                     target,
@@ -825,7 +911,10 @@ impl<'a, 'w> Strip<'a, 'w> {
         let one = range(0, 1);
         match initialize {
             None => {
-                machine.block(query, Sel(&one), levels, signals);
+                if !self.query_ran {
+                    machine.block(query, Sel(&one), levels, signals);
+                    self.query_ran = true;
+                }
                 machine.block(target, Sel(&one), levels, signals);
             }
             Some(true) => machine.block(target, Sel(&one), levels, signals),

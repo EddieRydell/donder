@@ -249,6 +249,7 @@ impl<'id> ImageCost<'_, 'id> {
         for (inputs, live) in signals {
             c.nodes += 1;
             c.node_inputs += inputs;
+            c.node_black_ports += inputs;
             layout.buffers = layout.buffers.max(live);
             layout.inputs = layout.inputs.max(inputs);
         }

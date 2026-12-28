@@ -222,11 +222,15 @@ fn additive_selection_matches_independent_product() {
 
 #[test]
 fn shared_signal_price_can_exceed_machine_capacity() {
-    let definitions = check_script("effect Lamp { sample { #ffffff } }")
-        .unwrap()
-        .script
-        .into_definitions();
+    let definitions = check_script(
+        "effect Lamp { sample { #ffffff } }
+         operator Dim { input x; sample { x * 0.5 } }",
+    )
+    .unwrap()
+    .script
+    .into_definitions();
     let call = definitions[0].invoke(vec![], Box::default()).unwrap();
+    let dim_call = definitions[1].invoke(vec![], Box::default()).unwrap();
     let mut compiler = Compiler::default();
     let clip = compiler.clip(
         Binding {
@@ -244,16 +248,39 @@ fn shared_signal_price_can_exceed_machine_capacity() {
         },
     );
     let layer = compiler.layer(0, true, [clip]);
-    let mut signal = layer;
-    for _ in 0..128 {
-        // One more VM mixer, but two edges priced at the entire previous cost.
-        signal = compiler.add_node(crate::show::ShowNode::Mix(Box::new([signal, signal])));
+    let dim_layer = compiler.apply(
+        Binding {
+            invocation: &dim_call,
+            live: vec![],
+            constants: Default::default(),
+        },
+        None,
+        vec![layer],
+    );
+    // Build a non-idempotent Fibonacci diamond DAG (shared `a` prevents fusion
+    // and distinct `(a, b)` prevents `Mix(x, x) -> x` collapse).
+    let mut a = layer;
+    let mut b = dim_layer;
+    for _ in 0..190 {
+        let next_a = compiler.add_node(crate::show::ShowNode::Mix(Box::new([a, b])));
+        let next_b = compiler.apply(
+            Binding {
+                invocation: &dim_call,
+                live: vec![],
+                constants: Default::default(),
+            },
+            None,
+            vec![a],
+        );
+        a = next_a;
+        b = next_b;
     }
+    let signal = compiler.add_node(crate::show::ShowNode::Mix(Box::new([a, b])));
     let root = compiler.root(signal, [layer, clip]);
     compiler.saturate(None);
     let score = compiler.extract(root).unwrap();
     assert!(score.as_u128().is_none());
-    assert_eq!(compiler.uses(compiler.chosen(signal)).len(), 129);
+    assert!(compiler.uses(compiler.chosen(signal)).len() > 190);
 }
 
 #[test]

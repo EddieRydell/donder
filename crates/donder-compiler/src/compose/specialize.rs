@@ -261,6 +261,8 @@ struct ClosedCall {
     id: Id,
     slots: Id,
     dark: Option<Color>,
+    black_ports: Box<[donder_runtime::builder::PortBlack]>,
+    finite_nonneg: bool,
     site: Id,
     args: ArgListId,
     inputs: Box<[Id]>,
@@ -274,6 +276,7 @@ struct Family {
     root: TermId,
     env: EnvId,
     arity: u32,
+    finite_nonneg: bool,
     calls: Vec<ClosedCall>,
     importance: (u128, Reverse<Id>),
 }
@@ -348,9 +351,17 @@ impl Compiler {
             else {
                 continue;
             };
-            let ShowNode::Slots { dark, site, args } = *self.raw_node(*argv) else {
+            let ShowNode::Slots {
+                dark,
+                ref black_ports,
+                finite_nonneg,
+                site,
+                args,
+            } = *self.raw_node(*argv)
+            else {
                 continue;
             };
+            let black_ports = black_ports.clone();
             let ShowNode::Placement {
                 pixel_count, kind, ..
             } = *self.raw_node(site)
@@ -377,6 +388,8 @@ impl Compiler {
                 id: invoke_id,
                 slots: *argv,
                 dark,
+                black_ports,
+                finite_nonneg,
                 site,
                 args,
                 inputs: signals.clone(),
@@ -413,12 +426,14 @@ impl Compiler {
                     .entry(root)
                     .or_insert_with(|| facts::static_loop_repeats(&self.db.arena, root));
                 let weight = total_dur.saturating_mul(1u128.saturating_add(repeats));
+                let finite_nonneg = calls.iter().all(|c| c.finite_nonneg);
                 Family {
                     key_id,
                     is_effect,
                     root,
                     env,
                     arity,
+                    finite_nonneg,
                     calls,
                     importance: (weight, Reverse(first_call_id)),
                 }
@@ -551,7 +566,10 @@ impl Compiler {
             return;
         }
 
-        let norm_roots: Vec<TermId> = prepared.iter().map(|(_, _, norm, _)| *norm).collect();
+        let norm_roots: Vec<(TermId, bool)> = prepared
+            .iter()
+            .map(|(fi, _, norm, _)| (*norm, families[*fi].finite_nonneg))
+            .collect();
         let selected_roots = self.db.optimize_bodies(&norm_roots);
 
         for ((fi, pat, _, keep), selected) in prepared.into_iter().zip(selected_roots) {
@@ -617,7 +635,10 @@ impl Compiler {
             return;
         }
 
-        let norm_roots: Vec<TermId> = prepared.iter().map(|(_, norm, _)| *norm).collect();
+        let norm_roots: Vec<(TermId, bool)> = prepared
+            .iter()
+            .map(|(_, norm, _)| (*norm, family.finite_nonneg))
+            .collect();
         let selected_roots = self.db.optimize_bodies(&norm_roots);
 
         for ((pat, _, keep), selected) in prepared.into_iter().zip(selected_roots) {
@@ -863,6 +884,8 @@ impl Compiler {
                                 let projected_args = self.intern_args(projected);
                                 let slots_id = self.add_node(ShowNode::Slots {
                                     dark: call.dark,
+                                    black_ports: call.black_ports.clone(),
+                                    finite_nonneg: call.finite_nonneg,
                                     site: call.site,
                                     args: projected_args,
                                 });

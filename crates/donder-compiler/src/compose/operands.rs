@@ -43,6 +43,8 @@ impl crate::Compiler {
             let arg_id = self.intern_bound_args(pkg.values);
             let slots = self.add_node(ShowNode::Slots {
                 dark: None,
+                black_ports: Box::new([]),
+                finite_nonneg: true,
                 site,
                 args: arg_id,
             });

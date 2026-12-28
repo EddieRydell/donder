@@ -1089,10 +1089,14 @@ fn arena_operand_info(arena: &Arena, id: TermId) -> OperandInfo {
     } else {
         SpecialConst::None
     };
+    let bounds = arena.bounds(id);
+    let defined = bounds.is_finite();
     OperandInfo {
         kind: ScalarKind::from_type(arena.ty(id)),
         special,
-        bounds: arena.bounds(id),
+        bounds,
+        defined,
+        nonneg: defined && bounds.nonnegative(),
     }
 }
 

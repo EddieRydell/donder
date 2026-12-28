@@ -58,12 +58,25 @@ struct Layer {
     clips: Vec<u32>,
 }
 
+/// Behavior of an operator node when a single input port is black.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PortBlack {
+    /// Operator must run normally.
+    Run,
+    /// Output is identically black.
+    Black,
+    /// Output equals input port `0`.
+    PassThrough(usize),
+}
+
 struct Node {
     kind: u32,
     layer: u32,
     program: u32,
     params: u32,
     inputs: Vec<u32>,
+    /// Per-port black bypass actions, parallel to `inputs`.
+    black_ports: Vec<u32>,
     /// The colors-section index of its frame while its inputs are black.
     black_inputs: u32,
 }
@@ -169,6 +182,82 @@ fn projection(program: &Program) -> u32 {
     }
 }
 
+/// True if `body` is a single top-level scalar `Branch` whose condition and any
+/// trivial bypass arm (`[]` with scalar result, single scalar `Move`, or single
+/// `Current` `Read`) are completely determined by `query` (never written by `target`).
+fn query_bypass(program: &Program) -> bool {
+    use donder_language::{
+        SignalPixel,
+        vm::{Access, Bank, Instruction, InstructionWord, Slot, instructions},
+    };
+    let bc = program.bytecode();
+    let target = &bc.code[usize::from(bc.query_end)..usize::from(bc.target_end)];
+    let body = &bc.code[usize::from(bc.target_end)..];
+    let Some(first) = body.first() else {
+        return false;
+    };
+    let Instruction::Branch {
+        condition,
+        then_len,
+        else_len,
+    } = InstructionWord::decode(core::slice::from_ref(first))
+    else {
+        return false;
+    };
+    let (then_len, else_len) = (usize::from(then_len), usize::from(else_len));
+    if !condition.is_scalar() || 1 + then_len + else_len != body.len() {
+        return false;
+    }
+    let written_in_target = |needle: Slot, needle_bank: Bank| -> bool {
+        for mut ins in instructions(target) {
+            let mut hit = false;
+            ins.visit_slots(&mut |bank, slot, access| {
+                if access != Access::Read && bank == needle_bank && *slot == needle {
+                    hit = true;
+                }
+            });
+            if hit {
+                return true;
+            }
+        }
+        false
+    };
+    if written_in_target(condition, Bank::Bool) {
+        return false;
+    }
+    let then_code = &body[1..1 + then_len];
+    let else_code = &body[1 + then_len..];
+    let result = bc.result;
+    let check_arm = |arm: &[InstructionWord]| -> Option<bool> {
+        if arm.is_empty() {
+            return if result.is_scalar() {
+                Some(!written_in_target(result, Bank::Color))
+            } else {
+                None
+            };
+        }
+        if arm.len() != 1 {
+            return None;
+        }
+        match InstructionWord::decode(arm) {
+            Instruction::Move {
+                bank: Bank::Color,
+                dst,
+                src,
+            } if dst == result && src.is_scalar() => Some(!written_in_target(src, Bank::Color)),
+            Instruction::Read {
+                dst,
+                pixel: SignalPixel::Current,
+                ..
+            } if dst == result => Some(true),
+            _ => None,
+        }
+    };
+    let t = check_arm(then_code);
+    let e = check_arm(else_code);
+    (t == Some(true) || e == Some(true)) && t != Some(false) && e != Some(false)
+}
+
 fn flags(shared: &Program) -> u32 {
     let program = shared.bytecode();
     let stencil = program.has_stencil();
@@ -188,6 +277,7 @@ fn flags(shared: &Program) -> u32 {
         ),
         (stencil, format::PROGRAM_HAS_STENCIL),
         (program.uses_structure(), format::PROGRAM_USES_STRUCTURE),
+        (query_bypass(shared), format::PROGRAM_QUERY_BYPASS),
     ]
     .iter()
     .filter(|(set, _)| *set)
@@ -524,13 +614,14 @@ impl<'id> ShowBuilder<'id> {
         input: impl FnMut(usize) -> SignalHandle<'id>,
     ) -> SignalHandle<'id> {
         let binding = self.bind(program);
-        self.bound_operator(binding, black_inputs, input)
+        self.bound_operator(binding, black_inputs, &[], input)
     }
 
     pub fn bound_operator(
         &mut self,
         binding: BindingHandle<'id>,
         black_inputs: Option<donder_language::values::Color>,
+        black_ports: &[PortBlack],
         mut input: impl FnMut(usize) -> SignalHandle<'id>,
     ) -> SignalHandle<'id> {
         let BindingHandle {
@@ -538,8 +629,20 @@ impl<'id> ShowBuilder<'id> {
             params,
             ..
         } = binding;
-        let inputs = (0..binding.inputs)
+        let inputs: Vec<u32> = (0..binding.inputs)
             .map(|index| input(index).index as u32)
+            .collect();
+        let encoded_ports: Vec<u32> = (0..binding.inputs)
+            .map(
+                |p| match black_ports.get(p).copied().unwrap_or(PortBlack::Run) {
+                    PortBlack::Run => format::PORT_BLACK_RUN,
+                    PortBlack::Black => format::PORT_BLACK_ZERO,
+                    PortBlack::PassThrough(port) => {
+                        debug_assert!(port < binding.inputs && port != p);
+                        port as u32
+                    }
+                },
+            )
             .collect();
         let black_inputs = black_inputs.map_or(NONE, |color| self.interner.color(color));
         self.nodes.push(Node {
@@ -548,6 +651,7 @@ impl<'id> ShowBuilder<'id> {
             program: index,
             params,
             inputs,
+            black_ports: encoded_ports,
             black_inputs,
         });
         SignalHandle::new(self.nodes.len() - 1)
@@ -567,6 +671,7 @@ impl<'id> ShowBuilder<'id> {
             program: 0,
             params: 0,
             inputs: Vec::new(),
+            black_ports: Vec::new(),
             black_inputs: NONE,
         });
         SignalHandle::new(self.nodes.len() - 1)
@@ -578,12 +683,15 @@ impl<'id> ShowBuilder<'id> {
         &mut self,
         inputs: impl IntoIterator<Item = SignalHandle<'id>>,
     ) -> SignalHandle<'id> {
+        let inputs: Vec<u32> = inputs.into_iter().map(|input| input.index as u32).collect();
+        let black_ports = vec![format::PORT_BLACK_RUN; inputs.len()];
         self.nodes.push(Node {
             kind: format::NODE_MIX,
             layer: 0,
             program: 0,
             params: 0,
-            inputs: inputs.into_iter().map(|input| input.index as u32).collect(),
+            inputs,
+            black_ports,
             black_inputs: NONE,
         });
         SignalHandle::new(self.nodes.len() - 1)
@@ -841,6 +949,7 @@ impl<'id> ShowBuilder<'id> {
                 &mut w.node_inputs,
                 node.inputs.iter().map(|&input| node_index[input as usize]),
             );
+            let _ = push(&mut w.node_black_ports, node.black_ports.iter().copied());
             w.nodes.push(format::Node {
                 kind: node.kind,
                 layer: node.layer,

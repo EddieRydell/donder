@@ -91,7 +91,10 @@ impl crate::Compiler {
                     signals: inputs, ..
                 } => {
                     let (program, black) = self.bind(id, &placement, builder);
-                    builder.bound_operator(program, black, |i| signals[&self.chosen(inputs[i])])
+                    let black_ports = self.slot_black_ports(id);
+                    builder.bound_operator(program, black, black_ports, |i| {
+                        signals[&self.chosen(inputs[i])]
+                    })
                 }
                 ShowNode::Mix(inputs) => {
                     builder.mix(inputs.iter().map(|x| signals[&self.chosen(*x)]))

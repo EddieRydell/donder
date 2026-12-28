@@ -7,6 +7,7 @@ use donder_language::{
     surface::DeclarationKind,
     values::{Color, Value},
 };
+use donder_runtime::builder::PortBlack;
 use std::sync::Arc;
 
 /// Interned index of a closed call's constant argument slice.
@@ -34,6 +35,8 @@ pub(crate) enum ShowNode {
     },
     Slots {
         dark: Option<Color>,
+        black_ports: Box<[PortBlack]>,
+        finite_nonneg: bool,
         site: Id,
         args: ArgListId,
     },

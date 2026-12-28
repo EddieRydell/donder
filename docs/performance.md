@@ -43,6 +43,30 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 - Keep captures, profiles and Criterion output under `target/`; commit only a
   short dated summary here.
 
+## Compiler and playback, 2026-12-28 (unified `Signal` e-sat, in-e-graph stage-1 specialization, reciprocal hoisting, and runtime bypasses)
+
+Measured after adding:
+- **Unified `Signal` + `Term` equality saturation** in [`engine.rs`](../crates/donder-esat/src/engine.rs) and [`compose/show.rs`](../crates/donder-compiler/src/compose/show.rs): imported the show's `Signal` DAG (`SigBlack`, `SigLayer`, `SigMix`, `SigOp`, `SigPort`) into `donder-esat`, added eager `META_DEFINED` / `META_NONNEG` lattice facts (`SigNonneg`) and scoped `SigParamVal` bindings so identity operators (`HueShift(x, 0)`, `Dim(x, 1)`, `Saturate(x, 0)`) collapse natively inside `oatlog`'s `canonicalize()`.
+- **In-e-graph stage-1 conditional specialization** in [`engine.rs`](../crates/donder-esat/src/engine.rs) and [`search.rs`](../crates/donder-compiler/src/optimize/search.rs): added `spec_cands`/`spec_mask`/`spec_need`/`spec_eval` rulesets (`spec-val` function with monotone `merge-spec` join) to specialize stage-4 color roots under stage-1 float controllers (`g == 0.0` / `g == 1.0`) directly inside `oatlog` and wrap winning roots in a stage-1 `Choose` guard (unlocking `SoundCheck` skipping `Grit` on ~85% of frames in `diamond_mine` and dark-clip/identity bypasses across shows).
+- **Target-extent reciprocal hoisting & affine collapse** in [`engine.rs`](../crates/donder-esat/src/engine.rs) and [`affine.rs`](../crates/donder-compiler/src/optimize/affine.rs): lifted reciprocal hoisting `(x / d -> x * (1 / d))` and `LinkKind::DivRight` to any lower-stage float divisor (cutting `fein` divisions by -86.5%).
+- **Zero-cost runtime bypasses & per-port black skipping** in [`format.rs`](../crates/donder-runtime/src/format.rs), [`builder.rs`](../crates/donder-runtime/src/host/builder.rs), [`strip.rs`](../crates/donder-runtime/src/dsl/vm/strip.rs), and [`evaluation.rs`](../crates/donder-runtime/src/evaluation.rs): added build-time `PROGRAM_QUERY_BYPASS` + `Strip::probe_query` (skipping dark clips and pass-through operators before strip setup), per-port `node_black_ports` (`PortBlack::Black | PassThrough`), and `NODE_MIX` black-input skipping / first-input `memcpy`.
+- **Retained compiler memory trimming** in [`database.rs`](../crates/donder-compiler/src/database.rs) and [`pipeline.rs`](../crates/donder-compiler/src/vm/pipeline.rs): `Database::release_scratch()` drops scratch `oatlog` states after saturation while retaining memoized `selected`/`placed`/`arena`.
+
+Conditions: Windows x64, Performance power mode, single compiler thread (`workers=1`, pinned via `pin_benchmark_thread`), release `compiler_search` Criterion harness (`--sample-size 10 --warm-up-time 1 --measurement-time 2`), without local media. Peak and retained heap measured in release with a counting wrapper over `mimalloc`.
+
+| Show | `checked_fresh` | `checked_unchanged` | `checked_incremental` | `uniform_64_frames` | `dense_60_frames` | Image bytes | Workspace bytes | Peak / Retained MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Starter (`layer_test`) | 5.61 ms | 1.24 ms | 1.22 ms | 1.37 ms | 1.43 ms | 52,212 | 147,616 | 4.08 / 1.38 |
+| Hero (`stanford_room`) | 10.72 ms | 1.45 ms | 1.44 ms | 450.5 µs | 268.0 µs | 28,884 | 27,844 | 3.62 / 2.24 |
+| FE!N (`rydell_house`) | 57.10 ms | 16.60 ms | 16.79 ms | 65.08 ms | 66.77 ms | 1,309,484 | 1,182,128 | 40.68 / 7.26 |
+| Diamond Mine (`rydell_house`) | 251.15 ms | 19.80 ms | 19.62 ms | 98.90 ms | 56.92 ms | 1,188,088 | 1,550,048 | 70.58 / 32.87 |
+| Ding Dong (`rydell_house`) | 68.32 ms | 33.45 ms | 33.38 ms | 22.27 ms | 19.09 ms | 807,516 | 471,564 | 38.57 / 5.55 |
+| Most Wonderful Time (`rydell_house`) | 148.74 ms | 31.99 ms | 31.44 ms | 70.31 ms | 47.73 ms | 856,996 | 1,189,308 | 57.85 / 16.20 |
+
+Relative to the 2026-12-27 baseline:
+- **Playback speed**: every show is 11%–70% faster — `layer_test` -11% / -26%, `hero` -14% / -17%, `fein` -31% / -31% (`divisions` 3.70M → 498K, -86.5%), `ding_dong_2026` -38% / -43% (`signal_reads` 831K → 0, `workspace_bytes` -43.0% / -355 KB), `most_wonderful_time_2026` -22% / -29% (`signal_reads` 2.67M → 1,984, -99.93%, `lane_ops` -18.8%), and `diamond_mine` -54.5% (2.20×) / -70.2% (3.36×) (`lane_ops` 183.5M → 92.6M, `composed` 3.24M → 1.26M).
+- **Incremental & unchanged compile**: faster on `fein` (-6%/-9%), `ding_dong_2026` (-8%/-9%), and `most_wonderful_time_2026` (-5%/-7%); `ding_dong_2026` fresh compile is also faster (70.37 → 68.32 ms).
+
 ## Compiler and playback, 2026-12-27 (oatlog eager analyses, dirty-table skipping, and bind memoization)
 
 Measured after adding:

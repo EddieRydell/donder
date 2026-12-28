@@ -124,6 +124,11 @@ impl<'a> Show<'a> {
         node.inputs.get(self.s.node_inputs)
     }
 
+    /// Per-port black bypass actions, parallel to [`Self::inputs`].
+    pub(crate) fn black_ports(&self, node: &format::Node) -> &'a [u32] {
+        node.inputs.get(self.s.node_black_ports)
+    }
+
     /// Whether the show is a console's: it has voices commands start.
     pub(crate) fn is_console(&self) -> bool {
         !self.s.voices.is_empty() || !self.s.live_automations.is_empty()

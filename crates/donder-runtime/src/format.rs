@@ -198,6 +198,12 @@ pub(crate) const NODE_LAYER: u32 = 0;
 pub(crate) const NODE_OPERATOR: u32 = 1;
 pub(crate) const NODE_MIX: u32 = 2;
 
+/// Per-port black bypass actions in `node_black_ports` (parallel to `node_inputs`):
+/// values `0..inputs.len()` pass through input port `j`, `PORT_BLACK_ZERO` fills
+/// black, and `PORT_BLACK_RUN` runs the operator normally.
+pub(crate) const PORT_BLACK_RUN: u32 = NONE;
+pub(crate) const PORT_BLACK_ZERO: u32 = NONE - 1;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Pod, Zeroable)]
 #[repr(C)]
 pub(crate) struct Node {
@@ -223,6 +229,9 @@ pub(crate) const PROGRAM_HAS_STENCIL: u32 = 1 << 3;
 pub(crate) const PROGRAM_USES_STRUCTURE: u32 = 1 << 4;
 pub(crate) const PROGRAM_ONLY_X: u32 = 1 << 5;
 pub(crate) const PROGRAM_ONLY_Y: u32 = 1 << 6;
+/// `body` is a single top-level scalar `Branch` whose condition (and any
+/// trivial bypass arm's uniform color) is finalized in `query`, not `target`.
+pub(crate) const PROGRAM_QUERY_BYPASS: u32 = 1 << 7;
 /// Bits 8..=19 hold the bounded signal read radius (`0..=4094`), or
 /// `PROGRAM_READ_RADIUS_UNBOUNDED` (`0xfff`) for scans, local, or unbounded reads.
 pub(crate) const PROGRAM_READ_RADIUS_SHIFT: u32 = 8;
@@ -627,6 +636,7 @@ sections! {
     layer_ends: u32,
     nodes: Node,
     node_inputs: u32,
+    node_black_ports: u32,
     programs: Program,
     code: InstructionWord,
     program_resources: u32,

@@ -6,9 +6,11 @@ mod link;
 mod loops;
 mod package;
 
-pub(crate) use link::{connect, fuse, inlineable, observed_color, response, supply_black};
 #[cfg(any(test, feature = "tooling"))]
-pub(crate) use link::{direct_port, finite_color};
+pub(crate) use link::finite_color;
+pub(crate) use link::{
+    connect, direct_port, fuse, fuse_mix, inlineable, observed_color, response, supply_black,
+};
 pub(crate) use package::package;
 
 use self::freeze::{settle_bound_cached, settle_bound_lazy};

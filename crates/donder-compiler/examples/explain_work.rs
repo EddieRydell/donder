@@ -30,6 +30,36 @@ impl Report {
     fn finish_query(&mut self) {
         let q = &mut self.query;
         if q.strips.is_empty() {
+            if !q.code.is_empty() {
+                let schedule = Schedule {
+                    query: &q.code[..q.query_end],
+                    target: &[],
+                    body: &[],
+                };
+                let mut bounds = schedule.infer(
+                    &q.params,
+                    [Strip {
+                        lanes: 1,
+                        ..Strip::default()
+                    }],
+                );
+                bounds.lower.output = 0;
+                bounds.upper.output = 0;
+                self.queries += 1;
+                self.exact += usize::from(bounds.lower == bounds.upper);
+                if !bounds.includes(q.observed) {
+                    eprintln!(
+                        "Query {} fell outside its bounds\n{bounds:?}\n{:?}",
+                        self.queries, q.observed
+                    );
+                    self.outside += 1;
+                }
+                self.inferred += bounds;
+                self.observed += std::mem::take(&mut q.observed);
+                q.code.clear();
+            } else {
+                q.observed = Work::default();
+            }
             return;
         }
         let schedule = Schedule {
