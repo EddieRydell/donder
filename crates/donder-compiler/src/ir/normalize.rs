@@ -1,6 +1,6 @@
 //! Single-pass bottom-up directed `IR -> IR` legalization, confluent
 //! normalization, and substitution over [`super::Arena`].
-use super::{Arena, EnvId, Op, TermId};
+use super::{Arena, Op, TermId};
 use crate::optimize::Band;
 pub(crate) use donder_esat::confluent::reciprocal;
 use donder_esat::confluent::{self, ChooseArg, ConstResult, OperandInfo, ScalarKind, SpecialConst};
@@ -14,6 +14,7 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 
 /// Simultaneous substitution over an [`Arena`] DAG (memoized single pass).
+#[cfg(any(test, feature = "tooling"))]
 pub(crate) fn substitute(
     arena: &mut Arena,
     root: TermId,
@@ -26,6 +27,7 @@ pub(crate) fn substitute(
     subst_rec(arena, root, &mut memo)
 }
 
+#[cfg(any(test, feature = "tooling"))]
 fn subst_rec(arena: &mut Arena, id: TermId, memo: &mut HashMap<TermId, TermId>) -> TermId {
     if let Some(&mapped) = memo.get(&id) {
         return mapped;
@@ -296,18 +298,26 @@ pub(crate) fn profile_table(v: &Value) -> Option<TableProfile> {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum CoeffRef {
+    Slot(u32),
+    NegOne,
+    Zero,
+    One,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct CurveInfo {
     pub(crate) profile: TableProfile,
-    pub(crate) slot0: u32,
-    pub(crate) segment: Option<[u32; 4]>,
-    pub(crate) crossing: Option<[u32; 4]>,
+    pub(crate) slot0: CoeffRef,
+    pub(crate) segment: Option<[CoeffRef; 4]>,
+    pub(crate) crossing: Option<[CoeffRef; 4]>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct GradientInfo {
     pub(crate) profile: TableProfile,
-    pub(crate) slot0: u32,
-    pub(crate) stops: Option<(bool, [u32; 3])>,
+    pub(crate) slot0: CoeffRef,
+    pub(crate) stops: Option<(bool, [CoeffRef; 3])>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -316,24 +326,15 @@ pub(crate) enum WindowKind {
     Live(TermId),
 }
 
-/// Structural hash key for [`NormalizeCtx`] capturing every property that
-/// normalization can observe (unit/zero/-1 float coefficients, table profiles,
-/// and curve window descriptors), independent of arbitrary numeric values.
+/// Structural hash key for [`NormalizeCtx`] capturing curve-window descriptors
+/// expanded during instantiation.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct CtxKey {
-    pub(crate) env: EnvId,
-    pub(crate) unit_coeffs: Box<[(u32, i8)]>,
-    pub(crate) curves: Box<[(u32, CurveInfo)]>,
-    pub(crate) gradients: Box<[(u32, GradientInfo)]>,
     pub(crate) windows: Box<[(TermId, WindowKind)]>,
 }
 
 impl Hash for CtxKey {
     fn hash<H: Hasher>(&self, state: &mut H) {
-        self.env.hash(state);
-        self.unit_coeffs.as_ref().hash(state);
-        self.curves.as_ref().hash(state);
-        self.gradients.as_ref().hash(state);
         self.windows.as_ref().hash(state);
     }
 }
@@ -341,20 +342,12 @@ impl Hash for CtxKey {
 /// Borrowed view of [`CtxKey`] for zero-allocation map lookups.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct CtxKeyRef<'a> {
-    pub(crate) env: EnvId,
-    pub(crate) unit_coeffs: &'a [(u32, i8)],
-    pub(crate) curves: &'a [(u32, CurveInfo)],
-    pub(crate) gradients: &'a [(u32, GradientInfo)],
     pub(crate) windows: &'a [(TermId, WindowKind)],
 }
 
 impl CtxKeyRef<'_> {
     pub(crate) fn to_owned_key(self) -> CtxKey {
         CtxKey {
-            env: self.env,
-            unit_coeffs: self.unit_coeffs.into(),
-            curves: self.curves.into(),
-            gradients: self.gradients.into(),
             windows: self.windows.into(),
         }
     }
@@ -362,31 +355,20 @@ impl CtxKeyRef<'_> {
 
 impl Hash for CtxKeyRef<'_> {
     fn hash<H: Hasher>(&self, state: &mut H) {
-        self.env.hash(state);
-        self.unit_coeffs.hash(state);
-        self.curves.hash(state);
-        self.gradients.hash(state);
         self.windows.hash(state);
     }
 }
 
 impl Equivalent<CtxKey> for CtxKeyRef<'_> {
     fn equivalent(&self, key: &CtxKey) -> bool {
-        self.env == key.env
-            && self.unit_coeffs == key.unit_coeffs.as_ref()
-            && self.curves == key.curves.as_ref()
-            && self.gradients == key.gradients.as_ref()
-            && self.windows == key.windows.as_ref()
+        self.windows == key.windows.as_ref()
     }
 }
 
-/// Optional call-scoped context for resource-shape and curve-window normalization.
+/// Optional call-scoped context for curve-window syntactic expansion during
+/// instantiation.
 #[derive(Clone, Debug)]
 pub(crate) struct NormalizeCtx {
-    pub(crate) env: EnvId,
-    pub(crate) coefficients: HashMap<u32, Constant>,
-    pub(crate) curves: HashMap<u32, CurveInfo>,
-    pub(crate) gradients: HashMap<u32, GradientInfo>,
     pub(crate) windows: HashMap<TermId, WindowKind>,
 }
 
@@ -734,17 +716,13 @@ fn step_legal(arena: &mut Arena, id: TermId) -> Option<TermId> {
     }
 }
 
-fn is_resource(arena: &Arena, ctx: &NormalizeCtx, id: TermId) -> bool {
+fn is_window(arena: &Arena, ctx: &NormalizeCtx, id: TermId) -> bool {
     if ctx.windows.contains_key(&id) {
         return true;
     }
     match arena.op(id) {
-        Op::Param(e, i) if *e == ctx.env => ctx.curves.get(i).is_some_and(|info| {
-            info.profile.flat
-                || (info.profile.len == 2 && !info.profile.flat && info.profile.ordered)
-        }),
-        Op::Choose(_, a, b) => is_resource(arena, ctx, *a) || is_resource(arena, ctx, *b),
-        Op::Switch(_, xs) | Op::Pick(_, xs) => xs.iter().any(|&x| is_resource(arena, ctx, x)),
+        Op::Choose(_, a, b) => is_window(arena, ctx, *a) || is_window(arena, ctx, *b),
+        Op::Switch(_, xs) | Op::Pick(_, xs) => xs.iter().any(|&x| is_window(arena, ctx, x)),
         _ => false,
     }
 }
@@ -824,106 +802,10 @@ fn step_context(arena: &mut Arena, op: &Op, ctx: &NormalizeCtx) -> Option<TermId
         _ => {}
     }
 
-    // Priority -20: prepared coefficients and flat/2-point curve & gradient shapes.
-    match *op {
-        Op::Param(e, i) if e == ctx.env => {
-            if let Some(x) = ctx.coefficients.get(&i)
-                && x.ty == Type::Float
-                && matches!(x.value, Value::Float(f) if f == -1.0 || f == 0.0 || f == 1.0)
-            {
-                return Some(arena.intern(Op::Const(x.clone())));
-            }
-        }
-        Op::Binary(Binary::CurveSample, curve_term, p) => {
-            if let Op::Param(e, i) = *arena.op(curve_term)
-                && e == ctx.env
-                && let Some(info) = ctx.curves.get(&i)
-            {
-                if info.profile.len == 0 {
-                    return Some(cm.missing);
-                }
-                if info.profile.flat && (info.profile.len == 1 || arena.is_finite(p)) {
-                    return Some(arena.intern(Op::Param(e, info.slot0)));
-                }
-                if info.profile.len == 2
-                    && !info.profile.flat
-                    && info.profile.ordered
-                    && let Some([a, b, base, slope]) = info.segment
-                {
-                    let pa = arena.intern(Op::Param(e, a));
-                    let pb = arena.intern(Op::Param(e, b));
-                    let pbase = arena.intern(Op::Param(e, base));
-                    let pslope = arena.intern(Op::Param(e, slope));
-                    let x = arena.intern(Op::Ternary(Ternary::Clamp, p, pa, pb));
-                    let prod = arena.intern(Op::Binary(Binary::Multiply, x, pslope));
-                    return Some(arena.intern(Op::Binary(Binary::Add, pbase, prod)));
-                }
-            }
-        }
-        Op::Ternary(
-            k @ (Ternary::CurveFirstCrossing | Ternary::CurveLastCrossing),
-            curve_term,
-            x,
-            b,
-        ) => {
-            if let Op::Param(e, i) = *arena.op(curve_term)
-                && e == ctx.env
-                && let Some(info) = ctx.curves.get(&i)
-                && info.profile.len == 2
-                && !info.profile.flat
-                && info.profile.ordered
-                && let Some([bias, scale, lo, hi]) = info.crossing
-            {
-                let pbias = arena.intern(Op::Param(e, bias));
-                let pscale = arena.intern(Op::Param(e, scale));
-                let plo = arena.intern(Op::Param(e, lo));
-                let phi = arena.intern(Op::Param(e, hi));
-                let prod = arena.intern(Op::Binary(Binary::Multiply, x, pscale));
-                let pos = arena.intern(Op::Binary(Binary::Add, pbias, prod));
-                let ge = arena.intern(Op::Binary(Binary::GreaterEqual, x, plo));
-                let le = arena.intern(Op::Binary(Binary::LessEqual, x, phi));
-                let inside = arena.intern(Op::Choose(ge, le, cm.no));
-                let bound_cmp = if k == Ternary::CurveFirstCrossing {
-                    Binary::GreaterEqual
-                } else {
-                    Binary::LessEqual
-                };
-                let ok_pos = arena.intern(Op::Binary(bound_cmp, pos, b));
-                let cond = arena.intern(Op::Choose(inside, ok_pos, cm.no));
-                return Some(arena.intern(Op::Choose(cond, pos, cm.missing)));
-            }
-        }
-        Op::Binary(Binary::GradientSample, grad_term, p) => {
-            if let Op::Param(e, i) = *arena.op(grad_term)
-                && e == ctx.env
-                && let Some(info) = ctx.gradients.get(&i)
-            {
-                if info.profile.flat && (info.profile.len <= 1 || arena.is_finite(p)) {
-                    return Some(arena.intern(Op::Param(e, info.slot0)));
-                }
-                if info.profile.len == 2
-                    && !info.profile.flat
-                    && info.profile.ordered
-                    && let Some((true, [b_slot, start, inv])) = info.stops
-                {
-                    let pa = arena.intern(Op::Param(e, info.slot0));
-                    let pb = arena.intern(Op::Param(e, b_slot));
-                    let pstart = arena.intern(Op::Param(e, start));
-                    let pinv = arena.intern(Op::Param(e, inv));
-                    let diff = arena.intern(Op::Binary(Binary::Subtract, p, pstart));
-                    let alpha = arena.intern(Op::Binary(Binary::Multiply, diff, pinv));
-                    let clamped = arena.intern(Op::Ternary(Ternary::Clamp, alpha, cm.zero, cm.one));
-                    return Some(arena.intern(Op::Ternary(Ternary::Mix, pa, pb, clamped)));
-                }
-            }
-        }
-        _ => {}
-    }
-
-    // Priority -10: push curve queries into choice/switch/pick arms.
+    // Priority -10: push curve queries into choice/switch/pick arms holding windows.
     match *op {
         Op::Binary(k @ (Binary::CurveSample | Binary::CurveIntegral), c, a)
-            if is_resource(arena, ctx, c) =>
+            if is_window(arena, ctx, c) =>
         {
             match arena.op(c).clone() {
                 Op::Choose(test, x, y) => {
@@ -949,7 +831,7 @@ fn step_context(arena: &mut Arena, op: &Op, ctx: &NormalizeCtx) -> Option<TermId
             }
         }
         Op::Ternary(k @ (Ternary::CurveFirstCrossing | Ternary::CurveLastCrossing), c, a, b)
-            if is_resource(arena, ctx, c) =>
+            if is_window(arena, ctx, c) =>
         {
             match arena.op(c).clone() {
                 Op::Choose(test, x, y) => {

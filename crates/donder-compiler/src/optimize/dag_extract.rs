@@ -30,6 +30,7 @@ fn enode_head_cost_with_fuse(
     stage: i64,
     none_term: Term,
     fuse_targets: &HashSet<Signal>,
+    choose_classes: &[bool],
 ) -> u128 {
     if let TermEnode::ReadSig(sig, Name::Current, idx) = node
         && !fuse_targets.is_empty()
@@ -38,7 +39,27 @@ fn enode_head_cost_with_fuse(
     {
         return FUSE_READ_SIG_PENALTY;
     }
-    enode_head_cost(node, stage)
+    let mut cost = enode_head_cost(node, stage);
+    // Prefer lifted short-circuit forms (`Choose(cc, Choose(x, a, b), b)` and
+    // `Choose(c, ValueOr(x, b), b)`) over un-lifted `Choose(Choose(...), a, b)`
+    // and `ValueOr(Choose(...), b)` when both survive non-subsuming simplify.
+    match node {
+        TermEnode::Choose(cond, _, _)
+            if choose_classes
+                .get(cond.0 as usize)
+                .copied()
+                .unwrap_or(false) =>
+        {
+            cost = cost.saturating_add(1);
+        }
+        TermEnode::Binary(Name::ValueOr, lhs, _)
+            if choose_classes.get(lhs.0 as usize).copied().unwrap_or(false) =>
+        {
+            cost = cost.saturating_add(1);
+        }
+        _ => {}
+    }
+    cost
 }
 
 pub(super) fn for_each_enode_child(theory: &Theory, node: TermEnode, mut f: impl FnMut(Term)) {
@@ -159,6 +180,7 @@ pub(crate) struct ExtractionState {
     pub(crate) best: Vec<Option<(u128, TermEnode)>>,
     min_stage: Vec<i64>,
     is_float: Vec<bool>,
+    choose_classes: Vec<bool>,
     candidates: Vec<Vec<TermEnode>>,
     guarded_folds: Vec<Vec<TermEnode>>,
     packed_folds: Vec<Vec<TermEnode>>,
@@ -475,6 +497,7 @@ impl ExtractionState {
                 self.min_stage[idx],
                 self.none_term,
                 &self.fuse_targets,
+                &self.choose_classes,
             ));
             for_each_enode_child(theory, node, |c| {
                 let ci = c.0 as usize;
@@ -846,6 +869,7 @@ pub(super) fn prepare_extraction_with_fuse(
     }
 
     let mut enodes: Vec<(TermEnode, Term)> = Vec::with_capacity(theory.term_enode_count());
+    let mut choose_classes: Vec<bool> = vec![false; num_terms];
     let mut candidates: Vec<Vec<TermEnode>> = vec![Vec::new(); num_terms];
     let mut guarded_folds: Vec<Vec<TermEnode>> = vec![Vec::new(); num_terms];
     let mut packed_folds: Vec<Vec<TermEnode>> = vec![Vec::new(); num_terms];
@@ -861,6 +885,9 @@ pub(super) fn prepare_extraction_with_fuse(
             has_packed = true;
         }
         _ => {
+            if matches!(node, TermEnode::Choose(..)) {
+                choose_classes[t.0 as usize] = true;
+            }
             candidates[t.0 as usize].push(node);
             enodes.push((node, t));
         }
@@ -874,6 +901,7 @@ pub(super) fn prepare_extraction_with_fuse(
             min_stage[t.0 as usize],
             none_term,
             &fuse_targets,
+            &choose_classes,
         );
         seen_children.clear();
         let mut sum = Some(head_cost);
@@ -900,6 +928,7 @@ pub(super) fn prepare_extraction_with_fuse(
         best,
         min_stage,
         is_float,
+        choose_classes,
         candidates,
         guarded_folds,
         packed_folds,

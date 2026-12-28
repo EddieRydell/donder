@@ -10,7 +10,7 @@ use super::{
     dag_extract::{DagScratch, ExtractionState, prepare_extraction_with_fuse},
 };
 use crate::{
-    ir::{Arena, EnvId, Op, ReadMode, TermId as ArenaTermId},
+    ir::{Arena, EnvId, Op, ReadMode, TermId as ArenaTermId, normalize::CoeffRef},
     vm::{Slots, Stage1Guard, TheoryExtractView, VReg},
 };
 use donder_esat::{
@@ -26,7 +26,7 @@ use donder_language::{
     ir::{Binary, Constant, Domain, Param, Reducer, Unary},
     values::{Color, Type, Value},
 };
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 
 const MAX_ROUNDS: usize = 20;
 const MAX_UNIONS_PER_BODY: usize = 64;
@@ -74,9 +74,11 @@ pub(crate) enum PortProbe {
 pub(crate) struct CompileBodyJob<'a> {
     pub(crate) root: ArenaTermId,
     pub(crate) finite_nonneg: bool,
+    pub(crate) env: EnvId,
     pub(crate) params: &'a [Param],
     pub(crate) inputs: u32,
     pub(crate) keep_all: bool,
+    pub(crate) bake: &'a [(usize, Constant)],
 }
 
 /// Saturation + extraction artifacts for a batch of roots in an open [`Theory`].
@@ -86,10 +88,305 @@ pub(crate) struct SaturatedRoots {
     pub(crate) stage1_guards: HashMap<Term, (Term, Term, Term)>,
 }
 
+struct SignalExporter<'a> {
+    arena: &'a Arena,
+    none_term: Term,
+    black_term: Term,
+    sig_black: Signal,
+    op_env: Env,
+    signals: &'a [Signal],
+    scope_offset: u32,
+    bake_scalars: Option<&'a [Constant]>,
+    theory: &'a mut Theory,
+    interner: &'a mut SearchInterner,
+    memo: HashMap<(ArenaTermId, bool), Term>,
+}
+
+impl SignalExporter<'_> {
+    fn export(&mut self, id: ArenaTermId, replace_neighbor: bool) -> Term {
+        if let Some(&mapped) = self.memo.get(&(id, replace_neighbor)) {
+            return mapped;
+        }
+
+        let out = match self.arena.op(id) {
+            Op::Absent => self.none_term,
+            Op::Const(c) => {
+                let v = self.interner.intern_datum(c);
+                let t = self.theory.make();
+                self.theory.insert_const((v, t));
+                t
+            }
+            Op::Param(env_id, slot) => {
+                if let Some(vals) = self.bake_scalars {
+                    let pk = self.arena.param_key(*env_id, *slot);
+                    if pk.domain == Domain::PARAM
+                        && let Some(val) = vals.get(*slot as usize)
+                    {
+                        let bake = match (&pk.ty, &val.value) {
+                            (Type::Int, Value::Int(_)) => true,
+                            (Type::Float, Value::Float(f)) if f.is_finite() => true,
+                            _ => false,
+                        };
+                        if bake {
+                            let c = match val.value {
+                                Value::Float(0.0) => Constant {
+                                    ty: Type::Float,
+                                    value: Value::Float(0.0),
+                                },
+                                _ => val.clone(),
+                            };
+                            let v = self.interner.intern_datum(&c);
+                            let t = self.theory.make();
+                            self.theory.insert_const((v, t));
+                            self.memo.insert((id, replace_neighbor), t);
+                            return t;
+                        }
+                    }
+                }
+                let t = self.theory.make();
+                self.theory.insert_param((self.op_env, i64::from(*slot), t));
+                t
+            }
+            Op::Integral(_, slot) => {
+                let t = self.theory.make();
+                self.theory
+                    .insert_integral((self.op_env, i64::from(*slot), t));
+                t
+            }
+            Op::Context(k) => {
+                let t = self.theory.make();
+                self.theory.insert_context((Name::from(*k), t));
+                t
+            }
+            Op::Unary(k, a) => {
+                let ea = self.export(*a, replace_neighbor);
+                let t = self.theory.make();
+                self.theory.insert_unary((Name::from(*k), ea, t));
+                t
+            }
+            Op::Binary(k, a, b) => {
+                let (a, b) = if matches!(
+                    k,
+                    Binary::Add
+                        | Binary::Multiply
+                        | Binary::Min
+                        | Binary::Max
+                        | Binary::Equal
+                        | Binary::NotEqual
+                ) && a != b
+                    && self.arena.ty(*a) == self.arena.ty(*b)
+                    && (
+                        self.arena.is_const(*a),
+                        std::cmp::Reverse(self.arena.stage(*a)),
+                        *a,
+                    ) > (
+                        self.arena.is_const(*b),
+                        std::cmp::Reverse(self.arena.stage(*b)),
+                        *b,
+                    ) {
+                    (b, a)
+                } else {
+                    (a, b)
+                };
+                let ea = self.export(*a, replace_neighbor);
+                let eb = self.export(*b, replace_neighbor);
+                let t = self.theory.make();
+                self.theory.insert_binary((Name::from(*k), ea, eb, t));
+                t
+            }
+            Op::Ternary(k, a, b, c) => {
+                let ea = self.export(*a, replace_neighbor);
+                let eb = self.export(*b, replace_neighbor);
+                let ec = self.export(*c, replace_neighbor);
+                let t = self.theory.make();
+                self.theory.insert_ternary((Name::from(*k), ea, eb, ec, t));
+                t
+            }
+            Op::Quaternary(k, a, b, c, d) => {
+                let ea = self.export(*a, replace_neighbor);
+                let eb = self.export(*b, replace_neighbor);
+                let ec = self.export(*c, replace_neighbor);
+                let ed = self.export(*d, replace_neighbor);
+                let t = self.theory.make();
+                self.theory
+                    .insert_quaternary((Name::from(*k), ea, eb, ec, ed, t));
+                t
+            }
+            Op::Choose(a, b, c) => {
+                let ea = self.export(*a, replace_neighbor);
+                let eb = self.export(*b, replace_neighbor);
+                let ec = self.export(*c, replace_neighbor);
+                let t = self.theory.make();
+                self.theory.insert_choose((ea, eb, ec, t));
+                t
+            }
+            Op::Switch(x, xs) => {
+                let ex = self.export(*x, replace_neighbor);
+                let mut exs = Vec::with_capacity(xs.len());
+                for &c in xs.iter() {
+                    exs.push(self.export(c, replace_neighbor));
+                }
+                let t = self.theory.make();
+                for &elem in &exs {
+                    self.theory.insert_vec_child((t, elem));
+                }
+                let v = self.theory.intern_term_vec(exs);
+                self.theory.insert_switch((ex, v, t));
+                t
+            }
+            Op::Items(xs) => {
+                let mut exs = Vec::with_capacity(xs.len());
+                for &c in xs.iter() {
+                    exs.push(self.export(c, replace_neighbor));
+                }
+                let t = self.theory.make();
+                for &elem in &exs {
+                    self.theory.insert_vec_child((t, elem));
+                }
+                let v = self.theory.intern_term_vec(exs);
+                self.theory.insert_items((v, t));
+                t
+            }
+            Op::Pick(x, xs) => {
+                let ex = self.export(*x, replace_neighbor);
+                let mut exs = Vec::with_capacity(xs.len());
+                for &c in xs.iter() {
+                    exs.push(self.export(c, replace_neighbor));
+                }
+                let t = self.theory.make();
+                for &elem in &exs {
+                    self.theory.insert_vec_child((t, elem));
+                }
+                let v = self.theory.intern_term_vec(exs);
+                self.theory.insert_pick((ex, v, t));
+                t
+            }
+            Op::Index {
+                scope,
+                binder,
+                start,
+                end,
+                shared,
+                limit,
+            } => {
+                let lo = self.export(*start, replace_neighbor);
+                let hi = self.export(*end, replace_neighbor);
+                let t = self.theory.make();
+                self.theory.insert_index((
+                    i64::from(scope.saturating_add(self.scope_offset)),
+                    i64::from(*binder),
+                    lo,
+                    hi,
+                    *shared,
+                    i64::from(*limit),
+                    t,
+                ));
+                t
+            }
+            Op::Fold {
+                reducer,
+                index,
+                body,
+                filter,
+                default,
+            } => {
+                let ej = self.export(*index, replace_neighbor);
+                let eb = self.export(*body, replace_neighbor);
+                let ef = self.export(*filter, replace_neighbor);
+                let ed = self.export(*default, replace_neighbor);
+                let t = self.theory.make();
+                self.theory
+                    .insert_fold((Name::from(*reducer), ej, eb, ef, ed, t));
+                t
+            }
+            Op::Read {
+                port, mode, index, ..
+            } => {
+                let sig = self.signals[*port as usize];
+                if sig == self.sig_black {
+                    self.black_term
+                } else {
+                    let ei = self.export(*index, replace_neighbor);
+                    let t = self.theory.make();
+                    self.theory
+                        .insert_read_sig((sig, read_mode_to_name(*mode), ei, t));
+                    t
+                }
+            }
+            Op::Neighbor(_) => {
+                if replace_neighbor {
+                    self.black_term
+                } else {
+                    let t = self.theory.make();
+                    self.theory.insert_neighbor((self.op_env, t));
+                    t
+                }
+            }
+            Op::Scan {
+                port,
+                direction,
+                decay,
+                body,
+                ..
+            } => {
+                let sig = self.signals[*port as usize];
+                let ed = self.export(*decay, replace_neighbor);
+                if sig == self.sig_black {
+                    let eb = self.export(*body, true);
+                    let prod = self.theory.make();
+                    self.theory
+                        .insert_binary((Name::Multiply, self.black_term, ed, prod));
+                    let sum = self.theory.make();
+                    self.theory.insert_binary((Name::Add, prod, eb, sum));
+                    sum
+                } else {
+                    let eb = self.export(*body, replace_neighbor);
+                    let t = self.theory.make();
+                    self.theory
+                        .insert_scan_sig((sig, Name::from(*direction), ed, eb, t));
+                    t
+                }
+            }
+        };
+
+        let needs_explicit_meta = match self.arena.op(id) {
+            Op::Switch(..) | Op::Items(..) | Op::Pick(..) => true,
+            Op::Binary(Binary::Subtract, a, b) => {
+                matches!(self.arena.op(*b), Op::Unary(Unary::Floor, inner) if inner == a)
+            }
+            Op::Fold {
+                reducer: Reducer::Sum,
+                index,
+                filter,
+                ..
+            } => crate::ir::analysis::includes_center(self.arena, *index, *filter),
+            _ => false,
+        };
+        if needs_explicit_meta {
+            let ty_id = self.interner.intern_ty(self.arena.ty(id));
+            let (flags, free_indices) =
+                arena_meta_facts(self.arena, id, self.scope_offset, self.interner);
+            self.theory.insert_term_meta((
+                out,
+                TermMeta::with_facts(
+                    ty_id,
+                    self.arena.stage(id),
+                    self.arena.bounds(id),
+                    flags,
+                    free_indices,
+                ),
+            ));
+        }
+
+        self.memo.insert((id, replace_neighbor), out);
+        out
+    }
+}
+
 /// Export an `Arena` operator body into a unified `Signal` + `Term` [`Theory`],
-/// rewriting `Read`/`Scan`/`Tap` into `ReadSig`/`ScanSig`/`TapSig`, offsetting
-/// `Index` scopes by `scope_offset` so fused operators never collide, and
-/// optionally baking `Domain::PARAM` scalar (`Int` / finite `Float`) values as
+/// rewriting `Read`/`Scan` into `ReadSig`/`ScanSig`, folding black ports directly,
+/// offsetting `Index` scopes by `scope_offset` so fused operators never collide,
+/// and optionally baking `Domain::PARAM` scalar (`Int` / finite `Float`) values as
 /// constants.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn export_term_signal(
@@ -103,599 +400,156 @@ pub(crate) fn export_term_signal(
     interner: &mut SearchInterner,
 ) -> Term {
     let none_term = theory.global_none();
-    let mut memo: HashMap<ArenaTermId, Term> = HashMap::new();
-    export_signal_rec(
+    let black_term = theory.global_black();
+    let sig_black = theory.find(theory.global_sig_black());
+    let mut exporter = SignalExporter {
         arena,
-        arena_root,
         none_term,
+        black_term,
+        sig_black,
         op_env,
         signals,
         scope_offset,
         bake_scalars,
         theory,
         interner,
-        &mut memo,
-    )
+        memo: HashMap::new(),
+    };
+    exporter.export(arena_root, false)
 }
 
-#[allow(clippy::too_many_arguments)]
-fn export_signal_rec(
+/// Register per-environment resource-shape facts (`CurveEmpty`, `CurveFlat`,
+/// `CurveSegment`, `CurveCrossing`, `GradFlat`, `GradLinear`) on `theory` and
+/// register their coefficient parameter slots on `interner`.
+pub(crate) fn register_env_shapes(
     arena: &Arena,
-    id: ArenaTermId,
-    none_term: Term,
-    op_env: Env,
-    signals: &[Signal],
-    scope_offset: u32,
-    bake_scalars: Option<&[Constant]>,
+    env_id: EnvId,
+    dst_env: Env,
     theory: &mut Theory,
     interner: &mut SearchInterner,
-    memo: &mut HashMap<ArenaTermId, Term>,
-) -> Term {
-    if let Some(&mapped) = memo.get(&id) {
-        return mapped;
-    }
-
-    let out = match arena.op(id) {
-        Op::Absent => none_term,
-        Op::Const(c) => {
-            let v = interner.intern_datum(c);
-            let t = theory.make();
-            theory.insert_const((v, t));
-            t
-        }
-        Op::Param(env_id, slot) => {
-            if let Some(vals) = bake_scalars {
-                let pk = arena.param_key(*env_id, *slot);
-                if pk.domain == Domain::PARAM
-                    && let Some(val) = vals.get(*slot as usize)
-                {
-                    let bake = match (&pk.ty, &val.value) {
-                        (Type::Int, Value::Int(_)) => true,
-                        (Type::Float, Value::Float(f)) if f.is_finite() => true,
-                        _ => false,
-                    };
-                    if bake {
-                        let c = match val.value {
-                            Value::Float(0.0) => Constant {
-                                ty: Type::Float,
-                                value: Value::Float(0.0),
-                            },
-                            _ => val.clone(),
-                        };
-                        let v = interner.intern_datum(&c);
-                        let t = theory.make();
-                        theory.insert_const((v, t));
-                        memo.insert(id, t);
-                        return t;
+    copied_params: Option<&mut HashSet<(Env, u32)>>,
+) {
+    let Some(shapes) = arena.env_shapes(env_id) else {
+        return;
+    };
+    let mut copied_params = copied_params;
+    let mut coeff_term =
+        |c: CoeffRef, theory: &mut Theory, interner: &mut SearchInterner| -> Term {
+            match c {
+                CoeffRef::NegOne => theory.global_neg_one(),
+                CoeffRef::Zero => theory.global_zero(),
+                CoeffRef::One => theory.global_one(),
+                CoeffRef::Slot(slot) => {
+                    if let Some(set) = copied_params.as_deref_mut()
+                        && set.insert((dst_env, slot))
+                    {
+                        let pk = arena.param_key(env_id, slot);
+                        let ty_id = interner.intern_ty(&pk.ty);
+                        interner.register_param(
+                            dst_env.0,
+                            slot,
+                            ty_id,
+                            stage(pk.domain),
+                            is_varying_domain(pk.domain),
+                            pk.bounds,
+                        );
                     }
+                    let t = theory.make();
+                    theory.insert_param((dst_env, i64::from(slot), t));
+                    t
                 }
             }
-            let t = theory.make();
-            theory.insert_param((op_env, i64::from(*slot), t));
-            t
-        }
-        Op::Integral(_, slot) => {
-            let t = theory.make();
-            theory.insert_integral((op_env, i64::from(*slot), t));
-            t
-        }
-        Op::Context(k) => {
-            let t = theory.make();
-            theory.insert_context((Name::from(*k), t));
-            t
-        }
-        Op::Unary(k, a) => {
-            let ea = export_signal_rec(
-                arena,
-                *a,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let t = theory.make();
-            theory.insert_unary((Name::from(*k), ea, t));
-            t
-        }
-        Op::Binary(k, a, b) => {
-            let (a, b) = if matches!(
-                k,
-                Binary::Add
-                    | Binary::Multiply
-                    | Binary::Min
-                    | Binary::Max
-                    | Binary::Equal
-                    | Binary::NotEqual
-            ) && a != b
-                && arena.ty(*a) == arena.ty(*b)
-                && (arena.is_const(*a), std::cmp::Reverse(arena.stage(*a)), *a)
-                    > (arena.is_const(*b), std::cmp::Reverse(arena.stage(*b)), *b)
-            {
-                (b, a)
-            } else {
-                (a, b)
-            };
-            let ea = export_signal_rec(
-                arena,
-                *a,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let eb = export_signal_rec(
-                arena,
-                *b,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let t = theory.make();
-            theory.insert_binary((Name::from(*k), ea, eb, t));
-            t
-        }
-        Op::Ternary(k, a, b, c) => {
-            let ea = export_signal_rec(
-                arena,
-                *a,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let eb = export_signal_rec(
-                arena,
-                *b,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let ec = export_signal_rec(
-                arena,
-                *c,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let t = theory.make();
-            theory.insert_ternary((Name::from(*k), ea, eb, ec, t));
-            t
-        }
-        Op::Quaternary(k, a, b, c, d) => {
-            let ea = export_signal_rec(
-                arena,
-                *a,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let eb = export_signal_rec(
-                arena,
-                *b,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let ec = export_signal_rec(
-                arena,
-                *c,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let ed = export_signal_rec(
-                arena,
-                *d,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let t = theory.make();
-            theory.insert_quaternary((Name::from(*k), ea, eb, ec, ed, t));
-            t
-        }
-        Op::Choose(a, b, c) => {
-            let ea = export_signal_rec(
-                arena,
-                *a,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let eb = export_signal_rec(
-                arena,
-                *b,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let ec = export_signal_rec(
-                arena,
-                *c,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let t = theory.make();
-            theory.insert_choose((ea, eb, ec, t));
-            t
-        }
-        Op::Switch(x, xs) => {
-            let ex = export_signal_rec(
-                arena,
-                *x,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let mut exs = Vec::with_capacity(xs.len());
-            for &c in xs.iter() {
-                exs.push(export_signal_rec(
-                    arena,
-                    c,
-                    none_term,
-                    op_env,
-                    signals,
-                    scope_offset,
-                    bake_scalars,
-                    theory,
-                    interner,
-                    memo,
-                ));
-            }
-            let t = theory.make();
-            for &elem in &exs {
-                theory.insert_vec_child((t, elem));
-            }
-            let v = theory.intern_term_vec(exs);
-            theory.insert_switch((ex, v, t));
-            t
-        }
-        Op::Items(xs) => {
-            let mut exs = Vec::with_capacity(xs.len());
-            for &c in xs.iter() {
-                exs.push(export_signal_rec(
-                    arena,
-                    c,
-                    none_term,
-                    op_env,
-                    signals,
-                    scope_offset,
-                    bake_scalars,
-                    theory,
-                    interner,
-                    memo,
-                ));
-            }
-            let t = theory.make();
-            for &elem in &exs {
-                theory.insert_vec_child((t, elem));
-            }
-            let v = theory.intern_term_vec(exs);
-            theory.insert_items((v, t));
-            t
-        }
-        Op::Pick(x, xs) => {
-            let ex = export_signal_rec(
-                arena,
-                *x,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let mut exs = Vec::with_capacity(xs.len());
-            for &c in xs.iter() {
-                exs.push(export_signal_rec(
-                    arena,
-                    c,
-                    none_term,
-                    op_env,
-                    signals,
-                    scope_offset,
-                    bake_scalars,
-                    theory,
-                    interner,
-                    memo,
-                ));
-            }
-            let t = theory.make();
-            for &elem in &exs {
-                theory.insert_vec_child((t, elem));
-            }
-            let v = theory.intern_term_vec(exs);
-            theory.insert_pick((ex, v, t));
-            t
-        }
-        Op::Index {
-            scope,
-            binder,
-            start,
-            end,
-            shared,
-            limit,
-        } => {
-            let lo = export_signal_rec(
-                arena,
-                *start,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let hi = export_signal_rec(
-                arena,
-                *end,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let t = theory.make();
-            theory.insert_index((
-                i64::from(scope.saturating_add(scope_offset)),
-                i64::from(*binder),
-                lo,
-                hi,
-                *shared,
-                i64::from(*limit),
-                t,
-            ));
-            t
-        }
-        Op::Fold {
-            reducer,
-            index,
-            body,
-            filter,
-            default,
-        } => {
-            let ej = export_signal_rec(
-                arena,
-                *index,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let eb = export_signal_rec(
-                arena,
-                *body,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let ef = export_signal_rec(
-                arena,
-                *filter,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let ed = export_signal_rec(
-                arena,
-                *default,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let t = theory.make();
-            theory.insert_fold((Name::from(*reducer), ej, eb, ef, ed, t));
-            t
-        }
-        Op::Read {
-            port, mode, index, ..
-        } => {
-            let ei = export_signal_rec(
-                arena,
-                *index,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let t = theory.make();
-            theory.insert_read_sig((signals[*port as usize], read_mode_to_name(*mode), ei, t));
-            t
-        }
-        Op::Neighbor(_) => {
-            let t = theory.make();
-            theory.insert_neighbor((op_env, t));
-            t
-        }
-        Op::Scan {
-            port,
-            direction,
-            decay,
-            body,
-            ..
-        } => {
-            let ed = export_signal_rec(
-                arena,
-                *decay,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let eb = export_signal_rec(
-                arena,
-                *body,
-                none_term,
-                op_env,
-                signals,
-                scope_offset,
-                bake_scalars,
-                theory,
-                interner,
-                memo,
-            );
-            let t = theory.make();
-            theory.insert_scan_sig((signals[*port as usize], Name::from(*direction), ed, eb, t));
-            t
-        }
-    };
+        };
 
-    let needs_explicit_meta = match arena.op(id) {
-        Op::Switch(..) | Op::Items(..) | Op::Pick(..) => true,
-        Op::Binary(Binary::Subtract, a, b) => {
-            matches!(arena.op(*b), Op::Unary(Unary::Floor, inner) if inner == a)
+    for &(slot, info) in shapes.curves.iter() {
+        if info.profile.len == 0 {
+            theory.insert_curve_empty((dst_env, i64::from(slot)));
+        } else if info.profile.flat {
+            let t0 = coeff_term(info.slot0, theory, interner);
+            let needs_finite = i64::from(info.profile.len != 1);
+            theory.insert_curve_flat((dst_env, i64::from(slot), t0, needs_finite));
+        } else if info.profile.len == 2 && info.profile.ordered {
+            if let Some([a, b, base, slope]) = info.segment {
+                let ta = coeff_term(a, theory, interner);
+                let tb = coeff_term(b, theory, interner);
+                let tbase = coeff_term(base, theory, interner);
+                let tslope = coeff_term(slope, theory, interner);
+                theory.insert_curve_segment((dst_env, i64::from(slot), ta, tb, tbase, tslope));
+            }
+            if let Some([bias, scale, lo, hi]) = info.crossing {
+                let tbias = coeff_term(bias, theory, interner);
+                let tscale = coeff_term(scale, theory, interner);
+                let tlo = coeff_term(lo, theory, interner);
+                let thi = coeff_term(hi, theory, interner);
+                theory.insert_curve_crossing((dst_env, i64::from(slot), tbias, tscale, tlo, thi));
+            }
         }
-        Op::Fold {
-            reducer: Reducer::Sum,
-            index,
-            filter,
-            ..
-        } => crate::ir::analysis::includes_center(arena, *index, *filter),
-        _ => false,
-    };
-    if needs_explicit_meta {
-        let ty_id = interner.intern_ty(arena.ty(id));
-        let (flags, free_indices) = arena_meta_facts(arena, id, scope_offset, interner);
-        theory.insert_term_meta((
-            out,
-            TermMeta::with_facts(
-                ty_id,
-                arena.stage(id),
-                arena.bounds(id),
-                flags,
-                free_indices,
-            ),
-        ));
     }
 
-    memo.insert(id, out);
-    out
+    for &(slot, info) in shapes.gradients.iter() {
+        if info.profile.flat {
+            let t0 = coeff_term(info.slot0, theory, interner);
+            let needs_finite = i64::from(info.profile.len > 1);
+            theory.insert_grad_flat((dst_env, i64::from(slot), t0, needs_finite));
+        } else if info.profile.len == 2
+            && info.profile.ordered
+            && let Some((true, [b_slot, start, inv])) = info.stops
+        {
+            let ta = coeff_term(info.slot0, theory, interner);
+            let tb = coeff_term(b_slot, theory, interner);
+            let tstart = coeff_term(start, theory, interner);
+            let tinv = coeff_term(inv, theory, interner);
+            theory.insert_grad_linear((dst_env, i64::from(slot), ta, tb, tstart, tinv));
+        }
+    }
 }
 
-/// Export an `Arena` root into `theory`.
+/// Export an `Arena` root into `theory`, optionally baking `bake` scalar
+/// constants for `bake_env` directly into `Const` enodes.
+#[allow(clippy::too_many_arguments)]
 fn export_term(
     arena: &Arena,
     arena_root: ArenaTermId,
     finite_nonneg: bool,
+    bake_env: EnvId,
+    bake: &[(usize, Constant)],
     theory: &mut Theory,
     interner: &mut SearchInterner,
     maps: &mut ExportMaps,
 ) -> Term {
     let none_term = theory.global_none();
-    export_seeded_to_search(
-        arena,
-        arena_root,
-        none_term,
-        finite_nonneg,
-        theory,
-        interner,
-        &mut maps.arena_to_dst,
-        &mut maps.env_to_dst,
-        &mut maps.env_rev,
-        &mut maps.copied_params,
-    )
+    if bake.is_empty() {
+        export_seeded_to_search(
+            arena,
+            arena_root,
+            none_term,
+            finite_nonneg,
+            bake_env,
+            bake,
+            theory,
+            interner,
+            &mut maps.arena_to_dst,
+            &mut maps.env_to_dst,
+            &mut maps.env_rev,
+            &mut maps.copied_params,
+        )
+    } else {
+        let mut local_memo = HashMap::new();
+        export_seeded_to_search(
+            arena,
+            arena_root,
+            none_term,
+            finite_nonneg,
+            bake_env,
+            bake,
+            theory,
+            interner,
+            &mut local_memo,
+            &mut maps.env_to_dst,
+            &mut maps.env_rev,
+            &mut maps.copied_params,
+        )
+    }
 }
 
 /// Run bounded equality-saturation rounds on `Term`s inside `theory`.
@@ -1540,20 +1394,21 @@ fn export_slots_for_probe(
 /// Run batched equality saturation on `jobs` and build VM [`Slots`] directly
 /// from `Theory` without reconstructing back into `ir::Arena`.
 ///
-/// Returns `(keep_bindings, candidate_slots)` per job in `[guarded?, base, packed?]` order.
+/// Returns `(keep_bindings, candidate_slots)` per candidate in `[guarded?, base, packed?]` order.
 pub(crate) fn compile_bodies_to_slots(
     arena: &Arena,
     state: &mut Option<(Theory, SearchInterner)>,
     jobs: &[CompileBodyJob<'_>],
-) -> Vec<(Box<[usize]>, Vec<Slots>)> {
+) -> Vec<Vec<(Box<[usize]>, Slots)>> {
     if jobs.is_empty() {
         return Vec::new();
     }
-    let mut unique: Vec<(ArenaTermId, bool)> = Vec::new();
-    let mut seen: HashMap<(ArenaTermId, bool), usize> = HashMap::new();
+    type UniqueBodyKey<'a> = (ArenaTermId, bool, EnvId, &'a [(usize, Constant)]);
+    let mut unique: Vec<UniqueBodyKey<'_>> = Vec::new();
+    let mut seen: HashMap<UniqueBodyKey<'_>, usize> = HashMap::new();
     let mut job_to_unique = Vec::with_capacity(jobs.len());
     for job in jobs {
-        let key = (job.root, job.finite_nonneg);
+        let key = (job.root, job.finite_nonneg, job.env, job.bake);
         let idx = match seen.entry(key) {
             std::collections::hash_map::Entry::Occupied(e) => *e.get(),
             std::collections::hash_map::Entry::Vacant(e) => {
@@ -1569,11 +1424,13 @@ pub(crate) fn compile_bodies_to_slots(
     let (theory, interner) = open_theory(state);
     let mut maps = ExportMaps::default();
     let mut batch_roots: Vec<Term> = Vec::with_capacity(unique.len());
-    for &(arena_root, finite_nonneg) in &unique {
+    for &(arena_root, finite_nonneg, bake_env, bake) in &unique {
         let dst_root = export_term(
             arena,
             arena_root,
             finite_nonneg,
+            bake_env,
+            bake,
             theory,
             interner,
             &mut maps,
@@ -1647,73 +1504,56 @@ pub(crate) fn compile_bodies_to_slots(
                 fast: *fast,
                 fast_overrides: fast_ov,
             });
-        let full_bindings: Vec<usize> = (0..job.params.len()).collect();
-
-        let (base_slots, base_live) = Slots::assign_from_theory(
+        let (base_slots, base_keep) = Slots::assign_from_theory(
             &view,
             prep.canon,
             &prep.base_overrides,
             guard.as_ref(),
             job.params,
             job.inputs,
-            &full_bindings,
+            job.keep_all,
         );
         let base_fp = base_slots.fingerprint;
 
-        let mut live_union: BTreeSet<usize> = base_live;
-        let mut witnesses: Vec<Slots> = Vec::with_capacity(3);
+        let mut witnesses: Vec<(Box<[usize]>, Slots)> = Vec::with_capacity(3);
         let mut fps: Vec<u128> = Vec::with_capacity(3);
 
         if let Some(ref guarded_ov) = prep.guarded_overrides {
-            let (guarded_slots, guarded_live) = Slots::assign_from_theory(
+            let (guarded_slots, guarded_keep) = Slots::assign_from_theory(
                 &view,
                 prep.canon,
                 guarded_ov,
                 guard.as_ref(),
                 job.params,
                 job.inputs,
-                &full_bindings,
+                job.keep_all,
             );
             if guarded_slots.fingerprint != base_fp {
-                live_union.extend(guarded_live);
                 fps.push(guarded_slots.fingerprint);
-                witnesses.push(guarded_slots);
+                witnesses.push((guarded_keep, guarded_slots));
             }
         }
 
         fps.push(base_fp);
-        witnesses.push(base_slots);
+        witnesses.push((base_keep, base_slots));
 
         if let Some(ref packed_ov) = prep.packed_overrides {
-            let (packed_slots, packed_live) = Slots::assign_from_theory(
+            let (packed_slots, packed_keep) = Slots::assign_from_theory(
                 &view,
                 prep.canon,
                 packed_ov,
                 guard.as_ref(),
                 job.params,
                 job.inputs,
-                &full_bindings,
+                job.keep_all,
             );
             if !fps.contains(&packed_slots.fingerprint) {
-                live_union.extend(packed_live);
                 fps.push(packed_slots.fingerprint);
-                witnesses.push(packed_slots);
+                witnesses.push((packed_keep, packed_slots));
             }
         }
 
-        let keep: Box<[usize]> = if job.keep_all {
-            full_bindings.into_boxed_slice()
-        } else {
-            let k: Box<[usize]> = live_union.into_iter().collect();
-            if k.len() < job.params.len() {
-                for s in &mut witnesses {
-                    s.set_bindings(job.params, &k);
-                }
-            }
-            k
-        };
-
-        out.push((keep, witnesses));
+        out.push(witnesses);
     }
 
     out
@@ -1725,6 +1565,8 @@ fn export_seeded_to_search(
     id: ArenaTermId,
     none_term: Term,
     finite_nonneg: bool,
+    bake_env: EnvId,
+    bake: &[(usize, Constant)],
     theory: &mut Theory,
     interner: &mut SearchInterner,
     memo: &mut HashMap<(ArenaTermId, bool), Term>,
@@ -1740,7 +1582,8 @@ fn export_seeded_to_search(
                    interner: &mut SearchInterner,
                    env_id: EnvId,
                    envs: &mut HashMap<(EnvId, bool), Env>,
-                   env_rev: &mut Vec<EnvId>|
+                   env_rev: &mut Vec<EnvId>,
+                   copied_params: &mut HashSet<(Env, u32)>|
      -> Env {
         if let Some(&dst_env) = envs.get(&(env_id, finite_nonneg)) {
             return dst_env;
@@ -1751,6 +1594,14 @@ fn export_seeded_to_search(
         theory.insert_body_env((idx, dst_env));
         interner.set_env_finite_nonneg(dst_env.0, finite_nonneg);
         envs.insert((env_id, finite_nonneg), dst_env);
+        register_env_shapes(
+            arena,
+            env_id,
+            dst_env,
+            theory,
+            interner,
+            Some(copied_params),
+        );
         dst_env
     };
 
@@ -1783,14 +1634,23 @@ fn export_seeded_to_search(
             t
         }
         Op::Param(env_id, slot) => {
-            let dst_env = get_env(theory, interner, *env_id, envs, env_rev);
-            copy_param(interner, *env_id, dst_env, *slot, copied_params);
-            let t = theory.make();
-            theory.insert_param((dst_env, i64::from(*slot), t));
-            t
+            if *env_id == bake_env
+                && let Some((_, c)) = bake.iter().find(|&&(s, _)| s == *slot as usize)
+            {
+                let v = interner.intern_datum(c);
+                let t = theory.make();
+                theory.insert_const((v, t));
+                t
+            } else {
+                let dst_env = get_env(theory, interner, *env_id, envs, env_rev, copied_params);
+                copy_param(interner, *env_id, dst_env, *slot, copied_params);
+                let t = theory.make();
+                theory.insert_param((dst_env, i64::from(*slot), t));
+                t
+            }
         }
         Op::Integral(env_id, slot) => {
-            let dst_env = get_env(theory, interner, *env_id, envs, env_rev);
+            let dst_env = get_env(theory, interner, *env_id, envs, env_rev, copied_params);
             copy_param(interner, *env_id, dst_env, *slot, copied_params);
             let t = theory.make();
             theory.insert_integral((dst_env, i64::from(*slot), t));
@@ -1807,6 +1667,8 @@ fn export_seeded_to_search(
                 *a,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -1841,6 +1703,8 @@ fn export_seeded_to_search(
                 *a,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -1853,6 +1717,8 @@ fn export_seeded_to_search(
                 *b,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -1870,6 +1736,8 @@ fn export_seeded_to_search(
                 *a,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -1882,6 +1750,8 @@ fn export_seeded_to_search(
                 *b,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -1894,6 +1764,8 @@ fn export_seeded_to_search(
                 *c,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -1911,6 +1783,8 @@ fn export_seeded_to_search(
                 *a,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -1923,6 +1797,8 @@ fn export_seeded_to_search(
                 *b,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -1935,6 +1811,8 @@ fn export_seeded_to_search(
                 *c,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -1947,6 +1825,8 @@ fn export_seeded_to_search(
                 *d,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -1964,6 +1844,8 @@ fn export_seeded_to_search(
                 *a,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -1976,6 +1858,8 @@ fn export_seeded_to_search(
                 *b,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -1988,6 +1872,8 @@ fn export_seeded_to_search(
                 *c,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -2005,6 +1891,8 @@ fn export_seeded_to_search(
                 *x,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -2019,6 +1907,8 @@ fn export_seeded_to_search(
                     c,
                     none_term,
                     finite_nonneg,
+                    bake_env,
+                    bake,
                     theory,
                     interner,
                     memo,
@@ -2043,6 +1933,8 @@ fn export_seeded_to_search(
                     c,
                     none_term,
                     finite_nonneg,
+                    bake_env,
+                    bake,
                     theory,
                     interner,
                     memo,
@@ -2065,6 +1957,8 @@ fn export_seeded_to_search(
                 *x,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -2079,6 +1973,8 @@ fn export_seeded_to_search(
                     c,
                     none_term,
                     finite_nonneg,
+                    bake_env,
+                    bake,
                     theory,
                     interner,
                     memo,
@@ -2108,6 +2004,8 @@ fn export_seeded_to_search(
                 *start,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -2120,6 +2018,8 @@ fn export_seeded_to_search(
                 *end,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -2151,6 +2051,8 @@ fn export_seeded_to_search(
                 *index,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -2163,6 +2065,8 @@ fn export_seeded_to_search(
                 *body,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -2175,6 +2079,8 @@ fn export_seeded_to_search(
                 *filter,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -2187,6 +2093,8 @@ fn export_seeded_to_search(
                 *default,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -2204,12 +2112,14 @@ fn export_seeded_to_search(
             mode,
             index,
         } => {
-            let dst_env = get_env(theory, interner, *env, envs, env_rev);
+            let dst_env = get_env(theory, interner, *env, envs, env_rev, copied_params);
             let ei = export_seeded_to_search(
                 arena,
                 *index,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -2222,7 +2132,7 @@ fn export_seeded_to_search(
             t
         }
         Op::Neighbor(env) => {
-            let dst_env = get_env(theory, interner, *env, envs, env_rev);
+            let dst_env = get_env(theory, interner, *env, envs, env_rev, copied_params);
             let t = theory.make();
             theory.insert_neighbor((dst_env, t));
             t
@@ -2234,12 +2144,14 @@ fn export_seeded_to_search(
             decay,
             body,
         } => {
-            let dst_env = get_env(theory, interner, *env, envs, env_rev);
+            let dst_env = get_env(theory, interner, *env, envs, env_rev, copied_params);
             let ed = export_seeded_to_search(
                 arena,
                 *decay,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,
@@ -2252,6 +2164,8 @@ fn export_seeded_to_search(
                 *body,
                 none_term,
                 finite_nonneg,
+                bake_env,
+                bake,
                 theory,
                 interner,
                 memo,

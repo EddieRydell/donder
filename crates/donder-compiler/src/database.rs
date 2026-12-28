@@ -8,8 +8,12 @@ use crate::ir::{
 };
 use crate::optimize::search::{self, CompileBodyJob};
 use crate::show::Binding;
-use crate::vm::{Choice, candidates::place_slots};
-use donder_language::{Shared, ir::Param, surface::CheckedDefinition};
+use crate::vm::{Choice, candidates::place_one};
+use donder_language::{
+    Shared,
+    ir::{Constant, Param},
+    surface::CheckedDefinition,
+};
 #[cfg(any(test, feature = "tooling"))]
 use indexmap::IndexSet;
 use std::collections::HashMap;
@@ -26,8 +30,9 @@ pub(crate) struct Body {
     pub(crate) inputs: u32,
 }
 
-type CompiledKey = (TermId, bool, EnvId, u32, bool);
-pub(crate) type CompiledBody = (Box<[usize]>, Vec<Shared<Choice>>);
+pub(crate) type BakedScalars = Box<[(usize, Constant)]>;
+pub(crate) type CompiledKey = (TermId, bool, EnvId, u32, bool, BakedScalars);
+pub(crate) type CompiledBody = Shared<[(Shared<[usize]>, Shared<Choice>)]>;
 
 #[derive(Default)]
 pub(crate) struct Database {
@@ -53,20 +58,20 @@ impl Database {
     }
 
     /// Run batched equality saturation and direct `Theory -> Slots -> Choice`
-    /// compilation for any uncached `(root, finite_nonneg, env, inputs, keep_all)`
+    /// compilation for any uncached `(root, finite_nonneg, env, inputs, keep_all, bake)`
     /// entries without reconstructing back into `ir::Arena`.
     pub(crate) fn compile_bodies(&mut self, keys: &[CompiledKey]) -> Vec<CompiledBody> {
         let mut missing: Vec<CompiledKey> = Vec::new();
-        let mut seen: std::collections::HashSet<CompiledKey> = std::collections::HashSet::new();
-        for &key in keys {
-            if !self.compiled.contains_key(&key) && seen.insert(key) {
-                missing.push(key);
+        let mut seen: std::collections::HashSet<&CompiledKey> = std::collections::HashSet::new();
+        for key in keys {
+            if !self.compiled.contains_key(key) && seen.insert(key) {
+                missing.push(key.clone());
             }
         }
         if !missing.is_empty() {
             let env_params: HashMap<EnvId, Vec<Param>> = missing
                 .iter()
-                .map(|&(_, _, env, _, _)| env)
+                .map(|&(_, _, env, _, _, _)| env)
                 .collect::<std::collections::HashSet<_>>()
                 .into_iter()
                 .map(|env| (env, self.params(env)))
@@ -74,20 +79,28 @@ impl Database {
             let jobs: Vec<CompileBodyJob<'_>> = missing
                 .iter()
                 .map(
-                    |&(root, finite_nonneg, env, inputs, keep_all)| CompileBodyJob {
-                        root,
-                        finite_nonneg,
-                        params: &env_params[&env],
-                        inputs,
-                        keep_all,
+                    |(root, finite_nonneg, env, inputs, keep_all, bake)| CompileBodyJob {
+                        root: *root,
+                        finite_nonneg: *finite_nonneg,
+                        env: *env,
+                        params: &env_params[env],
+                        inputs: *inputs,
+                        keep_all: *keep_all,
+                        bake,
                     },
                 )
                 .collect();
             let solved =
                 search::compile_bodies_to_slots(&self.arena, &mut self.search_state, &jobs);
-            for (key, (keep, slots_list)) in missing.into_iter().zip(solved) {
-                let choices = place_slots(slots_list);
-                self.compiled.insert(key, (keep, choices));
+            for (key, slots_list) in missing.into_iter().zip(solved) {
+                let mut choices = Vec::with_capacity(slots_list.len() * 2);
+                for (keep, slots) in slots_list {
+                    let keep_arc: Shared<[usize]> = Shared::from(keep);
+                    for choice in place_one(slots) {
+                        choices.push((keep_arc.clone(), choice));
+                    }
+                }
+                self.compiled.insert(key, Shared::from(choices));
             }
         }
         keys.iter().map(|k| self.compiled[k].clone()).collect()
@@ -104,18 +117,25 @@ impl Database {
         env: EnvId,
         inputs: u32,
         keep_all: bool,
+        bake: &[(usize, Constant)],
     ) -> Vec<Shared<Choice>> {
         let params = self.params(env);
         let job = CompileBodyJob {
             root,
             finite_nonneg,
+            env,
             params: &params,
             inputs,
             keep_all,
+            bake,
         };
-        let (_keep, slots_list) =
+        let slots_list =
             search::compile_bodies_to_slots(&self.arena, &mut self.search_state, &[job]).remove(0);
-        place_slots(slots_list)
+        let mut choices = Vec::with_capacity(slots_list.len() * 2);
+        for (_keep, slots) in slots_list {
+            choices.extend(place_one(slots));
+        }
+        choices
     }
 
     #[cfg(test)]

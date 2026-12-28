@@ -1,13 +1,13 @@
 //! Port compaction, black substitution, exclusive-producer fusion, and static
 //! color observation over [`crate::ir::Arena`].
 use super::{BoundCall, collect_reachable, freeze::settle_bound, is_closed};
+use crate::ir::analysis;
 use crate::ir::{
     Arena, EnvId, EnvSpec, Op, ReadMode, TermId,
     eval::Evaluator,
     normalize::{normalize, normalize_with_ctx, substitute},
 };
-#[cfg(any(test, feature = "tooling"))]
-use crate::{ir::analysis, optimize::Band};
+use crate::optimize::Band;
 use donder_language::{
     ir::{Binary, Constant, Domain},
     values::{Color, Type, Value},
@@ -284,70 +284,6 @@ fn wire_rec(
     out
 }
 
-/// Compact black, unused, and duplicate ports to a fixed point.
-/// Returns the compacted call and the original port indices retained.
-/// that remain live, in order.
-pub(crate) fn connect(
-    arena: &mut Arena,
-    call: &BoundCall,
-    labels: &[i32],
-) -> (BoundCall, Vec<usize>) {
-    let mut root = call.root;
-    let mut cur_labels: Vec<i32> = labels.to_vec();
-    loop {
-        let sites = port_sites(arena, root, cur_labels.len() as u32);
-        let mut seen: HashMap<i32, i32> = HashMap::new();
-        let mut port_map: Vec<i32> = Vec::with_capacity(cur_labels.len());
-        let mut live: Vec<i32> = Vec::new();
-        for (i, &lbl) in cur_labels.iter().enumerate() {
-            if lbl == -1 || sites[i].is_empty() {
-                port_map.push(-1);
-            } else if let Some(&existing) = seen.get(&lbl) {
-                port_map.push(existing);
-            } else {
-                let k = live.len() as i32;
-                seen.insert(lbl, k);
-                port_map.push(k);
-                live.push(lbl);
-            }
-        }
-        if live.len() == cur_labels.len() {
-            let out_ports = live.into_iter().map(|x| x as usize).collect::<Vec<_>>();
-            return (
-                BoundCall {
-                    root,
-                    env: call.env,
-                    arity: out_ports.len() as u32,
-                    frame: call.frame.clone(),
-                    ctx: call.ctx.clone(),
-                },
-                out_ports,
-            );
-        }
-        let source = if cur_labels.contains(&-1) {
-            arena.common.black
-        } else {
-            arena.common.absent
-        };
-        let mut memo = HashMap::new();
-        let wired = wire_rec(
-            arena,
-            root,
-            call.env,
-            0,
-            0,
-            &port_map,
-            source,
-            &call.frame,
-            &mut memo,
-        );
-        let ctx_ref = call.ctx.as_deref();
-        let norm = normalize_with_ctx(arena, wired, true, ctx_ref);
-        root = settle_bound(arena, norm, call.env, &call.frame, ctx_ref);
-        cur_labels = live;
-    }
-}
-
 fn relocated(n: u32, start: i32, omit: i32) -> Vec<i32> {
     (0..n as i32)
         .map(|i| {
@@ -413,6 +349,7 @@ pub(crate) fn fuse(
     params.extend_from_slice(arena.env_params(producer.env));
     let dest_env = arena.intern_env(EnvSpec::Interface {
         params: params.into_boxed_slice(),
+        shapes: Default::default(),
     });
 
     let mut frame = Vec::with_capacity(consumer.frame.len() + producer.frame.len());
@@ -486,19 +423,7 @@ pub(crate) fn observed_color(arena: &Arena, call: &BoundCall) -> Option<Color> {
     observed_color_root(arena, call.root, &call.frame)
 }
 
-/// Check for a direct bypass (`Some(port >= 0)`) or constant black (`Some(-1)`).
-pub(crate) fn response(arena: &Arena, call: &BoundCall) -> Option<i32> {
-    if let Some(p) = direct_port(arena, call.root) {
-        return Some(p as i32);
-    }
-    if observed_color(arena, call) == Some(Color::BLACK) {
-        return Some(-1);
-    }
-    None
-}
-
 /// Constant color assuming plain `Read` signals produce finite channels.
-#[cfg(any(test, feature = "tooling"))]
 pub(crate) fn finite_color(arena: &Arena, call: &BoundCall) -> Option<Color> {
     if let Some(c) = observed_color(arena, call) {
         return Some(c);

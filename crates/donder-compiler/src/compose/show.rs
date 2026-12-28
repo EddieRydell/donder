@@ -117,7 +117,6 @@ struct OpEntry {
     body_gen: Term,
     body_spec: Term,
     has_distinct_spec: bool,
-    finite_nonneg: bool,
 }
 
 struct ExtractedOpWitness {
@@ -247,42 +246,16 @@ impl SignalSession {
         raw_inputs: &[Signal],
     ) -> Signal {
         theory.canonicalize(interner);
-        let sig_black = theory.find(theory.global_sig_black());
-        let mut first_seen: HashMap<Signal, i32> = HashMap::new();
-        let mut labels: Vec<i32> = Vec::with_capacity(raw_inputs.len());
-        let mut canon_inputs: Vec<Signal> = Vec::with_capacity(raw_inputs.len());
-        for (i, &raw) in raw_inputs.iter().enumerate() {
-            let x = theory.find(raw);
-            canon_inputs.push(x);
-            if x == sig_black {
-                labels.push(-1);
-            } else if let Some(&pos) = first_seen.get(&x) {
-                labels.push(pos);
-            } else {
-                first_seen.insert(x, i as i32);
-                labels.push(i as i32);
-            }
-        }
+        let canon_inputs: Vec<Signal> = raw_inputs.iter().map(|&raw| theory.find(raw)).collect();
 
-        let (compacted, live_ports) = bind::connect(&mut db.arena, call, &labels);
-        let ys: Vec<Signal> = live_ports.into_iter().map(|p| canon_inputs[p]).collect();
-
-        if let Some(resp) = bind::response(&db.arena, &compacted) {
-            return if resp < 0 {
-                sig_black
-            } else {
-                ys[resp as usize]
-            };
-        }
-
-        let inputs_nonneg = ys.iter().all(|&y| Self::is_sig_nonneg(theory, y));
-        let pkg = bind::package(&mut db.arena, &compacted, &mut db.bind_cache);
+        let inputs_nonneg = canon_inputs.iter().all(|&y| Self::is_sig_nonneg(theory, y));
+        let pkg = bind::package(&mut db.arena, call, &mut db.bind_cache);
 
         let intern_key = OpInternKey {
             root: pkg.root,
             env: pkg.env,
             values: pkg.values.clone().into_boxed_slice(),
-            inputs: ys.clone().into_boxed_slice(),
+            inputs: canon_inputs.clone().into_boxed_slice(),
             site,
             finite_nonneg: inputs_nonneg,
         };
@@ -325,6 +298,7 @@ impl SignalSession {
             env_pairs.push((param, val.clone()));
         }
         self.env_bindings.insert(op_env, env_pairs);
+        search::register_env_shapes(&db.arena, pkg.env, op_env, theory, interner, None);
 
         let scope_offset = self.next_scope;
         self.next_scope = self
@@ -335,7 +309,7 @@ impl SignalSession {
             &db.arena,
             pkg.root,
             op_env,
-            &ys,
+            &canon_inputs,
             scope_offset,
             None,
             theory,
@@ -346,7 +320,7 @@ impl SignalSession {
                 &db.arena,
                 pkg.root,
                 op_env,
-                &ys,
+                &canon_inputs,
                 scope_offset,
                 Some(&pkg.values),
                 theory,
@@ -365,7 +339,6 @@ impl SignalSession {
             body_gen,
             body_spec,
             has_distinct_spec: has_bakeable_scalar,
-            finite_nonneg: inputs_nonneg,
         });
         self.op_intern.insert(intern_key, s);
         theory.canonicalize(interner);
@@ -1332,9 +1305,13 @@ impl Compiler {
                     continue;
                 }
                 if dedup.insert((ss.inputs.clone(), ss.slots.fingerprint)) {
+                    let finite_nonneg = ss
+                        .inputs
+                        .iter()
+                        .all(|&inp| SignalSession::is_sig_nonneg(theory, inp));
                     list.push(ExtractedOpWitness {
                         site: op.site,
-                        finite_nonneg: op.finite_nonneg,
+                        finite_nonneg,
                         signal_slots: ss,
                         dark: None,
                         black_ports: Box::new([]),

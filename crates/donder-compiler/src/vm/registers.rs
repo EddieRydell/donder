@@ -122,7 +122,6 @@ pub(crate) struct Slots {
     pub(crate) root: VReg,
     pub(crate) params: Vec<Param>,
     pub(crate) inputs: u32,
-    bindings: Box<[usize]>,
     pub(crate) score: u128,
     pub(crate) fingerprint: u128,
 }
@@ -574,13 +573,11 @@ fn hash_slots(
     root: VReg,
     params: &[Param],
     inputs: u32,
-    bindings: &[usize],
     seed: u64,
 ) -> u64 {
     let mut h = Fnv64::new(seed);
     root.hash(&mut h);
     inputs.hash(&mut h);
-    bindings.hash(&mut h);
     params.len().hash(&mut h);
     for p in params {
         p.ty.hash(&mut h);
@@ -611,26 +608,9 @@ fn compute_fingerprint(
     root: VReg,
     params: &[Param],
     inputs: u32,
-    bindings: &[usize],
 ) -> u128 {
-    let lo = hash_slots(
-        nodes,
-        loops,
-        root,
-        params,
-        inputs,
-        bindings,
-        0xcbf2_9ce4_8422_2325,
-    );
-    let hi = hash_slots(
-        nodes,
-        loops,
-        root,
-        params,
-        inputs,
-        bindings,
-        0x9e37_79b9_7f4a_7c15,
-    );
+    let lo = hash_slots(nodes, loops, root, params, inputs, 0xcbf2_9ce4_8422_2325);
+    let hi = hash_slots(nodes, loops, root, params, inputs, 0x9e37_79b9_7f4a_7c15);
     u128::from(lo) | (u128::from(hi) << 64)
 }
 
@@ -758,9 +738,8 @@ fn finalize_slots(
     owners: HashMap<VReg, LoopId>,
     loops: Vec<Loop>,
     root: VReg,
-    params: &[Param],
+    params: Vec<Param>,
     inputs: u32,
-    bindings: &[usize],
 ) -> Slots {
     let mut guard_depths: Vec<u16> = vec![0; nodes.len()];
     for i in 0..nodes.len() {
@@ -852,16 +831,14 @@ fn finalize_slots(
         n.window = window;
     }
 
-    let bound_params: Vec<Param> = bindings.iter().map(|&i| params[i].clone()).collect();
     let score = score_vreg_root(&nodes, root);
-    let fingerprint = compute_fingerprint(&nodes, &loops, root, &bound_params, inputs, bindings);
+    let fingerprint = compute_fingerprint(&nodes, &loops, root, &params, inputs);
     Slots {
         root,
         nodes: nodes.into_boxed_slice(),
         owners,
         loops,
-        params: bound_params,
-        bindings: bindings.into(),
+        params,
         inputs,
         score,
         fingerprint,
@@ -889,7 +866,11 @@ struct VRegKey {
 type MultiEnvLookup<'a> = &'a dyn Fn(Env, u32) -> (&'a Param, &'a Constant);
 
 enum ParamSource<'a> {
-    SingleEnv(&'a [Param]),
+    SingleEnv {
+        params: &'a [Param],
+        compact: bool,
+        used: IndexSet<usize>,
+    },
     MultiEnv {
         lookup: MultiEnvLookup<'a>,
         param_map: IndexMap<(Env, u32), u32>,
@@ -909,16 +890,19 @@ struct TheorySlotsBuilder<'a> {
     active: HashMap<Term, (LoopId, VReg)>,
     subst: HashMap<Term, VReg>,
     memo: HashMap<(Term, u32), VReg>,
-    live_slots: BTreeSet<usize>,
     scope_gen: u32,
     next_scope_gen: u32,
 }
 
 impl<'a> TheorySlotsBuilder<'a> {
-    fn new(view: &'a TheoryExtractView<'a>, params: &'a [Param]) -> Self {
+    fn new(view: &'a TheoryExtractView<'a>, params: &'a [Param], compact: bool) -> Self {
         Self {
             view,
-            source: ParamSource::SingleEnv(params),
+            source: ParamSource::SingleEnv {
+                params,
+                compact,
+                used: IndexSet::new(),
+            },
             nodes: Vec::new(),
             owners: HashMap::new(),
             loops: Vec::new(),
@@ -926,7 +910,6 @@ impl<'a> TheorySlotsBuilder<'a> {
             active: HashMap::new(),
             subst: HashMap::new(),
             memo: HashMap::new(),
-            live_slots: BTreeSet::new(),
             scope_gen: 2,
             next_scope_gen: 3,
         }
@@ -949,7 +932,6 @@ impl<'a> TheorySlotsBuilder<'a> {
             active: HashMap::new(),
             subst: HashMap::new(),
             memo: HashMap::new(),
-            live_slots: BTreeSet::new(),
             scope_gen: 2,
             next_scope_gen: 3,
         }
@@ -957,10 +939,20 @@ impl<'a> TheorySlotsBuilder<'a> {
 
     fn resolve_param(&mut self, env: Env, raw_slot: u32) -> (u32, Type, Domain) {
         match &mut self.source {
-            ParamSource::SingleEnv(params) => {
-                self.live_slots.insert(raw_slot as usize);
-                let p = &params[raw_slot as usize];
-                (raw_slot, p.ty.clone(), p.domain)
+            ParamSource::SingleEnv {
+                params,
+                compact,
+                used,
+            } => {
+                let raw = raw_slot as usize;
+                let p = &params[raw];
+                let slot = if *compact {
+                    let (idx, _) = used.insert_full(raw);
+                    idx as u32
+                } else {
+                    raw_slot
+                };
+                (slot, p.ty.clone(), p.domain)
             }
             ParamSource::MultiEnv {
                 lookup,
@@ -980,7 +972,6 @@ impl<'a> TheorySlotsBuilder<'a> {
                     param_map.insert((cenv, raw_slot), idx);
                     idx
                 };
-                self.live_slots.insert(idx as usize);
                 let p = &params[idx as usize];
                 (idx, p.ty.clone(), p.domain)
             }
@@ -994,7 +985,7 @@ impl<'a> TheorySlotsBuilder<'a> {
                 let (idx, _) = signals.insert_full(cs);
                 idx as u32
             }
-            ParamSource::SingleEnv(_) => {
+            ParamSource::SingleEnv { .. } => {
                 unreachable!("ReadSig/ScanSig/TapSig requires signal extraction mode")
             }
         }
@@ -2115,19 +2106,6 @@ impl Slots {
         Registers { slots: self }
     }
 
-    pub(crate) fn set_bindings(&mut self, params: &[Param], bindings: &[usize]) {
-        self.params = bindings.iter().map(|&i| params[i].clone()).collect();
-        self.bindings = bindings.into();
-        self.fingerprint = compute_fingerprint(
-            &self.nodes,
-            &self.loops,
-            self.root,
-            &self.params,
-            self.inputs,
-            &self.bindings,
-        );
-    }
-
     /// Build operator [`Slots`] directly from a unified `Signal` + `Term` [`Theory`],
     /// dynamically assigning positional port indices `0..` for surviving input `Signal`s
     /// and flat parameter slots `0..` across fused `Env`s.
@@ -2167,15 +2145,13 @@ impl Slots {
             unreachable!("expected MultiEnv param source");
         };
         let inputs: Vec<Signal> = signals.into_iter().collect();
-        let bindings: Vec<usize> = (0..params.len()).collect();
         let slots = finalize_slots(
             builder.nodes,
             builder.owners,
             loops,
             root_v,
-            &params,
+            params,
             inputs.len() as u32,
-            &bindings,
         );
         SignalSlots {
             slots,
@@ -2185,7 +2161,11 @@ impl Slots {
     }
 
     /// Build [`Slots`] directly from a saturated `donder-esat` [`Theory`] without
-    /// reconstructing back into `ir::Arena`, returning `(slots, live_param_slots)`.
+    /// reconstructing back into `ir::Arena`, returning `(slots, keep_param_slots)`.
+    ///
+    /// When `keep_all` is `false`, `Param`/`Integral` slot indices are compacted
+    /// in canonical DFS first-seen order `0..k`, so equivalent bodies from
+    /// different definitions share identical fingerprints and VM programs.
     pub(crate) fn assign_from_theory(
         view: &TheoryExtractView<'_>,
         root: Term,
@@ -2193,9 +2173,9 @@ impl Slots {
         guard: Option<&Stage1Guard<'_>>,
         params: &[Param],
         inputs: u32,
-        bindings: &[usize],
-    ) -> (Self, BTreeSet<usize>) {
-        let mut builder = TheorySlotsBuilder::new(view, params);
+        keep_all: bool,
+    ) -> (Self, Box<[usize]>) {
+        let mut builder = TheorySlotsBuilder::new(view, params, !keep_all);
         let base_v = builder.emit_term(root, overrides, 0);
         let root_v = if let Some(g) = guard {
             let g_v = builder.emit_term(g.guard, g.fast_overrides, 1);
@@ -2214,26 +2194,28 @@ impl Slots {
             .into_iter()
             .map(|v| v.unwrap_or_else(|| unreachable!("unfinished fold")))
             .collect();
-        let live = builder.live_slots;
+        let ParamSource::SingleEnv { used, .. } = builder.source else {
+            unreachable!("expected SingleEnv param source");
+        };
+        let (keep, bound_params): (Box<[usize]>, Vec<Param>) = if keep_all {
+            ((0..params.len()).collect(), params.to_vec())
+        } else {
+            let k: Box<[usize]> = used.into_iter().collect();
+            let bp = k.iter().map(|&i| params[i].clone()).collect();
+            (k, bp)
+        };
         let slots = finalize_slots(
             builder.nodes,
             builder.owners,
             loops,
             root_v,
-            params,
+            bound_params,
             inputs,
-            bindings,
         );
-        (slots, live)
+        (slots, keep)
     }
 
-    pub(crate) fn assign(
-        arena: &Arena,
-        root: TermId,
-        params: &[Param],
-        inputs: u32,
-        bindings: &[usize],
-    ) -> Self {
+    pub(crate) fn assign(arena: &Arena, root: TermId, params: &[Param], inputs: u32) -> Self {
         let mut positions: Vec<(TermId, LoopSet)> = Vec::new();
         let mut numbers: HashMap<(TermId, Option<LoopId>), VReg> = HashMap::new();
         let mut owners: HashMap<VReg, LoopId> = HashMap::new();
@@ -2372,9 +2354,8 @@ impl Slots {
             owners,
             loops,
             numbers[&(root, None)],
-            params,
+            params.to_vec(),
             inputs,
-            bindings,
         )
     }
 }
@@ -2420,11 +2401,7 @@ impl Registers<'_> {
         self.info(n).slot
     }
     pub(crate) fn param(&self, n: VReg) -> u32 {
-        let i = self.slot(n) as usize;
-        self.slots
-            .bindings
-            .binary_search(&i)
-            .unwrap_or_else(|_| unreachable!("unbound argument")) as u32
+        self.slot(n)
     }
     pub(crate) fn literal(&self, n: VReg) -> Constant {
         self.info(n)

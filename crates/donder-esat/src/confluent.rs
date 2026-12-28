@@ -213,6 +213,14 @@ pub fn simplify_ternary_term(
     b: OperandInfo,
     c: OperandInfo,
 ) -> Option<ChooseArg> {
+    if op == Ternary::Clamp && b.bounds.is_finite() && c.bounds.is_finite() {
+        let ai = a.bounds.whole();
+        let bi = b.bounds.whole();
+        let ci = c.bounds.whole();
+        if ai.min <= ai.max && bi.max <= ai.min && ai.max <= ci.min {
+            return Some(ChooseArg::First);
+        }
+    }
     if op == Ternary::Mix {
         if same_ab && a.defined && c.defined {
             return Some(ChooseArg::First);

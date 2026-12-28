@@ -43,6 +43,30 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 - Keep captures, profiles and Criterion output under `target/`; commit only a
   short dated summary here.
 
+## Compiler and playback, 2026-12-28 (in-e-graph resource shapes & scalar baking, canonical DFS param compaction, confluent `Clamp` & `OwnCurve` reciprocal folding)
+
+Measured after moving remaining pre-e-sat resource-shape and scalar-baking passes into `donder-esat`, compacting VM parameter slots in canonical DFS order for cross-effect program unification, and cleaning up `ir/bind/link.rs`:
+- **In-e-graph resource-shape rewrites & inline unit coefficients** in [`engine.rs`](../crates/donder-esat/src/engine.rs), [`confluent.rs`](../crates/donder-esat/src/confluent.rs), [`ir/mod.rs`](../crates/donder-compiler/src/ir/mod.rs), [`normalize.rs`](../crates/donder-compiler/src/ir/normalize.rs), [`package.rs`](../crates/donder-compiler/src/ir/bind/package.rs), and [`search.rs`](../crates/donder-compiler/src/optimize/search.rs): moved `CurveEmpty`, `CurveFlat`, `CurveSegment`, `CurveCrossing`, `GradFlat`, and `GradLinear` rewrites out of `NormalizeCtx` (leaving only curve-parameter automation windows in `ir/bind`) into `:ruleset simplify` in `donder-esat`, passing unit float coefficients (`-1`, `0`, `1`) inline via `CoeffRef` and emitting 2-point curve segment/crossing coefficients only when `CapturePlan` observes those queries; added confluent `Ternary::Clamp` elimination in `donder_esat::confluent::simplify_ternary_term` and fixed `OwnCurve` automation in [`bind/mod.rs`](../crates/donder-compiler/src/ir/bind/mod.rs) to fold clip duration into a precomputed reciprocal instead of per-frame division.
+- **In-e-graph scalar specialization baking** in [`database.rs`](../crates/donder-compiler/src/database.rs), [`search.rs`](../crates/donder-compiler/src/optimize/search.rs), [`specialize.rs`](../crates/donder-compiler/src/compose/specialize.rs), and [`candidates.rs`](../crates/donder-compiler/src/vm/candidates.rs): passed baked `(slot, Constant)` overrides directly into `donder-esat` export (`CompileBodyJob::bake`), removing `normalize::substitute` from production compilation and scoping `shortlist_patterns` strictly to live generic parameters.
+- **Canonical DFS parameter compaction & cross-effect unification** in [`registers.rs`](../crates/donder-compiler/src/vm/registers.rs), [`specialize.rs`](../crates/donder-compiler/src/compose/specialize.rs), and [`dag_extract.rs`](../crates/donder-compiler/src/optimize/dag_extract.rs): compacted `Param`/`Integral` slot indices to `0..k` in canonical DFS first-seen order when `!keep_all` (dropping `Slots::bindings` and `Slots::set_bindings`), projected per-offer argument lists with `(ArgListId, exec_id)` caching across targets, and added a `dag_extract` preference for lifted short-circuit `Choose`/`ValueOr` forms (unifying distinct effects such as `Pulse` with a 1-stop gradient + curve and `SetLevel` with `Own` curve automation into a single shared VM program).
+- **`ir/bind/link.rs` cleanup** in [`compose/show.rs`](../crates/donder-compiler/src/compose/show.rs), [`search.rs`](../crates/donder-compiler/src/optimize/search.rs), and [`ir/bind/mod.rs`](../crates/donder-compiler/src/ir/bind/mod.rs): removed `bind::connect`/`bind::response` from production and gated `ir/bind/link.rs` and `normalize::substitute` behind `#[cfg(any(test, feature = "tooling"))]`.
+
+Conditions: Windows x64, Performance power mode, single compiler thread (`workers=1`, pinned via `pin_benchmark_thread`), release `compiler_search` Criterion harness (`--sample-size 10 --warm-up-time 1 --measurement-time 2`), without local media.
+
+| Show | `checked_fresh` | `checked_unchanged` | `checked_incremental` | `uniform_64_frames` | `dense_60_frames` | Image bytes | Workspace bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Starter (`layer_test`) | 5.51 ms | 1.02 ms | 1.03 ms | 1.43 ms | 1.52 ms | 51,696 | 142,720 |
+| Hero (`stanford_room`) | 9.84 ms | 580.5 µs | 588.7 µs | 258.3 µs | 90.2 µs | 26,464 | 24,876 |
+| FE!N (`rydell_house`) | 46.97 ms | 18.07 ms | 17.69 ms | 68.58 ms | 69.83 ms | 1,309,436 | 1,183,108 |
+| Diamond Mine (`rydell_house`) | 249.29 ms | 14.64 ms | 14.63 ms | 98.06 ms | 56.48 ms | 1,186,356 | 1,544,100 |
+| Ding Dong (`rydell_house`) | 63.07 ms | 37.20 ms | 37.13 ms | 23.34 ms | 19.97 ms | 806,840 | 471,564 |
+| Most Wonderful Time (`rydell_house`) | 134.62 ms | 33.84 ms | 33.72 ms | 73.85 ms | 49.79 ms | 856,812 | 1,189,432 |
+
+Relative to the previous 2026-12-28 measurement (`f9de68d1`):
+- **Playback speed**: improved across all 6 shows — `layer_test` -2.1% / -2.9%, `hero` -1.6% / -3.5%, `fein` -4.4% / -4.2%, `diamond_mine` -2.3% / -1.0% (`lane_ops` 80.30M), `ding_dong_2026` -6.8% / -6.8%, `most_wonderful_time_2026` -2.4% / -3.9%.
+- **Image & workspace bytes**: `image_bytes` dropped on all 6 shows (`layer_test` -76 B, `hero` -52 B, `fein` -48 B, `diamond_mine` -3,676 B and `workspace_bytes` -2,828 B, `ding_dong_2026` -676 B, `most_wonderful_time_2026` -144 B); `fein` `workspace_bytes` +640 B (+0.05%).
+- **Compile speed**: `checked_fresh` improved on 5 of 6 shows (`layer_test` -8.9%, `hero` -8.4%, `fein` -1.8%, `ding_dong_2026` -12.2%, `most_wonderful_time_2026` -16.8%) and regressed on `diamond_mine` (+21.0%, 205.98 → 249.29 ms) due to moving curve-crossing/segment expansion and non-subsuming `Choose`/`ValueOr` simplification into e-sat; `checked_unchanged` / `checked_incremental` improved on `layer_test` (-4.4% / -6.2%) and `hero` (-3.5% / -1.5%) and were +2.0% to +6.0% higher on the four `rydell_house` shows from per-offer canonical argument projection.
+
 ## Compiler and playback, 2026-12-28 (zero-round-trip `Theory -> Slots`, unified `Signal`+`Term` `ReadSig` fusion, Sethi-Ullman signal scheduling)
 
 Measured after eliminating the `donder-esat -> ir::Arena -> vm::Slots` round-trip and moving operator/mix fusion inside the unified `Signal`+`Term` e-graph:

@@ -29,11 +29,13 @@ mod tests {
         let job = CompileBodyJob {
             root,
             finite_nonneg: false,
+            env: crate::ir::EnvId(0),
             params: &[],
             inputs: 0,
             keep_all: true,
+            bake: &[],
         };
-        let slots = &compile_bodies_to_slots(&arena, &mut state, &[job])[0].1[0];
+        let slots = &compile_bodies_to_slots(&arena, &mut state, &[job])[0][0].1;
         let g = slots.view();
         let (Binary::Multiply, a, b) = g.binary(slots.root).expect("expected multiplication")
         else {
@@ -63,21 +65,25 @@ mod tests {
             CompileBodyJob {
                 root: ratio,
                 finite_nonneg: false,
+                env: crate::ir::EnvId(0),
                 params: &[],
                 inputs: 0,
                 keep_all: true,
+                bake: &[],
             },
             CompileBodyJob {
                 root: seeded,
                 finite_nonneg: false,
+                env: crate::ir::EnvId(0),
                 params: &[],
                 inputs: 0,
                 keep_all: true,
+                bake: &[],
             },
         ];
         let compiled = compile_bodies_to_slots(&arena, &mut state, &jobs);
 
-        let ratio_slots = &compiled[0].1[0];
+        let ratio_slots = &compiled[0][0].1;
         let rg = ratio_slots.view();
         let (Binary::Divide, num, den) = rg.binary(ratio_slots.root).expect("expected divide")
         else {
@@ -92,7 +98,7 @@ mod tests {
                 || rg.constant_value(mb) == Some(Value::Float(5.0))
         );
 
-        let seeded_slots = &compiled[1].1[0];
+        let seeded_slots = &compiled[1][0].1;
         let sg = seeded_slots.view();
         let (Unary::Rand, arg) = sg.unary(seeded_slots.root).expect("expected rand") else {
             panic!("expected rand");

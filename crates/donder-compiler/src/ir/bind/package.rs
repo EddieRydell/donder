@@ -4,16 +4,18 @@ use super::{
     PackagedCall, is_closed, visit_children,
 };
 use crate::{
+    compose::shape,
     ir::{
         Arena, EnvId, Op, ParamKey, TermId,
         eval::Evaluator,
-        normalize::{profile_table, reciprocal},
+        normalize::{CoeffRef, CurveInfo, GradientInfo, profile_table, reciprocal},
     },
     optimize::Band,
 };
 use donder_language::{
-    ir::{Binary, Constant, Domain, Reducer},
-    values::Type,
+    ir::{Binary, Constant, Domain, Reducer, Ternary},
+    scalar,
+    values::{GradientSpace, Type, Value},
 };
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
@@ -31,6 +33,8 @@ fn build_capture_plan(arena: &Arena, root: TermId, env: EnvId) -> CapturePlan {
     let mut is_cand: HashSet<TermId> = HashSet::new();
     let mut non_available: Vec<TermId> = Vec::new();
     let mut visited: HashSet<TermId> = HashSet::new();
+    let mut has_curve_sample = false;
+    let mut has_curve_crossing = false;
     let mut stack = vec![root];
     while let Some(id) = stack.pop() {
         if !visited.insert(id) {
@@ -48,6 +52,13 @@ fn build_capture_plan(arena: &Arena, root: TermId, env: EnvId) -> CapturePlan {
         {
             is_cand.insert(id);
             continue;
+        }
+        match arena.op(id) {
+            Op::Binary(Binary::CurveSample, _, _) => has_curve_sample = true,
+            Op::Ternary(Ternary::CurveFirstCrossing | Ternary::CurveLastCrossing, _, _, _) => {
+                has_curve_crossing = true;
+            }
+            _ => {}
         }
         non_available.push(id);
         visit_children(arena, id, |c| stack.push(c));
@@ -97,6 +108,8 @@ fn build_capture_plan(arena: &Arena, root: TermId, env: EnvId) -> CapturePlan {
     CapturePlan {
         runtime_slots,
         candidates,
+        has_curve_sample,
+        has_curve_crossing,
     }
 }
 
@@ -185,7 +198,13 @@ pub(crate) fn package(arena: &mut Arena, call: &BoundCall, cache: &mut BindCache
         vs.push(v);
     }
 
-    let interface_env = arena.intern_env_interface(&ps);
+    let (curves, gradients) = attach_resource_shapes(
+        &mut ps,
+        &mut vs,
+        plan.has_curve_sample,
+        plan.has_curve_crossing,
+    );
+    let interface_env = arena.intern_env_interface_with_shapes(&ps, &curves, &gradients);
     let projected = project(arena, call, interface_env, &normal_terms, &inv_terms, cache);
     PackagedCall {
         root: projected,
@@ -193,6 +212,176 @@ pub(crate) fn package(arena: &mut Arena, call: &BoundCall, cache: &mut BindCache
         arity: call.arity,
         values: vs,
     }
+}
+
+fn capture_extent_val(v: &Constant) -> Band {
+    let mut ext = Band::ANY;
+    let vb = Band::datum(&v.value);
+    if v.ty == Type::Float && vb.is_finite() {
+        ext = ext.intersect(Band::real());
+    }
+    if matches!(v.ty, Type::Float | Type::Color) && vb.covers(0.0, 1.0) {
+        ext = ext.intersect(Band::scalar(0.0, 1.0, false));
+    }
+    ext
+}
+
+/// Append shape coefficient slots for collapsible (`empty`, `flat`, or 2-point
+/// linear) `Curve` / `Gradient` `Domain::PARAM` slots so `donder-esat` can
+/// rewrite them directly inside the e-graph while sharing programs across clips.
+///
+/// Unit float coefficients (`-1`, `0`, `1`) are recorded inline as [`CoeffRef`]
+/// constants without allocating runtime parameter slots, and 2-point curve
+/// segment/crossing coefficients are emitted only when the packaged body uses
+/// the corresponding query.
+type AttachedShapes = (Vec<(u32, CurveInfo)>, Vec<(u32, GradientInfo)>);
+
+fn attach_resource_shapes(
+    ps: &mut Vec<ParamKey>,
+    vs: &mut Vec<Constant>,
+    need_curve_sample: bool,
+    need_curve_crossing: bool,
+) -> AttachedShapes {
+    let initial_len = ps.len();
+    let mut curves: Vec<(u32, CurveInfo)> = Vec::new();
+    let mut gradients: Vec<(u32, GradientInfo)> = Vec::new();
+
+    for slot in 0..initial_len {
+        if ps[slot].domain != Domain::PARAM {
+            continue;
+        }
+        let val = match &vs[slot].value {
+            v @ (Value::Curve(_) | Value::Gradient(_)) => v.clone(),
+            _ => continue,
+        };
+        let Some(profile) = profile_table(&val) else {
+            continue;
+        };
+        let mut push_coeff = |coeff: Value| -> CoeffRef {
+            match coeff {
+                Value::Float(-1.0) => return CoeffRef::NegOne,
+                Value::Float(0.0) => return CoeffRef::Zero,
+                Value::Float(1.0) => return CoeffRef::One,
+                _ => {}
+            }
+            let ty = scalar::value_type(&coeff);
+            let c = Constant {
+                ty: ty.clone(),
+                value: scalar::numeric(coeff),
+            };
+            let bounds = capture_extent_val(&c);
+            let k = ps.len() as u32;
+            ps.push(ParamKey {
+                ty,
+                domain: Domain::PARAM,
+                bounds,
+            });
+            vs.push(c);
+            CoeffRef::Slot(k)
+        };
+
+        match &val {
+            Value::Curve(_) => {
+                if profile.len == 0 {
+                    curves.push((
+                        slot as u32,
+                        CurveInfo {
+                            profile,
+                            slot0: CoeffRef::Zero,
+                            segment: None,
+                            crossing: None,
+                        },
+                    ));
+                } else if profile.flat {
+                    let mut slot0 = None;
+                    shape::push_coefficients(&val, |coeff| {
+                        if slot0.is_none() {
+                            slot0 = Some(push_coeff(coeff));
+                        }
+                    });
+                    curves.push((
+                        slot as u32,
+                        CurveInfo {
+                            profile,
+                            slot0: slot0.unwrap_or(CoeffRef::Zero),
+                            segment: None,
+                            crossing: None,
+                        },
+                    ));
+                } else if profile.len == 2
+                    && profile.ordered
+                    && (need_curve_sample || need_curve_crossing)
+                {
+                    let mut coeffs: Vec<Value> = Vec::with_capacity(9);
+                    shape::push_coefficients(&val, |coeff| coeffs.push(coeff));
+                    let segment = (need_curve_sample && coeffs.len() >= 5).then(|| {
+                        [
+                            push_coeff(coeffs[1].clone()),
+                            push_coeff(coeffs[2].clone()),
+                            push_coeff(coeffs[3].clone()),
+                            push_coeff(coeffs[4].clone()),
+                        ]
+                    });
+                    let crossing = (need_curve_crossing && coeffs.len() >= 9).then(|| {
+                        [
+                            push_coeff(coeffs[5].clone()),
+                            push_coeff(coeffs[6].clone()),
+                            push_coeff(coeffs[7].clone()),
+                            push_coeff(coeffs[8].clone()),
+                        ]
+                    });
+                    curves.push((
+                        slot as u32,
+                        CurveInfo {
+                            profile,
+                            slot0: CoeffRef::Zero,
+                            segment,
+                            crossing,
+                        },
+                    ));
+                }
+            }
+            Value::Gradient(g) => {
+                if profile.flat {
+                    let mut slot0 = None;
+                    shape::push_coefficients(&val, |coeff| {
+                        if slot0.is_none() {
+                            slot0 = Some(push_coeff(coeff));
+                        }
+                    });
+                    gradients.push((
+                        slot as u32,
+                        GradientInfo {
+                            profile,
+                            slot0: slot0.unwrap_or(CoeffRef::Zero),
+                            stops: None,
+                        },
+                    ));
+                } else if profile.len == 2 && profile.ordered && g.space == GradientSpace::LinearRgb
+                {
+                    let mut coeffs: Vec<Value> = Vec::with_capacity(4);
+                    shape::push_coefficients(&val, |coeff| coeffs.push(coeff));
+                    if coeffs.len() >= 4 {
+                        let c0 = push_coeff(coeffs[0].clone());
+                        let c1 = push_coeff(coeffs[1].clone());
+                        let c2 = push_coeff(coeffs[2].clone());
+                        let c3 = push_coeff(coeffs[3].clone());
+                        gradients.push((
+                            slot as u32,
+                            GradientInfo {
+                                profile,
+                                slot0: c0,
+                                stops: Some((true, [c1, c2, c3])),
+                            },
+                        ));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    (curves, gradients)
 }
 
 fn project(
@@ -358,7 +547,8 @@ fn package_slow(arena: &mut Arena, call: &BoundCall, cache: &mut BindCache) -> P
         vs.push(v.clone());
     }
 
-    let interface_env = arena.intern_env_interface(&ps);
+    let (curves, gradients) = attach_resource_shapes(&mut ps, &mut vs, true, true);
+    let interface_env = arena.intern_env_interface_with_shapes(&ps, &curves, &gradients);
     let projected = project(arena, call, interface_env, &normal_list, &inv_list, cache);
 
     PackagedCall {

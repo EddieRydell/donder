@@ -7,8 +7,6 @@ use crate::database::{Database, PatternId};
 #[cfg(any(test, feature = "tooling"))]
 use crate::ir::normalize;
 use donder_language::Shared;
-#[cfg(any(test, feature = "tooling"))]
-use std::collections::HashMap;
 
 #[cfg(any(test, feature = "tooling"))]
 impl Database {
@@ -17,26 +15,13 @@ impl Database {
         body: crate::database::Body,
         assignment: Option<PatternId>,
     ) -> Vec<Shared<Choice>> {
-        let (specialized, is_specialized) = match assignment {
-            Some(pat_id) if !self.pattern_entries(pat_id).is_empty() => {
-                let entries: Vec<_> = self.pattern_entries(pat_id).to_vec();
-                let mut subst = HashMap::with_capacity(entries.len());
-                for (slot, constant) in entries {
-                    let p = self
-                        .arena
-                        .intern(crate::ir::Op::Param(body.env, slot as u32));
-                    let c = self.arena.intern(crate::ir::Op::Const(constant));
-                    subst.insert(p, c);
-                }
-                let sub = normalize::substitute(&mut self.arena, body.root, &subst);
-                (normalize::normalize(&mut self.arena, sub, false), true)
-            }
-            _ => (
-                normalize::normalize(&mut self.arena, body.root, false),
-                false,
-            ),
+        let bake: Vec<_> = match assignment {
+            Some(pat_id) => self.pattern_entries(pat_id).to_vec(),
+            None => Vec::new(),
         };
-        self.compile_body_fresh(specialized, false, body.env, body.inputs, !is_specialized)
+        let is_specialized = !bake.is_empty();
+        let legal = normalize::normalize(&mut self.arena, body.root, false);
+        self.compile_body_fresh(legal, false, body.env, body.inputs, !is_specialized, &bake)
     }
 }
 
@@ -45,6 +30,12 @@ pub(crate) fn place_slots(slots_list: Vec<Slots>) -> Vec<Shared<Choice>> {
     for slots in slots_list {
         place(&mut choices, slots, false);
     }
+    choices
+}
+
+pub(crate) fn place_one(slots: Slots) -> Vec<Shared<Choice>> {
+    let mut choices = Vec::with_capacity(2);
+    place(&mut choices, slots, false);
     choices
 }
 
@@ -80,10 +71,9 @@ pub(crate) fn open(
     // A legal-only schedule is also an independent storage witness.
     let legal = normalize::normalize(&mut db.arena, body.root, false);
     let params = db.params(body.env);
-    let keep: Vec<usize> = (0..params.len()).collect();
     place(
         &mut choices,
-        Slots::assign(&db.arena, legal, &params, body.inputs, &keep),
+        Slots::assign(&db.arena, legal, &params, body.inputs),
         true,
     );
     choices

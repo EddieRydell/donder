@@ -2,24 +2,20 @@
 //! operator linking/fusion, residual projection, and stencil recognition over
 //! [`super::Arena`].
 mod freeze;
+#[cfg(any(test, feature = "tooling"))]
 mod link;
 mod package;
 
 #[cfg(any(test, feature = "tooling"))]
-pub(crate) use link::finite_color;
-pub(crate) use link::{connect, direct_port, fuse, observed_color, response, supply_black};
+pub(crate) use link::{direct_port, finite_color, fuse, observed_color, supply_black};
 pub(crate) use package::package;
 
 use self::freeze::{settle_bound_cached, settle_bound_lazy};
 use super::{
     Arena, EnvId, Op, ParamKey, TermId,
-    normalize::{
-        CtxKey, CtxKeyRef, CurveInfo, GradientInfo, NormalizeCtx, WindowKind, normalize,
-        normalize_with_ctx, profile_table,
-    },
+    normalize::{CtxKey, CtxKeyRef, NormalizeCtx, WindowKind, normalize, normalize_with_ctx},
 };
 use crate::{
-    compose::shape,
     optimize::{Band, Interval},
     show::{Binding, LiveInput},
 };
@@ -27,7 +23,7 @@ use donder_language::{
     AutomationBinding, AutomationMapping, AutomationSource, Shared,
     ir::{Binary, Constant, Context, Domain, Param, Ternary, Unary},
     scalar,
-    values::{Curve, CurvePoint, GradientSpace, Type, Value},
+    values::{Curve, CurvePoint, Type, Value},
 };
 use indexmap::{Equivalent, IndexMap};
 use std::{
@@ -212,6 +208,8 @@ pub(super) struct CaptureCandidate {
 pub(super) struct CapturePlan {
     pub(super) runtime_slots: Box<[(u32, ParamKey)]>,
     pub(super) candidates: Box<[CaptureCandidate]>,
+    pub(super) has_curve_sample: bool,
+    pub(super) has_curve_crossing: bool,
 }
 
 #[derive(Clone, PartialEq, Eq)]
@@ -487,14 +485,9 @@ pub(crate) fn bind_invocation(
     let constants = call.constants;
     let live = &call.live;
 
-    // Fast path for unautomated calls without curve/gradient resources or dynamic slots:
+    // Fast path for unautomated calls without dynamic slots:
     // `(def_root, has_duration, has_pixel_count)` uniquely determines `(env, normalized)`.
-    if automation.is_empty()
-        && dynamic.is_empty()
-        && !raw_values
-            .iter()
-            .any(|v| matches!(v, Value::Curve(_) | Value::Gradient(_)))
-    {
+    if automation.is_empty() && dynamic.is_empty() {
         let plain_key = (
             def_root,
             constants.duration_seconds.is_some(),
@@ -625,17 +618,6 @@ pub(crate) fn bind_invocation(
         })
         .collect();
 
-    let mut resources: Vec<(u32, Value)> = raw_values
-        .iter()
-        .enumerate()
-        .filter(|&(i, v)| {
-            matches!(v, Value::Curve(_) | Value::Gradient(_))
-                && !is_playback(i)
-                && !automation.iter().any(|a| usize::from(a.param_index) == i)
-        })
-        .map(|(i, v)| (i as u32, v.clone()))
-        .collect();
-
     let mut push_slot = |ty: Type, domain: Domain, val: Value| -> u32 {
         let idx = slots.len() as u32;
         slots.push(ParamKey {
@@ -741,8 +723,7 @@ pub(crate) fn bind_invocation(
                 let inv_slot = push_slot(Type::Float, Domain::PARAM, Value::Float(1.0 / span));
                 let dur_slot = push_slot(Type::Float, Domain::PARAM, Value::Float(span));
                 let curve_val = in_range(curve);
-                let curve_slot = push_slot(Type::Curve, Domain::PARAM, curve_val.clone());
-                resources.push((curve_slot, curve_val));
+                let curve_slot = push_slot(Type::Curve, Domain::PARAM, curve_val);
                 DriverSourceSpec::ShowCurve {
                     curve: curve_slot,
                     start: start_slot,
@@ -752,8 +733,7 @@ pub(crate) fn bind_invocation(
             }
             AutomationSource::Own(curve) => {
                 let curve_val = in_range(curve);
-                let curve_slot = push_slot(Type::Curve, Domain::PARAM, curve_val.clone());
-                resources.push((curve_slot, curve_val));
+                let curve_slot = push_slot(Type::Curve, Domain::PARAM, curve_val);
                 DriverSourceSpec::OwnCurve { curve: curve_slot }
             }
             AutomationSource::Live(index) => {
@@ -803,74 +783,13 @@ pub(crate) fn bind_invocation(
         });
     }
 
-    let mut coeff_slots: Vec<u32> = Vec::new();
-    let mut unit_coeffs: Vec<(u32, i8)> = Vec::new();
-    let mut curve_entries: Vec<(u32, CurveInfo)> = Vec::new();
-    let mut gradient_entries: Vec<(u32, GradientInfo)> = Vec::new();
-
-    for (res_slot, val) in resources {
-        let mut first = None;
-        shape::push_coefficients(&val, |coeff| {
-            let ty = scalar::value_type(&coeff);
-            let unit = match coeff {
-                Value::Float(-1.0) => Some(-1),
-                Value::Float(0.0) => Some(0),
-                Value::Float(1.0) => Some(1),
-                _ => None,
-            };
-            let k = push_slot(ty, Domain::PARAM, coeff);
-            first.get_or_insert(k);
-            coeff_slots.push(k);
-            if let Some(u) = unit {
-                unit_coeffs.push((k, u));
-            }
-        });
-        let first = first.unwrap_or(0);
-        if let Some(profile) = profile_table(&val) {
-            match &val {
-                Value::Curve(_) => {
-                    curve_entries.push((
-                        res_slot,
-                        CurveInfo {
-                            profile,
-                            slot0: first,
-                            segment: (profile.len == 2).then_some([
-                                first + 1,
-                                first + 2,
-                                first + 3,
-                                first + 4,
-                            ]),
-                            crossing: (profile.len == 2).then_some([
-                                first + 5,
-                                first + 6,
-                                first + 7,
-                                first + 8,
-                            ]),
-                        },
-                    ));
-                }
-                Value::Gradient(g) => {
-                    let linear = g.space == GradientSpace::LinearRgb;
-                    gradient_entries.push((
-                        res_slot,
-                        GradientInfo {
-                            profile,
-                            slot0: first,
-                            stops: (profile.len == 2)
-                                .then_some((linear, [first + 1, first + 2, first + 3])),
-                        },
-                    ));
-                }
-                _ => {}
-            }
-        }
-    }
-
     let env = arena.intern_env_interface(&slots);
 
     let now = arena.intern(Op::Context(Context::Time));
     let origin = arena.intern(Op::Context(Context::Origin));
-    let clip_duration = arena.intern(Op::Context(Context::Duration));
+    let duration_term = duration_slot.map(|s| arena.intern(Op::Param(env, s)));
+    let clip_duration =
+        duration_term.unwrap_or_else(|| arena.intern(Op::Context(Context::Duration)));
     let half = arena.const_val(Value::Float(0.5));
     let zero = arena.common.zero;
 
@@ -1009,45 +928,23 @@ pub(crate) fn bind_invocation(
         }
     }
 
-    unit_coeffs.sort_unstable_by_key(|&(slot, _)| slot);
-    curve_entries.sort_unstable_by_key(|&(slot, _)| slot);
-    gradient_entries.sort_unstable_by_key(|&(slot, _)| slot);
     window_entries.sort_unstable_by_key(|&(id, _)| id);
 
     let ctx_key = CtxKeyRef {
-        env,
-        unit_coeffs: &unit_coeffs,
-        curves: &curve_entries,
-        gradients: &gradient_entries,
         windows: &window_entries,
     };
 
     let mut lazy_ctx: Option<Arc<NormalizeCtx>> = None;
     fn materialize_ctx<'a>(
         slot: &'a mut Option<Arc<NormalizeCtx>>,
-        values: &[Constant],
-        coeff_slots: &[u32],
         key: CtxKeyRef<'_>,
     ) -> &'a NormalizeCtx {
         slot.get_or_insert_with(|| {
-            let coefficients = coeff_slots
-                .iter()
-                .map(|&k| (k, values[k as usize].clone()))
-                .collect();
-            let curves = key.curves.iter().copied().collect();
-            let gradients = key.gradients.iter().copied().collect();
             let windows = key.windows.iter().copied().collect();
-            Arc::new(NormalizeCtx {
-                env: key.env,
-                coefficients,
-                curves,
-                gradients,
-                windows,
-            })
+            Arc::new(NormalizeCtx { windows })
         })
     }
 
-    let duration_term = duration_slot.map(|s| arena.intern(Op::Param(env, s)));
     let pixel_count_term = pixel_count_slot.map(|s| arena.intern(Op::Param(env, s)));
 
     let inst_lookup = InstKeyRef {
@@ -1072,8 +969,8 @@ pub(crate) fn bind_invocation(
             pixel_count_term,
             &mut inst_memo,
         );
-        let ctx_ref = materialize_ctx(&mut lazy_ctx, &values, &coeff_slots, ctx_key);
-        let norm = normalize_with_ctx(arena, instantiated, true, Some(ctx_ref));
+        let ctx_opt = (!window_entries.is_empty()).then(|| materialize_ctx(&mut lazy_ctx, ctx_key));
+        let norm = normalize_with_ctx(arena, instantiated, true, ctx_opt);
         cache.inst_norm.insert(
             InstKey {
                 def_root,
@@ -1093,15 +990,17 @@ pub(crate) fn bind_invocation(
         normalized,
         env,
         &values,
-        Some(ctx_key),
+        (!window_entries.is_empty()).then_some(ctx_key),
         &mut lazy_ctx,
         |slot| {
-            materialize_ctx(slot, &values, &coeff_slots, ctx_key);
+            if !window_entries.is_empty() {
+                materialize_ctx(slot, ctx_key);
+            }
         },
         cache,
     );
-    if retain_ctx {
-        materialize_ctx(&mut lazy_ctx, &values, &coeff_slots, ctx_key);
+    if retain_ctx && !window_entries.is_empty() {
+        materialize_ctx(&mut lazy_ctx, ctx_key);
     }
 
     BoundCall {

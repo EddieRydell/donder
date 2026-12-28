@@ -2,10 +2,12 @@
 //! candidate generation over `ir::Arena` and batched `oatlog` search.
 use crate::{
     Compiler,
-    ir::{EnvId, Op, TermId, facts, normalize},
+    database::CompiledKey,
+    ir::{EnvId, TermId, facts},
     show::{ArgListId, Id, ShowNode},
 };
 use donder_language::{
+    Shared,
     ir::{Constant, Domain, Param},
     surface::DeclarationKind,
     values::{Color, Type, Value},
@@ -102,6 +104,7 @@ struct SharedOption {
 
 fn shortlist_patterns<V>(
     params: &[Param],
+    live_slots: Option<&[usize]>,
     rows: &[&[V]],
     ticks: &[u128],
     counts: &[usize],
@@ -114,14 +117,29 @@ fn shortlist_patterns<V>(
     for (row_idx, row) in rows.iter().enumerate() {
         let mut tuple_pat = Vec::new();
         let mut joint_pat = Vec::new();
-        for (slot, (param, val)) in params.iter().zip(row.iter()).enumerate() {
+        let mut visit = |slot: usize| {
+            let Some(param) = params.get(slot) else {
+                return;
+            };
+            let Some(val) = row.get(slot) else {
+                return;
+            };
             let Some(sv) = ScalarVal::from_param_value(param, value_of(val)) else {
-                continue;
+                return;
             };
             tuple_pat.push((slot, sv));
             support.entry((slot, sv)).or_default().insert(row_idx);
             if sv.is_identity() {
                 joint_pat.push((slot, sv));
+            }
+        };
+        if let Some(slots) = live_slots {
+            for &slot in slots {
+                visit(slot);
+            }
+        } else {
+            for slot in 0..params.len().min(row.len()) {
+                visit(slot);
             }
         }
         if !joint_pat.is_empty() {
@@ -283,8 +301,7 @@ struct Family {
 
 #[derive(Clone)]
 struct CompiledPattern {
-    offers: Vec<Id>,
-    keep: Vec<usize>,
+    offers: Vec<(Id, Shared<[usize]>)>,
 }
 
 struct MaskGroup {
@@ -533,7 +550,7 @@ impl Compiler {
         jobs: &[(usize, Pattern)],
         cache: &mut HashMap<(TermId, EnvId, u32, Pattern), CompiledPattern>,
     ) {
-        let mut prepared: Vec<(usize, Pattern, TermId)> = Vec::new();
+        let mut prepared: Vec<(usize, Pattern)> = Vec::new();
         let mut seen: HashSet<(TermId, EnvId, u32, Pattern)> = HashSet::new();
 
         for (fi, pat) in jobs {
@@ -542,61 +559,52 @@ impl Compiler {
             if cache.contains_key(&cache_key) || !seen.insert(cache_key) {
                 continue;
             }
-            let root = if pat.is_empty() {
-                family.root
-            } else {
-                let mut subst = HashMap::with_capacity(pat.len());
-                for &(slot, val) in pat {
-                    let p = self.db.arena.intern(Op::Param(family.env, slot as u32));
-                    let c = self.db.arena.intern(Op::Const(val.to_constant()));
-                    subst.insert(p, c);
-                }
-                normalize::substitute(&mut self.db.arena, family.root, &subst)
-            };
-            prepared.push((*fi, pat.clone(), root));
+            prepared.push((*fi, pat.clone()));
         }
 
         if prepared.is_empty() {
             return;
         }
 
-        let compile_keys: Vec<(TermId, bool, EnvId, u32, bool)> = prepared
+        let compile_keys: Vec<CompiledKey> = prepared
             .iter()
-            .map(|(fi, pat, root)| {
+            .map(|(fi, pat)| {
                 let family = &families[*fi];
+                let bake = pat
+                    .iter()
+                    .map(|&(slot, val)| (slot, val.to_constant()))
+                    .collect();
                 (
-                    *root,
+                    family.root,
                     family.finite_nonneg,
                     family.env,
                     family.arity,
-                    pat.is_empty(),
+                    false,
+                    bake,
                 )
             })
             .collect();
         let compiled = self.db.compile_bodies(&compile_keys);
 
-        for ((fi, pat, _), (keep_box, choices)) in prepared.into_iter().zip(compiled) {
+        for ((fi, pat), choices) in prepared.into_iter().zip(compiled) {
             let family = &families[fi];
             let mut offers = Vec::with_capacity(choices.len());
-            for choice in choices {
+            for (keep_arc, choice) in choices.iter() {
                 let id = self.add_node(ShowNode::Execute {
                     fingerprint: choice.slots.fingerprint,
                     arity: family.arity,
-                    argc: keep_box.len(),
+                    argc: keep_arc.len(),
                     local: choice.facts.local_literals,
                 });
-                self.show.functions.entry(id).or_insert(choice);
-                offers.push(id);
+                self.show
+                    .functions
+                    .entry(id)
+                    .or_insert_with(|| choice.clone());
+                offers.push((id, keep_arc.clone()));
             }
 
             let cache_key = (family.root, family.env, family.arity, pat);
-            cache.insert(
-                cache_key,
-                CompiledPattern {
-                    offers,
-                    keep: keep_box.to_vec(),
-                },
-            );
+            cache.insert(cache_key, CompiledPattern { offers });
         }
     }
 
@@ -606,7 +614,7 @@ impl Compiler {
         patterns: &[&Pattern],
         cache: &mut HashMap<(TermId, EnvId, u32, Pattern), CompiledPattern>,
     ) {
-        let mut prepared: Vec<(Pattern, TermId)> = Vec::new();
+        let mut prepared: Vec<Pattern> = Vec::new();
         let mut seen: HashSet<Pattern> = HashSet::new();
 
         for &pat in patterns {
@@ -614,60 +622,91 @@ impl Compiler {
             if cache.contains_key(&cache_key) || !seen.insert(pat.clone()) {
                 continue;
             }
-            let root = if pat.is_empty() {
-                family.root
-            } else {
-                let mut subst = HashMap::with_capacity(pat.len());
-                for &(slot, val) in pat {
-                    let p = self.db.arena.intern(Op::Param(family.env, slot as u32));
-                    let c = self.db.arena.intern(Op::Const(val.to_constant()));
-                    subst.insert(p, c);
-                }
-                normalize::substitute(&mut self.db.arena, family.root, &subst)
-            };
-            prepared.push((pat.clone(), root));
+            prepared.push(pat.clone());
         }
 
         if prepared.is_empty() {
             return;
         }
 
-        let compile_keys: Vec<(TermId, bool, EnvId, u32, bool)> = prepared
+        let compile_keys: Vec<CompiledKey> = prepared
             .iter()
-            .map(|(pat, root)| {
+            .map(|pat| {
+                let bake = pat
+                    .iter()
+                    .map(|&(slot, val)| (slot, val.to_constant()))
+                    .collect();
                 (
-                    *root,
+                    family.root,
                     family.finite_nonneg,
                     family.env,
                     family.arity,
-                    pat.is_empty(),
+                    false,
+                    bake,
                 )
             })
             .collect();
         let compiled = self.db.compile_bodies(&compile_keys);
 
-        for ((pat, _), (keep_box, choices)) in prepared.into_iter().zip(compiled) {
+        for (pat, choices) in prepared.into_iter().zip(compiled) {
             let mut offers = Vec::with_capacity(choices.len());
-            for choice in choices {
+            for (keep_arc, choice) in choices.iter() {
                 let id = self.add_node(ShowNode::Execute {
                     fingerprint: choice.slots.fingerprint,
                     arity: family.arity,
-                    argc: keep_box.len(),
+                    argc: keep_arc.len(),
                     local: choice.facts.local_literals,
                 });
-                self.show.functions.entry(id).or_insert(choice);
-                offers.push(id);
+                self.show
+                    .functions
+                    .entry(id)
+                    .or_insert_with(|| choice.clone());
+                offers.push((id, keep_arc.clone()));
             }
 
             let cache_key = (family.root, family.env, family.arity, pat);
-            cache.insert(
-                cache_key,
-                CompiledPattern {
-                    offers,
-                    keep: keep_box.to_vec(),
-                },
-            );
+            cache.insert(cache_key, CompiledPattern { offers });
         }
+    }
+
+    fn project_slots(
+        &mut self,
+        call: &ClosedCall,
+        exec_id: Id,
+        keep: &[usize],
+        args_cache: &mut HashMap<(ArgListId, Id), ArgListId>,
+        slots_cache: &mut HashMap<(Id, Id), Id>,
+    ) -> Id {
+        if let Some(&cached) = slots_cache.get(&(call.slots, exec_id)) {
+            return cached;
+        }
+        let projected_args = if let Some(&cached_args) = args_cache.get(&(call.args, exec_id)) {
+            cached_args
+        } else {
+            let raw = self.arg_constants(call.args);
+            let args_id =
+                if keep.len() == raw.len() && keep.iter().enumerate().all(|(i, &k)| i == k) {
+                    call.args
+                } else {
+                    let projected: Vec<Constant> = keep.iter().map(|&k| raw[k].clone()).collect();
+                    self.intern_args(projected)
+                };
+            args_cache.insert((call.args, exec_id), args_id);
+            args_id
+        };
+        let id = if projected_args == call.args {
+            call.slots
+        } else {
+            self.add_node(ShowNode::Slots {
+                dark: call.dark,
+                black_ports: call.black_ports.clone(),
+                finite_nonneg: call.finite_nonneg,
+                site: call.site,
+                args: projected_args,
+            })
+        };
+        slots_cache.insert((call.slots, exec_id), id);
+        id
     }
 
     fn build_witness(&mut self, is_effect: bool, calls: &[Id]) -> Id {
@@ -683,8 +722,8 @@ impl Compiler {
     fn prepare_turns(&self, family: &Family, generic: &CompiledPattern) -> (usize, Vec<Turn>) {
         // Lazy generic sibling probe: only call infer() if strictly cheaper in simple_score.
         let mut sibling = 0usize;
-        let mut best_score = self.show.functions[&generic.offers[0]].simple_score();
-        for (i, &exec_id) in generic.offers.iter().enumerate().skip(1) {
+        let mut best_score = self.show.functions[&generic.offers[0].0].simple_score();
+        for (i, &(exec_id, _)) in generic.offers.iter().enumerate().skip(1) {
             let score = self.show.functions[&exec_id].simple_score();
             if score < best_score && self.show.functions[&exec_id].infer().is_ok() {
                 sibling = i;
@@ -692,7 +731,12 @@ impl Compiler {
             }
         }
 
-        // Shortlist and group patterns by mask (borrowing Constants directly without cloning Values).
+        // Shortlist and group patterns by mask over live generic parameters only.
+        let mut live_set: BTreeSet<usize> = BTreeSet::new();
+        for (_, keep) in &generic.offers {
+            live_set.extend(keep.iter().copied());
+        }
+        let live_slots: Vec<usize> = live_set.into_iter().collect();
         let params = self.db.params(family.env);
         let rows: Vec<&[Constant]> = family
             .calls
@@ -701,7 +745,10 @@ impl Compiler {
             .collect();
         let ticks: Vec<u128> = family.calls.iter().map(|c| c.duration).collect();
         let counts: Vec<usize> = family.calls.iter().map(|c| c.frequency).collect();
-        let shortlisted = shortlist_patterns(&params, &rows, &ticks, &counts, |c| &c.value);
+        let shortlisted =
+            shortlist_patterns(&params, Some(&live_slots), &rows, &ticks, &counts, |c| {
+                &c.value
+            });
 
         let mut by_mask: BTreeMap<Vec<usize>, MaskGroup> = BTreeMap::new();
         for entry in shortlisted {
@@ -757,7 +804,9 @@ impl Compiler {
             .get(&(family.root, family.env, family.arity, Vec::new()))
             .unwrap_or_else(|| unreachable!("missing precompiled generic pattern"))
             .clone();
-        let base_exec = *generic
+        let mut args_cache: HashMap<(ArgListId, Id), ArgListId> = HashMap::new();
+        let mut slots_cache: HashMap<(Id, Id), Id> = HashMap::new();
+        let (base_exec, base_keep) = generic
             .offers
             .first()
             .unwrap_or_else(|| unreachable!("missing generic placement"));
@@ -766,9 +815,16 @@ impl Compiler {
             .calls
             .iter()
             .map(|call| {
+                let slots_id = self.project_slots(
+                    call,
+                    *base_exec,
+                    base_keep,
+                    &mut args_cache,
+                    &mut slots_cache,
+                );
                 self.add_node(ShowNode::Invoke {
-                    func: base_exec,
-                    argv: call.slots,
+                    func: *base_exec,
+                    argv: slots_id,
                     signals: call.inputs.clone(),
                 })
             })
@@ -828,14 +884,21 @@ impl Compiler {
                         } else {
                             r + 1
                         };
-                        if let Some(&exec_id) = generic.offers.get(idx) {
+                        if let Some((exec_id, keep)) = generic.offers.get(idx) {
                             let calls: Vec<Id> = family
                                 .calls
                                 .iter()
                                 .map(|c| {
+                                    let slots_id = self.project_slots(
+                                        c,
+                                        *exec_id,
+                                        keep,
+                                        &mut args_cache,
+                                        &mut slots_cache,
+                                    );
                                     self.add_node(ShowNode::Invoke {
-                                        func: exec_id,
-                                        argv: c.slots,
+                                        func: *exec_id,
+                                        argv: slots_id,
                                         signals: c.inputs.clone(),
                                     })
                                 })
@@ -878,24 +941,19 @@ impl Compiler {
                                 let compiled = group.compiled[pat_idx]
                                     .as_ref()
                                     .unwrap_or_else(|| unreachable!("compiled pattern"));
-                                let exec_id = compiled
+                                let (exec_id, keep) = compiled
                                     .offers
                                     .get(r)
-                                    .copied()
-                                    .unwrap_or_else(|| compiled.offers[0]);
-                                let raw = self.arg_constants(call.args);
-                                let projected: Vec<Constant> =
-                                    compiled.keep.iter().map(|&k| raw[k].clone()).collect();
-                                let projected_args = self.intern_args(projected);
-                                let slots_id = self.add_node(ShowNode::Slots {
-                                    dark: call.dark,
-                                    black_ports: call.black_ports.clone(),
-                                    finite_nonneg: call.finite_nonneg,
-                                    site: call.site,
-                                    args: projected_args,
-                                });
+                                    .unwrap_or_else(|| &compiled.offers[0]);
+                                let slots_id = self.project_slots(
+                                    call,
+                                    *exec_id,
+                                    keep,
+                                    &mut args_cache,
+                                    &mut slots_cache,
+                                );
                                 calls.push(self.add_node(ShowNode::Invoke {
-                                    func: exec_id,
+                                    func: *exec_id,
                                     argv: slots_id,
                                     signals: call.inputs.clone(),
                                 }));
@@ -940,7 +998,7 @@ impl crate::database::Database {
             .collect();
         let row_slices: Vec<&[Value]> = rows.iter().map(Vec::as_slice).collect();
         assert_eq!(rows.len(), uses.len());
-        let entries = shortlist_patterns(&params, &row_slices, ticks, uses, |v| v);
+        let entries = shortlist_patterns(&params, None, &row_slices, ticks, uses, |v| v);
         entries
             .into_iter()
             .map(|entry| {

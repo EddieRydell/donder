@@ -189,6 +189,7 @@ pub(super) fn settle_bound_cached(
 }
 
 /// Freeze closed controls to a fixed point.
+#[cfg(any(test, feature = "tooling"))]
 pub(super) fn settle_bound(
     arena: &mut Arena,
     mut root: TermId,
@@ -212,6 +213,7 @@ pub(super) fn settle_bound(
     root
 }
 
+#[cfg(any(test, feature = "tooling"))]
 fn collect_decisions(arena: &Arena, root: TermId, frame: &[Constant]) -> HashMap<TermId, Constant> {
     let nodes = collect_reachable(arena, root);
     let mut selectors = Vec::new();

@@ -7,6 +7,7 @@ pub(crate) mod facts;
 pub(crate) mod lower;
 pub(crate) mod normalize;
 
+use crate::ir::normalize::{CurveInfo, GradientInfo};
 use crate::optimize::Band;
 use donder_language::{
     Direction, Edges,
@@ -38,12 +39,33 @@ pub(crate) enum ReadMode {
     Shifted(Edges),
 }
 
+/// Resource-shape metadata attached to a packaged interface environment so
+/// `donder-esat` can apply confluent curve/gradient rewrites directly inside
+/// the e-graph without carrying dead or unit coefficient parameter slots.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub(crate) struct ResourceShapes {
+    pub(crate) curves: Box<[(u32, CurveInfo)]>,
+    pub(crate) gradients: Box<[(u32, GradientInfo)]>,
+}
+
+impl ResourceShapes {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.curves.is_empty() && self.gradients.is_empty()
+    }
+}
+
 /// Environment identity: local declaration scopes stay distinct by `scope`;
-/// closed interfaces share identity purely by their parameter signature.
+/// closed interfaces share identity by their parameter signature and resource shapes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum EnvSpec {
-    Local { scope: u32, params: Box<[ParamKey]> },
-    Interface { params: Box<[ParamKey]> },
+    Local {
+        scope: u32,
+        params: Box<[ParamKey]>,
+    },
+    Interface {
+        params: Box<[ParamKey]>,
+        shapes: ResourceShapes,
+    },
 }
 
 impl Hash for EnvSpec {
@@ -54,26 +76,39 @@ impl Hash for EnvSpec {
                 scope.hash(state);
                 params.as_ref().hash(state);
             }
-            Self::Interface { params } => {
+            Self::Interface { params, shapes } => {
                 1u8.hash(state);
                 params.as_ref().hash(state);
+                shapes.hash(state);
             }
         }
     }
 }
 
-struct InterfaceLookup<'a>(&'a [ParamKey]);
+struct InterfaceLookup<'a> {
+    params: &'a [ParamKey],
+    curves: &'a [(u32, CurveInfo)],
+    gradients: &'a [(u32, GradientInfo)],
+}
 
 impl Hash for InterfaceLookup<'_> {
     fn hash<H: Hasher>(&self, state: &mut H) {
         1u8.hash(state);
-        self.0.hash(state);
+        self.params.hash(state);
+        self.curves.hash(state);
+        self.gradients.hash(state);
     }
 }
 
 impl Equivalent<EnvSpec> for InterfaceLookup<'_> {
     fn equivalent(&self, key: &EnvSpec) -> bool {
-        matches!(key, EnvSpec::Interface { params } if params.as_ref() == self.0)
+        matches!(
+            key,
+            EnvSpec::Interface { params, shapes }
+                if params.as_ref() == self.params
+                    && shapes.curves.as_ref() == self.curves
+                    && shapes.gradients.as_ref() == self.gradients
+        )
     }
 }
 
@@ -211,11 +246,29 @@ impl Arena {
     }
 
     pub(crate) fn intern_env_interface(&mut self, params: &[ParamKey]) -> EnvId {
-        if let Some(idx) = self.envs.get_index_of(&InterfaceLookup(params)) {
+        self.intern_env_interface_with_shapes(params, &[], &[])
+    }
+
+    pub(crate) fn intern_env_interface_with_shapes(
+        &mut self,
+        params: &[ParamKey],
+        curves: &[(u32, CurveInfo)],
+        gradients: &[(u32, GradientInfo)],
+    ) -> EnvId {
+        let lookup = InterfaceLookup {
+            params,
+            curves,
+            gradients,
+        };
+        if let Some(idx) = self.envs.get_index_of(&lookup) {
             return EnvId(idx as u32);
         }
         let (idx, _) = self.envs.insert_full(EnvSpec::Interface {
             params: params.into(),
+            shapes: ResourceShapes {
+                curves: curves.into(),
+                gradients: gradients.into(),
+            },
         });
         EnvId(idx as u32)
     }
@@ -228,7 +281,14 @@ impl Arena {
 
     pub(crate) fn env_params(&self, env: EnvId) -> &[ParamKey] {
         match self.env_spec(env) {
-            EnvSpec::Local { params, .. } | EnvSpec::Interface { params } => params,
+            EnvSpec::Local { params, .. } | EnvSpec::Interface { params, .. } => params,
+        }
+    }
+
+    pub(crate) fn env_shapes(&self, env: EnvId) -> Option<&ResourceShapes> {
+        match self.env_spec(env) {
+            EnvSpec::Interface { shapes, .. } if !shapes.is_empty() => Some(shapes),
+            _ => None,
         }
     }
 
@@ -294,10 +354,6 @@ impl Arena {
 
     pub(crate) fn is_const(&self, id: TermId) -> bool {
         matches!(self.op(id), Op::Const(_))
-    }
-
-    pub(crate) fn is_finite(&self, id: TermId) -> bool {
-        self.bounds(id).is_finite()
     }
 
     pub(crate) fn as_const(&self, id: TermId) -> Option<&Constant> {
