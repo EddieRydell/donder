@@ -554,7 +554,7 @@ pub fn context_bounds_impl(op: Name) -> Band {
     }
 }
 
-#[inline]
+#[inline(never)]
 pub fn unary_range_impl(op: Name, x: Band, ty_t: TyId) -> Band {
     match Unary::from(op) {
         Unary::Negate => {
@@ -590,7 +590,7 @@ pub fn unary_range_impl(op: Name, x: Band, ty_t: TyId) -> Band {
     }
 }
 
-#[inline]
+#[inline(never)]
 pub fn binary_range_impl(op: Name, x: Band, y: Band, ty_a: TyId, ty_t: TyId) -> Band {
     match Binary::from(op) {
         Binary::Add => {
@@ -618,7 +618,7 @@ pub fn binary_range_impl(op: Name, x: Band, y: Band, ty_a: TyId, ty_t: TyId) -> 
     }
 }
 
-#[inline]
+#[inline(never)]
 pub fn ternary_range_impl(op: Name, x: Band, y: Band, z: Band) -> Band {
     match Ternary::from(op) {
         Ternary::Rgb => Band::color(x, y, z),
@@ -631,6 +631,7 @@ pub fn ternary_range_impl(op: Name, x: Band, y: Band, z: Band) -> Band {
 
 oatlog::compile_egraph_strict!(
     (
+        (no-budget)
         (extern-context "SearchInterner")
         (extern-sort Band "crate::Band")
         (extern-sort TermMeta "TermMeta")
@@ -722,6 +723,7 @@ oatlog::compile_egraph_strict!(
     )
     {
         // --- Eager TermMeta analysis transfer & merge primitives ---
+        #[inline(never)]
         #[prim_func(name = "merge-term-meta")]
         fn prim_merge_term_meta(a: TermMeta, b: TermMeta) -> TermMeta {
             debug_assert_eq!(a.ty, b.ty);
@@ -1017,6 +1019,7 @@ oatlog::compile_egraph_strict!(
             }
         }
 
+        #[inline(never)]
         #[prim_func(name = "meta-fold")]
         fn prim_meta_fold(
             ctx: &mut SearchInterner,
@@ -1281,6 +1284,7 @@ oatlog::compile_egraph_strict!(
             m.const_datum != NO_DATUM
         }
 
+        #[inline(never)]
         #[prim_func(name = "simplify-unary-const")]
         fn prim_simplify_unary_const(
             ctx: &mut SearchInterner,
@@ -1330,6 +1334,7 @@ oatlog::compile_egraph_strict!(
             })
         }
 
+        #[inline(never)]
         #[prim_func(name = "simplify-binary-const")]
         fn prim_simplify_binary_const(
             ctx: &mut SearchInterner,
@@ -1396,6 +1401,7 @@ oatlog::compile_egraph_strict!(
             })
         }
 
+        #[inline(never)]
         #[prim_func(name = "simplify-ternary-const")]
         fn prim_simplify_ternary_const(
             ctx: &mut SearchInterner,
