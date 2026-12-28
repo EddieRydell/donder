@@ -18,7 +18,7 @@ impl Database {
         assignment: Option<PatternId>,
     ) -> Vec<Shared<Choice>> {
         let env_len = self.arena.env_params(body.env).len();
-        let (specialized, keep) = match assignment {
+        let (specialized, is_specialized) = match assignment {
             Some(pat_id) if !self.pattern_entries(pat_id).is_empty() => {
                 let entries: Vec<_> = self.pattern_entries(pat_id).to_vec();
                 let mut subst = HashMap::with_capacity(entries.len());
@@ -30,17 +30,23 @@ impl Database {
                     subst.insert(p, c);
                 }
                 let sub = normalize::substitute(&mut self.arena, body.root, &subst);
-                let norm = normalize::normalize(&mut self.arena, sub, true);
-                let live = facts::live_slots(&self.arena, norm);
-                let keep: Vec<usize> = (0..env_len).filter(|i| live.contains(i)).collect();
-                (norm, keep)
+                (normalize::normalize(&mut self.arena, sub, false), true)
             }
-            _ => {
-                let norm = normalize::normalize(&mut self.arena, body.root, true);
-                (norm, (0..env_len).collect())
-            }
+            _ => (
+                normalize::normalize(&mut self.arena, body.root, false),
+                false,
+            ),
         };
         let cand_roots = self.optimize_bodies(&[(specialized, false)]).remove(0);
+        let keep: Vec<usize> = if is_specialized {
+            let mut live = std::collections::HashSet::new();
+            for &r in &cand_roots {
+                live.extend(facts::live_slots(&self.arena, r));
+            }
+            (0..env_len).filter(|i| live.contains(i)).collect()
+        } else {
+            (0..env_len).collect()
+        };
         let params = self.params(body.env);
         place_arena(&self.arena, &cand_roots, &params, body.inputs, &keep)
     }

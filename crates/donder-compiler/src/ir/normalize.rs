@@ -1,6 +1,6 @@
 //! Single-pass bottom-up directed `IR -> IR` legalization, confluent
 //! normalization, and substitution over [`super::Arena`].
-use super::{Arena, EnvId, Op, TermId, contains_free};
+use super::{Arena, EnvId, Op, TermId};
 use crate::optimize::Band;
 pub(crate) use donder_esat::confluent::reciprocal;
 use donder_esat::confluent::{self, ChooseArg, ConstResult, OperandInfo, ScalarKind, SpecialConst};
@@ -708,45 +708,11 @@ fn length_expr(arena: &mut Arena, id: TermId) -> Option<TermId> {
     }
 }
 
-fn is_commutative(op: Binary) -> bool {
-    matches!(
-        op,
-        Binary::Add
-            | Binary::Multiply
-            | Binary::Min
-            | Binary::Max
-            | Binary::Equal
-            | Binary::NotEqual
-    )
-}
-
-fn default_only(arena: &Arena, a: TermId, b: TermId) -> bool {
-    if a == b || a == arena.common.missing {
-        return true;
-    }
-    if let Op::Choose(_, x, y) = *arena.op(a) {
-        return default_only(arena, x, b) && default_only(arena, y, b);
-    }
-    false
-}
-
 fn enum_index(c: &Constant) -> Option<usize> {
     let (Type::Enum(names), Value::Enum(name)) = (&c.ty, &c.value) else {
         return None;
     };
     names.iter().position(|n| n == name)
-}
-
-fn is_computed(op: &Op) -> bool {
-    matches!(
-        op,
-        Op::Unary(..)
-            | Op::Binary(..)
-            | Op::Ternary(..)
-            | Op::Choose(..)
-            | Op::Switch(..)
-            | Op::Pick(..)
-    )
 }
 
 fn step_legal(arena: &mut Arena, id: TermId) -> Option<TermId> {
@@ -1125,7 +1091,6 @@ fn step_local(
         return None;
     }
 
-    let c = arena.common;
     let op = arena.op(id).clone();
 
     // Priority -60: constant folding.
@@ -1158,23 +1123,6 @@ fn step_local(
         _ => {}
     }
 
-    // Priority -50: commutative canonical ordering (more-varying first, literals last).
-    if let Op::Binary(k, a, b) = op
-        && is_commutative(k)
-        && a != b
-        && arena.ty(a) == arena.ty(b)
-    {
-        let a_const = arena.is_const(a);
-        let b_const = arena.is_const(b);
-        let sa = arena.stage(a);
-        let sb = arena.stage(b);
-        let should_swap =
-            (a_const && !b_const) || sa < sb || (sa == sb && a_const == b_const && b < a);
-        if should_swap {
-            return Some(arena.intern(Op::Binary(k, b, a)));
-        }
-    }
-
     // Priority -30..-10: call-scoped curve windows and resource shapes.
     if let Some(ctx) = ctx
         && let Some(r) = step_context(arena, &op, ctx)
@@ -1182,12 +1130,11 @@ fn step_local(
         return Some(r);
     }
 
-    // Priority 0..7: minimal pre-e-sat identities needed by bind/freeze/link/package.
-    // Structural algebraic normalizations (Read shift, Rgb/Not/Negate cancel, Color eq,
-    // constant reciprocal) live in `donder-esat`'s confluent `simplify` ruleset so they
-    // are not duplicated here. `Choose` canonicalization stays pre-package so `package.rs`
-    // does not capture dead closed subtrees from unsimplified condition arms.
-    match op.clone() {
+    // Minimal pre-e-sat identities needed by bind/freeze/link (dead-branch
+    // pruning, `Black` annihilation, and constant folding). All structural
+    // algebraic, Choose, ValueOr, Fold, and point-interval simplifications
+    // live in `donder-esat`.
+    match op {
         Op::Binary(k, a, b) => {
             let info_a = arena_operand_info(arena, a);
             let info_b = arena_operand_info(arena, b);
@@ -1199,9 +1146,6 @@ fn step_local(
             }
             if let Some(res) = confluent::simplify_binary_const(k, a == b, info_a, info_b) {
                 return Some(const_result_term(arena, res));
-            }
-            if k == Binary::ValueOr && default_only(arena, a, b) {
-                return Some(b);
             }
         }
 
@@ -1231,45 +1175,6 @@ fn step_local(
                     ChooseArg::Second => a,
                     ChooseArg::Third => b,
                 });
-            }
-            if a == c.no && b == c.yes {
-                return Some(arena.intern(Op::Unary(Unary::Not, cond)));
-            }
-            if let Op::Unary(Unary::Not, inner) = *arena.op(cond) {
-                return Some(arena.intern(Op::Choose(inner, b, a)));
-            }
-            // Movable nested Choose.
-            let dom_ab = arena.domain(a).union(arena.domain(b));
-            let movable = (arena.stage(cond) == 4 || super::stage(dom_ab) < 4)
-                && (!arena.free(cond).is_empty()
-                    || (arena.free(a).is_empty() && arena.free(b).is_empty()));
-            if movable && let Op::Choose(cc, x, y) = *arena.op(cond) {
-                if y == c.yes {
-                    let inner = arena.intern(Op::Choose(x, a, b));
-                    return Some(arena.intern(Op::Choose(cc, inner, a)));
-                }
-                if y == c.no {
-                    let inner = arena.intern(Op::Choose(x, a, b));
-                    return Some(arena.intern(Op::Choose(cc, inner, b)));
-                }
-                if x == c.yes {
-                    let inner = arena.intern(Op::Choose(y, a, b));
-                    return Some(arena.intern(Op::Choose(cc, a, inner)));
-                }
-                if x == c.no {
-                    let inner = arena.intern(Op::Choose(y, a, b));
-                    return Some(arena.intern(Op::Choose(cc, b, inner)));
-                }
-            }
-            if let Op::Choose(c2, x, _) = *arena.op(a)
-                && c2 == cond
-            {
-                return Some(arena.intern(Op::Choose(cond, x, b)));
-            }
-            if let Op::Choose(c2, _, y) = *arena.op(b)
-                && c2 == cond
-            {
-                return Some(arena.intern(Op::Choose(cond, a, y)));
             }
         }
 
@@ -1302,73 +1207,7 @@ fn step_local(
             }
         }
 
-        Op::Fold {
-            reducer,
-            index,
-            body,
-            filter,
-            default,
-        } if !matches!(reducer, Reducer::Table | Reducer::RunningSum) => {
-            let Op::Index { start, end, .. } = *arena.op(index) else {
-                return None;
-            };
-            let seed = if default != c.absent {
-                Some(default)
-            } else {
-                scalar::reduce_identity(reducer, arena.ty(body)).map(|v| arena.const_val(v))
-            };
-            if let Some(z) = seed {
-                if filter == c.no || arena.bounds(end).entirely_le(arena.bounds(start)) {
-                    return Some(z);
-                }
-                if body == z {
-                    return Some(body);
-                }
-            }
-            if !contains_free(arena.free(body), index) && !contains_free(arena.free(filter), index)
-            {
-                let le = arena.intern(Op::Binary(Binary::LessEqual, end, start));
-                let nonempty = arena.intern(Op::Unary(Unary::Not, le));
-                let contribs = if filter == c.absent {
-                    nonempty
-                } else {
-                    arena.intern(Op::Choose(nonempty, filter, c.no))
-                };
-                match reducer {
-                    Reducer::Any => return Some(arena.intern(Op::Choose(contribs, body, c.no))),
-                    Reducer::All => return Some(arena.intern(Op::Choose(contribs, body, c.yes))),
-                    Reducer::First | Reducer::Last => {
-                        if let Some(z) = seed {
-                            return Some(arena.intern(Op::Choose(contribs, body, z)));
-                        }
-                    }
-                    Reducer::Min | Reducer::Max => {
-                        if let Some(z) = seed {
-                            if *arena.ty(body) == Type::Float {
-                                return Some(arena.intern(Op::Choose(contribs, body, z)));
-                            }
-                            let bin = if reducer == Reducer::Min {
-                                Binary::Min
-                            } else {
-                                Binary::Max
-                            };
-                            let combined = arena.intern(Op::Binary(bin, z, body));
-                            return Some(arena.intern(Op::Choose(contribs, combined, z)));
-                        }
-                    }
-                    _ => {}
-                }
-            }
-        }
         _ => {}
-    }
-
-    // Priority 100: point-interval constant folding for computed scalars.
-    if is_computed(&op)
-        && let Some(val) =
-            confluent::exact_scalar_value(ScalarKind::from_type(arena.ty(id)), arena.bounds(id))
-    {
-        return Some(arena.const_val(val));
     }
 
     None

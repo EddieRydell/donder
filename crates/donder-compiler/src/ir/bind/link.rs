@@ -551,16 +551,25 @@ pub(crate) fn fuse_mix(arena: &mut Arena, consumer: &BoundCall, port: usize) -> 
     })
 }
 
-/// Evaluate `call.root` under `call.frame` if it is a closed constant color.
-pub(crate) fn observed_color(arena: &Arena, call: &BoundCall) -> Option<Color> {
-    if !is_closed(arena, call.root) {
+/// Evaluate `root` under `frame` if it is a closed constant color.
+pub(crate) fn observed_color_root(
+    arena: &Arena,
+    root: TermId,
+    frame: &[Constant],
+) -> Option<Color> {
+    if !is_closed(arena, root) {
         return None;
     }
-    let mut eval = Evaluator::new(arena, &call.frame);
-    match eval.eval(call.root)?.value {
+    let mut eval = Evaluator::new(arena, frame);
+    match eval.eval(root)?.value {
         Value::Color(c) => Some(c),
         _ => None,
     }
+}
+
+/// Evaluate `call.root` under `call.frame` if it is a closed constant color.
+pub(crate) fn observed_color(arena: &Arena, call: &BoundCall) -> Option<Color> {
+    observed_color_root(arena, call.root, &call.frame)
 }
 
 /// Check for a direct bypass (`Some(port >= 0)`) or constant black (`Some(-1)`).

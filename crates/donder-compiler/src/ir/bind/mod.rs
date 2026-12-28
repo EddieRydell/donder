@@ -3,13 +3,13 @@
 //! [`super::Arena`].
 mod freeze;
 mod link;
-mod loops;
 mod package;
 
 #[cfg(any(test, feature = "tooling"))]
 pub(crate) use link::finite_color;
 pub(crate) use link::{
-    connect, direct_port, fuse, fuse_mix, inlineable, observed_color, response, supply_black,
+    connect, direct_port, fuse, fuse_mix, inlineable, observed_color, observed_color_root,
+    response, supply_black,
 };
 pub(crate) use package::package;
 
@@ -435,7 +435,7 @@ pub(crate) struct BindCache {
     packaged_effects: IndexMap<EffectCallKey, CachedEffectCall>,
     plain_bind: HashMap<PlainBindKey, (EnvId, TermId)>,
     inst_norm: IndexMap<InstKey, TermId>,
-    pub(super) root_meta: HashMap<TermId, (Box<[TermId]>, bool)>,
+    pub(super) root_meta: HashMap<TermId, Box<[TermId]>>,
     pub(super) freeze_step: IndexMap<FreezeStepKey, TermId>,
     pub(super) capture_plan: HashMap<(TermId, EnvId), Arc<CapturePlan>>,
     pub(super) package_proj: IndexMap<PackageProjKey, TermId>,

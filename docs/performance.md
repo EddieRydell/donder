@@ -43,6 +43,30 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 - Keep captures, profiles and Criterion output under `target/`; commit only a
   short dated summary here.
 
+## Compiler and playback, 2026-12-28 (in-e-graph affine & loop passes, stripped pre-e-sat normalization, `O(N)` `BlackWindow`)
+
+Measured after moving remaining pre-e-sat IR optimizations into `donder-esat` and removing redundant pre-e-sat normalization:
+- **In-e-graph affine distribution** in [`affine.rs`](../crates/donder-esat/src/affine.rs): moved maximal single-use linear float region discovery out of `donder-compiler/src/optimize/affine.rs` (deleted) to run directly on `Theory` across both original and stage-1 specialized roots with per-root usage counts.
+- **In-e-graph loop tightening & single-iteration collapse** in [`loops.rs`](../crates/donder-esat/src/loops.rs), [`freeze.rs`](../crates/donder-compiler/src/ir/bind/freeze.rs), and [`search.rs`](../crates/donder-compiler/src/optimize/search.rs): moved `Fold` upper-bound tightening, strip-shared index marking, and `width <= 1` scalar fold collapse out of `donder-compiler/src/ir/bind/loops.rs` (deleted) into `donder-esat::loops::tighten_loops`, running before stage-1 specialization (exposing guards from collapsed loops), after specialization, and after `explore`, while keeping only closed bound/guard selector freezing in `ir/bind/freeze.rs`.
+- **Expanded confluent `donder-esat` rules & stripped pre-e-sat `normalize`** in [`engine.rs`](../crates/donder-esat/src/engine.rs), [`normalize.rs`](../crates/donder-compiler/src/ir/normalize.rs), [`package.rs`](../crates/donder-compiler/src/ir/bind/package.rs), [`specialize.rs`](../crates/donder-compiler/src/compose/specialize.rs), [`candidates.rs`](../crates/donder-compiler/src/vm/candidates.rs), and [`show.rs`](../crates/donder-compiler/src/compose/show.rs): added `ValueOr`-over-`Choose`, full `Fold` identity/invariant collapse (including `Color`/`Int` `Min`/`Max`), curve/gradient `Choose` push-through, and native `NonEmptyFold`/`TermMeta::is_invariant_in` (eliminating `FoldInvariant`), routed operator `dark` fallback probing through `Database::probe_black_ports` (proving `dark = Some(BLACK)` for automated `HueShift`/`SoundCheck`), and removed redundant pre-e-sat `normalize(..., true)` calls and duplicated rules from `ir/normalize.rs`.
+- **`O(N)` sliding-window black-strip tracking** in [`evaluation.rs`](../crates/donder-runtime/src/evaluation.rs): replaced per-strip `[start - radius .. start + chunk + radius]` rescanning with `BlackWindow` so per-strip `black_fill` and `black_ports` checks inspect each input pixel at most once per operator pass even for large bounded `read_radius` (such as `Grit`'s `tear_shift <= 256` inside `SoundCheck`).
+
+Conditions: Windows x64, Performance power mode, single compiler thread (`workers=1`, pinned via `pin_benchmark_thread`), release `compiler_search` Criterion harness (`--sample-size 10 --warm-up-time 1 --measurement-time 2`), without local media.
+
+| Show | `checked_fresh` | `checked_unchanged` | `checked_incremental` | `uniform_64_frames` | `dense_60_frames` | Image bytes | Workspace bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Starter (`layer_test`) | 5.65 ms | 1.11 ms | 1.09 ms | 1.41 ms | 1.47 ms | 51,772 | 142,720 |
+| Hero (`stanford_room`) | 10.70 ms | 1.23 ms | 1.21 ms | 260.9 µs | 86.6 µs | 27,120 | 28,484 |
+| FE!N (`rydell_house`) | 46.89 ms | 16.40 ms | 16.87 ms | 67.59 ms | 70.17 ms | 1,309,484 | 1,182,468 |
+| Diamond Mine (`rydell_house`) | 216.35 ms | 16.40 ms | 16.82 ms | 100.59 ms | 58.56 ms | 1,190,120 | 1,546,936 |
+| Ding Dong (`rydell_house`) | 70.07 ms | 34.43 ms | 34.33 ms | 23.52 ms | 20.44 ms | 807,516 | 471,564 |
+| Most Wonderful Time (`rydell_house`) | 154.87 ms | 32.60 ms | 31.95 ms | 75.07 ms | 50.20 ms | 856,956 | 1,189,436 |
+
+Relative to the previous 2026-12-28 measurement:
+- **Hero (`stanford_room`)**: playback `469.9 → 260.9 µs` (-44.5% uniform) and `273.6 → 86.6 µs` (-68.4%, 3.16× faster dense), `image_bytes` -1,764 B, `checked_unchanged` / `checked_incremental` -14%.
+- **Starter (`layer_test`)**: `image_bytes` -440 B, `workspace_bytes` -4,896 B, `checked_unchanged` / `checked_incremental` -11%.
+- **Diamond Mine (`rydell_house`)**: `checked_unchanged` / `checked_incremental` `20.2 → 16.4 / 16.8 ms` (-18.8% / -16.9%), `image_bytes` -160 B, `workspace_bytes` -3,104 B, `uniform_64_frames` `102.2 → 100.6 ms` (-1.6%), `dense_60_frames` at parity (`58.6 ms` vs `58.3 ms`) with `BlackWindow` eliminating the `read_radius = 256` rescan cost.
+
 ## Compiler and playback, 2026-12-28 (unified `Signal` e-sat, in-e-graph stage-1 specialization, `oatlog` incremental indexes & reclamation)
 
 Measured after adding:

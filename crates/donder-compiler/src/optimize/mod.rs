@@ -1,6 +1,5 @@
 //! Per-body equality saturation (`donder-esat`), constant data sampling,
 //! and whole-show extraction.
-mod affine;
 mod cull;
 mod dag_extract;
 pub(crate) mod data;

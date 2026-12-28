@@ -6,14 +6,10 @@
 //! `stage`, `bounds`) seed each saturation pass on import.
 use super::{
     Name,
-    affine::collect_affine_candidates,
     cull::{CullStep, run_cull_and_stencil},
     dag_extract::{DagScratch, prepare_extraction},
 };
-use crate::ir::{
-    Arena, EnvId, Op, ReadMode, TermId as ArenaTermId,
-    normalize::{normalize, substitute},
-};
+use crate::ir::{Arena, EnvId, Op, ReadMode, TermId as ArenaTermId, normalize::substitute};
 use donder_esat::{
     engine::{
         Env, META_FREE_OVERFLOW, META_HAS_ORDERED, META_HAS_VARYING, SearchInterner, Term,
@@ -41,7 +37,6 @@ pub(crate) struct ExportMaps {
     pub(crate) env_rev: Vec<EnvId>,
     pub(crate) copied_params: HashSet<(Env, u32)>,
     pub(crate) arena_to_dst: HashMap<(ArenaTermId, bool), Term>,
-    affine_buf: Vec<(ArenaTermId, ArenaTermId, i64)>,
 }
 
 /// Reset or allocate the reusable `(Theory, SearchInterner)` pair.
@@ -92,20 +87,17 @@ pub(crate) fn export_term_scoped(
     )
 }
 
-/// Export an `Arena` root (and its finite linear affine candidates) into `theory`.
-/// Returns `(dst_root, has_affine)`.
-fn export_term_with_affine(
-    arena: &mut Arena,
+/// Export an `Arena` root into `theory`.
+fn export_term(
+    arena: &Arena,
     arena_root: ArenaTermId,
     finite_nonneg: bool,
     theory: &mut Theory,
     interner: &mut SearchInterner,
     maps: &mut ExportMaps,
-) -> (Term, bool) {
+) -> Term {
     let none_term = theory.global_none();
-    maps.affine_buf.clear();
-    collect_affine_candidates(arena, arena_root, &mut maps.affine_buf);
-    let dst_root = export_seeded_to_search(
+    export_seeded_to_search(
         arena,
         arena_root,
         none_term,
@@ -117,39 +109,7 @@ fn export_term_with_affine(
         &mut maps.env_to_dst,
         &mut maps.env_rev,
         &mut maps.copied_params,
-    );
-    let has_affine = !maps.affine_buf.is_empty();
-    for i in 0..maps.affine_buf.len() {
-        let (orig, dist, pref) = maps.affine_buf[i];
-        let dst_orig = export_seeded_to_search(
-            arena,
-            orig,
-            none_term,
-            finite_nonneg,
-            None,
-            theory,
-            interner,
-            &mut maps.arena_to_dst,
-            &mut maps.env_to_dst,
-            &mut maps.env_rev,
-            &mut maps.copied_params,
-        );
-        let dst_dist = export_seeded_to_search(
-            arena,
-            dist,
-            none_term,
-            finite_nonneg,
-            None,
-            theory,
-            interner,
-            &mut maps.arena_to_dst,
-            &mut maps.env_to_dst,
-            &mut maps.env_rev,
-            &mut maps.copied_params,
-        );
-        theory.insert_check_affine((dst_orig, dst_dist, pref));
-    }
-    (dst_root, has_affine)
+    )
 }
 
 /// Run bounded equality-saturation rounds on `Term`s inside `theory`.
@@ -255,10 +215,9 @@ fn optimize_batch_arena(
     let (theory, interner) = open_theory(state);
     let mut maps = ExportMaps::default();
     let mut batch_roots: Vec<Term> = Vec::with_capacity(batch.len());
-    let mut any_affine = false;
 
     for &(arena_root, finite_nonneg) in batch {
-        let (dst_root, has_affine) = export_term_with_affine(
+        let dst_root = export_term(
             arena,
             arena_root,
             finite_nonneg,
@@ -267,10 +226,18 @@ fn optimize_batch_arena(
             &mut maps,
         );
         batch_roots.push(dst_root);
-        any_affine |= has_affine;
     }
 
     theory.canonicalize(interner);
+
+    // Tighten `Fold` loop bounds, mark small pixel-dependent indices as
+    // strip-shared, and collapse `width <= 1` scalar folds directly in `theory`
+    // before stage-1 conditional specialization so collapsed loops already
+    // expose their stage-1 guards.
+    if donder_esat::loops::tighten_loops(theory, interner, donder_language::vm::STRIP as u32, true)
+    {
+        theory.canonicalize(interner);
+    }
 
     // Pre-explore in-e-graph stage-1 conditional specialization: runs while
     // every e-class still has a single canonical enode (avoiding multi-enode
@@ -335,6 +302,31 @@ fn optimize_batch_arena(
         }
     }
 
+    // Tighten any loops newly exposed inside stage-1 specialized `fast` paths.
+    if !raw_specs.is_empty()
+        && donder_esat::loops::tighten_loops(
+            theory,
+            interner,
+            donder_language::vm::STRIP as u32,
+            true,
+        )
+    {
+        theory.canonicalize(interner);
+    }
+
+    // Discover finite linear float regions directly in the e-graph across both
+    // original and pre-explore specialized roots, then settle eager confluent
+    // hooks before `explore`.
+    let mut affine_roots: Vec<Term> = Vec::with_capacity(batch_roots.len() + raw_specs.len());
+    affine_roots.extend_from_slice(&batch_roots);
+    for &(_, _, _, fast) in &raw_specs {
+        affine_roots.push(fast);
+    }
+    let any_affine = donder_esat::affine::collect_affine_candidates(theory, &affine_roots);
+    if any_affine {
+        theory.canonicalize(interner);
+    }
+
     let initial_term_count = theory.uf.term_.len() as u32;
 
     // All imported (and pre-explore specialized) terms already have eager
@@ -363,6 +355,11 @@ fn optimize_batch_arena(
         &mut rounds_used,
         MAX_ROUNDS,
     );
+
+    if donder_esat::loops::tighten_loops(theory, interner, donder_language::vm::STRIP as u32, false)
+    {
+        theory.canonicalize(interner);
+    }
 
     let (extraction, mut reused_overrides) =
         match run_cull_and_stencil(theory, interner, &batch_roots, initial_term_count) {
@@ -516,8 +513,7 @@ fn optimize_batch_arena(
                 env_rev: &env_rev,
             };
             local_recon_cache.clear();
-            let raw = ctx.reconstruct(arena, canon, &mut local_recon_cache);
-            let mut packed_id = normalize(arena, raw, true);
+            let mut packed_id = ctx.reconstruct(arena, canon, &mut local_recon_cache);
             if let Some((cond_id, fast_id)) = guard_prefix {
                 packed_id = arena.intern(Op::Choose(cond_id, fast_id, packed_id));
             }
@@ -637,6 +633,23 @@ fn export_seeded_to_search(
             t
         }
         Op::Binary(k, a, b) => {
+            let (a, b) = if matches!(
+                k,
+                Binary::Add
+                    | Binary::Multiply
+                    | Binary::Min
+                    | Binary::Max
+                    | Binary::Equal
+                    | Binary::NotEqual
+            ) && a != b
+                && arena.ty(*a) == arena.ty(*b)
+                && (arena.is_const(*a), std::cmp::Reverse(arena.stage(*a)), *a)
+                    > (arena.is_const(*b), std::cmp::Reverse(arena.stage(*b)), *b)
+            {
+                (b, a)
+            } else {
+                (a, b)
+            };
             let ea = export_seeded_to_search(
                 arena,
                 *a,
@@ -1020,24 +1033,6 @@ fn export_seeded_to_search(
             );
             let t = theory.make();
             theory.insert_fold((Name::from(*reducer), ej, eb, ef, ed, t));
-            if *reducer == Reducer::Sum {
-                seed_fold_invariants(arena, *body, *index, ej, finite_nonneg, memo, theory);
-                let non_empty = crate::ir::analysis::includes_center(arena, *index, *filter)
-                    || (*filter == arena.common.absent
-                        && matches!(
-                            *arena.op(*index),
-                            Op::Index { start, end, .. }
-                                if donder_esat::Band::scalar(1.0, 1.0, false).entirely_le(
-                                    donder_esat::Band::cardinality(
-                                        arena.bounds(start),
-                                        arena.bounds(end),
-                                    )
-                                )
-                        ));
-                if non_empty {
-                    theory.insert_non_empty_fold((t,));
-                }
-            }
             t
         }
         Op::Read {
@@ -1219,52 +1214,6 @@ fn export_seeded_to_search(
 
     memo.insert((id, finite_nonneg), out);
     out
-}
-
-fn seed_fold_invariants(
-    arena: &Arena,
-    body: ArenaTermId,
-    index: ArenaTermId,
-    dst_index: Term,
-    finite_nonneg: bool,
-    memo: &HashMap<(ArenaTermId, bool), Term>,
-    theory: &mut Theory,
-) {
-    let mut visited = HashSet::new();
-    let mut stack = vec![body];
-    while let Some(id) = stack.pop() {
-        if !visited.insert(id) {
-            continue;
-        }
-        if !arena.free(id).contains(&index) {
-            if let Some(&dst) = memo.get(&(id, finite_nonneg)) {
-                theory.insert_fold_invariant((dst, dst_index));
-            }
-            continue;
-        }
-        match arena.op(id) {
-            Op::Unary(_, a) | Op::Read { index: a, .. } => stack.push(*a),
-            Op::Binary(_, a, b)
-            | Op::Scan {
-                decay: a, body: b, ..
-            } => {
-                stack.push(*a);
-                stack.push(*b);
-            }
-            Op::Ternary(_, a, b, c) | Op::Choose(a, b, c) => {
-                stack.push(*a);
-                stack.push(*b);
-                stack.push(*c);
-            }
-            Op::Quaternary(_, a, b, c, d) => {
-                stack.push(*a);
-                stack.push(*b);
-                stack.push(*c);
-                stack.push(*d);
-            }
-            _ => {}
-        }
-    }
 }
 
 fn arena_has_ordered(arena: &Arena, root: ArenaTermId) -> bool {
@@ -1481,9 +1430,30 @@ impl ReconstructCtx<'_> {
                 Op::Unary(Unary::from(k), a)
             }
             TermEnode::Binary(k, a, b) => {
-                let a = self.reconstruct(arena, a, cache);
-                let b = self.reconstruct(arena, b, cache);
-                Op::Binary(Binary::from(k), a, b)
+                let op = Binary::from(k);
+                let mut a = self.reconstruct(arena, a, cache);
+                let mut b = self.reconstruct(arena, b, cache);
+                if matches!(
+                    op,
+                    Binary::Add
+                        | Binary::Multiply
+                        | Binary::Min
+                        | Binary::Max
+                        | Binary::Equal
+                        | Binary::NotEqual
+                ) && a != b
+                    && arena.ty(a) == arena.ty(b)
+                {
+                    let a_const = arena.is_const(a);
+                    let b_const = arena.is_const(b);
+                    let sa = arena.stage(a);
+                    let sb = arena.stage(b);
+                    if (a_const && !b_const) || sa < sb || (sa == sb && a_const == b_const && b < a)
+                    {
+                        std::mem::swap(&mut a, &mut b);
+                    }
+                }
+                Op::Binary(op, a, b)
             }
             TermEnode::Ternary(k, a, b, c) => {
                 let a = self.reconstruct(arena, a, cache);
@@ -1611,7 +1581,11 @@ impl ReconstructCtx<'_> {
                 let position =
                     arena.intern(Op::Ternary(Ternary::Partition, prefix, n_const, acc_f));
                 let pos_minus_1 = arena.intern(Op::Binary(Binary::Subtract, position, cm.io));
-                let original = arena.intern(Op::Binary(Binary::Add, start, pos_minus_1));
+                let original = if lo == 0 {
+                    pos_minus_1
+                } else {
+                    arena.intern(Op::Binary(Binary::Add, start, pos_minus_1))
+                };
                 let mut sub = HashMap::new();
                 sub.insert(old_index, original);
                 let a = substitute(arena, body_id, &sub);

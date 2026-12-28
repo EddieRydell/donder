@@ -1,14 +1,12 @@
 //! Control freezing and fixed-point settling for bound invocations.
-use super::{
-    BindCache, FreezeStepKey, FreezeStepKeyRef, collect_reachable, is_closed, loops::adjust_loops,
-};
+use super::{BindCache, FreezeStepKey, FreezeStepKeyRef, collect_reachable, is_closed};
 use crate::ir::{
     Arena, EnvId, Op, TermId,
     eval::Evaluator,
     normalize::{CtxKeyRef, NormalizeCtx, normalize_with_ctx},
 };
 use donder_language::{
-    ir::{Constant, Domain},
+    ir::{Binary, Constant, Domain, Unary},
     sampling::clamp_array_index,
     scalar,
     values::{Type, Value},
@@ -17,6 +15,58 @@ use std::{
     collections::{HashMap, HashSet},
     sync::Arc,
 };
+
+fn collect_bound_selectors(
+    arena: &Arena,
+    id: TermId,
+    seen: &mut HashSet<TermId>,
+    out: &mut Vec<TermId>,
+) {
+    if arena.is_const(id) {
+        return;
+    }
+    if is_closed(arena, id) {
+        if *arena.ty(id) == Type::Int && seen.insert(id) {
+            out.push(id);
+        }
+        return;
+    }
+    match arena.op(id) {
+        Op::Unary(Unary::Negate, a) => collect_bound_selectors(arena, *a, seen, out),
+        Op::Binary(Binary::Min | Binary::Max | Binary::Add | Binary::Subtract, a, b) => {
+            collect_bound_selectors(arena, *a, seen, out);
+            collect_bound_selectors(arena, *b, seen, out);
+        }
+        Op::Choose(_, a, b) => {
+            collect_bound_selectors(arena, *a, seen, out);
+            collect_bound_selectors(arena, *b, seen, out);
+        }
+        Op::Switch(_, xs) | Op::Pick(_, xs) => {
+            for &x in xs.iter() {
+                collect_bound_selectors(arena, x, seen, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn collect_fold_guard_rhs(arena: &Arena, index: TermId, filter: TermId, out: &mut Vec<TermId>) {
+    match *arena.op(filter) {
+        Op::Binary(Binary::Less, lhs, rhs) => {
+            let matches_guard = lhs == index
+                || matches!(*arena.op(lhs), Op::Unary(Unary::IntToFloat, inner) if inner == index);
+            if matches_guard {
+                out.push(rhs);
+            }
+        }
+        Op::Choose(c, a, b) if b == arena.common.no => {
+            collect_fold_guard_rhs(arena, index, c, out);
+            collect_fold_guard_rhs(arena, index, a, out);
+        }
+        _ => {}
+    }
+}
+
 fn ensure_root_meta(arena: &Arena, root: TermId, cache: &mut BindCache) {
     if cache.root_meta.contains_key(&root) {
         return;
@@ -24,7 +74,6 @@ fn ensure_root_meta(arena: &Arena, root: TermId, cache: &mut BindCache) {
     let nodes = collect_reachable(arena, root);
     let mut selectors = Vec::new();
     let mut seen_sel = HashSet::new();
-    let mut has_folds = false;
     for id in nodes {
         match arena.op(id) {
             Op::Choose(c, _, _) | Op::Switch(c, _) | Op::Pick(c, _) if arena.stage(id) > 0 => {
@@ -33,31 +82,31 @@ fn ensure_root_meta(arena: &Arena, root: TermId, cache: &mut BindCache) {
                 }
             }
             Op::Index { start, end, .. } => {
-                if !arena.is_const(*start) && is_closed(arena, *start) && seen_sel.insert(*start) {
-                    selectors.push(*start);
-                }
-                if !arena.is_const(*end) && is_closed(arena, *end) && seen_sel.insert(*end) {
-                    selectors.push(*end);
-                }
+                collect_bound_selectors(arena, *start, &mut seen_sel, &mut selectors);
+                collect_bound_selectors(arena, *end, &mut seen_sel, &mut selectors);
             }
-            Op::Fold { .. } => {
-                has_folds = true;
+            Op::Fold { index, filter, .. } => {
+                let mut guards = Vec::new();
+                collect_fold_guard_rhs(arena, *index, *filter, &mut guards);
+                for rhs in guards {
+                    if !arena.is_const(rhs) && is_closed(arena, rhs) && seen_sel.insert(rhs) {
+                        selectors.push(rhs);
+                    }
+                }
             }
             _ => {}
         }
     }
-    cache
-        .root_meta
-        .insert(root, (selectors.into_boxed_slice(), has_folds));
+    cache.root_meta.insert(root, selectors.into_boxed_slice());
 }
 
-/// Freeze closed controls to a fixed point, then tighten loop ranges and normalize,
-/// materializing `NormalizeCtx` lazily only on a cache miss or loop adjustment.
+/// Freeze closed controls to a fixed point, materializing `NormalizeCtx` lazily
+/// only on a cache miss.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn settle_bound_lazy(
     arena: &mut Arena,
     mut root: TermId,
-    env: EnvId,
+    _env: EnvId,
     frame: &[Constant],
     ctx_key: Option<CtxKeyRef<'_>>,
     lazy_ctx: &mut Option<Arc<NormalizeCtx>>,
@@ -67,7 +116,7 @@ pub(super) fn settle_bound_lazy(
     let mut vals: Vec<Option<Constant>> = Vec::new();
     loop {
         ensure_root_meta(arena, root, cache);
-        let selectors = &cache.root_meta[&root].0;
+        let selectors = &cache.root_meta[&root];
         if selectors.is_empty() {
             break;
         }
@@ -98,7 +147,7 @@ pub(super) fn settle_bound_lazy(
         let next = if let Some(&cached) = cache.freeze_step.get(&lookup) {
             cached
         } else {
-            let selectors = cache.root_meta[&root].0.clone();
+            let selectors = cache.root_meta[&root].clone();
             let mut decisions = HashMap::with_capacity(selectors.len());
             for (&s, v) in selectors.iter().zip(vals.iter()) {
                 if let Some(c) = v {
@@ -124,20 +173,10 @@ pub(super) fn settle_bound_lazy(
         }
         root = next;
     }
-    ensure_root_meta(arena, root, cache);
-    if !cache.root_meta[&root].1 {
-        return root;
-    }
-    let adjusted = adjust_loops(arena, root, env, frame);
-    if adjusted == root {
-        root
-    } else {
-        ensure_ctx(lazy_ctx);
-        normalize_with_ctx(arena, adjusted, true, lazy_ctx.as_deref())
-    }
+    root
 }
 
-/// Freeze closed controls to a fixed point, then tighten loop ranges and normalize.
+/// Freeze closed controls to a fixed point.
 pub(super) fn settle_bound_cached(
     arena: &mut Arena,
     root: TermId,
@@ -149,11 +188,11 @@ pub(super) fn settle_bound_cached(
     settle_bound_lazy(arena, root, env, frame, None, &mut no_ctx, |_| {}, cache)
 }
 
-/// Freeze closed controls to a fixed point, then tighten loop ranges and normalize.
+/// Freeze closed controls to a fixed point.
 pub(super) fn settle_bound(
     arena: &mut Arena,
     mut root: TermId,
-    env: EnvId,
+    _env: EnvId,
     frame: &[Constant],
     ctx: Option<&NormalizeCtx>,
 ) -> TermId {
@@ -170,30 +209,31 @@ pub(super) fn settle_bound(
         }
         root = next;
     }
-    let adjusted = adjust_loops(arena, root, env, frame);
-    if adjusted == root {
-        root
-    } else {
-        normalize_with_ctx(arena, adjusted, true, ctx)
-    }
+    root
 }
 
 fn collect_decisions(arena: &Arena, root: TermId, frame: &[Constant]) -> HashMap<TermId, Constant> {
     let nodes = collect_reachable(arena, root);
     let mut selectors = Vec::new();
+    let mut seen_sel = HashSet::new();
     for id in nodes {
         match arena.op(id) {
             Op::Choose(c, _, _) | Op::Switch(c, _) | Op::Pick(c, _) if arena.stage(id) > 0 => {
-                if !arena.is_const(*c) && is_closed(arena, *c) {
+                if !arena.is_const(*c) && is_closed(arena, *c) && seen_sel.insert(*c) {
                     selectors.push(*c);
                 }
             }
             Op::Index { start, end, .. } => {
-                if !arena.is_const(*start) && is_closed(arena, *start) {
-                    selectors.push(*start);
-                }
-                if !arena.is_const(*end) && is_closed(arena, *end) {
-                    selectors.push(*end);
+                collect_bound_selectors(arena, *start, &mut seen_sel, &mut selectors);
+                collect_bound_selectors(arena, *end, &mut seen_sel, &mut selectors);
+            }
+            Op::Fold { index, filter, .. } => {
+                let mut guards = Vec::new();
+                collect_fold_guard_rhs(arena, *index, *filter, &mut guards);
+                for rhs in guards {
+                    if !arena.is_const(rhs) && is_closed(arena, rhs) && seen_sel.insert(rhs) {
+                        selectors.push(rhs);
+                    }
                 }
             }
             _ => {}

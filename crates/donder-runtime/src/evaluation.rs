@@ -435,12 +435,78 @@ impl FrameSignals<'_> {
             .iter()
             .any(|&color| color != black())
     }
+}
 
-    /// Whether every input pixel in `start..start + len` is black.
+/// Sliding-window black-pixel tracker over strip read windows `[lo..hi)`.
+/// Scans each input pixel at most once per operator pass so per-strip
+/// `black_fill` and `black_ports` checks stay `O(pixels)` even for large
+/// bounded `read_radius`.
+const BLACK_WINDOW_PORTS: usize = 8;
+
+struct BlackWindow {
+    last_nonblack: [usize; BLACK_WINDOW_PORTS],
+    black_lo: [usize; BLACK_WINDOW_PORTS],
+    black_hi: [usize; BLACK_WINDOW_PORTS],
+}
+
+#[iram]
+impl BlackWindow {
     #[inline(always)]
-    fn all_black(&self, start: usize, len: usize) -> bool {
-        for input in 0..self.frames.inputs.len() {
-            if !self.port_black(input, start, len) {
+    const fn new() -> Self {
+        Self {
+            last_nonblack: [usize::MAX; BLACK_WINDOW_PORTS],
+            black_lo: [0; BLACK_WINDOW_PORTS],
+            black_hi: [0; BLACK_WINDOW_PORTS],
+        }
+    }
+
+    #[inline(always)]
+    fn port_black(
+        &mut self,
+        signals: &FrameSignals<'_>,
+        port: usize,
+        lo: usize,
+        hi: usize,
+    ) -> bool {
+        if lo >= hi {
+            return true;
+        }
+        if port >= BLACK_WINDOW_PORTS {
+            return signals.port_black(port, lo, hi - lo);
+        }
+        let ln = self.last_nonblack[port];
+        if ln >= lo && ln < hi {
+            return false;
+        }
+        let blo = self.black_lo[port];
+        let bhi = self.black_hi[port];
+        if lo >= blo && hi <= bhi {
+            return true;
+        }
+        let (scan_from, base_lo) = if lo >= blo && lo <= bhi {
+            (bhi, blo)
+        } else {
+            (lo, lo)
+        };
+        let frame = signals.frame(port);
+        for (off, &color) in frame[scan_from..hi].iter().enumerate() {
+            if color != black() {
+                let idx = scan_from + off;
+                self.last_nonblack[port] = idx;
+                self.black_lo[port] = base_lo;
+                self.black_hi[port] = idx;
+                return false;
+            }
+        }
+        self.black_lo[port] = base_lo;
+        self.black_hi[port] = hi;
+        true
+    }
+
+    #[inline(always)]
+    fn all_black(&mut self, signals: &FrameSignals<'_>, lo: usize, hi: usize) -> bool {
+        for port in 0..signals.frames.inputs.len() {
+            if !self.port_black(signals, port, lo, hi) {
                 return false;
             }
         }
@@ -690,6 +756,7 @@ fn period(axis: &[crate::arena::Lane<f32>]) -> usize {
 fn try_black_port_strip(
     rendered: &mut [Color],
     signals: &FrameSignals<'_>,
+    window: &mut BlackWindow,
     black_ports: &[u32],
     start: usize,
     chunk: usize,
@@ -698,7 +765,7 @@ fn try_black_port_strip(
     let lo = start.saturating_sub(radius);
     let hi = (start + chunk + radius).min(signals.frames.pixels);
     for (port, &action) in black_ports.iter().enumerate() {
-        if action != format::PORT_BLACK_RUN && signals.port_black(port, lo, hi - lo) {
+        if action != format::PORT_BLACK_RUN && window.port_black(signals, port, lo, hi) {
             if action == format::PORT_BLACK_ZERO {
                 rendered[start..start + chunk].fill(black());
             } else {
@@ -724,6 +791,7 @@ fn run_dense<const COMPOSE: bool>(
     black_ports: Option<(&[u32], usize)>,
 ) {
     let mut colors = [black(); STRIP];
+    let mut black_window = BlackWindow::new();
     for segment in layout.target.segments() {
         let first = if COMPOSE {
             base(layout.show, segment.fixture, segment.first_cell)
@@ -738,14 +806,22 @@ fn run_dense<const COMPOSE: bool>(
                 if let Some((fill, radius)) = black_fill {
                     let lo = start.saturating_sub(radius);
                     let hi = (start + chunk + radius).min(signals.frames.pixels);
-                    if signals.all_black(lo, hi - lo) {
+                    if black_window.all_black(signals, lo, hi) {
                         rendered[start..start + chunk].fill(fill);
                         offset += chunk;
                         continue;
                     }
                 }
                 if let Some((ports, radius)) = black_ports
-                    && try_black_port_strip(rendered, signals, ports, start, chunk, radius)
+                    && try_black_port_strip(
+                        rendered,
+                        signals,
+                        &mut black_window,
+                        ports,
+                        start,
+                        chunk,
+                        radius,
+                    )
                 {
                     offset += chunk;
                     continue;
@@ -901,19 +977,28 @@ fn evaluate_operator(
     }
     let end = rendered.len();
     let mut start = 0;
+    let mut black_window = BlackWindow::new();
     while start < end {
         let chunk = (end - start).min(STRIP);
         if let Some((fill, radius)) = black_fill {
             let lo = start.saturating_sub(radius);
             let hi = (start + chunk + radius).min(signals.frames.pixels);
-            if signals.all_black(lo, hi - lo) {
+            if black_window.all_black(signals, lo, hi) {
                 rendered[start..start + chunk].fill(fill);
                 start += chunk;
                 continue;
             }
         }
         if let Some((ports, radius)) = black_ports
-            && try_black_port_strip(rendered, signals, ports, start, chunk, radius)
+            && try_black_port_strip(
+                rendered,
+                signals,
+                &mut black_window,
+                ports,
+                start,
+                chunk,
+                radius,
+            )
         {
             start += chunk;
             continue;

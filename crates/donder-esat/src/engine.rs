@@ -769,6 +769,7 @@ oatlog::compile_egraph_strict!(
         (extern-const $LessEqual Name "Name::LessEqual")
         (extern-const $Greater Name "Name::Greater")
         (extern-const $GreaterEqual Name "Name::GreaterEqual")
+        (extern-const $ValueOr Name "Name::ValueOr")
         (extern-const $GradientSample Name "Name::GradientSample")
         (extern-const $Rgb Name "Name::Rgb")
         (extern-const $Hsv Name "Name::Hsv")
@@ -785,6 +786,7 @@ oatlog::compile_egraph_strict!(
         (extern-const $Local Name "Name::Local")
         (extern-const $Skip Name "Name::Skip")
         (extern-const $PixelIndex Name "Name::PixelIndex")
+        (extern-const $TargetCount Name "Name::TargetCount")
 
         (datatype Env
             (BodyEnv i64)
@@ -1483,6 +1485,11 @@ oatlog::compile_egraph_strict!(
             m.ty == TY_INT
         }
 
+        #[prim_func(name = "is-color-or-int")]
+        fn prim_is_color_or_int(m: TermMeta) -> bool {
+            m.ty == TY_COLOR || m.ty == TY_INT
+        }
+
         #[prim_func(name = "is-real")]
         fn prim_is_real(m: TermMeta) -> bool {
             m.ty == TY_FLOAT || m.ty == TY_COLOR
@@ -1558,9 +1565,33 @@ oatlog::compile_egraph_strict!(
             }))
         }
 
+        #[prim_func(name = "is-fold-identity")]
+        fn prim_is_fold_identity(ctx: &SearchInterner, op: Name, mb: TermMeta) -> bool {
+            if mb.const_datum == NO_DATUM {
+                return false;
+            }
+            let Some(val) = scalar::reduce_identity(Reducer::from(op), ctx.get_ty(mb.ty)) else {
+                return false;
+            };
+            ctx.get_datum(mb.const_datum).value == scalar::numeric(val)
+        }
+
         #[prim_func(name = "is-first-or-last")]
         fn prim_is_first_or_last(op: Name) -> bool {
             matches!(op, Name::First | Name::Last)
+        }
+
+        #[prim_func(name = "is-curve-or-grad-bin")]
+        fn prim_is_curve_or_grad_bin(op: Name) -> bool {
+            matches!(
+                op,
+                Name::CurveSample | Name::CurveIntegral | Name::GradientSample
+            )
+        }
+
+        #[prim_func(name = "is-curve-crossing")]
+        fn prim_is_curve_crossing(op: Name) -> bool {
+            matches!(op, Name::CurveFirstCrossing | Name::CurveLastCrossing)
         }
 
         #[prim_func(name = "is-finite-meta")]
@@ -2273,7 +2304,10 @@ oatlog::compile_egraph_strict!(
                (= mt (term-meta t)) (is-finite-meta mt))
               ((let r (Unary $Abs x)) (union t r) (subsume (Unary $Sqrt (Binary $Multiply x x)))) :ruleset simplify)
         (rewrite (Choose c $no $yes) (Unary $Not c) :ruleset simplify)
-        (rewrite (Choose (Unary $Not c) a b) (Choose c b a) :ruleset simplify)
+        // Non-subsuming: `Not` is an involution, so if `c` simultaneously rewrites to
+        // `Not(x)` on the same tick, subsuming would delete both orientations.
+        (rule ((= t (Choose (Unary $Not c) a b)))
+              ((let r (Choose c b a)) (union t r)) :ruleset simplify)
         (rule ((= t (Choose cond a b)) (= cond (Choose cc x $yes))
                (= mc (term-meta cond)) (= ma (term-meta a)) (= mb (term-meta b))
                (is-movable-choose mc ma mb))
@@ -2300,6 +2334,10 @@ oatlog::compile_egraph_strict!(
                (union t r) (subsume (Choose cond a b))) :ruleset simplify)
         (rewrite (Choose c (Choose c x y) b) (Choose c x b) :ruleset simplify)
         (rewrite (Choose c a (Choose c x y)) (Choose c a y) :ruleset simplify)
+        (rewrite (Binary $ValueOr (Choose c $missing y) b) (Choose c b (Binary $ValueOr y b)) :ruleset simplify)
+        (rewrite (Binary $ValueOr (Choose c x $missing) b) (Choose c (Binary $ValueOr x b) b) :ruleset simplify)
+        (rewrite (Binary $ValueOr (Choose c b y) b) (Choose c b (Binary $ValueOr y b)) :ruleset simplify)
+        (rewrite (Binary $ValueOr (Choose c x b) b) (Choose c (Binary $ValueOr x b) b) :ruleset simplify)
         // Scalar fold collapse when empty, identity-valued, or loop-invariant.
         (rule ((= t (Fold op j body $no d)) (is-scalar-fold op) (!= d $none))
               ((union t d) (subsume (Fold op j body $no d))) :ruleset simplify)
@@ -2317,27 +2355,137 @@ oatlog::compile_egraph_strict!(
               ((let zc (Const z)) (union t zc) (subsume (Fold op j body f $none))) :ruleset simplify)
         (rule ((= t (Fold op j d f d)) (is-scalar-fold op) (!= d $none))
               ((union t d) (subsume (Fold op j d f d))) :ruleset simplify)
+        (rule ((= t (Fold op j body f $none)) (is-scalar-fold op)
+               (= mb (term-meta body)) (is-fold-identity op mb))
+              ((union t body) (subsume (Fold op j body f $none))) :ruleset simplify)
         (rule ((= t (Fold $Any j body $none d))
                (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
                (= mb (term-meta body)) (is-invariant-in mb mj))
-              ((let le (Binary $LessEqual hi lo))
-               (let ne (Unary $Not le))
+              ((let ne (Binary $Less lo hi))
                (let r (Choose ne body $no))
                (union t r) (subsume (Fold $Any j body $none d))) :ruleset simplify)
+        (rule ((= t (Fold $Any j body f d)) (!= f $none)
+               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
+               (= mb (term-meta body)) (is-invariant-in mb mj)
+               (= mf (term-meta f)) (is-invariant-in mf mj))
+              ((let ne (Binary $Less lo hi))
+               (let contribs (Choose ne f $no))
+               (let r (Choose contribs body $no))
+               (union t r) (subsume (Fold $Any j body f d))) :ruleset simplify)
         (rule ((= t (Fold $All j body $none d))
                (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
                (= mb (term-meta body)) (is-invariant-in mb mj))
-              ((let le (Binary $LessEqual hi lo))
-               (let ne (Unary $Not le))
+              ((let ne (Binary $Less lo hi))
                (let r (Choose ne body $yes))
                (union t r) (subsume (Fold $All j body $none d))) :ruleset simplify)
+        (rule ((= t (Fold $All j body f d)) (!= f $none)
+               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
+               (= mb (term-meta body)) (is-invariant-in mb mj)
+               (= mf (term-meta f)) (is-invariant-in mf mj))
+              ((let ne (Binary $Less lo hi))
+               (let contribs (Choose ne f $no))
+               (let r (Choose contribs body $yes))
+               (union t r) (subsume (Fold $All j body f d))) :ruleset simplify)
         (rule ((= t (Fold op j body $none d)) (is-first-or-last op) (!= d $none)
                (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
                (= mb (term-meta body)) (is-invariant-in mb mj))
-              ((let le (Binary $LessEqual hi lo))
-               (let ne (Unary $Not le))
+              ((let ne (Binary $Less lo hi))
                (let r (Choose ne body d))
                (union t r) (subsume (Fold op j body $none d))) :ruleset simplify)
+        (rule ((= t (Fold op j body f d)) (is-first-or-last op) (!= f $none) (!= d $none)
+               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
+               (= mb (term-meta body)) (is-invariant-in mb mj)
+               (= mf (term-meta f)) (is-invariant-in mf mj))
+              ((let ne (Binary $Less lo hi))
+               (let contribs (Choose ne f $no))
+               (let r (Choose contribs body d))
+               (union t r) (subsume (Fold op j body f d))) :ruleset simplify)
+        (rule ((= t (Fold op j body $none $none)) (is-first-or-last op)
+               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
+               (= mb (term-meta body)) (is-invariant-in mb mj)
+               (= z (fold-identity op mb)))
+              ((let zc (Const z))
+               (let ne (Binary $Less lo hi))
+               (let r (Choose ne body zc))
+               (union t r) (subsume (Fold op j body $none $none))) :ruleset simplify)
+        (rule ((= t (Fold op j body f $none)) (is-first-or-last op) (!= f $none)
+               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
+               (= mb (term-meta body)) (is-invariant-in mb mj)
+               (= mf (term-meta f)) (is-invariant-in mf mj)
+               (= z (fold-identity op mb)))
+              ((let zc (Const z))
+               (let ne (Binary $Less lo hi))
+               (let contribs (Choose ne f $no))
+               (let r (Choose contribs body zc))
+               (union t r) (subsume (Fold op j body f $none))) :ruleset simplify)
+        (rule ((= t (Fold op j body $none $none)) (is-min-max op)
+               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
+               (= mb (term-meta body)) (is-float mb) (is-invariant-in mb mj)
+               (= z (fold-identity op mb)))
+              ((let zc (Const z))
+               (let ne (Binary $Less lo hi))
+               (let r (Choose ne body zc))
+               (union t r) (subsume (Fold op j body $none $none))) :ruleset simplify)
+        (rule ((= t (Fold op j body f $none)) (is-min-max op) (!= f $none)
+               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
+               (= mb (term-meta body)) (is-float mb) (is-invariant-in mb mj)
+               (= mf (term-meta f)) (is-invariant-in mf mj)
+               (= z (fold-identity op mb)))
+              ((let zc (Const z))
+               (let ne (Binary $Less lo hi))
+               (let contribs (Choose ne f $no))
+               (let r (Choose contribs body zc))
+               (union t r) (subsume (Fold op j body f $none))) :ruleset simplify)
+        (rule ((= t (Fold op j body $none d)) (is-min-max op) (!= d $none)
+               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
+               (= mb (term-meta body)) (is-float mb) (is-invariant-in mb mj))
+              ((let ne (Binary $Less lo hi))
+               (let r (Choose ne body d))
+               (union t r) (subsume (Fold op j body $none d))) :ruleset simplify)
+        (rule ((= t (Fold op j body f d)) (is-min-max op) (!= f $none) (!= d $none)
+               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
+               (= mb (term-meta body)) (is-float mb) (is-invariant-in mb mj)
+               (= mf (term-meta f)) (is-invariant-in mf mj))
+              ((let ne (Binary $Less lo hi))
+               (let contribs (Choose ne f $no))
+               (let r (Choose contribs body d))
+               (union t r) (subsume (Fold op j body f d))) :ruleset simplify)
+        (rule ((= t (Fold op j body $none $none)) (is-min-max op)
+               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
+               (= mb (term-meta body)) (is-color-or-int mb) (is-invariant-in mb mj)
+               (= z (fold-identity op mb)))
+              ((let zc (Const z))
+               (let ne (Binary $Less lo hi))
+               (let comb (Binary op zc body))
+               (let r (Choose ne comb zc))
+               (union t r) (subsume (Fold op j body $none $none))) :ruleset simplify)
+        (rule ((= t (Fold op j body f $none)) (is-min-max op) (!= f $none)
+               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
+               (= mb (term-meta body)) (is-color-or-int mb) (is-invariant-in mb mj)
+               (= mf (term-meta f)) (is-invariant-in mf mj)
+               (= z (fold-identity op mb)))
+              ((let zc (Const z))
+               (let ne (Binary $Less lo hi))
+               (let contribs (Choose ne f $no))
+               (let comb (Binary op zc body))
+               (let r (Choose contribs comb zc))
+               (union t r) (subsume (Fold op j body f $none))) :ruleset simplify)
+        (rule ((= t (Fold op j body $none d)) (is-min-max op) (!= d $none)
+               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
+               (= mb (term-meta body)) (is-color-or-int mb) (is-invariant-in mb mj))
+              ((let ne (Binary $Less lo hi))
+               (let comb (Binary op d body))
+               (let r (Choose ne comb d))
+               (union t r) (subsume (Fold op j body $none d))) :ruleset simplify)
+        (rule ((= t (Fold op j body f d)) (is-min-max op) (!= f $none) (!= d $none)
+               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
+               (= mb (term-meta body)) (is-color-or-int mb) (is-invariant-in mb mj)
+               (= mf (term-meta f)) (is-invariant-in mf mj))
+              ((let ne (Binary $Less lo hi))
+               (let contribs (Choose ne f $no))
+               (let comb (Binary op d body))
+               (let r (Choose contribs comb d))
+               (union t r) (subsume (Fold op j body f d))) :ruleset simplify)
 
         (schedule settle
             (saturate ranges))
@@ -2385,8 +2533,21 @@ oatlog::compile_egraph_strict!(
         (relation CheckExpSplit (Term Term Term))
         (relation CheckSqCmp (Term Name Term Term Term))
         (relation CheckDiskBound (Term Term Term))
-        (relation FoldInvariant (Term Term))
         (relation NonEmptyFold (Term))
+
+        // Detect guaranteed non-empty Sum folds directly in the e-graph after
+        // confluent simplification and loop tightening.
+        (rule ((= n (Fold $Sum j _ $none _))
+               (= j (Index _ _ lo hi _ _)) (= mlo (term-meta lo)) (= mhi (term-meta hi))
+               (is-at-least-one (cardinality (meta-bounds mlo) (meta-bounds mhi))))
+              ((NonEmptyFold n)) :ruleset analyze)
+        (rule ((= n (Fold $Sum j _ f _))
+               (= f (Choose (Binary $GreaterEqual at $iz)
+                            (Binary $Less at (Context $TargetCount))
+                            $no))
+               (any-of ((= at (Binary $Add (Context $PixelIndex) j)))
+                       ((= at (Binary $Add j (Context $PixelIndex))))))
+              ((NonEmptyFold n)) :ruleset analyze)
 
         (rule ((CheckAffine orig dist pref) (!= orig dist))
               ((Candidate orig dist pref)) :ruleset validate)
@@ -2528,6 +2689,17 @@ oatlog::compile_egraph_strict!(
                (= mh (term-meta h)) (= hi (meta-float-lit mh))
                (is-covers (param-bounds e i) lo hi))
               ((let r (Binary $GradientSample p x)) (Candidate n r 5)) :ruleset explore)
+
+        // Push curve/gradient queries into lower-stage `Choose` arms so constant
+        // or flat branches exposed during e-sat collapse cleanly.
+        (rule ((= n (Binary op (Choose test x y) a)) (is-curve-or-grad-bin op)
+               (= mt (term-meta test)) (is-low-stage mt))
+              ((let qx (Binary op x a)) (let qy (Binary op y a))
+               (let r (Choose test qx qy)) (Candidate n r 2)) :ruleset explore)
+        (rule ((= n (Ternary op (Choose test x y) a b)) (is-curve-crossing op)
+               (= mt (term-meta test)) (is-low-stage mt))
+              ((let qx (Ternary op x a b)) (let qy (Ternary op y a b))
+               (let r (Choose test qx qy)) (Candidate n r 2)) :ruleset explore)
 
         (rule ((any-of ((= n (Binary $Add x b))) ((= n (Binary $Add b x))))
                (Factor b t v) (is-neg-one v) (= mn (term-meta n)) (is-real mn))
@@ -2866,27 +3038,28 @@ oatlog::compile_egraph_strict!(
                (let r (Binary $Divide prod c))
                (Candidate n r 3)) :ruleset explore)
         (rule ((= n (Fold $Sum j (Binary $Divide b d) f s))
-               (FoldInvariant d j) (NonEmptyFold n)
+               (NonEmptyFold n)
+               (= mj (term-meta j))
                (= mb (term-meta b)) (is-real mb)
-               (= md (term-meta d)) (is-float md))
+               (= md (term-meta d)) (is-float md) (is-invariant-in md mj))
               ((let inner (Fold $Sum j b f s))
                (let r (Binary $Divide inner d))
                (Candidate n r 1)) :ruleset explore)
         (rule ((= n (Fold $Sum j body f $zero)) (FiniteFactor body a b)
-               (FoldInvariant a j)
-               (= ma (term-meta a)) (is-float ma) (is-finite-meta ma)
+               (= mj (term-meta j))
+               (= ma (term-meta a)) (is-float ma) (is-finite-meta ma) (is-invariant-in ma mj)
                (= mb (term-meta b)) (is-float mb))
               ((let inner (Fold $Sum j b f $zero))
                (CheckScale n a inner)) :ruleset explore)
         (rule ((= n (Fold $Sum j body f $black)) (FiniteFactor body a b)
-               (FoldInvariant a j)
-               (= ma (term-meta a)) (is-color ma) (is-finite-meta ma)
+               (= mj (term-meta j))
+               (= ma (term-meta a)) (is-color ma) (is-finite-meta ma) (is-invariant-in ma mj)
                (= mb (term-meta b)) (is-float mb))
               ((let inner (Fold $Sum j b f $zero))
                (CheckScale n a inner)) :ruleset explore)
         (rule ((= n (Fold $Sum j body f $black)) (FiniteFactor body a b)
-               (FoldInvariant a j)
-               (= ma (term-meta a)) (is-float ma) (is-finite-meta ma)
+               (= mj (term-meta j))
+               (= ma (term-meta a)) (is-float ma) (is-finite-meta ma) (is-invariant-in ma mj)
                (= mb (term-meta b)) (is-color mb))
               ((let inner (Fold $Sum j b f $black))
                (CheckScale n a inner)) :ruleset explore)
@@ -3071,7 +3244,7 @@ oatlog::compile_egraph_strict!(
             (clear under Estimate Compute count-of contributions
                    Extremum Zero Factor Exponential FiniteFactor
                    Candidate CheckAffine CheckZero CheckScale CheckProduct StageShift
-                   CheckExpSplit CheckSqCmp CheckDiskBound FoldInvariant NonEmptyFold
+                   CheckExpSplit CheckSqCmp CheckDiskBound NonEmptyFold
                    Raise RaiseNeg RequiredPower raised Threshold At AtValue PixelSelect Product))
     )
 );

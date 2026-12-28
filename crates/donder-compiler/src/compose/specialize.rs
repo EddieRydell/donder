@@ -533,7 +533,7 @@ impl Compiler {
         jobs: &[(usize, Pattern)],
         cache: &mut HashMap<(TermId, EnvId, u32, Pattern), CompiledPattern>,
     ) {
-        let mut prepared: Vec<(usize, Pattern, TermId, Vec<usize>)> = Vec::new();
+        let mut prepared: Vec<(usize, Pattern, TermId, usize)> = Vec::new();
         let mut seen: HashSet<(TermId, EnvId, u32, Pattern)> = HashSet::new();
 
         for (fi, pat) in jobs {
@@ -543,9 +543,8 @@ impl Compiler {
                 continue;
             }
             let env_len = self.db.arena.env_params(family.env).len();
-            let (norm, keep) = if pat.is_empty() {
-                let norm = normalize::normalize(&mut self.db.arena, family.root, true);
-                (norm, (0..env_len).collect())
+            let root = if pat.is_empty() {
+                family.root
             } else {
                 let mut subst = HashMap::with_capacity(pat.len());
                 for &(slot, val) in pat {
@@ -553,13 +552,9 @@ impl Compiler {
                     let c = self.db.arena.intern(Op::Const(val.to_constant()));
                     subst.insert(p, c);
                 }
-                let sub = normalize::substitute(&mut self.db.arena, family.root, &subst);
-                let norm = normalize::normalize(&mut self.db.arena, sub, true);
-                let live = facts::live_slots(&self.db.arena, norm);
-                let keep = (0..env_len).filter(|i| live.contains(i)).collect();
-                (norm, keep)
+                normalize::substitute(&mut self.db.arena, family.root, &subst)
             };
-            prepared.push((*fi, pat.clone(), norm, keep));
+            prepared.push((*fi, pat.clone(), root, env_len));
         }
 
         if prepared.is_empty() {
@@ -568,12 +563,21 @@ impl Compiler {
 
         let norm_roots: Vec<(TermId, bool)> = prepared
             .iter()
-            .map(|(fi, _, norm, _)| (*norm, families[*fi].finite_nonneg))
+            .map(|(fi, _, root, _)| (*root, families[*fi].finite_nonneg))
             .collect();
         let selected_roots = self.db.optimize_bodies(&norm_roots);
 
-        for ((fi, pat, _, keep), selected) in prepared.into_iter().zip(selected_roots) {
+        for ((fi, pat, _, env_len), selected) in prepared.into_iter().zip(selected_roots) {
             let family = &families[fi];
+            let keep: Vec<usize> = if pat.is_empty() {
+                (0..env_len).collect()
+            } else {
+                let mut live = HashSet::new();
+                for &r in &selected {
+                    live.extend(facts::live_slots(&self.db.arena, r));
+                }
+                (0..env_len).filter(|i| live.contains(i)).collect()
+            };
             let choices = self
                 .db
                 .place_selected(&selected, family.env, family.arity, &keep);
@@ -603,7 +607,7 @@ impl Compiler {
         patterns: &[&Pattern],
         cache: &mut HashMap<(TermId, EnvId, u32, Pattern), CompiledPattern>,
     ) {
-        let mut prepared: Vec<(Pattern, TermId, Vec<usize>)> = Vec::new();
+        let mut prepared: Vec<(Pattern, TermId)> = Vec::new();
         let mut seen: HashSet<Pattern> = HashSet::new();
         let env_len = self.db.arena.env_params(family.env).len();
 
@@ -612,9 +616,8 @@ impl Compiler {
             if cache.contains_key(&cache_key) || !seen.insert(pat.clone()) {
                 continue;
             }
-            let (norm, keep) = if pat.is_empty() {
-                let norm = normalize::normalize(&mut self.db.arena, family.root, true);
-                (norm, (0..env_len).collect())
+            let root = if pat.is_empty() {
+                family.root
             } else {
                 let mut subst = HashMap::with_capacity(pat.len());
                 for &(slot, val) in pat {
@@ -622,13 +625,9 @@ impl Compiler {
                     let c = self.db.arena.intern(Op::Const(val.to_constant()));
                     subst.insert(p, c);
                 }
-                let sub = normalize::substitute(&mut self.db.arena, family.root, &subst);
-                let norm = normalize::normalize(&mut self.db.arena, sub, true);
-                let live = facts::live_slots(&self.db.arena, norm);
-                let keep = (0..env_len).filter(|i| live.contains(i)).collect();
-                (norm, keep)
+                normalize::substitute(&mut self.db.arena, family.root, &subst)
             };
-            prepared.push((pat.clone(), norm, keep));
+            prepared.push((pat.clone(), root));
         }
 
         if prepared.is_empty() {
@@ -637,11 +636,20 @@ impl Compiler {
 
         let norm_roots: Vec<(TermId, bool)> = prepared
             .iter()
-            .map(|(_, norm, _)| (*norm, family.finite_nonneg))
+            .map(|(_, root)| (*root, family.finite_nonneg))
             .collect();
         let selected_roots = self.db.optimize_bodies(&norm_roots);
 
-        for ((pat, _, keep), selected) in prepared.into_iter().zip(selected_roots) {
+        for ((pat, _), selected) in prepared.into_iter().zip(selected_roots) {
+            let keep: Vec<usize> = if pat.is_empty() {
+                (0..env_len).collect()
+            } else {
+                let mut live = HashSet::new();
+                for &r in &selected {
+                    live.extend(facts::live_slots(&self.db.arena, r));
+                }
+                (0..env_len).filter(|i| live.contains(i)).collect()
+            };
             let choices = self
                 .db
                 .place_selected(&selected, family.env, family.arity, &keep);

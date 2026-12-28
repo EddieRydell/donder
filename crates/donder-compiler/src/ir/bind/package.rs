@@ -7,7 +7,7 @@ use crate::{
     ir::{
         Arena, EnvId, Op, ParamKey, TermId,
         eval::Evaluator,
-        normalize::{normalize, profile_table, reciprocal},
+        normalize::{profile_table, reciprocal},
     },
     optimize::Band,
 };
@@ -241,7 +241,6 @@ fn project(
         &inv_map,
         &mut proj_memo,
     );
-    let normalized = normalize(arena, projected, true);
     cache.package_proj.insert(
         PackageProjKey {
             root: call.root,
@@ -250,9 +249,9 @@ fn project(
             normal: normal_terms.into(),
             inv: inv_terms.into(),
         },
-        normalized,
+        projected,
     );
-    normalized
+    projected
 }
 
 fn package_slow(arena: &mut Arena, call: &BoundCall, cache: &mut BindCache) -> PackagedCall {

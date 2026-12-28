@@ -145,32 +145,49 @@ impl SignalSession {
         let inputs_nonneg = ys.iter().all(|&y| Self::is_sig_nonneg(theory, y));
 
         let dark_call = bind::supply_black(&mut db.arena, &compacted, -1);
-        let dark = bind::observed_color(&db.arena, &dark_call);
-        let black_ports: Box<[PortBlack]> = if compacted.arity >= 2 {
+        let mut dark = bind::observed_color(&db.arena, &dark_call);
+        let mut probe_roots: Vec<(TermId, bool)> = Vec::new();
+        let dark_probe = if dark.is_none() {
+            let dark_pkg = bind::package(&mut db.arena, &dark_call, &mut db.bind_cache);
+            let idx = probe_roots.len();
+            probe_roots.push((dark_pkg.root, true));
+            Some((idx, dark_pkg.values))
+        } else {
+            None
+        };
+        let mut probe_ports: Vec<(usize, usize)> = Vec::new();
+        let mut responses: Vec<Option<i32>> = if compacted.arity >= 2 {
             let arity = compacted.arity as usize;
-            let mut responses: Vec<Option<i32>> = vec![None; arity];
-            let mut probe_ports: Vec<usize> = Vec::new();
-            let mut probe_roots: Vec<(TermId, bool)> = Vec::new();
+            let mut responses = vec![None; arity];
             for (p, resp) in responses.iter_mut().enumerate() {
                 let sub = bind::supply_black(&mut db.arena, &compacted, p as i32);
                 if let Some(r) = bind::response(&db.arena, &sub) {
                     *resp = Some(r);
                 } else {
                     let sub_pkg = bind::package(&mut db.arena, &sub, &mut db.bind_cache);
-                    probe_ports.push(p);
+                    probe_ports.push((p, probe_roots.len()));
                     probe_roots.push((sub_pkg.root, inputs_nonneg));
                 }
             }
-            if !probe_roots.is_empty() {
-                let opts = db.probe_black_ports(&probe_roots);
-                for (p, opt) in probe_ports.into_iter().zip(opts) {
-                    responses[p] = if opt == db.arena.common.black {
-                        Some(-1)
-                    } else {
-                        bind::direct_port(&db.arena, opt).map(|r| r as i32)
-                    };
-                }
+            responses
+        } else {
+            Vec::new()
+        };
+        if !probe_roots.is_empty() {
+            let opts = db.probe_black_ports(&probe_roots);
+            if let Some((idx, dark_values)) = dark_probe {
+                dark = bind::observed_color_root(&db.arena, opts[idx], &dark_values);
             }
+            for (p, idx) in probe_ports {
+                let opt = opts[idx];
+                responses[p] = if opt == db.arena.common.black {
+                    Some(-1)
+                } else {
+                    bind::direct_port(&db.arena, opt).map(|r| r as i32)
+                };
+            }
+        }
+        let black_ports: Box<[PortBlack]> = if compacted.arity >= 2 {
             responses
                 .into_iter()
                 .enumerate()
