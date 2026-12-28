@@ -1,11 +1,11 @@
-//! Only selected terms can acquire a VM schedule. All variants of a
-//! physical placement read directly from [`crate::ir::Arena`].
+//! Only selected terms can acquire a VM schedule. Physical placements are
+//! built directly from `donder-esat` [`Slots`] (with a legal-only baseline
+//! witness path for tooling/tests).
 use super::{Choice, Slots, schedule::schedule};
 #[cfg(any(test, feature = "tooling"))]
 use crate::database::{Database, PatternId};
-use crate::ir::{Arena, TermId};
 #[cfg(any(test, feature = "tooling"))]
-use crate::ir::{facts, normalize};
+use crate::ir::normalize;
 use donder_language::Shared;
 #[cfg(any(test, feature = "tooling"))]
 use std::collections::HashMap;
@@ -17,7 +17,6 @@ impl Database {
         body: crate::database::Body,
         assignment: Option<PatternId>,
     ) -> Vec<Shared<Choice>> {
-        let env_len = self.arena.env_params(body.env).len();
         let (specialized, is_specialized) = match assignment {
             Some(pat_id) if !self.pattern_entries(pat_id).is_empty() => {
                 let entries: Vec<_> = self.pattern_entries(pat_id).to_vec();
@@ -37,31 +36,13 @@ impl Database {
                 false,
             ),
         };
-        let cand_roots = self.optimize_bodies(&[(specialized, false)]).remove(0);
-        let keep: Vec<usize> = if is_specialized {
-            let mut live = std::collections::HashSet::new();
-            for &r in &cand_roots {
-                live.extend(facts::live_slots(&self.arena, r));
-            }
-            (0..env_len).filter(|i| live.contains(i)).collect()
-        } else {
-            (0..env_len).collect()
-        };
-        let params = self.params(body.env);
-        place_arena(&self.arena, &cand_roots, &params, body.inputs, &keep)
+        self.compile_body_fresh(specialized, false, body.env, body.inputs, !is_specialized)
     }
 }
 
-pub(crate) fn place_arena(
-    arena: &Arena,
-    roots: &[TermId],
-    params: &[donder_language::ir::Param],
-    inputs: u32,
-    keep: &[usize],
-) -> Vec<Shared<Choice>> {
-    let mut choices = Vec::new();
-    for &root in roots {
-        let slots = Slots::assign(arena, root, params, inputs, keep);
+pub(crate) fn place_slots(slots_list: Vec<Slots>) -> Vec<Shared<Choice>> {
+    let mut choices = Vec::with_capacity(slots_list.len() * 2);
+    for slots in slots_list {
         place(&mut choices, slots, false);
     }
     choices

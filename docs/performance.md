@@ -43,6 +43,29 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 - Keep captures, profiles and Criterion output under `target/`; commit only a
   short dated summary here.
 
+## Compiler and playback, 2026-12-28 (zero-round-trip `Theory -> Slots`, unified `Signal`+`Term` `ReadSig` fusion, Sethi-Ullman signal scheduling)
+
+Measured after eliminating the `donder-esat -> ir::Arena -> vm::Slots` round-trip and moving operator/mix fusion inside the unified `Signal`+`Term` e-graph:
+- **Direct `Theory -> Slots` extraction & zero-round-trip black-port probing** in [`registers.rs`](../crates/donder-compiler/src/vm/registers.rs), [`search.rs`](../crates/donder-compiler/src/optimize/search.rs), [`candidates.rs`](../crates/donder-compiler/src/vm/candidates.rs), [`ir/facts.rs`](../crates/donder-compiler/src/ir/facts.rs), and [`ir/mod.rs`](../crates/donder-compiler/src/ir/mod.rs): added `Slots::assign_from_theory` / `Slots::assign_from_signal_theory` and `probe_slots_black_ports`, removing `ReconstructCtx`, `Database::selected`, `Database::optimize_bodies`, `Op::Tap` from `ir::Arena`, and ~337 lines of dead Arena-based facts.
+- **Unified `Signal` + `Term` e-sat with in-e-graph `ReadSig` fusion & `signal_cache`** in [`engine.rs`](../crates/donder-esat/src/engine.rs), [`cull.rs`](../crates/donder-compiler/src/optimize/cull.rs), [`dag_extract.rs`](../crates/donder-compiler/src/optimize/dag_extract.rs), [`compose/show.rs`](../crates/donder-compiler/src/compose/show.rs), and [`database.rs`](../crates/donder-compiler/src/database.rs): replaced the outer Rust fusion loop (`bind::fuse`/`bind::fuse_mix`) with `(ReadSig Signal Name Term)` / `(ScanSig ...)` / `(TapSig ...)`, simplified `(SigOp i64 Term)`, and two-stage non-subsuming `FuseTarget` `fuse` rules (`Op(Op)` first, then `Op(Mix)`) inside one unified `Theory`, retaining both unfused and fused witnesses and memoizing settled operator graphs in `Database::signal_cache`.
+- **Sethi-Ullman signal child scheduling** in [`show.rs`](../crates/donder-compiler/src/show.rs): ordered children in `Compiler::uses` by descending buffer demand so commutative mixes and fused multi-port operators always achieve minimum peak live frame buffers.
+
+Conditions: Windows x64, Performance power mode, single compiler thread (`workers=1`, pinned via `pin_benchmark_thread`), release `compiler_search` Criterion harness (`--sample-size 10 --warm-up-time 1 --measurement-time 2`), without local media.
+
+| Show | `checked_fresh` | `checked_unchanged` | `checked_incremental` | `uniform_64_frames` | `dense_60_frames` | Image bytes | Workspace bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Starter (`layer_test`) | 6.05 ms | 1.07 ms | 1.10 ms | 1.46 ms | 1.57 ms | 51,772 | 142,720 |
+| Hero (`stanford_room`) | 10.74 ms | 601.6 µs | 597.7 µs | 262.6 µs | 93.4 µs | 26,516 | 24,876 |
+| FE!N (`rydell_house`) | 47.82 ms | 17.05 ms | 17.27 ms | 71.70 ms | 72.91 ms | 1,309,484 | 1,182,468 |
+| Diamond Mine (`rydell_house`) | 205.98 ms | 14.24 ms | 14.23 ms | 100.33 ms | 57.04 ms | 1,190,032 | 1,546,928 |
+| Ding Dong (`rydell_house`) | 71.84 ms | 35.96 ms | 36.38 ms | 25.05 ms | 21.43 ms | 807,516 | 471,564 |
+| Most Wonderful Time (`rydell_house`) | 161.76 ms | 32.78 ms | 32.82 ms | 75.70 ms | 51.83 ms | 856,956 | 1,189,436 |
+
+Relative to the previous 2026-12-28 measurement (`a9e6b0fd`):
+- **Hero (`stanford_room`)**: `checked_unchanged` `1.23 ms → 601.6 µs` (-51.1%, 2.04×), `checked_incremental` `1.21 ms → 597.7 µs` (-50.6%, 2.02×), `image_bytes` -604 B (`27,120 → 26,516`), `workspace_bytes` -3,608 B (-12.7%, `28,484 → 24,876`).
+- **Diamond Mine (`rydell_house`)**: `checked_fresh` `216.35 → 205.98 ms` (-4.8%), `checked_unchanged` `16.40 → 14.24 ms` (-13.2%), `checked_incremental` `16.82 → 14.23 ms` (-15.4%), `dense_60_frames` `58.56 → 57.04 ms` (-2.6%), `image_bytes` -88 B, `workspace_bytes` -8 B.
+- **Starter (`layer_test`), FE!N, Ding Dong, Most Wonderful Time**: exact `image_bytes` and `workspace_bytes` parity with `a9e6b0fd`.
+
 ## Compiler and playback, 2026-12-28 (in-e-graph affine & loop passes, stripped pre-e-sat normalization, `O(N)` `BlackWindow`)
 
 Measured after moving remaining pre-e-sat IR optimizations into `donder-esat` and removing redundant pre-e-sat normalization:

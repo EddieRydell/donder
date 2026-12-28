@@ -147,9 +147,9 @@ impl Compiler {
             changed = false;
             for i in 0..n {
                 match self.raw_node(Id(i)) {
-                    ShowNode::Execute { arity, keep, .. } => {
+                    ShowNode::Execute { arity, argc: a, .. } => {
                         if !well_formed[i] {
-                            argc[i] = Some(keep.len());
+                            argc[i] = Some(*a);
                             ports[i] = Some(*arity as usize);
                             well_formed[i] = true;
                             changed = true;
@@ -423,11 +423,49 @@ impl Compiler {
     }
 
     pub(crate) fn uses(&self, output: Id) -> Vec<(Id, usize)> {
+        // Compute Sethi-Ullman buffer demand bottom-up so each node schedules
+        // its highest-demand children first, minimizing peak live frame buffers
+        // regardless of commutative mix or fused signal-port ordering.
+        let mut demand: HashMap<Id, usize> = HashMap::new();
+        let mut stack = vec![(output, false)];
+        let mut seen = std::collections::HashSet::new();
+        while let Some((id, exit)) = stack.pop() {
+            if exit {
+                let node = self.raw_node(id);
+                let d = if matches!(node, ShowNode::Black) {
+                    0
+                } else {
+                    let mut child_d: Vec<usize> = node
+                        .signals()
+                        .iter()
+                        .map(|&input| demand[&self.chosen(input)])
+                        .collect();
+                    child_d.sort_unstable_by(|a, b| b.cmp(a));
+                    let mut peak = child_d.len() + 1;
+                    for (i, cd) in child_d.into_iter().enumerate() {
+                        peak = peak.max(i + cd);
+                    }
+                    peak
+                };
+                demand.insert(id, d);
+                continue;
+            }
+            if !seen.insert(id) {
+                continue;
+            }
+            stack.push((id, true));
+            for &input in self.raw_node(id).signals().iter().rev() {
+                stack.push((self.chosen(input), false));
+            }
+        }
+
         // Rewriting can redirect an old edge to a newer representative.
-        // Traverse the chosen DAG by edges, independent of insertion order.
+        // Traverse the chosen DAG by edges, visiting higher-demand children
+        // first (pushed in reverse onto the LIFO stack).
         let mut stack = vec![(output, false)];
         let mut uses = HashMap::new();
         let mut result = Vec::new();
+        let mut ordered: Vec<(usize, Id)> = Vec::new();
         while let Some((id, exit)) = stack.pop() {
             if exit {
                 result.push(id);
@@ -439,13 +477,16 @@ impl Compiler {
                 continue;
             }
             stack.push((id, true));
-            stack.extend(
-                self.raw_node(id)
-                    .signals()
-                    .iter()
-                    .rev()
-                    .map(|&input| (self.chosen(input), false)),
-            );
+            ordered.clear();
+            for (idx, &input) in self.raw_node(id).signals().iter().enumerate() {
+                ordered.push((idx, self.chosen(input)));
+            }
+            ordered.sort_by(|&(ia, a), &(ib, b)| {
+                demand[&b].cmp(&demand[&a]).then_with(|| ia.cmp(&ib))
+            });
+            for &(_, child) in ordered.iter().rev() {
+                stack.push((child, false));
+            }
         }
         result.into_iter().map(|id| (id, uses[&id])).collect()
     }

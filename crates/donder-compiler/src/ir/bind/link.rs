@@ -18,7 +18,7 @@ fn port_sites(arena: &Arena, root: TermId, arity: u32) -> Vec<Vec<TermId>> {
     let mut sites: Vec<Vec<TermId>> = vec![Vec::new(); arity as usize];
     for id in collect_reachable(arena, root) {
         let port = match *arena.op(id) {
-            Op::Read { port, .. } | Op::Scan { port, .. } | Op::Tap { port, .. } => Some(port),
+            Op::Read { port, .. } | Op::Scan { port, .. } => Some(port),
             _ => None,
         };
         if let Some(p) = port
@@ -42,7 +42,7 @@ pub(crate) fn direct_port(arena: &Arena, root: TermId) -> Option<usize> {
 }
 
 /// True if `port` has exactly one reachable use and it is a `Current` read.
-pub(crate) fn inlineable(arena: &Arena, root: TermId, arity: u32, port: u32) -> bool {
+fn inlineable(arena: &Arena, root: TermId, arity: u32, port: u32) -> bool {
     let sites = port_sites(arena, root, arity);
     let Some(list) = sites.get(port as usize) else {
         return false;
@@ -136,38 +136,6 @@ fn wire_rec(
                 let prod = arena.intern(Op::Binary(Binary::Multiply, black, nd));
                 arena.intern(Op::Binary(Binary::Add, prod, y))
             }
-        }
-        Op::Tap {
-            port,
-            mode,
-            index,
-            weight,
-            shift,
-            value,
-            ..
-        } => {
-            let ni = wire_rec(
-                arena, index, dest_env, base, delta, ports, source, frame, memo,
-            );
-            let nw = wire_rec(
-                arena, weight, dest_env, base, delta, ports, source, frame, memo,
-            );
-            let ns = wire_rec(
-                arena, shift, dest_env, base, delta, ports, source, frame, memo,
-            );
-            let nv = wire_rec(
-                arena, value, dest_env, base, delta, ports, source, frame, memo,
-            );
-            let mapped_port = ports[port as usize];
-            arena.intern(Op::Tap {
-                env: dest_env,
-                port: mapped_port.max(0) as u32,
-                mode,
-                index: ni,
-                weight: nw,
-                shift: ns,
-                value: nv,
-            })
         }
         Op::Index {
             scope,
@@ -493,60 +461,6 @@ pub(crate) fn fuse(
         env: dest_env,
         arity: (consumer.arity - 1) + producer.arity,
         frame,
-        ctx: None,
-    })
-}
-
-/// Inline a binary `Mix(a, b)` (`max(a, b)`) into `consumer`'s `Current`-only `port`.
-///
-/// The remaining ports of `consumer` (excluding `port`) stay at `0..consumer.arity - 1`,
-/// and the two mixed inputs occupy `consumer.arity - 1` and `consumer.arity`.
-pub(crate) fn fuse_mix(arena: &mut Arena, consumer: &BoundCall, port: usize) -> Option<BoundCall> {
-    if port >= consumer.arity as usize
-        || !inlineable(arena, consumer.root, consumer.arity, port as u32)
-    {
-        return None;
-    }
-    let dest_env = consumer.env;
-    let p_a = consumer.arity - 1;
-    let p_b = consumer.arity;
-    let absent = arena.common.absent;
-    let read_a = arena.intern(Op::Read {
-        env: dest_env,
-        port: p_a,
-        mode: ReadMode::Current,
-        index: absent,
-    });
-    let read_b = arena.intern(Op::Read {
-        env: dest_env,
-        port: p_b,
-        mode: ReadMode::Current,
-        index: absent,
-    });
-    let mixed = arena.intern(Op::Binary(Binary::Max, read_a, read_b));
-
-    let cons_ports = relocated(consumer.arity, 0, port as i32);
-    let mut cons_memo = HashMap::new();
-    let wired = wire_rec(
-        arena,
-        consumer.root,
-        dest_env,
-        0,
-        0,
-        &cons_ports,
-        mixed,
-        &consumer.frame,
-        &mut cons_memo,
-    );
-
-    let norm = normalize(arena, wired, true);
-    let settled = settle_bound(arena, norm, dest_env, &consumer.frame, None);
-
-    Some(BoundCall {
-        root: settled,
-        env: dest_env,
-        arity: consumer.arity + 1,
-        frame: consumer.frame.clone(),
         ctx: None,
     })
 }

@@ -1,13 +1,14 @@
 //! Checked declarations introduce lexical scopes. Closed calling conventions
 //! are native vectors of formals stored directly in [`crate::ir::Arena`].
+use crate::compose::show::{CachedSignalGraph, SignalDagKey};
 use crate::ir::{
     Arena, EnvId, TermId,
     bind::{self, BindCache, BoundCall},
     lower as ir_lower,
 };
-use crate::optimize::search;
+use crate::optimize::search::{self, CompileBodyJob};
 use crate::show::Binding;
-use crate::vm::{Choice, candidates::place_arena};
+use crate::vm::{Choice, candidates::place_slots};
 use donder_language::{Shared, ir::Param, surface::CheckedDefinition};
 #[cfg(any(test, feature = "tooling"))]
 use indexmap::IndexSet;
@@ -25,17 +26,17 @@ pub(crate) struct Body {
     pub(crate) inputs: u32,
 }
 
-type PlacedKey = (Box<[TermId]>, EnvId, u32, Box<[usize]>);
+type CompiledKey = (TermId, bool, EnvId, u32, bool);
+pub(crate) type CompiledBody = (Box<[usize]>, Vec<Shared<Choice>>);
 
 #[derive(Default)]
 pub(crate) struct Database {
     pub(crate) arena: Arena,
     pub(crate) bind_cache: BindCache,
     arena_defs: HashMap<CheckedDefinition, (TermId, EnvId, u32)>,
-    selected: HashMap<(TermId, bool), Box<[TermId]>>,
-    black_port_cache: HashMap<(TermId, bool), TermId>,
-    placed: HashMap<PlacedKey, Vec<Shared<Choice>>>,
-    search_state: Option<(
+    compiled: HashMap<CompiledKey, CompiledBody>,
+    pub(crate) signal_cache: HashMap<SignalDagKey, CachedSignalGraph>,
+    pub(crate) search_state: Option<(
         donder_esat::engine::Theory,
         donder_esat::engine::SearchInterner,
     )>,
@@ -46,70 +47,75 @@ pub(crate) struct Database {
 impl Database {
     /// Release reusable saturation scratch tables after a compile finishes so
     /// idle compilers do not retain large e-graph allocations while keeping
-    /// memoized `selected` and `placed` caches intact.
+    /// memoized `compiled` caches intact.
     pub(crate) fn release_scratch(&mut self) {
         self.search_state = None;
     }
 
-    /// Run batched equality saturation on any uncached `(ArenaTermId, finite_nonneg)`
-    /// roots and return the memoized candidate root slices `[guarded?, base, packed?]`
-    /// in the same order.
-    pub(crate) fn optimize_bodies(&mut self, roots: &[(TermId, bool)]) -> Vec<Box<[TermId]>> {
-        let mut missing: Vec<(TermId, bool)> = Vec::new();
-        for &r in roots {
-            if !self.selected.contains_key(&r) {
-                missing.push(r);
+    /// Run batched equality saturation and direct `Theory -> Slots -> Choice`
+    /// compilation for any uncached `(root, finite_nonneg, env, inputs, keep_all)`
+    /// entries without reconstructing back into `ir::Arena`.
+    pub(crate) fn compile_bodies(&mut self, keys: &[CompiledKey]) -> Vec<CompiledBody> {
+        let mut missing: Vec<CompiledKey> = Vec::new();
+        let mut seen: std::collections::HashSet<CompiledKey> = std::collections::HashSet::new();
+        for &key in keys {
+            if !self.compiled.contains_key(&key) && seen.insert(key) {
+                missing.push(key);
             }
         }
         if !missing.is_empty() {
+            let env_params: HashMap<EnvId, Vec<Param>> = missing
+                .iter()
+                .map(|&(_, _, env, _, _)| env)
+                .collect::<std::collections::HashSet<_>>()
+                .into_iter()
+                .map(|env| (env, self.params(env)))
+                .collect();
+            let jobs: Vec<CompileBodyJob<'_>> = missing
+                .iter()
+                .map(
+                    |&(root, finite_nonneg, env, inputs, keep_all)| CompileBodyJob {
+                        root,
+                        finite_nonneg,
+                        params: &env_params[&env],
+                        inputs,
+                        keep_all,
+                    },
+                )
+                .collect();
             let solved =
-                search::optimize_bodies_with(&mut self.arena, &mut self.search_state, &missing);
-            for (orig, sel) in missing.into_iter().zip(solved) {
-                self.selected.insert(orig, sel);
+                search::compile_bodies_to_slots(&self.arena, &mut self.search_state, &jobs);
+            for (key, (keep, slots_list)) in missing.into_iter().zip(solved) {
+                let choices = place_slots(slots_list);
+                self.compiled.insert(key, (keep, choices));
             }
         }
-        roots.iter().map(|r| self.selected[r].clone()).collect()
+        keys.iter().map(|k| self.compiled[k].clone()).collect()
     }
 
-    /// Batch-probe whether specialized operator bodies collapse to black or a
-    /// direct pass-through port without running stage-1 guard specialization or
-    /// polluting `selected` with single-port probe bodies.
-    pub(crate) fn probe_black_ports(&mut self, roots: &[(TermId, bool)]) -> Vec<TermId> {
-        let mut missing: Vec<(TermId, bool)> = Vec::new();
-        for &r in roots {
-            if !self.black_port_cache.contains_key(&r) {
-                missing.push(r);
-            }
-        }
-        if !missing.is_empty() {
-            let solved = search::optimize_bodies_no_spec_with(
-                &mut self.arena,
-                &mut self.search_state,
-                &missing,
-            );
-            for (orig, cands) in missing.into_iter().zip(solved) {
-                self.black_port_cache.insert(orig, cands[0]);
-            }
-        }
-        roots.iter().map(|r| self.black_port_cache[r]).collect()
-    }
-
-    /// Generate and memoize VM placement choices for selected candidate `Arena` roots.
-    pub(crate) fn place_selected(
+    /// Compile a single body into fresh, uniquely-owned [`Choice`] values
+    /// without storing them in `self.compiled` (used by tooling/tests that may
+    /// mutate a returned [`Choice`] in place).
+    #[cfg(any(test, feature = "tooling"))]
+    pub(crate) fn compile_body_fresh(
         &mut self,
-        cand_roots: &[TermId],
+        root: TermId,
+        finite_nonneg: bool,
         env: EnvId,
         inputs: u32,
-        keep: &[usize],
+        keep_all: bool,
     ) -> Vec<Shared<Choice>> {
-        let key: PlacedKey = (cand_roots.into(), env, inputs, keep.into());
-        if let Some(cached) = self.placed.get(&key) {
-            return cached.clone();
-        }
         let params = self.params(env);
-        let choices = place_arena(&self.arena, cand_roots, &params, inputs, keep);
-        self.placed.insert(key, choices.clone());
-        choices
+        let job = CompileBodyJob {
+            root,
+            finite_nonneg,
+            params: &params,
+            inputs,
+            keep_all,
+        };
+        let (_keep, slots_list) =
+            search::compile_bodies_to_slots(&self.arena, &mut self.search_state, &[job]).remove(0);
+        place_slots(slots_list)
     }
 
     #[cfg(test)]

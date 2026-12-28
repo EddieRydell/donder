@@ -198,33 +198,6 @@ fn subst_rec(arena: &mut Arena, id: TermId, memo: &mut HashMap<TermId, TermId>) 
                 })
             }
         }
-        Op::Tap {
-            env,
-            port,
-            mode,
-            index,
-            weight,
-            shift,
-            value,
-        } => {
-            let ni = subst_rec(arena, index, memo);
-            let nw = subst_rec(arena, weight, memo);
-            let ns = subst_rec(arena, shift, memo);
-            let nv = subst_rec(arena, value, memo);
-            if ni == index && nw == weight && ns == shift && nv == value {
-                id
-            } else {
-                arena.intern(Op::Tap {
-                    env,
-                    port,
-                    mode,
-                    index: ni,
-                    weight: nw,
-                    shift: ns,
-                    value: nv,
-                })
-            }
-        }
     };
     memo.insert(id, rebuilt);
     rebuilt
@@ -642,33 +615,6 @@ fn rebuild_children(
                     direction,
                     decay: nd,
                     body: nb,
-                })
-            }
-        }
-        Op::Tap {
-            env,
-            port,
-            mode,
-            index,
-            weight,
-            shift,
-            value,
-        } => {
-            let ni = norm_rec(arena, index, optimize, ctx, memo);
-            let nw = norm_rec(arena, weight, optimize, ctx, memo);
-            let ns = norm_rec(arena, shift, optimize, ctx, memo);
-            let nv = norm_rec(arena, value, optimize, ctx, memo);
-            if ni == index && nw == weight && ns == shift && nv == value {
-                id
-            } else {
-                arena.intern(Op::Tap {
-                    env,
-                    port,
-                    mode,
-                    index: ni,
-                    weight: nw,
-                    shift: ns,
-                    value: nv,
                 })
             }
         }

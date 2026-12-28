@@ -1,15 +1,19 @@
 //! Bellman-Ford e-graph extraction with per-root VM-kernel fusion-credited DAG refinement.
 use super::Name;
 use donder_esat::{
-    engine::{self as esat_engine, Term, TermEnode, Theory},
+    engine::{self as esat_engine, Signal, Term, TermEnode, Theory},
     runtime::{Relation, extract_bellman_ford},
 };
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+
+const FUSE_READ_SIG_PENALTY: u128 = 1u128 << 64;
 
 fn enode_head_cost(node: TermEnode, stage: i64) -> u128 {
     let w = donder_esat::stage_weight(stage.clamp(0, 4) as u8);
     match node {
-        TermEnode::Absent() | TermEnode::Index(..) | TermEnode::Tap(..) => 0,
+        TermEnode::Absent() | TermEnode::Index(..) | TermEnode::Tap(..) | TermEnode::TapSig(..) => {
+            0
+        }
         TermEnode::Fold(..) | TermEnode::GuardedFold(..) | TermEnode::PackedFold(..) => {
             4096u128.saturating_add(w)
         }
@@ -20,6 +24,23 @@ fn enode_head_cost(node: TermEnode, stage: i64) -> u128 {
     }
 }
 
+fn enode_head_cost_with_fuse(
+    theory: &Theory,
+    node: TermEnode,
+    stage: i64,
+    none_term: Term,
+    fuse_targets: &HashSet<Signal>,
+) -> u128 {
+    if let TermEnode::ReadSig(sig, Name::Current, idx) = node
+        && !fuse_targets.is_empty()
+        && idx == none_term
+        && fuse_targets.contains(&theory.uf.signal_.find_imm(sig))
+    {
+        return FUSE_READ_SIG_PENALTY;
+    }
+    enode_head_cost(node, stage)
+}
+
 pub(super) fn for_each_enode_child(theory: &Theory, node: TermEnode, mut f: impl FnMut(Term)) {
     match node {
         TermEnode::Absent()
@@ -28,10 +49,11 @@ pub(super) fn for_each_enode_child(theory: &Theory, node: TermEnode, mut f: impl
         | TermEnode::Integral(_, _)
         | TermEnode::Context(_)
         | TermEnode::Neighbor(_) => {}
-        TermEnode::Unary(_, a) | TermEnode::Read(_, _, _, a) => f(a),
+        TermEnode::Unary(_, a) | TermEnode::Read(_, _, _, a) | TermEnode::ReadSig(_, _, a) => f(a),
         TermEnode::Binary(_, a, b)
         | TermEnode::Index(_, _, a, b, _, _)
-        | TermEnode::Scan(_, _, _, a, b) => {
+        | TermEnode::Scan(_, _, _, a, b)
+        | TermEnode::ScanSig(_, _, a, b) => {
             f(a);
             f(b);
         }
@@ -50,7 +72,7 @@ pub(super) fn for_each_enode_child(theory: &Theory, node: TermEnode, mut f: impl
             f(d);
         }
         // Tap skips its index child in cost accounting.
-        TermEnode::Tap(_, _, _, _idx, w, sh, val) => {
+        TermEnode::Tap(_, _, _, _idx, w, sh, val) | TermEnode::TapSig(_, _, _idx, w, sh, val) => {
             f(w);
             f(sh);
             f(val);
@@ -72,16 +94,20 @@ pub(super) fn for_each_enode_child(theory: &Theory, node: TermEnode, mut f: impl
 fn enode_is_synthetic(theory: &Theory, node: TermEnode, initial_term_count: u32) -> bool {
     let syn = |t: Term| t.0 >= initial_term_count;
     match node {
-        TermEnode::Unary(_, a) | TermEnode::Read(_, _, _, a) => syn(a),
+        TermEnode::Unary(_, a) | TermEnode::Read(_, _, _, a) | TermEnode::ReadSig(_, _, a) => {
+            syn(a)
+        }
         TermEnode::Binary(_, a, b)
         | TermEnode::Index(_, _, a, b, _, _)
-        | TermEnode::Scan(_, _, _, a, b) => syn(a) || syn(b),
+        | TermEnode::Scan(_, _, _, a, b)
+        | TermEnode::ScanSig(_, _, a, b) => syn(a) || syn(b),
         TermEnode::Ternary(_, a, b, c) | TermEnode::Choose(a, b, c) => syn(a) || syn(b) || syn(c),
         TermEnode::Quaternary(_, a, b, c, d)
         | TermEnode::Fold(_, a, b, c, d)
         | TermEnode::GuardedFold(_, a, b, c, d, _)
         | TermEnode::PackedFold(_, a, b, c, d, _)
-        | TermEnode::Tap(_, _, _, a, b, c, d) => syn(a) || syn(b) || syn(c) || syn(d),
+        | TermEnode::Tap(_, _, _, a, b, c, d)
+        | TermEnode::TapSig(_, _, a, b, c, d) => syn(a) || syn(b) || syn(c) || syn(d),
         TermEnode::Switch(x, xs) | TermEnode::Pick(x, xs) => {
             syn(x) || theory.get_term_vec(xs).iter().any(|&c| syn(c))
         }
@@ -95,7 +121,7 @@ fn enode_is_synthetic(theory: &Theory, node: TermEnode, initial_term_count: u32)
     }
 }
 
-pub(super) struct DagScratch {
+pub(crate) struct DagScratch {
     visited: Vec<bool>,
     use_count: Vec<u32>,
     credited: Vec<bool>,
@@ -105,7 +131,7 @@ pub(super) struct DagScratch {
 }
 
 impl DagScratch {
-    pub(super) fn new(best: &[Option<(u128, TermEnode)>]) -> Self {
+    pub(crate) fn new(best: &[Option<(u128, TermEnode)>]) -> Self {
         let len = best.len();
         Self {
             visited: vec![false; len],
@@ -129,8 +155,8 @@ impl DagScratch {
     }
 }
 
-pub(super) struct ExtractionState {
-    pub(super) best: Vec<Option<(u128, TermEnode)>>,
+pub(crate) struct ExtractionState {
+    pub(crate) best: Vec<Option<(u128, TermEnode)>>,
     min_stage: Vec<i64>,
     is_float: Vec<bool>,
     candidates: Vec<Vec<TermEnode>>,
@@ -140,6 +166,8 @@ pub(super) struct ExtractionState {
     has_guarded: bool,
     has_packed: bool,
     initial_term_count: u32,
+    none_term: Term,
+    fuse_targets: HashSet<Signal>,
 }
 
 impl ExtractionState {
@@ -441,7 +469,13 @@ impl ExtractionState {
                 ok = false;
                 break;
             };
-            total = total.saturating_add(enode_head_cost(node, self.min_stage[idx]));
+            total = total.saturating_add(enode_head_cost_with_fuse(
+                theory,
+                node,
+                self.min_stage[idx],
+                self.none_term,
+                &self.fuse_targets,
+            ));
             for_each_enode_child(theory, node, |c| {
                 let ci = c.0 as usize;
                 scratch.use_count[ci] += 1;
@@ -494,7 +528,7 @@ impl ExtractionState {
 
     /// Refine a single body root independently using exact deduplicated DAG cost.
     /// Returns only the e-class overrides that strictly improve the root's DAG cost.
-    pub(super) fn refine_root_dag(
+    pub(crate) fn refine_root_dag(
         &self,
         theory: &Theory,
         root: Term,
@@ -654,7 +688,7 @@ impl ExtractionState {
     /// Build the guarded witness overrides for `root` (replacing every reachable
     /// fold e-class that has a non-trivial `GuardedFold` with its best guarded
     /// enode), or `None` if no reachable fold has a guard.
-    pub(super) fn guarded_overrides(
+    pub(crate) fn guarded_overrides(
         &self,
         theory: &Theory,
         root: Term,
@@ -743,7 +777,7 @@ impl ExtractionState {
 
     /// Build the prefix-packed witness overrides for `root` (replacing every
     /// reachable fold e-class that has a `PackedFold`), or `None` if none apply.
-    pub(super) fn packed_overrides(
+    pub(crate) fn packed_overrides(
         &self,
         theory: &Theory,
         root: Term,
@@ -794,8 +828,15 @@ impl ExtractionState {
 
 /// Bottom-up Bellman-Ford extraction (deduplicating identical child e-classes
 /// within each enode) plus per-class candidate lists for per-root DAG refinement.
-pub(super) fn prepare_extraction(theory: &Theory, initial_term_count: u32) -> ExtractionState {
+/// Penalizes `ReadSig(s, Current, none)` for any `s` in `fuse_targets` so
+/// Bellman-Ford and DAG refinement select the inlined fused operator witness.
+pub(super) fn prepare_extraction_with_fuse(
+    theory: &Theory,
+    initial_term_count: u32,
+    fuse_targets: HashSet<Signal>,
+) -> ExtractionState {
     let num_terms = theory.uf.term_.len();
+    let none_term = theory.uf.term_.find_imm(theory.global_none());
     let mut min_stage = vec![0i64; num_terms];
     let mut is_float = vec![false; num_terms];
     for (t, meta) in theory.term_meta_.iter_all() {
@@ -827,7 +868,13 @@ pub(super) fn prepare_extraction(theory: &Theory, initial_term_count: u32) -> Ex
 
     let mut seen_children: Vec<Term> = Vec::with_capacity(8);
     let raw_best = extract_bellman_ford(num_terms, &enodes, |t, node, costs| {
-        let head_cost = enode_head_cost(node, min_stage[t.0 as usize]);
+        let head_cost = enode_head_cost_with_fuse(
+            theory,
+            node,
+            min_stage[t.0 as usize],
+            none_term,
+            &fuse_targets,
+        );
         seen_children.clear();
         let mut sum = Some(head_cost);
         for_each_enode_child(theory, node, |c| {
@@ -860,5 +907,7 @@ pub(super) fn prepare_extraction(theory: &Theory, initial_term_count: u32) -> Ex
         has_guarded,
         has_packed,
         initial_term_count,
+        none_term,
+        fuse_targets,
     }
 }

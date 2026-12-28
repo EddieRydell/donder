@@ -130,15 +130,6 @@ pub(crate) enum Op {
         decay: TermId,
         body: TermId,
     },
-    Tap {
-        env: EnvId,
-        port: u32,
-        mode: ReadMode,
-        index: TermId,
-        weight: TermId,
-        shift: TermId,
-        value: TermId,
-    },
 }
 
 /// Inductive lattice facts computed once when an [`Op`] is interned.

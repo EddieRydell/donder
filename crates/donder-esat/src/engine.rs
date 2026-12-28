@@ -792,6 +792,8 @@ oatlog::compile_egraph_strict!(
             (BodyEnv i64)
         )
 
+        (sort Signal)
+
         (datatype*
             (Term
                 (Absent)
@@ -815,17 +817,17 @@ oatlog::compile_egraph_strict!(
                 (Neighbor Env)
                 (Scan Env i64 Name Term Term)
                 (Tap Env i64 Name Term Term Term Term)
+                (ReadSig Signal Name Term)
+                (ScanSig Signal Name Term Term)
+                (TapSig Signal Name Term Term Term Term)
             )
             (sort TermVec (Vec Term))
         )
 
-        (sort Signal)
-        (sort SignalVec (Vec Signal))
         (constructor SigBlack () Signal)
         (constructor SigLayer (i64) Signal)
         (constructor SigMix (Signal Signal) Signal :commutative)
-        (constructor SigOp (i64 Term SignalVec) Signal)
-        (relation SigPort (SignalVec i64 Signal))
+        (constructor SigOp (i64 Term) Signal)
     )
     {
         // --- Eager TermMeta analysis transfer & merge primitives ---
@@ -1036,6 +1038,119 @@ oatlog::compile_egraph_strict!(
                     .max(c.stage4_depth),
             );
             TermMeta::with_depth(TY_COLOR, 4, Band::ANY, flags, free, md, s4d)
+        }
+
+        #[prim_func(name = "meta-read-sig")]
+        fn prim_meta_read_sig(_s: Signal, _m: Name, a: TermMeta) -> TermMeta {
+            let flags = (a.flags & (META_HAS_ORDERED | META_FREE_OVERFLOW)) | META_HAS_VARYING;
+            TermMeta::with_depth(
+                TY_COLOR,
+                4,
+                Band::ANY,
+                flags,
+                a.free_indices,
+                a.min_depth.saturating_add(1),
+                s4_depth(4, a.stage4_depth),
+            )
+        }
+
+        #[prim_func(name = "meta-scan-sig")]
+        fn prim_meta_scan_sig(_s: Signal, _d: Name, a: TermMeta, b: TermMeta) -> TermMeta {
+            let (mut flags, free) = combine_free(a, b);
+            flags |= META_HAS_ORDERED | META_HAS_VARYING;
+            TermMeta::with_depth(
+                TY_COLOR,
+                4,
+                Band::ANY,
+                flags,
+                free,
+                a.min_depth.max(b.min_depth).saturating_add(1),
+                s4_depth(4, a.stage4_depth.max(b.stage4_depth)),
+            )
+        }
+
+        #[allow(clippy::too_many_arguments)]
+        #[prim_func(name = "meta-tap-sig")]
+        fn prim_meta_tap_sig(
+            _s: Signal,
+            _m: Name,
+            j: TermMeta,
+            a: TermMeta,
+            b: TermMeta,
+            c: TermMeta,
+        ) -> TermMeta {
+            let mut flags = (j.flags | a.flags | b.flags | c.flags) & META_FREE_OVERFLOW;
+            let free = if flags != 0 {
+                0
+            } else {
+                j.free_indices | a.free_indices | b.free_indices | c.free_indices
+            };
+            flags |= META_HAS_ORDERED | META_HAS_VARYING;
+            let md = j
+                .min_depth
+                .max(a.min_depth)
+                .max(b.min_depth)
+                .max(c.min_depth)
+                .saturating_add(1);
+            let s4d = s4_depth(
+                4,
+                j.stage4_depth
+                    .max(a.stage4_depth)
+                    .max(b.stage4_depth)
+                    .max(c.stage4_depth),
+            );
+            TermMeta::with_depth(TY_COLOR, 4, Band::ANY, flags, free, md, s4d)
+        }
+
+        #[prim_func(name = "is-void-or-defined")]
+        fn prim_is_void_or_defined(m: TermMeta) -> bool {
+            m.ty == TY_VOID || m.is_defined()
+        }
+
+        #[prim_func(name = "with-read-sig-nonneg")]
+        fn prim_with_read_sig_nonneg(a: TermMeta) -> TermMeta {
+            let flags = (a.flags & (META_HAS_ORDERED | META_FREE_OVERFLOW))
+                | META_HAS_VARYING
+                | META_DEFINED
+                | META_NONNEG;
+            TermMeta::with_depth(
+                TY_COLOR,
+                4,
+                Band::ANY,
+                flags,
+                a.free_indices,
+                a.min_depth.saturating_add(1),
+                s4_depth(4, a.stage4_depth),
+            )
+        }
+
+        #[prim_func(name = "with-scan-sig-nonneg")]
+        fn prim_with_scan_sig_nonneg(a: TermMeta, b: TermMeta) -> TermMeta {
+            let (mut flags, free) = combine_free(a, b);
+            flags |= META_HAS_ORDERED | META_HAS_VARYING | META_DEFINED;
+            if a.is_nonneg() && b.is_nonneg() {
+                flags |= META_NONNEG;
+            }
+            TermMeta::with_depth(
+                TY_COLOR,
+                4,
+                Band::ANY,
+                flags,
+                free,
+                a.min_depth.max(b.min_depth).saturating_add(1),
+                s4_depth(4, a.stage4_depth.max(b.stage4_depth)),
+            )
+        }
+
+        #[prim_func(name = "with-tap-sig-defined")]
+        fn prim_with_tap_sig_defined() -> TermMeta {
+            TermMeta::with_facts(
+                TY_COLOR,
+                4,
+                Band::ANY,
+                META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW | META_DEFINED,
+                0,
+            )
         }
 
         #[prim_func(name = "meta-unary")]
@@ -2128,6 +2243,9 @@ oatlog::compile_egraph_strict!(
                 (Read meta-read)
                 (Scan meta-scan)
                 (Tap meta-tap)
+                (ReadSig meta-read-sig)
+                (ScanSig meta-scan-sig)
+                (TapSig meta-tap-sig)
                 (Unary meta-unary)
                 (Binary meta-binary)
                 (Ternary meta-ternary)
@@ -2169,6 +2287,9 @@ oatlog::compile_egraph_strict!(
         (rule ((Compute h t) (= t (Read e p k x))) ((set (under h t) $ANY_BAND)) :ruleset ranges)
         (rule ((Compute h t) (= t (Scan e p k a b))) ((set (under h t) $ANY_BAND)) :ruleset ranges)
         (rule ((Compute h t) (= t (Tap e p k j a b c))) ((set (under h t) $ANY_BAND)) :ruleset ranges)
+        (rule ((Compute h t) (= t (ReadSig s k x))) ((set (under h t) $ANY_BAND)) :ruleset ranges)
+        (rule ((Compute h t) (= t (ScanSig s k a b))) ((set (under h t) $ANY_BAND)) :ruleset ranges)
+        (rule ((Compute h t) (= t (TapSig s k j a b c))) ((set (under h t) $ANY_BAND)) :ruleset ranges)
         (rule ((Compute h t) (= t (Neighbor e))) ((set (under h t) $ANY_BAND)) :ruleset ranges)
         (rule ((Compute h t) (= t (Quaternary op a b c d))) ((set (under h t) $ANY_BAND)) :ruleset ranges)
         (rule ((Compute h t)
@@ -2244,8 +2365,18 @@ oatlog::compile_egraph_strict!(
         (rule ((= s (SigLayer _))) ((SigNonneg s)) :ruleset simplify)
         (rule ((= s (SigMix a b)) (SigNonneg a) (SigNonneg b))
               ((SigNonneg s)) :ruleset simplify)
-        (rule ((= s (SigOp _ body _)) (= mb (term-meta body)) (is-nonneg-meta mb))
+        (rule ((= s (SigOp _ body)) (= mb (term-meta body)) (is-nonneg-meta mb))
               ((SigNonneg s)) :ruleset simplify)
+        (rule ((= t (ReadSig s _ a)) (SigNonneg s) (= ma (term-meta a)) (is-void-or-defined ma))
+              ((set (term-meta t) (with-read-sig-nonneg ma))) :ruleset simplify)
+        (rule ((= t (ScanSig s _ a b)) (SigNonneg s)
+               (= ma (term-meta a)) (= mb (term-meta b))
+               (is-defined-meta ma) (is-defined-meta mb))
+              ((set (term-meta t) (with-scan-sig-nonneg ma mb))) :ruleset simplify)
+        (rule ((= t (TapSig s _ _ a b c)) (SigNonneg s)
+               (= ma (term-meta a)) (= mb (term-meta b)) (= mc (term-meta c))
+               (is-defined-meta ma) (is-defined-meta mb) (is-defined-meta mc))
+              ((set (term-meta t) (with-tap-sig-defined))) :ruleset simplify)
         (rule ((= p (Param e i)) (SigParamVal e i c))
               ((union p c) (subsume (Param e i))) :ruleset simplify)
         (rule ((= t (Ternary $Hsv (Unary $Hue c) (Unary $Saturation c) (Unary $Intensity c)))
@@ -2257,15 +2388,40 @@ oatlog::compile_egraph_strict!(
         (rewrite (SigMix $sig_black x) x :ruleset simplify)
         (rewrite (SigMix x $sig_black) x :ruleset simplify)
         (rewrite (SigMix x x) x :ruleset simplify)
-        (rule ((= s (SigOp op $black inputs)))
-              ((union s $sig_black) (subsume (SigOp op $black inputs))) :ruleset simplify)
-        (rule ((= s (SigOp op body inputs)) (= body (Read _ p $Current _)) (SigPort inputs p src))
-              ((union s src) (subsume (SigOp op body inputs))) :ruleset simplify)
+        (rewrite (ReadSig $sig_black m x) $black :ruleset simplify)
+        (rewrite (TapSig $sig_black m j w sh v) $black :ruleset simplify)
+        (rule ((= t (ScanSig $sig_black d decay $black))
+               (= md (term-meta decay)) (is-finite-meta md))
+              ((union t $black) (subsume (ScanSig $sig_black d decay $black))) :ruleset simplify)
+        (rule ((= s (SigOp op $black)))
+              ((union s $sig_black) (subsume (SigOp op $black))) :ruleset simplify)
+        (rule ((= s (SigOp op (ReadSig src $Current $none))))
+              ((union s src) (subsume (SigOp op (ReadSig src $Current $none)))) :ruleset simplify)
 
         (rewrite (Read e p $Local (Binary $Add (Context $PixelIndex) x))
                  (Read e p $Skip x) :ruleset simplify)
         (rewrite (Read e p $Local (Binary $Add x (Context $PixelIndex)))
                  (Read e p $Skip x) :ruleset simplify)
+        (rewrite (ReadSig s $Local (Binary $Add (Context $PixelIndex) x))
+                 (ReadSig s $Skip x) :ruleset simplify)
+        (rewrite (ReadSig s $Local (Binary $Add x (Context $PixelIndex)))
+                 (ReadSig s $Skip x) :ruleset simplify)
+
+        // Non-subsuming in-e-graph exclusive-producer Op(Op) and Op(Mix) fusion.
+        (relation FuseTarget (Signal))
+        (ruleset fuse)
+        (rule ((= r (ReadSig src $Current $none))
+               (FuseTarget src)
+               (= src (SigOp _ prod_body)))
+              ((union r prod_body)) :ruleset fuse)
+        (rule ((= r (ReadSig src $Current $none))
+               (FuseTarget src)
+               (= src (SigMix a b)))
+              ((let ra (ReadSig a $Current $none))
+               (let rb (ReadSig b $Current $none))
+               (let m (Binary $Max ra rb))
+               (union r m)) :ruleset fuse)
+        (schedule run_fuse (saturate fuse))
         (rewrite (Unary $Red (Ternary $Rgb r g b)) r :ruleset simplify)
         (rewrite (Unary $Green (Ternary $Rgb r g b)) g :ruleset simplify)
         (rewrite (Unary $Blue (Ternary $Rgb r g b)) b :ruleset simplify)
@@ -3161,6 +3317,10 @@ oatlog::compile_egraph_strict!(
                        ((= t (Scan _ _ _ a _))) ((= t (Scan _ _ _ _ a)))
                        ((= t (Tap _ _ _ a _ _ _))) ((= t (Tap _ _ _ _ a _ _)))
                        ((= t (Tap _ _ _ _ _ a _))) ((= t (Tap _ _ _ _ _ _ a)))
+                       ((= t (ReadSig _ _ a)))
+                       ((= t (ScanSig _ _ a _))) ((= t (ScanSig _ _ _ a)))
+                       ((= t (TapSig _ _ a _ _ _))) ((= t (TapSig _ _ _ a _ _)))
+                       ((= t (TapSig _ _ _ _ a _))) ((= t (TapSig _ _ _ _ _ a)))
                        ((= t (Index _ _ a _ _ _))) ((= t (Index _ _ _ a _ _)))
                        ((= t (Fold _ a _ _ _))) ((= t (Fold _ _ a _ _)))
                        ((= t (Fold _ _ _ a _))) ((= t (Fold _ _ _ _ a)))))

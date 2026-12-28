@@ -95,7 +95,7 @@ fn infer_type(arena: &Arena, op: &Op) -> Type {
         Op::Param(env, slot) => arena.param_key(*env, *slot).ty.clone(),
         Op::Integral(..) => Type::Float,
         Op::Context(k) => k.ty(),
-        Op::Neighbor(_) | Op::Read { .. } | Op::Scan { .. } | Op::Tap { .. } => Type::Color,
+        Op::Neighbor(_) | Op::Read { .. } | Op::Scan { .. } => Type::Color,
         Op::Unary(k, a) => scalar_ty(k.output(), arena.ty(*a)),
         Op::Binary(k, a, _) => scalar_ty(k.output(), arena.ty(*a)),
         Op::Ternary(k, a, _, _) => scalar_ty(k.output(), arena.ty(*a)),
@@ -161,26 +161,6 @@ fn infer_domain_and_free(arena: &Arena, self_id: TermId, op: &Op) -> (Domain, Bo
                 .union(arena.domain(*body))
                 .union(pixel_signal),
             merge_free(&[arena.free(*decay), arena.free(*body)]),
-        ),
-        Op::Tap {
-            index,
-            weight,
-            shift,
-            value,
-            ..
-        } => (
-            arena
-                .domain(*index)
-                .union(arena.domain(*weight))
-                .union(arena.domain(*shift))
-                .union(arena.domain(*value))
-                .union(pixel_signal),
-            merge_free(&[
-                arena.free(*index),
-                arena.free(*weight),
-                arena.free(*shift),
-                arena.free(*value),
-            ]),
         ),
         Op::Items(xs) => {
             let mut dom = Domain::CONSTANT;
@@ -319,7 +299,6 @@ fn compute_bounds(
         | Op::Integral(..)
         | Op::Read { .. }
         | Op::Scan { .. }
-        | Op::Tap { .. }
         | Op::Neighbor(_)
         | Op::Quaternary(..) => Band::ANY,
 

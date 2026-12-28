@@ -49,10 +49,9 @@ pub(crate) enum ShowNode {
     },
     Calls(Box<[Id]>),
     Execute {
-        root: TermId,
-        env: EnvId,
+        fingerprint: u128,
         arity: u32,
-        keep: Box<[usize]>,
+        argc: usize,
         local: bool,
     },
     Clip {

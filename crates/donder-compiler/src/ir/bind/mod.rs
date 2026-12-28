@@ -7,10 +7,7 @@ mod package;
 
 #[cfg(any(test, feature = "tooling"))]
 pub(crate) use link::finite_color;
-pub(crate) use link::{
-    connect, direct_port, fuse, fuse_mix, inlineable, observed_color, observed_color_root,
-    response, supply_black,
-};
+pub(crate) use link::{connect, direct_port, fuse, observed_color, response, supply_black};
 pub(crate) use package::package;
 
 use self::freeze::{settle_bound_cached, settle_bound_lazy};
@@ -128,18 +125,6 @@ pub(super) fn visit_children(arena: &Arena, id: TermId, mut f: impl FnMut(TermId
         Op::Scan { decay, body, .. } => {
             f(*decay);
             f(*body);
-        }
-        Op::Tap {
-            index,
-            weight,
-            shift,
-            value,
-            ..
-        } => {
-            f(*index);
-            f(*weight);
-            f(*shift);
-            f(*value);
         }
     }
 }
@@ -1538,65 +1523,6 @@ fn instantiate_rec(
                     direction,
                     decay: nd,
                     body: nb,
-                })
-            }
-        }
-        Op::Tap {
-            env,
-            port,
-            mode,
-            index,
-            weight,
-            shift,
-            value,
-        } => {
-            let ni = instantiate_rec(
-                arena,
-                index,
-                arguments,
-                integrals,
-                duration_term,
-                pixel_count_term,
-                memo,
-            );
-            let nw = instantiate_rec(
-                arena,
-                weight,
-                arguments,
-                integrals,
-                duration_term,
-                pixel_count_term,
-                memo,
-            );
-            let ns = instantiate_rec(
-                arena,
-                shift,
-                arguments,
-                integrals,
-                duration_term,
-                pixel_count_term,
-                memo,
-            );
-            let nv = instantiate_rec(
-                arena,
-                value,
-                arguments,
-                integrals,
-                duration_term,
-                pixel_count_term,
-                memo,
-            );
-            if ni == index && nw == weight && ns == shift && nv == value {
-                id
-            } else {
-                arena.intern(Op::Tap {
-                    env,
-                    port,
-                    mode,
-                    index: ni,
-                    weight: nw,
-                    shift: ns,
-                    value: nv,
                 })
             }
         }

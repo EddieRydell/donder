@@ -468,33 +468,6 @@ fn freeze_rec(
                 })
             }
         }
-        Op::Tap {
-            env,
-            port,
-            mode,
-            index,
-            weight,
-            shift,
-            value,
-        } => {
-            let ni = freeze_rec(arena, index, decisions, memo);
-            let nw = freeze_rec(arena, weight, decisions, memo);
-            let ns = freeze_rec(arena, shift, decisions, memo);
-            let nv = freeze_rec(arena, value, decisions, memo);
-            if ni == index && nw == weight && ns == shift && nv == value {
-                id
-            } else {
-                arena.intern(Op::Tap {
-                    env,
-                    port,
-                    mode,
-                    index: ni,
-                    weight: nw,
-                    shift: ns,
-                    value: nv,
-                })
-            }
-        }
     };
     memo.insert(id, out);
     out

@@ -3,14 +3,16 @@
 //! [`donder_esat::engine::Theory`] inside the equality-saturation loop.
 use super::{
     Name,
-    dag_extract::{DagScratch, ExtractionState, for_each_enode_child, prepare_extraction},
+    dag_extract::{
+        DagScratch, ExtractionState, for_each_enode_child, prepare_extraction_with_fuse,
+    },
 };
 use donder_esat::{
     Band,
     engine::{
-        self as esat_engine, NO_DATUM, SearchInterner, TY_COLOR, TY_FLOAT, TY_INT, TY_VOID, Term,
-        TermEnode, TermMeta, Theory, binary_range_impl, context_bounds_impl, ternary_range_impl,
-        unary_range_impl,
+        self as esat_engine, NO_DATUM, SearchInterner, Signal, TY_COLOR, TY_FLOAT, TY_INT, TY_VOID,
+        Term, TermEnode, TermMeta, Theory, binary_range_impl, context_bounds_impl,
+        ternary_range_impl, unary_range_impl,
     },
     runtime::{EclassProvider, Relation},
 };
@@ -23,12 +25,14 @@ use donder_language::{
 };
 use std::collections::{BTreeSet, HashMap, HashSet};
 
+pub(super) type ReusedExtraction = (ExtractionState, Vec<HashMap<Term, TermEnode>>);
+
 /// Result of one in-e-graph stencil, guard, and prefix-packing pass.
 pub(super) enum CullStep {
     /// No new `Tap`, `GuardedFold`, or `PackedFold` enodes were emitted.
     /// Carries the already-computed extraction state and per-root base overrides
     /// when `theory.fold_.len() > 0` so final extraction can reuse them directly.
-    Unchanged(Option<(ExtractionState, Vec<HashMap<Term, TermEnode>>)>),
+    Unchanged(Option<Box<ReusedExtraction>>),
     /// At least one new `Tap`, `GuardedFold`, or `PackedFold` enode was unioned
     /// and canonicalized into `theory`.
     Changed,
@@ -41,12 +45,13 @@ pub(super) fn run_cull_and_stencil(
     interner: &mut SearchInterner,
     batch_roots: &[Term],
     initial_term_count: u32,
+    fuse_targets: &HashSet<Signal>,
 ) -> CullStep {
     if theory.fold_.len() == 0 {
         return CullStep::Unchanged(None);
     }
 
-    let extraction = prepare_extraction(theory, initial_term_count);
+    let extraction = prepare_extraction_with_fuse(theory, initial_term_count, fuse_targets.clone());
     let num_terms = theory.uf.term_.len();
     let mut meta = vec![TermMeta::default(); num_terms];
     for (t, m) in theory.term_meta_.iter_all() {
@@ -76,7 +81,10 @@ pub(super) fn run_cull_and_stencil(
                 continue;
             }
             if stenciled.contains(&fold_t)
-                || matches!(scratch.chosen[body.0 as usize], Some(TermEnode::Tap(..)))
+                || matches!(
+                    scratch.chosen[body.0 as usize],
+                    Some(TermEnode::Tap(..) | TermEnode::TapSig(..))
+                )
             {
                 stenciled.insert(fold_t);
                 continue;
@@ -140,7 +148,7 @@ pub(super) fn run_cull_and_stencil(
         theory.canonicalize(interner);
         CullStep::Changed
     } else {
-        CullStep::Unchanged(Some((extraction, all_overrides)))
+        CullStep::Unchanged(Some(Box::new((extraction, all_overrides))))
     }
 }
 
@@ -426,19 +434,33 @@ fn try_emit_stencil(
     }
 
     let none = theory.global_none();
+    let is_read_at = |t: Term| {
+        matches!(
+            chosen[t.0 as usize],
+            Some(TermEnode::Read(_, _, _, ridx) | TermEnode::ReadSig(_, _, ridx)) if ridx == index
+        )
+    };
     let (read, factor) = match chosen[body.0 as usize] {
-        Some(TermEnode::Read(_, _, _, ridx)) if ridx == index => (body, none),
+        _ if is_read_at(body) => (body, none),
         Some(TermEnode::Binary(Name::Multiply, x, y))
-            if matches!(chosen[x.0 as usize], Some(TermEnode::Read(_, _, _, ridx)) if ridx == index)
-                && meta[y.0 as usize].ty == TY_FLOAT =>
+            if is_read_at(x) && meta[y.0 as usize].ty == TY_FLOAT =>
         {
             (x, y)
         }
         _ => return false,
     };
 
-    let Some(TermEnode::Read(read_env, port, mode, _)) = chosen[read.0 as usize] else {
-        return false;
+    enum StencilSrc {
+        Port(esat_engine::Env, i64, Name),
+        Sig(esat_engine::Signal, Name),
+    }
+    let src = match chosen[read.0 as usize] {
+        Some(TermEnode::Read(read_env, port, mode, _)) => StencilSrc::Port(read_env, port, mode),
+        Some(TermEnode::ReadSig(sig, mode, _)) => StencilSrc::Sig(sig, mode),
+        _ => return false,
+    };
+    let mode = match src {
+        StencilSrc::Port(_, _, m) | StencilSrc::Sig(_, m) => m,
     };
 
     let half = (STRIP / 2) as f64;
@@ -460,8 +482,12 @@ fn try_emit_stencil(
     let (allowed, uses_sample) = check_weight(theory, chosen, meta, read, index, factor, &mut memo);
     let mf = meta[factor.0 as usize];
     let (weight, shift, value) = if uses_sample && allowed {
+        let nb_env = match src {
+            StencilSrc::Port(read_env, _, _) => read_env,
+            StencilSrc::Sig(_, _) => theory.make(),
+        };
         let nb = theory.make();
-        theory.insert_neighbor((read_env, nb));
+        theory.insert_neighbor((nb_env, nb));
         let mut sub_memo = HashMap::new();
         let w = substitute_in_theory(theory, chosen, factor, read, nb, &mut sub_memo);
         (w, none, none)
@@ -474,7 +500,14 @@ fn try_emit_stencil(
     };
 
     let tap = theory.make();
-    theory.insert_tap((read_env, port, mode, index, weight, shift, value, tap));
+    match src {
+        StencilSrc::Port(read_env, port, mode) => {
+            theory.insert_tap((read_env, port, mode, index, weight, shift, value, tap));
+        }
+        StencilSrc::Sig(sig, mode) => {
+            theory.insert_tap_sig((sig, mode, index, weight, shift, value, tap));
+        }
+    }
     let tap_fold = theory.make();
     theory.insert_fold((reducer, index, tap, none, default, tap_fold));
     theory.union(fold_t, tap_fold);
@@ -1220,6 +1253,9 @@ fn is_barrier_enode(node: TermEnode) -> bool {
             | TermEnode::Read(..)
             | TermEnode::Scan(..)
             | TermEnode::Tap(..)
+            | TermEnode::ReadSig(..)
+            | TermEnode::ScanSig(..)
+            | TermEnode::TapSig(..)
     )
 }
 
@@ -1308,6 +1344,9 @@ fn under_rec(
         | TermEnode::Read(..)
         | TermEnode::Scan(..)
         | TermEnode::Tap(..)
+        | TermEnode::ReadSig(..)
+        | TermEnode::ScanSig(..)
+        | TermEnode::TapSig(..)
         | TermEnode::Neighbor(_)
         | TermEnode::Quaternary(..) => Band::ANY,
         TermEnode::Unary(k, a) => {

@@ -23,7 +23,9 @@ mod projection;
 mod registers;
 mod schedule;
 mod search;
-pub(crate) use registers::{Loop, LoopId, Registers, Slots, VReg};
+pub(crate) use registers::{
+    Loop, LoopId, Registers, SignalSlots, Slots, Stage1Guard, TheoryExtractView, VReg,
+};
 mod seed;
 mod spatial;
 pub(crate) use function::Choice;

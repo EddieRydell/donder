@@ -67,6 +67,9 @@ fn collect_canonical_enodes(theory: &Theory, num_terms: usize) -> Vec<Option<Ter
     theory.read_.for_each_enode(&mut put);
     theory.scan_.for_each_enode(&mut put);
     theory.tap_.for_each_enode(&mut put);
+    theory.read_sig_.for_each_enode(&mut put);
+    theory.scan_sig_.for_each_enode(&mut put);
+    theory.tap_sig_.for_each_enode(&mut put);
     enodes
 }
 
@@ -307,6 +310,46 @@ impl SubstCtx<'_> {
                     r
                 }
             }
+            TermEnode::ReadSig(sig, mode, idx) => {
+                let ni = self.apply(idx);
+                if ni == self.theory.uf.term_.find_imm(idx) {
+                    ct
+                } else {
+                    let r = self.theory.make();
+                    self.theory.insert_read_sig((sig, mode, ni, r));
+                    r
+                }
+            }
+            TermEnode::ScanSig(sig, dir, decay, body) => {
+                let nd = self.apply(decay);
+                let nb = self.apply(body);
+                if nd == self.theory.uf.term_.find_imm(decay)
+                    && nb == self.theory.uf.term_.find_imm(body)
+                {
+                    ct
+                } else {
+                    let r = self.theory.make();
+                    self.theory.insert_scan_sig((sig, dir, nd, nb, r));
+                    r
+                }
+            }
+            TermEnode::TapSig(sig, mode, idx, w, sh, val) => {
+                let ni = self.apply(idx);
+                let nw = self.apply(w);
+                let nsh = self.apply(sh);
+                let nv = self.apply(val);
+                if ni == self.theory.uf.term_.find_imm(idx)
+                    && nw == self.theory.uf.term_.find_imm(w)
+                    && nsh == self.theory.uf.term_.find_imm(sh)
+                    && nv == self.theory.uf.term_.find_imm(val)
+                {
+                    ct
+                } else {
+                    let r = self.theory.make();
+                    self.theory.insert_tap_sig((sig, mode, ni, nw, nsh, nv, r));
+                    r
+                }
+            }
             TermEnode::GuardedFold(..) | TermEnode::PackedFold(..) => ct,
         };
         self.memo.insert(ct, out);
@@ -444,7 +487,7 @@ pub fn tighten_loops(
         let new_shared = shared || (width <= strip_width && dom_is_pixel);
         let is_tap = matches!(
             enodes.get(body.0 as usize).copied().flatten(),
-            Some(TermEnode::Tap(..))
+            Some(TermEnode::Tap(..) | TermEnode::TapSig(..))
         );
         let collapse_to_start = width <= 1
             && !matches!(op, Name::Table | Name::RunningSum)

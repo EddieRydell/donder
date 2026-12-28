@@ -98,6 +98,9 @@ fn collect_canonical_enodes(theory: &Theory, num_terms: usize) -> Vec<Option<Ter
     theory.read_.for_each_enode(&mut put);
     theory.scan_.for_each_enode(&mut put);
     theory.tap_.for_each_enode(&mut put);
+    theory.read_sig_.for_each_enode(&mut put);
+    theory.scan_sig_.for_each_enode(&mut put);
+    theory.tap_sig_.for_each_enode(&mut put);
     enodes
 }
 
@@ -111,12 +114,13 @@ fn children_of_enode(theory: &Theory, node: TermEnode, out: &mut Vec<Term>) {
         | TermEnode::Integral(..)
         | TermEnode::Context(_)
         | TermEnode::Neighbor(_) => {}
-        TermEnode::Unary(_, a) | TermEnode::Read(_, _, _, a) => {
+        TermEnode::Unary(_, a) | TermEnode::Read(_, _, _, a) | TermEnode::ReadSig(_, _, a) => {
             out.push(uf.find_imm(a));
         }
         TermEnode::Binary(_, a, b)
         | TermEnode::Index(_, _, a, b, _, _)
-        | TermEnode::Scan(_, _, _, a, b) => {
+        | TermEnode::Scan(_, _, _, a, b)
+        | TermEnode::ScanSig(_, _, a, b) => {
             out.push(uf.find_imm(a));
             out.push(uf.find_imm(b));
         }
@@ -134,7 +138,7 @@ fn children_of_enode(theory: &Theory, node: TermEnode, out: &mut Vec<Term>) {
             out.push(uf.find_imm(c));
             out.push(uf.find_imm(d));
         }
-        TermEnode::Tap(_, _, _, a, b, c, d) => {
+        TermEnode::Tap(_, _, _, a, b, c, d) | TermEnode::TapSig(_, _, a, b, c, d) => {
             out.push(uf.find_imm(a));
             out.push(uf.find_imm(b));
             out.push(uf.find_imm(c));

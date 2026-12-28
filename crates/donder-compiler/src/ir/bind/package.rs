@@ -601,33 +601,6 @@ fn project_rec(
                 })
             }
         }
-        Op::Tap {
-            env: t_env,
-            port,
-            mode,
-            index,
-            weight,
-            shift,
-            value,
-        } => {
-            let ni = project_rec(arena, index, env, normal_map, inv_map, memo);
-            let nw = project_rec(arena, weight, env, normal_map, inv_map, memo);
-            let ns = project_rec(arena, shift, env, normal_map, inv_map, memo);
-            let nv = project_rec(arena, value, env, normal_map, inv_map, memo);
-            if ni == index && nw == weight && ns == shift && nv == value {
-                id
-            } else {
-                arena.intern(Op::Tap {
-                    env: t_env,
-                    port,
-                    mode,
-                    index: ni,
-                    weight: nw,
-                    shift: ns,
-                    value: nv,
-                })
-            }
-        }
     };
     memo.insert(id, out);
     out

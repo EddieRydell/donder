@@ -93,8 +93,8 @@ impl crate::Compiler {
                     let _ = writeln!(
                         out,
                         "  {n:?} = {:?} {:?} {:?}",
-                        g.term(n),
                         g.form(n),
+                        g.tag(n),
                         g.args(n)
                     );
                 }

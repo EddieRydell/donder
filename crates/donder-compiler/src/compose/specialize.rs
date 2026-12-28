@@ -533,7 +533,7 @@ impl Compiler {
         jobs: &[(usize, Pattern)],
         cache: &mut HashMap<(TermId, EnvId, u32, Pattern), CompiledPattern>,
     ) {
-        let mut prepared: Vec<(usize, Pattern, TermId, usize)> = Vec::new();
+        let mut prepared: Vec<(usize, Pattern, TermId)> = Vec::new();
         let mut seen: HashSet<(TermId, EnvId, u32, Pattern)> = HashSet::new();
 
         for (fi, pat) in jobs {
@@ -542,7 +542,6 @@ impl Compiler {
             if cache.contains_key(&cache_key) || !seen.insert(cache_key) {
                 continue;
             }
-            let env_len = self.db.arena.env_params(family.env).len();
             let root = if pat.is_empty() {
                 family.root
             } else {
@@ -554,42 +553,36 @@ impl Compiler {
                 }
                 normalize::substitute(&mut self.db.arena, family.root, &subst)
             };
-            prepared.push((*fi, pat.clone(), root, env_len));
+            prepared.push((*fi, pat.clone(), root));
         }
 
         if prepared.is_empty() {
             return;
         }
 
-        let norm_roots: Vec<(TermId, bool)> = prepared
+        let compile_keys: Vec<(TermId, bool, EnvId, u32, bool)> = prepared
             .iter()
-            .map(|(fi, _, root, _)| (*root, families[*fi].finite_nonneg))
+            .map(|(fi, pat, root)| {
+                let family = &families[*fi];
+                (
+                    *root,
+                    family.finite_nonneg,
+                    family.env,
+                    family.arity,
+                    pat.is_empty(),
+                )
+            })
             .collect();
-        let selected_roots = self.db.optimize_bodies(&norm_roots);
+        let compiled = self.db.compile_bodies(&compile_keys);
 
-        for ((fi, pat, _, env_len), selected) in prepared.into_iter().zip(selected_roots) {
+        for ((fi, pat, _), (keep_box, choices)) in prepared.into_iter().zip(compiled) {
             let family = &families[fi];
-            let keep: Vec<usize> = if pat.is_empty() {
-                (0..env_len).collect()
-            } else {
-                let mut live = HashSet::new();
-                for &r in &selected {
-                    live.extend(facts::live_slots(&self.db.arena, r));
-                }
-                (0..env_len).filter(|i| live.contains(i)).collect()
-            };
-            let choices = self
-                .db
-                .place_selected(&selected, family.env, family.arity, &keep);
-
-            let keep_box: Box<[usize]> = keep.clone().into_boxed_slice();
             let mut offers = Vec::with_capacity(choices.len());
             for choice in choices {
                 let id = self.add_node(ShowNode::Execute {
-                    root: choice.slots.term(),
-                    env: family.env,
+                    fingerprint: choice.slots.fingerprint,
                     arity: family.arity,
-                    keep: keep_box.clone(),
+                    argc: keep_box.len(),
                     local: choice.facts.local_literals,
                 });
                 self.show.functions.entry(id).or_insert(choice);
@@ -597,7 +590,13 @@ impl Compiler {
             }
 
             let cache_key = (family.root, family.env, family.arity, pat);
-            cache.insert(cache_key, CompiledPattern { offers, keep });
+            cache.insert(
+                cache_key,
+                CompiledPattern {
+                    offers,
+                    keep: keep_box.to_vec(),
+                },
+            );
         }
     }
 
@@ -609,7 +608,6 @@ impl Compiler {
     ) {
         let mut prepared: Vec<(Pattern, TermId)> = Vec::new();
         let mut seen: HashSet<Pattern> = HashSet::new();
-        let env_len = self.db.arena.env_params(family.env).len();
 
         for &pat in patterns {
             let cache_key = (family.root, family.env, family.arity, pat.clone());
@@ -634,34 +632,27 @@ impl Compiler {
             return;
         }
 
-        let norm_roots: Vec<(TermId, bool)> = prepared
+        let compile_keys: Vec<(TermId, bool, EnvId, u32, bool)> = prepared
             .iter()
-            .map(|(_, root)| (*root, family.finite_nonneg))
+            .map(|(pat, root)| {
+                (
+                    *root,
+                    family.finite_nonneg,
+                    family.env,
+                    family.arity,
+                    pat.is_empty(),
+                )
+            })
             .collect();
-        let selected_roots = self.db.optimize_bodies(&norm_roots);
+        let compiled = self.db.compile_bodies(&compile_keys);
 
-        for ((pat, _), selected) in prepared.into_iter().zip(selected_roots) {
-            let keep: Vec<usize> = if pat.is_empty() {
-                (0..env_len).collect()
-            } else {
-                let mut live = HashSet::new();
-                for &r in &selected {
-                    live.extend(facts::live_slots(&self.db.arena, r));
-                }
-                (0..env_len).filter(|i| live.contains(i)).collect()
-            };
-            let choices = self
-                .db
-                .place_selected(&selected, family.env, family.arity, &keep);
-
-            let keep_box: Box<[usize]> = keep.clone().into_boxed_slice();
+        for ((pat, _), (keep_box, choices)) in prepared.into_iter().zip(compiled) {
             let mut offers = Vec::with_capacity(choices.len());
             for choice in choices {
                 let id = self.add_node(ShowNode::Execute {
-                    root: choice.slots.term(),
-                    env: family.env,
+                    fingerprint: choice.slots.fingerprint,
                     arity: family.arity,
-                    keep: keep_box.clone(),
+                    argc: keep_box.len(),
                     local: choice.facts.local_literals,
                 });
                 self.show.functions.entry(id).or_insert(choice);
@@ -669,7 +660,13 @@ impl Compiler {
             }
 
             let cache_key = (family.root, family.env, family.arity, pat);
-            cache.insert(cache_key, CompiledPattern { offers, keep });
+            cache.insert(
+                cache_key,
+                CompiledPattern {
+                    offers,
+                    keep: keep_box.to_vec(),
+                },
+            );
         }
     }
 
