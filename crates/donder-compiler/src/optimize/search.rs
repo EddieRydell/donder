@@ -140,10 +140,9 @@ fn optimize_batch_arena(
     let initial_term_count = theory.uf.term_.len() as u32;
 
     // All imported terms already have eager `term-meta` (including `fract-range`
-    // and `includes_center` fold bounds) and were pre-normalized on `Arena`, so
-    // advance `ranges`/`simplify` cursors past the seeded tick.
+    // and `includes_center` fold bounds) and confluent `simplify` settled inside
+    // `canonicalize()`, so advance `ranges` past the seeded tick.
     theory.sync_ranges();
-    theory.sync_simplify();
 
     if !affine_candidates.is_empty() {
         theory.step_validate(interner);

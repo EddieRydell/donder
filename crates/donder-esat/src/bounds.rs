@@ -1,6 +1,6 @@
 //! Outward numeric transfers used by the interval rules. The inputs
 //! are numbers and ranges only.
-use donder_language::values::Value as Lit;
+use donder_language::{ir::Binary, values::Value as Lit};
 use std::hash::{Hash, Hasher};
 
 /// An inclusive range of a numeric value, and whether it may be missing.
@@ -474,6 +474,88 @@ impl Band {
             Lit::Array(items) => list(items.len()),
             Lit::Marks(items) => list(items.len()),
             _ => Self::ANY,
+        }
+    }
+
+    /// Decide an integer `Min` or `Max` solely from operand bounds.
+    /// Returns `Some(true)` if the left operand always wins, `Some(false)` if
+    /// the right operand always wins.
+    pub fn decide_int_minmax(self, op: Binary, other: Self) -> Option<bool> {
+        match op {
+            Binary::Min => {
+                if self.entirely_le(other) {
+                    Some(true)
+                } else if other.entirely_le(self) {
+                    Some(false)
+                } else {
+                    None
+                }
+            }
+            Binary::Max => {
+                if other.entirely_le(self) {
+                    Some(true)
+                } else if self.entirely_le(other) {
+                    Some(false)
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        }
+    }
+
+    /// Decide a scalar comparison or equality solely from finite operand bounds.
+    pub fn decide_comparison(self, op: Binary, other: Self) -> Option<bool> {
+        if !self.is_finite() || !other.is_finite() {
+            return None;
+        }
+        match op {
+            Binary::Less => {
+                if self.entirely_less(other) {
+                    Some(true)
+                } else if other.entirely_le(self) {
+                    Some(false)
+                } else {
+                    None
+                }
+            }
+            Binary::LessEqual => {
+                if self.entirely_le(other) {
+                    Some(true)
+                } else if other.entirely_less(self) {
+                    Some(false)
+                } else {
+                    None
+                }
+            }
+            Binary::Greater => {
+                if other.entirely_less(self) {
+                    Some(true)
+                } else if self.entirely_le(other) {
+                    Some(false)
+                } else {
+                    None
+                }
+            }
+            Binary::GreaterEqual => {
+                if other.entirely_le(self) {
+                    Some(true)
+                } else if self.entirely_less(other) {
+                    Some(false)
+                } else {
+                    None
+                }
+            }
+            Binary::Equal | Binary::NotEqual => {
+                if self.entirely_less(other) || other.entirely_less(self) {
+                    Some(op == Binary::NotEqual)
+                } else if self.entirely_le(other) && other.entirely_le(self) {
+                    Some(op == Binary::Equal)
+                } else {
+                    None
+                }
+            }
+            _ => None,
         }
     }
 }

@@ -1432,75 +1432,17 @@ fn step_local(
         _ => {}
     }
 
-    // Priority 10..=17: integer clamp elimination.
+    // Priority 10..=17: integer clamp elimination (shared with `donder-esat`).
     if let Op::Binary(k, a, b) = op {
-        match k {
-            Binary::Min if *arena.ty(a) == Type::Int => {
-                if arena.bounds(a).entirely_le(arena.bounds(b)) {
-                    return Some(a);
-                }
-                if arena.bounds(b).entirely_le(arena.bounds(a)) {
-                    return Some(b);
-                }
-            }
-            Binary::Max if *arena.ty(a) == Type::Int => {
-                if arena.bounds(b).entirely_le(arena.bounds(a)) {
-                    return Some(a);
-                }
-                if arena.bounds(a).entirely_le(arena.bounds(b)) {
-                    return Some(b);
-                }
-            }
-            _ => {}
+        if *arena.ty(a) == Type::Int
+            && let Some(left) = arena.bounds(a).decide_int_minmax(k, arena.bounds(b))
+        {
+            return Some(if left { a } else { b });
         }
 
-        // Priority 70..=71: range-decided comparisons and equalities.
-        if arena.is_finite(a) && arena.is_finite(b) {
-            let ba = arena.bounds(a);
-            let bb = arena.bounds(b);
-            match k {
-                Binary::Less => {
-                    if ba.entirely_less(bb) {
-                        return Some(c.yes);
-                    }
-                    if bb.entirely_le(ba) {
-                        return Some(c.no);
-                    }
-                }
-                Binary::LessEqual => {
-                    if ba.entirely_le(bb) {
-                        return Some(c.yes);
-                    }
-                    if bb.entirely_less(ba) {
-                        return Some(c.no);
-                    }
-                }
-                Binary::Greater => {
-                    if bb.entirely_less(ba) {
-                        return Some(c.yes);
-                    }
-                    if ba.entirely_le(bb) {
-                        return Some(c.no);
-                    }
-                }
-                Binary::GreaterEqual => {
-                    if bb.entirely_le(ba) {
-                        return Some(c.yes);
-                    }
-                    if ba.entirely_less(bb) {
-                        return Some(c.no);
-                    }
-                }
-                Binary::Equal | Binary::NotEqual => {
-                    if ba.entirely_less(bb) || bb.entirely_less(ba) {
-                        return Some(if k == Binary::NotEqual { c.yes } else { c.no });
-                    }
-                    if ba.entirely_le(bb) && bb.entirely_le(ba) {
-                        return Some(if k == Binary::Equal { c.yes } else { c.no });
-                    }
-                }
-                _ => {}
-            }
+        // Priority 70..=71: range-decided comparisons and equalities (shared with `donder-esat`).
+        if let Some(res) = arena.bounds(a).decide_comparison(k, arena.bounds(b)) {
+            return Some(if res { c.yes } else { c.no });
         }
     }
 

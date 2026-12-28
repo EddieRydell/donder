@@ -64,6 +64,9 @@ const FIXED_DATUM_COUNT: usize = 9;
 /// Sentinel bit-pattern indicating a `Term` e-class has no known finite float literal.
 pub const NO_FLOAT_LIT: u64 = f64::NAN.to_bits();
 
+/// Sentinel indicating a `Term` e-class has no known constant `DatumId`.
+pub const NO_DATUM: DatumId = DatumId(u32::MAX);
+
 /// Eager per-e-class lattice metadata maintained automatically by `oatlog`'s
 /// `(analysis term-meta ...)` inside `canonicalize()`.
 #[derive(Copy, Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -74,6 +77,7 @@ pub struct TermMeta {
     pub iter_count: Interval,
     pub index_bound_stage: u8,
     pub float_lit_bits: u64,
+    pub const_datum: DatumId,
 }
 
 impl Default for TermMeta {
@@ -85,6 +89,7 @@ impl Default for TermMeta {
             iter_count: Interval::ANY,
             index_bound_stage: 4,
             float_lit_bits: NO_FLOAT_LIT,
+            const_datum: NO_DATUM,
         }
     }
 }
@@ -97,6 +102,7 @@ impl RelationElement for TermMeta {
         iter_count: Interval::ANY,
         index_bound_stage: 0,
         float_lit_bits: 0,
+        const_datum: DatumId::MIN_ID,
     };
     const MAX_ID: Self = Self {
         ty: TyId::MAX_ID,
@@ -105,6 +111,7 @@ impl RelationElement for TermMeta {
         iter_count: Interval::ANY,
         index_bound_stage: u8::MAX,
         float_lit_bits: u64::MAX,
+        const_datum: DatumId::MAX_ID,
     };
 }
 
@@ -118,6 +125,7 @@ impl TermMeta {
             iter_count: Interval::ANY,
             index_bound_stage: 4,
             float_lit_bits: NO_FLOAT_LIT,
+            const_datum: NO_DATUM,
         }
     }
 }
@@ -515,6 +523,13 @@ oatlog::compile_egraph_strict!(
             } else {
                 a.float_lit_bits.min(b.float_lit_bits)
             };
+            let const_datum = if a.const_datum == NO_DATUM {
+                b.const_datum
+            } else if b.const_datum == NO_DATUM {
+                a.const_datum
+            } else {
+                a.const_datum.min(b.const_datum)
+            };
             TermMeta {
                 ty: a.ty,
                 min_stage: a.min_stage.min(b.min_stage),
@@ -522,6 +537,7 @@ oatlog::compile_egraph_strict!(
                 iter_count: a.iter_count.intersect(b.iter_count),
                 index_bound_stage: a.index_bound_stage.min(b.index_bound_stage),
                 float_lit_bits,
+                const_datum,
             }
         }
 
@@ -548,6 +564,7 @@ oatlog::compile_egraph_strict!(
                 iter_count: Interval::ANY,
                 index_bound_stage: 4,
                 float_lit_bits,
+                const_datum: d,
             }
         }
 
@@ -688,6 +705,7 @@ oatlog::compile_egraph_strict!(
                 iter_count,
                 index_bound_stage: bound_stage,
                 float_lit_bits: NO_FLOAT_LIT,
+                const_datum: NO_DATUM,
             }
         }
 
@@ -927,65 +945,321 @@ oatlog::compile_egraph_strict!(
             !matches!(op, Name::Table | Name::RunningSum)
         }
 
-        // --- Constant folding ---
-        #[prim_func(name = "eval-unary")]
-        fn prim_eval_unary(
-            ctx: &mut SearchInterner,
-            op: Name,
-            a: DatumId,
-            t: TyId,
-        ) -> Option<DatumId> {
-            let res = {
-                let val = &ctx.get_datum(a).value;
-                let ty = ctx.get_ty(t);
-                scalar::unary(Unary::from(op), val).map(|x| Constant {
-                    ty: ty.clone(),
-                    value: scalar::numeric(x),
-                })
-            };
-            res.map(|c| ctx.intern_datum_owned(c))
+        // --- Confluent single-pass simplifiers (O(1) match dispatch using TermMeta) ---
+        #[prim_func(name = "is-const-meta")]
+        fn prim_is_const_meta(m: TermMeta) -> bool {
+            m.const_datum != NO_DATUM
         }
 
-        #[prim_func(name = "eval-binary")]
-        fn prim_eval_binary(
+        #[prim_func(name = "simplify-unary-const")]
+        fn prim_simplify_unary_const(
             ctx: &mut SearchInterner,
             op: Name,
-            a: DatumId,
-            b_id: DatumId,
-            t: TyId,
+            ma: TermMeta,
+            mt: TermMeta,
         ) -> Option<DatumId> {
-            let res = {
-                let va = &ctx.get_datum(a).value;
-                let vb = &ctx.get_datum(b_id).value;
-                let ty = ctx.get_ty(t);
-                scalar::binary(Binary::from(op), va, vb, ty).map(|x| Constant {
-                    ty: ty.clone(),
-                    value: scalar::numeric(x),
-                })
-            };
-            res.map(|c| ctx.intern_datum_owned(c))
+            if ma.const_datum != NO_DATUM {
+                let res = {
+                    let val = &ctx.get_datum(ma.const_datum).value;
+                    let ty = ctx.get_ty(mt.ty);
+                    scalar::unary(Unary::from(op), val).map(|x| Constant {
+                        ty: ty.clone(),
+                        value: scalar::numeric(x),
+                    })
+                };
+                if let Some(c) = res {
+                    return Some(ctx.intern_datum_owned(c));
+                }
+            }
+            if mt.const_datum == NO_DATUM {
+                if mt.ty == TY_INT
+                    && let Some(v) = mt.bounds.exact_int()
+                {
+                    return Some(ctx.intern_datum_owned(Constant {
+                        ty: Type::Int,
+                        value: Lit::Int(v),
+                    }));
+                }
+                if mt.ty == TY_FLOAT
+                    && let Some(v) = mt.bounds.exact_float()
+                {
+                    return Some(ctx.intern_datum_owned(Constant {
+                        ty: Type::Float,
+                        value: Lit::Float(v),
+                    }));
+                }
+            }
+            None
         }
 
-        #[prim_func(name = "eval-ternary")]
-        fn prim_eval_ternary(
+        #[prim_func(name = "simplify-binary-term")]
+        fn prim_simplify_binary_term(
+            op: Name,
+            a: Term,
+            ma: TermMeta,
+            b: Term,
+            mb: TermMeta,
+        ) -> Option<Term> {
+            match Binary::from(op) {
+                Binary::Add => {
+                    if matches!(mb.const_datum, DATUM_IZ | DATUM_ZERO | DATUM_BLACK) {
+                        return Some(a);
+                    }
+                    if matches!(ma.const_datum, DATUM_IZ | DATUM_ZERO | DATUM_BLACK) {
+                        return Some(b);
+                    }
+                }
+                Binary::Subtract if matches!(mb.const_datum, DATUM_IZ | DATUM_ZERO) => {
+                    return Some(a);
+                }
+                Binary::Multiply => {
+                    if matches!(mb.const_datum, DATUM_IO | DATUM_ONE) {
+                        return Some(a);
+                    }
+                    if matches!(ma.const_datum, DATUM_IO | DATUM_ONE) {
+                        return Some(b);
+                    }
+                }
+                Binary::Divide if matches!(mb.const_datum, DATUM_IO | DATUM_ONE) => {
+                    return Some(a);
+                }
+                bin @ (Binary::Min | Binary::Max) => {
+                    if a == b {
+                        return Some(a);
+                    }
+                    if ma.ty == TY_INT
+                        && let Some(left) = ma.bounds.decide_int_minmax(bin, mb.bounds)
+                    {
+                        return Some(if left { a } else { b });
+                    }
+                }
+                Binary::Power if mb.const_datum == DATUM_ONE => {
+                    return Some(a);
+                }
+                Binary::ValueOr if a == b || ma.const_datum == DATUM_MISSING => {
+                    return Some(b);
+                }
+                _ => {}
+            }
+            None
+        }
+
+        #[prim_func(name = "simplify-binary-const")]
+        fn prim_simplify_binary_const(
             ctx: &mut SearchInterner,
             op: Name,
-            a: DatumId,
-            b_id: DatumId,
-            c_id: DatumId,
-            t: TyId,
+            a: Term,
+            ma: TermMeta,
+            b: Term,
+            mb: TermMeta,
+            mt: TermMeta,
         ) -> Option<DatumId> {
-            let res = {
-                let va = &ctx.get_datum(a).value;
-                let vb = &ctx.get_datum(b_id).value;
-                let vc = &ctx.get_datum(c_id).value;
-                let ty = ctx.get_ty(t);
-                scalar::ternary(Ternary::from(op), va, vb, vc).map(|x| Constant {
-                    ty: ty.clone(),
-                    value: scalar::numeric(x),
-                })
-            };
-            res.map(|c| ctx.intern_datum_owned(c))
+            let bin = Binary::from(op);
+            if ma.const_datum != NO_DATUM && mb.const_datum != NO_DATUM {
+                let res = {
+                    let va = &ctx.get_datum(ma.const_datum).value;
+                    let vb = &ctx.get_datum(mb.const_datum).value;
+                    let ty = ctx.get_ty(mt.ty);
+                    scalar::binary(bin, va, vb, ty).map(|x| Constant {
+                        ty: ty.clone(),
+                        value: scalar::numeric(x),
+                    })
+                };
+                if let Some(c) = res {
+                    return Some(ctx.intern_datum_owned(c));
+                }
+            }
+            match bin {
+                Binary::Multiply => {
+                    if (ma.const_datum == DATUM_BLACK && mb.bounds.is_finite())
+                        || (mb.const_datum == DATUM_BLACK && ma.bounds.is_finite())
+                    {
+                        return Some(DATUM_BLACK);
+                    }
+                    if mb.const_datum == DATUM_ZERO && ma.bounds.is_finite() {
+                        if ma.ty == TY_COLOR {
+                            return Some(DATUM_BLACK);
+                        }
+                        if ma.ty == TY_FLOAT {
+                            return Some(DATUM_ZERO);
+                        }
+                    }
+                    if ma.const_datum == DATUM_ZERO && mb.bounds.is_finite() {
+                        if mb.ty == TY_COLOR {
+                            return Some(DATUM_BLACK);
+                        }
+                        if mb.ty == TY_FLOAT {
+                            return Some(DATUM_ZERO);
+                        }
+                    }
+                }
+                Binary::Power if mb.const_datum == DATUM_ZERO && ma.bounds.is_finite() => {
+                    return Some(DATUM_ONE);
+                }
+                Binary::Equal | Binary::NotEqual if a == b && ma.ty != TY_FLOAT => {
+                    return Some(if bin == Binary::Equal {
+                        DATUM_YES
+                    } else {
+                        DATUM_NO
+                    });
+                }
+                _ => {
+                    if let Some(res) = ma.bounds.decide_comparison(bin, mb.bounds) {
+                        return Some(if res { DATUM_YES } else { DATUM_NO });
+                    }
+                }
+            }
+            if mt.const_datum == NO_DATUM {
+                if mt.ty == TY_INT
+                    && let Some(v) = mt.bounds.exact_int()
+                {
+                    return Some(ctx.intern_datum_owned(Constant {
+                        ty: Type::Int,
+                        value: Lit::Int(v),
+                    }));
+                }
+                if mt.ty == TY_FLOAT
+                    && let Some(v) = mt.bounds.exact_float()
+                {
+                    return Some(ctx.intern_datum_owned(Constant {
+                        ty: Type::Float,
+                        value: Lit::Float(v),
+                    }));
+                }
+            }
+            None
+        }
+
+        #[prim_func(name = "simplify-ternary-term")]
+        fn prim_simplify_ternary_term(
+            op: Name,
+            a: Term,
+            ma: TermMeta,
+            b: Term,
+            mb: TermMeta,
+            _c: Term,
+            mc: TermMeta,
+        ) -> Option<Term> {
+            if Ternary::from(op) == Ternary::Mix {
+                if a == b && ma.bounds.is_finite() && mc.bounds.is_finite() {
+                    return Some(a);
+                }
+                if mc.float_lit_bits != NO_FLOAT_LIT {
+                    let k = f64::from_bits(mc.float_lit_bits);
+                    if k == 0.0 && mb.bounds.is_finite() {
+                        return Some(a);
+                    }
+                    if k == 1.0 && ma.bounds.is_finite() {
+                        return Some(b);
+                    }
+                }
+            }
+            None
+        }
+
+        #[prim_func(name = "simplify-ternary-const")]
+        fn prim_simplify_ternary_const(
+            ctx: &mut SearchInterner,
+            op: Name,
+            ma: TermMeta,
+            mb: TermMeta,
+            mc: TermMeta,
+            mt: TermMeta,
+        ) -> Option<DatumId> {
+            let tern = Ternary::from(op);
+            if ma.const_datum != NO_DATUM
+                && mb.const_datum != NO_DATUM
+                && mc.const_datum != NO_DATUM
+            {
+                let res = {
+                    let va = &ctx.get_datum(ma.const_datum).value;
+                    let vb = &ctx.get_datum(mb.const_datum).value;
+                    let vc = &ctx.get_datum(mc.const_datum).value;
+                    let ty = ctx.get_ty(mt.ty);
+                    scalar::ternary(tern, va, vb, vc).map(|x| Constant {
+                        ty: ty.clone(),
+                        value: scalar::numeric(x),
+                    })
+                };
+                if let Some(c) = res {
+                    return Some(ctx.intern_datum_owned(c));
+                }
+            }
+            if tern == Ternary::Hsv && mc.const_datum == DATUM_ZERO && mb.bounds.is_finite() {
+                return Some(DATUM_BLACK);
+            }
+            if mt.const_datum == NO_DATUM {
+                if mt.ty == TY_INT
+                    && let Some(v) = mt.bounds.exact_int()
+                {
+                    return Some(ctx.intern_datum_owned(Constant {
+                        ty: Type::Int,
+                        value: Lit::Int(v),
+                    }));
+                }
+                if mt.ty == TY_FLOAT
+                    && let Some(v) = mt.bounds.exact_float()
+                {
+                    return Some(ctx.intern_datum_owned(Constant {
+                        ty: Type::Float,
+                        value: Lit::Float(v),
+                    }));
+                }
+            }
+            None
+        }
+
+        #[prim_func(name = "simplify-choose-term")]
+        fn prim_simplify_choose_term(
+            c: Term,
+            mc: TermMeta,
+            a: Term,
+            ma: TermMeta,
+            b: Term,
+            mb: TermMeta,
+        ) -> Option<Term> {
+            if mc.const_datum == DATUM_YES {
+                return Some(a);
+            }
+            if mc.const_datum == DATUM_NO {
+                return Some(b);
+            }
+            if a == b {
+                return Some(a);
+            }
+            if ma.const_datum == DATUM_YES && mb.const_datum == DATUM_NO {
+                return Some(c);
+            }
+            None
+        }
+
+        #[prim_func(name = "simplify-choose-const")]
+        fn prim_simplify_choose_const(
+            ctx: &mut SearchInterner,
+            _mc: TermMeta,
+            _ma: TermMeta,
+            _mb: TermMeta,
+            mt: TermMeta,
+        ) -> Option<DatumId> {
+            if mt.const_datum == NO_DATUM {
+                if mt.ty == TY_INT
+                    && let Some(v) = mt.bounds.exact_int()
+                {
+                    return Some(ctx.intern_datum_owned(Constant {
+                        ty: Type::Int,
+                        value: Lit::Int(v),
+                    }));
+                }
+                if mt.ty == TY_FLOAT
+                    && let Some(v) = mt.bounds.exact_float()
+                {
+                    return Some(ctx.intern_datum_owned(Constant {
+                        ty: Type::Float,
+                        value: Lit::Float(v),
+                    }));
+                }
+            }
+            None
         }
 
         // --- Exponent helpers ---
@@ -1244,101 +1518,43 @@ oatlog::compile_egraph_strict!(
                (= ma (term-meta a)) (is-int ma) (is-finite x))
               ((set (under h t) (running-sum-int x n))) :ruleset ranges)
 
-        // Native :subsume simplifications for terms constructed during search.
-        (ruleset simplify)
-        (rule ((= t (Unary op (Const a))) (= mt (term-meta t)) (= x (eval-unary op a (meta-ty mt))))
-              ((let r (Const x)) (union t r) (subsume (Unary op (Const a)))) :ruleset simplify)
-        (rule ((= t (Binary op (Const a) (Const b))) (= mt (term-meta t)) (= x (eval-binary op a b (meta-ty mt))))
-              ((let r (Const x)) (union t r) (subsume (Binary op (Const a) (Const b)))) :ruleset simplify)
-        (rule ((= t (Ternary op (Const a) (Const b) (Const c))) (= mt (term-meta t)) (= x (eval-ternary op a b c (meta-ty mt))))
-              ((let r (Const x)) (union t r) (subsume (Ternary op (Const a) (Const b) (Const c)))) :ruleset simplify)
+        // Eager confluent hooks: run directly inside `canonicalize()` before
+        // `update_finalize()` on newly inserted/re-canonicalized rows and
+        // tightened `term-meta` keys — zero Datalog joins, zero secondary indexes.
+        (confluent Term
+            :analysis term-meta
+            :on-insert (
+                (Unary simplify-unary-const -> Const)
+                (Binary simplify-binary-term -> id)
+                (Binary simplify-binary-const -> Const)
+                (Ternary simplify-ternary-term -> id)
+                (Ternary simplify-ternary-const -> Const)
+                (Choose simplify-choose-term -> id)
+                (Choose simplify-choose-const -> Const)
+            ))
 
-        (rule ((= t (Unary $Red (Ternary $Rgb r g b))))
-              ((union t r) (subsume (Unary $Red (Ternary $Rgb r g b)))) :ruleset simplify)
-        (rule ((= t (Unary $Green (Ternary $Rgb r g b))))
-              ((union t g) (subsume (Unary $Green (Ternary $Rgb r g b)))) :ruleset simplify)
-        (rule ((= t (Unary $Blue (Ternary $Rgb r g b))))
-              ((union t b) (subsume (Unary $Blue (Ternary $Rgb r g b)))) :ruleset simplify)
-        (rule ((= t (Unary $Not (Unary $Not a))))
-              ((union t a) (subsume (Unary $Not (Unary $Not a)))) :ruleset simplify)
-        (rule ((= t (Unary $Negate (Unary $Negate a))))
-              ((union t a) (subsume (Unary $Negate (Unary $Negate a)))) :ruleset simplify)
-        (rule ((= t (Binary $Add a $iz)))
-              ((union t a) (subsume (Binary $Add a $iz))) :ruleset simplify)
-        (rule ((= t (Binary $Add $iz a)))
-              ((union t a) (subsume (Binary $Add $iz a))) :ruleset simplify)
-        (rule ((= t (Binary $Add a $zero)))
-              ((union t a) (subsume (Binary $Add a $zero))) :ruleset simplify)
-        (rule ((= t (Binary $Add $zero a)))
-              ((union t a) (subsume (Binary $Add $zero a))) :ruleset simplify)
-        (rule ((= t (Binary $Add a $black)))
-              ((union t a) (subsume (Binary $Add a $black))) :ruleset simplify)
-        (rule ((= t (Binary $Add $black a)))
-              ((union t a) (subsume (Binary $Add $black a))) :ruleset simplify)
-        (rule ((= t (Binary $Subtract a $iz)))
-              ((union t a) (subsume (Binary $Subtract a $iz))) :ruleset simplify)
-        (rule ((= t (Binary $Subtract a $zero)))
-              ((union t a) (subsume (Binary $Subtract a $zero))) :ruleset simplify)
-        (rule ((= t (Binary $Multiply a $io)))
-              ((union t a) (subsume (Binary $Multiply a $io))) :ruleset simplify)
-        (rule ((= t (Binary $Multiply $io a)))
-              ((union t a) (subsume (Binary $Multiply $io a))) :ruleset simplify)
-        (rule ((= t (Binary $Multiply a $one)))
-              ((union t a) (subsume (Binary $Multiply a $one))) :ruleset simplify)
-        (rule ((= t (Binary $Multiply $one a)))
-              ((union t a) (subsume (Binary $Multiply $one a))) :ruleset simplify)
-        (rule ((= t (Binary $Divide a $io)))
-              ((union t a) (subsume (Binary $Divide a $io))) :ruleset simplify)
-        (rule ((= t (Binary $Divide a $one)))
-              ((union t a) (subsume (Binary $Divide a $one))) :ruleset simplify)
-        (rule ((= t (Binary $Min a a)))
-              ((union t a) (subsume (Binary $Min a a))) :ruleset simplify)
-        (rule ((= t (Binary $Max a a)))
-              ((union t a) (subsume (Binary $Max a a))) :ruleset simplify)
-        (rule ((= t (Binary $Multiply $black x)) (= mx (term-meta x)) (is-finite-meta mx))
-              ((union t $black) (subsume (Binary $Multiply $black x))) :ruleset simplify)
-        (rule ((= t (Binary $Multiply a $zero)) (= ma (term-meta a)) (is-color ma) (is-finite-meta ma))
-              ((union t $black) (subsume (Binary $Multiply a $zero))) :ruleset simplify)
-        (rule ((= t (Binary $Multiply a $zero)) (= ma (term-meta a)) (is-float ma) (is-finite-meta ma))
-              ((union t $zero) (subsume (Binary $Multiply a $zero))) :ruleset simplify)
-        (rule ((= t (Binary $Multiply $zero a)) (= ma (term-meta a)) (is-float ma) (is-finite-meta ma))
-              ((union t $zero) (subsume (Binary $Multiply $zero a))) :ruleset simplify)
-        (rule ((= t (Binary $Power a $zero)) (= ma (term-meta a)) (is-finite-meta ma))
-              ((union t $one) (subsume (Binary $Power a $zero))) :ruleset simplify)
-        (rule ((= t (Binary $Power a $one)))
-              ((union t a) (subsume (Binary $Power a $one))) :ruleset simplify)
-        (rule ((= t (Ternary $Hsv h s $zero)) (= ms (term-meta s)) (is-finite-meta ms))
-              ((union t $black) (subsume (Ternary $Hsv h s $zero))) :ruleset simplify)
+        // Structural 2-level confluent simplifications: settled automatically
+        // inside `canonicalize()` with dirty-table early skip and auto `:subsume`.
+        (ruleset simplify :confluent)
+
+        (rewrite (Unary $Red (Ternary $Rgb r g b)) r :ruleset simplify)
+        (rewrite (Unary $Green (Ternary $Rgb r g b)) g :ruleset simplify)
+        (rewrite (Unary $Blue (Ternary $Rgb r g b)) b :ruleset simplify)
+        (rewrite (Unary $Not (Unary $Not a)) a :ruleset simplify)
+        (rewrite (Unary $Negate (Unary $Negate a)) a :ruleset simplify)
         (rule ((= t (Ternary $Hsv h s v)) (= ms (term-meta s)) (is-zero-lit ms)
                (= mv (term-meta v)) (is-finite-meta mv))
               ((let r (Ternary $Rgb v v v)) (union t r) (subsume (Ternary $Hsv h s v))) :ruleset simplify)
         (rule ((= t (Unary $Sqrt (Binary $Multiply x x))) (= mx (term-meta x)) (is-float mx)
                (= mt (term-meta t)) (is-finite-meta mt))
               ((let r (Unary $Abs x)) (union t r) (subsume (Unary $Sqrt (Binary $Multiply x x)))) :ruleset simplify)
-        (rule ((= t (Ternary $Mix a a k)) (= ma (term-meta a)) (is-finite-meta ma)
-               (= mk (term-meta k)) (is-finite-meta mk))
-              ((union t a) (subsume (Ternary $Mix a a k))) :ruleset simplify)
-        (rule ((= t (Ternary $Mix a b k)) (= mk (term-meta k)) (is-zero-lit mk)
-               (= mb (term-meta b)) (is-finite-meta mb))
-              ((union t a) (subsume (Ternary $Mix a b k))) :ruleset simplify)
-        (rule ((= t (Ternary $Mix a b k)) (= mk (term-meta k)) (is-one-lit mk)
-               (= ma (term-meta a)) (is-finite-meta ma))
-              ((union t b) (subsume (Ternary $Mix a b k))) :ruleset simplify)
-        (rule ((= t (Choose $yes a b)))
-              ((union t a) (subsume (Choose $yes a b))) :ruleset simplify)
-        (rule ((= t (Choose $no a b)))
-              ((union t b) (subsume (Choose $no a b))) :ruleset simplify)
-        (rule ((= t (Choose c a a)))
-              ((union t a) (subsume (Choose c a a))) :ruleset simplify)
-        (rule ((= t (Choose c $yes $no)))
-              ((union t c) (subsume (Choose c $yes $no))) :ruleset simplify)
-        (rule ((= t (Choose c $no $yes)))
-              ((let r (Unary $Not c)) (union t r) (subsume (Choose c $no $yes))) :ruleset simplify)
-        (rule ((= t (Choose (Unary $Not c) a b)))
-              ((let r (Choose c b a)) (union t r) (subsume (Choose (Unary $Not c) a b))) :ruleset simplify)
+        (rewrite (Choose c $no $yes) (Unary $Not c) :ruleset simplify)
+        (rewrite (Choose (Unary $Not c) a b) (Choose c b a) :ruleset simplify)
+        (rewrite (Choose c (Choose c x y) b) (Choose c x b) :ruleset simplify)
+        (rewrite (Choose c a (Choose c x y)) (Choose c a y) :ruleset simplify)
 
         (schedule settle
-            (saturate (seq (saturate ranges) (saturate simplify))))
+            (saturate ranges))
 
         // Equality saturation rules directly on Term.
         (ruleset analyze)
@@ -1483,7 +1699,7 @@ oatlog::compile_egraph_strict!(
         (relation At (bool Term Term Term i64))
         (relation AtValue (bool Term Term Term i64 Term))
         (rule ((Threshold n side x k a y)) ((At side x k y 4)) :ruleset derive)
-        (rule ((At side x k y d) (= y (Const _)))
+        (rule ((At side x k y d) (= my (term-meta y)) (is-const-meta my))
               ((AtValue side x k y d y)) :ruleset derive)
         (rule ((At true x k y d) (> d 0) (= y (Ternary $Clamp x k h))
                (= mk (term-meta k)) (is-finite-meta mk)

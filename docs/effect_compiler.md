@@ -441,13 +441,14 @@ The loader and language server both use source checking alone.
 Each search starts at a normalized `Arena` root after binding and
 specialization. [Batched search](../crates/donder-compiler/src/optimize/search.rs)
 groups up to 8 uncached bodies per transient AOT-compiled `oatlog`
-`Theory`, maintaining per-e-class type, min-stage, bounds, iteration counts
-and float-literal facts eagerly via `oatlog`'s `(analysis term-meta ...)`
-hook on insert and merge, alongside parameter metadata on `SearchInterner`.
-Strictly-dominant simplifications in
-[`engine.rs`](../crates/donder-esat/src/engine.rs)
-use native `:subsume` / `(subsume ...)` to hide superseded enodes from
-future matching and extraction.
+`Theory`, maintaining per-e-class type, min-stage, bounds, iteration counts,
+float-literal, and constant-datum facts eagerly via `oatlog`'s
+`(analysis term-meta ...)` hook on insert and merge alongside parameter
+metadata on `SearchInterner`. Confluent local simplifications run eagerly
+inside `canonicalize()` via `(confluent Term :analysis term-meta ...)` hooks
+(before `update_finalize()`, with zero Datalog joins or extra secondary
+indexes) and structural 2-level rules in `(ruleset simplify :confluent)`,
+subsuming superseded enodes automatically.
 
 [Affine collection](../crates/donder-compiler/src/optimize/affine.rs) on `ir::Arena` first proposes one distributed candidate
 per eligible maximal linear region. A shared expression begins a separate
