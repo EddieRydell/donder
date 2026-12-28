@@ -97,6 +97,8 @@ pub struct TermMeta {
     pub iter_count: Interval,
     pub float_lit_bits: u64,
     pub const_datum: DatumId,
+    pub min_depth: u8,
+    pub stage4_depth: u8,
     pub free_indices: u64,
 }
 
@@ -112,6 +114,8 @@ impl Default for TermMeta {
             iter_count: Interval::ANY,
             float_lit_bits: NO_FLOAT_LIT,
             const_datum: NO_DATUM,
+            min_depth: u8::MAX,
+            stage4_depth: u8::MAX,
             free_indices: 0,
         }
     }
@@ -128,6 +132,8 @@ impl RelationElement for TermMeta {
         iter_count: Interval::ANY,
         float_lit_bits: 0,
         const_datum: DatumId::MIN_ID,
+        min_depth: 0,
+        stage4_depth: 0,
         free_indices: 0,
     };
     const MAX_ID: Self = Self {
@@ -140,8 +146,19 @@ impl RelationElement for TermMeta {
         iter_count: Interval::ANY,
         float_lit_bits: u64::MAX,
         const_datum: DatumId::MAX_ID,
+        min_depth: u8::MAX,
+        stage4_depth: u8::MAX,
         free_indices: u64::MAX,
     };
+}
+
+#[inline]
+const fn s4_depth(min_stage: u8, child_max: u8) -> u8 {
+    if min_stage < 4 {
+        0
+    } else {
+        child_max.saturating_add(1)
+    }
 }
 
 impl TermMeta {
@@ -157,6 +174,8 @@ impl TermMeta {
             iter_count: Interval::ANY,
             float_lit_bits: NO_FLOAT_LIT,
             const_datum: NO_DATUM,
+            min_depth: 0,
+            stage4_depth: s4_depth(min_stage, 0),
             free_indices: 0,
         }
     }
@@ -169,6 +188,27 @@ impl TermMeta {
         flags: u8,
         free_indices: u64,
     ) -> Self {
+        Self::with_depth(
+            ty,
+            min_stage,
+            bounds,
+            flags,
+            free_indices,
+            0,
+            s4_depth(min_stage, 0),
+        )
+    }
+
+    #[inline]
+    pub const fn with_depth(
+        ty: TyId,
+        min_stage: u8,
+        bounds: Band,
+        flags: u8,
+        free_indices: u64,
+        min_depth: u8,
+        stage4_depth: u8,
+    ) -> Self {
         Self {
             ty,
             min_stage,
@@ -179,6 +219,8 @@ impl TermMeta {
             iter_count: Interval::ANY,
             float_lit_bits: NO_FLOAT_LIT,
             const_datum: NO_DATUM,
+            min_depth,
+            stage4_depth,
             free_indices,
         }
     }
@@ -677,6 +719,8 @@ oatlog::compile_egraph_strict!(
         (extern-const $Min Name "Name::Min")
         (extern-const $Max Name "Name::Max")
         (extern-const $Power Name "Name::Power")
+        (extern-const $Equal Name "Name::Equal")
+        (extern-const $NotEqual Name "Name::NotEqual")
         (extern-const $Less Name "Name::Less")
         (extern-const $LessEqual Name "Name::LessEqual")
         (extern-const $Greater Name "Name::Greater")
@@ -687,8 +731,15 @@ oatlog::compile_egraph_strict!(
         (extern-const $Mix Name "Name::Mix")
         (extern-const $Clamp Name "Name::Clamp")
         (extern-const $Sum Name "Name::Sum")
+        (extern-const $Any Name "Name::Any")
+        (extern-const $All Name "Name::All")
+        (extern-const $First Name "Name::First")
+        (extern-const $Last Name "Name::Last")
         (extern-const $Table Name "Name::Table")
         (extern-const $RunningSum Name "Name::RunningSum")
+        (extern-const $Local Name "Name::Local")
+        (extern-const $Skip Name "Name::Skip")
+        (extern-const $PixelIndex Name "Name::PixelIndex")
 
         (datatype Env
             (BodyEnv i64)
@@ -769,6 +820,8 @@ oatlog::compile_egraph_strict!(
                 iter_count: a.iter_count.intersect(b.iter_count),
                 float_lit_bits,
                 const_datum,
+                min_depth: a.min_depth.min(b.min_depth),
+                stage4_depth: a.stage4_depth.min(b.stage4_depth),
                 free_indices,
             }
         }
@@ -799,6 +852,8 @@ oatlog::compile_egraph_strict!(
                 iter_count: Interval::ANY,
                 float_lit_bits,
                 const_datum: d,
+                min_depth: 0,
+                stage4_depth: 0,
                 free_indices: 0,
             }
         }
@@ -837,18 +892,28 @@ oatlog::compile_egraph_strict!(
         #[prim_func(name = "meta-read")]
         fn prim_meta_read(_e: Env, _i: i64, _m: Name, a: TermMeta) -> TermMeta {
             let flags = (a.flags & (META_HAS_ORDERED | META_FREE_OVERFLOW)) | META_HAS_VARYING;
-            TermMeta::with_facts(TY_COLOR, 4, Band::ANY, flags, a.free_indices)
+            TermMeta::with_depth(
+                TY_COLOR,
+                4,
+                Band::ANY,
+                flags,
+                a.free_indices,
+                a.min_depth.saturating_add(1),
+                s4_depth(4, a.stage4_depth),
+            )
         }
 
         #[prim_func(name = "meta-scan")]
         fn prim_meta_scan(_e: Env, _i: i64, _d: Name, a: TermMeta, b: TermMeta) -> TermMeta {
             let (flags, free) = combine_free(a, b);
-            TermMeta::with_facts(
+            TermMeta::with_depth(
                 TY_COLOR,
                 4,
                 Band::ANY,
                 flags | META_HAS_ORDERED | META_HAS_VARYING,
                 free,
+                a.min_depth.max(b.min_depth).saturating_add(1),
+                s4_depth(4, a.stage4_depth.max(b.stage4_depth)),
             )
         }
 
@@ -868,12 +933,27 @@ oatlog::compile_egraph_strict!(
             } else {
                 j.free_indices | a.free_indices | b.free_indices | c.free_indices
             };
-            TermMeta::with_facts(
+            let md = j
+                .min_depth
+                .max(a.min_depth)
+                .max(b.min_depth)
+                .max(c.min_depth)
+                .saturating_add(1);
+            let s4d = s4_depth(
+                4,
+                j.stage4_depth
+                    .max(a.stage4_depth)
+                    .max(b.stage4_depth)
+                    .max(c.stage4_depth),
+            );
+            TermMeta::with_depth(
                 TY_COLOR,
                 4,
                 Band::ANY,
                 flags | META_HAS_ORDERED | META_HAS_VARYING,
                 free,
+                md,
+                s4d,
             )
         }
 
@@ -891,7 +971,15 @@ oatlog::compile_egraph_strict!(
             if matches!(u, Unary::GroupMin | Unary::GroupMax) {
                 flags &= !META_HAS_VARYING;
             }
-            TermMeta::with_facts(ty, st, bounds, flags, a.free_indices)
+            TermMeta::with_depth(
+                ty,
+                st,
+                bounds,
+                flags,
+                a.free_indices,
+                a.min_depth.saturating_add(1),
+                s4_depth(st, a.stage4_depth),
+            )
         }
 
         #[prim_func(name = "meta-binary")]
@@ -911,7 +999,15 @@ oatlog::compile_egraph_strict!(
                 bounds = bounds.intersect(abs.times(abs));
             }
             let (flags, free) = combine_free(a, b);
-            TermMeta::with_facts(ty, st, bounds, flags, free)
+            TermMeta::with_depth(
+                ty,
+                st,
+                bounds,
+                flags,
+                free,
+                a.min_depth.max(b.min_depth).saturating_add(1),
+                s4_depth(st, a.stage4_depth.max(b.stage4_depth)),
+            )
         }
 
         #[prim_func(name = "meta-ternary")]
@@ -932,7 +1028,15 @@ oatlog::compile_egraph_strict!(
             } else {
                 a.free_indices | b.free_indices | c.free_indices
             };
-            TermMeta::with_facts(ty, st, bounds, flags, free)
+            TermMeta::with_depth(
+                ty,
+                st,
+                bounds,
+                flags,
+                free,
+                a.min_depth.max(b.min_depth).max(c.min_depth).saturating_add(1),
+                s4_depth(st, a.stage4_depth.max(b.stage4_depth).max(c.stage4_depth)),
+            )
         }
 
         #[prim_func(name = "meta-quaternary")]
@@ -957,7 +1061,25 @@ oatlog::compile_egraph_strict!(
             } else {
                 a.free_indices | b.free_indices | c.free_indices | d.free_indices
             };
-            TermMeta::with_facts(ty, st, Band::ANY, flags, free)
+            TermMeta::with_depth(
+                ty,
+                st,
+                Band::ANY,
+                flags,
+                free,
+                a.min_depth
+                    .max(b.min_depth)
+                    .max(c.min_depth)
+                    .max(d.min_depth)
+                    .saturating_add(1),
+                s4_depth(
+                    st,
+                    a.stage4_depth
+                        .max(b.stage4_depth)
+                        .max(c.stage4_depth)
+                        .max(d.stage4_depth),
+                ),
+            )
         }
 
         #[prim_func(name = "meta-choose")]
@@ -970,7 +1092,15 @@ oatlog::compile_egraph_strict!(
             } else {
                 c.free_indices | a.free_indices | b.free_indices
             };
-            TermMeta::with_facts(a.ty, st, a.bounds.union(b.bounds), flags, free)
+            TermMeta::with_depth(
+                a.ty,
+                st,
+                a.bounds.union(b.bounds),
+                flags,
+                free,
+                c.min_depth.max(a.min_depth).max(b.min_depth).saturating_add(1),
+                s4_depth(st, c.stage4_depth.max(a.stage4_depth).max(b.stage4_depth)),
+            )
         }
 
         #[prim_func(name = "meta-index")]
@@ -1015,6 +1145,8 @@ oatlog::compile_egraph_strict!(
                 iter_count,
                 float_lit_bits: NO_FLOAT_LIT,
                 const_datum: NO_DATUM,
+                min_depth: lo.min_depth.max(hi.min_depth).saturating_add(1),
+                stage4_depth: s4_depth(min_stage, lo.stage4_depth.max(hi.stage4_depth)),
                 free_indices,
             }
         }
@@ -1084,17 +1216,32 @@ oatlog::compile_egraph_strict!(
                 (j.free_indices | body.free_indices | filter.free_indices | seed.free_indices)
                     & !j.own_index_mask()
             };
-            TermMeta::with_facts(ty, st, bounds, flags, free_indices)
+            let md = j
+                .min_depth
+                .max(body.min_depth)
+                .max(filter.min_depth)
+                .max(seed.min_depth)
+                .saturating_add(1);
+            let s4d = s4_depth(
+                st,
+                j.stage4_depth
+                    .max(body.stage4_depth)
+                    .max(filter.stage4_depth)
+                    .max(seed.stage4_depth),
+            );
+            TermMeta::with_depth(ty, st, bounds, flags, free_indices, md, s4d)
         }
 
         #[prim_func(name = "with-fract-bounds")]
         fn prim_with_fract_bounds(ma: TermMeta) -> TermMeta {
-            TermMeta::with_facts(
+            TermMeta::with_depth(
                 ma.ty,
                 ma.min_stage,
                 Band::scalar(0.0, 1.0, !ma.bounds.is_finite()),
                 ma.flags & (META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW),
                 ma.free_indices,
+                ma.min_depth.saturating_add(2),
+                s4_depth(ma.min_stage, ma.stage4_depth.saturating_add(1)),
             )
         }
 
@@ -1162,6 +1309,51 @@ oatlog::compile_egraph_strict!(
         #[prim_func(name = "stage-lt")]
         fn prim_stage_lt(a: TermMeta, b: TermMeta) -> bool {
             a.min_stage < b.min_stage
+        }
+
+        #[prim_func(name = "depth-lt")]
+        fn prim_depth_lt(a: TermMeta, b: TermMeta) -> bool {
+            a.min_depth < b.min_depth
+        }
+
+        #[prim_func(name = "s4-depth-lt")]
+        fn prim_s4_depth_lt(a: TermMeta, b: TermMeta) -> bool {
+            a.stage4_depth < b.stage4_depth
+        }
+
+        #[prim_func(name = "const-reciprocal")]
+        fn prim_const_reciprocal(ctx: &mut SearchInterner, m: TermMeta) -> Option<DatumId> {
+            if m.const_datum == NO_DATUM {
+                return None;
+            }
+            let inv = confluent::reciprocal(ctx.get_datum(m.const_datum))?;
+            Some(ctx.intern_datum_owned(inv))
+        }
+
+        #[prim_func(name = "is-movable-choose")]
+        fn prim_is_movable_choose(mc: TermMeta, ma: TermMeta, mb: TermMeta) -> bool {
+            (mc.min_stage == 4 || ma.min_stage.max(mb.min_stage) < 4)
+                && (mc.has_any_free() || (!ma.has_any_free() && !mb.has_any_free()))
+        }
+
+        #[prim_func(name = "is-invariant-in")]
+        fn prim_is_invariant_in(m: TermMeta, mj: TermMeta) -> bool {
+            m.is_invariant_in(mj)
+        }
+
+        #[prim_func(name = "fold-identity")]
+        fn prim_fold_identity(ctx: &mut SearchInterner, op: Name, mb: TermMeta) -> Option<DatumId> {
+            let val = scalar::reduce_identity(Reducer::from(op), ctx.get_ty(mb.ty))?;
+            let ty = scalar::value_type(&val);
+            Some(ctx.intern_datum_owned(Constant {
+                ty,
+                value: scalar::numeric(val),
+            }))
+        }
+
+        #[prim_func(name = "is-first-or-last")]
+        fn prim_is_first_or_last(op: Name) -> bool {
+            matches!(op, Name::First | Name::Last)
         }
 
         #[prim_func(name = "is-finite-meta")]
@@ -1761,11 +1953,41 @@ oatlog::compile_egraph_strict!(
         // inside `canonicalize()` with dirty-table early skip and auto `:subsume`.
         (ruleset simplify :confluent)
 
+        (rewrite (Read e p $Local (Binary $Add (Context $PixelIndex) x))
+                 (Read e p $Skip x) :ruleset simplify)
+        (rewrite (Read e p $Local (Binary $Add x (Context $PixelIndex)))
+                 (Read e p $Skip x) :ruleset simplify)
         (rewrite (Unary $Red (Ternary $Rgb r g b)) r :ruleset simplify)
         (rewrite (Unary $Green (Ternary $Rgb r g b)) g :ruleset simplify)
         (rewrite (Unary $Blue (Ternary $Rgb r g b)) b :ruleset simplify)
         (rewrite (Unary $Not (Unary $Not a)) a :ruleset simplify)
         (rewrite (Unary $Negate (Unary $Negate a)) a :ruleset simplify)
+        (rule ((= t (Binary $Equal a b)) (= ma (term-meta a)) (is-color ma))
+              ((let ar (Unary $Red a)) (let br (Unary $Red b))
+               (let ag (Unary $Green a)) (let bg (Unary $Green b))
+               (let ab (Unary $Blue a)) (let bb (Unary $Blue b))
+               (let eqr (Binary $Equal ar br))
+               (let eqg (Binary $Equal ag bg))
+               (let eqb (Binary $Equal ab bb))
+               (let rg (Choose eqr eqg $no))
+               (let r (Choose rg eqb $no))
+               (union t r) (subsume (Binary $Equal a b))) :ruleset simplify)
+        (rule ((= t (Binary $NotEqual a b)) (= ma (term-meta a)) (is-color ma))
+              ((let ar (Unary $Red a)) (let br (Unary $Red b))
+               (let ag (Unary $Green a)) (let bg (Unary $Green b))
+               (let ab (Unary $Blue a)) (let bb (Unary $Blue b))
+               (let eqr (Binary $Equal ar br))
+               (let eqg (Binary $Equal ag bg))
+               (let eqb (Binary $Equal ab bb))
+               (let rg (Choose eqr eqg $no))
+               (let all (Choose rg eqb $no))
+               (let r (Unary $Not all))
+               (union t r) (subsume (Binary $NotEqual a b))) :ruleset simplify)
+        (rule ((= t (Binary $Divide a b)) (!= a $one) (!= b $one)
+               (= mb (term-meta b)) (= inv (const-reciprocal mb)))
+              ((let ic (Const inv))
+               (let r (Binary $Multiply a ic))
+               (union t r) (subsume (Binary $Divide a b))) :ruleset simplify)
         (rule ((= t (Ternary $Hsv h s v)) (= ms (term-meta s)) (is-zero-lit ms)
                (= mv (term-meta v)) (is-finite-meta mv))
               ((let r (Ternary $Rgb v v v)) (union t r) (subsume (Ternary $Hsv h s v))) :ruleset simplify)
@@ -1774,8 +1996,70 @@ oatlog::compile_egraph_strict!(
               ((let r (Unary $Abs x)) (union t r) (subsume (Unary $Sqrt (Binary $Multiply x x)))) :ruleset simplify)
         (rewrite (Choose c $no $yes) (Unary $Not c) :ruleset simplify)
         (rewrite (Choose (Unary $Not c) a b) (Choose c b a) :ruleset simplify)
+        (rule ((= t (Choose cond a b)) (= cond (Choose cc x $yes))
+               (= mc (term-meta cond)) (= ma (term-meta a)) (= mb (term-meta b))
+               (is-movable-choose mc ma mb))
+              ((let inner (Choose x a b))
+               (let r (Choose cc inner a))
+               (union t r) (subsume (Choose cond a b))) :ruleset simplify)
+        (rule ((= t (Choose cond a b)) (= cond (Choose cc x $no))
+               (= mc (term-meta cond)) (= ma (term-meta a)) (= mb (term-meta b))
+               (is-movable-choose mc ma mb))
+              ((let inner (Choose x a b))
+               (let r (Choose cc inner b))
+               (union t r) (subsume (Choose cond a b))) :ruleset simplify)
+        (rule ((= t (Choose cond a b)) (= cond (Choose cc $yes y))
+               (= mc (term-meta cond)) (= ma (term-meta a)) (= mb (term-meta b))
+               (is-movable-choose mc ma mb))
+              ((let inner (Choose y a b))
+               (let r (Choose cc a inner))
+               (union t r) (subsume (Choose cond a b))) :ruleset simplify)
+        (rule ((= t (Choose cond a b)) (= cond (Choose cc $no y))
+               (= mc (term-meta cond)) (= ma (term-meta a)) (= mb (term-meta b))
+               (is-movable-choose mc ma mb))
+              ((let inner (Choose y a b))
+               (let r (Choose cc b inner))
+               (union t r) (subsume (Choose cond a b))) :ruleset simplify)
         (rewrite (Choose c (Choose c x y) b) (Choose c x b) :ruleset simplify)
         (rewrite (Choose c a (Choose c x y)) (Choose c a y) :ruleset simplify)
+        // Scalar fold collapse when empty, identity-valued, or loop-invariant.
+        (rule ((= t (Fold op j body $no d)) (is-scalar-fold op) (!= d $none))
+              ((union t d) (subsume (Fold op j body $no d))) :ruleset simplify)
+        (rule ((= t (Fold op j body $no $none)) (is-scalar-fold op)
+               (= mb (term-meta body)) (= z (fold-identity op mb)))
+              ((let zc (Const z)) (union t zc) (subsume (Fold op j body $no $none))) :ruleset simplify)
+        (rule ((= t (Fold op j body f d)) (is-scalar-fold op) (!= d $none)
+               (= j (Index _ _ lo hi _ _)) (= mlo (term-meta lo)) (= mhi (term-meta hi))
+               (is-entirely-le-meta mhi mlo))
+              ((union t d) (subsume (Fold op j body f d))) :ruleset simplify)
+        (rule ((= t (Fold op j body f $none)) (is-scalar-fold op)
+               (= j (Index _ _ lo hi _ _)) (= mlo (term-meta lo)) (= mhi (term-meta hi))
+               (is-entirely-le-meta mhi mlo)
+               (= mb (term-meta body)) (= z (fold-identity op mb)))
+              ((let zc (Const z)) (union t zc) (subsume (Fold op j body f $none))) :ruleset simplify)
+        (rule ((= t (Fold op j d f d)) (is-scalar-fold op) (!= d $none))
+              ((union t d) (subsume (Fold op j d f d))) :ruleset simplify)
+        (rule ((= t (Fold $Any j body $none d))
+               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
+               (= mb (term-meta body)) (is-invariant-in mb mj))
+              ((let le (Binary $LessEqual hi lo))
+               (let ne (Unary $Not le))
+               (let r (Choose ne body $no))
+               (union t r) (subsume (Fold $Any j body $none d))) :ruleset simplify)
+        (rule ((= t (Fold $All j body $none d))
+               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
+               (= mb (term-meta body)) (is-invariant-in mb mj))
+              ((let le (Binary $LessEqual hi lo))
+               (let ne (Unary $Not le))
+               (let r (Choose ne body $yes))
+               (union t r) (subsume (Fold $All j body $none d))) :ruleset simplify)
+        (rule ((= t (Fold op j body $none d)) (is-first-or-last op) (!= d $none)
+               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
+               (= mb (term-meta body)) (is-invariant-in mb mj))
+              ((let le (Binary $LessEqual hi lo))
+               (let ne (Unary $Not le))
+               (let r (Choose ne body d))
+               (union t r) (subsume (Fold op j body $none d))) :ruleset simplify)
 
         (schedule settle
             (saturate ranges))
@@ -1991,14 +2275,19 @@ oatlog::compile_egraph_strict!(
               ((CheckZero n a b)) :ruleset explore)
 
         (relation Product (Term Term Term Term))
-        (rule ((= n (Binary $Multiply inner k)) (!= n inner) (FiniteFactor inner x t) (!= n x) (!= inner x))
+        (rule ((= n (Binary $Multiply inner k)) (!= n inner) (FiniteFactor inner x t) (!= n x) (!= inner x)
+               (= mn (term-meta n)) (= mi (term-meta inner)) (= mx (term-meta x))
+               (depth-lt mx mi) (depth-lt mx mn))
               ((Product n k x t)) :ruleset shapes)
         (rule ((= n (Binary $Multiply k inner)) (!= n inner) (FiniteFactor inner x t) (!= n x) (!= inner x)
-               (= mk (term-meta k)) (is-float mk) (= mi (term-meta inner)) (is-float mi))
+               (= mk (term-meta k)) (is-float mk)
+               (= mn (term-meta n)) (= mi (term-meta inner)) (is-float mi) (= mx (term-meta x))
+               (depth-lt mx mi) (depth-lt mx mn))
               ((Product n k x t)) :ruleset shapes)
         (rule ((Product n k x t) (= mx (term-meta x)) (is-color mx) (= mt (term-meta t)) (is-float mt))
               ((let r (Binary $Multiply k t)) (CheckProduct n x r)) :ruleset explore)
         (rule ((Product n k x t) (= mx (term-meta x)) (is-stage4 mx) (is-float mx)
+               (= mn (term-meta n)) (s4-depth-lt mx mn)
                (= mt (term-meta t)) (is-low-stage mt) (is-float mt)
                (= mk (term-meta k)) (is-low-stage mk))
               ((let r (Binary $Multiply t k)) (CheckProduct n x r)) :ruleset explore)
@@ -2017,65 +2306,76 @@ oatlog::compile_egraph_strict!(
         //   kind 0: parent = high + low
         //   kind 1: parent = high - low
         //   kind 2: parent = low - high
+        // Strictly ordered by `stage4_depth` (`high < p < n`) so cyclic e-classes
+        // (e.g., `p = q + d` and `q = p - d` under affine rewrites) cannot ping-pong.
         (rule ((any-of ((= p (Binary $Add high low))) ((= p (Binary $Add low high))))
                (= mp (term-meta p)) (is-real mp)
-               (= mh (term-meta high)) (is-stage4 mh)
+               (= mh (term-meta high)) (is-stage4 mh) (s4-depth-lt mh mp)
                (= ml (term-meta low)) (same-ty mh ml) (is-low-stage ml) (is-finite-meta ml))
               ((StageShift p high low 0)) :ruleset shapes)
         (rule ((= p (Binary $Subtract high low)) (= mp (term-meta p)) (is-real mp)
-               (= mh (term-meta high)) (is-stage4 mh)
+               (= mh (term-meta high)) (is-stage4 mh) (s4-depth-lt mh mp)
                (= ml (term-meta low)) (same-ty mh ml) (is-low-stage ml) (is-finite-meta ml))
               ((StageShift p high low 1)) :ruleset shapes)
         (rule ((= p (Binary $Subtract low high)) (= mp (term-meta p)) (is-real mp)
-               (= mh (term-meta high)) (is-stage4 mh)
+               (= mh (term-meta high)) (is-stage4 mh) (s4-depth-lt mh mp)
                (= ml (term-meta low)) (same-ty mh ml) (is-low-stage ml) (is-finite-meta ml))
               ((StageShift p high low 2)) :ruleset shapes)
 
         (rule ((any-of ((= n (Binary $Add p low2))) ((= n (Binary $Add low2 p))))
                (StageShift p high low1 0) (!= n p) (!= n high)
-               (= mh (term-meta high)) (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
+               (= mh (term-meta high)) (= mn (term-meta n)) (s4-depth-lt mh mn)
+               (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
               ((let inner (Binary $Add low1 low2))
                (let r (Binary $Add high inner))
                (Candidate n r 4)) :ruleset explore)
         (rule ((= n (Binary $Subtract p low2)) (StageShift p high low1 0) (!= n p) (!= n high)
-               (= mh (term-meta high)) (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
+               (= mh (term-meta high)) (= mn (term-meta n)) (s4-depth-lt mh mn)
+               (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
               ((let inner (Binary $Subtract low1 low2))
                (let r (Binary $Add high inner))
                (Candidate n r 4)) :ruleset explore)
         (rule ((= n (Binary $Subtract low2 p)) (StageShift p high low1 0) (!= n p) (!= n high)
-               (= mh (term-meta high)) (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
+               (= mh (term-meta high)) (= mn (term-meta n)) (s4-depth-lt mh mn)
+               (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
               ((let inner (Binary $Subtract low2 low1))
                (let r (Binary $Subtract inner high))
                (Candidate n r 4)) :ruleset explore)
         (rule ((any-of ((= n (Binary $Add p low2))) ((= n (Binary $Add low2 p))))
                (StageShift p high low1 1) (!= n p) (!= n high)
-               (= mh (term-meta high)) (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
+               (= mh (term-meta high)) (= mn (term-meta n)) (s4-depth-lt mh mn)
+               (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
               ((let inner (Binary $Subtract low2 low1))
                (let r (Binary $Add high inner))
                (Candidate n r 4)) :ruleset explore)
         (rule ((= n (Binary $Subtract p low2)) (StageShift p high low1 1) (!= n p) (!= n high)
-               (= mh (term-meta high)) (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
+               (= mh (term-meta high)) (= mn (term-meta n)) (s4-depth-lt mh mn)
+               (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
               ((let inner (Binary $Add low1 low2))
                (let r (Binary $Subtract high inner))
                (Candidate n r 4)) :ruleset explore)
         (rule ((= n (Binary $Subtract low2 p)) (StageShift p high low1 1) (!= n p) (!= n high)
-               (= mh (term-meta high)) (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
+               (= mh (term-meta high)) (= mn (term-meta n)) (s4-depth-lt mh mn)
+               (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
               ((let inner (Binary $Add low2 low1))
                (let r (Binary $Subtract inner high))
                (Candidate n r 4)) :ruleset explore)
         (rule ((any-of ((= n (Binary $Add p low2))) ((= n (Binary $Add low2 p))))
                (StageShift p high low1 2) (!= n p) (!= n high)
-               (= mh (term-meta high)) (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
+               (= mh (term-meta high)) (= mn (term-meta n)) (s4-depth-lt mh mn)
+               (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
               ((let inner (Binary $Add low1 low2))
                (let r (Binary $Subtract inner high))
                (Candidate n r 4)) :ruleset explore)
         (rule ((= n (Binary $Subtract p low2)) (StageShift p high low1 2) (!= n p) (!= n high)
-               (= mh (term-meta high)) (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
+               (= mh (term-meta high)) (= mn (term-meta n)) (s4-depth-lt mh mn)
+               (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
               ((let inner (Binary $Subtract low1 low2))
                (let r (Binary $Subtract inner high))
                (Candidate n r 4)) :ruleset explore)
         (rule ((= n (Binary $Subtract low2 p)) (StageShift p high low1 2) (!= n p) (!= n high)
-               (= mh (term-meta high)) (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
+               (= mh (term-meta high)) (= mn (term-meta n)) (s4-depth-lt mh mn)
+               (= m2 (term-meta low2)) (same-ty mh m2) (is-low-stage m2) (is-finite-meta m2))
               ((let inner (Binary $Subtract low2 low1))
                (let r (Binary $Add high inner))
                (Candidate n r 4)) :ruleset explore)

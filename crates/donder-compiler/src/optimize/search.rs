@@ -1,10 +1,9 @@
-//! Batched, subsumption-driven native equality saturation on `Term`.
+//! Whole-show, subsumption-driven native equality saturation on `Term`.
 //!
 //! Pending searched bodies are imported into [`crate::ir::Arena`], analyzed for
-//! finite affine regions, and solved in batches inside AOT-compiled `oatlog`
+//! finite affine regions, and solved together inside AOT-compiled `oatlog`
 //! theories (`donder-esat`). Precomputed `ir::Arena` lattice facts (`ty`,
-//! `stage`, `bounds`) seed each batch on import, and post-extraction
-//! normalization runs directly on `ir::Arena`.
+//! `stage`, `bounds`) seed each saturation pass on import.
 use super::{
     Name,
     affine::collect_affine_candidates,
@@ -31,7 +30,6 @@ use donder_language::{
 };
 use std::collections::{HashMap, HashSet};
 
-const BATCH_SIZE: usize = 8;
 const MAX_ROUNDS: usize = 20;
 const MAX_UNIONS_PER_BODY: usize = 64;
 const MAX_GROWTH_PER_BODY: usize = 512;
@@ -65,10 +63,7 @@ pub(crate) fn optimize_bodies_with(
         }
     }
 
-    let mut results: Vec<Box<[ArenaTermId]>> = Vec::with_capacity(unique.len());
-    for chunk in unique.chunks(BATCH_SIZE) {
-        results.extend(optimize_batch_arena(arena, state, chunk));
-    }
+    let results = optimize_batch_arena(arena, state, &unique);
 
     roots.iter().map(|r| results[seen[r]].clone()).collect()
 }
@@ -216,7 +211,9 @@ fn optimize_batch_arena(
         env_idx[env.0 as usize] = idx as usize;
     }
 
-    let mut base_recon_cache: Vec<Option<ArenaTermId>> = vec![None; theory.uf.term_.len()];
+    let num_terms = theory.uf.term_.len();
+    let mut base_recon_cache = StampedCache::new(num_terms);
+    let mut local_recon_cache = StampedCache::new(num_terms);
     let mut dag_scratch = DagScratch::new(&extraction.best);
     let mut out = Vec::with_capacity(batch.len());
     for (root_i, root) in batch_roots.into_iter().enumerate() {
@@ -234,13 +231,12 @@ fn optimize_batch_arena(
                 env_idx: &env_idx,
                 env_rev: &env_rev,
             };
-            let raw = if base_overrides.is_empty() {
+            if base_overrides.is_empty() {
                 ctx.reconstruct(arena, canon, &mut base_recon_cache)
             } else {
-                let mut local_cache: Vec<Option<ArenaTermId>> = vec![None; theory.uf.term_.len()];
-                ctx.reconstruct(arena, canon, &mut local_cache)
-            };
-            normalize(arena, raw, true)
+                local_recon_cache.clear();
+                ctx.reconstruct(arena, canon, &mut local_recon_cache)
+            }
         };
 
         let mut witnesses: Vec<ArenaTermId> = Vec::with_capacity(3);
@@ -255,9 +251,8 @@ fn optimize_batch_arena(
                 env_idx: &env_idx,
                 env_rev: &env_rev,
             };
-            let mut local_cache: Vec<Option<ArenaTermId>> = vec![None; theory.uf.term_.len()];
-            let raw = ctx.reconstruct(arena, canon, &mut local_cache);
-            let guarded_id = normalize(arena, raw, true);
+            local_recon_cache.clear();
+            let guarded_id = ctx.reconstruct(arena, canon, &mut local_recon_cache);
             if guarded_id != base_id {
                 witnesses.push(guarded_id);
             }
@@ -274,8 +269,8 @@ fn optimize_batch_arena(
                 env_idx: &env_idx,
                 env_rev: &env_rev,
             };
-            let mut local_cache: Vec<Option<ArenaTermId>> = vec![None; theory.uf.term_.len()];
-            let raw = ctx.reconstruct(arena, canon, &mut local_cache);
+            local_recon_cache.clear();
+            let raw = ctx.reconstruct(arena, canon, &mut local_recon_cache);
             let packed_id = normalize(arena, raw, true);
             if !witnesses.contains(&packed_id) {
                 witnesses.push(packed_id);
@@ -1083,6 +1078,42 @@ fn admit_candidates(
     changed
 }
 
+struct StampedCache {
+    vals: Vec<ArenaTermId>,
+    stamps: Vec<u32>,
+    stamp: u32,
+}
+
+impl StampedCache {
+    fn new(len: usize) -> Self {
+        Self {
+            vals: vec![ArenaTermId(0); len],
+            stamps: vec![0; len],
+            stamp: 1,
+        }
+    }
+
+    #[inline]
+    fn clear(&mut self) {
+        self.stamp = self.stamp.wrapping_add(1);
+        if self.stamp == 0 {
+            self.stamps.fill(0);
+            self.stamp = 1;
+        }
+    }
+
+    #[inline]
+    fn get(&self, idx: usize) -> Option<ArenaTermId> {
+        (self.stamps[idx] == self.stamp).then(|| self.vals[idx])
+    }
+
+    #[inline]
+    fn insert(&mut self, idx: usize, val: ArenaTermId) {
+        self.stamps[idx] = self.stamp;
+        self.vals[idx] = val;
+    }
+}
+
 struct ReconstructCtx<'a> {
     theory: &'a Theory,
     interner: &'a SearchInterner,
@@ -1097,13 +1128,8 @@ impl ReconstructCtx<'_> {
         self.env_rev[self.env_idx[e.0 as usize]]
     }
 
-    fn reconstruct(
-        &self,
-        arena: &mut Arena,
-        t: Term,
-        cache: &mut [Option<ArenaTermId>],
-    ) -> ArenaTermId {
-        if let Some(existing) = cache[t.0 as usize] {
+    fn reconstruct(&self, arena: &mut Arena, t: Term, cache: &mut StampedCache) -> ArenaTermId {
+        if let Some(existing) = cache.get(t.0 as usize) {
             return existing;
         }
         let Some(node) = self
@@ -1306,7 +1332,7 @@ impl ReconstructCtx<'_> {
             }
         };
         let out = arena.intern(op);
-        cache[t.0 as usize] = Some(out);
+        cache.insert(t.0 as usize, out);
         out
     }
 }

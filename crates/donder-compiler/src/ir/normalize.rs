@@ -1,10 +1,10 @@
 //! Single-pass bottom-up directed `IR -> IR` legalization, confluent
 //! normalization, and substitution over [`super::Arena`].
-use super::{Arena, EnvId, Op, ReadMode, TermId, contains_free};
+use super::{Arena, EnvId, Op, TermId, contains_free};
 use crate::optimize::Band;
+pub(crate) use donder_esat::confluent::reciprocal;
 use donder_esat::confluent::{self, ChooseArg, ConstResult, OperandInfo, ScalarKind, SpecialConst};
 use donder_language::{
-    Edges,
     ir::{Binary, Constant, Context, Reducer, Ternary, Unary},
     scalar,
     values::{Type, Value},
@@ -720,22 +720,6 @@ fn is_commutative(op: Binary) -> bool {
     )
 }
 
-pub(crate) fn reciprocal(c: &Constant) -> Option<Constant> {
-    if c.ty != Type::Float || !Band::datum(&c.value).is_finite() {
-        return None;
-    }
-    let inv = scalar::binary(Binary::Divide, &Value::Float(1.0), &c.value, &Type::Float)?;
-    let b = Band::datum(&inv);
-    if b.is_finite() && b.away_from_zero() {
-        Some(Constant {
-            ty: Type::Float,
-            value: scalar::numeric(inv),
-        })
-    } else {
-        None
-    }
-}
-
 fn default_only(arena: &Arena, a: TermId, b: TermId) -> bool {
     if a == b || a == arena.common.missing {
         return true;
@@ -1194,79 +1178,13 @@ fn step_local(
         return Some(r);
     }
 
-    // Priority 0..7: local identities, choices, switches, picks, reductions.
+    // Priority 0..7: minimal pre-e-sat identities needed by bind/freeze/link/package.
+    // Structural algebraic normalizations (Read shift, Rgb/Not/Negate cancel, Color eq,
+    // constant reciprocal) live in `donder-esat`'s confluent `simplify` ruleset so they
+    // are not duplicated here. `Choose` canonicalization stays pre-package so `package.rs`
+    // does not capture dead closed subtrees from unsimplified condition arms.
     match op.clone() {
-        Op::Read {
-            env,
-            port,
-            mode: ReadMode::Local,
-            index,
-        } => {
-            if let Op::Binary(Binary::Add, a, b) = *arena.op(index) {
-                if matches!(arena.op(a), Op::Context(Context::PixelIndex)) {
-                    return Some(arena.intern(Op::Read {
-                        env,
-                        port,
-                        mode: ReadMode::Shifted(Edges::Skip),
-                        index: b,
-                    }));
-                }
-                if matches!(arena.op(b), Op::Context(Context::PixelIndex)) {
-                    return Some(arena.intern(Op::Read {
-                        env,
-                        port,
-                        mode: ReadMode::Shifted(Edges::Skip),
-                        index: a,
-                    }));
-                }
-            }
-        }
-
-        Op::Unary(Unary::Red, a) => {
-            if let Op::Ternary(Ternary::Rgb, r, _, _) = *arena.op(a) {
-                return Some(r);
-            }
-        }
-        Op::Unary(Unary::Green, a) => {
-            if let Op::Ternary(Ternary::Rgb, _, g, _) = *arena.op(a) {
-                return Some(g);
-            }
-        }
-        Op::Unary(Unary::Blue, a) => {
-            if let Op::Ternary(Ternary::Rgb, _, _, b) = *arena.op(a) {
-                return Some(b);
-            }
-        }
-        Op::Unary(Unary::Not, a) => {
-            if let Op::Unary(Unary::Not, inner) = *arena.op(a) {
-                return Some(inner);
-            }
-        }
-        Op::Unary(Unary::Negate, a) => {
-            if let Op::Unary(Unary::Negate, inner) = *arena.op(a) {
-                return Some(inner);
-            }
-        }
-
         Op::Binary(k, a, b) => {
-            if matches!(k, Binary::Equal | Binary::NotEqual) && *arena.ty(a) == Type::Color {
-                let ar = arena.intern(Op::Unary(Unary::Red, a));
-                let br = arena.intern(Op::Unary(Unary::Red, b));
-                let ag = arena.intern(Op::Unary(Unary::Green, a));
-                let bg = arena.intern(Op::Unary(Unary::Green, b));
-                let ab = arena.intern(Op::Unary(Unary::Blue, a));
-                let bb = arena.intern(Op::Unary(Unary::Blue, b));
-                let eq_r = arena.intern(Op::Binary(Binary::Equal, ar, br));
-                let eq_g = arena.intern(Op::Binary(Binary::Equal, ag, bg));
-                let eq_b = arena.intern(Op::Binary(Binary::Equal, ab, bb));
-                let rg = arena.intern(Op::Choose(eq_r, eq_g, c.no));
-                let all = arena.intern(Op::Choose(rg, eq_b, c.no));
-                return Some(if k == Binary::Equal {
-                    all
-                } else {
-                    arena.intern(Op::Unary(Unary::Not, all))
-                });
-            }
             let info_a = arena_operand_info(arena, a);
             let info_b = arena_operand_info(arena, b);
             if let Some(arg) = confluent::simplify_binary_term(k, a == b, info_a, info_b) {
@@ -1277,13 +1195,6 @@ fn step_local(
             }
             if let Some(res) = confluent::simplify_binary_const(k, a == b, info_a, info_b) {
                 return Some(const_result_term(arena, res));
-            }
-            if k == Binary::Divide
-                && let Some(cb) = arena.as_const(b)
-                && let Some(inv) = reciprocal(cb)
-            {
-                let inv_id = arena.intern(Op::Const(inv));
-                return Some(arena.intern(Op::Binary(Binary::Multiply, a, inv_id)));
             }
             if k == Binary::ValueOr && default_only(arena, a, b) {
                 return Some(b);

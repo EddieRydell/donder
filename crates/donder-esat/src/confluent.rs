@@ -3,7 +3,8 @@
 //! single-pass `ir::normalize` normalizer.
 use crate::Band;
 use donder_language::{
-    ir::{Binary, Ternary},
+    ir::{Binary, Constant, Ternary},
+    scalar,
     values::{Type, Value},
 };
 
@@ -226,6 +227,24 @@ pub fn simplify_ternary_const(
         return Some(ConstResult::Black);
     }
     None
+}
+
+/// Reciprocal of a finite float constant if `1.0 / c` is finite and away from zero.
+#[inline]
+pub fn reciprocal(c: &Constant) -> Option<Constant> {
+    if c.ty != Type::Float || !Band::datum(&c.value).is_finite() {
+        return None;
+    }
+    let inv = scalar::binary(Binary::Divide, &Value::Float(1.0), &c.value, &Type::Float)?;
+    let b = Band::datum(&inv);
+    if b.is_finite() && b.away_from_zero() {
+        Some(Constant {
+            ty: Type::Float,
+            value: scalar::numeric(inv),
+        })
+    } else {
+        None
+    }
 }
 
 /// Confluent `Choose` identities that collapse to an existing operand.
