@@ -1,7 +1,7 @@
 //! Standalone application queries for tooling. Live handles on a thread
 //! share one native database so two independently bound calls can fuse.
 //! Dropping the last handle releases the database and its external values.
-use crate::ir::bind::{self, BoundCall};
+use crate::store::bind::{self, BoundCall};
 use crate::{LiveWords, ProgramConstants, TargetError, database::Database, show::Binding};
 use donder_language::{AutomationMapping, AutomationSource, surface::Invocation, values::Color};
 use std::{
@@ -77,25 +77,25 @@ impl Residual {
     /// The output when every input supplies black.
     pub fn black_input_color(&self) -> Option<Color> {
         let mut db = self.session.borrow_mut();
-        let dark = bind::supply_black(&mut db.arena, &self.call, -1);
-        bind::observed_color(&db.arena, &dark)
+        let dark = bind::supply_black(&mut db.store, &self.call, -1);
+        bind::observed_color(&db.store, &dark)
     }
 
     /// A constant output assuming the open signals have finite channels.
     pub fn constant_color(&self) -> Option<Color> {
         let db = self.session.borrow();
-        bind::finite_color(&db.arena, &self.call)
+        bind::finite_color(&db.store, &self.call)
     }
 
     pub fn direct_input(&self) -> Option<usize> {
         let db = self.session.borrow();
-        bind::direct_port(&db.arena, self.call.root)
+        bind::direct_port(&db.store, self.call.root)
     }
 
     pub fn with_black_input(&self, input: usize) -> Self {
         assert!(input < self.inputs());
         let call = bind::supply_black(
-            &mut self.session.borrow_mut().arena,
+            &mut self.session.borrow_mut().store,
             &self.call,
             input as i32,
         );
@@ -111,7 +111,7 @@ impl Residual {
         }
         assert!(Rc::ptr_eq(&self.session, &upstream.session));
         let call = bind::fuse(
-            &mut self.session.borrow_mut().arena,
+            &mut self.session.borrow_mut().store,
             &self.call,
             input,
             &upstream.call,
@@ -128,7 +128,7 @@ impl Residual {
     ) -> Result<crate::Lowered, crate::LowerError> {
         let mut db = self.session.borrow_mut();
         let db = &mut *db;
-        let packaged = bind::package(&mut db.arena, &self.call, &mut db.bind_cache);
+        let packaged = bind::package(&mut db.store, &self.call, &mut db.bind_cache);
         let values = packaged
             .values
             .into_iter()

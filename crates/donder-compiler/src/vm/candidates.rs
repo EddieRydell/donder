@@ -4,8 +4,6 @@
 use super::{Choice, Slots, schedule::schedule};
 #[cfg(any(test, feature = "tooling"))]
 use crate::database::{Database, PatternId};
-#[cfg(any(test, feature = "tooling"))]
-use crate::ir::normalize;
 use donder_language::Shared;
 
 #[cfg(any(test, feature = "tooling"))]
@@ -20,7 +18,7 @@ impl Database {
             None => Vec::new(),
         };
         let is_specialized = !bake.is_empty();
-        let legal = normalize::normalize(&mut self.arena, body.root, false);
+        let legal = self.store.legalize_open(body.root);
         self.compile_body_fresh(legal, false, body.env, body.inputs, !is_specialized, &bake)
     }
 }
@@ -69,12 +67,25 @@ pub(crate) fn open(
         choices = db.implementations(body, None);
     }
     // A legal-only schedule is also an independent storage witness.
-    let legal = normalize::normalize(&mut db.arena, body.root, false);
+    let base = crate::store::lower_definition_baseline(definition);
     let params = db.params(body.env);
-    place(
-        &mut choices,
-        Slots::assign(&db.arena, legal, &params, body.inputs),
+    let view = super::TheoryExtractView {
+        theory: &base.theory,
+        interner: &base.interner,
+        best: &base.best,
+        list_shapes: &base.list_shapes,
+        meta: &base.meta,
+    };
+    let empty_ov = std::collections::HashMap::new();
+    let (slots, _) = Slots::assign_from_theory(
+        &view,
+        base.root,
+        &empty_ov,
+        None,
+        &params,
+        body.inputs,
         true,
     );
+    place(&mut choices, slots, true);
     choices
 }

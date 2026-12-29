@@ -300,12 +300,12 @@ fn show_lists_applications_and_reuses_no_event_identity() {
     assert_eq!(compiler.node_count(), 0);
     assert!(compiler.show.chosen.is_empty());
     assert!(compiler.show.functions.is_empty());
-    let terms = compiler.db.arena.len();
+    let terms = compiler.db.store.len();
     let (warm, text) = compiler
         .compile_with_listing(project.show(id, Retain::All).unwrap().program())
         .unwrap();
     assert_eq!(cold.encode(), warm.encode());
-    assert_eq!(compiler.db.arena.len(), terms);
+    assert_eq!(compiler.db.store.len(), terms);
     let exact = crate::VmTarget {
         image_limit: Some(warm.image_bytes()),
         workspace_limit: Some(warm.workspace_bytes()),

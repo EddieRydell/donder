@@ -1,7 +1,10 @@
 //! Pure-Rust hash-consed whole-show DAG nodes.
 use super::Id;
 use crate::Compiler;
-use crate::ir::{EnvId, TermId};
+use donder_esat::{
+    engine::{Env, Term},
+    runtime::Applied,
+};
 use donder_language::{
     ir::Constant,
     surface::DeclarationKind,
@@ -18,8 +21,8 @@ pub(crate) struct ArgListId(pub(crate) usize);
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum ShowNode {
     Lambda {
-        root: Option<TermId>,
-        env: EnvId,
+        root: Option<Applied<Term>>,
+        env: Env,
         ports: u32,
     },
     BoundArguments {

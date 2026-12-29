@@ -16,11 +16,11 @@
     )
 )]
 
-mod ir;
 mod listing;
 mod optimize;
 mod script;
 mod show;
+mod store;
 mod vm;
 #[cfg(feature = "tooling")]
 pub mod tooling {

@@ -13,21 +13,21 @@
 use crate::{
     Compiler,
     database::Database,
-    ir::{
-        Arena, EnvId, Op, TermId,
-        bind::{self, BoundCall},
-    },
     optimize::{
         Name,
         dag_extract::{DagScratch, ExtractionState},
         search::{self, PortProbe},
     },
     show::{Id, ShowNode},
+    store::bind::{self, BoundCall},
     vm::{Choice, SignalSlots, Slots, Stage1Guard, TheoryExtractView, candidates::place_slots},
 };
 use donder_esat::{
-    engine::{Env, SearchInterner, Signal, Term, TermEnode, TermMeta, Theory, is_varying_domain},
-    runtime::{EclassProvider, Relation},
+    engine::{
+        Env, SearchInterner, ShapeEnode, Signal, Term, TermEnode, TermMeta, Theory,
+        collect_term_list_shapes, for_each_term_list_elem, is_varying_domain,
+    },
+    runtime::{Applied, EclassProvider, Relation},
     stage,
 };
 use donder_language::{
@@ -57,8 +57,8 @@ enum SigKeyNode {
     Layer(usize),
     Mix(Box<[usize]>),
     Op {
-        root: TermId,
-        env: EnvId,
+        root: Applied<Term>,
+        env: Env,
         frame: Box<[Constant]>,
         site: PlacementKey,
         inputs: Box<[usize]>,
@@ -103,8 +103,8 @@ pub(crate) struct CachedSignalGraph {
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 struct OpInternKey {
-    root: TermId,
-    env: EnvId,
+    root: Applied<Term>,
+    env: Env,
     values: Box<[Constant]>,
     inputs: Box<[Signal]>,
     site: Id,
@@ -114,8 +114,8 @@ struct OpInternKey {
 struct OpEntry {
     sig: Signal,
     site: Id,
-    body_gen: Term,
-    body_spec: Term,
+    body_gen: Applied<Term>,
+    body_spec: Applied<Term>,
     has_distinct_spec: bool,
 }
 
@@ -133,7 +133,6 @@ struct SignalSession {
     ops: Vec<OpEntry>,
     env_bindings: HashMap<Env, Vec<(Param, Constant)>>,
     next_op_env: i64,
-    next_scope: u32,
 }
 
 impl SignalSession {
@@ -144,7 +143,6 @@ impl SignalSession {
             ops: Vec::new(),
             env_bindings: HashMap::new(),
             next_op_env: 0,
-            next_scope: 0,
         }
     }
 
@@ -178,64 +176,6 @@ impl SignalSession {
         s
     }
 
-    fn max_scope_span(arena: &Arena, root: TermId) -> u32 {
-        let mut visited = HashSet::new();
-        let mut stack = vec![root];
-        let mut max_plus_one = 0u32;
-        while let Some(id) = stack.pop() {
-            if !visited.insert(id) {
-                continue;
-            }
-            match arena.op(id) {
-                Op::Index {
-                    scope, start, end, ..
-                } => {
-                    max_plus_one = max_plus_one.max(scope.saturating_add(1));
-                    stack.push(*start);
-                    stack.push(*end);
-                }
-                Op::Absent
-                | Op::Const(_)
-                | Op::Param(..)
-                | Op::Integral(..)
-                | Op::Context(_)
-                | Op::Neighbor(_) => {}
-                Op::Unary(_, a) | Op::Read { index: a, .. } => stack.push(*a),
-                Op::Binary(_, a, b)
-                | Op::Scan {
-                    decay: a, body: b, ..
-                } => {
-                    stack.push(*a);
-                    stack.push(*b);
-                }
-                Op::Ternary(_, a, b, c) | Op::Choose(a, b, c) => {
-                    stack.push(*a);
-                    stack.push(*b);
-                    stack.push(*c);
-                }
-                Op::Quaternary(_, a, b, c, d)
-                | Op::Fold {
-                    index: a,
-                    body: b,
-                    filter: c,
-                    default: d,
-                    ..
-                } => {
-                    stack.push(*a);
-                    stack.push(*b);
-                    stack.push(*c);
-                    stack.push(*d);
-                }
-                Op::Switch(i, xs) | Op::Pick(i, xs) => {
-                    stack.push(*i);
-                    stack.extend_from_slice(xs);
-                }
-                Op::Items(xs) => stack.extend_from_slice(xs),
-            }
-        }
-        max_plus_one
-    }
-
     fn insert_op(
         &mut self,
         db: &mut Database,
@@ -249,7 +189,7 @@ impl SignalSession {
         let canon_inputs: Vec<Signal> = raw_inputs.iter().map(|&raw| theory.find(raw)).collect();
 
         let inputs_nonneg = canon_inputs.iter().all(|&y| Self::is_sig_nonneg(theory, y));
-        let pkg = bind::package(&mut db.arena, call, &mut db.bind_cache);
+        let pkg = bind::package(&mut db.store, call, &mut db.bind_cache);
 
         let intern_key = OpInternKey {
             root: pkg.root,
@@ -272,7 +212,7 @@ impl SignalSession {
         let mut env_pairs: Vec<(Param, Constant)> = Vec::with_capacity(pkg.values.len());
         let mut has_bakeable_scalar = false;
         for (slot, val) in pkg.values.iter().enumerate() {
-            let pk = db.arena.param_key(pkg.env, slot as u32);
+            let pk = db.store.param_key(pkg.env, slot as u32);
             let ty_id = interner.intern_ty(&pk.ty);
             interner.register_param(
                 op_env.0,
@@ -298,30 +238,23 @@ impl SignalSession {
             env_pairs.push((param, val.clone()));
         }
         self.env_bindings.insert(op_env, env_pairs);
-        search::register_env_shapes(&db.arena, pkg.env, op_env, theory, interner, None);
-
-        let scope_offset = self.next_scope;
-        self.next_scope = self
-            .next_scope
-            .saturating_add(Self::max_scope_span(&db.arena, pkg.root));
+        search::register_env_shapes(&db.store, pkg.env, op_env, theory, interner, None);
 
         let body_gen = search::export_term_signal(
-            &db.arena,
+            &db.store,
             pkg.root,
             op_env,
             &canon_inputs,
-            scope_offset,
             None,
             theory,
             interner,
         );
         let body_spec = if has_bakeable_scalar {
             search::export_term_signal(
-                &db.arena,
+                &db.store,
                 pkg.root,
                 op_env,
                 &canon_inputs,
-                scope_offset,
                 Some(&pkg.values),
                 theory,
                 interner,
@@ -395,14 +328,15 @@ impl LiveSignals {
                 all_ops
                     .entry(cs)
                     .or_default()
-                    .push((op_id as usize, theory.uf.term_.find_imm(body)));
+                    .push((op_id as usize, theory.uf.term_.find_root_imm(body.id)));
             }
         }
 
         let num_terms = theory.uf.term_.len();
+        let list_shapes = collect_term_list_shapes(theory);
         let mut enodes: Vec<Vec<TermEnode>> = vec![Vec::new(); num_terms];
         theory.for_each_term_enode(|t, node| {
-            let ct = theory.uf.term_.find_imm(t);
+            let ct = theory.uf.term_.find_root_imm(t.id);
             enodes[ct.0 as usize].push(node);
         });
 
@@ -427,7 +361,7 @@ impl LiveSignals {
                     term_stack.clear();
                     term_stack.push(body);
                     while let Some(t) = term_stack.pop() {
-                        let ct = theory.uf.term_.find_imm(t);
+                        let ct = theory.uf.term_.find_root_imm(t);
                         if !visited_terms.insert(ct) {
                             continue;
                         }
@@ -438,56 +372,60 @@ impl LiveSignals {
                                     if sc != sig_black {
                                         stack.push(sc);
                                     }
-                                    term_stack.push(idx);
+                                    term_stack.push(idx.id);
                                 }
                                 TermEnode::ScanSig(src, _, a, b) => {
                                     let sc = uf.find_imm(src);
                                     if sc != sig_black {
                                         stack.push(sc);
                                     }
-                                    term_stack.push(a);
-                                    term_stack.push(b);
+                                    term_stack.push(a.id);
+                                    term_stack.push(b.id);
                                 }
                                 TermEnode::TapSig(src, _, idx, w, sh, val) => {
                                     let sc = uf.find_imm(src);
                                     if sc != sig_black {
                                         stack.push(sc);
                                     }
-                                    term_stack.push(idx);
-                                    term_stack.push(w);
-                                    term_stack.push(sh);
-                                    term_stack.push(val);
+                                    term_stack.push(idx.id);
+                                    term_stack.push(w.id);
+                                    term_stack.push(sh.id);
+                                    term_stack.push(val.id);
                                 }
                                 TermEnode::Unary(_, a) | TermEnode::Read(_, _, _, a) => {
-                                    term_stack.push(a);
+                                    term_stack.push(a.id);
                                 }
                                 TermEnode::Binary(_, a, b)
-                                | TermEnode::Index(_, _, a, b, _, _)
+                                | TermEnode::Index(_, a, b, _, _)
                                 | TermEnode::Scan(_, _, _, a, b) => {
-                                    term_stack.push(a);
-                                    term_stack.push(b);
+                                    term_stack.push(a.id);
+                                    term_stack.push(b.id);
                                 }
                                 TermEnode::Ternary(_, a, b, c) | TermEnode::Choose(a, b, c) => {
-                                    term_stack.push(a);
-                                    term_stack.push(b);
-                                    term_stack.push(c);
+                                    term_stack.push(a.id);
+                                    term_stack.push(b.id);
+                                    term_stack.push(c.id);
                                 }
                                 TermEnode::Quaternary(_, a, b, c, d)
-                                | TermEnode::Fold(_, a, b, c, d)
-                                | TermEnode::GuardedFold(_, a, b, c, d, _)
-                                | TermEnode::PackedFold(_, a, b, c, d, _)
+                                | TermEnode::Fold(_, _, a, b, c, d)
+                                | TermEnode::GuardedFold(_, _, a, b, c, d, _)
+                                | TermEnode::PackedFold(_, _, a, b, c, d, _)
                                 | TermEnode::Tap(_, _, _, a, b, c, d) => {
-                                    term_stack.push(a);
-                                    term_stack.push(b);
-                                    term_stack.push(c);
-                                    term_stack.push(d);
+                                    term_stack.push(a.id);
+                                    term_stack.push(b.id);
+                                    term_stack.push(c.id);
+                                    term_stack.push(d.id);
                                 }
                                 TermEnode::Switch(x, xs) | TermEnode::Pick(x, xs) => {
-                                    term_stack.push(x);
-                                    term_stack.extend_from_slice(theory.get_term_vec(xs));
+                                    term_stack.push(x.id);
+                                    for_each_term_list_elem(&list_shapes, xs, |el| {
+                                        term_stack.push(el.id);
+                                    });
                                 }
                                 TermEnode::Items(xs) => {
-                                    term_stack.extend_from_slice(theory.get_term_vec(xs));
+                                    for_each_term_list_elem(&list_shapes, xs, |el| {
+                                        term_stack.push(el.id);
+                                    });
                                 }
                                 TermEnode::Absent()
                                 | TermEnode::Const(_)
@@ -539,8 +477,8 @@ impl LiveSignals {
 fn extract_signal_witnesses<'a>(
     view: &'a TheoryExtractView<'a>,
     extraction: &ExtractionState,
-    canon: Term,
-    base_overrides: &HashMap<Term, TermEnode>,
+    canon: Applied<Term>,
+    base_overrides: &HashMap<Term, ShapeEnode>,
     guard: Option<&Stage1Guard<'_>>,
     dag_scratch: &mut DagScratch,
     lookup: &'a dyn Fn(Env, u32) -> (&'a Param, &'a Constant),
@@ -551,7 +489,7 @@ fn extract_signal_witnesses<'a>(
     let base_key = (base.inputs.clone(), base.slots.fingerprint);
 
     if let Some(guarded_ov) =
-        extraction.guarded_overrides(view.theory, canon, base_overrides, dag_scratch)
+        extraction.guarded_overrides(view.theory, canon.id, base_overrides, dag_scratch)
     {
         let guarded = Slots::assign_from_signal_theory(view, canon, &guarded_ov, guard, lookup);
         let key = (guarded.inputs.clone(), guarded.slots.fingerprint);
@@ -564,9 +502,7 @@ fn extract_signal_witnesses<'a>(
         out.push(base);
     }
 
-    if let Some(packed_ov) =
-        extraction.packed_overrides(view.theory, canon, base_overrides, dag_scratch)
-    {
+    if let Some(packed_ov) = extraction.packed_overrides(canon.id, base_overrides, dag_scratch) {
         let packed = Slots::assign_from_signal_theory(view, canon, &packed_ov, guard, lookup);
         let key = (packed.inputs.clone(), packed.slots.fingerprint);
         if seen.insert(key) {
@@ -614,11 +550,11 @@ fn run_fuse_stage(
         return;
     }
 
-    let mut fused_roots: Vec<Term> = Vec::with_capacity(consumer_ops.len());
+    let mut fused_roots: Vec<Applied<Term>> = Vec::with_capacity(consumer_ops.len());
     let mut seen_r: HashSet<Term> = HashSet::new();
     for &op_id in &consumer_ops {
         let r = theory.find(session.ops[op_id].body_spec);
-        if seen_r.insert(r) {
+        if seen_r.insert(r.id) {
             fused_roots.push(r);
         }
     }
@@ -628,29 +564,29 @@ fn run_fuse_stage(
 
     let mut meta_fused = vec![TermMeta::default(); theory.uf.term_.len()];
     for (t, m) in theory.term_meta_.iter_all() {
-        meta_fused[theory.uf.term_.find_imm(t).0 as usize] = m;
+        meta_fused[theory.uf.term_.find_root_imm(t.id).0 as usize] = m;
     }
     let mut dag_scratch_f = DagScratch::new(&sat_fused.extraction.best);
 
-    let mut fused_ov_map: HashMap<Term, HashMap<Term, TermEnode>> = HashMap::new();
-    let mut fused_fast_map: HashMap<Term, (Term, Term, Term, HashMap<Term, TermEnode>)> =
-        HashMap::new();
+    let mut fused_ov_map: HashMap<Term, HashMap<Term, ShapeEnode>> = HashMap::new();
+    let mut fused_fast_map = HashMap::new();
     for (ri, &raw_r) in fused_roots.iter().enumerate() {
         let canon = theory.find(raw_r);
         let ov = match sat_fused.reused_overrides.as_mut() {
             Some(list) => std::mem::take(&mut list[ri]),
             None => sat_fused
                 .extraction
-                .refine_root_dag(theory, canon, &mut dag_scratch_f),
+                .refine_root_dag(theory, canon.id, &mut dag_scratch_f),
         };
-        fused_ov_map.entry(canon).or_insert(ov);
-        if let Some(&(g, val, fast_c)) = sat_fused.stage1_guards.get(&canon)
-            && !fused_fast_map.contains_key(&canon)
+        fused_ov_map.entry(canon.id).or_insert(ov);
+        if let Some(&(g, val, fast_c)) = sat_fused.stage1_guards.get(&canon.id)
+            && !fused_fast_map.contains_key(&canon.id)
         {
-            let fast_ov = sat_fused
-                .extraction
-                .refine_root_dag(theory, fast_c, &mut dag_scratch_f);
-            fused_fast_map.insert(canon, (g, val, fast_c, fast_ov));
+            let fast_ov =
+                sat_fused
+                    .extraction
+                    .refine_root_dag(theory, fast_c.id, &mut dag_scratch_f);
+            fused_fast_map.insert(canon.id, (g, val, fast_c, fast_ov));
         }
     }
 
@@ -663,15 +599,16 @@ fn run_fuse_stage(
         theory,
         interner,
         best: &sat_fused.extraction.best,
+        list_shapes: &sat_fused.extraction.list_shapes,
         meta: &meta_fused,
     };
 
     for &op_id in &consumer_ops {
         let op = &session.ops[op_id];
-        let spec_c = theory.uf.term_.find_imm(op.body_spec);
-        let spec_ov = &fused_ov_map[&spec_c];
+        let spec_c = Applied::closed(theory.uf.term_.find_root_imm(op.body_spec.id));
+        let spec_ov = &fused_ov_map[&spec_c.id];
         let spec_guard = fused_fast_map
-            .get(&spec_c)
+            .get(&spec_c.id)
             .map(|(g, val, fast, fast_ov)| Stage1Guard {
                 guard: *g,
                 val: *val,
@@ -985,18 +922,20 @@ impl Compiler {
         let mut fusion_count = 0u32;
 
         if !live_pre.live_op_ids.is_empty() {
-            let mut pre_roots: Vec<Term> = Vec::with_capacity(live_pre.live_op_ids.len() * 2);
+            let mut pre_roots: Vec<Applied<Term>> =
+                Vec::with_capacity(live_pre.live_op_ids.len() * 2);
             let mut root_index: HashMap<Term, usize> = HashMap::new();
             for &op_id in &live_pre.live_op_ids {
                 let op = &session.ops[op_id];
                 let spec_c = theory.find(op.body_spec);
-                if let std::collections::hash_map::Entry::Vacant(e) = root_index.entry(spec_c) {
+                if let std::collections::hash_map::Entry::Vacant(e) = root_index.entry(spec_c.id) {
                     e.insert(pre_roots.len());
                     pre_roots.push(spec_c);
                 }
                 if op.has_distinct_spec {
                     let gen_c = theory.find(op.body_gen);
-                    if let std::collections::hash_map::Entry::Vacant(e) = root_index.entry(gen_c) {
+                    if let std::collections::hash_map::Entry::Vacant(e) = root_index.entry(gen_c.id)
+                    {
                         e.insert(pre_roots.len());
                         pre_roots.push(gen_c);
                     }
@@ -1011,29 +950,28 @@ impl Compiler {
 
             let mut meta = vec![TermMeta::default(); theory.uf.term_.len()];
             for (t, m) in theory.term_meta_.iter_all() {
-                meta[theory.uf.term_.find_imm(t).0 as usize] = m;
+                meta[theory.uf.term_.find_root_imm(t.id).0 as usize] = m;
             }
             let mut dag_scratch = DagScratch::new(&sat.extraction.best);
 
-            let mut base_ov_map: HashMap<Term, HashMap<Term, TermEnode>> = HashMap::new();
-            let mut fast_ov_map: HashMap<Term, (Term, Term, Term, HashMap<Term, TermEnode>)> =
-                HashMap::new();
+            let mut base_ov_map: HashMap<Term, HashMap<Term, ShapeEnode>> = HashMap::new();
+            let mut fast_ov_map = HashMap::new();
             for (ri, &raw_r) in pre_roots.iter().enumerate() {
                 let canon = theory.find(raw_r);
                 let ov = match sat.reused_overrides.as_mut() {
                     Some(list) => std::mem::take(&mut list[ri]),
                     None => sat
                         .extraction
-                        .refine_root_dag(theory, canon, &mut dag_scratch),
+                        .refine_root_dag(theory, canon.id, &mut dag_scratch),
                 };
-                base_ov_map.entry(canon).or_insert(ov);
-                if let Some(&(g, val, fast_c)) = sat.stage1_guards.get(&canon)
-                    && !fast_ov_map.contains_key(&canon)
+                base_ov_map.entry(canon.id).or_insert(ov);
+                if let Some(&(g, val, fast_c)) = sat.stage1_guards.get(&canon.id)
+                    && !fast_ov_map.contains_key(&canon.id)
                 {
-                    let fast_ov = sat
-                        .extraction
-                        .refine_root_dag(theory, fast_c, &mut dag_scratch);
-                    fast_ov_map.insert(canon, (g, val, fast_c, fast_ov));
+                    let fast_ov =
+                        sat.extraction
+                            .refine_root_dag(theory, fast_c.id, &mut dag_scratch);
+                    fast_ov_map.insert(canon.id, (g, val, fast_c, fast_ov));
                 }
             }
 
@@ -1048,6 +986,7 @@ impl Compiler {
                     theory,
                     interner,
                     best: &sat.extraction.best,
+                    list_shapes: &sat.extraction.list_shapes,
                     meta: &meta,
                 };
                 for &op_id in &live_mid.live_op_ids {
@@ -1055,11 +994,11 @@ impl Compiler {
                     let seen = op_seen.entry(op_id).or_default();
                     let list = op_witnesses.entry(op_id).or_default();
 
-                    let spec_c = theory.uf.term_.find_imm(op.body_spec);
-                    let spec_ov = &base_ov_map[&spec_c];
+                    let spec_c = Applied::closed(theory.uf.term_.find_root_imm(op.body_spec.id));
+                    let spec_ov = &base_ov_map[&spec_c.id];
                     let spec_guard =
                         fast_ov_map
-                            .get(&spec_c)
+                            .get(&spec_c.id)
                             .map(|(g, val, fast, fast_ov)| Stage1Guard {
                                 guard: *g,
                                 val: *val,
@@ -1079,11 +1018,11 @@ impl Compiler {
                     );
 
                     if op.has_distinct_spec {
-                        let gen_c = theory.uf.term_.find_imm(op.body_gen);
+                        let gen_c = Applied::closed(theory.uf.term_.find_root_imm(op.body_gen.id));
                         if gen_c != spec_c {
-                            let gen_ov = &base_ov_map[&gen_c];
+                            let gen_ov = &base_ov_map[&gen_c.id];
                             let gen_guard =
-                                fast_ov_map.get(&gen_c).map(|(g, val, fast, fast_ov)| {
+                                fast_ov_map.get(&gen_c.id).map(|(g, val, fast, fast_ov)| {
                                     Stage1Guard {
                                         guard: *g,
                                         val: *val,

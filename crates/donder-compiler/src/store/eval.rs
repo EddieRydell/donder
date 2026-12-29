@@ -1,8 +1,14 @@
-//! Single-shot constant/frame evaluator over [`super::Arena`].
-use super::{Arena, Op, TermId, contains_free};
+//! Single-shot constant/frame evaluator directly over [`super::TermStore`].
+use super::TermStore;
 use crate::optimize::data;
+use donder_esat::{
+    engine::{
+        Term, TermEnode, compose_env, compose_shape_env, expand_term_list_readonly, lookup_env,
+    },
+    runtime::{Applied, Slot},
+};
 use donder_language::{
-    ir::{Binary, Constant, Domain, Reducer},
+    ir::{Binary, Constant, Domain, Reducer, Ternary, Unary},
     sampling::clamp_array_index,
     scalar,
     values::{Type, Value},
@@ -11,128 +17,165 @@ use std::collections::HashMap;
 
 const MAX_ITERATIONS: i64 = 32_768;
 
-pub(crate) struct Evaluator<'a> {
-    arena: &'a Arena,
+pub(crate) struct TheoryEvaluator<'a> {
+    store: &'a TermStore,
     frame: &'a [Constant],
-    binders: Vec<(TermId, Constant)>,
-    cache: HashMap<TermId, Option<Constant>>,
+    binders: Vec<(Slot, Constant)>,
+    cache: HashMap<Term, Option<Constant>>,
 }
 
-impl<'a> Evaluator<'a> {
-    pub(crate) fn new(arena: &'a Arena, frame: &'a [Constant]) -> Self {
+impl<'a> TheoryEvaluator<'a> {
+    pub(crate) fn new(store: &'a TermStore, frame: &'a [Constant]) -> Self {
         Self {
-            arena,
+            store,
             frame,
             binders: Vec::new(),
             cache: HashMap::new(),
         }
     }
 
-    fn depends_on_binder(&self, t: TermId) -> bool {
-        if self.binders.is_empty() {
-            return false;
-        }
-        let free = self.arena.free(t);
-        self.binders.iter().any(|(j, _)| contains_free(free, *j))
+    pub(crate) fn eval(&mut self, t: Applied<Term>) -> Option<Constant> {
+        let ct = self.store.find_imm(t);
+        let env: Vec<(Slot, Slot)> = self.store.theory.uf.slots.get(ct.map).to_vec();
+        self.eval_in_env(ct.id, &env)
     }
 
-    pub(crate) fn eval(&mut self, t: TermId) -> Option<Constant> {
-        for (j, val) in self.binders.iter().rev() {
-            if *j == t {
-                return Some(val.clone());
-            }
-        }
-        let invariant = !self.depends_on_binder(t);
-        if invariant && let Some(cached) = self.cache.get(&t) {
+    fn eval_in_env(&mut self, id: Term, env: &[(Slot, Slot)]) -> Option<Constant> {
+        let root = self.store.theory.uf.term_.find_root_imm(id);
+        let invariant = env.is_empty();
+        if invariant && let Some(cached) = self.cache.get(&root) {
             return cached.clone();
         }
-        let res = self.eval_uncached(t);
+        let res = self.eval_uncached(root, env);
         if invariant {
-            self.cache.insert(t, res.clone());
+            self.cache.insert(root, res.clone());
         }
         res
     }
 
-    fn eval_uncached(&mut self, t: TermId) -> Option<Constant> {
-        match self.arena.op(t) {
-            Op::Const(c) => Some(c.clone()),
-            Op::Param(_, slot) => {
-                if self.arena.domain(t) != Domain::PARAM {
+    fn eval_child(&mut self, child: Applied<Term>, node_env: &[(Slot, Slot)]) -> Option<Constant> {
+        let slots = &self.store.theory.uf.slots;
+        let child_env = compose_env(slots, child.map, node_env);
+        self.eval_in_env(child.id, &child_env)
+    }
+
+    fn eval_uncached(&mut self, root: Term, env: &[(Slot, Slot)]) -> Option<Constant> {
+        let shape = self.store.shape_enode_by_root(root)?;
+        let slots = &self.store.theory.uf.slots;
+        let node_env = compose_shape_env(slots, shape.val_map, env);
+        let out_ty = self.store.ty_of_root(root).clone();
+        match shape.node {
+            TermEnode::Const(d) => Some(self.store.interner.datum_value(d)),
+            TermEnode::Param(e, slot) => {
+                let pk = self.store.param_key(e, slot as u32);
+                if pk.domain != Domain::PARAM {
                     return None;
                 }
-                self.frame.get(*slot as usize).cloned()
+                self.frame.get(slot as usize).cloned()
             }
-            Op::Unary(op, a) => {
-                let va = self.eval(*a)?;
-                let out_ty = self.arena.ty(t).clone();
-                scalar::unary(*op, &va.value).map(|x| Constant {
+            TermEnode::Index(s, _, _, _, _) => {
+                let outer = lookup_env(&node_env, s)?;
+                for (bs, val) in self.binders.iter().rev() {
+                    if *bs == outer {
+                        return Some(val.clone());
+                    }
+                }
+                None
+            }
+            TermEnode::Unary(op, a) => {
+                let va = self.eval_child(a, &node_env)?;
+                scalar::unary(Unary::from(op), &va.value).map(|x| Constant {
                     ty: out_ty,
                     value: scalar::numeric(x),
                 })
             }
-            Op::Binary(op, a, b) => {
-                let va = self.eval(*a)?;
-                let vb = self.eval(*b)?;
-                let out_ty = self.arena.ty(t).clone();
-                scalar::binary(*op, &va.value, &vb.value, &out_ty).map(|x| Constant {
+            TermEnode::Binary(op, a, b) => {
+                let va = self.eval_child(a, &node_env)?;
+                let vb = self.eval_child(b, &node_env)?;
+                scalar::binary(Binary::from(op), &va.value, &vb.value, &out_ty).map(|x| Constant {
                     ty: out_ty,
                     value: scalar::numeric(x),
                 })
             }
-            Op::Ternary(op, a, b, c) => {
-                let va = self.eval(*a)?;
-                let vb = self.eval(*b)?;
-                let vc = self.eval(*c)?;
-                let out_ty = self.arena.ty(t).clone();
-                scalar::ternary(*op, &va.value, &vb.value, &vc.value).map(|x| Constant {
-                    ty: out_ty,
-                    value: scalar::numeric(x),
+            TermEnode::Ternary(op, a, b, c) => {
+                let va = self.eval_child(a, &node_env)?;
+                let vb = self.eval_child(b, &node_env)?;
+                let vc = self.eval_child(c, &node_env)?;
+                scalar::ternary(Ternary::from(op), &va.value, &vb.value, &vc.value).map(|x| {
+                    Constant {
+                        ty: out_ty,
+                        value: scalar::numeric(x),
+                    }
                 })
             }
-            Op::Quaternary(_, a, b, c, d) => {
-                let va = self.eval(*a)?;
-                let vb = self.eval(*b)?;
-                let vc = self.eval(*c)?;
-                let vd = self.eval(*d)?;
+            TermEnode::Quaternary(_, a, b, c, d) => {
+                let va = self.eval_child(a, &node_env)?;
+                let vb = self.eval_child(b, &node_env)?;
+                let vc = self.eval_child(c, &node_env)?;
+                let vd = self.eval_child(d, &node_env)?;
                 data::sample(&va.value, &vb.value, &vc.value, &vd.value).map(|d| d.0)
             }
-            Op::Choose(cond, a, b) => {
-                let vc = self.eval(*cond)?;
+            TermEnode::Choose(cond, a, b) => {
+                let vc = self.eval_child(cond, &node_env)?;
                 if scalar::as_bool(&vc.value)? {
-                    self.eval(*a)
+                    self.eval_child(a, &node_env)
                 } else {
-                    self.eval(*b)
+                    self.eval_child(b, &node_env)
                 }
             }
-            Op::Switch(cond, arms) => {
-                let vc = self.eval(*cond)?;
+            TermEnode::Switch(cond, xs) => {
+                let vc = self.eval_child(cond, &node_env)?;
                 let (Type::Enum(names), Value::Enum(name)) = (&vc.ty, &vc.value) else {
                     return None;
                 };
                 let idx = names.iter().position(|n| n == name)?;
-                self.eval(*arms.get(idx)?)
+                let elems =
+                    expand_term_list_readonly(slots, &self.store.list_shapes, xs, &node_env);
+                let (arm_id, arm_env) = elems.get(idx)?;
+                self.eval_in_env(*arm_id, arm_env)
             }
-            Op::Pick(cond, arms) => {
-                let vc = self.eval(*cond)?;
-                if arms.is_empty() {
+            TermEnode::Pick(cond, xs) => {
+                let vc = self.eval_child(cond, &node_env)?;
+                let elems =
+                    expand_term_list_readonly(slots, &self.store.list_shapes, xs, &node_env);
+                if elems.is_empty() {
                     return None;
                 }
-                let idx = clamp_array_index(scalar::as_int(&vc.value)?, arms.len());
-                self.eval(*arms.get(idx)?)
+                let idx = clamp_array_index(scalar::as_int(&vc.value)?, elems.len());
+                let (arm_id, arm_env) = elems.get(idx)?;
+                self.eval_in_env(*arm_id, arm_env)
             }
-            Op::Fold {
-                reducer,
-                index,
-                body,
-                filter,
-                default,
-            } => {
-                let Op::Index { start, end, .. } = *self.arena.op(*index) else {
+            TermEnode::Fold(op, s, j, body, filter, default) => {
+                let j_root = self.store.theory.uf.term_.find_root_imm(j.id);
+                let j_shape = self.store.shape_enode_by_root(j_root)?;
+                let TermEnode::Index(_, start, end, _, _) = j_shape.node else {
                     return None;
                 };
-                let lo = i64::from(scalar::as_int(&self.eval(start)?.value)?);
-                let hi = i64::from(scalar::as_int(&self.eval(end)?.value)?);
-                self.eval_fold(t, *reducer, *index, *body, *filter, *default, lo, hi)
+                let j_env = compose_env(slots, j.map, &node_env);
+                let j_node_env = compose_shape_env(slots, j_shape.val_map, &j_env);
+                let lo_c = self.eval_child(start, &j_node_env)?;
+                let hi_c = self.eval_child(end, &j_node_env)?;
+                let lo = i64::from(scalar::as_int(&lo_c.value)?);
+                let hi = i64::from(scalar::as_int(&hi_c.value)?);
+                let mut inner_env = node_env;
+                let binder_slot = Slot(u32::MAX.saturating_sub(self.binders.len() as u32));
+                if let Some(pos) = inner_env.iter().position(|&(k, _)| k == s) {
+                    inner_env[pos] = (s, binder_slot);
+                } else {
+                    inner_env.push((s, binder_slot));
+                    inner_env.sort_unstable_by_key(|&(k, _)| k);
+                }
+                self.eval_fold(
+                    root,
+                    Reducer::from(op),
+                    binder_slot,
+                    body,
+                    filter,
+                    default,
+                    lo,
+                    hi,
+                    &inner_env,
+                )
             }
             _ => None,
         }
@@ -141,19 +184,20 @@ impl<'a> Evaluator<'a> {
     #[allow(clippy::too_many_arguments)]
     fn eval_fold(
         &mut self,
-        fold_id: TermId,
+        fold_root: Term,
         op: Reducer,
-        index: TermId,
-        body: TermId,
-        filter: TermId,
-        default: TermId,
+        binder_slot: Slot,
+        body: Applied<Term>,
+        filter: Applied<Term>,
+        default: Applied<Term>,
         lo: i64,
         hi: i64,
+        inner_env: &[(Slot, Slot)],
     ) -> Option<Constant> {
-        let has_filter = filter != self.arena.common.absent;
-        let has_default = default != self.arena.common.absent;
-        let body_ty = self.arena.ty(body).clone();
-        let out_ty = self.arena.ty(fold_id).clone();
+        let has_filter = !self.store.is_none_term(filter);
+        let has_default = !self.store.is_none_term(default);
+        let body_ty = self.store.ty_of_root(body.id).clone();
+        let out_ty = self.store.ty_of_root(fold_root).clone();
         let steps = (hi - lo).max(0);
         let limit = steps.min(MAX_ITERATIONS);
 
@@ -193,7 +237,7 @@ impl<'a> Evaluator<'a> {
                 lo + step
             };
             self.binders.push((
-                index,
+                binder_slot,
                 Constant {
                     ty: Type::Int,
                     value: Value::Int(iter_val as i32),
@@ -201,12 +245,12 @@ impl<'a> Evaluator<'a> {
             ));
             let step_result = (|| -> Result<Option<Constant>, ()> {
                 if has_filter {
-                    let keep = self.eval(filter).ok_or(())?;
+                    let keep = self.eval_child(filter, inner_env).ok_or(())?;
                     if !scalar::as_bool(&keep.value).ok_or(())? {
                         return Ok(None);
                     }
                 }
-                let y = self.eval(body).ok_or(())?;
+                let y = self.eval_child(body, inner_env).ok_or(())?;
                 Ok(Some(y))
             })();
             self.binders.pop();
@@ -296,7 +340,7 @@ impl<'a> Evaluator<'a> {
             Acc::Scalar(Some(v)) => Some(v),
             Acc::Scalar(None) => {
                 if has_default {
-                    self.eval(default)
+                    self.eval_child(default, inner_env)
                 } else {
                     Some(Constant {
                         ty: out_ty,

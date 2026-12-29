@@ -10,32 +10,34 @@ pub(crate) use donder_esat::{Band, Interval, Name};
 
 #[cfg(test)]
 mod tests {
-    use crate::ir::{Arena, Op, normalize::normalize};
+    use super::Name;
     use crate::optimize::search::{CompileBodyJob, compile_bodies_to_slots};
+    use crate::store::TermStore;
     use donder_language::{
-        ir::{Binary, Context, Unary},
+        ir::{Binary, Unary},
         values::Value,
     };
 
     #[test]
     fn search_selects_multiplication_for_a_square() {
-        let mut arena = Arena::new();
-        let x = arena.intern(Op::Context(Context::PixelX));
-        let two = arena.const_val(Value::Float(2.0));
-        let power = arena.intern(Op::Binary(Binary::Power, x, two));
-        let root = normalize(&mut arena, power, true);
-        assert_eq!(root, power);
+        let mut store = TermStore::new();
+        let env = store.intern_env_interface(&[]);
+        let x = store.theory.make_context(Name::PixelX);
+        let two = store.const_val(Value::Float(2.0));
+        let power = store.theory.make_binary(Name::Power, x, two);
+        store.canonicalize();
+        let root = store.find(power);
         let mut state = None;
         let job = CompileBodyJob {
             root,
             finite_nonneg: false,
-            env: crate::ir::EnvId(0),
+            env,
             params: &[],
             inputs: 0,
             keep_all: true,
             bake: &[],
         };
-        let slots = &compile_bodies_to_slots(&arena, &mut state, &[job])[0][0].1;
+        let slots = &compile_bodies_to_slots(&store, &mut state, &[job])[0][0].1;
         let g = slots.view();
         let (Binary::Multiply, a, b) = g.binary(slots.root).expect("expected multiplication")
         else {
@@ -48,24 +50,28 @@ mod tests {
 
     #[test]
     fn an_affine_identity_survives_a_discontinuous_consumer() {
-        let mut arena = Arena::new();
-        let idx = arena.intern(Op::Context(Context::PixelIndex));
-        let x = arena.intern(Op::Unary(Unary::IntToFloat, idx));
-        let two = arena.const_val(Value::Float(2.0));
-        let three = arena.const_val(Value::Float(3.0));
-        let one = arena.common.one;
-        let t2 = arena.intern(Op::Binary(Binary::Multiply, x, two));
-        let t3 = arena.intern(Op::Binary(Binary::Multiply, x, three));
-        let sum = arena.intern(Op::Binary(Binary::Add, t2, t3));
-        let ratio = arena.intern(Op::Binary(Binary::Divide, one, sum));
-        let seeded = arena.intern(Op::Unary(Unary::Rand, sum));
+        let mut store = TermStore::new();
+        let env = store.intern_env_interface(&[]);
+        let idx = store.theory.make_context(Name::PixelIndex);
+        let x = store.theory.make_unary(Name::IntToFloat, idx);
+        let two = store.const_val(Value::Float(2.0));
+        let three = store.const_val(Value::Float(3.0));
+        let one = store.theory.global_one();
+        let t2 = store.theory.make_binary(Name::Multiply, x, two);
+        let t3 = store.theory.make_binary(Name::Multiply, x, three);
+        let sum = store.theory.make_binary(Name::Add, t2, t3);
+        let ratio = store.theory.make_binary(Name::Divide, one, sum);
+        let seeded = store.theory.make_unary(Name::Rand, sum);
+        store.canonicalize();
+        let ratio = store.find(ratio);
+        let seeded = store.find(seeded);
 
         let mut state = None;
         let jobs = [
             CompileBodyJob {
                 root: ratio,
                 finite_nonneg: false,
-                env: crate::ir::EnvId(0),
+                env,
                 params: &[],
                 inputs: 0,
                 keep_all: true,
@@ -74,14 +80,14 @@ mod tests {
             CompileBodyJob {
                 root: seeded,
                 finite_nonneg: false,
-                env: crate::ir::EnvId(0),
+                env,
                 params: &[],
                 inputs: 0,
                 keep_all: true,
                 bake: &[],
             },
         ];
-        let compiled = compile_bodies_to_slots(&arena, &mut state, &jobs);
+        let compiled = compile_bodies_to_slots(&store, &mut state, &jobs);
 
         let ratio_slots = &compiled[0][0].1;
         let rg = ratio_slots.view();
@@ -114,20 +120,15 @@ mod tests {
 
     #[test]
     fn normalization_interns_both_operand_orders() {
-        let mut arena = Arena::new();
-        let x = arena.intern(Op::Context(Context::PixelIndex));
-        let zero = arena.common.iz;
-        let left = arena.intern(Op::Binary(Binary::Add, zero, x));
-        let right = arena.intern(Op::Binary(Binary::Add, x, zero));
+        let mut store = TermStore::new();
+        let x = store.theory.make_context(Name::PixelIndex);
+        let zero = store.theory.global_iz();
+        let left = store.theory.make_binary(Name::Add, zero, x);
+        let right = store.theory.make_binary(Name::Add, x, zero);
         assert_ne!(x, left);
         assert_ne!(left, right);
-        assert_eq!(
-            [left, right].map(|t| normalize(&mut arena, t, false)),
-            [left, right]
-        );
-        assert_eq!(
-            [left, right].map(|t| normalize(&mut arena, t, true)),
-            [x, x]
-        );
+        store.canonicalize();
+        let cx = store.find(x);
+        assert_eq!([left, right].map(|t| store.find(t)), [cx, cx]);
     }
 }

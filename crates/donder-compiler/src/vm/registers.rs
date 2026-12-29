@@ -2,11 +2,15 @@
 //! local to a fold needs a different register in each instance of that fold.
 //! Each [`Slots`] snapshot is self-contained for scheduling, cost estimation,
 //! and bytecode emission.
-use crate::{
-    ir::{Arena, Op, ReadMode, TermId, stage},
-    optimize::{Band, Interval, Name},
+use crate::optimize::{Band, Interval, Name};
+use donder_esat::{
+    engine::{
+        Env, SearchInterner, ShapeEnode, Signal, Term, TermEnode, TermListEnode, TermMeta, Theory,
+        compose_env, compose_shape_env, expand_term_list_readonly, lookup_env,
+    },
+    runtime::{Applied, Slot, SlotMapId},
+    stage,
 };
-use donder_esat::engine::{Env, SearchInterner, Signal, Term, TermEnode, TermMeta, Theory};
 use donder_language::{
     SignalPixel,
     ir::{Binary, Constant, Context, Domain, Param, Quaternary, Reducer, Ternary, Unary},
@@ -131,16 +135,17 @@ pub(crate) struct Slots {
 pub(crate) struct TheoryExtractView<'a> {
     pub(crate) theory: &'a Theory,
     pub(crate) interner: &'a SearchInterner,
-    pub(crate) best: &'a [Option<(u128, TermEnode)>],
+    pub(crate) best: &'a [Option<(u128, ShapeEnode)>],
+    pub(crate) list_shapes: &'a [Option<(SlotMapId, TermListEnode)>],
     pub(crate) meta: &'a [TermMeta],
 }
 
 /// Optional pre-explore stage-1 conditional specialization prefix (`g == val ? fast : base`).
 pub(crate) struct Stage1Guard<'a> {
-    pub(crate) guard: Term,
-    pub(crate) val: Term,
-    pub(crate) fast: Term,
-    pub(crate) fast_overrides: &'a HashMap<Term, TermEnode>,
+    pub(crate) guard: Applied<Term>,
+    pub(crate) val: Applied<Term>,
+    pub(crate) fast: Applied<Term>,
+    pub(crate) fast_overrides: &'a HashMap<Term, ShapeEnode>,
 }
 
 /// Self-contained operator [`Slots`] extracted directly from a unified `Signal` + `Term`
@@ -153,74 +158,6 @@ pub(crate) struct SignalSlots {
 
 pub(crate) struct Registers<'a> {
     pub(crate) slots: &'a Slots,
-}
-
-fn op_form_tag_slot(op: &Op) -> (Name, Name, u32) {
-    match op {
-        Op::Absent => (Name::Absent, Name::Absent, 0),
-        Op::Const(_) => (Name::Const, Name::Const, 0),
-        Op::Param(_, i) => (Name::Param, Name::Param, *i),
-        Op::Integral(_, i) => (Name::Integral, Name::Integral, *i),
-        Op::Context(k) => (Name::Context, (*k).into(), 0),
-        Op::Unary(k, _) => (Name::Unary, (*k).into(), 0),
-        Op::Binary(k, _, _) => (Name::Binary, (*k).into(), 0),
-        Op::Ternary(k, _, _, _) => (Name::Ternary, (*k).into(), 0),
-        Op::Quaternary(k, _, _, _, _) => (Name::Quaternary, (*k).into(), 0),
-        Op::Choose(..) => (Name::Choose, Name::Choose, 0),
-        Op::Switch(..) => (Name::Switch, Name::Switch, 0),
-        Op::Items(_) => (Name::Items, Name::Items, 0),
-        Op::Pick(..) => (Name::Pick, Name::Pick, 0),
-        Op::Index { .. } => (Name::Binder, Name::Binder, 0),
-        Op::Fold { reducer, .. } => (Name::Fold, (*reducer).into(), 0),
-        Op::Read { port, mode, .. } => (
-            Name::Read,
-            match mode {
-                ReadMode::Current => Name::Current,
-                ReadMode::Local => Name::Local,
-                ReadMode::Shifted(e) => (*e).into(),
-            },
-            *port,
-        ),
-        Op::Neighbor(_) => (Name::Neighbor, Name::Neighbor, 0),
-        Op::Scan {
-            port, direction, ..
-        } => (Name::Scan, (*direction).into(), *port),
-    }
-}
-
-fn raw_operands(op: &Op) -> Vec<TermId> {
-    match op {
-        Op::Absent
-        | Op::Const(_)
-        | Op::Param(..)
-        | Op::Integral(..)
-        | Op::Context(_)
-        | Op::Neighbor(_) => Vec::new(),
-        Op::Unary(_, a) | Op::Read { index: a, .. } => vec![*a],
-        Op::Binary(_, a, b)
-        | Op::Index {
-            start: a, end: b, ..
-        }
-        | Op::Scan {
-            decay: a, body: b, ..
-        } => vec![*a, *b],
-        Op::Ternary(_, a, b, c) | Op::Choose(a, b, c) => vec![*a, *b, *c],
-        Op::Quaternary(_, a, b, c, d)
-        | Op::Fold {
-            index: a,
-            body: b,
-            filter: c,
-            default: d,
-            ..
-        } => vec![*a, *b, *c, *d],
-        Op::Switch(x, xs) | Op::Pick(x, xs) => {
-            let mut v = Vec::with_capacity(1 + xs.len());
-            v.push(*x);
-            v.extend_from_slice(xs);
-            v
-        }
-        Op::Items(xs) => xs.to_vec(),
-    }
 }
 
 fn is_numeric(ty: &Type) -> bool {
@@ -880,6 +817,8 @@ enum ParamSource<'a> {
     },
 }
 
+type OpenSlotVRegMemo = HashMap<(Term, u32, Vec<(Slot, Slot)>), VReg>;
+
 struct TheorySlotsBuilder<'a> {
     view: &'a TheoryExtractView<'a>,
     source: ParamSource<'a>,
@@ -887,11 +826,11 @@ struct TheorySlotsBuilder<'a> {
     owners: HashMap<VReg, LoopId>,
     loops: Vec<Option<Loop>>,
     intern: HashMap<VRegKey, VReg>,
-    active: HashMap<Term, (LoopId, VReg)>,
-    subst: HashMap<Term, VReg>,
-    memo: HashMap<(Term, u32), VReg>,
-    scope_gen: u32,
-    next_scope_gen: u32,
+    active: HashMap<Slot, (LoopId, VReg)>,
+    subst: HashMap<Slot, VReg>,
+    memo_closed: HashMap<(Term, u32), VReg>,
+    memo_open: OpenSlotVRegMemo,
+    next_slot: u32,
 }
 
 impl<'a> TheorySlotsBuilder<'a> {
@@ -909,9 +848,9 @@ impl<'a> TheorySlotsBuilder<'a> {
             intern: HashMap::new(),
             active: HashMap::new(),
             subst: HashMap::new(),
-            memo: HashMap::new(),
-            scope_gen: 2,
-            next_scope_gen: 3,
+            memo_closed: HashMap::new(),
+            memo_open: HashMap::new(),
+            next_slot: 0,
         }
     }
 
@@ -931,9 +870,9 @@ impl<'a> TheorySlotsBuilder<'a> {
             intern: HashMap::new(),
             active: HashMap::new(),
             subst: HashMap::new(),
-            memo: HashMap::new(),
-            scope_gen: 2,
-            next_scope_gen: 3,
+            memo_closed: HashMap::new(),
+            memo_open: HashMap::new(),
+            next_slot: 0,
         }
     }
 
@@ -991,10 +930,10 @@ impl<'a> TheorySlotsBuilder<'a> {
         }
     }
 
-    fn alloc_scope(&mut self) -> u32 {
-        let g = self.next_scope_gen;
-        self.next_scope_gen += 1;
-        g
+    fn alloc_slot(&mut self) -> Slot {
+        let s = Slot(self.next_slot);
+        self.next_slot += 1;
+        s
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -1238,7 +1177,7 @@ impl<'a> TheorySlotsBuilder<'a> {
         )
     }
 
-    fn lookup_node(&self, t: Term, overrides: &HashMap<Term, TermEnode>) -> TermEnode {
+    fn lookup_shape(&self, t: Term, overrides: &HashMap<Term, ShapeEnode>) -> ShapeEnode {
         overrides
             .get(&t)
             .copied()
@@ -1246,44 +1185,69 @@ impl<'a> TheorySlotsBuilder<'a> {
                 self.view
                     .best
                     .get(t.0 as usize)
-                    .and_then(|s| s.map(|(_, n)| n))
+                    .and_then(|s| s.map(|(_, sh)| sh))
             })
             .unwrap_or_else(|| unreachable!("body root must be extractable"))
     }
 
-    fn emit_term(&mut self, raw_t: Term, overrides: &HashMap<Term, TermEnode>, ov_id: u32) -> VReg {
-        let t = self.view.theory.uf.term_.find_imm(raw_t);
-        if let Some(&mapped) = self.subst.get(&t) {
-            return mapped;
+    fn emit_term(
+        &mut self,
+        raw_t: Applied<Term>,
+        parent_env: &[(Slot, Slot)],
+        overrides: &HashMap<Term, ShapeEnode>,
+        ov_id: u32,
+    ) -> VReg {
+        let slots = &self.view.theory.uf.slots;
+        let cur_env = compose_env(slots, raw_t.map, parent_env);
+        self.emit_term_with_env(raw_t.id, &cur_env, overrides, ov_id)
+    }
+
+    fn emit_term_with_env(
+        &mut self,
+        raw_id: Term,
+        cur_env: &[(Slot, Slot)],
+        overrides: &HashMap<Term, ShapeEnode>,
+        ov_id: u32,
+    ) -> VReg {
+        let t = self.view.theory.uf.term_.find_root_imm(raw_id);
+        let shape = self.lookup_shape(t, overrides);
+        let slots = &self.view.theory.uf.slots;
+        let node_env = compose_shape_env(slots, shape.val_map, cur_env);
+
+        if let TermEnode::Index(s, ..) = shape.node
+            && let Some(outer_s) = lookup_env(&node_env, s)
+        {
+            if let Some(&mapped) = self.subst.get(&outer_s) {
+                return mapped;
+            }
+            if let Some(&(_, v_idx)) = self.active.get(&outer_s) {
+                return v_idx;
+            }
         }
-        if let Some(&(_, v_idx)) = self.active.get(&t) {
-            return v_idx;
+
+        if cur_env.is_empty() {
+            if let Some(&existing) = self.memo_closed.get(&(t, ov_id)) {
+                return existing;
+            }
+        } else if let Some(&existing) = self.memo_open.get(&(t, ov_id, cur_env.to_vec())) {
+            return existing;
         }
+
         let mt = self
             .view
             .meta
             .get(t.0 as usize)
             .copied()
             .unwrap_or_default();
-        let memo_key = if !mt.has_any_free() && self.subst.is_empty() {
-            (t, ov_id)
-        } else {
-            (t, self.scope_gen)
-        };
-        if let Some(&existing) = self.memo.get(&memo_key) {
-            return existing;
-        }
-
-        let node = self.lookup_node(t, overrides);
         let pixel_signal = Domain::SIGNAL.union(Domain::PIXEL);
         let none_c = self
             .view
             .theory
             .uf
             .term_
-            .find_imm(self.view.theory.global_none());
+            .find_root_imm(self.view.theory.global_none().id);
 
-        let out = match node {
+        let out = match shape.node {
             TermEnode::Absent() => self.push_raw(
                 t.0,
                 Name::Absent,
@@ -1383,7 +1347,7 @@ impl<'a> TheorySlotsBuilder<'a> {
                 true,
             ),
             TermEnode::Unary(k, a) => {
-                let va = self.emit_term(a, overrides, ov_id);
+                let va = self.emit_term(a, &node_env, overrides, ov_id);
                 let op = Unary::from(k);
                 let ty = scalar_ty_from_out(op.output(), &self.nodes[va.index()].ty);
                 let (domain, loops) = match op {
@@ -1413,8 +1377,8 @@ impl<'a> TheorySlotsBuilder<'a> {
                 )
             }
             TermEnode::Binary(k, a, b) => {
-                let mut va = self.emit_term(a, overrides, ov_id);
-                let mut vb = self.emit_term(b, overrides, ov_id);
+                let mut va = self.emit_term(a, &node_env, overrides, ov_id);
+                let mut vb = self.emit_term(b, &node_env, overrides, ov_id);
                 let op = Binary::from(k);
                 if matches!(
                     op,
@@ -1457,9 +1421,9 @@ impl<'a> TheorySlotsBuilder<'a> {
                 )
             }
             TermEnode::Ternary(k, a, b, c) => {
-                let va = self.emit_term(a, overrides, ov_id);
-                let vb = self.emit_term(b, overrides, ov_id);
-                let vc = self.emit_term(c, overrides, ov_id);
+                let va = self.emit_term(a, &node_env, overrides, ov_id);
+                let vb = self.emit_term(b, &node_env, overrides, ov_id);
+                let vc = self.emit_term(c, &node_env, overrides, ov_id);
                 let op = Ternary::from(k);
                 let ty = scalar_ty_from_out(op.output(), &self.nodes[va.index()].ty);
                 let domain = self.union_domains(&[va, vb, vc]);
@@ -1480,10 +1444,10 @@ impl<'a> TheorySlotsBuilder<'a> {
                 )
             }
             TermEnode::Quaternary(k, a, b, c, d) => {
-                let va = self.emit_term(a, overrides, ov_id);
-                let vb = self.emit_term(b, overrides, ov_id);
-                let vc = self.emit_term(c, overrides, ov_id);
-                let vd = self.emit_term(d, overrides, ov_id);
+                let va = self.emit_term(a, &node_env, overrides, ov_id);
+                let vb = self.emit_term(b, &node_env, overrides, ov_id);
+                let vc = self.emit_term(c, &node_env, overrides, ov_id);
+                let vd = self.emit_term(d, &node_env, overrides, ov_id);
                 let op = Quaternary::from(k);
                 let ty = scalar_ty_from_out(op.output(), &self.nodes[va.index()].ty);
                 let domain = self.union_domains(&[va, vb, vc, vd]);
@@ -1504,9 +1468,9 @@ impl<'a> TheorySlotsBuilder<'a> {
                 )
             }
             TermEnode::Choose(a, b, c) => {
-                let va = self.emit_term(a, overrides, ov_id);
-                let vb = self.emit_term(b, overrides, ov_id);
-                let vc = self.emit_term(c, overrides, ov_id);
+                let va = self.emit_term(a, &node_env, overrides, ov_id);
+                let vb = self.emit_term(b, &node_env, overrides, ov_id);
+                let vc = self.emit_term(c, &node_env, overrides, ov_id);
                 let ty = self.nodes[vb.index()].ty.clone();
                 let domain = self.union_domains(&[va, vb, vc]);
                 let loops = self.union_loops(&[va, vb, vc]);
@@ -1526,17 +1490,22 @@ impl<'a> TheorySlotsBuilder<'a> {
                 )
             }
             TermEnode::Switch(x, xs) | TermEnode::Pick(x, xs) => {
-                let form = if matches!(node, TermEnode::Switch(..)) {
+                let form = if matches!(shape.node, TermEnode::Switch(..)) {
                     Name::Switch
                 } else {
                     Name::Pick
                 };
-                let vx = self.emit_term(x, overrides, ov_id);
-                let xs_slice: Vec<Term> = self.view.theory.get_term_vec(xs).to_vec();
+                let vx = self.emit_term(x, &node_env, overrides, ov_id);
+                let xs_slice = expand_term_list_readonly(
+                    &self.view.theory.uf.slots,
+                    self.view.list_shapes,
+                    xs,
+                    &node_env,
+                );
                 let mut args = Vec::with_capacity(1 + xs_slice.len());
                 args.push(vx);
-                for arm in xs_slice {
-                    args.push(self.emit_term(arm, overrides, ov_id));
+                for (arm_id, arm_env) in xs_slice {
+                    args.push(self.emit_term_with_env(arm_id, &arm_env, overrides, ov_id));
                 }
                 let ty = args
                     .get(1)
@@ -1559,10 +1528,15 @@ impl<'a> TheorySlotsBuilder<'a> {
                 )
             }
             TermEnode::Items(xs) => {
-                let xs_slice: Vec<Term> = self.view.theory.get_term_vec(xs).to_vec();
+                let xs_slice = expand_term_list_readonly(
+                    &self.view.theory.uf.slots,
+                    self.view.list_shapes,
+                    xs,
+                    &node_env,
+                );
                 let mut args = Vec::with_capacity(xs_slice.len());
-                for item in xs_slice {
-                    args.push(self.emit_term(item, overrides, ov_id));
+                for (item_id, item_env) in xs_slice {
+                    args.push(self.emit_term_with_env(item_id, &item_env, overrides, ov_id));
                 }
                 let elem_ty = args
                     .first()
@@ -1585,7 +1559,7 @@ impl<'a> TheorySlotsBuilder<'a> {
                 )
             }
             TermEnode::Read(_, port, mode, idx) => {
-                let idx_c = self.view.theory.uf.term_.find_imm(idx);
+                let idx_c = self.view.theory.uf.term_.find_root_imm(idx.id);
                 let (args, domain, loops) = if idx_c == none_c {
                     (
                         Box::new([]) as Box<[VReg]>,
@@ -1593,7 +1567,7 @@ impl<'a> TheorySlotsBuilder<'a> {
                         LoopSet::default(),
                     )
                 } else {
-                    let vi = self.emit_term(idx_c, overrides, ov_id);
+                    let vi = self.emit_term(idx, &node_env, overrides, ov_id);
                     let d = self.nodes[vi.index()].domain.union(pixel_signal);
                     let l = self.nodes[vi.index()].loops.clone();
                     (Box::new([vi]) as Box<[VReg]>, d, l)
@@ -1614,8 +1588,8 @@ impl<'a> TheorySlotsBuilder<'a> {
                 )
             }
             TermEnode::Scan(_, port, dir, decay, body) => {
-                let vd = self.emit_term(decay, overrides, ov_id);
-                let vb = self.emit_term(body, overrides, ov_id);
+                let vd = self.emit_term(decay, &node_env, overrides, ov_id);
+                let vb = self.emit_term(body, &node_env, overrides, ov_id);
                 let domain = self.union_domains(&[vd, vb]).union(pixel_signal);
                 let loops = self.union_loops(&[vd, vb]);
                 self.push_raw(
@@ -1634,10 +1608,10 @@ impl<'a> TheorySlotsBuilder<'a> {
                 )
             }
             TermEnode::Tap(_, port, mode, idx, w, sh, val) => {
-                let vi = self.emit_term(idx, overrides, ov_id);
-                let opt = |this: &mut Self, raw: Term| -> Option<VReg> {
-                    let c = this.view.theory.uf.term_.find_imm(raw);
-                    (c != none_c).then(|| this.emit_term(c, overrides, ov_id))
+                let vi = self.emit_term(idx, &node_env, overrides, ov_id);
+                let opt = |this: &mut Self, raw: Applied<Term>| -> Option<VReg> {
+                    let c = this.view.theory.uf.term_.find_root_imm(raw.id);
+                    (c != none_c).then(|| this.emit_term(raw, &node_env, overrides, ov_id))
                 };
                 let vw = opt(self, w);
                 let vsh = opt(self, sh);
@@ -1672,7 +1646,7 @@ impl<'a> TheorySlotsBuilder<'a> {
             }
             TermEnode::ReadSig(sig, mode, idx) => {
                 let port = self.resolve_signal_port(sig);
-                let idx_c = self.view.theory.uf.term_.find_imm(idx);
+                let idx_c = self.view.theory.uf.term_.find_root_imm(idx.id);
                 let (args, domain, loops) = if idx_c == none_c {
                     (
                         Box::new([]) as Box<[VReg]>,
@@ -1680,7 +1654,7 @@ impl<'a> TheorySlotsBuilder<'a> {
                         LoopSet::default(),
                     )
                 } else {
-                    let vi = self.emit_term(idx_c, overrides, ov_id);
+                    let vi = self.emit_term(idx, &node_env, overrides, ov_id);
                     let d = self.nodes[vi.index()].domain.union(pixel_signal);
                     let l = self.nodes[vi.index()].loops.clone();
                     (Box::new([vi]) as Box<[VReg]>, d, l)
@@ -1702,8 +1676,8 @@ impl<'a> TheorySlotsBuilder<'a> {
             }
             TermEnode::ScanSig(sig, dir, decay, body) => {
                 let port = self.resolve_signal_port(sig);
-                let vd = self.emit_term(decay, overrides, ov_id);
-                let vb = self.emit_term(body, overrides, ov_id);
+                let vd = self.emit_term(decay, &node_env, overrides, ov_id);
+                let vb = self.emit_term(body, &node_env, overrides, ov_id);
                 let domain = self.union_domains(&[vd, vb]).union(pixel_signal);
                 let loops = self.union_loops(&[vd, vb]);
                 self.push_raw(
@@ -1723,10 +1697,10 @@ impl<'a> TheorySlotsBuilder<'a> {
             }
             TermEnode::TapSig(sig, mode, idx, w, sh, val) => {
                 let port = self.resolve_signal_port(sig);
-                let vi = self.emit_term(idx, overrides, ov_id);
-                let opt = |this: &mut Self, raw: Term| -> Option<VReg> {
-                    let c = this.view.theory.uf.term_.find_imm(raw);
-                    (c != none_c).then(|| this.emit_term(c, overrides, ov_id))
+                let vi = self.emit_term(idx, &node_env, overrides, ov_id);
+                let opt = |this: &mut Self, raw: Applied<Term>| -> Option<VReg> {
+                    let c = this.view.theory.uf.term_.find_root_imm(raw.id);
+                    (c != none_c).then(|| this.emit_term(raw, &node_env, overrides, ov_id))
                 };
                 let vw = opt(self, w);
                 let vsh = opt(self, sh);
@@ -1759,9 +1733,9 @@ impl<'a> TheorySlotsBuilder<'a> {
                     true,
                 )
             }
-            TermEnode::Index(_, _, lo, hi, shared, _) => {
-                let vlo = self.emit_term(lo, overrides, ov_id);
-                let vhi = self.emit_term(hi, overrides, ov_id);
+            TermEnode::Index(_, lo, hi, shared, _) => {
+                let vlo = self.emit_term(lo, &node_env, overrides, ov_id);
+                let vhi = self.emit_term(hi, &node_env, overrides, ov_id);
                 let domain = if shared {
                     Domain::CONSTANT
                 } else {
@@ -1783,22 +1757,29 @@ impl<'a> TheorySlotsBuilder<'a> {
                     false,
                 )
             }
-            TermEnode::Fold(reducer_name, idx, body, filter, default)
-            | TermEnode::GuardedFold(reducer_name, idx, body, filter, default, _) => {
-                let idx_c = self.view.theory.uf.term_.find_imm(idx);
-                let TermEnode::Index(_, _, lo, hi, shared, limit) =
-                    self.lookup_node(idx_c, overrides)
-                else {
+            TermEnode::Fold(reducer_name, bound_s, idx, body, filter, default)
+            | TermEnode::GuardedFold(reducer_name, bound_s, idx, body, filter, default, _) => {
+                let fresh_s = self.alloc_slot();
+                let mut fold_env = node_env.clone();
+                fold_env.push((bound_s, fresh_s));
+                fold_env.sort_unstable_by_key(|&(k, _)| k);
+
+                let idx_c = self.view.theory.uf.term_.find_root_imm(idx.id);
+                let idx_shape = self.lookup_shape(idx_c, overrides);
+                let TermEnode::Index(_, lo, hi, shared, limit) = idx_shape.node else {
                     unreachable!("fold index must be Index");
                 };
+                let idx_cur_env = compose_env(&self.view.theory.uf.slots, idx.map, &fold_env);
+                let idx_node_env =
+                    compose_shape_env(&self.view.theory.uf.slots, idx_shape.val_map, &idx_cur_env);
                 let idx_mt = self
                     .view
                     .meta
                     .get(idx_c.0 as usize)
                     .copied()
                     .unwrap_or_default();
-                let vlo = self.emit_term(lo, overrides, ov_id);
-                let vhi = self.emit_term(hi, overrides, ov_id);
+                let vlo = self.emit_term(lo, &idx_node_env, overrides, ov_id);
+                let vhi = self.emit_term(hi, &idx_node_env, overrides, ov_id);
                 let lp_id = LoopId(self.loops.len() as u32);
                 self.loops.push(None);
 
@@ -1824,21 +1805,18 @@ impl<'a> TheorySlotsBuilder<'a> {
                     false,
                 );
 
-                let prev_gen = self.scope_gen;
-                self.scope_gen = self.alloc_scope();
                 assert!(
-                    self.active.insert(idx_c, (lp_id, v_idx)).is_none(),
+                    self.active.insert(fresh_s, (lp_id, v_idx)).is_none(),
                     "captured loop index"
                 );
-                let v_body = self.emit_term(body, overrides, ov_id);
-                let filter_c = self.view.theory.uf.term_.find_imm(filter);
-                let v_filter =
-                    (filter_c != none_c).then(|| self.emit_term(filter_c, overrides, ov_id));
-                let default_c = self.view.theory.uf.term_.find_imm(default);
-                let v_default =
-                    (default_c != none_c).then(|| self.emit_term(default_c, overrides, ov_id));
-                self.active.remove(&idx_c);
-                self.scope_gen = prev_gen;
+                let v_body = self.emit_term(body, &fold_env, overrides, ov_id);
+                let filter_c = self.view.theory.uf.term_.find_root_imm(filter.id);
+                let v_filter = (filter_c != none_c)
+                    .then(|| self.emit_term(filter, &fold_env, overrides, ov_id));
+                let default_c = self.view.theory.uf.term_.find_root_imm(default.id);
+                let v_default = (default_c != none_c)
+                    .then(|| self.emit_term(default, &fold_env, overrides, ov_id));
+                self.active.remove(&fresh_s);
 
                 let reducer = Reducer::from(reducer_name);
                 let ty = match reducer {
@@ -1898,20 +1876,28 @@ impl<'a> TheorySlotsBuilder<'a> {
                 self.owners.insert(v_fold, lp_id);
                 v_fold
             }
-            TermEnode::PackedFold(reducer_name, idx, body, test, rest, negated) => {
-                let idx_c = self.view.theory.uf.term_.find_imm(idx);
-                let TermEnode::Index(_, _, lo_t, hi_t, _, _) = self.lookup_node(idx_c, overrides)
-                else {
+            TermEnode::PackedFold(reducer_name, bound_s, idx, body, test, rest, negated) => {
+                let fresh_prefix = self.alloc_slot();
+                let mut prefix_env = node_env.clone();
+                prefix_env.push((bound_s, fresh_prefix));
+                prefix_env.sort_unstable_by_key(|&(k, _)| k);
+
+                let idx_c = self.view.theory.uf.term_.find_root_imm(idx.id);
+                let idx_shape = self.lookup_shape(idx_c, overrides);
+                let TermEnode::Index(_, lo_t, hi_t, _, _) = idx_shape.node else {
                     unreachable!("PackedFold index must be Index");
                 };
+                let idx_cur_env = compose_env(&self.view.theory.uf.slots, idx.map, &prefix_env);
+                let idx_node_env =
+                    compose_shape_env(&self.view.theory.uf.slots, idx_shape.val_map, &idx_cur_env);
                 let idx_mt = self
                     .view
                     .meta
                     .get(idx_c.0 as usize)
                     .copied()
                     .unwrap_or_default();
-                let v_lo = self.emit_term(lo_t, overrides, ov_id);
-                let v_hi = self.emit_term(hi_t, overrides, ov_id);
+                let v_lo = self.emit_term(lo_t, &idx_node_env, overrides, ov_id);
+                let v_hi = self.emit_term(hi_t, &idx_node_env, overrides, ov_id);
                 let lo = node_const_int(&self.nodes, v_lo)
                     .unwrap_or_else(|| unreachable!("PackedFold start must be int const"));
                 let hi = node_const_int(&self.nodes, v_hi)
@@ -1937,13 +1923,13 @@ impl<'a> TheorySlotsBuilder<'a> {
                     old_idx_loops,
                     false,
                 );
-                let prev_gen = self.scope_gen;
-                self.scope_gen = self.alloc_scope();
                 assert!(
-                    self.active.insert(idx_c, (lp_prefix, v_old_idx)).is_none(),
+                    self.active
+                        .insert(fresh_prefix, (lp_prefix, v_old_idx))
+                        .is_none(),
                     "captured loop index"
                 );
-                let v_test = self.emit_term(test, overrides, ov_id);
+                let v_test = self.emit_term(test, &prefix_env, overrides, ov_id);
                 let v_zero = self.emit_const_val(Value::Float(0.0));
                 let v_one = self.emit_const_val(Value::Float(1.0));
                 let (yes_b, no_b) = if negated {
@@ -1953,8 +1939,7 @@ impl<'a> TheorySlotsBuilder<'a> {
                 };
                 let v_bit =
                     self.emit_choose_synth(v_test, yes_b, no_b, Band::scalar(0.0, 1.0, false));
-                self.active.remove(&idx_c);
-                self.scope_gen = prev_gen;
+                self.active.remove(&fresh_prefix);
 
                 let prefix_dom = self.union_domains(&[v_lo, v_hi, v_bit]);
                 let mut prefix_loops = self.union_loops(&[v_lo, v_hi, v_bit]);
@@ -2032,21 +2017,16 @@ impl<'a> TheorySlotsBuilder<'a> {
                     self.emit_binary_synth(Binary::Add, v_lo, v_pos_m1, orig_bounds)
                 };
 
-                let prev_gen2 = self.scope_gen;
-                self.scope_gen = self.alloc_scope();
-                let prev_sub = self.subst.insert(idx_c, v_orig);
-                let v_body = self.emit_term(body, overrides, ov_id);
-                let rest_c = self.view.theory.uf.term_.find_imm(rest);
-                let v_rest = (rest_c != none_c).then(|| self.emit_term(rest_c, overrides, ov_id));
-                match prev_sub {
-                    Some(prev) => {
-                        self.subst.insert(idx_c, prev);
-                    }
-                    None => {
-                        self.subst.remove(&idx_c);
-                    }
-                }
-                self.scope_gen = prev_gen2;
+                let fresh_outer = self.alloc_slot();
+                let mut outer_env = node_env;
+                outer_env.push((bound_s, fresh_outer));
+                outer_env.sort_unstable_by_key(|&(k, _)| k);
+                self.subst.insert(fresh_outer, v_orig);
+                let v_body = self.emit_term(body, &outer_env, overrides, ov_id);
+                let rest_c = self.view.theory.uf.term_.find_root_imm(rest.id);
+                let v_rest =
+                    (rest_c != none_c).then(|| self.emit_term(rest, &outer_env, overrides, ov_id));
+                self.subst.remove(&fresh_outer);
 
                 let reducer = Reducer::from(reducer_name);
                 let ty = match reducer {
@@ -2096,7 +2076,11 @@ impl<'a> TheorySlotsBuilder<'a> {
             }
         };
 
-        self.memo.insert(memo_key, out);
+        if cur_env.is_empty() {
+            self.memo_closed.insert((t, ov_id), out);
+        } else {
+            self.memo_open.insert((t, ov_id, cur_env.to_vec()), out);
+        }
         out
     }
 }
@@ -2111,17 +2095,17 @@ impl Slots {
     /// and flat parameter slots `0..` across fused `Env`s.
     pub(crate) fn assign_from_signal_theory<'a>(
         view: &'a TheoryExtractView<'a>,
-        root: Term,
-        overrides: &HashMap<Term, TermEnode>,
+        root: Applied<Term>,
+        overrides: &HashMap<Term, ShapeEnode>,
         guard: Option<&Stage1Guard<'_>>,
         lookup: &'a dyn Fn(Env, u32) -> (&'a Param, &'a Constant),
     ) -> SignalSlots {
         let mut builder = TheorySlotsBuilder::new_signal(view, lookup);
-        let base_v = builder.emit_term(root, overrides, 0);
+        let base_v = builder.emit_term(root, &[], overrides, 0);
         let root_v = if let Some(g) = guard {
-            let g_v = builder.emit_term(g.guard, g.fast_overrides, 1);
-            let val_v = builder.emit_term(g.val, g.fast_overrides, 1);
-            let fast_v = builder.emit_term(g.fast, g.fast_overrides, 1);
+            let g_v = builder.emit_term(g.guard, &[], g.fast_overrides, 1);
+            let val_v = builder.emit_term(g.val, &[], g.fast_overrides, 1);
+            let fast_v = builder.emit_term(g.fast, &[], g.fast_overrides, 1);
             let cond_v = builder.emit_binary_synth(Binary::Equal, g_v, val_v, Band::ANY);
             let bounds = builder.nodes[fast_v.index()]
                 .bounds
@@ -2168,19 +2152,19 @@ impl Slots {
     /// different definitions share identical fingerprints and VM programs.
     pub(crate) fn assign_from_theory(
         view: &TheoryExtractView<'_>,
-        root: Term,
-        overrides: &HashMap<Term, TermEnode>,
+        root: Applied<Term>,
+        overrides: &HashMap<Term, ShapeEnode>,
         guard: Option<&Stage1Guard<'_>>,
         params: &[Param],
         inputs: u32,
         keep_all: bool,
     ) -> (Self, Box<[usize]>) {
         let mut builder = TheorySlotsBuilder::new(view, params, !keep_all);
-        let base_v = builder.emit_term(root, overrides, 0);
+        let base_v = builder.emit_term(root, &[], overrides, 0);
         let root_v = if let Some(g) = guard {
-            let g_v = builder.emit_term(g.guard, g.fast_overrides, 1);
-            let val_v = builder.emit_term(g.val, g.fast_overrides, 1);
-            let fast_v = builder.emit_term(g.fast, g.fast_overrides, 1);
+            let g_v = builder.emit_term(g.guard, &[], g.fast_overrides, 1);
+            let val_v = builder.emit_term(g.val, &[], g.fast_overrides, 1);
+            let fast_v = builder.emit_term(g.fast, &[], g.fast_overrides, 1);
             let cond_v = builder.emit_binary_synth(Binary::Equal, g_v, val_v, Band::ANY);
             let bounds = builder.nodes[fast_v.index()]
                 .bounds
@@ -2213,150 +2197,6 @@ impl Slots {
             inputs,
         );
         (slots, keep)
-    }
-
-    pub(crate) fn assign(arena: &Arena, root: TermId, params: &[Param], inputs: u32) -> Self {
-        let mut positions: Vec<(TermId, LoopSet)> = Vec::new();
-        let mut numbers: HashMap<(TermId, Option<LoopId>), VReg> = HashMap::new();
-        let mut owners: HashMap<VReg, LoopId> = HashMap::new();
-        let mut loops: Vec<Option<Loop>> = Vec::new();
-        let mut active: HashMap<TermId, LoopId> = HashMap::new();
-
-        let scope = |t: TermId, active: &HashMap<TermId, LoopId>| -> LoopSet {
-            arena.free(t).iter().map(|j| active[j]).collect()
-        };
-
-        let absent = arena.common.absent;
-        let mut stack = vec![(root, false)];
-        while let Some((t, emit)) = stack.pop() {
-            if t == absent {
-                continue;
-            }
-            let enclosing = scope(t, &active);
-            let key = (t, enclosing.innermost());
-            if numbers.contains_key(&key) {
-                continue;
-            }
-            let args = raw_operands(arena.op(t));
-            if !emit {
-                if let Op::Fold { index, .. } = *arena.op(t) {
-                    let id = LoopId(loops.len() as u32);
-                    loops.push(None);
-                    assert!(active.insert(index, id).is_none(), "captured loop index");
-                }
-                stack.push((t, true));
-                stack.extend(args.into_iter().rev().map(|a| (a, false)));
-                continue;
-            }
-            let n = VReg(positions.len() as u32);
-            if let Op::Fold {
-                reducer,
-                index,
-                body,
-                filter,
-                default,
-            } = *arena.op(t)
-            {
-                let id = active[&index];
-                let reg = |a: TermId| numbers[&(a, scope(a, &active).innermost())];
-                let opt = |a: TermId| (a != absent).then(|| reg(a));
-                let Op::Index {
-                    start, end, shared, ..
-                } = *arena.op(index)
-                else {
-                    unreachable!("fold index must be Index")
-                };
-                loops[id.index()] = Some(Loop {
-                    reducer,
-                    start: reg(start),
-                    end: reg(end),
-                    index: reg(index),
-                    body: reg(body),
-                    filter: opt(filter),
-                    default: opt(default),
-                    max_span: arena.index_capacity(index),
-                    shared,
-                });
-                owners.insert(n, id);
-                active.remove(&index);
-            }
-            numbers.insert(key, n);
-            positions.push((t, enclosing));
-        }
-        assert!(active.is_empty(), "unbalanced selected binders");
-
-        let resolve_operand = |n: VReg, loops_of: &LoopSet, t: TermId| -> VReg {
-            owners
-                .get(&n)
-                .copied()
-                .into_iter()
-                .chain(loops_of.0.iter().rev().copied())
-                .find_map(|id| numbers.get(&(t, Some(id))).copied())
-                .unwrap_or_else(|| numbers[&(t, None)])
-        };
-
-        let mut nodes: Vec<VRegNode> = Vec::with_capacity(positions.len());
-
-        for (i, (t, loops_of)) in positions.into_iter().enumerate() {
-            let n = VReg(i as u32);
-            let op = arena.op(t);
-            let (form, tag, slot) = op_form_tag_slot(op);
-            let ty = arena.ty(t).clone();
-            let domain = arena.domain(t);
-            let bounds = arena.bounds(t);
-            let free_len = arena.free(t).len();
-            let literal = match op {
-                Op::Const(c) => Some(c.clone()),
-                _ => None,
-            };
-            let args: Box<[VReg]> = raw_operands(op)
-                .into_iter()
-                .filter(|&a| a != absent)
-                .map(|a| resolve_operand(n, &loops_of, a))
-                .collect();
-            let tap_args = None;
-
-            nodes.push(VRegNode {
-                term_key: t.0,
-                loops: loops_of,
-                form,
-                tag,
-                ty,
-                domain,
-                bounds,
-                free_len,
-                slot,
-                literal,
-                args,
-                tap_args,
-                deps: Box::new([]),
-                extremum: None,
-                guard_depth: 0,
-                group_guard: false,
-                indicator_count: false,
-                prefer_mask: false,
-                coordinate: false,
-                point_map: false,
-                product_sum: false,
-                strip_reduction: false,
-                entries_needed: None,
-                around_interval: None,
-                window: None,
-            });
-        }
-
-        let loops: Vec<Loop> = loops
-            .into_iter()
-            .map(|v| v.unwrap_or_else(|| unreachable!("unfinished fold")))
-            .collect();
-        finalize_slots(
-            nodes,
-            owners,
-            loops,
-            numbers[&(root, None)],
-            params.to_vec(),
-            inputs,
-        )
     }
 }
 

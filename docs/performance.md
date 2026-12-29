@@ -43,6 +43,32 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 - Keep captures, profiles and Criterion output under `target/`; commit only a
   short dated summary here.
 
+## Compiler and playback, 2026-12-28 (slotted e-graphs, incremental `oatlog` canonicalization, and full `ir::Arena` retirement)
+
+Measured after adding non-poisoning subsumption, opt-in `:slotted` e-graphs, incremental aggregates, and `O(Δ)` incremental `canonicalize()` maintenance to `oatlog`, adopting `:slotted` `Term`/`TermList` in `donder-esat`, and retiring `crates/donder-compiler/src/ir/` completely in favor of `TermStore` (persistent `donder_esat::engine::Theory`):
+- **`oatlog` engine upgrades** (forked `oatlog`):
+  - **Live-wins non-poisoning subsumption**: raw pre-uproot subsumes and cross-key collision revival so subsuming an older term never poisons a live equivalent colliding into the same canonical key.
+  - **Opt-in `:slotted` e-graphs**: `Slot`/`SlotMapId`/`Applied<T>`/`SlottedUnionFind` with alpha-equivalent canonical shapes, redundant-slot shrinkage, symmetry groups, bound-slot (`:bound`) handling, and `SlottedPrimaryKind` table codegen (`UnarySlottedFd`, `HashMapFd`, `UnarySlottedRel`, `HashMapRel`).
+  - **Incremental grouped aggregates**: `(aggregate ...)` with `:top-k` / `:group-by` and incremental `sync_aggregate_rows`.
+  - **`O(Δ)` incremental `canonicalize()` & enode sync**: `uprooted_log` / `tick_uprooted()` / `uprooted_since()`, `for_each_<sort>_enode_since()`, `child_parents` reverse adjacency index on `HashMapFd` (used for `O(deg)` `fast_uproot_scan`, analysis propagation, and confluent hook propagation), `dirty_since_ts` tail-only zero-sort `update_finalize`, and `IndexedSortedList::remove` incremental secondary-index diffing (cutting `diamond_mine` `TermStore` `canonicalize()` from `163.45 ms` to `~15–25 ms` and `sync_enodes()` from `73.91 ms` to `0.60 ms`).
+- **Full retirement of `ir::Arena`** in [`store/mod.rs`](../crates/donder-compiler/src/store/mod.rs), [`store/bind/`](../crates/donder-compiler/src/store/bind/mod.rs), [`store/eval.rs`](../crates/donder-compiler/src/store/eval.rs), [`store/shapes.rs`](../crates/donder-compiler/src/store/shapes.rs), [`database.rs`](../crates/donder-compiler/src/database.rs), [`optimize/search.rs`](../crates/donder-compiler/src/optimize/search.rs), and [`vm/registers.rs`](../crates/donder-compiler/src/vm/registers.rs): deleted `crates/donder-compiler/src/ir/` and `Slots::assign(&Arena, ...)` completely; checked definitions, binding, freezing, capture packaging, and optimization now live natively on `:slotted` `Applied<Term>` inside `TermStore`, with byte-for-byte identical `image_bytes` and `workspace_bytes` vs Phase 4 (slotted `oatlog` before `ir::Arena` removal) across all 6 shows.
+
+Conditions: Windows x64, single compiler thread (`workers=1`, pinned via `pin_benchmark_thread`), release `compiler_search` Criterion harness (`--sample-size 10 --warm-up-time 1 --measurement-time 2`), without local media.
+
+| Show | `checked_fresh` | `checked_unchanged` | `checked_incremental` | `uniform_64_frames` | `dense_60_frames` | Image bytes | Workspace bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Starter (`layer_test`) | 6.86 ms | 1.09 ms | 1.07 ms | 1.47 ms | 1.62 ms | 51,696 | 142,720 |
+| Hero (`stanford_room`) | 12.53 ms | 595.1 µs | 598.5 µs | 268.5 µs | 94.3 µs | 26,472 | 24,876 |
+| FE!N (`rydell_house`) | 49.85 ms | 18.35 ms | 18.29 ms | 72.55 ms | 74.20 ms | 1,309,460 | 1,182,468 |
+| Diamond Mine (`rydell_house`) | 154.49 ms | 15.49 ms | 15.35 ms | 104.39 ms | 59.37 ms | 1,189,844 | 1,546,928 |
+| Ding Dong (`rydell_house`) | 71.40 ms | 37.95 ms | 38.05 ms | 24.55 ms | 21.01 ms | 806,904 | 471,564 |
+| Most Wonderful Time (`rydell_house`) | 140.50 ms | 35.16 ms | 35.26 ms | 76.33 ms | 52.23 ms | 856,876 | 1,189,432 |
+
+Relative to the previous 2026-12-28 measurement (pre-slotted `ir::Arena`):
+- **6-show total `checked_fresh`**: `509.30 → 435.63 ms` (-14.5%), led by `diamond_mine` `249.29 → 154.49 ms` (-38.0%; also -5.5% faster than Phase 4's `163.49 ms` with `ir::Arena`). Smaller shows and `ding_dong_2026` are higher (`layer_test` +24.5%, `hero` +27.3%, `fein` +6.1%, `ding_dong_2026` +13.2%, `most_wonderful_time_2026` +4.4%) due to per-compile slotted `Theory` overhead on smaller term graphs and a ~+5% session clock shift visible on unchanged playback.
+- **`checked_unchanged` / `checked_incremental`**: +1.5% to +6.9% across the 6 shows (within the same ~+5% session clock shift).
+- **Playback & emitted bytes**: `image_bytes` and `workspace_bytes` are 100% byte-identical to Phase 4 (`ir::Arena` + slotted `oatlog`) on all 6 shows; vs pre-slotted, `fein` `workspace_bytes` -640 B, `diamond_mine` `image_bytes` +3,488 B / `workspace_bytes` +2,828 B, and `hero`/`fein`/`ding_dong_2026`/`most_wonderful_time_2026` `image_bytes` +8 B to +64 B; playback timings reflect a uniform +2.8% to +6.6% host clock shift across all 6 shows.
+
 ## Compiler and playback, 2026-12-28 (in-e-graph resource shapes & scalar baking, canonical DFS param compaction, confluent `Clamp` & `OwnCurve` reciprocal folding)
 
 Measured after moving remaining pre-e-sat resource-shape and scalar-baking passes into `donder-esat`, compacting VM parameter slots in canonical DFS order for cross-effect program unification, and cleaning up `ir/bind/link.rs`:

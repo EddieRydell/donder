@@ -1,6 +1,6 @@
 //! Direct Rust binding, control freezing, loop tightening, port compaction,
-//! operator linking/fusion, residual projection, and stencil recognition over
-//! [`super::Arena`].
+//! operator linking/fusion, and residual projection directly over
+//! [`super::TermStore`].
 mod freeze;
 #[cfg(any(test, feature = "tooling"))]
 mod link;
@@ -12,16 +12,20 @@ pub(crate) use package::package;
 
 use self::freeze::{settle_bound_cached, settle_bound_lazy};
 use super::{
-    Arena, EnvId, Op, ParamKey, TermId,
-    normalize::{CtxKey, CtxKeyRef, NormalizeCtx, WindowKind, normalize, normalize_with_ctx},
+    ParamKey, TermStore,
+    shapes::{CtxKey, CtxKeyRef, WindowCtx, WindowKind},
 };
 use crate::{
-    optimize::{Band, Interval},
+    optimize::{Band, Interval, Name},
     show::{Binding, LiveInput},
+};
+use donder_esat::{
+    engine::{Env, ShapeEnode, Term, TermEnode, expand_term_list, expand_term_list_readonly},
+    runtime::Applied,
 };
 use donder_language::{
     AutomationBinding, AutomationMapping, AutomationSource, Shared,
-    ir::{Binary, Constant, Context, Domain, Param, Ternary, Unary},
+    ir::{Constant, Domain, Param, Reducer},
     scalar,
     values::{Curve, CurvePoint, Type, Value},
 };
@@ -35,19 +39,19 @@ use std::{
 /// A bound invocation with open signal ports and fixed/live parameter values.
 #[derive(Clone)]
 pub(crate) struct BoundCall {
-    pub(crate) root: TermId,
-    pub(crate) env: EnvId,
+    pub(crate) root: Applied<Term>,
+    pub(crate) env: Env,
     pub(crate) arity: u32,
     pub(crate) frame: Vec<Constant>,
-    pub(crate) ctx: Option<Arc<NormalizeCtx>>,
+    pub(crate) ctx: Option<Arc<WindowCtx>>,
 }
 
 /// A closed residual invocation whose interface contains only playback inputs
 /// and captured constants/reciprocals.
 #[derive(Clone)]
 pub(crate) struct PackagedCall {
-    pub(crate) root: TermId,
-    pub(crate) env: EnvId,
+    pub(crate) root: Applied<Term>,
+    pub(crate) env: Env,
     pub(crate) arity: u32,
     pub(crate) values: Vec<Constant>,
 }
@@ -56,97 +60,401 @@ pub(crate) struct PackagedCall {
 /// normalized and shared via `Arc<[Constant]>`.
 #[derive(Clone)]
 pub(crate) struct CachedEffectCall {
-    pub(crate) root: TermId,
-    pub(crate) env: EnvId,
+    pub(crate) root: Applied<Term>,
+    pub(crate) env: Env,
     pub(crate) arity: u32,
     pub(crate) values: Arc<[Constant]>,
 }
 
-pub(super) fn is_closed(arena: &Arena, id: TermId) -> bool {
-    arena.stage(id) == 0 && arena.free(id).is_empty()
-}
-
-pub(super) fn visit_children(arena: &Arena, id: TermId, mut f: impl FnMut(TermId)) {
-    match arena.op(id) {
-        Op::Absent
-        | Op::Const(_)
-        | Op::Param(..)
-        | Op::Integral(..)
-        | Op::Context(_)
-        | Op::Neighbor(_) => {}
-        Op::Unary(_, a) => f(*a),
-        Op::Binary(_, a, b) => {
-            f(*a);
-            f(*b);
-        }
-        Op::Ternary(_, a, b, c) | Op::Choose(a, b, c) => {
-            f(*a);
-            f(*b);
-            f(*c);
-        }
-        Op::Quaternary(_, a, b, c, d) => {
-            f(*a);
-            f(*b);
-            f(*c);
-            f(*d);
-        }
-        Op::Switch(i, xs) | Op::Pick(i, xs) => {
-            f(*i);
-            for &x in xs.iter() {
-                f(x);
-            }
-        }
-        Op::Items(xs) => {
-            for &x in xs.iter() {
-                f(x);
-            }
-        }
-        Op::Index { start, end, .. } => {
-            f(*start);
-            f(*end);
-        }
-        Op::Fold {
-            index,
-            body,
-            filter,
-            default,
-            ..
-        } => {
-            f(*index);
-            f(*body);
-            f(*filter);
-            f(*default);
-        }
-        Op::Read { index, .. } => f(*index),
-        Op::Scan { decay, body, .. } => {
-            f(*decay);
-            f(*body);
-        }
-    }
-}
-
-pub(super) fn collect_reachable(arena: &Arena, root: TermId) -> Vec<TermId> {
+/// Collect all reachable canonical root `Term`s from `root`.
+pub(super) fn collect_reachable_roots(store: &TermStore, root: Applied<Term>) -> Vec<Term> {
     let mut visited = HashSet::new();
     let mut order = Vec::new();
-    let mut stack = vec![root];
-    while let Some(id) = stack.pop() {
-        if !visited.insert(id) {
+    let mut stack = vec![store.theory.uf.term_.find_root_imm(root.id)];
+    while let Some(r) = stack.pop() {
+        if !visited.insert(r) {
             continue;
         }
-        order.push(id);
-        visit_children(arena, id, |c| stack.push(c));
+        order.push(r);
+        if let Some(shape) = store.shape_enode_by_root(r) {
+            store.for_each_child_root(shape.node, |c| stack.push(c));
+        }
     }
     order
 }
 
+/// Canonicalize `root` in `store` and expand any call-scoped curve windows
+/// until a fixed point.
+pub(super) fn normalize_with_ctx(
+    store: &mut TermStore,
+    mut root: Applied<Term>,
+    ctx: Option<&WindowCtx>,
+) -> Applied<Term> {
+    store.canonicalize();
+    root = store.find(root);
+    if let Some(ctx) = ctx
+        && !ctx.windows.is_empty()
+    {
+        loop {
+            let mut memo = HashMap::new();
+            let expanded = expand_windows_rec(store, root, ctx, &mut memo);
+            if expanded == root {
+                break;
+            }
+            store.canonicalize();
+            root = store.find(expanded);
+        }
+    }
+    root
+}
+
+fn is_window(store: &TermStore, ctx: &WindowCtx, t: Applied<Term>) -> bool {
+    let ct = store.find_imm(t);
+    if ctx.windows.contains_key(&ct) {
+        return true;
+    }
+    let Some(ShapeEnode { node, .. }) = store.shape_enode_by_root(ct.id) else {
+        return false;
+    };
+    match node {
+        TermEnode::Choose(_, a, b) => is_window(store, ctx, a) || is_window(store, ctx, b),
+        TermEnode::Switch(_, xs) | TermEnode::Pick(_, xs) => {
+            expand_term_list_readonly(&store.theory.uf.slots, &store.list_shapes, xs, &[])
+                .iter()
+                .any(|&(r, _)| is_window(store, ctx, Applied::closed(r)))
+        }
+        _ => false,
+    }
+}
+
+fn step_window(store: &mut TermStore, node: TermEnode, ctx: &WindowCtx) -> Option<Applied<Term>> {
+    let zero = store.theory.global_zero();
+    let missing = store.theory.global_missing();
+    match node {
+        TermEnode::Binary(Name::CurveSample, c, a) => {
+            let cc = store.find(c);
+            if let Some(&win) = ctx.windows.get(&cc) {
+                return Some(match win {
+                    WindowKind::Shifted { curve, at } => {
+                        let shifted = store.theory.make_binary(Name::Add, a, at);
+                        store.theory.make_binary(Name::CurveSample, curve, shifted)
+                    }
+                    WindowKind::Live(x) => x,
+                });
+            }
+        }
+        TermEnode::Binary(Name::CurveIntegral, c, a) => {
+            let cc = store.find(c);
+            if let Some(&win) = ctx.windows.get(&cc) {
+                return Some(match win {
+                    WindowKind::Shifted { curve, at } => {
+                        let shifted = store.theory.make_binary(Name::Add, a, at);
+                        let hi = store
+                            .theory
+                            .make_binary(Name::CurveIntegral, curve, shifted);
+                        let lo = store.theory.make_binary(Name::CurveIntegral, curve, at);
+                        store.theory.make_binary(Name::Subtract, hi, lo)
+                    }
+                    WindowKind::Live(x) => store.theory.make_binary(Name::Multiply, x, a),
+                });
+            }
+        }
+        TermEnode::Ternary(Name::CurveFirstCrossing, c, y, b) => {
+            let cc = store.find(c);
+            if let Some(&win) = ctx.windows.get(&cc) {
+                return Some(match win {
+                    WindowKind::Shifted { curve, at } => {
+                        let lo = store.theory.make_binary(Name::Max, b, zero);
+                        let shifted = store.theory.make_binary(Name::Add, lo, at);
+                        let cross =
+                            store
+                                .theory
+                                .make_ternary(Name::CurveFirstCrossing, curve, y, shifted);
+                        store.theory.make_binary(Name::Subtract, cross, at)
+                    }
+                    WindowKind::Live(x) => {
+                        let eq = store.theory.make_binary(Name::Equal, y, x);
+                        let pos = store.theory.make_binary(Name::Max, b, zero);
+                        store.theory.make_choose(eq, pos, missing)
+                    }
+                });
+            }
+        }
+        TermEnode::Ternary(Name::CurveLastCrossing, c, y, b) => {
+            let cc = store.find(c);
+            if let Some(&win) = ctx.windows.get(&cc) {
+                return Some(match win {
+                    WindowKind::Shifted { curve, at } => {
+                        let shifted = store.theory.make_binary(Name::Add, b, at);
+                        let cross =
+                            store
+                                .theory
+                                .make_ternary(Name::CurveLastCrossing, curve, y, shifted);
+                        store.theory.make_binary(Name::Subtract, cross, at)
+                    }
+                    WindowKind::Live(x) => {
+                        let eq = store.theory.make_binary(Name::Equal, y, x);
+                        let ge = store.theory.make_binary(Name::GreaterEqual, b, zero);
+                        let pos = store.theory.make_choose(ge, zero, missing);
+                        store.theory.make_choose(eq, pos, missing)
+                    }
+                });
+            }
+        }
+        _ => {}
+    }
+
+    match node {
+        TermEnode::Binary(k @ (Name::CurveSample | Name::CurveIntegral), c, a)
+            if is_window(store, ctx, c) =>
+        {
+            match store.enode_mut(c)? {
+                TermEnode::Choose(test, x, y) => {
+                    let qx = store.theory.make_binary(k, x, a);
+                    let qy = store.theory.make_binary(k, y, a);
+                    return Some(store.theory.make_choose(test, qx, qy));
+                }
+                TermEnode::Switch(j, xs) => {
+                    let elems =
+                        expand_term_list(&store.list_shapes, &mut store.theory.uf.slots, xs);
+                    let ys: Vec<Applied<Term>> = elems
+                        .into_iter()
+                        .map(|x| store.theory.make_binary(k, x, a))
+                        .collect();
+                    return Some(store.make_switch(j, &ys));
+                }
+                TermEnode::Pick(j, xs) => {
+                    let elems =
+                        expand_term_list(&store.list_shapes, &mut store.theory.uf.slots, xs);
+                    let ys: Vec<Applied<Term>> = elems
+                        .into_iter()
+                        .map(|x| store.theory.make_binary(k, x, a))
+                        .collect();
+                    return Some(store.make_pick(j, &ys));
+                }
+                _ => {}
+            }
+        }
+        TermEnode::Ternary(k @ (Name::CurveFirstCrossing | Name::CurveLastCrossing), c, a, b)
+            if is_window(store, ctx, c) =>
+        {
+            match store.enode_mut(c)? {
+                TermEnode::Choose(test, x, y) => {
+                    let qx = store.theory.make_ternary(k, x, a, b);
+                    let qy = store.theory.make_ternary(k, y, a, b);
+                    return Some(store.theory.make_choose(test, qx, qy));
+                }
+                TermEnode::Switch(j, xs) => {
+                    let elems =
+                        expand_term_list(&store.list_shapes, &mut store.theory.uf.slots, xs);
+                    let ys: Vec<Applied<Term>> = elems
+                        .into_iter()
+                        .map(|x| store.theory.make_ternary(k, x, a, b))
+                        .collect();
+                    return Some(store.make_switch(j, &ys));
+                }
+                TermEnode::Pick(j, xs) => {
+                    let elems =
+                        expand_term_list(&store.list_shapes, &mut store.theory.uf.slots, xs);
+                    let ys: Vec<Applied<Term>> = elems
+                        .into_iter()
+                        .map(|x| store.theory.make_ternary(k, x, a, b))
+                        .collect();
+                    return Some(store.make_pick(j, &ys));
+                }
+                _ => {}
+            }
+        }
+        _ => {}
+    }
+
+    None
+}
+
+fn expand_windows_rec(
+    store: &mut TermStore,
+    t: Applied<Term>,
+    ctx: &WindowCtx,
+    memo: &mut HashMap<Applied<Term>, Applied<Term>>,
+) -> Applied<Term> {
+    let ct = store.find(t);
+    if let Some(&mapped) = memo.get(&ct) {
+        return mapped;
+    }
+    let Some(node) = store.enode_mut(ct) else {
+        return ct;
+    };
+    let out = match node {
+        TermEnode::Absent()
+        | TermEnode::Const(_)
+        | TermEnode::Param(..)
+        | TermEnode::Integral(..)
+        | TermEnode::Context(_)
+        | TermEnode::Neighbor(_) => ct,
+        TermEnode::Unary(op, a) => {
+            let na = expand_windows_rec(store, a, ctx, memo);
+            if na == store.find(a) {
+                ct
+            } else {
+                store.theory.make_unary(op, na)
+            }
+        }
+        TermEnode::Binary(op, a, b) => {
+            let na = expand_windows_rec(store, a, ctx, memo);
+            let nb = expand_windows_rec(store, b, ctx, memo);
+            if let Some(rewritten) = step_window(store, TermEnode::Binary(op, na, nb), ctx) {
+                rewritten
+            } else if na == store.find(a) && nb == store.find(b) {
+                ct
+            } else {
+                store.theory.make_binary(op, na, nb)
+            }
+        }
+        TermEnode::Ternary(op, a, b, c) => {
+            let na = expand_windows_rec(store, a, ctx, memo);
+            let nb = expand_windows_rec(store, b, ctx, memo);
+            let nc = expand_windows_rec(store, c, ctx, memo);
+            if let Some(rewritten) = step_window(store, TermEnode::Ternary(op, na, nb, nc), ctx) {
+                rewritten
+            } else if na == store.find(a) && nb == store.find(b) && nc == store.find(c) {
+                ct
+            } else {
+                store.theory.make_ternary(op, na, nb, nc)
+            }
+        }
+        TermEnode::Quaternary(op, a, b, c, d) => {
+            let na = expand_windows_rec(store, a, ctx, memo);
+            let nb = expand_windows_rec(store, b, ctx, memo);
+            let nc = expand_windows_rec(store, c, ctx, memo);
+            let nd = expand_windows_rec(store, d, ctx, memo);
+            if na == store.find(a)
+                && nb == store.find(b)
+                && nc == store.find(c)
+                && nd == store.find(d)
+            {
+                ct
+            } else {
+                store.theory.make_quaternary(op, na, nb, nc, nd)
+            }
+        }
+        TermEnode::Choose(c, a, b) => {
+            let nc = expand_windows_rec(store, c, ctx, memo);
+            let na = expand_windows_rec(store, a, ctx, memo);
+            let nb = expand_windows_rec(store, b, ctx, memo);
+            if nc == store.find(c) && na == store.find(a) && nb == store.find(b) {
+                ct
+            } else {
+                store.theory.make_choose(nc, na, nb)
+            }
+        }
+        TermEnode::Switch(x, xs) => {
+            let nx = expand_windows_rec(store, x, ctx, memo);
+            let elems = expand_term_list(&store.list_shapes, &mut store.theory.uf.slots, xs);
+            let nxs: Vec<Applied<Term>> = elems
+                .iter()
+                .map(|&e| expand_windows_rec(store, e, ctx, memo))
+                .collect();
+            if nx == store.find(x)
+                && nxs
+                    .iter()
+                    .zip(elems.iter())
+                    .all(|(&a, &b)| a == store.find(b))
+            {
+                ct
+            } else {
+                store.make_switch(nx, &nxs)
+            }
+        }
+        TermEnode::Items(xs) => {
+            let elems = expand_term_list(&store.list_shapes, &mut store.theory.uf.slots, xs);
+            let nxs: Vec<Applied<Term>> = elems
+                .iter()
+                .map(|&e| expand_windows_rec(store, e, ctx, memo))
+                .collect();
+            if nxs
+                .iter()
+                .zip(elems.iter())
+                .all(|(&a, &b)| a == store.find(b))
+            {
+                ct
+            } else {
+                store.make_items(&nxs)
+            }
+        }
+        TermEnode::Pick(x, xs) => {
+            let nx = expand_windows_rec(store, x, ctx, memo);
+            let elems = expand_term_list(&store.list_shapes, &mut store.theory.uf.slots, xs);
+            let nxs: Vec<Applied<Term>> = elems
+                .iter()
+                .map(|&e| expand_windows_rec(store, e, ctx, memo))
+                .collect();
+            if nx == store.find(x)
+                && nxs
+                    .iter()
+                    .zip(elems.iter())
+                    .all(|(&a, &b)| a == store.find(b))
+            {
+                ct
+            } else {
+                store.make_pick(nx, &nxs)
+            }
+        }
+        TermEnode::Index(s, lo, hi, shared, _limit) => {
+            let nlo = expand_windows_rec(store, lo, ctx, memo);
+            let nhi = expand_windows_rec(store, hi, ctx, memo);
+            if nlo == store.find(lo) && nhi == store.find(hi) {
+                ct
+            } else {
+                let cap = store.index_capacity(ct);
+                store.theory.make_index(s, nlo, nhi, shared, i64::from(cap))
+            }
+        }
+        TermEnode::Fold(op, s, j, body, filter, default) => {
+            let nj = expand_windows_rec(store, j, ctx, memo);
+            let nb = expand_windows_rec(store, body, ctx, memo);
+            let nf = expand_windows_rec(store, filter, ctx, memo);
+            let nd = expand_windows_rec(store, default, ctx, memo);
+            if nj == store.find(j)
+                && nb == store.find(body)
+                && nf == store.find(filter)
+                && nd == store.find(default)
+            {
+                ct
+            } else {
+                store.make_fold(Reducer::from(op), s, nj, nb, nf, nd)
+            }
+        }
+        TermEnode::Read(e, port, mode, idx) => {
+            let ni = expand_windows_rec(store, idx, ctx, memo);
+            if ni == store.find(idx) {
+                ct
+            } else {
+                store.theory.make_read(e, port, mode, ni)
+            }
+        }
+        TermEnode::Scan(e, port, dir, decay, body) => {
+            let nd = expand_windows_rec(store, decay, ctx, memo);
+            let nb = expand_windows_rec(store, body, ctx, memo);
+            if nd == store.find(decay) && nb == store.find(body) {
+                ct
+            } else {
+                store.theory.make_scan(e, port, dir, nd, nb)
+            }
+        }
+        _ => ct,
+    };
+    memo.insert(ct, out);
+    out
+}
+
 #[derive(Clone, PartialEq, Eq)]
 struct InstKey {
-    def_root: TermId,
-    env: EnvId,
-    arguments: Box<[TermId]>,
-    integrals: Box<[Option<TermId>]>,
-    duration_term: Option<TermId>,
-    pixel_count_term: Option<TermId>,
+    def_root: Applied<Term>,
+    env: Env,
+    arguments: Box<[Applied<Term>]>,
+    integrals: Box<[Option<Applied<Term>>]>,
+    duration_term: Option<Applied<Term>>,
+    pixel_count_term: Option<Applied<Term>>,
     ctx_key: CtxKey,
 }
 
@@ -163,12 +471,12 @@ impl Hash for InstKey {
 }
 
 struct InstKeyRef<'a> {
-    def_root: TermId,
-    env: EnvId,
-    arguments: &'a [TermId],
-    integrals: &'a [Option<TermId>],
-    duration_term: Option<TermId>,
-    pixel_count_term: Option<TermId>,
+    def_root: Applied<Term>,
+    env: Env,
+    arguments: &'a [Applied<Term>],
+    integrals: &'a [Option<Applied<Term>>],
+    duration_term: Option<Applied<Term>>,
+    pixel_count_term: Option<Applied<Term>>,
     ctx_key: CtxKeyRef<'a>,
 }
 
@@ -198,7 +506,7 @@ impl Equivalent<InstKey> for InstKeyRef<'_> {
 
 #[derive(Clone)]
 pub(super) struct CaptureCandidate {
-    pub(super) term: TermId,
+    pub(super) term: Term,
     pub(super) param_slot: Option<u32>,
     pub(super) used_normal: bool,
     pub(super) used_divisor: bool,
@@ -214,11 +522,11 @@ pub(super) struct CapturePlan {
 
 #[derive(Clone, PartialEq, Eq)]
 pub(super) struct PackageProjKey {
-    pub(super) root: TermId,
-    pub(super) src_env: EnvId,
-    pub(super) dst_env: EnvId,
-    pub(super) normal: Box<[TermId]>,
-    pub(super) inv: Box<[TermId]>,
+    pub(super) root: Applied<Term>,
+    pub(super) src_env: Env,
+    pub(super) dst_env: Env,
+    pub(super) normal: Box<[Term]>,
+    pub(super) inv: Box<[Term]>,
 }
 
 impl Hash for PackageProjKey {
@@ -232,11 +540,11 @@ impl Hash for PackageProjKey {
 }
 
 pub(super) struct PackageProjKeyRef<'a> {
-    pub(super) root: TermId,
-    pub(super) src_env: EnvId,
-    pub(super) dst_env: EnvId,
-    pub(super) normal: &'a [TermId],
-    pub(super) inv: &'a [TermId],
+    pub(super) root: Applied<Term>,
+    pub(super) src_env: Env,
+    pub(super) dst_env: Env,
+    pub(super) normal: &'a [Term],
+    pub(super) inv: &'a [Term],
 }
 
 impl Hash for PackageProjKeyRef<'_> {
@@ -261,7 +569,7 @@ impl Equivalent<PackageProjKey> for PackageProjKeyRef<'_> {
 
 #[derive(Clone, PartialEq, Eq)]
 pub(super) struct FreezeStepKey {
-    pub(super) root: TermId,
+    pub(super) root: Applied<Term>,
     pub(super) vals: Box<[Option<Constant>]>,
     pub(super) ctx_key: Option<CtxKey>,
 }
@@ -281,7 +589,7 @@ impl Hash for FreezeStepKey {
 }
 
 pub(super) struct FreezeStepKeyRef<'a> {
-    pub(super) root: TermId,
+    pub(super) root: Applied<Term>,
     pub(super) vals: &'a [Option<Constant>],
     pub(super) ctx_key: Option<CtxKeyRef<'a>>,
 }
@@ -313,7 +621,7 @@ impl Equivalent<FreezeStepKey> for FreezeStepKeyRef<'_> {
 }
 
 struct EffectCallKey {
-    def_root: TermId,
+    def_root: Applied<Term>,
     values: Box<[Value]>,
     automation: Box<[AutomationBinding]>,
     duration_bits: Option<u32>,
@@ -362,7 +670,7 @@ impl Hash for EffectCallKey {
 }
 
 struct EffectCallRef<'a> {
-    def_root: TermId,
+    def_root: Applied<Term>,
     values: &'a [Value],
     automation: &'a [AutomationBinding],
     duration_bits: Option<u32>,
@@ -408,26 +716,25 @@ impl Equivalent<EffectCallKey> for EffectCallRef<'_> {
     }
 }
 
-type PlainBindKey = (TermId, bool, bool);
+type PlainBindKey = (Applied<Term>, bool, bool);
 
 /// Structural memoization tables for binding, control freezing, and packaging
-/// over an append-only [`Arena`]. Keys depend only on immutable `Arena` IDs and
-/// observed structural shapes, so entries stay valid across compiles.
+/// over a persistent [`TermStore`].
 #[derive(Default)]
 pub(crate) struct BindCache {
     packaged_effects: IndexMap<EffectCallKey, CachedEffectCall>,
-    plain_bind: HashMap<PlainBindKey, (EnvId, TermId)>,
-    inst_norm: IndexMap<InstKey, TermId>,
-    pub(super) root_meta: HashMap<TermId, Box<[TermId]>>,
-    pub(super) freeze_step: IndexMap<FreezeStepKey, TermId>,
-    pub(super) capture_plan: HashMap<(TermId, EnvId), Arc<CapturePlan>>,
-    pub(super) package_proj: IndexMap<PackageProjKey, TermId>,
+    plain_bind: HashMap<PlainBindKey, (Env, Applied<Term>)>,
+    inst_norm: IndexMap<InstKey, Applied<Term>>,
+    pub(super) root_meta: HashMap<Applied<Term>, Box<[Term]>>,
+    pub(super) freeze_step: IndexMap<FreezeStepKey, Applied<Term>>,
+    pub(super) capture_plan: HashMap<(Applied<Term>, Env), Arc<CapturePlan>>,
+    pub(super) package_proj: IndexMap<PackageProjKey, Applied<Term>>,
 }
 
 impl BindCache {
     pub(crate) fn get_packaged_effect(
         &self,
-        def_root: TermId,
+        def_root: Applied<Term>,
         call: &Binding<'_>,
     ) -> Option<CachedEffectCall> {
         let lookup = EffectCallRef {
@@ -443,7 +750,7 @@ impl BindCache {
 
     pub(crate) fn insert_packaged_effect(
         &mut self,
-        def_root: TermId,
+        def_root: Applied<Term>,
         call: &Binding<'_>,
         result: CachedEffectCall,
     ) {
@@ -460,15 +767,15 @@ impl BindCache {
 }
 
 pub(crate) struct DefSig<'a> {
-    pub(crate) root: TermId,
+    pub(crate) root: Applied<Term>,
     pub(crate) arity: u32,
     pub(crate) params: &'a [Param],
 }
 
 /// Bind a checked invocation to its arguments, automation drivers, and constants,
-/// then normalize, freeze closed controls, and tighten loop bounds.
+/// then canonicalize, freeze closed controls, and tighten loop bounds.
 pub(crate) fn bind_invocation(
-    arena: &mut Arena,
+    store: &mut TermStore,
     def: DefSig<'_>,
     call: Binding<'_>,
     dynamic: &[usize],
@@ -476,25 +783,26 @@ pub(crate) fn bind_invocation(
     cache: &mut BindCache,
 ) -> BoundCall {
     let DefSig {
-        root: def_root,
+        root: raw_def_root,
         arity: def_arity,
         params: def_params,
     } = def;
+    let def_root = store.find(raw_def_root);
     let raw_values = call.invocation.params().values();
     let automation = call.invocation.automation();
     let constants = call.constants;
     let live = &call.live;
 
-    // Fast path for unautomated calls without dynamic slots:
-    // `(def_root, has_duration, has_pixel_count)` uniquely determines `(env, normalized)`.
+    // Fast path for unautomated calls without dynamic slots.
     if automation.is_empty() && dynamic.is_empty() {
         let plain_key = (
             def_root,
             constants.duration_seconds.is_some(),
             constants.pixel_count.is_some(),
         );
-        let (env, normalized) = if let Some(&cached) = cache.plain_bind.get(&plain_key) {
-            cached
+        let (env, normalized) = if let Some(&(env, cached_norm)) = cache.plain_bind.get(&plain_key)
+        {
+            (env, store.find(cached_norm))
         } else {
             let mut slots: Vec<ParamKey> = Vec::with_capacity(def_params.len() + 2);
             for p in def_params {
@@ -525,23 +833,24 @@ pub(crate) fn bind_invocation(
                 });
                 idx
             });
-            let env = arena.intern_env_interface(&slots);
-            let now = arena.intern(Op::Context(Context::Time));
+            let env = store.intern_env_interface(&slots);
+            let now = store.theory.make_context(Name::Time);
             let mut arguments = Vec::with_capacity(def_params.len());
-            let mut integrals: Vec<Option<TermId>> = vec![None; def_params.len()];
+            let mut integrals: Vec<Option<Applied<Term>>> = vec![None; def_params.len()];
             for (i, slot) in integrals.iter_mut().enumerate() {
                 let idx = i as u32;
-                let param_term = arena.intern(Op::Param(env, idx));
+                let param_term = store.theory.make_param(env, i64::from(idx));
                 arguments.push(param_term);
-                if arena.param_key(env, idx).ty == Type::Float {
-                    *slot = Some(arena.intern(Op::Binary(Binary::Multiply, param_term, now)));
+                if store.param_key(env, idx).ty == Type::Float {
+                    *slot = Some(store.theory.make_binary(Name::Multiply, param_term, now));
                 }
             }
-            let duration_term = duration_slot.map(|s| arena.intern(Op::Param(env, s)));
-            let pixel_count_term = pixel_count_slot.map(|s| arena.intern(Op::Param(env, s)));
+            let duration_term = duration_slot.map(|s| store.theory.make_param(env, i64::from(s)));
+            let pixel_count_term =
+                pixel_count_slot.map(|s| store.theory.make_param(env, i64::from(s)));
             let mut inst_memo = HashMap::new();
             let instantiated = instantiate_rec(
-                arena,
+                store,
                 def_root,
                 &arguments,
                 &integrals,
@@ -549,7 +858,7 @@ pub(crate) fn bind_invocation(
                 pixel_count_term,
                 &mut inst_memo,
             );
-            let norm = normalize(arena, instantiated, true);
+            let norm = normalize_with_ctx(store, instantiated, None);
             cache.plain_bind.insert(plain_key, (env, norm));
             (env, norm)
         };
@@ -576,7 +885,7 @@ pub(crate) fn bind_invocation(
                 value: Value::Int(n),
             });
         }
-        let settled = settle_bound_cached(arena, normalized, env, &values, cache);
+        let settled = settle_bound_cached(store, normalized, env, &values, cache);
         return BoundCall {
             root: settled,
             env,
@@ -774,7 +1083,7 @@ pub(crate) fn bind_invocation(
             }
             AutomationMapping::LiveMarks => unreachable!("handled by playback"),
         };
-        // Last binding wins (matches `compose/application.rs:176-177`).
+        // Last binding wins.
         drivers[index] = Some(DriverSpec {
             min: min_slot,
             max: max_slot,
@@ -783,54 +1092,54 @@ pub(crate) fn bind_invocation(
         });
     }
 
-    let env = arena.intern_env_interface(&slots);
+    let env = store.intern_env_interface(&slots);
 
-    let now = arena.intern(Op::Context(Context::Time));
-    let origin = arena.intern(Op::Context(Context::Origin));
-    let duration_term = duration_slot.map(|s| arena.intern(Op::Param(env, s)));
-    let clip_duration =
-        duration_term.unwrap_or_else(|| arena.intern(Op::Context(Context::Duration)));
-    let half = arena.const_val(Value::Float(0.5));
-    let zero = arena.common.zero;
+    let now = store.theory.make_context(Name::Time);
+    let origin = store.theory.make_context(Name::Origin);
+    let duration_term = duration_slot.map(|s| store.theory.make_param(env, i64::from(s)));
+    let clip_duration = duration_term.unwrap_or_else(|| store.theory.make_context(Name::Duration));
+    let half = store.const_val(Value::Float(0.5));
+    let zero = store.theory.global_zero();
 
     let mut arguments = Vec::with_capacity(def_params.len());
-    let mut integrals: Vec<Option<TermId>> = vec![None; def_params.len()];
-    let mut window_entries: Vec<(TermId, WindowKind)> = Vec::new();
+    let mut integrals: Vec<Option<Applied<Term>>> = vec![None; def_params.len()];
+    let mut window_entries: Vec<(Applied<Term>, WindowKind)> = Vec::new();
 
     if drivers.is_empty() {
         for (i, slot) in integrals.iter_mut().enumerate() {
             let idx = i as u32;
-            let param_term = arena.intern(Op::Param(env, idx));
+            let param_term = store.theory.make_param(env, i64::from(idx));
             arguments.push(param_term);
-            if arena.param_key(env, idx).ty == Type::Float {
-                *slot = Some(arena.intern(Op::Binary(Binary::Multiply, param_term, now)));
+            if store.param_key(env, idx).ty == Type::Float {
+                *slot = Some(store.theory.make_binary(Name::Multiply, param_term, now));
             }
         }
     } else {
         for (i, driver_opt) in drivers.into_iter().enumerate() {
             let idx = i as u32;
-            let param_term = arena.intern(Op::Param(env, idx));
+            let param_term = store.theory.make_param(env, i64::from(idx));
             let Some(driver) = driver_opt else {
                 arguments.push(param_term);
-                if arena.param_key(env, idx).ty == Type::Float {
-                    integrals[i] =
-                        Some(arena.intern(Op::Binary(Binary::Multiply, param_term, now)));
+                if store.param_key(env, idx).ty == Type::Float {
+                    integrals[i] = Some(store.theory.make_binary(Name::Multiply, param_term, now));
                 }
                 continue;
             };
 
-            let p_min = arena.intern(Op::Param(env, driver.min));
-            let p_max = arena.intern(Op::Param(env, driver.max));
+            let p_min = store.theory.make_param(env, i64::from(driver.min));
+            let p_max = store.theory.make_param(env, i64::from(driver.max));
 
             let (amount_at, area, curve_window) = match driver.source {
                 DriverSourceSpec::OwnCurve { curve } => {
-                    let c_term = arena.intern(Op::Param(env, curve));
-                    let at = arena.intern(Op::Binary(Binary::Divide, now, clip_duration));
-                    let amt = arena.intern(Op::Binary(Binary::CurveSample, c_term, at));
-                    let hi = arena.intern(Op::Binary(Binary::CurveIntegral, c_term, at));
-                    let lo = arena.intern(Op::Binary(Binary::CurveIntegral, c_term, zero));
-                    let diff = arena.intern(Op::Binary(Binary::Subtract, hi, lo));
-                    let area = arena.intern(Op::Binary(Binary::Multiply, clip_duration, diff));
+                    let c_term = store.theory.make_param(env, i64::from(curve));
+                    let at = store.theory.make_binary(Name::Divide, now, clip_duration);
+                    let amt = store.theory.make_binary(Name::CurveSample, c_term, at);
+                    let hi = store.theory.make_binary(Name::CurveIntegral, c_term, at);
+                    let lo = store.theory.make_binary(Name::CurveIntegral, c_term, zero);
+                    let diff = store.theory.make_binary(Name::Subtract, hi, lo);
+                    let area = store
+                        .theory
+                        .make_binary(Name::Multiply, clip_duration, diff);
                     (amt, area, Some((c_term, at)))
                 }
                 DriverSourceSpec::ShowCurve {
@@ -839,19 +1148,19 @@ pub(crate) fn bind_invocation(
                     inv,
                     dur,
                 } => {
-                    let c_term = arena.intern(Op::Param(env, curve));
-                    let p_start = arena.intern(Op::Param(env, start));
-                    let p_inv = arena.intern(Op::Param(env, inv));
-                    let p_dur = arena.intern(Op::Param(env, dur));
-                    let delta = arena.intern(Op::Binary(Binary::Subtract, origin, p_start));
-                    let elapsed = arena.intern(Op::Binary(Binary::Add, now, delta));
-                    let at = arena.intern(Op::Binary(Binary::Multiply, elapsed, p_inv));
-                    let begin = arena.intern(Op::Binary(Binary::Multiply, delta, p_inv));
-                    let amt = arena.intern(Op::Binary(Binary::CurveSample, c_term, at));
-                    let hi = arena.intern(Op::Binary(Binary::CurveIntegral, c_term, at));
-                    let lo = arena.intern(Op::Binary(Binary::CurveIntegral, c_term, begin));
-                    let diff = arena.intern(Op::Binary(Binary::Subtract, hi, lo));
-                    let area = arena.intern(Op::Binary(Binary::Multiply, p_dur, diff));
+                    let c_term = store.theory.make_param(env, i64::from(curve));
+                    let p_start = store.theory.make_param(env, i64::from(start));
+                    let p_inv = store.theory.make_param(env, i64::from(inv));
+                    let p_dur = store.theory.make_param(env, i64::from(dur));
+                    let delta = store.theory.make_binary(Name::Subtract, origin, p_start);
+                    let elapsed = store.theory.make_binary(Name::Add, now, delta);
+                    let at = store.theory.make_binary(Name::Multiply, elapsed, p_inv);
+                    let begin = store.theory.make_binary(Name::Multiply, delta, p_inv);
+                    let amt = store.theory.make_binary(Name::CurveSample, c_term, at);
+                    let hi = store.theory.make_binary(Name::CurveIntegral, c_term, at);
+                    let lo = store.theory.make_binary(Name::CurveIntegral, c_term, begin);
+                    let diff = store.theory.make_binary(Name::Subtract, hi, lo);
+                    let area = store.theory.make_binary(Name::Multiply, p_dur, diff);
                     (amt, area, Some((c_term, at)))
                 }
                 DriverSourceSpec::LiveInput {
@@ -860,21 +1169,22 @@ pub(crate) fn bind_invocation(
                     since,
                     snapshot,
                 } => {
-                    let pv = arena.intern(Op::Param(env, value));
-                    let pb = arena.intern(Op::Param(env, base));
-                    let ps = arena.intern(Op::Param(env, since));
-                    let y = arena.intern(Op::Unary(Unary::Live, pv));
-                    let live_since = arena.intern(Op::Unary(Unary::Live, ps));
-                    let live_base = arena.intern(Op::Unary(Unary::Live, pb));
-                    let since_delta =
-                        arena.intern(Op::Binary(Binary::Subtract, origin, live_since));
-                    let dt = arena.intern(Op::Binary(Binary::Add, since_delta, now));
-                    let prod = arena.intern(Op::Binary(Binary::Multiply, y, dt));
-                    let raw_area = arena.intern(Op::Binary(Binary::Add, live_base, prod));
+                    let pv = store.theory.make_param(env, i64::from(value));
+                    let pb = store.theory.make_param(env, i64::from(base));
+                    let ps = store.theory.make_param(env, i64::from(since));
+                    let y = store.theory.make_unary(Name::Live, pv);
+                    let live_since = store.theory.make_unary(Name::Live, ps);
+                    let live_base = store.theory.make_unary(Name::Live, pb);
+                    let since_delta = store.theory.make_binary(Name::Subtract, origin, live_since);
+                    let dt = store.theory.make_binary(Name::Add, since_delta, now);
+                    let prod = store.theory.make_binary(Name::Multiply, y, dt);
+                    let raw_area = store.theory.make_binary(Name::Add, live_base, prod);
                     let area = if let Some(snap) = snapshot {
-                        let psnap = arena.intern(Op::Param(env, snap));
-                        let live_snap = arena.intern(Op::Unary(Unary::Live, psnap));
-                        arena.intern(Op::Binary(Binary::Subtract, raw_area, live_snap))
+                        let psnap = store.theory.make_param(env, i64::from(snap));
+                        let live_snap = store.theory.make_unary(Name::Live, psnap);
+                        store
+                            .theory
+                            .make_binary(Name::Subtract, raw_area, live_snap)
                     } else {
                         raw_area
                     };
@@ -882,43 +1192,48 @@ pub(crate) fn bind_invocation(
                 }
             };
 
-            let base_int = arena.intern(Op::Binary(Binary::Multiply, p_min, now));
-            let span = arena.intern(Op::Binary(Binary::Subtract, p_max, p_min));
-            let scaled_area = arena.intern(Op::Binary(Binary::Multiply, span, area));
-            integrals[i] = Some(arena.intern(Op::Binary(Binary::Add, base_int, scaled_area)));
+            let base_int = store.theory.make_binary(Name::Multiply, p_min, now);
+            let span = store.theory.make_binary(Name::Subtract, p_max, p_min);
+            let scaled_area = store.theory.make_binary(Name::Multiply, span, area);
+            integrals[i] = Some(store.theory.make_binary(Name::Add, base_int, scaled_area));
 
             let arg = match driver.kind {
                 DriverKindSpec::Int => {
-                    let mixed = arena.intern(Op::Ternary(Ternary::Mix, p_min, p_max, amount_at));
-                    let rounded = arena.intern(Op::Unary(Unary::Round, mixed));
-                    arena.intern(Op::Unary(Unary::FloatToInt, rounded))
+                    let mixed = store
+                        .theory
+                        .make_ternary(Name::Mix, p_min, p_max, amount_at);
+                    let rounded = store.theory.make_unary(Name::Round, mixed);
+                    store.theory.make_unary(Name::FloatToInt, rounded)
                 }
                 DriverKindSpec::Bool => {
-                    arena.intern(Op::Binary(Binary::GreaterEqual, amount_at, half))
+                    store
+                        .theory
+                        .make_binary(Name::GreaterEqual, amount_at, half)
                 }
                 DriverKindSpec::Float => {
-                    arena.intern(Op::Ternary(Ternary::Mix, p_min, p_max, amount_at))
+                    store
+                        .theory
+                        .make_ternary(Name::Mix, p_min, p_max, amount_at)
                 }
                 DriverKindSpec::Enum(opts) => {
                     let n = opts.len();
-                    let choices: Box<[TermId]> = opts
-                        .into_iter()
-                        .map(|c| arena.intern(Op::Const(c)))
-                        .collect();
-                    let n_f = arena.const_val(Value::Float(n as f32));
-                    let scaled = arena.intern(Op::Binary(Binary::Multiply, amount_at, n_f));
-                    let floored = arena.intern(Op::Unary(Unary::Floor, scaled));
-                    let j = arena.intern(Op::Unary(Unary::FloatToInt, floored));
-                    let last = arena.const_val(Value::Int(n as i32 - 1));
-                    let clamped = arena.intern(Op::Binary(Binary::Min, j, last));
-                    arena.intern(Op::Pick(clamped, choices))
+                    let choices: Vec<Applied<Term>> =
+                        opts.iter().map(|c| store.make_const(c)).collect();
+                    let n_f = store.const_val(Value::Float(n as f32));
+                    let scaled = store.theory.make_binary(Name::Multiply, amount_at, n_f);
+                    let floored = store.theory.make_unary(Name::Floor, scaled);
+                    let j = store.theory.make_unary(Name::FloatToInt, floored);
+                    let last = store.const_val(Value::Int(n as i32 - 1));
+                    let clamped = store.theory.make_binary(Name::Min, j, last);
+                    store.make_pick(clamped, &choices)
                 }
                 DriverKindSpec::Curve => {
                     if let Some((curve, at)) = curve_window {
                         window_entries.push((param_term, WindowKind::Shifted { curve, at }));
                     } else {
-                        let mixed =
-                            arena.intern(Op::Ternary(Ternary::Mix, p_min, p_max, amount_at));
+                        let mixed = store
+                            .theory
+                            .make_ternary(Name::Mix, p_min, p_max, amount_at);
                         window_entries.push((param_term, WindowKind::Live(mixed)));
                     }
                     param_term
@@ -928,24 +1243,24 @@ pub(crate) fn bind_invocation(
         }
     }
 
-    window_entries.sort_unstable_by_key(|&(id, _)| id);
+    window_entries.sort_unstable_by_key(|&(t, _)| (t.id.0, t.map.0));
 
     let ctx_key = CtxKeyRef {
         windows: &window_entries,
     };
 
-    let mut lazy_ctx: Option<Arc<NormalizeCtx>> = None;
+    let mut lazy_ctx: Option<Arc<WindowCtx>> = None;
     fn materialize_ctx<'a>(
-        slot: &'a mut Option<Arc<NormalizeCtx>>,
+        slot: &'a mut Option<Arc<WindowCtx>>,
         key: CtxKeyRef<'_>,
-    ) -> &'a NormalizeCtx {
+    ) -> &'a WindowCtx {
         slot.get_or_insert_with(|| {
             let windows = key.windows.iter().copied().collect();
-            Arc::new(NormalizeCtx { windows })
+            Arc::new(WindowCtx { windows })
         })
     }
 
-    let pixel_count_term = pixel_count_slot.map(|s| arena.intern(Op::Param(env, s)));
+    let pixel_count_term = pixel_count_slot.map(|s| store.theory.make_param(env, i64::from(s)));
 
     let inst_lookup = InstKeyRef {
         def_root,
@@ -957,11 +1272,11 @@ pub(crate) fn bind_invocation(
         ctx_key,
     };
     let normalized = if let Some(&cached) = cache.inst_norm.get(&inst_lookup) {
-        cached
+        store.find(cached)
     } else {
         let mut inst_memo = HashMap::new();
         let instantiated = instantiate_rec(
-            arena,
+            store,
             def_root,
             &arguments,
             &integrals,
@@ -970,7 +1285,7 @@ pub(crate) fn bind_invocation(
             &mut inst_memo,
         );
         let ctx_opt = (!window_entries.is_empty()).then(|| materialize_ctx(&mut lazy_ctx, ctx_key));
-        let norm = normalize_with_ctx(arena, instantiated, true, ctx_opt);
+        let norm = normalize_with_ctx(store, instantiated, ctx_opt);
         cache.inst_norm.insert(
             InstKey {
                 def_root,
@@ -986,7 +1301,7 @@ pub(crate) fn bind_invocation(
         norm
     };
     let settled = settle_bound_lazy(
-        arena,
+        store,
         normalized,
         env,
         &values,
@@ -1013,30 +1328,33 @@ pub(crate) fn bind_invocation(
 }
 
 fn instantiate_rec(
-    arena: &mut Arena,
-    id: TermId,
-    arguments: &[TermId],
-    integrals: &[Option<TermId>],
-    duration_term: Option<TermId>,
-    pixel_count_term: Option<TermId>,
-    memo: &mut HashMap<TermId, TermId>,
-) -> TermId {
-    if let Some(&mapped) = memo.get(&id) {
+    store: &mut TermStore,
+    t: Applied<Term>,
+    arguments: &[Applied<Term>],
+    integrals: &[Option<Applied<Term>>],
+    duration_term: Option<Applied<Term>>,
+    pixel_count_term: Option<Applied<Term>>,
+    memo: &mut HashMap<Applied<Term>, Applied<Term>>,
+) -> Applied<Term> {
+    let ct = store.find(t);
+    if let Some(&mapped) = memo.get(&ct) {
         return mapped;
     }
-    let op = arena.op(id).clone();
-    let out = match op {
-        Op::Absent | Op::Const(_) | Op::Neighbor(_) => id,
-        Op::Param(_, i) => arguments[i as usize],
-        Op::Integral(_, i) => {
+    let Some(node) = store.enode_mut(ct) else {
+        return ct;
+    };
+    let out = match node {
+        TermEnode::Absent() | TermEnode::Const(_) | TermEnode::Neighbor(_) => ct,
+        TermEnode::Param(_, i) => arguments[i as usize],
+        TermEnode::Integral(_, i) => {
             integrals[i as usize].unwrap_or_else(|| unreachable!("missing integral for param {i}"))
         }
-        Op::Context(Context::Duration) => duration_term.unwrap_or(id),
-        Op::Context(Context::TargetCount) => pixel_count_term.unwrap_or(id),
-        Op::Context(_) => id,
-        Op::Unary(k, a) => {
+        TermEnode::Context(Name::Duration) => duration_term.unwrap_or(ct),
+        TermEnode::Context(Name::TargetCount) => pixel_count_term.unwrap_or(ct),
+        TermEnode::Context(_) => ct,
+        TermEnode::Unary(k, a) => {
             let na = instantiate_rec(
-                arena,
+                store,
                 a,
                 arguments,
                 integrals,
@@ -1044,15 +1362,15 @@ fn instantiate_rec(
                 pixel_count_term,
                 memo,
             );
-            if na == a {
-                id
+            if na == store.find(a) {
+                ct
             } else {
-                arena.intern(Op::Unary(k, na))
+                store.theory.make_unary(k, na)
             }
         }
-        Op::Binary(k, a, b) => {
+        TermEnode::Binary(k, a, b) => {
             let na = instantiate_rec(
-                arena,
+                store,
                 a,
                 arguments,
                 integrals,
@@ -1061,7 +1379,7 @@ fn instantiate_rec(
                 memo,
             );
             let nb = instantiate_rec(
-                arena,
+                store,
                 b,
                 arguments,
                 integrals,
@@ -1069,15 +1387,15 @@ fn instantiate_rec(
                 pixel_count_term,
                 memo,
             );
-            if na == a && nb == b {
-                id
+            if na == store.find(a) && nb == store.find(b) {
+                ct
             } else {
-                arena.intern(Op::Binary(k, na, nb))
+                store.theory.make_binary(k, na, nb)
             }
         }
-        Op::Ternary(k, a, b, c) => {
+        TermEnode::Ternary(k, a, b, c) => {
             let na = instantiate_rec(
-                arena,
+                store,
                 a,
                 arguments,
                 integrals,
@@ -1086,7 +1404,7 @@ fn instantiate_rec(
                 memo,
             );
             let nb = instantiate_rec(
-                arena,
+                store,
                 b,
                 arguments,
                 integrals,
@@ -1095,7 +1413,7 @@ fn instantiate_rec(
                 memo,
             );
             let nc = instantiate_rec(
-                arena,
+                store,
                 c,
                 arguments,
                 integrals,
@@ -1103,15 +1421,15 @@ fn instantiate_rec(
                 pixel_count_term,
                 memo,
             );
-            if na == a && nb == b && nc == c {
-                id
+            if na == store.find(a) && nb == store.find(b) && nc == store.find(c) {
+                ct
             } else {
-                arena.intern(Op::Ternary(k, na, nb, nc))
+                store.theory.make_ternary(k, na, nb, nc)
             }
         }
-        Op::Quaternary(k, a, b, c, d) => {
+        TermEnode::Quaternary(k, a, b, c, d) => {
             let na = instantiate_rec(
-                arena,
+                store,
                 a,
                 arguments,
                 integrals,
@@ -1120,7 +1438,7 @@ fn instantiate_rec(
                 memo,
             );
             let nb = instantiate_rec(
-                arena,
+                store,
                 b,
                 arguments,
                 integrals,
@@ -1129,7 +1447,7 @@ fn instantiate_rec(
                 memo,
             );
             let nc = instantiate_rec(
-                arena,
+                store,
                 c,
                 arguments,
                 integrals,
@@ -1138,7 +1456,7 @@ fn instantiate_rec(
                 memo,
             );
             let nd = instantiate_rec(
-                arena,
+                store,
                 d,
                 arguments,
                 integrals,
@@ -1146,15 +1464,19 @@ fn instantiate_rec(
                 pixel_count_term,
                 memo,
             );
-            if na == a && nb == b && nc == c && nd == d {
-                id
+            if na == store.find(a)
+                && nb == store.find(b)
+                && nc == store.find(c)
+                && nd == store.find(d)
+            {
+                ct
             } else {
-                arena.intern(Op::Quaternary(k, na, nb, nc, nd))
+                store.theory.make_quaternary(k, na, nb, nc, nd)
             }
         }
-        Op::Choose(c, a, b) => {
+        TermEnode::Choose(c, a, b) => {
             let nc = instantiate_rec(
-                arena,
+                store,
                 c,
                 arguments,
                 integrals,
@@ -1163,7 +1485,7 @@ fn instantiate_rec(
                 memo,
             );
             let na = instantiate_rec(
-                arena,
+                store,
                 a,
                 arguments,
                 integrals,
@@ -1172,7 +1494,7 @@ fn instantiate_rec(
                 memo,
             );
             let nb = instantiate_rec(
-                arena,
+                store,
                 b,
                 arguments,
                 integrals,
@@ -1180,15 +1502,15 @@ fn instantiate_rec(
                 pixel_count_term,
                 memo,
             );
-            if nc == c && na == a && nb == b {
-                id
+            if nc == store.find(c) && na == store.find(a) && nb == store.find(b) {
+                ct
             } else {
-                arena.intern(Op::Choose(nc, na, nb))
+                store.theory.make_choose(nc, na, nb)
             }
         }
-        Op::Switch(i, xs) => {
+        TermEnode::Switch(i, xs) => {
             let ni = instantiate_rec(
-                arena,
+                store,
                 i,
                 arguments,
                 integrals,
@@ -1196,11 +1518,12 @@ fn instantiate_rec(
                 pixel_count_term,
                 memo,
             );
-            let nxs: Box<[TermId]> = xs
+            let elems = expand_term_list(&store.list_shapes, &mut store.theory.uf.slots, xs);
+            let nxs: Vec<Applied<Term>> = elems
                 .iter()
                 .map(|&x| {
                     instantiate_rec(
-                        arena,
+                        store,
                         x,
                         arguments,
                         integrals,
@@ -1210,18 +1533,24 @@ fn instantiate_rec(
                     )
                 })
                 .collect();
-            if ni == i && nxs == xs {
-                id
+            if ni == store.find(i)
+                && nxs
+                    .iter()
+                    .zip(elems.iter())
+                    .all(|(&a, &b)| a == store.find(b))
+            {
+                ct
             } else {
-                arena.intern(Op::Switch(ni, nxs))
+                store.make_switch(ni, &nxs)
             }
         }
-        Op::Items(xs) => {
-            let nxs: Box<[TermId]> = xs
+        TermEnode::Items(xs) => {
+            let elems = expand_term_list(&store.list_shapes, &mut store.theory.uf.slots, xs);
+            let nxs: Vec<Applied<Term>> = elems
                 .iter()
                 .map(|&x| {
                     instantiate_rec(
-                        arena,
+                        store,
                         x,
                         arguments,
                         integrals,
@@ -1231,15 +1560,19 @@ fn instantiate_rec(
                     )
                 })
                 .collect();
-            if nxs == xs {
-                id
+            if nxs
+                .iter()
+                .zip(elems.iter())
+                .all(|(&a, &b)| a == store.find(b))
+            {
+                ct
             } else {
-                arena.intern(Op::Items(nxs))
+                store.make_items(&nxs)
             }
         }
-        Op::Pick(i, xs) => {
+        TermEnode::Pick(i, xs) => {
             let ni = instantiate_rec(
-                arena,
+                store,
                 i,
                 arguments,
                 integrals,
@@ -1247,11 +1580,12 @@ fn instantiate_rec(
                 pixel_count_term,
                 memo,
             );
-            let nxs: Box<[TermId]> = xs
+            let elems = expand_term_list(&store.list_shapes, &mut store.theory.uf.slots, xs);
+            let nxs: Vec<Applied<Term>> = elems
                 .iter()
                 .map(|&x| {
                     instantiate_rec(
-                        arena,
+                        store,
                         x,
                         arguments,
                         integrals,
@@ -1261,22 +1595,20 @@ fn instantiate_rec(
                     )
                 })
                 .collect();
-            if ni == i && nxs == xs {
-                id
+            if ni == store.find(i)
+                && nxs
+                    .iter()
+                    .zip(elems.iter())
+                    .all(|(&a, &b)| a == store.find(b))
+            {
+                ct
             } else {
-                arena.intern(Op::Pick(ni, nxs))
+                store.make_pick(ni, &nxs)
             }
         }
-        Op::Index {
-            scope,
-            binder,
-            start,
-            end,
-            shared,
-            limit: _,
-        } => {
+        TermEnode::Index(s, start, end, shared, _limit) => {
             let ns = instantiate_rec(
-                arena,
+                store,
                 start,
                 arguments,
                 integrals,
@@ -1285,7 +1617,7 @@ fn instantiate_rec(
                 memo,
             );
             let ne = instantiate_rec(
-                arena,
+                store,
                 end,
                 arguments,
                 integrals,
@@ -1293,30 +1625,17 @@ fn instantiate_rec(
                 pixel_count_term,
                 memo,
             );
-            if ns == start && ne == end {
-                id
+            if ns == store.find(start) && ne == store.find(end) {
+                ct
             } else {
-                let cap = arena.index_capacity(id);
-                arena.intern(Op::Index {
-                    scope,
-                    binder,
-                    start: ns,
-                    end: ne,
-                    shared,
-                    limit: cap,
-                })
+                let cap = store.index_capacity(ct);
+                store.theory.make_index(s, ns, ne, shared, i64::from(cap))
             }
         }
-        Op::Fold {
-            reducer,
-            index,
-            body,
-            filter,
-            default,
-        } => {
+        TermEnode::Fold(op, s, j, body, filter, default) => {
             let nj = instantiate_rec(
-                arena,
-                index,
+                store,
+                j,
                 arguments,
                 integrals,
                 duration_term,
@@ -1324,7 +1643,7 @@ fn instantiate_rec(
                 memo,
             );
             let nb = instantiate_rec(
-                arena,
+                store,
                 body,
                 arguments,
                 integrals,
@@ -1333,7 +1652,7 @@ fn instantiate_rec(
                 memo,
             );
             let nf = instantiate_rec(
-                arena,
+                store,
                 filter,
                 arguments,
                 integrals,
@@ -1342,7 +1661,7 @@ fn instantiate_rec(
                 memo,
             );
             let nd = instantiate_rec(
-                arena,
+                store,
                 default,
                 arguments,
                 integrals,
@@ -1350,26 +1669,19 @@ fn instantiate_rec(
                 pixel_count_term,
                 memo,
             );
-            if nj == index && nb == body && nf == filter && nd == default {
-                id
+            if nj == store.find(j)
+                && nb == store.find(body)
+                && nf == store.find(filter)
+                && nd == store.find(default)
+            {
+                ct
             } else {
-                arena.intern(Op::Fold {
-                    reducer,
-                    index: nj,
-                    body: nb,
-                    filter: nf,
-                    default: nd,
-                })
+                store.make_fold(Reducer::from(op), s, nj, nb, nf, nd)
             }
         }
-        Op::Read {
-            env,
-            port,
-            mode,
-            index,
-        } => {
+        TermEnode::Read(env, port, mode, index) => {
             let ni = instantiate_rec(
-                arena,
+                store,
                 index,
                 arguments,
                 integrals,
@@ -1377,26 +1689,15 @@ fn instantiate_rec(
                 pixel_count_term,
                 memo,
             );
-            if ni == index {
-                id
+            if ni == store.find(index) {
+                ct
             } else {
-                arena.intern(Op::Read {
-                    env,
-                    port,
-                    mode,
-                    index: ni,
-                })
+                store.theory.make_read(env, port, mode, ni)
             }
         }
-        Op::Scan {
-            env,
-            port,
-            direction,
-            decay,
-            body,
-        } => {
+        TermEnode::Scan(env, port, dir, decay, body) => {
             let nd = instantiate_rec(
-                arena,
+                store,
                 decay,
                 arguments,
                 integrals,
@@ -1405,7 +1706,7 @@ fn instantiate_rec(
                 memo,
             );
             let nb = instantiate_rec(
-                arena,
+                store,
                 body,
                 arguments,
                 integrals,
@@ -1413,19 +1714,14 @@ fn instantiate_rec(
                 pixel_count_term,
                 memo,
             );
-            if nd == decay && nb == body {
-                id
+            if nd == store.find(decay) && nb == store.find(body) {
+                ct
             } else {
-                arena.intern(Op::Scan {
-                    env,
-                    port,
-                    direction,
-                    decay: nd,
-                    body: nb,
-                })
+                store.theory.make_scan(env, port, dir, nd, nb)
             }
         }
+        _ => ct,
     };
-    memo.insert(id, out);
+    memo.insert(ct, out);
     out
 }

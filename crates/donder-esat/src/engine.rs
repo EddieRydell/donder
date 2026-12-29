@@ -71,12 +71,8 @@ pub const NO_FLOAT_LIT: u64 = f64::NAN.to_bits();
 /// Sentinel indicating a `Term` e-class has no known constant `DatumId`.
 pub const NO_DATUM: DatumId = DatumId(u32::MAX);
 
-/// Sentinel indicating a `Term` e-class is not an `Index` binder (or overflowed 64 bits).
-pub const NO_INDEX_BIT: u8 = u8::MAX;
-
 pub const META_HAS_ORDERED: u8 = 1 << 0;
 pub const META_HAS_VARYING: u8 = 1 << 1;
-pub const META_FREE_OVERFLOW: u8 = 1 << 2;
 pub const META_INDEX_BOUND_VARYING: u8 = 1 << 3;
 /// Proven finite (non-missing) under normal real arithmetic.
 pub const META_DEFINED: u8 = 1 << 4;
@@ -96,14 +92,12 @@ pub struct TermMeta {
     pub min_stage: u8,
     pub index_bound_stage: u8,
     pub flags: u8,
-    pub index_bit: u8,
     pub bounds: Band,
     pub iter_count: Interval,
     pub float_lit_bits: u64,
     pub const_datum: DatumId,
     pub min_depth: u8,
     pub stage4_depth: u8,
-    pub free_indices: u64,
 }
 
 impl Default for TermMeta {
@@ -112,15 +106,13 @@ impl Default for TermMeta {
             ty: TY_VOID,
             min_stage: 4,
             index_bound_stage: 4,
-            flags: META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW,
-            index_bit: NO_INDEX_BIT,
+            flags: META_HAS_ORDERED | META_HAS_VARYING,
             bounds: Band::ANY,
             iter_count: Interval::ANY,
             float_lit_bits: NO_FLOAT_LIT,
             const_datum: NO_DATUM,
             min_depth: u8::MAX,
             stage4_depth: u8::MAX,
-            free_indices: 0,
         }
     }
 }
@@ -131,28 +123,24 @@ impl RelationElement for TermMeta {
         min_stage: 0,
         index_bound_stage: 0,
         flags: 0,
-        index_bit: 0,
         bounds: Band::MIN_ID,
         iter_count: Interval::ANY,
         float_lit_bits: 0,
         const_datum: DatumId::MIN_ID,
         min_depth: 0,
         stage4_depth: 0,
-        free_indices: 0,
     };
     const MAX_ID: Self = Self {
         ty: TyId::MAX_ID,
         min_stage: u8::MAX,
         index_bound_stage: u8::MAX,
         flags: u8::MAX,
-        index_bit: u8::MAX,
         bounds: Band::MAX_ID,
         iter_count: Interval::ANY,
         float_lit_bits: u64::MAX,
         const_datum: DatumId::MAX_ID,
         min_depth: u8::MAX,
         stage4_depth: u8::MAX,
-        free_indices: u64::MAX,
     };
 }
 
@@ -187,28 +175,18 @@ impl TermMeta {
             min_stage,
             index_bound_stage: 4,
             flags: def,
-            index_bit: NO_INDEX_BIT,
             bounds,
             iter_count: Interval::ANY,
             float_lit_bits: NO_FLOAT_LIT,
             const_datum: NO_DATUM,
             min_depth: 0,
             stage4_depth: s4_depth(min_stage, 0),
-            free_indices: 0,
         }
     }
 
     #[inline]
-    pub fn with_facts(ty: TyId, min_stage: u8, bounds: Band, flags: u8, free_indices: u64) -> Self {
-        Self::with_depth(
-            ty,
-            min_stage,
-            bounds,
-            flags,
-            free_indices,
-            0,
-            s4_depth(min_stage, 0),
-        )
+    pub fn with_facts(ty: TyId, min_stage: u8, bounds: Band, flags: u8) -> Self {
+        Self::with_depth(ty, min_stage, bounds, flags, 0, s4_depth(min_stage, 0))
     }
 
     #[inline]
@@ -217,7 +195,6 @@ impl TermMeta {
         min_stage: u8,
         bounds: Band,
         flags: u8,
-        free_indices: u64,
         min_depth: u8,
         stage4_depth: u8,
     ) -> Self {
@@ -227,14 +204,12 @@ impl TermMeta {
             min_stage,
             index_bound_stage: 4,
             flags: flags | def,
-            index_bit: NO_INDEX_BIT,
             bounds,
             iter_count: Interval::ANY,
             float_lit_bits: NO_FLOAT_LIT,
             const_datum: NO_DATUM,
             min_depth,
             stage4_depth,
-            free_indices,
         }
     }
 
@@ -259,46 +234,8 @@ impl TermMeta {
     }
 
     #[inline]
-    pub const fn free_overflow(self) -> bool {
-        (self.flags & META_FREE_OVERFLOW) != 0
-    }
-
-    #[inline]
     pub const fn index_bound_varying(self) -> bool {
         (self.flags & META_INDEX_BOUND_VARYING) != 0
-    }
-
-    #[inline]
-    pub const fn has_any_free(self) -> bool {
-        self.free_indices != 0 || self.free_overflow()
-    }
-
-    #[inline]
-    pub const fn own_index_mask(self) -> u64 {
-        if self.index_bit < 64 {
-            1u64 << self.index_bit
-        } else {
-            0
-        }
-    }
-
-    #[inline]
-    pub const fn contains_index(self, j: Self) -> bool {
-        if self.free_overflow() || j.index_bit >= 64 {
-            true
-        } else {
-            (self.free_indices & (1u64 << j.index_bit)) != 0
-        }
-    }
-
-    #[inline]
-    pub const fn is_invariant_in(self, j: Self) -> bool {
-        !self.contains_index(j)
-    }
-
-    #[inline]
-    pub const fn only_free_index(self, j: Self) -> bool {
-        !self.free_overflow() && j.index_bit < 64 && self.free_indices == (1u64 << j.index_bit)
     }
 
     #[inline]
@@ -352,17 +289,6 @@ fn const_result_datum(res: ConstResult) -> DatumId {
     }
 }
 
-#[inline]
-fn combine_free(a: TermMeta, b: TermMeta) -> (u8, u64) {
-    let flags = (a.flags | b.flags) & (META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW);
-    let free = if (flags & META_FREE_OVERFLOW) != 0 {
-        0
-    } else {
-        a.free_indices | b.free_indices
-    };
-    (flags, free)
-}
-
 #[derive(Copy, Clone, Debug)]
 struct ParamMeta {
     ty: TyId,
@@ -392,7 +318,6 @@ pub struct SearchInterner {
     datum_map: HashMap<Constant, DatumId>,
     params: Vec<Vec<ParamMeta>>,
     env_finite_nonneg: Vec<bool>,
-    index_bits: HashMap<(i64, i64), u8>,
 }
 
 impl Default for SearchInterner {
@@ -410,7 +335,6 @@ impl SearchInterner {
             datum_map: HashMap::with_capacity(64),
             params: Vec::with_capacity(16),
             env_finite_nonneg: Vec::with_capacity(16),
-            index_bits: HashMap::with_capacity(16),
         };
         this.seed_fixed();
         this
@@ -467,7 +391,6 @@ impl SearchInterner {
             slots.clear();
         }
         self.env_finite_nonneg.clear();
-        self.index_bits.clear();
     }
 
     pub fn set_env_finite_nonneg(&mut self, env_id: u32, val: bool) {
@@ -484,20 +407,6 @@ impl SearchInterner {
             .get(env_id as usize)
             .copied()
             .unwrap_or(false)
-    }
-
-    pub fn index_bit(&mut self, scope: i64, binder: i64) -> u8 {
-        if let Some(&bit) = self.index_bits.get(&(scope, binder)) {
-            return bit;
-        }
-        let next = self.index_bits.len();
-        if next < 64 {
-            let bit = next as u8;
-            self.index_bits.insert((scope, binder), bit);
-            bit
-        } else {
-            NO_INDEX_BIT
-        }
     }
 
     pub fn register_param(
@@ -592,6 +501,10 @@ impl SearchInterner {
 
     fn get_datum(&self, id: DatumId) -> &Constant {
         &self.datums[id.0 as usize]
+    }
+
+    pub fn ty_ref(&self, id: TyId) -> &Type {
+        self.get_ty(id)
     }
 
     pub fn datum_ref(&self, id: DatumId) -> &Constant {
@@ -798,7 +711,7 @@ oatlog::compile_egraph_strict!(
         (sort Signal)
 
         (datatype*
-            (Term
+            (Term :slotted
                 (Absent)
                 (Const DatumId)
                 (Param Env i64)
@@ -809,13 +722,13 @@ oatlog::compile_egraph_strict!(
                 (Ternary Name Term Term Term)
                 (Quaternary Name Term Term Term Term)
                 (Choose Term Term Term)
-                (Switch Term TermVec)
-                (Items TermVec)
-                (Pick Term TermVec)
-                (Index i64 i64 Term Term bool i64)
-                (Fold Name Term Term Term Term)
-                (GuardedFold Name Term Term Term Term i64)
-                (PackedFold Name Term Term Term Term bool)
+                (Switch Term TermList)
+                (Items TermList)
+                (Pick Term TermList)
+                (Index Slot Term Term bool i64)
+                (Fold Name (bind Slot) Term Term Term Term)
+                (GuardedFold Name (bind Slot) Term Term Term Term i64)
+                (PackedFold Name (bind Slot) Term Term Term Term bool)
                 (Read Env i64 Name Term)
                 (Neighbor Env)
                 (Scan Env i64 Name Term Term)
@@ -824,7 +737,10 @@ oatlog::compile_egraph_strict!(
                 (ScanSig Signal Name Term Term)
                 (TapSig Signal Name Term Term Term Term)
             )
-            (sort TermVec (Vec Term))
+            (TermList :slotted
+                (TermNil)
+                (TermCons Term TermList)
+            )
         )
 
         (constructor SigBlack () Signal)
@@ -852,40 +768,22 @@ oatlog::compile_egraph_strict!(
             } else {
                 a.const_datum.min(b.const_datum)
             };
-            let (overflow, free_indices) = match (a.free_overflow(), b.free_overflow()) {
-                (true, true) => (true, 0),
-                (true, false) => (false, b.free_indices),
-                (false, true) => (false, a.free_indices),
-                (false, false) => (false, a.free_indices & b.free_indices),
-            };
             let mut flags = (a.flags & b.flags)
                 & (META_HAS_ORDERED | META_HAS_VARYING | META_INDEX_BOUND_VARYING);
             flags |= (a.flags | b.flags) & (META_DEFINED | META_NONNEG);
-            if overflow {
-                flags |= META_FREE_OVERFLOW;
-            }
             let bounds = a.bounds.intersect(b.bounds);
             flags |= bounds_defined_flags(bounds);
-            let index_bit = if a.index_bit == NO_INDEX_BIT {
-                b.index_bit
-            } else if b.index_bit == NO_INDEX_BIT {
-                a.index_bit
-            } else {
-                a.index_bit.min(b.index_bit)
-            };
             TermMeta {
                 ty: a.ty,
                 min_stage: a.min_stage.min(b.min_stage),
                 index_bound_stage: a.index_bound_stage.min(b.index_bound_stage),
                 flags,
-                index_bit,
                 bounds,
                 iter_count: a.iter_count.intersect(b.iter_count),
                 float_lit_bits,
                 const_datum,
                 min_depth: a.min_depth.min(b.min_depth),
                 stage4_depth: a.stage4_depth.min(b.stage4_depth),
-                free_indices,
             }
         }
 
@@ -910,14 +808,12 @@ oatlog::compile_egraph_strict!(
                 min_stage: 0,
                 index_bound_stage: 4,
                 flags: bounds_defined_flags(bounds),
-                index_bit: NO_INDEX_BIT,
                 bounds,
                 iter_count: Interval::ANY,
                 float_lit_bits,
                 const_datum: d,
                 min_depth: 0,
                 stage4_depth: 0,
-                free_indices: 0,
             }
         }
 
@@ -925,7 +821,7 @@ oatlog::compile_egraph_strict!(
         fn prim_meta_param(ctx: &SearchInterner, e: Env, i: i64) -> TermMeta {
             let p = ctx.get_param(e.0, i);
             let flags = if p.has_varying { META_HAS_VARYING } else { 0 };
-            TermMeta::with_facts(p.ty, p.stage, p.bounds, flags, 0)
+            TermMeta::with_facts(p.ty, p.stage, p.bounds, flags)
         }
 
         #[prim_func(name = "meta-integral")]
@@ -947,7 +843,7 @@ oatlog::compile_egraph_strict!(
             if !matches!(c, Context::FrameRate) {
                 flags |= META_DEFINED;
             }
-            TermMeta::with_facts(ty, st, context_bounds_impl(k), flags, 0)
+            TermMeta::with_facts(ty, st, context_bounds_impl(k), flags)
         }
 
         #[prim_func(name = "meta-neighbor")]
@@ -956,13 +852,12 @@ oatlog::compile_egraph_strict!(
             if ctx.env_finite_nonneg(e.0) {
                 flags |= META_DEFINED | META_NONNEG;
             }
-            TermMeta::with_facts(TY_COLOR, 4, Band::ANY, flags, 0)
+            TermMeta::with_facts(TY_COLOR, 4, Band::ANY, flags)
         }
 
         #[prim_func(name = "meta-read")]
         fn prim_meta_read(ctx: &SearchInterner, e: Env, _i: i64, _m: Name, a: TermMeta) -> TermMeta {
-            let mut flags =
-                (a.flags & (META_HAS_ORDERED | META_FREE_OVERFLOW)) | META_HAS_VARYING;
+            let mut flags = (a.flags & META_HAS_ORDERED) | META_HAS_VARYING;
             if ctx.env_finite_nonneg(e.0) && (a.ty == TY_VOID || a.is_defined()) {
                 flags |= META_DEFINED | META_NONNEG;
             }
@@ -971,7 +866,6 @@ oatlog::compile_egraph_strict!(
                 4,
                 Band::ANY,
                 flags,
-                a.free_indices,
                 a.min_depth.saturating_add(1),
                 s4_depth(4, a.stage4_depth),
             )
@@ -986,8 +880,7 @@ oatlog::compile_egraph_strict!(
             a: TermMeta,
             b: TermMeta,
         ) -> TermMeta {
-            let (mut flags, free) = combine_free(a, b);
-            flags |= META_HAS_ORDERED | META_HAS_VARYING;
+            let mut flags = META_HAS_ORDERED | META_HAS_VARYING;
             if ctx.env_finite_nonneg(e.0) && a.is_defined() && b.is_defined() {
                 flags |= META_DEFINED;
                 if a.is_nonneg() && b.is_nonneg() {
@@ -999,7 +892,6 @@ oatlog::compile_egraph_strict!(
                 4,
                 Band::ANY,
                 flags,
-                free,
                 a.min_depth.max(b.min_depth).saturating_add(1),
                 s4_depth(4, a.stage4_depth.max(b.stage4_depth)),
             )
@@ -1017,13 +909,7 @@ oatlog::compile_egraph_strict!(
             b: TermMeta,
             c: TermMeta,
         ) -> TermMeta {
-            let mut flags = (j.flags | a.flags | b.flags | c.flags) & META_FREE_OVERFLOW;
-            let free = if flags != 0 {
-                0
-            } else {
-                j.free_indices | a.free_indices | b.free_indices | c.free_indices
-            };
-            flags |= META_HAS_ORDERED | META_HAS_VARYING;
+            let mut flags = META_HAS_ORDERED | META_HAS_VARYING;
             if ctx.env_finite_nonneg(e.0) && a.is_defined() && b.is_defined() && c.is_defined() {
                 flags |= META_DEFINED;
             }
@@ -1040,18 +926,17 @@ oatlog::compile_egraph_strict!(
                     .max(b.stage4_depth)
                     .max(c.stage4_depth),
             );
-            TermMeta::with_depth(TY_COLOR, 4, Band::ANY, flags, free, md, s4d)
+            TermMeta::with_depth(TY_COLOR, 4, Band::ANY, flags, md, s4d)
         }
 
         #[prim_func(name = "meta-read-sig")]
         fn prim_meta_read_sig(_s: Signal, _m: Name, a: TermMeta) -> TermMeta {
-            let flags = (a.flags & (META_HAS_ORDERED | META_FREE_OVERFLOW)) | META_HAS_VARYING;
+            let flags = (a.flags & META_HAS_ORDERED) | META_HAS_VARYING;
             TermMeta::with_depth(
                 TY_COLOR,
                 4,
                 Band::ANY,
                 flags,
-                a.free_indices,
                 a.min_depth.saturating_add(1),
                 s4_depth(4, a.stage4_depth),
             )
@@ -1059,14 +944,12 @@ oatlog::compile_egraph_strict!(
 
         #[prim_func(name = "meta-scan-sig")]
         fn prim_meta_scan_sig(_s: Signal, _d: Name, a: TermMeta, b: TermMeta) -> TermMeta {
-            let (mut flags, free) = combine_free(a, b);
-            flags |= META_HAS_ORDERED | META_HAS_VARYING;
+            let flags = META_HAS_ORDERED | META_HAS_VARYING;
             TermMeta::with_depth(
                 TY_COLOR,
                 4,
                 Band::ANY,
                 flags,
-                free,
                 a.min_depth.max(b.min_depth).saturating_add(1),
                 s4_depth(4, a.stage4_depth.max(b.stage4_depth)),
             )
@@ -1082,13 +965,7 @@ oatlog::compile_egraph_strict!(
             b: TermMeta,
             c: TermMeta,
         ) -> TermMeta {
-            let mut flags = (j.flags | a.flags | b.flags | c.flags) & META_FREE_OVERFLOW;
-            let free = if flags != 0 {
-                0
-            } else {
-                j.free_indices | a.free_indices | b.free_indices | c.free_indices
-            };
-            flags |= META_HAS_ORDERED | META_HAS_VARYING;
+            let flags = META_HAS_ORDERED | META_HAS_VARYING;
             let md = j
                 .min_depth
                 .max(a.min_depth)
@@ -1102,7 +979,7 @@ oatlog::compile_egraph_strict!(
                     .max(b.stage4_depth)
                     .max(c.stage4_depth),
             );
-            TermMeta::with_depth(TY_COLOR, 4, Band::ANY, flags, free, md, s4d)
+            TermMeta::with_depth(TY_COLOR, 4, Band::ANY, flags, md, s4d)
         }
 
         #[prim_func(name = "is-void-or-defined")]
@@ -1112,7 +989,7 @@ oatlog::compile_egraph_strict!(
 
         #[prim_func(name = "with-read-sig-nonneg")]
         fn prim_with_read_sig_nonneg(a: TermMeta) -> TermMeta {
-            let flags = (a.flags & (META_HAS_ORDERED | META_FREE_OVERFLOW))
+            let flags = (a.flags & META_HAS_ORDERED)
                 | META_HAS_VARYING
                 | META_DEFINED
                 | META_NONNEG;
@@ -1121,7 +998,6 @@ oatlog::compile_egraph_strict!(
                 4,
                 Band::ANY,
                 flags,
-                a.free_indices,
                 a.min_depth.saturating_add(1),
                 s4_depth(4, a.stage4_depth),
             )
@@ -1129,8 +1005,7 @@ oatlog::compile_egraph_strict!(
 
         #[prim_func(name = "with-scan-sig-nonneg")]
         fn prim_with_scan_sig_nonneg(a: TermMeta, b: TermMeta) -> TermMeta {
-            let (mut flags, free) = combine_free(a, b);
-            flags |= META_HAS_ORDERED | META_HAS_VARYING | META_DEFINED;
+            let mut flags = META_HAS_ORDERED | META_HAS_VARYING | META_DEFINED;
             if a.is_nonneg() && b.is_nonneg() {
                 flags |= META_NONNEG;
             }
@@ -1139,7 +1014,6 @@ oatlog::compile_egraph_strict!(
                 4,
                 Band::ANY,
                 flags,
-                free,
                 a.min_depth.max(b.min_depth).saturating_add(1),
                 s4_depth(4, a.stage4_depth.max(b.stage4_depth)),
             )
@@ -1151,8 +1025,7 @@ oatlog::compile_egraph_strict!(
                 TY_COLOR,
                 4,
                 Band::ANY,
-                META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW | META_DEFINED,
-                0,
+                META_HAS_ORDERED | META_HAS_VARYING | META_DEFINED,
             )
         }
 
@@ -1166,7 +1039,7 @@ oatlog::compile_egraph_strict!(
                 _ => a.min_stage,
             };
             let bounds = unary_range_impl(op, a.bounds, ty);
-            let mut flags = a.flags & (META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW);
+            let mut flags = a.flags & (META_HAS_ORDERED | META_HAS_VARYING);
             if matches!(u, Unary::GroupMin | Unary::GroupMax) {
                 flags &= !META_HAS_VARYING;
             }
@@ -1225,7 +1098,6 @@ oatlog::compile_egraph_strict!(
                 st,
                 bounds,
                 flags,
-                a.free_indices,
                 a.min_depth.saturating_add(1),
                 s4_depth(st, a.stage4_depth),
             )
@@ -1235,9 +1107,9 @@ oatlog::compile_egraph_strict!(
         fn prim_meta_binary(
             ctx: &mut SearchInterner,
             op: Name,
-            a_id: Term,
+            a_id: Applied<Term>,
             a: TermMeta,
-            b_id: Term,
+            b_id: Applied<Term>,
             b: TermMeta,
         ) -> TermMeta {
             let bin = Binary::from(op);
@@ -1248,7 +1120,7 @@ oatlog::compile_egraph_strict!(
                 let abs = a.bounds.abs();
                 bounds = bounds.intersect(abs.times(abs));
             }
-            let (mut flags, free) = combine_free(a, b);
+            let mut flags = (a.flags | b.flags) & (META_HAS_ORDERED | META_HAS_VARYING);
             let defined = match bin {
                 Binary::ValueOr => a.is_defined() || b.is_defined(),
                 Binary::Divide => {
@@ -1294,7 +1166,6 @@ oatlog::compile_egraph_strict!(
                 st,
                 bounds,
                 flags,
-                free,
                 a.min_depth.max(b.min_depth).saturating_add(1),
                 s4_depth(st, a.stage4_depth.max(b.stage4_depth)),
             )
@@ -1312,13 +1183,7 @@ oatlog::compile_egraph_strict!(
             let ty = ctx.resolve_output_ty(tern.output(), a.ty);
             let st = a.min_stage.max(b.min_stage).max(c.min_stage);
             let bounds = ternary_range_impl(op, a.bounds, b.bounds, c.bounds);
-            let mut flags = (a.flags | b.flags | c.flags)
-                & (META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW);
-            let free = if (flags & META_FREE_OVERFLOW) != 0 {
-                0
-            } else {
-                a.free_indices | b.free_indices | c.free_indices
-            };
+            let mut flags = (a.flags | b.flags | c.flags) & (META_HAS_ORDERED | META_HAS_VARYING);
             if matches!(
                 tern,
                 Ternary::Rgb | Ternary::Hsv | Ternary::Mix | Ternary::Clamp
@@ -1350,7 +1215,6 @@ oatlog::compile_egraph_strict!(
                 st,
                 bounds,
                 flags,
-                free,
                 a.min_depth.max(b.min_depth).max(c.min_depth).saturating_add(1),
                 s4_depth(st, a.stage4_depth.max(b.stage4_depth).max(c.stage4_depth)),
             )
@@ -1371,19 +1235,13 @@ oatlog::compile_egraph_strict!(
                 .max(b.min_stage)
                 .max(c.min_stage)
                 .max(d.min_stage);
-            let flags = (a.flags | b.flags | c.flags | d.flags)
-                & (META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW);
-            let free = if (flags & META_FREE_OVERFLOW) != 0 {
-                0
-            } else {
-                a.free_indices | b.free_indices | c.free_indices | d.free_indices
-            };
+            let flags =
+                (a.flags | b.flags | c.flags | d.flags) & (META_HAS_ORDERED | META_HAS_VARYING);
             TermMeta::with_depth(
                 ty,
                 st,
                 Band::ANY,
                 flags,
-                free,
                 a.min_depth
                     .max(b.min_depth)
                     .max(c.min_depth)
@@ -1402,13 +1260,7 @@ oatlog::compile_egraph_strict!(
         #[prim_func(name = "meta-choose")]
         fn prim_meta_choose(c: TermMeta, a: TermMeta, b: TermMeta) -> TermMeta {
             let st = c.min_stage.max(a.min_stage).max(b.min_stage);
-            let mut flags = (c.flags | a.flags | b.flags)
-                & (META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW);
-            let free = if (flags & META_FREE_OVERFLOW) != 0 {
-                0
-            } else {
-                c.free_indices | a.free_indices | b.free_indices
-            };
+            let mut flags = (c.flags | a.flags | b.flags) & (META_HAS_ORDERED | META_HAS_VARYING);
             if c.is_defined() && a.is_defined() && b.is_defined() {
                 flags |= META_DEFINED;
                 if a.is_nonneg() && b.is_nonneg() {
@@ -1420,7 +1272,6 @@ oatlog::compile_egraph_strict!(
                 st,
                 a.bounds.union(b.bounds),
                 flags,
-                free,
                 c.min_depth.max(a.min_depth).max(b.min_depth).saturating_add(1),
                 s4_depth(st, c.stage4_depth.max(a.stage4_depth).max(b.stage4_depth)),
             )
@@ -1428,9 +1279,7 @@ oatlog::compile_egraph_strict!(
 
         #[prim_func(name = "meta-index")]
         fn prim_meta_index(
-            ctx: &mut SearchInterner,
-            scope: i64,
-            binder: i64,
+            _s: Slot,
             lo: TermMeta,
             hi: TermMeta,
             shared: bool,
@@ -1440,9 +1289,7 @@ oatlog::compile_egraph_strict!(
             let min_stage = if shared { 0 } else { bound_stage };
             let bounds = Band::half_open(lo.bounds, hi.bounds);
             let iter_count = Band::cardinality(lo.bounds, hi.bounds).whole();
-            let bit = ctx.index_bit(scope, binder);
             let bound_varying = lo.has_varying() || hi.has_varying();
-            let overflow = lo.free_overflow() || hi.free_overflow() || bit == NO_INDEX_BIT;
             let mut flags = (lo.flags | hi.flags) & META_HAS_ORDERED;
             if bound_varying {
                 flags |= META_INDEX_BOUND_VARYING;
@@ -1450,35 +1297,27 @@ oatlog::compile_egraph_strict!(
                     flags |= META_HAS_VARYING;
                 }
             }
-            if overflow {
-                flags |= META_FREE_OVERFLOW;
-            }
-            let free_indices = if overflow {
-                0
-            } else {
-                lo.free_indices | hi.free_indices | (1u64 << bit)
-            };
             TermMeta {
                 ty: TY_INT,
                 min_stage,
                 index_bound_stage: bound_stage,
                 flags,
-                index_bit: bit,
                 bounds,
                 iter_count,
                 float_lit_bits: NO_FLOAT_LIT,
                 const_datum: NO_DATUM,
                 min_depth: lo.min_depth.max(hi.min_depth).saturating_add(1),
                 stage4_depth: s4_depth(min_stage, lo.stage4_depth.max(hi.stage4_depth)),
-                free_indices,
             }
         }
 
+        #[allow(clippy::too_many_arguments)]
         #[inline(never)]
         #[prim_func(name = "meta-fold")]
         fn prim_meta_fold(
             ctx: &mut SearchInterner,
             op: Name,
+            _s: Slot,
             j: TermMeta,
             body: TermMeta,
             filter: TermMeta,
@@ -1523,22 +1362,14 @@ oatlog::compile_egraph_strict!(
                 }
                 _ => Band::ANY,
             };
-            let overflow =
-                j.free_overflow() || body.free_overflow() || filter.free_overflow() || seed.free_overflow();
             let mut flags = META_HAS_ORDERED;
-            if j.index_bound_varying() || body.has_varying() || filter.has_varying() || seed.has_varying()
+            if j.index_bound_varying()
+                || body.has_varying()
+                || filter.has_varying()
+                || seed.has_varying()
             {
                 flags |= META_HAS_VARYING;
             }
-            if overflow {
-                flags |= META_FREE_OVERFLOW;
-            }
-            let free_indices = if overflow {
-                0
-            } else {
-                (j.free_indices | body.free_indices | filter.free_indices | seed.free_indices)
-                    & !j.own_index_mask()
-            };
             let md = j
                 .min_depth
                 .max(body.min_depth)
@@ -1552,12 +1383,12 @@ oatlog::compile_egraph_strict!(
                     .max(filter.stage4_depth)
                     .max(seed.stage4_depth),
             );
-            TermMeta::with_depth(ty, st, bounds, flags, free_indices, md, s4d)
+            TermMeta::with_depth(ty, st, bounds, flags, md, s4d)
         }
 
         #[prim_func(name = "with-fract-bounds")]
         fn prim_with_fract_bounds(ma: TermMeta) -> TermMeta {
-            let mut flags = ma.flags & (META_HAS_ORDERED | META_HAS_VARYING | META_FREE_OVERFLOW);
+            let mut flags = ma.flags & (META_HAS_ORDERED | META_HAS_VARYING);
             if ma.is_defined() {
                 flags |= META_DEFINED | META_NONNEG;
             }
@@ -1566,7 +1397,6 @@ oatlog::compile_egraph_strict!(
                 ma.min_stage,
                 Band::scalar(0.0, 1.0, !ma.bounds.is_finite()),
                 flags,
-                ma.free_indices,
                 ma.min_depth.saturating_add(2),
                 s4_depth(ma.min_stage, ma.stage4_depth.saturating_add(1)),
             )
@@ -1663,14 +1493,17 @@ oatlog::compile_egraph_strict!(
         }
 
         #[prim_func(name = "is-movable-choose")]
-        fn prim_is_movable_choose(mc: TermMeta, ma: TermMeta, mb: TermMeta) -> bool {
+        fn prim_is_movable_choose(
+            c: Applied<Term>,
+            mc: TermMeta,
+            a: Applied<Term>,
+            ma: TermMeta,
+            b: Applied<Term>,
+            mb: TermMeta,
+        ) -> bool {
             (mc.min_stage == 4 || ma.min_stage.max(mb.min_stage) < 4)
-                && (mc.has_any_free() || (!ma.has_any_free() && !mb.has_any_free()))
-        }
-
-        #[prim_func(name = "is-invariant-in")]
-        fn prim_is_invariant_in(m: TermMeta, mj: TermMeta) -> bool {
-            m.is_invariant_in(mj)
+                && (c.map != SlotMapId::EMPTY
+                    || (a.map == SlotMapId::EMPTY && b.map == SlotMapId::EMPTY))
         }
 
         #[prim_func(name = "fold-identity")]
@@ -1728,12 +1561,12 @@ oatlog::compile_egraph_strict!(
         }
 
         #[prim_func(name = "is-stage1-guard-var")]
-        fn prim_is_stage1_guard_var(m: TermMeta) -> bool {
-            m.ty == TY_FLOAT
+        fn prim_is_stage1_guard_var(t: Applied<Term>, m: TermMeta) -> bool {
+            t.map == SlotMapId::EMPTY
+                && m.ty == TY_FLOAT
                 && m.min_stage == 1
                 && m.const_datum == NO_DATUM
                 && m.float_lit_bits == NO_FLOAT_LIT
-                && !m.has_any_free()
         }
 
         #[prim_func(name = "is-stage0-meta")]
@@ -1757,8 +1590,8 @@ oatlog::compile_egraph_strict!(
         }
 
         #[prim_func(name = "merge-spec")]
-        fn prim_merge_spec(a: Term, b: Term) -> Term {
-            if a.0 <= b.0 { a } else { b }
+        fn prim_merge_spec(a: Applied<Term>, b: Applied<Term>) -> Applied<Term> {
+            if a <= b { a } else { b }
         }
 
         #[prim_func(name = "is-nonnegative-meta")]
@@ -1909,11 +1742,11 @@ oatlog::compile_egraph_strict!(
         #[prim_func(name = "simplify-binary-term")]
         fn prim_simplify_binary_term(
             op: Name,
-            a: Term,
+            a: Applied<Term>,
             ma: TermMeta,
-            b: Term,
+            b: Applied<Term>,
             mb: TermMeta,
-        ) -> Option<Term> {
+        ) -> Option<Applied<Term>> {
             confluent::simplify_binary_term(
                 Binary::from(op),
                 a == b,
@@ -1931,9 +1764,9 @@ oatlog::compile_egraph_strict!(
         fn prim_simplify_binary_const(
             ctx: &mut SearchInterner,
             op: Name,
-            a: Term,
+            a: Applied<Term>,
             ma: TermMeta,
-            b: Term,
+            b: Applied<Term>,
             mb: TermMeta,
             mt: TermMeta,
         ) -> Option<DatumId> {
@@ -1972,13 +1805,13 @@ oatlog::compile_egraph_strict!(
         #[prim_func(name = "simplify-ternary-term")]
         fn prim_simplify_ternary_term(
             op: Name,
-            a: Term,
+            a: Applied<Term>,
             ma: TermMeta,
-            b: Term,
+            b: Applied<Term>,
             mb: TermMeta,
-            c: Term,
+            c: Applied<Term>,
             mc: TermMeta,
-        ) -> Option<Term> {
+        ) -> Option<Applied<Term>> {
             confluent::simplify_ternary_term(
                 Ternary::from(op),
                 a == b,
@@ -2041,13 +1874,13 @@ oatlog::compile_egraph_strict!(
 
         #[prim_func(name = "simplify-choose-term")]
         fn prim_simplify_choose_term(
-            c: Term,
+            c: Applied<Term>,
             mc: TermMeta,
-            a: Term,
+            a: Applied<Term>,
             ma: TermMeta,
-            b: Term,
+            b: Applied<Term>,
             mb: TermMeta,
-        ) -> Option<Term> {
+        ) -> Option<Applied<Term>> {
             confluent::simplify_choose_term(
                 a == b,
                 mc.operand_info(),
@@ -2259,14 +2092,11 @@ oatlog::compile_egraph_strict!(
             ))
 
         // Conditional interval analysis for `CheckZero` (`h` hypothesis means
-        // `{ h -> present_only(bounds(h)) }`), plus `fract-range` tightening.
+        // `{ h -> present_only(bounds(h)) }`).
         (ruleset ranges)
         (function under (Term Term) Band :merge (meet-bounds old new))
         (relation Estimate (Term Term))
         (relation Compute (Term Term))
-
-        (rule ((= t (Binary $Subtract a (Unary $Floor a))) (= ma (term-meta a)))
-              ((set (term-meta t) (with-fract-bounds ma))) :ruleset ranges)
 
         (rule ((Estimate h t) (= h t) (= mh (term-meta h)))
               ((set (under h t) (present-only (meta-bounds mh)))) :ruleset ranges)
@@ -2277,9 +2107,9 @@ oatlog::compile_egraph_strict!(
               ((Estimate h a) (Estimate h b) (Estimate h c)) :ruleset ranges)
         (rule ((Estimate h t) (!= h t) (= t (Choose a b c)))
               ((Estimate h a) (Estimate h b) (Estimate h c)) :ruleset ranges)
-        (rule ((Estimate h t) (!= h t) (= t (Index _ _ a b _ _)))
+        (rule ((Estimate h t) (!= h t) (= t (Index _ a b _ _)))
               ((Estimate h a) (Estimate h b)) :ruleset ranges)
-        (rule ((Estimate h t) (!= h t) (= t (Fold _ j a b c)))
+        (rule ((Estimate h t) (!= h t) (= t (Fold _ _ j a b c)))
               ((Estimate h j) (Estimate h a) (Estimate h b) (Estimate h c)) :ruleset ranges)
 
         (rule ((Compute h t) (= t (Const v))) ((set (under h t) (value-bounds v))) :ruleset ranges)
@@ -2317,27 +2147,27 @@ oatlog::compile_egraph_strict!(
 
         (function count-of (Term Term) Band :merge (meet-bounds old new))
         (function contributions (Term Term) Band :merge (meet-bounds old new))
-        (rule ((Compute h j) (= j (Index e i lo hi share limit)) (= a (under h lo)) (= b (under h hi)))
+        (rule ((Compute h j) (= j (Index s lo hi share limit)) (= a (under h lo)) (= b (under h hi)))
               ((set (under h j) (half-open a b)) (set (count-of h j) (cardinality a b))) :ruleset ranges)
-        (rule ((Compute h t) (= t (Fold op j x $none d)) (= n (count-of h j)))
+        (rule ((Compute h t) (= t (Fold op _ j x $none d)) (= n (count-of h j)))
               ((set (contributions h t) n)) :ruleset ranges)
-        (rule ((Compute h t) (= t (Fold op j x f d)) (!= f $none) (= n (count-of h j)))
+        (rule ((Compute h t) (= t (Fold op _ j x f d)) (!= f $none) (= n (count-of h j)))
               ((set (contributions h t) (zero-to n))) :ruleset ranges)
-        (rule ((Compute h t) (= t (Fold op j x f d)) (is-scalar-fold op))
+        (rule ((Compute h t) (= t (Fold op _ j x f d)) (is-scalar-fold op))
               ((set (under h t) $ANY_BAND)) :ruleset ranges)
-        (rule ((Compute h t) (= t (Fold $Sum j a f d)) (= ma (term-meta a)) (is-int ma) (= x (under h a))
+        (rule ((Compute h t) (= t (Fold $Sum _ j a f d)) (= ma (term-meta a)) (is-int ma) (= x (under h a))
                (is-finite x) (= n (contributions h t)))
               ((set (under h t) (sum-int-range x n))) :ruleset ranges)
-        (rule ((Compute h t) (= t (Fold op j a f d)) (is-min-max op) (= ma (term-meta a)) (is-float ma) (= x (under h a)))
+        (rule ((Compute h t) (= t (Fold op _ j a f d)) (is-min-max op) (= ma (term-meta a)) (is-float ma) (= x (under h a)))
               ((set (under h t) (optional-band x))) :ruleset ranges)
-        (rule ((Compute h t) (= t (Fold op j a f d)) (is-min-max op) (= ma (term-meta a)) (is-float ma)
+        (rule ((Compute h t) (= t (Fold op _ j a f d)) (is-min-max op) (= ma (term-meta a)) (is-float ma)
                (= x (under h a)) (= n (contributions h t)) (is-at-least-one n))
               ((set (under h t) x)) :ruleset ranges)
-        (rule ((Compute h t) (= t (Fold $Table j a f d)) (= x (under h a)) (= n (count-of h j)))
+        (rule ((Compute h t) (= t (Fold $Table _ j a f d)) (= x (under h a)) (= n (count-of h j)))
               ((set (under h t) (table-range x n))) :ruleset ranges)
-        (rule ((Compute h t) (= t (Fold $RunningSum j a f d)) (= n (count-of h j)))
+        (rule ((Compute h t) (= t (Fold $RunningSum _ j a f d)) (= n (count-of h j)))
               ((set (under h t) (running-sum-unknown n))) :ruleset ranges)
-        (rule ((Compute h t) (= t (Fold $RunningSum j a f d)) (= x (under h a)) (= n (count-of h j))
+        (rule ((Compute h t) (= t (Fold $RunningSum _ j a f d)) (= x (under h a)) (= n (count-of h j))
                (= ma (term-meta a)) (is-int ma) (is-finite x))
               ((set (under h t) (running-sum-int x n))) :ruleset ranges)
 
@@ -2359,6 +2189,9 @@ oatlog::compile_egraph_strict!(
         // Structural 2-level confluent simplifications: settled automatically
         // inside `canonicalize()` with dirty-table early skip and auto `:subsume`.
         (ruleset simplify :confluent)
+
+        (rule ((= t (Binary $Subtract a (Unary $Floor a))) (= ma (term-meta a)))
+              ((set (term-meta t) (with-fract-bounds ma))) :ruleset simplify)
 
         // Confluent Signal simplifications, parameter identity bindings, and
         // cross-sort Term -> Signal collapse.
@@ -2533,208 +2366,210 @@ oatlog::compile_egraph_strict!(
         // `Not(x)` on the same tick, subsuming would delete both orientations.
         (rule ((= t (Choose (Unary $Not c) a b)))
               ((let r (Choose c b a)) (union t r)) :ruleset simplify)
-        // Non-subsuming: if `cc` later simplifies to `$yes`/`$no`, `cond` merges
-        // with `x`/`y` and a subsumed `(Choose cond a b)` would collide with and
-        // kill the surviving `inner = (Choose x a b)` enode.
         (rule ((= t (Choose cond a b)) (= cond (Choose cc x $yes))
                (!= cc $yes) (!= cc $no) (!= cond cc) (!= cond x)
                (= mc (term-meta cond)) (= ma (term-meta a)) (= mb (term-meta b))
-               (is-movable-choose mc ma mb))
+               (is-movable-choose cond mc a ma b mb))
               ((let inner (Choose x a b))
                (let r (Choose cc inner a))
-               (union t r)) :ruleset simplify)
+               (union t r)
+               (subsume (Choose cond a b))) :ruleset simplify)
         (rule ((= t (Choose cond a b)) (= cond (Choose cc x $no))
                (!= cc $yes) (!= cc $no) (!= cond cc) (!= cond x)
                (= mc (term-meta cond)) (= ma (term-meta a)) (= mb (term-meta b))
-               (is-movable-choose mc ma mb))
+               (is-movable-choose cond mc a ma b mb))
               ((let inner (Choose x a b))
                (let r (Choose cc inner b))
-               (union t r)) :ruleset simplify)
+               (union t r)
+               (subsume (Choose cond a b))) :ruleset simplify)
         (rule ((= t (Choose cond a b)) (= cond (Choose cc $yes y))
                (!= cc $yes) (!= cc $no) (!= cond cc) (!= cond y)
                (= mc (term-meta cond)) (= ma (term-meta a)) (= mb (term-meta b))
-               (is-movable-choose mc ma mb))
+               (is-movable-choose cond mc a ma b mb))
               ((let inner (Choose y a b))
                (let r (Choose cc a inner))
-               (union t r)) :ruleset simplify)
+               (union t r)
+               (subsume (Choose cond a b))) :ruleset simplify)
         (rule ((= t (Choose cond a b)) (= cond (Choose cc $no y))
                (!= cc $yes) (!= cc $no) (!= cond cc) (!= cond y)
                (= mc (term-meta cond)) (= ma (term-meta a)) (= mb (term-meta b))
-               (is-movable-choose mc ma mb))
+               (is-movable-choose cond mc a ma b mb))
               ((let inner (Choose y a b))
                (let r (Choose cc b inner))
-               (union t r)) :ruleset simplify)
-        // Non-subsuming: if `c` later simplifies to `$yes`/`$no`, the nested
-        // `Choose` merges with `x`/`y`, causing a subsumed outer `Choose` or
-        // `Binary($ValueOr, ...)` to collide with and kill the surviving result.
-        (rule ((= t (Choose c (Choose c x y) b)) (!= c $yes) (!= c $no))
-              ((let r (Choose c x b)) (union t r)) :ruleset simplify)
-        (rule ((= t (Choose c a (Choose c x y))) (!= c $yes) (!= c $no))
-              ((let r (Choose c a y)) (union t r)) :ruleset simplify)
-        (rule ((= t (Binary $ValueOr (Choose c $missing y) b)) (!= c $yes) (!= c $no))
+               (union t r)
+               (subsume (Choose cond a b))) :ruleset simplify)
+        (rule ((= t (Choose c ch b)) (= ch (Choose c x y)) (!= c $yes) (!= c $no) (!= ch x))
+              ((let r (Choose c x b)) (union t r) (subsume (Choose c ch b))) :ruleset simplify)
+        (rule ((= t (Choose c a ch)) (= ch (Choose c x y)) (!= c $yes) (!= c $no) (!= ch y))
+              ((let r (Choose c a y)) (union t r) (subsume (Choose c a ch))) :ruleset simplify)
+        (rule ((= t (Binary $ValueOr ch b)) (= ch (Choose c $missing y)) (!= c $yes) (!= c $no) (!= ch y))
               ((let inner (Binary $ValueOr y b))
                (let r (Choose c b inner))
-               (union t r)) :ruleset simplify)
-        (rule ((= t (Binary $ValueOr (Choose c x $missing) b)) (!= c $yes) (!= c $no))
+               (union t r)
+               (subsume (Binary $ValueOr ch b))) :ruleset simplify)
+        (rule ((= t (Binary $ValueOr ch b)) (= ch (Choose c x $missing)) (!= c $yes) (!= c $no) (!= ch x))
               ((let inner (Binary $ValueOr x b))
                (let r (Choose c inner b))
-               (union t r)) :ruleset simplify)
-        (rule ((= t (Binary $ValueOr (Choose c b y) b)) (!= c $yes) (!= c $no))
+               (union t r)
+               (subsume (Binary $ValueOr ch b))) :ruleset simplify)
+        (rule ((= t (Binary $ValueOr ch b)) (= ch (Choose c b y)) (!= c $yes) (!= c $no) (!= ch y))
               ((let inner (Binary $ValueOr y b))
                (let r (Choose c b inner))
-               (union t r)) :ruleset simplify)
-        (rule ((= t (Binary $ValueOr (Choose c x b) b)) (!= c $yes) (!= c $no))
+               (union t r)
+               (subsume (Binary $ValueOr ch b))) :ruleset simplify)
+        (rule ((= t (Binary $ValueOr ch b)) (= ch (Choose c x b)) (!= c $yes) (!= c $no) (!= ch x))
               ((let inner (Binary $ValueOr x b))
                (let r (Choose c inner b))
-               (union t r)) :ruleset simplify)
+               (union t r)
+               (subsume (Binary $ValueOr ch b))) :ruleset simplify)
         // Scalar fold collapse when empty, identity-valued, or loop-invariant.
-        (rule ((= t (Fold op j body $no d)) (is-scalar-fold op) (!= d $none))
-              ((union t d) (subsume (Fold op j body $no d))) :ruleset simplify)
-        (rule ((= t (Fold op j body $no $none)) (is-scalar-fold op)
+        (rule ((= t (Fold op s j body $no d)) (is-scalar-fold op) (!= d $none))
+              ((union t d) (subsume (Fold op s j body $no d))) :ruleset simplify)
+        (rule ((= t (Fold op s j body $no $none)) (is-scalar-fold op)
                (= mb (term-meta body)) (= z (fold-identity op mb)))
-              ((let zc (Const z)) (union t zc) (subsume (Fold op j body $no $none))) :ruleset simplify)
-        (rule ((= t (Fold op j body f d)) (is-scalar-fold op) (!= d $none)
-               (= j (Index _ _ lo hi _ _)) (= mlo (term-meta lo)) (= mhi (term-meta hi))
+              ((let zc (Const z)) (union t zc) (subsume (Fold op s j body $no $none))) :ruleset simplify)
+        (rule ((= t (Fold op s j body f d)) (is-scalar-fold op) (!= d $none)
+               (= j (Index s lo hi _ _)) (= mlo (term-meta lo)) (= mhi (term-meta hi))
                (is-entirely-le-meta mhi mlo))
-              ((union t d) (subsume (Fold op j body f d))) :ruleset simplify)
-        (rule ((= t (Fold op j body f $none)) (is-scalar-fold op)
-               (= j (Index _ _ lo hi _ _)) (= mlo (term-meta lo)) (= mhi (term-meta hi))
+              ((union t d) (subsume (Fold op s j body f d))) :ruleset simplify)
+        (rule ((= t (Fold op s j body f $none)) (is-scalar-fold op)
+               (= j (Index s lo hi _ _)) (= mlo (term-meta lo)) (= mhi (term-meta hi))
                (is-entirely-le-meta mhi mlo)
                (= mb (term-meta body)) (= z (fold-identity op mb)))
-              ((let zc (Const z)) (union t zc) (subsume (Fold op j body f $none))) :ruleset simplify)
-        (rule ((= t (Fold op j d f d)) (is-scalar-fold op) (!= d $none))
-              ((union t d) (subsume (Fold op j d f d))) :ruleset simplify)
-        (rule ((= t (Fold op j body f $none)) (is-scalar-fold op)
+              ((let zc (Const z)) (union t zc) (subsume (Fold op s j body f $none))) :ruleset simplify)
+        (rule ((= t (Fold op s j d f d)) (is-scalar-fold op) (!= d $none))
+              ((union t d) (subsume (Fold op s j d f d))) :ruleset simplify)
+        (rule ((= t (Fold op s j body f $none)) (is-scalar-fold op)
                (= mb (term-meta body)) (is-fold-identity op mb))
-              ((union t body) (subsume (Fold op j body f $none))) :ruleset simplify)
-        (rule ((= t (Fold $Any j body $none d))
-               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
-               (= mb (term-meta body)) (is-invariant-in mb mj))
+              ((union t body) (subsume (Fold op s j body f $none))) :ruleset simplify)
+        (rule ((= t (Fold $Any s j body $none d))
+               (= j (Index s lo hi _ _))
+               (slot-not-free-in body s))
               ((let ne (Binary $Less lo hi))
                (let r (Choose ne body $no))
-               (union t r) (subsume (Fold $Any j body $none d))) :ruleset simplify)
-        (rule ((= t (Fold $Any j body f d)) (!= f $none)
-               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
-               (= mb (term-meta body)) (is-invariant-in mb mj)
-               (= mf (term-meta f)) (is-invariant-in mf mj))
+               (union t r) (subsume (Fold $Any s j body $none d))) :ruleset simplify)
+        (rule ((= t (Fold $Any s j body f d)) (!= f $none)
+               (= j (Index s lo hi _ _))
+               (slot-not-free-in body s)
+               (slot-not-free-in f s))
               ((let ne (Binary $Less lo hi))
                (let contribs (Choose ne f $no))
                (let r (Choose contribs body $no))
-               (union t r) (subsume (Fold $Any j body f d))) :ruleset simplify)
-        (rule ((= t (Fold $All j body $none d))
-               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
-               (= mb (term-meta body)) (is-invariant-in mb mj))
+               (union t r) (subsume (Fold $Any s j body f d))) :ruleset simplify)
+        (rule ((= t (Fold $All s j body $none d))
+               (= j (Index s lo hi _ _))
+               (slot-not-free-in body s))
               ((let ne (Binary $Less lo hi))
                (let r (Choose ne body $yes))
-               (union t r) (subsume (Fold $All j body $none d))) :ruleset simplify)
-        (rule ((= t (Fold $All j body f d)) (!= f $none)
-               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
-               (= mb (term-meta body)) (is-invariant-in mb mj)
-               (= mf (term-meta f)) (is-invariant-in mf mj))
+               (union t r) (subsume (Fold $All s j body $none d))) :ruleset simplify)
+        (rule ((= t (Fold $All s j body f d)) (!= f $none)
+               (= j (Index s lo hi _ _))
+               (slot-not-free-in body s)
+               (slot-not-free-in f s))
               ((let ne (Binary $Less lo hi))
                (let contribs (Choose ne f $no))
                (let r (Choose contribs body $yes))
-               (union t r) (subsume (Fold $All j body f d))) :ruleset simplify)
-        (rule ((= t (Fold op j body $none d)) (is-first-or-last op) (!= d $none)
-               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
-               (= mb (term-meta body)) (is-invariant-in mb mj))
+               (union t r) (subsume (Fold $All s j body f d))) :ruleset simplify)
+        (rule ((= t (Fold op s j body $none d)) (is-first-or-last op) (!= d $none)
+               (= j (Index s lo hi _ _))
+               (slot-not-free-in body s))
               ((let ne (Binary $Less lo hi))
                (let r (Choose ne body d))
-               (union t r) (subsume (Fold op j body $none d))) :ruleset simplify)
-        (rule ((= t (Fold op j body f d)) (is-first-or-last op) (!= f $none) (!= d $none)
-               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
-               (= mb (term-meta body)) (is-invariant-in mb mj)
-               (= mf (term-meta f)) (is-invariant-in mf mj))
+               (union t r) (subsume (Fold op s j body $none d))) :ruleset simplify)
+        (rule ((= t (Fold op s j body f d)) (is-first-or-last op) (!= f $none) (!= d $none)
+               (= j (Index s lo hi _ _))
+               (slot-not-free-in body s)
+               (slot-not-free-in f s))
               ((let ne (Binary $Less lo hi))
                (let contribs (Choose ne f $no))
                (let r (Choose contribs body d))
-               (union t r) (subsume (Fold op j body f d))) :ruleset simplify)
-        (rule ((= t (Fold op j body $none $none)) (is-first-or-last op)
-               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
-               (= mb (term-meta body)) (is-invariant-in mb mj)
+               (union t r) (subsume (Fold op s j body f d))) :ruleset simplify)
+        (rule ((= t (Fold op s j body $none $none)) (is-first-or-last op)
+               (= j (Index s lo hi _ _))
+               (slot-not-free-in body s)
+               (= mb (term-meta body)) (= z (fold-identity op mb)))
+              ((let zc (Const z))
+               (let ne (Binary $Less lo hi))
+               (let r (Choose ne body zc))
+               (union t r) (subsume (Fold op s j body $none $none))) :ruleset simplify)
+        (rule ((= t (Fold op s j body f $none)) (is-first-or-last op) (!= f $none)
+               (= j (Index s lo hi _ _))
+               (slot-not-free-in body s)
+               (slot-not-free-in f s)
+               (= mb (term-meta body)) (= z (fold-identity op mb)))
+              ((let zc (Const z))
+               (let ne (Binary $Less lo hi))
+               (let contribs (Choose ne f $no))
+               (let r (Choose contribs body zc))
+               (union t r) (subsume (Fold op s j body f $none))) :ruleset simplify)
+        (rule ((= t (Fold op s j body $none $none)) (is-min-max op)
+               (= j (Index s lo hi _ _))
+               (= mb (term-meta body)) (is-float mb) (slot-not-free-in body s)
                (= z (fold-identity op mb)))
               ((let zc (Const z))
                (let ne (Binary $Less lo hi))
                (let r (Choose ne body zc))
-               (union t r) (subsume (Fold op j body $none $none))) :ruleset simplify)
-        (rule ((= t (Fold op j body f $none)) (is-first-or-last op) (!= f $none)
-               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
-               (= mb (term-meta body)) (is-invariant-in mb mj)
-               (= mf (term-meta f)) (is-invariant-in mf mj)
+               (union t r) (subsume (Fold op s j body $none $none))) :ruleset simplify)
+        (rule ((= t (Fold op s j body f $none)) (is-min-max op) (!= f $none)
+               (= j (Index s lo hi _ _))
+               (= mb (term-meta body)) (is-float mb) (slot-not-free-in body s)
+               (slot-not-free-in f s)
                (= z (fold-identity op mb)))
               ((let zc (Const z))
                (let ne (Binary $Less lo hi))
                (let contribs (Choose ne f $no))
                (let r (Choose contribs body zc))
-               (union t r) (subsume (Fold op j body f $none))) :ruleset simplify)
-        (rule ((= t (Fold op j body $none $none)) (is-min-max op)
-               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
-               (= mb (term-meta body)) (is-float mb) (is-invariant-in mb mj)
-               (= z (fold-identity op mb)))
-              ((let zc (Const z))
-               (let ne (Binary $Less lo hi))
-               (let r (Choose ne body zc))
-               (union t r) (subsume (Fold op j body $none $none))) :ruleset simplify)
-        (rule ((= t (Fold op j body f $none)) (is-min-max op) (!= f $none)
-               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
-               (= mb (term-meta body)) (is-float mb) (is-invariant-in mb mj)
-               (= mf (term-meta f)) (is-invariant-in mf mj)
-               (= z (fold-identity op mb)))
-              ((let zc (Const z))
-               (let ne (Binary $Less lo hi))
-               (let contribs (Choose ne f $no))
-               (let r (Choose contribs body zc))
-               (union t r) (subsume (Fold op j body f $none))) :ruleset simplify)
-        (rule ((= t (Fold op j body $none d)) (is-min-max op) (!= d $none)
-               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
-               (= mb (term-meta body)) (is-float mb) (is-invariant-in mb mj))
+               (union t r) (subsume (Fold op s j body f $none))) :ruleset simplify)
+        (rule ((= t (Fold op s j body $none d)) (is-min-max op) (!= d $none)
+               (= j (Index s lo hi _ _))
+               (= mb (term-meta body)) (is-float mb) (slot-not-free-in body s))
               ((let ne (Binary $Less lo hi))
                (let r (Choose ne body d))
-               (union t r) (subsume (Fold op j body $none d))) :ruleset simplify)
-        (rule ((= t (Fold op j body f d)) (is-min-max op) (!= f $none) (!= d $none)
-               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
-               (= mb (term-meta body)) (is-float mb) (is-invariant-in mb mj)
-               (= mf (term-meta f)) (is-invariant-in mf mj))
+               (union t r) (subsume (Fold op s j body $none d))) :ruleset simplify)
+        (rule ((= t (Fold op s j body f d)) (is-min-max op) (!= f $none) (!= d $none)
+               (= j (Index s lo hi _ _))
+               (= mb (term-meta body)) (is-float mb) (slot-not-free-in body s)
+               (slot-not-free-in f s))
               ((let ne (Binary $Less lo hi))
                (let contribs (Choose ne f $no))
                (let r (Choose contribs body d))
-               (union t r) (subsume (Fold op j body f d))) :ruleset simplify)
-        (rule ((= t (Fold op j body $none $none)) (is-min-max op)
-               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
-               (= mb (term-meta body)) (is-color-or-int mb) (is-invariant-in mb mj)
+               (union t r) (subsume (Fold op s j body f d))) :ruleset simplify)
+        (rule ((= t (Fold op s j body $none $none)) (is-min-max op)
+               (= j (Index s lo hi _ _))
+               (= mb (term-meta body)) (is-color-or-int mb) (slot-not-free-in body s)
                (= z (fold-identity op mb)))
               ((let zc (Const z))
                (let ne (Binary $Less lo hi))
                (let comb (Binary op zc body))
                (let r (Choose ne comb zc))
-               (union t r) (subsume (Fold op j body $none $none))) :ruleset simplify)
-        (rule ((= t (Fold op j body f $none)) (is-min-max op) (!= f $none)
-               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
-               (= mb (term-meta body)) (is-color-or-int mb) (is-invariant-in mb mj)
-               (= mf (term-meta f)) (is-invariant-in mf mj)
+               (union t r) (subsume (Fold op s j body $none $none))) :ruleset simplify)
+        (rule ((= t (Fold op s j body f $none)) (is-min-max op) (!= f $none)
+               (= j (Index s lo hi _ _))
+               (= mb (term-meta body)) (is-color-or-int mb) (slot-not-free-in body s)
+               (slot-not-free-in f s)
                (= z (fold-identity op mb)))
               ((let zc (Const z))
                (let ne (Binary $Less lo hi))
                (let contribs (Choose ne f $no))
                (let comb (Binary op zc body))
                (let r (Choose contribs comb zc))
-               (union t r) (subsume (Fold op j body f $none))) :ruleset simplify)
-        (rule ((= t (Fold op j body $none d)) (is-min-max op) (!= d $none)
-               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
-               (= mb (term-meta body)) (is-color-or-int mb) (is-invariant-in mb mj))
+               (union t r) (subsume (Fold op s j body f $none))) :ruleset simplify)
+        (rule ((= t (Fold op s j body $none d)) (is-min-max op) (!= d $none)
+               (= j (Index s lo hi _ _))
+               (= mb (term-meta body)) (is-color-or-int mb) (slot-not-free-in body s))
               ((let ne (Binary $Less lo hi))
                (let comb (Binary op d body))
                (let r (Choose ne comb d))
-               (union t r) (subsume (Fold op j body $none d))) :ruleset simplify)
-        (rule ((= t (Fold op j body f d)) (is-min-max op) (!= f $none) (!= d $none)
-               (= j (Index _ _ lo hi _ _)) (= mj (term-meta j))
-               (= mb (term-meta body)) (is-color-or-int mb) (is-invariant-in mb mj)
-               (= mf (term-meta f)) (is-invariant-in mf mj))
+               (union t r) (subsume (Fold op s j body $none d))) :ruleset simplify)
+        (rule ((= t (Fold op s j body f d)) (is-min-max op) (!= f $none) (!= d $none)
+               (= j (Index s lo hi _ _))
+               (= mb (term-meta body)) (is-color-or-int mb) (slot-not-free-in body s)
+               (slot-not-free-in f s))
               ((let ne (Binary $Less lo hi))
                (let contribs (Choose ne f $no))
                (let comb (Binary op d body))
                (let r (Choose contribs comb d))
-               (union t r) (subsume (Fold op j body f d))) :ruleset simplify)
+               (union t r) (subsume (Fold op s j body f d))) :ruleset simplify)
 
         (schedule settle
             (saturate ranges))
@@ -2786,11 +2621,11 @@ oatlog::compile_egraph_strict!(
 
         // Detect guaranteed non-empty Sum folds directly in the e-graph after
         // confluent simplification and loop tightening.
-        (rule ((= n (Fold $Sum j _ $none _))
-               (= j (Index _ _ lo hi _ _)) (= mlo (term-meta lo)) (= mhi (term-meta hi))
+        (rule ((= n (Fold $Sum s j _ $none _))
+               (= j (Index s lo hi _ _)) (= mlo (term-meta lo)) (= mhi (term-meta hi))
                (is-at-least-one (cardinality (meta-bounds mlo) (meta-bounds mhi))))
               ((NonEmptyFold n)) :ruleset analyze)
-        (rule ((= n (Fold $Sum j _ f _))
+        (rule ((= n (Fold $Sum _ j _ f _))
                (= f (Choose (Binary $GreaterEqual at $iz)
                             (Binary $Less at (Context $TargetCount))
                             $no))
@@ -3172,21 +3007,21 @@ oatlog::compile_egraph_strict!(
 
         // Lift `if cond { body } else { zero/black }` out of Sum/Max fold bodies into the fold
         // filter so tile-based spatial culling (`I::Disk`), guards, and compaction apply.
-        (rule ((= n (Fold $Sum j (Choose c a $black) $none d)))
-              ((let r (Fold $Sum j a c d)) (Candidate n r 0)) :ruleset explore)
-        (rule ((= n (Fold $Sum j (Choose c $black b) $none d)))
+        (rule ((= n (Fold $Sum s j (Choose c a $black) $none d)))
+              ((let r (Fold $Sum s j a c d)) (Candidate n r 0)) :ruleset explore)
+        (rule ((= n (Fold $Sum s j (Choose c $black b) $none d)))
               ((let nc (Unary $Not c))
-               (let r (Fold $Sum j b nc d)) (Candidate n r 0)) :ruleset explore)
-        (rule ((= n (Fold $Sum j (Choose c a $zero) $none d)))
-              ((let r (Fold $Sum j a c d)) (Candidate n r 0)) :ruleset explore)
-        (rule ((= n (Fold $Sum j (Choose c $zero b) $none d)))
+               (let r (Fold $Sum s j b nc d)) (Candidate n r 0)) :ruleset explore)
+        (rule ((= n (Fold $Sum s j (Choose c a $zero) $none d)))
+              ((let r (Fold $Sum s j a c d)) (Candidate n r 0)) :ruleset explore)
+        (rule ((= n (Fold $Sum s j (Choose c $zero b) $none d)))
               ((let nc (Unary $Not c))
-               (let r (Fold $Sum j b nc d)) (Candidate n r 0)) :ruleset explore)
-        (rule ((= n (Fold $Max j (Choose c a $black) $none $none)) (= ma (term-meta a)) (is-color ma))
-              ((let r (Fold $Max j a c $none)) (Candidate n r 0)) :ruleset explore)
-        (rule ((= n (Fold $Max j (Choose c $black b) $none $none)) (= mb (term-meta b)) (is-color mb))
+               (let r (Fold $Sum s j b nc d)) (Candidate n r 0)) :ruleset explore)
+        (rule ((= n (Fold $Max s j (Choose c a $black) $none $none)) (= ma (term-meta a)) (is-color ma))
+              ((let r (Fold $Max s j a c $none)) (Candidate n r 0)) :ruleset explore)
+        (rule ((= n (Fold $Max s j (Choose c $black b) $none $none)) (= mb (term-meta b)) (is-color mb))
               ((let nc (Unary $Not c))
-               (let r (Fold $Max j b nc $none)) (Candidate n r 0)) :ruleset explore)
+               (let r (Fold $Max s j b nc $none)) (Candidate n r 0)) :ruleset explore)
 
         // Pure boolean ring-to-squared-disk rewrites for `abs(sqrt(u) - c) <= w`
         // (all `c, w >= 0`) and `abs(sqrt(u) - c) < w` (when `w <= c`).
@@ -3237,7 +3072,7 @@ oatlog::compile_egraph_strict!(
         // Box-to-disk outer spatial bound on reductions (`Sum`, `Min`, `Max`, `First`, `Last`):
         // `abs(x - cx) <= rx && abs(y - cy) <= ry && rest` implies
         // `(x - cx)^2 + (y - cy)^2 <= rx^2 + ry^2`, unlocking `I::Disk` tile culling.
-        (rule ((= n (Fold op j body f d)) (is-disk-reducer op)
+        (rule ((= n (Fold op s j body f d)) (is-disk-reducer op)
                (= f (Choose (Binary $LessEqual (Unary $Abs dx) rx)
                             (Choose (Binary $LessEqual (Unary $Abs dy) ry) rest $no)
                             $no))
@@ -3254,9 +3089,9 @@ oatlog::compile_egraph_strict!(
                (let r2 (Binary $Add rx2 ry2))
                (let disk (Binary $LessEqual d2 r2))
                (let outer (Choose disk f $no))
-               (let r (Fold op j body outer d))
+               (let r (Fold op s j body outer d))
                (CheckDiskBound n r2 r)) :ruleset explore)
-        (rule ((= n (Fold op j body (Choose g f $no) d)) (is-disk-reducer op)
+        (rule ((= n (Fold op s j body (Choose g f $no) d)) (is-disk-reducer op)
                (= mg (term-meta g)) (is-low-stage mg)
                (= f (Choose (Binary $LessEqual (Unary $Abs dx) rx)
                             (Choose (Binary $LessEqual (Unary $Abs dy) ry) rest $no)
@@ -3275,7 +3110,7 @@ oatlog::compile_egraph_strict!(
                (let disk (Binary $LessEqual d2 r2))
                (let inner (Choose disk f $no))
                (let outer (Choose g inner $no))
-               (let r (Fold op j body outer d))
+               (let r (Fold op s j body outer d))
                (CheckDiskBound n r2 r)) :ruleset explore)
 
         // Factor loop-invariant multipliers and divisors out of Sum folds.
@@ -3286,32 +3121,33 @@ oatlog::compile_egraph_strict!(
               ((let prod (Binary $Multiply a b))
                (let r (Binary $Divide prod c))
                (Candidate n r 3)) :ruleset explore)
-        (rule ((= n (Fold $Sum j (Binary $Divide b d) f s))
+        (rule ((= n (Fold $Sum s j (Binary $Divide b d) f seed))
                (NonEmptyFold n)
-               (= mj (term-meta j))
                (= mb (term-meta b)) (is-real mb)
-               (= md (term-meta d)) (is-float md) (is-invariant-in md mj))
-              ((let inner (Fold $Sum j b f s))
+               (= md (term-meta d)) (is-float md) (slot-not-free-in d s))
+              ((let inner (Fold $Sum s j b f seed))
                (let r (Binary $Divide inner d))
                (Candidate n r 1)) :ruleset explore)
-        (rule ((= n (Fold $Sum j body f $zero)) (FiniteFactor body a b)
-               (= mj (term-meta j))
-               (= ma (term-meta a)) (is-float ma) (is-finite-meta ma) (is-invariant-in ma mj)
+        (rule ((= n (Fold $Sum s j body f $zero)) (FiniteFactor body a b)
+               (= ma (term-meta a)) (is-float ma) (is-finite-meta ma) (slot-not-free-in a s)
                (= mb (term-meta b)) (is-float mb))
-              ((let inner (Fold $Sum j b f $zero))
+              ((let inner (Fold $Sum s j b f $zero))
                (CheckScale n a inner)) :ruleset explore)
-        (rule ((= n (Fold $Sum j body f $black)) (FiniteFactor body a b)
-               (= mj (term-meta j))
-               (= ma (term-meta a)) (is-color ma) (is-finite-meta ma) (is-invariant-in ma mj)
+        (rule ((= n (Fold $Sum s j body f $black)) (FiniteFactor body a b)
+               (= ma (term-meta a)) (is-color ma) (is-finite-meta ma) (slot-not-free-in a s)
                (= mb (term-meta b)) (is-float mb))
-              ((let inner (Fold $Sum j b f $zero))
+              ((let inner (Fold $Sum s j b f $zero))
                (CheckScale n a inner)) :ruleset explore)
-        (rule ((= n (Fold $Sum j body f $black)) (FiniteFactor body a b)
-               (= mj (term-meta j))
-               (= ma (term-meta a)) (is-float ma) (is-finite-meta ma) (is-invariant-in ma mj)
+        (rule ((= n (Fold $Sum s j body f $black)) (FiniteFactor body a b)
+               (= ma (term-meta a)) (is-float ma) (is-finite-meta ma) (slot-not-free-in a s)
                (= mb (term-meta b)) (is-color mb))
-              ((let inner (Fold $Sum j b f $black))
+              ((let inner (Fold $Sum s j b f $black))
                (CheckScale n a inner)) :ruleset explore)
+
+        // --- Whole-show incremental exposure pooling & top-K demand ---
+        (relation ClipExposure (Term i64 i64))
+        (aggregate BodyExposure ((b Term)) i64 :from (ClipExposure b _clip w) :sum w)
+        (aggregate HotBody () (b Term) :from (BodyExposure b total) :top-k 8 :by total :min-score 1)
 
         // --- In-e-graph stage-1 conditional specialization ---
         // Discovers stage-1 float controllers along color-typed stage-4 paths from
@@ -3355,43 +3191,43 @@ oatlog::compile_egraph_strict!(
               ((ColorReach r b)) :ruleset spec_cands)
 
         (rule ((ColorReach r t) (= t (Ternary $Mix a b w))
-               (= mw (term-meta w)) (is-stage1-guard-var mw))
+               (= mw (term-meta w)) (is-stage1-guard-var w mw))
               ((GuardCand r w $zero) (GuardCand r w $one)) :ruleset spec_cands)
         (rule ((ColorReach r t) (= t (Binary $Multiply a b))
                (= ma (term-meta a)) (is-stage4 ma)
-               (= mb (term-meta b)) (is-stage1-guard-var mb))
+               (= mb (term-meta b)) (is-stage1-guard-var b mb))
               ((GuardCand r b $zero) (GuardCand r b $one)) :ruleset spec_cands)
         (rule ((ColorReach r t) (= t (Binary $Multiply a b))
                (= mb (term-meta b)) (is-stage4 mb)
-               (= ma (term-meta a)) (is-stage1-guard-var ma))
+               (= ma (term-meta a)) (is-stage1-guard-var a ma))
               ((GuardCand r a $zero) (GuardCand r a $one)) :ruleset spec_cands)
         (rule ((ColorReach r t) (= t (Ternary $Hsv h _ _))
                (= h (Binary op a b)) (is-add-sub op)
-               (= mb (term-meta b)) (is-stage1-guard-var mb))
+               (= mb (term-meta b)) (is-stage1-guard-var b mb))
               ((GuardCand r b $zero)) :ruleset spec_cands)
         (rule ((ColorReach r t) (= t (Ternary $Hsv h _ _))
                (= h (Binary op a b)) (is-add-sub op)
-               (= ma (term-meta a)) (is-stage1-guard-var ma))
+               (= ma (term-meta a)) (is-stage1-guard-var a ma))
               ((GuardCand r a $zero)) :ruleset spec_cands)
         (rule ((ColorReach r t) (= t (Ternary $Hsv _ _ v))
-               (= mv (term-meta v)) (is-stage1-guard-var mv))
+               (= mv (term-meta v)) (is-stage1-guard-var v mv))
               ((GuardCand r v $zero)) :ruleset spec_cands)
 
         // Unwrap linear stage-1 wrappers (`amount = scream * k`, `1 + 0.38 * scream`).
         (rule ((GuardCand r g $zero) (= g (Binary $Multiply a b))
-               (= ma (term-meta a)) (is-stage1-guard-var ma)
+               (= ma (term-meta a)) (is-stage1-guard-var a ma)
                (= mb (term-meta b)) (is-low-stage mb))
               ((GuardCand r a $zero)) :ruleset spec_cands)
         (rule ((GuardCand r g $zero) (= g (Binary $Multiply a b))
-               (= mb (term-meta b)) (is-stage1-guard-var mb)
+               (= mb (term-meta b)) (is-stage1-guard-var b mb)
                (= ma (term-meta a)) (is-low-stage ma))
               ((GuardCand r b $zero)) :ruleset spec_cands)
         (rule ((GuardCand r g $zero) (= g (Binary op a b)) (is-add-sub op)
-               (= ma (term-meta a)) (is-stage1-guard-var ma)
+               (= ma (term-meta a)) (is-stage1-guard-var a ma)
                (= mb (term-meta b)) (is-stage0-meta mb))
               ((GuardCand r a $zero)) :ruleset spec_cands)
         (rule ((GuardCand r g $zero) (= g (Binary op a b)) (is-add-sub op)
-               (= mb (term-meta b)) (is-stage1-guard-var mb)
+               (= mb (term-meta b)) (is-stage1-guard-var b mb)
                (= ma (term-meta a)) (is-stage0-meta ma))
               ((GuardCand r b $zero)) :ruleset spec_cands)
 
@@ -3414,9 +3250,9 @@ oatlog::compile_egraph_strict!(
                        ((= t (ScanSig _ _ a _))) ((= t (ScanSig _ _ _ a)))
                        ((= t (TapSig _ _ a _ _ _))) ((= t (TapSig _ _ _ a _ _)))
                        ((= t (TapSig _ _ _ _ a _))) ((= t (TapSig _ _ _ _ _ a)))
-                       ((= t (Index _ _ a _ _ _))) ((= t (Index _ _ _ a _ _)))
-                       ((= t (Fold _ a _ _ _))) ((= t (Fold _ _ a _ _)))
-                       ((= t (Fold _ _ _ a _))) ((= t (Fold _ _ _ _ a)))))
+                       ((= t (Index _ a _ _ _))) ((= t (Index _ _ a _ _)))
+                       ((= t (Fold _ _ a _ _ _))) ((= t (Fold _ _ _ a _ _)))
+                       ((= t (Fold _ _ _ _ a _))) ((= t (Fold _ _ _ _ _ a)))))
               ((set (dep t g) 1)) :ruleset spec_dep)
 
         // Phase 3 (`spec_need`): walk top-down along dependent subterms and mark
@@ -3448,20 +3284,20 @@ oatlog::compile_egraph_strict!(
                        ((= t (Choose a _ _))) ((= t (Choose _ a _))) ((= t (Choose _ _ a))))
                (= (dep a g) 0))
               ((set (spec-val g val a) a)) :ruleset spec_need)
-        (rule ((SpecNeed g val t) (!= t g) (= t (Fold _ j _ _ _)))
+        (rule ((SpecNeed g val t) (!= t g) (= t (Fold _ _ j _ _ _)))
               ((set (dep j g) 0)) :ruleset spec_need)
         (rule ((SpecNeed g val t) (!= t g)
-               (= t (Fold _ j _ _ _)) (= (dep j g) 0)
-               (any-of ((= t (Fold _ _ a _ _))) ((= t (Fold _ _ _ a _))) ((= t (Fold _ _ _ _ a)))))
+               (= t (Fold _ _ j _ _ _)) (= (dep j g) 0)
+               (any-of ((= t (Fold _ _ _ a _ _))) ((= t (Fold _ _ _ _ a _))) ((= t (Fold _ _ _ _ _ a)))))
               ((set (dep a g) 0)) :ruleset spec_need)
         (rule ((SpecNeed g val t) (!= t g)
-               (= t (Fold _ j _ _ _)) (= (dep j g) 0)
-               (any-of ((= t (Fold _ _ a _ _))) ((= t (Fold _ _ _ a _))) ((= t (Fold _ _ _ _ a))))
+               (= t (Fold _ _ j _ _ _)) (= (dep j g) 0)
+               (any-of ((= t (Fold _ _ _ a _ _))) ((= t (Fold _ _ _ _ a _))) ((= t (Fold _ _ _ _ _ a))))
                (= (dep a g) 1))
               ((SpecNeed g val a)) :ruleset spec_need)
         (rule ((SpecNeed g val t) (!= t g)
-               (= t (Fold _ j _ _ _)) (= (dep j g) 0)
-               (any-of ((= t (Fold _ _ a _ _))) ((= t (Fold _ _ _ a _))) ((= t (Fold _ _ _ _ a))))
+               (= t (Fold _ _ j _ _ _)) (= (dep j g) 0)
+               (any-of ((= t (Fold _ _ _ a _ _))) ((= t (Fold _ _ _ _ a _))) ((= t (Fold _ _ _ _ _ a))))
                (= (dep a g) 0))
               ((set (spec-val g val a) a)) :ruleset spec_need)
 
@@ -3481,9 +3317,9 @@ oatlog::compile_egraph_strict!(
         (rule ((SpecNeed g val t) (!= t g) (= t (Choose c a b))
                (= nc (spec-val g val c)) (= na (spec-val g val a)) (= nb (spec-val g val b)))
               ((let r (Choose nc na nb)) (set (spec-val g val t) r)) :ruleset spec_eval)
-        (rule ((SpecNeed g val t) (!= t g) (= t (Fold op j body f d))
+        (rule ((SpecNeed g val t) (!= t g) (= t (Fold op s j body f d))
                (= nbody (spec-val g val body)) (= nf (spec-val g val f)) (= nd (spec-val g val d)))
-              ((let r (Fold op j nbody nf nd)) (set (spec-val g val t) r)) :ruleset spec_eval)
+              ((let r (Fold op s j nbody nf nd)) (set (spec-val g val t) r)) :ruleset spec_eval)
 
         (schedule run_spec
             (saturate spec_cands)
@@ -3501,3 +3337,431 @@ oatlog::compile_egraph_strict!(
                    Raise RaiseNeg RequiredPower raised Threshold At AtValue PixelSelect Product))
     )
 );
+
+/// A canonical-shape enode paired with its stored output `val_map`, which maps
+/// the e-class's public slots (`0..k-1`) into `node`'s canonical shape slots.
+#[derive(Copy, Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+pub struct ShapeEnode {
+    pub val_map: SlotMapId,
+    pub node: TermEnode,
+}
+
+/// Build a slotted `TermList` from a slice of `Applied<Term>`.
+pub fn make_term_list(theory: &mut Theory, items: &[Applied<Term>]) -> Applied<TermList> {
+    let mut acc = theory.make_term_nil();
+    for &item in items.iter().rev() {
+        acc = theory.make_term_cons(item, acc);
+    }
+    acc
+}
+
+/// Collect canonical `(val_map, TermListEnode)` entries indexed by `TermList.0`.
+pub fn collect_term_list_shapes(theory: &Theory) -> Vec<Option<(SlotMapId, TermListEnode)>> {
+    let mut shapes = vec![None; theory.uf.term_list_.len()];
+    theory.for_each_term_list_enode(|val, node| {
+        let idx = val.id.0 as usize;
+        if let Some(slot) = shapes.get_mut(idx)
+            && slot.is_none()
+        {
+            *slot = Some((val.map, node));
+        }
+    });
+    shapes
+}
+
+/// Build a sorted slot mapping from `node`'s canonical shape slots to an outer
+/// slot namespace, given `val_map` (e-class public slots -> node slots) and
+/// `outer_map` (e-class public slots -> outer slots).
+fn build_shape_to_outer_pairs(
+    slots: &SlotMapArena,
+    val_map: SlotMapId,
+    outer_map: SlotMapId,
+    extra: Option<(Slot, Slot)>,
+) -> Vec<(Slot, Slot)> {
+    let ve = slots.get(val_map);
+    let mut pairs = Vec::with_capacity(ve.len() + usize::from(extra.is_some()));
+    for &(pub_s, node_s) in ve {
+        if let Some(out_s) = slots.apply(outer_map, pub_s) {
+            pairs.push((node_s, out_s));
+        }
+    }
+    if let Some((k, v)) = extra {
+        pairs.push((k, v));
+    }
+    pairs.sort_unstable_by_key(|&(k, _)| k);
+    pairs
+}
+
+/// Expand a slotted `TermList` into its elements in `list`'s outer slot namespace
+/// (mutating `slots` only when `list` has open slots).
+pub fn expand_term_list(
+    list_shapes: &[Option<(SlotMapId, TermListEnode)>],
+    slots: &mut SlotMapArena,
+    mut list: Applied<TermList>,
+) -> Vec<Applied<Term>> {
+    let mut out = Vec::new();
+    while let Some((val_map, node)) = list_shapes.get(list.id.0 as usize).copied().flatten() {
+        match node {
+            TermListEnode::TermNil() => break,
+            TermListEnode::TermCons(head, tail) => {
+                if list.map == SlotMapId::EMPTY && val_map == SlotMapId::EMPTY {
+                    out.push(head);
+                    list = tail;
+                } else {
+                    let pairs = build_shape_to_outer_pairs(slots, val_map, list.map, None);
+                    let map = slots.intern_sorted(&pairs);
+                    out.push(Applied::new(head.id, slots.compose(head.map, map)));
+                    list = Applied::new(tail.id, slots.compose(tail.map, map));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Iterate every `Applied<Term>` child of a `TermList` in read-only mode
+/// (e-class IDs + raw `TermList` node children without mutating `SlotMapArena`).
+pub fn for_each_term_list_elem(
+    list_shapes: &[Option<(SlotMapId, TermListEnode)>],
+    mut list: Applied<TermList>,
+    mut f: impl FnMut(Applied<Term>),
+) {
+    while let Some((_, node)) = list_shapes.get(list.id.0 as usize).copied().flatten() {
+        match node {
+            TermListEnode::TermNil() => break,
+            TermListEnode::TermCons(head, tail) => {
+                f(head);
+                list = tail;
+            }
+        }
+    }
+}
+
+/// Expand a `TermList` in read-only mode using a caller-owned slot environment
+/// `&[(Slot, Slot)]` (mapping `list`'s public slots to outer slots).
+pub fn expand_term_list_readonly(
+    slots: &SlotMapArena,
+    list_shapes: &[Option<(SlotMapId, TermListEnode)>],
+    mut list: Applied<TermList>,
+    parent_env: &[(Slot, Slot)],
+) -> Vec<(Term, Vec<(Slot, Slot)>)> {
+    let mut out = Vec::new();
+    let mut cur_env = compose_env(slots, list.map, parent_env);
+    while let Some((val_map, node)) = list_shapes.get(list.id.0 as usize).copied().flatten() {
+        match node {
+            TermListEnode::TermNil() => break,
+            TermListEnode::TermCons(head, tail) => {
+                let node_env = compose_shape_env(slots, val_map, &cur_env);
+                out.push((head.id, compose_env(slots, head.map, &node_env)));
+                cur_env = compose_env(slots, tail.map, &node_env);
+                list = tail;
+            }
+        }
+    }
+    out
+}
+
+/// Look up `s` in a sorted `&[(Slot, Slot)]` environment.
+#[inline]
+pub fn lookup_env(env: &[(Slot, Slot)], s: Slot) -> Option<Slot> {
+    if env.len() <= 8 {
+        env.iter().find(|&&(k, _)| k == s).map(|&(_, v)| v)
+    } else {
+        env.binary_search_by_key(&s, |&(k, _)| k)
+            .ok()
+            .map(|i| env[i].1)
+    }
+}
+
+/// Compose `child_map` (sorted pairs from `slots`) with `parent_env` (sorted).
+pub fn compose_env(
+    slots: &SlotMapArena,
+    child_map: SlotMapId,
+    parent_env: &[(Slot, Slot)],
+) -> Vec<(Slot, Slot)> {
+    if child_map == SlotMapId::EMPTY || parent_env.is_empty() {
+        return Vec::new();
+    }
+    let entries = slots.get(child_map);
+    let mut out = Vec::with_capacity(entries.len());
+    for &(k, mid) in entries {
+        if let Some(v) = lookup_env(parent_env, mid) {
+            out.push((k, v));
+        }
+    }
+    out
+}
+
+/// Build the sorted mapping from `node`'s canonical shape slots to outer slots,
+/// given `val_map` (e-class public slots -> node slots) and `cur_env` (e-class
+/// public slots -> outer slots).
+pub fn compose_shape_env(
+    slots: &SlotMapArena,
+    val_map: SlotMapId,
+    cur_env: &[(Slot, Slot)],
+) -> Vec<(Slot, Slot)> {
+    if val_map == SlotMapId::EMPTY || cur_env.is_empty() {
+        return Vec::new();
+    }
+    let ve = slots.get(val_map);
+    let mut out = Vec::with_capacity(ve.len());
+    for &(pub_s, node_s) in ve {
+        if let Some(out_s) = lookup_env(cur_env, pub_s) {
+            out.push((node_s, out_s));
+        }
+    }
+    out.sort_unstable_by_key(|&(k, _)| k);
+    out
+}
+
+/// True if `node` references any non-bound free slot that is NOT present in the
+/// image of `val_map` (which can happen after redundant-slot shrinkage unions an
+/// open enode into a narrower e-class). Such enodes are invalid for extraction.
+pub fn enode_has_dangling_slot(slots: &SlotMapArena, val_map: SlotMapId, node: TermEnode) -> bool {
+    let allowed = slots.get(val_map);
+    let ok_slot = |s: Slot, bound: Option<Slot>| -> bool {
+        bound == Some(s) || allowed.iter().any(|&(_, v)| v == s)
+    };
+    let ok_map = |m: SlotMapId, bound: Option<Slot>| -> bool {
+        if m == SlotMapId::EMPTY {
+            return true;
+        }
+        slots.get(m).iter().all(|&(_, v)| ok_slot(v, bound))
+    };
+    match node {
+        TermEnode::Absent()
+        | TermEnode::Const(_)
+        | TermEnode::Param(..)
+        | TermEnode::Integral(..)
+        | TermEnode::Context(_)
+        | TermEnode::Neighbor(_) => false,
+        TermEnode::Unary(_, a) | TermEnode::Read(_, _, _, a) | TermEnode::ReadSig(_, _, a) => {
+            !ok_map(a.map, None)
+        }
+        TermEnode::Binary(_, a, b)
+        | TermEnode::Scan(_, _, _, a, b)
+        | TermEnode::ScanSig(_, _, a, b) => !ok_map(a.map, None) || !ok_map(b.map, None),
+        TermEnode::Ternary(_, a, b, c) | TermEnode::Choose(a, b, c) => {
+            !ok_map(a.map, None) || !ok_map(b.map, None) || !ok_map(c.map, None)
+        }
+        TermEnode::Quaternary(_, a, b, c, d)
+        | TermEnode::Tap(_, _, _, a, b, c, d)
+        | TermEnode::TapSig(_, _, a, b, c, d) => {
+            !ok_map(a.map, None)
+                || !ok_map(b.map, None)
+                || !ok_map(c.map, None)
+                || !ok_map(d.map, None)
+        }
+        TermEnode::Switch(x, xs) | TermEnode::Pick(x, xs) => {
+            !ok_map(x.map, None) || !ok_map(xs.map, None)
+        }
+        TermEnode::Items(xs) => !ok_map(xs.map, None),
+        TermEnode::Index(s, lo, hi, _, _) => {
+            !ok_slot(s, None) || !ok_map(lo.map, None) || !ok_map(hi.map, None)
+        }
+        TermEnode::Fold(_, s, j, b, f, d)
+        | TermEnode::GuardedFold(_, s, j, b, f, d, _)
+        | TermEnode::PackedFold(_, s, j, b, f, d, _) => {
+            !ok_map(j.map, Some(s))
+                || !ok_map(b.map, Some(s))
+                || !ok_map(f.map, Some(s))
+                || !ok_map(d.map, Some(s))
+        }
+    }
+}
+
+/// Lift a canonical `ShapeEnode` into an outer slot namespace given `outer_map`
+/// (mapping the e-class's public slots to outer slots). Allocates a fresh slot
+/// for any `Fold`/`GuardedFold`/`PackedFold` binder.
+pub fn lift_shape_enode(
+    slots: &mut SlotMapArena,
+    outer_map: SlotMapId,
+    shape: ShapeEnode,
+) -> TermEnode {
+    let ShapeEnode { val_map, node } = shape;
+    let is_fold = matches!(
+        node,
+        TermEnode::Fold(..) | TermEnode::GuardedFold(..) | TermEnode::PackedFold(..)
+    );
+    if !is_fold && outer_map == SlotMapId::EMPTY && val_map == SlotMapId::EMPTY {
+        return node;
+    }
+    if !is_fold && outer_map == val_map && slots.is_identity(val_map) {
+        return node;
+    }
+
+    let lift_t = |slots: &mut SlotMapArena, map: SlotMapId, t: Applied<Term>| -> Applied<Term> {
+        if t.map == SlotMapId::EMPTY {
+            t
+        } else {
+            Applied::new(t.id, slots.compose(t.map, map))
+        }
+    };
+    let lift_tl =
+        |slots: &mut SlotMapArena, map: SlotMapId, l: Applied<TermList>| -> Applied<TermList> {
+            if l.map == SlotMapId::EMPTY {
+                l
+            } else {
+                Applied::new(l.id, slots.compose(l.map, map))
+            }
+        };
+
+    match node {
+        TermEnode::Fold(op, s, j, b, f, d) => {
+            let fresh = slots.fresh_slot();
+            let pairs = build_shape_to_outer_pairs(slots, val_map, outer_map, Some((s, fresh)));
+            let map = slots.intern_sorted(&pairs);
+            TermEnode::Fold(
+                op,
+                fresh,
+                lift_t(slots, map, j),
+                lift_t(slots, map, b),
+                lift_t(slots, map, f),
+                lift_t(slots, map, d),
+            )
+        }
+        TermEnode::GuardedFold(op, s, j, b, f, d, rank) => {
+            let fresh = slots.fresh_slot();
+            let pairs = build_shape_to_outer_pairs(slots, val_map, outer_map, Some((s, fresh)));
+            let map = slots.intern_sorted(&pairs);
+            TermEnode::GuardedFold(
+                op,
+                fresh,
+                lift_t(slots, map, j),
+                lift_t(slots, map, b),
+                lift_t(slots, map, f),
+                lift_t(slots, map, d),
+                rank,
+            )
+        }
+        TermEnode::PackedFold(op, s, j, b, f, d, neg) => {
+            let fresh = slots.fresh_slot();
+            let pairs = build_shape_to_outer_pairs(slots, val_map, outer_map, Some((s, fresh)));
+            let map = slots.intern_sorted(&pairs);
+            TermEnode::PackedFold(
+                op,
+                fresh,
+                lift_t(slots, map, j),
+                lift_t(slots, map, b),
+                lift_t(slots, map, f),
+                lift_t(slots, map, d),
+                neg,
+            )
+        }
+        other => {
+            let pairs = build_shape_to_outer_pairs(slots, val_map, outer_map, None);
+            let map = slots.intern_sorted(&pairs);
+            match other {
+                TermEnode::Absent()
+                | TermEnode::Const(_)
+                | TermEnode::Param(..)
+                | TermEnode::Integral(..)
+                | TermEnode::Context(_)
+                | TermEnode::Neighbor(_) => other,
+                TermEnode::Unary(op, a) => TermEnode::Unary(op, lift_t(slots, map, a)),
+                TermEnode::Binary(op, a, b) => {
+                    TermEnode::Binary(op, lift_t(slots, map, a), lift_t(slots, map, b))
+                }
+                TermEnode::Ternary(op, a, b, c) => TermEnode::Ternary(
+                    op,
+                    lift_t(slots, map, a),
+                    lift_t(slots, map, b),
+                    lift_t(slots, map, c),
+                ),
+                TermEnode::Quaternary(op, a, b, c, d) => TermEnode::Quaternary(
+                    op,
+                    lift_t(slots, map, a),
+                    lift_t(slots, map, b),
+                    lift_t(slots, map, c),
+                    lift_t(slots, map, d),
+                ),
+                TermEnode::Choose(c, a, b) => TermEnode::Choose(
+                    lift_t(slots, map, c),
+                    lift_t(slots, map, a),
+                    lift_t(slots, map, b),
+                ),
+                TermEnode::Switch(x, xs) => {
+                    TermEnode::Switch(lift_t(slots, map, x), lift_tl(slots, map, xs))
+                }
+                TermEnode::Items(xs) => TermEnode::Items(lift_tl(slots, map, xs)),
+                TermEnode::Pick(x, xs) => {
+                    TermEnode::Pick(lift_t(slots, map, x), lift_tl(slots, map, xs))
+                }
+                TermEnode::Index(s, lo, hi, shared, limit) => TermEnode::Index(
+                    slots.apply(map, s).unwrap_or(s),
+                    lift_t(slots, map, lo),
+                    lift_t(slots, map, hi),
+                    shared,
+                    limit,
+                ),
+                TermEnode::Read(e, p, m, idx) => TermEnode::Read(e, p, m, lift_t(slots, map, idx)),
+                TermEnode::Scan(e, p, d, a, b) => {
+                    TermEnode::Scan(e, p, d, lift_t(slots, map, a), lift_t(slots, map, b))
+                }
+                TermEnode::Tap(e, p, m, idx, w, sh, val) => TermEnode::Tap(
+                    e,
+                    p,
+                    m,
+                    lift_t(slots, map, idx),
+                    lift_t(slots, map, w),
+                    lift_t(slots, map, sh),
+                    lift_t(slots, map, val),
+                ),
+                TermEnode::ReadSig(s, m, idx) => TermEnode::ReadSig(s, m, lift_t(slots, map, idx)),
+                TermEnode::ScanSig(s, d, a, b) => {
+                    TermEnode::ScanSig(s, d, lift_t(slots, map, a), lift_t(slots, map, b))
+                }
+                TermEnode::TapSig(s, m, idx, w, sh, val) => TermEnode::TapSig(
+                    s,
+                    m,
+                    lift_t(slots, map, idx),
+                    lift_t(slots, map, w),
+                    lift_t(slots, map, sh),
+                    lift_t(slots, map, val),
+                ),
+                TermEnode::Fold(..) | TermEnode::GuardedFold(..) | TermEnode::PackedFold(..) => {
+                    unreachable!()
+                }
+            }
+        }
+    }
+}
+
+/// True if two child applications `a` (inside a parent with `parent_val_map_1`
+/// applied via `parent_outer_1`) and `b` (inside a parent with `parent_val_map_2`
+/// applied via `parent_outer_2`) refer to the same canonical term with the same
+/// lifted slot mapping.
+pub fn same_lifted_term(
+    slots: &SlotMapArena,
+    parent_val_1: SlotMapId,
+    parent_outer_1: SlotMapId,
+    a: Applied<Term>,
+    parent_val_2: SlotMapId,
+    parent_outer_2: SlotMapId,
+    b: Applied<Term>,
+) -> bool {
+    if a.id != b.id {
+        return false;
+    }
+    if a.map == SlotMapId::EMPTY && b.map == SlotMapId::EMPTY {
+        return true;
+    }
+    let e1 = slots.get(a.map);
+    let e2 = slots.get(b.map);
+    if e1.len() != e2.len() {
+        return false;
+    }
+    let map_slot = |val_m: SlotMapId, out_m: SlotMapId, node_s: Slot| -> Option<Slot> {
+        let pub_s = slots
+            .get(val_m)
+            .iter()
+            .find(|&&(_, v)| v == node_s)
+            .map(|&(k, _)| k)?;
+        slots.apply(out_m, pub_s)
+    };
+    e1.iter().zip(e2.iter()).all(|(&(k1, n1), &(k2, n2))| {
+        k1 == k2
+            && map_slot(parent_val_1, parent_outer_1, n1)
+                == map_slot(parent_val_2, parent_outer_2, n2)
+    })
+}

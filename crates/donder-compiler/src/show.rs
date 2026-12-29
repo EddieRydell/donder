@@ -64,7 +64,7 @@ impl std::fmt::Display for Id {
 
 /// A bound invocation waiting for show-level routing, compaction, and fusion.
 pub(crate) struct PendingCall {
-    pub(crate) call: crate::ir::bind::BoundCall,
+    pub(crate) call: crate::store::bind::BoundCall,
     pub(crate) site: Id,
 }
 
@@ -157,7 +157,7 @@ impl Compiler {
                     }
                     ShowNode::Lambda { env, ports: p, .. } => {
                         if !well_formed[i] {
-                            argc[i] = Some(self.db.arena.env_params(*env).len());
+                            argc[i] = Some(self.db.store.env_params(*env).len());
                             ports[i] = Some(*p as usize);
                             well_formed[i] = true;
                             changed = true;

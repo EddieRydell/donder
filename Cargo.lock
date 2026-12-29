@@ -1651,7 +1651,7 @@ dependencies = [
  "libc",
  "option-ext",
  "redox_users",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2183,7 +2183,6 @@ dependencies = [
  "windows",
  "windows-core",
  "windows-sys 0.52.0",
- "windows-sys 0.59.0",
  "windows-sys 0.61.2",
  "winnow 1.0.4",
 ]
@@ -4360,7 +4359,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4454,7 +4453,7 @@ dependencies = [
 [[package]]
 name = "oatlog"
 version = "0.1.0"
-source = "git+https://github.com/EddieRydell/oatlog.git?rev=5b1f03ec4751ee157a048becc6f5d563384f76dd#5b1f03ec4751ee157a048becc6f5d563384f76dd"
+source = "git+https://github.com/EddieRydell/oatlog.git?rev=5953305a80a38b9649784732a59c21afeae31a64#5953305a80a38b9649784732a59c21afeae31a64"
 dependencies = [
  "oatlog-macro",
  "oatlog-runtime",
@@ -4463,7 +4462,7 @@ dependencies = [
 [[package]]
 name = "oatlog-core"
 version = "0.1.0"
-source = "git+https://github.com/EddieRydell/oatlog.git?rev=5b1f03ec4751ee157a048becc6f5d563384f76dd#5b1f03ec4751ee157a048becc6f5d563384f76dd"
+source = "git+https://github.com/EddieRydell/oatlog.git?rev=5953305a80a38b9649784732a59c21afeae31a64#5953305a80a38b9649784732a59c21afeae31a64"
 dependencies = [
  "blake3",
  "darling 0.20.11",
@@ -4483,7 +4482,7 @@ dependencies = [
 [[package]]
 name = "oatlog-macro"
 version = "0.1.0"
-source = "git+https://github.com/EddieRydell/oatlog.git?rev=5b1f03ec4751ee157a048becc6f5d563384f76dd#5b1f03ec4751ee157a048becc6f5d563384f76dd"
+source = "git+https://github.com/EddieRydell/oatlog.git?rev=5953305a80a38b9649784732a59c21afeae31a64#5953305a80a38b9649784732a59c21afeae31a64"
 dependencies = [
  "oatlog-core",
  "proc-macro2",
@@ -4494,7 +4493,7 @@ dependencies = [
 [[package]]
 name = "oatlog-runtime"
 version = "0.1.0"
-source = "git+https://github.com/EddieRydell/oatlog.git?rev=5b1f03ec4751ee157a048becc6f5d563384f76dd#5b1f03ec4751ee157a048becc6f5d563384f76dd"
+source = "git+https://github.com/EddieRydell/oatlog.git?rev=5953305a80a38b9649784732a59c21afeae31a64#5953305a80a38b9649784732a59c21afeae31a64"
 dependencies = [
  "hashbrown 0.15.5",
  "voracious_radix_sort",

@@ -1,10 +1,13 @@
 //! Whole-show specialization budget, shortlist selection, and round-robin
-//! candidate generation over `ir::Arena` and batched `oatlog` search.
+//! candidate generation over `TermStore` and batched `oatlog` search.
 use crate::{
     Compiler,
     database::CompiledKey,
-    ir::{EnvId, TermId, facts},
     show::{ArgListId, Id, ShowNode},
+};
+use donder_esat::{
+    engine::{Env, Term},
+    runtime::Applied,
 };
 use donder_language::{
     Shared,
@@ -291,8 +294,8 @@ struct ClosedCall {
 struct Family {
     key_id: Id,
     is_effect: bool,
-    root: TermId,
-    env: EnvId,
+    root: Applied<Term>,
+    env: Env,
     arity: u32,
     finite_nonneg: bool,
     calls: Vec<ClosedCall>,
@@ -346,7 +349,7 @@ impl Compiler {
         }
 
         // 2. Collect all closed Invoke(Lambda, Slots, inputs) sites into families.
-        type FamilyEntry = (bool, TermId, EnvId, u32, Vec<ClosedCall>);
+        type FamilyEntry = (bool, Applied<Term>, Env, u32, Vec<ClosedCall>);
         let mut family_map: HashMap<Id, FamilyEntry> = HashMap::new();
         let mut closed_sites_count = 0usize;
 
@@ -425,7 +428,7 @@ impl Compiler {
         }
 
         // 3. Score & order families by importance descending.
-        let mut repeat_cache: HashMap<TermId, u128> = HashMap::new();
+        let mut repeat_cache: HashMap<Applied<Term>, u128> = HashMap::new();
         let mut families: Vec<Family> = family_map
             .into_iter()
             .map(|(key_id, (is_effect, root, env, arity, mut calls))| {
@@ -441,7 +444,7 @@ impl Compiler {
                     .fold(0u128, u128::saturating_add);
                 let repeats = *repeat_cache
                     .entry(root)
-                    .or_insert_with(|| facts::static_loop_repeats(&self.db.arena, root));
+                    .or_insert_with(|| self.db.store.static_loop_repeats(root));
                 let weight = total_dur.saturating_mul(1u128.saturating_add(repeats));
                 let finite_nonneg = calls.iter().all(|c| c.finite_nonneg);
                 Family {
@@ -469,7 +472,7 @@ impl Compiler {
             8
         };
 
-        let mut compiled_cache: HashMap<(TermId, EnvId, u32, Pattern), CompiledPattern> =
+        let mut compiled_cache: HashMap<(Applied<Term>, Env, u32, Pattern), CompiledPattern> =
             HashMap::new();
 
         // Pre-compile all generic (empty-pattern) bodies across all families in one batch.
@@ -490,7 +493,7 @@ impl Compiler {
             }
             let mut wave_plans: Vec<(usize, usize, Vec<Turn>)> = Vec::new();
             let mut pending_batch: Vec<(usize, Pattern)> = Vec::new();
-            let mut queued: HashSet<(TermId, EnvId, u32, Pattern)> = HashSet::new();
+            let mut queued: HashSet<(Applied<Term>, Env, u32, Pattern)> = HashSet::new();
             let mut wave_rem = remaining;
             let mut j = idx;
             while j < families.len() && wave_rem > 1 {
@@ -548,10 +551,10 @@ impl Compiler {
         &mut self,
         families: &[Family],
         jobs: &[(usize, Pattern)],
-        cache: &mut HashMap<(TermId, EnvId, u32, Pattern), CompiledPattern>,
+        cache: &mut HashMap<(Applied<Term>, Env, u32, Pattern), CompiledPattern>,
     ) {
         let mut prepared: Vec<(usize, Pattern)> = Vec::new();
-        let mut seen: HashSet<(TermId, EnvId, u32, Pattern)> = HashSet::new();
+        let mut seen: HashSet<(Applied<Term>, Env, u32, Pattern)> = HashSet::new();
 
         for (fi, pat) in jobs {
             let family = &families[*fi];
@@ -612,7 +615,7 @@ impl Compiler {
         &mut self,
         family: &Family,
         patterns: &[&Pattern],
-        cache: &mut HashMap<(TermId, EnvId, u32, Pattern), CompiledPattern>,
+        cache: &mut HashMap<(Applied<Term>, Env, u32, Pattern), CompiledPattern>,
     ) {
         let mut prepared: Vec<Pattern> = Vec::new();
         let mut seen: HashSet<Pattern> = HashSet::new();
@@ -797,7 +800,7 @@ impl Compiler {
         family: &Family,
         cap: usize,
         planned: Option<(usize, Vec<Turn>)>,
-        cache: &mut HashMap<(TermId, EnvId, u32, Pattern), CompiledPattern>,
+        cache: &mut HashMap<(Applied<Term>, Env, u32, Pattern), CompiledPattern>,
         mut listing: Option<&mut String>,
     ) -> usize {
         let generic = cache
@@ -986,7 +989,7 @@ impl crate::database::Database {
 
     pub(crate) fn patterns<'a>(
         &mut self,
-        env: EnvId,
+        env: Env,
         rows: impl IntoIterator<Item = impl IntoIterator<Item = &'a Value>>,
         ticks: &[u128],
         uses: &[usize],

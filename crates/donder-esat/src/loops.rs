@@ -6,8 +6,12 @@
 //! algebraic, comparison, or specialization rewrites all benefit inside `donder-esat`.
 use crate::{
     Band, Name,
-    engine::{NO_DATUM, SearchInterner, TY_INT, Term, TermEnode, TermMeta, Theory},
-    runtime::{EclassProvider, Relation},
+    engine::{
+        NO_DATUM, SearchInterner, ShapeEnode, TY_INT, Term, TermEnode, TermListEnode, TermMeta,
+        Theory, collect_term_list_shapes, enode_has_dangling_slot, expand_term_list,
+        lift_shape_enode, make_term_list,
+    },
+    runtime::{Applied, EclassProvider, Relation, Slot, SlotMapId},
 };
 use donder_language::{ir::Constant, scalar, values::Value};
 use std::collections::HashMap;
@@ -21,32 +25,30 @@ fn ceil_int(v: &Value) -> Option<i32> {
 }
 
 #[inline]
-fn mk_const_int(theory: &mut Theory, interner: &mut SearchInterner, v: i32) -> Term {
+fn mk_const_int(theory: &mut Theory, interner: &mut SearchInterner, v: i32) -> Applied<Term> {
     let d = interner.intern_datum(&Constant {
         ty: scalar::value_type(&Value::Int(v)),
         value: Value::Int(v),
     });
-    let t = theory.make();
-    theory.insert_const((d, t));
-    t
+    theory.make_const(d)
 }
 
-#[inline]
-fn mk_binary(theory: &mut Theory, op: Name, a: Term, b: Term) -> Term {
-    let t = theory.make();
-    theory.insert_binary((op, a, b, t));
-    t
-}
-
-fn collect_canonical_enodes(theory: &Theory, num_terms: usize) -> Vec<Option<TermEnode>> {
+fn collect_canonical_enodes(theory: &Theory, num_terms: usize) -> Vec<Option<ShapeEnode>> {
     let mut enodes = vec![None; num_terms];
     let uf = &theory.uf.term_;
-    let mut put = |t: Term, node: TermEnode| {
-        let ct = uf.find_imm(t);
+    let slots = &theory.uf.slots;
+    let mut put = |t: Applied<Term>, node: TermEnode| {
+        if enode_has_dangling_slot(slots, t.map, node) {
+            return;
+        }
+        let ct = uf.find_root_imm(t.id);
         if let Some(slot) = enodes.get_mut(ct.0 as usize)
             && slot.is_none()
         {
-            *slot = Some(node);
+            *slot = Some(ShapeEnode {
+                val_map: t.map,
+                node,
+            });
         }
     };
     theory.const_.for_each_enode(&mut put);
@@ -75,31 +77,30 @@ fn collect_canonical_enodes(theory: &Theory, num_terms: usize) -> Vec<Option<Ter
 
 struct SubstCtx<'a> {
     theory: &'a mut Theory,
-    enodes: &'a [Option<TermEnode>],
-    meta: &'a [TermMeta],
-    from: Term,
-    from_meta: TermMeta,
-    to: Term,
-    memo: &'a mut HashMap<Term, Term>,
+    enodes: &'a [Option<ShapeEnode>],
+    list_shapes: &'a [Option<(SlotMapId, TermListEnode)>],
+    from: Applied<Term>,
+    from_slot: Slot,
+    to: Applied<Term>,
+    memo: &'a mut HashMap<Applied<Term>, Applied<Term>>,
 }
 
 impl SubstCtx<'_> {
-    fn apply(&mut self, t: Term) -> Term {
-        let ct = self.theory.uf.term_.find_imm(t);
+    fn apply(&mut self, t: Applied<Term>) -> Applied<Term> {
+        let ct = self.theory.find(t);
         if ct == self.from {
             return self.to;
         }
         if let Some(&mapped) = self.memo.get(&ct) {
             return mapped;
         }
-        if let Some(mt) = self.meta.get(ct.0 as usize)
-            && !mt.contains_index(self.from_meta)
-        {
+        if !self.theory.uf.slots.contains_value(ct.map, self.from_slot) {
             return ct;
         }
-        let Some(node) = self.enodes.get(ct.0 as usize).copied().flatten() else {
+        let Some(shape) = self.enodes.get(ct.id.0 as usize).copied().flatten() else {
             return ct;
         };
+        let node = lift_shape_enode(&mut self.theory.uf.slots, ct.map, shape);
         let out = match node {
             TermEnode::Const(_)
             | TermEnode::Param(..)
@@ -108,82 +109,76 @@ impl SubstCtx<'_> {
             | TermEnode::Neighbor(_)
             | TermEnode::Absent() => ct,
             TermEnode::Unary(op, a) => {
-                let na = self.apply(a);
-                if na == self.theory.uf.term_.find_imm(a) {
+                let ca = self.theory.find(a);
+                let na = self.apply(ca);
+                if na == ca {
                     ct
                 } else {
-                    let r = self.theory.make();
-                    self.theory.insert_unary((op, na, r));
-                    r
+                    self.theory.make_unary(op, na)
                 }
             }
             TermEnode::Binary(op, a, b) => {
-                let na = self.apply(a);
-                let nb = self.apply(b);
-                if na == self.theory.uf.term_.find_imm(a) && nb == self.theory.uf.term_.find_imm(b)
-                {
+                let ca = self.theory.find(a);
+                let cb = self.theory.find(b);
+                let na = self.apply(ca);
+                let nb = self.apply(cb);
+                if na == ca && nb == cb {
                     ct
                 } else {
-                    let r = self.theory.make();
-                    self.theory.insert_binary((op, na, nb, r));
-                    r
+                    self.theory.make_binary(op, na, nb)
                 }
             }
             TermEnode::Ternary(op, a, b, c) => {
-                let na = self.apply(a);
-                let nb = self.apply(b);
-                let nc = self.apply(c);
-                if na == self.theory.uf.term_.find_imm(a)
-                    && nb == self.theory.uf.term_.find_imm(b)
-                    && nc == self.theory.uf.term_.find_imm(c)
-                {
+                let ca = self.theory.find(a);
+                let cb = self.theory.find(b);
+                let cc = self.theory.find(c);
+                let na = self.apply(ca);
+                let nb = self.apply(cb);
+                let nc = self.apply(cc);
+                if na == ca && nb == cb && nc == cc {
                     ct
                 } else {
-                    let r = self.theory.make();
-                    self.theory.insert_ternary((op, na, nb, nc, r));
-                    r
+                    self.theory.make_ternary(op, na, nb, nc)
                 }
             }
             TermEnode::Quaternary(op, a, b, c, d) => {
-                let na = self.apply(a);
-                let nb = self.apply(b);
-                let nc = self.apply(c);
-                let nd = self.apply(d);
-                if na == self.theory.uf.term_.find_imm(a)
-                    && nb == self.theory.uf.term_.find_imm(b)
-                    && nc == self.theory.uf.term_.find_imm(c)
-                    && nd == self.theory.uf.term_.find_imm(d)
-                {
+                let ca = self.theory.find(a);
+                let cb = self.theory.find(b);
+                let cc = self.theory.find(c);
+                let cd = self.theory.find(d);
+                let na = self.apply(ca);
+                let nb = self.apply(cb);
+                let nc = self.apply(cc);
+                let nd = self.apply(cd);
+                if na == ca && nb == cb && nc == cc && nd == cd {
                     ct
                 } else {
-                    let r = self.theory.make();
-                    self.theory.insert_quaternary((op, na, nb, nc, nd, r));
-                    r
+                    self.theory.make_quaternary(op, na, nb, nc, nd)
                 }
             }
             TermEnode::Choose(c, a, b) => {
-                let nc = self.apply(c);
-                let na = self.apply(a);
-                let nb = self.apply(b);
-                if nc == self.theory.uf.term_.find_imm(c)
-                    && na == self.theory.uf.term_.find_imm(a)
-                    && nb == self.theory.uf.term_.find_imm(b)
-                {
+                let cc = self.theory.find(c);
+                let ca = self.theory.find(a);
+                let cb = self.theory.find(b);
+                let nc = self.apply(cc);
+                let na = self.apply(ca);
+                let nb = self.apply(cb);
+                if nc == cc && na == ca && nb == cb {
                     ct
                 } else {
-                    let r = self.theory.make();
-                    self.theory.insert_choose((nc, na, nb, r));
-                    r
+                    self.theory.make_choose(nc, na, nb)
                 }
             }
             TermEnode::Switch(i, v) => {
-                let ni = self.apply(i);
-                let old_xs: Vec<Term> = self.theory.get_term_vec(v).to_vec();
-                let mut changed = ni != self.theory.uf.term_.find_imm(i);
+                let ci = self.theory.find(i);
+                let ni = self.apply(ci);
+                let old_xs = expand_term_list(self.list_shapes, &mut self.theory.uf.slots, v);
+                let mut changed = ni != ci;
                 let mut new_xs = Vec::with_capacity(old_xs.len());
                 for x in old_xs {
-                    let nx = self.apply(x);
-                    if nx != self.theory.uf.term_.find_imm(x) {
+                    let cx = self.theory.find(x);
+                    let nx = self.apply(cx);
+                    if nx != cx {
                         changed = true;
                     }
                     new_xs.push(nx);
@@ -191,19 +186,18 @@ impl SubstCtx<'_> {
                 if !changed {
                     ct
                 } else {
-                    let nv = self.theory.intern_term_vec(new_xs);
-                    let r = self.theory.make();
-                    self.theory.insert_switch((ni, nv, r));
-                    r
+                    let nv = make_term_list(self.theory, &new_xs);
+                    self.theory.make_switch(ni, nv)
                 }
             }
             TermEnode::Items(v) => {
-                let old_xs: Vec<Term> = self.theory.get_term_vec(v).to_vec();
+                let old_xs = expand_term_list(self.list_shapes, &mut self.theory.uf.slots, v);
                 let mut changed = false;
                 let mut new_xs = Vec::with_capacity(old_xs.len());
                 for x in old_xs {
-                    let nx = self.apply(x);
-                    if nx != self.theory.uf.term_.find_imm(x) {
+                    let cx = self.theory.find(x);
+                    let nx = self.apply(cx);
+                    if nx != cx {
                         changed = true;
                     }
                     new_xs.push(nx);
@@ -211,20 +205,20 @@ impl SubstCtx<'_> {
                 if !changed {
                     ct
                 } else {
-                    let nv = self.theory.intern_term_vec(new_xs);
-                    let r = self.theory.make();
-                    self.theory.insert_items((nv, r));
-                    r
+                    let nv = make_term_list(self.theory, &new_xs);
+                    self.theory.make_items(nv)
                 }
             }
             TermEnode::Pick(i, v) => {
-                let ni = self.apply(i);
-                let old_xs: Vec<Term> = self.theory.get_term_vec(v).to_vec();
-                let mut changed = ni != self.theory.uf.term_.find_imm(i);
+                let ci = self.theory.find(i);
+                let ni = self.apply(ci);
+                let old_xs = expand_term_list(self.list_shapes, &mut self.theory.uf.slots, v);
+                let mut changed = ni != ci;
                 let mut new_xs = Vec::with_capacity(old_xs.len());
                 for x in old_xs {
-                    let nx = self.apply(x);
-                    if nx != self.theory.uf.term_.find_imm(x) {
+                    let cx = self.theory.find(x);
+                    let nx = self.apply(cx);
+                    if nx != cx {
                         changed = true;
                     }
                     new_xs.push(nx);
@@ -232,122 +226,104 @@ impl SubstCtx<'_> {
                 if !changed {
                     ct
                 } else {
-                    let nv = self.theory.intern_term_vec(new_xs);
-                    let r = self.theory.make();
-                    self.theory.insert_pick((ni, nv, r));
-                    r
+                    let nv = make_term_list(self.theory, &new_xs);
+                    self.theory.make_pick(ni, nv)
                 }
             }
-            TermEnode::Index(scope, binder, lo, hi, shared, limit) => {
-                let nlo = self.apply(lo);
-                let nhi = self.apply(hi);
-                if nlo == self.theory.uf.term_.find_imm(lo)
-                    && nhi == self.theory.uf.term_.find_imm(hi)
-                {
+            TermEnode::Index(s, lo, hi, shared, limit) => {
+                let clo = self.theory.find(lo);
+                let chi = self.theory.find(hi);
+                let nlo = self.apply(clo);
+                let nhi = self.apply(chi);
+                if nlo == clo && nhi == chi {
                     ct
                 } else {
-                    let r = self.theory.make();
-                    self.theory
-                        .insert_index((scope, binder, nlo, nhi, shared, limit, r));
-                    r
+                    self.theory.make_index(s, nlo, nhi, shared, limit)
                 }
             }
-            TermEnode::Fold(op, j, body, filter, default) => {
-                let nj = self.apply(j);
-                let nb = self.apply(body);
-                let nf = self.apply(filter);
-                let nd = self.apply(default);
-                if nj == self.theory.uf.term_.find_imm(j)
-                    && nb == self.theory.uf.term_.find_imm(body)
-                    && nf == self.theory.uf.term_.find_imm(filter)
-                    && nd == self.theory.uf.term_.find_imm(default)
-                {
+            TermEnode::Fold(op, s, j, body, filter, default) => {
+                let cj = self.theory.find(j);
+                let cb = self.theory.find(body);
+                let cf = self.theory.find(filter);
+                let cd = self.theory.find(default);
+                let nj = self.apply(cj);
+                let nb = self.apply(cb);
+                let nf = self.apply(cf);
+                let nd = self.apply(cd);
+                if nj == cj && nb == cb && nf == cf && nd == cd {
                     ct
                 } else {
-                    let r = self.theory.make();
-                    self.theory.insert_fold((op, nj, nb, nf, nd, r));
-                    r
+                    self.theory.make_fold(op, s, nj, nb, nf, nd)
                 }
             }
             TermEnode::Read(env, port, mode, idx) => {
-                let ni = self.apply(idx);
-                if ni == self.theory.uf.term_.find_imm(idx) {
+                let ci = self.theory.find(idx);
+                let ni = self.apply(ci);
+                if ni == ci {
                     ct
                 } else {
-                    let r = self.theory.make();
-                    self.theory.insert_read((env, port, mode, ni, r));
-                    r
+                    self.theory.make_read(env, port, mode, ni)
                 }
             }
             TermEnode::Scan(env, port, dir, decay, body) => {
-                let nd = self.apply(decay);
-                let nb = self.apply(body);
-                if nd == self.theory.uf.term_.find_imm(decay)
-                    && nb == self.theory.uf.term_.find_imm(body)
-                {
+                let cd = self.theory.find(decay);
+                let cb = self.theory.find(body);
+                let nd = self.apply(cd);
+                let nb = self.apply(cb);
+                if nd == cd && nb == cb {
                     ct
                 } else {
-                    let r = self.theory.make();
-                    self.theory.insert_scan((env, port, dir, nd, nb, r));
-                    r
+                    self.theory.make_scan(env, port, dir, nd, nb)
                 }
             }
             TermEnode::Tap(env, port, mode, idx, w, sh, val) => {
-                let ni = self.apply(idx);
-                let nw = self.apply(w);
-                let nsh = self.apply(sh);
-                let nv = self.apply(val);
-                if ni == self.theory.uf.term_.find_imm(idx)
-                    && nw == self.theory.uf.term_.find_imm(w)
-                    && nsh == self.theory.uf.term_.find_imm(sh)
-                    && nv == self.theory.uf.term_.find_imm(val)
-                {
+                let ci = self.theory.find(idx);
+                let cw = self.theory.find(w);
+                let csh = self.theory.find(sh);
+                let cv = self.theory.find(val);
+                let ni = self.apply(ci);
+                let nw = self.apply(cw);
+                let nsh = self.apply(csh);
+                let nv = self.apply(cv);
+                if ni == ci && nw == cw && nsh == csh && nv == cv {
                     ct
                 } else {
-                    let r = self.theory.make();
-                    self.theory
-                        .insert_tap((env, port, mode, ni, nw, nsh, nv, r));
-                    r
+                    self.theory.make_tap(env, port, mode, ni, nw, nsh, nv)
                 }
             }
             TermEnode::ReadSig(sig, mode, idx) => {
-                let ni = self.apply(idx);
-                if ni == self.theory.uf.term_.find_imm(idx) {
+                let ci = self.theory.find(idx);
+                let ni = self.apply(ci);
+                if ni == ci {
                     ct
                 } else {
-                    let r = self.theory.make();
-                    self.theory.insert_read_sig((sig, mode, ni, r));
-                    r
+                    self.theory.make_read_sig(sig, mode, ni)
                 }
             }
             TermEnode::ScanSig(sig, dir, decay, body) => {
-                let nd = self.apply(decay);
-                let nb = self.apply(body);
-                if nd == self.theory.uf.term_.find_imm(decay)
-                    && nb == self.theory.uf.term_.find_imm(body)
-                {
+                let cd = self.theory.find(decay);
+                let cb = self.theory.find(body);
+                let nd = self.apply(cd);
+                let nb = self.apply(cb);
+                if nd == cd && nb == cb {
                     ct
                 } else {
-                    let r = self.theory.make();
-                    self.theory.insert_scan_sig((sig, dir, nd, nb, r));
-                    r
+                    self.theory.make_scan_sig(sig, dir, nd, nb)
                 }
             }
             TermEnode::TapSig(sig, mode, idx, w, sh, val) => {
-                let ni = self.apply(idx);
-                let nw = self.apply(w);
-                let nsh = self.apply(sh);
-                let nv = self.apply(val);
-                if ni == self.theory.uf.term_.find_imm(idx)
-                    && nw == self.theory.uf.term_.find_imm(w)
-                    && nsh == self.theory.uf.term_.find_imm(sh)
-                    && nv == self.theory.uf.term_.find_imm(val)
-                {
+                let ci = self.theory.find(idx);
+                let cw = self.theory.find(w);
+                let csh = self.theory.find(sh);
+                let cv = self.theory.find(val);
+                let ni = self.apply(ci);
+                let nw = self.apply(cw);
+                let nsh = self.apply(csh);
+                let nv = self.apply(cv);
+                if ni == ci && nw == cw && nsh == csh && nv == cv {
                     ct
                 } else {
-                    let r = self.theory.make();
-                    self.theory.insert_tap_sig((sig, mode, ni, nw, nsh, nv, r));
-                    r
+                    self.theory.make_tap_sig(sig, mode, ni, nw, nsh, nv)
                 }
             }
             TermEnode::GuardedFold(..) | TermEnode::PackedFold(..) => ct,
@@ -374,54 +350,63 @@ pub fn tighten_loops(
     let num_terms = theory.uf.term_.len();
     let mut meta = vec![TermMeta::default(); num_terms];
     for (t, m) in theory.term_meta_.iter_all() {
-        let ct = theory.uf.term_.find_imm(t);
+        let ct = theory.uf.term_.find_root_imm(t.id);
         if let Some(slot) = meta.get_mut(ct.0 as usize) {
             *slot = m;
         }
     }
     let enodes = collect_canonical_enodes(theory, num_terms);
-    let none = theory.uf.term_.find_imm(theory.global_none());
-    let no = theory.uf.term_.find_imm(theory.global_no());
+    let list_shapes = collect_term_list_shapes(theory);
+    let none = theory.find(theory.global_none());
+    let no = theory.find(theory.global_no());
 
-    let folds: Vec<(Name, Term, Term, Term, Term, Term)> = theory
-        .fold_
-        .iter_all()
-        .map(|(op, j, body, filter, default, out)| {
-            (
-                op,
-                theory.uf.term_.find_imm(j),
-                theory.uf.term_.find_imm(body),
-                theory.uf.term_.find_imm(filter),
-                theory.uf.term_.find_imm(default),
-                theory.uf.term_.find_imm(out),
-            )
-        })
-        .collect();
+    let folds: Vec<_> = theory.fold_.iter_all().collect();
 
     let mut changed = false;
-    let mut sub_memo: HashMap<Term, Term> = HashMap::new();
+    let mut sub_memo: HashMap<Applied<Term>, Applied<Term>> = HashMap::new();
 
-    for (op, j, body, filter, default, fold_t) in folds {
-        let Some(TermEnode::Index(scope, binder, raw_start, raw_end, shared, limit)) =
-            enodes.get(j.0 as usize).copied().flatten()
+    for (op, s, raw_j, raw_body, raw_filter, raw_default, raw_out) in folds {
+        let j = theory.find(raw_j);
+        let body = theory.find(raw_body);
+        let filter = theory.find(raw_filter);
+        let default = theory.find(raw_default);
+        let fold_t = theory.find(raw_out);
+
+        theory.uf.slots.observe_slot(s);
+        let Some(j_shape) = enodes.get(j.id.0 as usize).copied().flatten() else {
+            continue;
+        };
+        let TermEnode::Index(idx_s, raw_start, raw_end, shared, limit) =
+            lift_shape_enode(&mut theory.uf.slots, j.map, j_shape)
         else {
             continue;
         };
-        let start = theory.uf.term_.find_imm(raw_start);
-        let end = theory.uf.term_.find_imm(raw_end);
-        let m_j = meta.get(j.0 as usize).copied().unwrap_or_default();
-        let m_start = meta.get(start.0 as usize).copied().unwrap_or_default();
-        let m_end = meta.get(end.0 as usize).copied().unwrap_or_default();
+        if idx_s != s {
+            continue;
+        }
+        let start = theory.find(raw_start);
+        let end = theory.find(raw_end);
+        let m_start = meta.get(start.id.0 as usize).copied().unwrap_or_default();
+        let m_end = meta.get(end.id.0 as usize).copied().unwrap_or_default();
 
         // 1. Check for upper-bound filter guard `j < rhs` or `int_to_float(j) < rhs`
         //    (either bare or as the outer condition of `Choose(cmp, rest, $no)`).
-        let (cmp_term, rest_filter) = match enodes.get(filter.0 as usize).copied().flatten() {
+        let lifted_filter = enodes
+            .get(filter.id.0 as usize)
+            .copied()
+            .flatten()
+            .map(|sh| lift_shape_enode(&mut theory.uf.slots, filter.map, sh));
+        let (cmp_term, rest_filter) = match lifted_filter {
             Some(TermEnode::Binary(Name::Less, _, _)) => (Some(filter), none),
-            Some(TermEnode::Choose(c, rest, f_else)) if theory.uf.term_.find_imm(f_else) == no => {
-                let cc = theory.uf.term_.find_imm(c);
-                let cre = theory.uf.term_.find_imm(rest);
+            Some(TermEnode::Choose(c, rest, f_else)) if theory.find(f_else) == no => {
+                let cc = theory.find(c);
+                let cre = theory.find(rest);
                 if matches!(
-                    enodes.get(cc.0 as usize).copied().flatten(),
+                    enodes
+                        .get(cc.id.0 as usize)
+                        .copied()
+                        .flatten()
+                        .map(|sh| sh.node),
                     Some(TermEnode::Binary(Name::Less, _, _))
                 ) {
                     (Some(cc), cre)
@@ -438,23 +423,29 @@ pub fn tighten_loops(
         let mut new_filter = filter;
 
         if let Some(ct) = cmp_term
-            && let Some(TermEnode::Binary(Name::Less, raw_lhs, raw_rhs)) =
-                enodes.get(ct.0 as usize).copied().flatten()
+            && let Some(ct_shape) = enodes.get(ct.id.0 as usize).copied().flatten()
+            && let TermEnode::Binary(Name::Less, raw_lhs, raw_rhs) =
+                lift_shape_enode(&mut theory.uf.slots, ct.map, ct_shape)
         {
-            let lhs = theory.uf.term_.find_imm(raw_lhs);
-            let rhs = theory.uf.term_.find_imm(raw_rhs);
-            let m_rhs = meta.get(rhs.0 as usize).copied().unwrap_or_default();
+            let lhs = theory.find(raw_lhs);
+            let rhs = theory.find(raw_rhs);
+            let m_rhs = meta.get(rhs.id.0 as usize).copied().unwrap_or_default();
             let lo_w = m_start.bounds.whole();
             let hi_w = m_end.bounds.whole();
             let exact_f32_range = lo_w.min >= -16_777_216.0 && hi_w.max <= 16_777_216.0;
             let is_int_guard = lhs == j;
             let is_float_guard = exact_f32_range
-                && matches!(
-                    enodes.get(lhs.0 as usize).copied().flatten(),
-                    Some(TermEnode::Unary(Name::IntToFloat, inner))
-                        if theory.uf.term_.find_imm(inner) == j
-                );
-            if (is_int_guard || is_float_guard) && m_rhs.is_invariant_in(m_j) {
+                && enodes
+                    .get(lhs.id.0 as usize)
+                    .copied()
+                    .flatten()
+                    .is_some_and(|sh| {
+                        matches!(
+                            lift_shape_enode(&mut theory.uf.slots, lhs.map, sh),
+                            TermEnode::Unary(Name::IntToFloat, inner) if theory.find(inner) == j
+                        )
+                    });
+            if (is_int_guard || is_float_guard) && !theory.uf.slots.contains_value(rhs.map, s) {
                 if m_rhs.const_datum != NO_DATUM
                     && let Some(n) = ceil_int(&interner.datum_ref(m_rhs.const_datum).value)
                 {
@@ -468,12 +459,12 @@ pub fn tighten_loops(
                         new_end_stage = 0;
                     } else {
                         let n_term = mk_const_int(theory, interner, n);
-                        new_end = mk_binary(theory, Name::Min, end, n_term);
+                        new_end = theory.make_binary(Name::Min, end, n_term);
                         new_end_bounds = m_end.bounds.min_band(Band::datum(&Value::Int(n)));
                     }
                     new_filter = rest_filter;
                 } else if is_int_guard && m_rhs.ty == TY_INT && m_rhs.min_stage < 4 {
-                    new_end = mk_binary(theory, Name::Min, end, rhs);
+                    new_end = theory.make_binary(Name::Min, end, rhs);
                     new_end_bounds = m_end.bounds.min_band(m_rhs.bounds);
                     new_end_stage = m_end.min_stage.max(m_rhs.min_stage);
                     new_filter = rest_filter;
@@ -486,18 +477,18 @@ pub fn tighten_loops(
         let dom_is_pixel = m_start.min_stage == 4 || new_end_stage == 4;
         let new_shared = shared || (width <= strip_width && dom_is_pixel);
         let is_tap = matches!(
-            enodes.get(body.0 as usize).copied().flatten(),
+            enodes
+                .get(body.id.0 as usize)
+                .copied()
+                .flatten()
+                .map(|sh| sh.node),
             Some(TermEnode::Tap(..) | TermEnode::TapSig(..))
         );
         let collapse_to_start = width <= 1
             && !matches!(op, Name::Table | Name::RunningSum)
             && !is_tap
-            && (meta
-                .get(body.0 as usize)
-                .is_some_and(|m| m.contains_index(m_j))
-                || meta
-                    .get(new_filter.0 as usize)
-                    .is_some_and(|m| m.contains_index(m_j)));
+            && (theory.uf.slots.contains_value(body.map, s)
+                || theory.uf.slots.contains_value(new_filter.map, s));
 
         let index_changed = new_end != end || new_shared != shared;
         if !index_changed && new_filter == filter && !collapse_to_start {
@@ -505,9 +496,7 @@ pub fn tighten_loops(
         }
 
         let k = if index_changed {
-            let idx = theory.make();
-            theory.insert_index((scope, binder, start, new_end, new_shared, limit, idx));
-            idx
+            theory.make_index(s, start, new_end, new_shared, limit)
         } else {
             j
         };
@@ -519,9 +508,9 @@ pub fn tighten_loops(
             let mut subst = SubstCtx {
                 theory,
                 enodes: &enodes,
-                meta: &meta,
+                list_shapes: &list_shapes,
                 from: j,
-                from_meta: m_j,
+                from_slot: s,
                 to: replace_with,
                 memo: &mut sub_memo,
             };
@@ -534,11 +523,10 @@ pub fn tighten_loops(
             continue;
         }
 
-        let new_fold = theory.make();
-        theory.insert_fold((op, k, final_body, final_filter, default, new_fold));
+        let new_fold = theory.make_fold(op, s, k, final_body, final_filter, default);
         theory.union(fold_t, new_fold);
         if subsume_old {
-            theory.subsume_fold((op, j, body, filter, default));
+            theory.subsume_fold((op, s, raw_j, raw_body, raw_filter, raw_default));
         }
         changed = true;
     }

@@ -9,21 +9,12 @@
 use crate::{
     Band, Name,
     engine::{
-        NO_FLOAT_LIT, TY_FLOAT, Term, TermEnode, TermMeta, Theory, binary_range_impl,
-        unary_range_impl,
+        NO_FLOAT_LIT, ShapeEnode, TY_FLOAT, Term, TermEnode, TermListEnode, TermMeta, Theory,
+        binary_range_impl, collect_term_list_shapes, enode_has_dangling_slot,
+        for_each_term_list_elem, lift_shape_enode, unary_range_impl,
     },
-    runtime::{EclassProvider, Relation},
+    runtime::{Applied, EclassProvider, Relation, SlotMapId},
 };
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum LinkKind {
-    None,
-    AddSub(Name, Term, Term),
-    Negate(Term),
-    ScaleRight(Term, Term),
-    ScaleLeft(Term, Term),
-    DivRight(Term, Term),
-}
 
 #[inline]
 fn is_per_pixel(meta: &[TermMeta], t: Term) -> bool {
@@ -55,29 +46,22 @@ fn is_zero_const(meta: &[TermMeta], t: Term, zero: Term) -> bool {
     })
 }
 
-#[inline]
-fn mk_unary(theory: &mut Theory, op: Name, a: Term) -> Term {
-    let t = theory.make();
-    theory.insert_unary((op, a, t));
-    t
-}
-
-#[inline]
-fn mk_binary(theory: &mut Theory, op: Name, a: Term, b: Term) -> Term {
-    let t = theory.make();
-    theory.insert_binary((op, a, b, t));
-    t
-}
-
-fn collect_canonical_enodes(theory: &Theory, num_terms: usize) -> Vec<Option<TermEnode>> {
+fn collect_canonical_enodes(theory: &Theory, num_terms: usize) -> Vec<Option<ShapeEnode>> {
     let mut enodes = vec![None; num_terms];
     let uf = &theory.uf.term_;
-    let mut put = |t: Term, node: TermEnode| {
-        let ct = uf.find_imm(t);
+    let slots = &theory.uf.slots;
+    let mut put = |t: Applied<Term>, node: TermEnode| {
+        if enode_has_dangling_slot(slots, t.map, node) {
+            return;
+        }
+        let ct = uf.find_root_imm(t.id);
         if let Some(slot) = enodes.get_mut(ct.0 as usize)
             && slot.is_none()
         {
-            *slot = Some(node);
+            *slot = Some(ShapeEnode {
+                val_map: t.map,
+                node,
+            });
         }
     };
     theory.const_.for_each_enode(&mut put);
@@ -104,7 +88,12 @@ fn collect_canonical_enodes(theory: &Theory, num_terms: usize) -> Vec<Option<Ter
     enodes
 }
 
-fn children_of_enode(theory: &Theory, node: TermEnode, out: &mut Vec<Term>) {
+fn children_of_enode(
+    theory: &Theory,
+    list_shapes: &[Option<(SlotMapId, TermListEnode)>],
+    node: TermEnode,
+    out: &mut Vec<Term>,
+) {
     out.clear();
     let uf = &theory.uf.term_;
     match node {
@@ -115,46 +104,76 @@ fn children_of_enode(theory: &Theory, node: TermEnode, out: &mut Vec<Term>) {
         | TermEnode::Context(_)
         | TermEnode::Neighbor(_) => {}
         TermEnode::Unary(_, a) | TermEnode::Read(_, _, _, a) | TermEnode::ReadSig(_, _, a) => {
-            out.push(uf.find_imm(a));
+            out.push(uf.find_root_imm(a.id));
         }
         TermEnode::Binary(_, a, b)
-        | TermEnode::Index(_, _, a, b, _, _)
+        | TermEnode::Index(_, a, b, _, _)
         | TermEnode::Scan(_, _, _, a, b)
         | TermEnode::ScanSig(_, _, a, b) => {
-            out.push(uf.find_imm(a));
-            out.push(uf.find_imm(b));
+            out.push(uf.find_root_imm(a.id));
+            out.push(uf.find_root_imm(b.id));
         }
         TermEnode::Ternary(_, a, b, c) | TermEnode::Choose(a, b, c) => {
-            out.push(uf.find_imm(a));
-            out.push(uf.find_imm(b));
-            out.push(uf.find_imm(c));
+            out.push(uf.find_root_imm(a.id));
+            out.push(uf.find_root_imm(b.id));
+            out.push(uf.find_root_imm(c.id));
         }
         TermEnode::Quaternary(_, a, b, c, d)
-        | TermEnode::Fold(_, a, b, c, d)
-        | TermEnode::GuardedFold(_, a, b, c, d, _)
-        | TermEnode::PackedFold(_, a, b, c, d, _) => {
-            out.push(uf.find_imm(a));
-            out.push(uf.find_imm(b));
-            out.push(uf.find_imm(c));
-            out.push(uf.find_imm(d));
-        }
-        TermEnode::Tap(_, _, _, a, b, c, d) | TermEnode::TapSig(_, _, a, b, c, d) => {
-            out.push(uf.find_imm(a));
-            out.push(uf.find_imm(b));
-            out.push(uf.find_imm(c));
-            out.push(uf.find_imm(d));
+        | TermEnode::Fold(_, _, a, b, c, d)
+        | TermEnode::GuardedFold(_, _, a, b, c, d, _)
+        | TermEnode::PackedFold(_, _, a, b, c, d, _)
+        | TermEnode::Tap(_, _, _, a, b, c, d)
+        | TermEnode::TapSig(_, _, a, b, c, d) => {
+            out.push(uf.find_root_imm(a.id));
+            out.push(uf.find_root_imm(b.id));
+            out.push(uf.find_root_imm(c.id));
+            out.push(uf.find_root_imm(d.id));
         }
         TermEnode::Switch(i, xs) | TermEnode::Pick(i, xs) => {
-            out.push(uf.find_imm(i));
-            for &x in theory.get_term_vec(xs) {
-                out.push(uf.find_imm(x));
-            }
+            out.push(uf.find_root_imm(i.id));
+            for_each_term_list_elem(list_shapes, xs, |x| {
+                out.push(uf.find_root_imm(x.id));
+            });
         }
         TermEnode::Items(xs) => {
-            for &x in theory.get_term_vec(xs) {
-                out.push(uf.find_imm(x));
+            for_each_term_list_elem(list_shapes, xs, |x| {
+                out.push(uf.find_root_imm(x.id));
+            });
+        }
+    }
+}
+
+#[inline]
+fn is_linear_node(
+    uf: &crate::runtime::SlottedUnionFind<Term>,
+    meta: &[TermMeta],
+    ct: Term,
+    node: TermEnode,
+    zero_id: Term,
+) -> bool {
+    match node {
+        TermEnode::Unary(Name::Negate, _) => is_per_pixel(meta, ct) && is_float(meta, ct),
+        TermEnode::Binary(op, a, b) => {
+            let ca = uf.find_root_imm(a.id);
+            let cb = uf.find_root_imm(b.id);
+            if !is_float(meta, ca) || !is_float(meta, cb) {
+                return false;
+            }
+            match op {
+                Name::Add | Name::Subtract => is_per_pixel(meta, ct),
+                Name::Multiply => {
+                    (is_per_pixel(meta, ca) && !is_per_pixel(meta, cb))
+                        || (is_per_pixel(meta, cb) && !is_per_pixel(meta, ca))
+                }
+                Name::Divide => {
+                    is_per_pixel(meta, ca)
+                        && !is_per_pixel(meta, cb)
+                        && !is_zero_const(meta, cb, zero_id)
+                }
+                _ => false,
             }
         }
+        _ => false,
     }
 }
 
@@ -162,65 +181,36 @@ fn children_of_enode(theory: &Theory, node: TermEnode, out: &mut Vec<Term>) {
 /// and insert `(CheckAffine orig dist pref)` candidates directly into `theory`.
 ///
 /// Returns `true` if at least one candidate was inserted.
-pub fn collect_affine_candidates(theory: &mut Theory, roots: &[Term]) -> bool {
+pub fn collect_affine_candidates(theory: &mut Theory, roots: &[Applied<Term>]) -> bool {
     let num_terms = theory.uf.term_.len();
     if num_terms == 0 || roots.is_empty() {
         return false;
     }
 
-    let zero = theory.uf.term_.find_imm(theory.global_zero());
-    let one = theory.uf.term_.find_imm(theory.global_one());
-    let neg_one = theory.uf.term_.find_imm(theory.global_neg_one());
+    let zero = theory.find(theory.global_zero());
+    let one = theory.find(theory.global_one());
+    let neg_one = theory.find(theory.global_neg_one());
 
     let mut meta = vec![TermMeta::default(); num_terms];
     for (t, m) in theory.term_meta_.iter_all() {
-        let ct = theory.uf.term_.find_imm(t);
+        let ct = theory.uf.term_.find_root_imm(t.id);
         if let Some(slot) = meta.get_mut(ct.0 as usize) {
             *slot = m;
         }
     }
     let enodes = collect_canonical_enodes(theory, num_terms);
+    let list_shapes = collect_term_list_shapes(theory);
 
-    let mut links = vec![LinkKind::None; num_terms];
-    for (i, node) in enodes.iter().enumerate() {
+    let mut is_linear = vec![false; num_terms];
+    for (i, shape) in enodes.iter().enumerate() {
         let ct = Term(i as u32);
-        let Some(node) = *node else { continue };
-        match node {
-            TermEnode::Unary(Name::Negate, a) if is_per_pixel(&meta, ct) && is_float(&meta, ct) => {
-                links[i] = LinkKind::Negate(theory.uf.term_.find_imm(a));
-            }
-            TermEnode::Binary(op, a, b) => {
-                let ca = theory.uf.term_.find_imm(a);
-                let cb = theory.uf.term_.find_imm(b);
-                if !is_float(&meta, ca) || !is_float(&meta, cb) {
-                    continue;
-                }
-                links[i] = match op {
-                    Name::Add | Name::Subtract if is_per_pixel(&meta, ct) => {
-                        LinkKind::AddSub(op, ca, cb)
-                    }
-                    Name::Multiply if is_per_pixel(&meta, ca) && !is_per_pixel(&meta, cb) => {
-                        LinkKind::ScaleRight(ca, cb)
-                    }
-                    Name::Multiply if is_per_pixel(&meta, cb) && !is_per_pixel(&meta, ca) => {
-                        LinkKind::ScaleLeft(ca, cb)
-                    }
-                    Name::Divide
-                        if is_per_pixel(&meta, ca)
-                            && !is_per_pixel(&meta, cb)
-                            && !is_zero_const(&meta, cb, zero) =>
-                    {
-                        LinkKind::DivRight(ca, cb)
-                    }
-                    _ => LinkKind::None,
-                };
-            }
-            _ => {}
+        if let Some(sh) = *shape {
+            is_linear[i] = is_linear_node(&theory.uf.term_, &meta, ct, sh.node, zero.id);
         }
     }
 
-    let one_bounds = bounds_of(&meta, one);
-    let neg_one_bounds = bounds_of(&meta, neg_one);
+    let one_bounds = bounds_of(&meta, one.id);
+    let neg_one_bounds = bounds_of(&meta, neg_one.id);
     let mut visited = vec![0u32; num_terms];
     let mut stamp = 0u32;
     let mut usage = vec![0u8; num_terms];
@@ -230,11 +220,11 @@ pub fn collect_affine_candidates(theory: &mut Theory, roots: &[Term]) -> bool {
     let mut stack: Vec<Term> = Vec::new();
     let mut scratch: Vec<Term> = Vec::new();
     let mut region_roots: Vec<Term> = Vec::new();
-    let mut coeffs: Vec<(Option<Term>, Term, Band)> = Vec::new();
+    let mut coeffs: Vec<(Option<Applied<Term>>, Applied<Term>, Band)> = Vec::new();
     let mut any_affine = false;
 
     for &raw_root in roots {
-        let root = theory.uf.term_.find_imm(raw_root);
+        let root = theory.uf.term_.find_root_imm(raw_root.id);
         let ri = root.0 as usize;
         if ri >= num_terms || seen_roots[ri] {
             continue;
@@ -256,8 +246,8 @@ pub fn collect_affine_candidates(theory: &mut Theory, roots: &[Term]) -> bool {
             }
             visited[ti] = stamp;
             order.push(t);
-            if let Some(node) = enodes[ti] {
-                children_of_enode(theory, node, &mut scratch);
+            if let Some(sh) = enodes[ti] {
+                children_of_enode(theory, &list_shapes, sh.node, &mut scratch);
                 stack.extend_from_slice(&scratch);
             }
         }
@@ -268,9 +258,9 @@ pub fn collect_affine_candidates(theory: &mut Theory, roots: &[Term]) -> bool {
         usage[ri] = 2;
         for &t in &order {
             let ti = t.0 as usize;
-            let Some(node) = enodes[ti] else { continue };
-            let non_linear = links[ti] == LinkKind::None;
-            children_of_enode(theory, node, &mut scratch);
+            let Some(sh) = enodes[ti] else { continue };
+            let non_linear = !is_linear[ti];
+            children_of_enode(theory, &list_shapes, sh.node, &mut scratch);
             for (i, &c) in scratch.iter().enumerate() {
                 let ci = c.0 as usize;
                 if ci >= num_terms {
@@ -292,28 +282,34 @@ pub fn collect_affine_candidates(theory: &mut Theory, roots: &[Term]) -> bool {
         region_roots.clear();
         for &t in &order {
             let ti = t.0 as usize;
-            if usage[ti] == 2 && links[ti] != LinkKind::None && !processed[ti] {
+            if usage[ti] == 2 && is_linear[ti] && !processed[ti] {
                 processed[ti] = true;
                 region_roots.push(t);
             }
         }
 
-        for &region_root in &region_roots {
+        for &region_root_id in &region_roots {
+            let live_map = theory.uf.term_.live_slots(region_root_id);
+            let region_root = Applied::new(region_root_id, live_map);
             coeffs.clear();
             let mut nodes_expanded = 0usize;
             let mut changed_shape = false;
             let mut unsafe_rewrite = false;
 
+            type AffineCoeff = (Option<Applied<Term>>, Applied<Term>, Band);
+
             struct AffineWalk<'a> {
                 theory: &'a mut Theory,
+                enodes: &'a [Option<ShapeEnode>],
                 meta: &'a [TermMeta],
-                links: &'a [LinkKind],
+                is_linear: &'a [bool],
                 usage: &'a [u8],
-                one: Term,
-                neg_one: Term,
+                zero_id: Term,
+                one: Applied<Term>,
+                neg_one: Applied<Term>,
                 one_bounds: Band,
                 neg_one_bounds: Band,
-                coeffs: &'a mut Vec<(Option<Term>, Term, Band)>,
+                coeffs: &'a mut Vec<AffineCoeff>,
                 nodes_expanded: &'a mut usize,
                 changed_shape: &'a mut bool,
                 unsafe_rewrite: &'a mut bool,
@@ -322,27 +318,36 @@ pub fn collect_affine_candidates(theory: &mut Theory, roots: &[Term]) -> bool {
             impl AffineWalk<'_> {
                 fn walk(
                     &mut self,
-                    t: Term,
+                    raw_t: Applied<Term>,
                     is_root: bool,
                     neg: bool,
-                    scale: Term,
+                    scale: Applied<Term>,
                     scale_b: Band,
                     scale_ok: bool,
                 ) {
                     if *self.unsafe_rewrite {
                         return;
                     }
-                    let kind = self
-                        .links
-                        .get(t.0 as usize)
-                        .copied()
-                        .unwrap_or(LinkKind::None);
-                    let expand = kind != LinkKind::None
-                        && (is_root || self.usage.get(t.0 as usize).copied().unwrap_or(0) == 1);
-                    if expand {
-                        *self.nodes_expanded += 1;
-                        match kind {
-                            LinkKind::AddSub(op, a, b) => {
+                    let t = self.theory.find(raw_t);
+                    let ti = t.id.0 as usize;
+                    let expand = self.is_linear.get(ti).copied().unwrap_or(false)
+                        && (is_root || self.usage.get(ti).copied().unwrap_or(0) == 1);
+                    if expand && let Some(shape) = self.enodes.get(ti).copied().flatten() {
+                        let lifted = lift_shape_enode(&mut self.theory.uf.slots, t.map, shape);
+                        match lifted {
+                            TermEnode::Unary(Name::Negate, a)
+                                if is_per_pixel(self.meta, t.id) && is_float(self.meta, t.id) =>
+                            {
+                                *self.nodes_expanded += 1;
+                                self.walk(a, false, !neg, scale, scale_b, scale_ok);
+                                return;
+                            }
+                            TermEnode::Binary(op @ (Name::Add | Name::Subtract), a, b)
+                                if is_per_pixel(self.meta, t.id)
+                                    && is_float(self.meta, a.id)
+                                    && is_float(self.meta, b.id) =>
+                            {
+                                *self.nodes_expanded += 1;
                                 if scale != self.one {
                                     if !scale_ok {
                                         *self.unsafe_rewrite = true;
@@ -353,58 +358,72 @@ pub fn collect_affine_candidates(theory: &mut Theory, roots: &[Term]) -> bool {
                                 let sub = op == Name::Subtract;
                                 self.walk(a, false, neg, scale, scale_b, scale_ok);
                                 self.walk(b, false, neg ^ sub, scale, scale_b, scale_ok);
+                                return;
                             }
-                            LinkKind::Negate(a) => {
-                                self.walk(a, false, !neg, scale, scale_b, scale_ok);
-                            }
-                            LinkKind::ScaleRight(a, b) => {
-                                if scale != self.one {
-                                    *self.changed_shape = true;
+                            TermEnode::Binary(Name::Multiply, a, b)
+                                if is_float(self.meta, a.id) && is_float(self.meta, b.id) =>
+                            {
+                                if is_per_pixel(self.meta, a.id) && !is_per_pixel(self.meta, b.id) {
+                                    *self.nodes_expanded += 1;
+                                    if scale != self.one {
+                                        *self.changed_shape = true;
+                                    }
+                                    let bb = bounds_of(self.meta, b.id);
+                                    let next_ok = scale_ok && bb.is_finite();
+                                    let (next, next_b) = if scale == self.one {
+                                        (b, bb)
+                                    } else {
+                                        (
+                                            self.theory.make_binary(Name::Multiply, scale, b),
+                                            binary_range_impl(
+                                                Name::Multiply,
+                                                scale_b,
+                                                bb,
+                                                TY_FLOAT,
+                                                TY_FLOAT,
+                                            ),
+                                        )
+                                    };
+                                    self.walk(a, false, neg, next, next_b, next_ok);
+                                    return;
+                                } else if is_per_pixel(self.meta, b.id)
+                                    && !is_per_pixel(self.meta, a.id)
+                                {
+                                    *self.nodes_expanded += 1;
+                                    if scale != self.one {
+                                        *self.changed_shape = true;
+                                    }
+                                    let ab = bounds_of(self.meta, a.id);
+                                    let next_ok = scale_ok && ab.is_finite();
+                                    let (next, next_b) = if scale == self.one {
+                                        (a, ab)
+                                    } else {
+                                        (
+                                            self.theory.make_binary(Name::Multiply, scale, a),
+                                            binary_range_impl(
+                                                Name::Multiply,
+                                                scale_b,
+                                                ab,
+                                                TY_FLOAT,
+                                                TY_FLOAT,
+                                            ),
+                                        )
+                                    };
+                                    self.walk(b, false, neg, next, next_b, next_ok);
+                                    return;
                                 }
-                                let bb = bounds_of(self.meta, b);
-                                let next_ok = scale_ok && bb.is_finite();
-                                let (next, next_b) = if scale == self.one {
-                                    (b, bb)
-                                } else {
-                                    (
-                                        mk_binary(self.theory, Name::Multiply, scale, b),
-                                        binary_range_impl(
-                                            Name::Multiply,
-                                            scale_b,
-                                            bb,
-                                            TY_FLOAT,
-                                            TY_FLOAT,
-                                        ),
-                                    )
-                                };
-                                self.walk(a, false, neg, next, next_b, next_ok);
                             }
-                            LinkKind::ScaleLeft(a, b) => {
-                                if scale != self.one {
-                                    *self.changed_shape = true;
-                                }
-                                let ab = bounds_of(self.meta, a);
-                                let next_ok = scale_ok && ab.is_finite();
-                                let (next, next_b) = if scale == self.one {
-                                    (a, ab)
-                                } else {
-                                    (
-                                        mk_binary(self.theory, Name::Multiply, scale, a),
-                                        binary_range_impl(
-                                            Name::Multiply,
-                                            scale_b,
-                                            ab,
-                                            TY_FLOAT,
-                                            TY_FLOAT,
-                                        ),
-                                    )
-                                };
-                                self.walk(b, false, neg, next, next_b, next_ok);
-                            }
-                            LinkKind::DivRight(a, b) => {
+                            TermEnode::Binary(Name::Divide, a, b)
+                                if is_float(self.meta, a.id)
+                                    && is_float(self.meta, b.id)
+                                    && is_per_pixel(self.meta, a.id)
+                                    && !is_per_pixel(self.meta, b.id)
+                                    && !is_zero_const(self.meta, b.id, self.zero_id) =>
+                            {
+                                *self.nodes_expanded += 1;
                                 *self.changed_shape = true;
-                                let bb = bounds_of(self.meta, b);
-                                let inv = mk_binary(self.theory, Name::Divide, self.one, b);
+                                let bb = bounds_of(self.meta, b.id);
+                                let inv = self.theory.make_binary(Name::Divide, self.one, b);
                                 let inv_b = binary_range_impl(
                                     Name::Divide,
                                     self.one_bounds,
@@ -416,7 +435,7 @@ pub fn collect_affine_candidates(theory: &mut Theory, roots: &[Term]) -> bool {
                                     (inv, inv_b)
                                 } else {
                                     (
-                                        mk_binary(self.theory, Name::Multiply, scale, inv),
+                                        self.theory.make_binary(Name::Multiply, scale, inv),
                                         binary_range_impl(
                                             Name::Multiply,
                                             scale_b,
@@ -427,25 +446,25 @@ pub fn collect_affine_candidates(theory: &mut Theory, roots: &[Term]) -> bool {
                                     )
                                 };
                                 self.walk(a, false, neg, next, next_b, scale_ok);
+                                return;
                             }
-                            LinkKind::None => {}
+                            _ => {}
                         }
-                        return;
                     }
 
-                    let (key, piece_scale, piece_b) = if is_per_pixel(self.meta, t) {
+                    let (key, piece_scale, piece_b) = if is_per_pixel(self.meta, t.id) {
                         (Some(t), scale, scale_b)
                     } else {
-                        if !scale_ok || !is_finite(self.meta, t) {
+                        if !scale_ok || !is_finite(self.meta, t.id) {
                             *self.unsafe_rewrite = true;
                             return;
                         }
-                        let tb = bounds_of(self.meta, t);
+                        let tb = bounds_of(self.meta, t.id);
                         let (prod, prod_b) = if scale == self.one {
                             (t, tb)
                         } else {
                             (
-                                mk_binary(self.theory, Name::Multiply, t, scale),
+                                self.theory.make_binary(Name::Multiply, t, scale),
                                 binary_range_impl(Name::Multiply, tb, scale_b, TY_FLOAT, TY_FLOAT),
                             )
                         };
@@ -454,7 +473,7 @@ pub fn collect_affine_candidates(theory: &mut Theory, roots: &[Term]) -> bool {
 
                     if let Some(entry) = self.coeffs.iter_mut().find(|(k, _, _)| *k == key) {
                         if let Some(atom) = key
-                            && !is_finite(self.meta, atom)
+                            && !is_finite(self.meta, atom.id)
                         {
                             *self.unsafe_rewrite = true;
                             return;
@@ -466,7 +485,7 @@ pub fn collect_affine_candidates(theory: &mut Theory, roots: &[Term]) -> bool {
                             *self.unsafe_rewrite = true;
                             return;
                         }
-                        let combined = mk_binary(self.theory, op, entry.1, piece_scale);
+                        let combined = self.theory.make_binary(op, entry.1, piece_scale);
                         entry.1 = combined;
                         entry.2 = combined_b;
                         *self.changed_shape = true;
@@ -479,7 +498,7 @@ pub fn collect_affine_candidates(theory: &mut Theory, roots: &[Term]) -> bool {
                                 (self.neg_one, self.neg_one_bounds)
                             } else {
                                 (
-                                    mk_unary(self.theory, Name::Negate, piece_scale),
+                                    self.theory.make_unary(Name::Negate, piece_scale),
                                     unary_range_impl(Name::Negate, piece_b, TY_FLOAT),
                                 )
                             }
@@ -493,9 +512,11 @@ pub fn collect_affine_candidates(theory: &mut Theory, roots: &[Term]) -> bool {
 
             let mut walker = AffineWalk {
                 theory,
+                enodes: &enodes,
                 meta: &meta,
-                links: &links,
+                is_linear: &is_linear,
                 usage: &usage,
+                zero_id: zero.id,
                 one,
                 neg_one,
                 one_bounds,
@@ -517,25 +538,22 @@ pub fn collect_affine_candidates(theory: &mut Theory, roots: &[Term]) -> bool {
                 match key {
                     Some(atom) => {
                         acc = if coeff == neg_one {
-                            mk_binary(theory, Name::Subtract, acc, atom)
+                            theory.make_binary(Name::Subtract, acc, atom)
                         } else if coeff == one {
-                            mk_binary(theory, Name::Add, acc, atom)
+                            theory.make_binary(Name::Add, acc, atom)
                         } else {
-                            let prod = mk_binary(theory, Name::Multiply, atom, coeff);
-                            mk_binary(theory, Name::Add, acc, prod)
+                            let prod = theory.make_binary(Name::Multiply, atom, coeff);
+                            theory.make_binary(Name::Add, acc, prod)
                         };
                     }
                     None => scalar_offset = Some(coeff),
                 }
             }
             if let Some(offset) = scalar_offset {
-                acc = mk_binary(theory, Name::Add, acc, offset);
+                acc = theory.make_binary(Name::Add, acc, offset);
             }
 
-            let d = i64::from(
-                meta.get(region_root.0 as usize)
-                    .is_some_and(|m| m.has_any_free()),
-            );
+            let d = i64::from(region_root.map != SlotMapId::EMPTY);
             let pref = -2 - d;
             theory.insert_check_affine((region_root, acc, pref));
             any_affine = true;

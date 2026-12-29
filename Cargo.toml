@@ -26,7 +26,7 @@ camino = "1.2.5"
 url = "2.5.8"
 clap = { version = "4.6.6", features = ["derive"] }
 criterion = "0.8.2"
-oatlog = { git = "https://github.com/EddieRydell/oatlog.git", rev = "5b1f03ec4751ee157a048becc6f5d563384f76dd" }
+oatlog = { git = "https://github.com/EddieRydell/oatlog.git", rev = "5953305a80a38b9649784732a59c21afeae31a64" }
 donder-esat = { path = "crates/donder-esat" }
 donder-frontend = { path = "crates/donder-frontend" }
 donder-compiler = { path = "crates/donder-compiler" }
