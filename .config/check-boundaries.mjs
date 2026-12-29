@@ -20,7 +20,7 @@ async function cargoAsync(...args) {
 
 // Direct production edges. Compute transitive permissions here so adding a
 // dependency to a leaf never requires editing all of its consumers.
-const applications = ['compiler', 'editor', 'frontend', 'import', 'language', 'language-server', 'model', 'output', 'preview', 'project-io']
+const applications = ['compiler', 'editor', 'frontend', 'gpu', 'import', 'language', 'language-server', 'model', 'output', 'preview', 'project-io']
 const roots = {
   language: [],
   'runtime-iram': [],
@@ -34,13 +34,14 @@ const roots = {
   'device-protocol': ['language'],
   esat: ['language'],
   compiler: ['language', 'runtime', 'esat'],
+  gpu: ['compiler', 'language', 'runtime'],
   runtime: ['language', 'runtime-iram'],
   import: ['audio-analysis', 'language', 'model', 'project-io'],
   output: ['language', 'model', 'runtime'],
   'fixture-capture': ['language', 'model', 'output'],
-  preview: ['audio-analysis', 'compiler', 'editor', 'language', 'model', 'project-io'],
+  preview: ['audio-analysis', 'compiler', 'editor', 'gpu', 'language', 'model', 'project-io'],
   cli: applications,
-  web: ['audio-analysis', 'compiler', 'editor', 'import', 'language', 'language-server', 'model', 'output', 'preview', 'project-io', 'runtime'],
+  web: ['audio-analysis', 'compiler', 'editor', 'gpu', 'import', 'language', 'language-server', 'model', 'output', 'preview', 'project-io', 'runtime'],
   desktop: [...applications, 'audio-analysis', 'device-protocol', 'fixture-capture', 'runtime'],
 }
 

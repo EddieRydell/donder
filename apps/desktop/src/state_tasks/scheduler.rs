@@ -125,4 +125,5 @@ pub(crate) struct RenderRefreshPayload {
     pub sequence_id: donder_model::SequenceId,
     pub project_epoch: u32,
     pub project_revision: u32,
+    pub compute_backend: donder_editor::dto::ComputeBackend,
 }

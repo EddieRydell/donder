@@ -79,6 +79,11 @@ impl<'a, 'w> Playback<'a, 'w> {
     pub(crate) fn apply(&mut self, time: SampleTime, command: ConsoleCommand) {
         apply(self.show, &mut self.workspace, time, command);
     }
+
+    #[cfg(feature = "host")]
+    pub(crate) fn into_workspace(self) -> Workspace<'w> {
+        self.workspace
+    }
 }
 
 /// The frame `ticks` after a start at `frame_rate`: the nearest, as frame
@@ -148,7 +153,7 @@ impl<'a> SequenceFrame<'a> {
     }
 }
 
-fn output_frames<'a>(
+pub(crate) fn output_frames<'a>(
     show: Show<'a>,
     bytes: &'a [u8],
 ) -> impl ExactSizeIterator<Item = OutputFrame<'a>> + 'a {

@@ -1209,6 +1209,7 @@ mod tests {
             project_revision: snapshot.project_revision,
             sequence_id,
             project,
+            compute_backend: donder_editor::dto::ComputeBackend::Cpu,
         };
         let result = donder_compiler::Compiler::default().compile(
             request

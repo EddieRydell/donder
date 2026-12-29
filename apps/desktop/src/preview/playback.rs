@@ -1,5 +1,7 @@
 use std::time::Instant;
 
+use donder_editor::dto::ComputeBackend;
+use donder_gpu::{GpuContext, GpuPlayback};
 use donder_language::ConsoleEvent;
 use donder_language::sample_time_from_seconds_f64;
 use donder_language::time::PlaybackRate;
@@ -58,9 +60,16 @@ impl ClockAnchor {
 /// before it and the exact show tick.
 type FrameKey = (u32, u64, u32);
 
+enum PlaybackEngine {
+    Cpu(Box<ShowPlayback>),
+    Gpu(Box<GpuPlayback>),
+}
+
 pub(crate) struct PreviewPlayback {
     /// A sequence, or a console and the commands it has received.
-    content: Option<Box<ShowPlayback>>,
+    content: Option<PlaybackEngine>,
+    compute_backend: ComputeBackend,
+    gpu: Option<GpuContext>,
     colors: Vec<PreviewColor>,
     unlit: PreviewColor,
     clock: ClockAnchor,
@@ -71,9 +80,11 @@ pub(crate) struct PreviewPlayback {
 }
 
 impl PreviewPlayback {
-    pub(crate) fn new(unlit: PreviewColor) -> Self {
+    pub(crate) fn new(unlit: PreviewColor, compute_backend: ComputeBackend) -> Self {
         Self {
             content: None,
+            compute_backend,
+            gpu: None,
             colors: Vec::new(),
             unlit,
             clock: ClockAnchor {
@@ -87,6 +98,44 @@ impl PreviewPlayback {
             },
             commands: 0,
             last_frame: None,
+        }
+    }
+
+    pub(crate) fn set_compute_backend(
+        &mut self,
+        compute_backend: ComputeBackend,
+    ) -> Result<(), PreviewPlaybackError> {
+        if self.compute_backend == compute_backend {
+            return Ok(());
+        }
+        self.compute_backend = compute_backend;
+        let prepared = match self.content.take() {
+            None => return Ok(()),
+            Some(PlaybackEngine::Cpu(pb)) => pb.prepared().clone(),
+            Some(PlaybackEngine::Gpu(pb)) => pb.prepared().clone(),
+        };
+        self.content = Some(self.build_engine(prepared)?);
+        self.last_frame = None;
+        Ok(())
+    }
+
+    fn build_engine(
+        &mut self,
+        prepared: PreparedShow,
+    ) -> Result<PlaybackEngine, PreviewPlaybackError> {
+        match self.compute_backend {
+            ComputeBackend::Cpu => Ok(PlaybackEngine::Cpu(Box::new(prepared.into_playback()))),
+            ComputeBackend::Gpu => {
+                let ctx = match &mut self.gpu {
+                    Some(ctx) => ctx,
+                    slot @ None => slot.insert(
+                        GpuContext::new().map_err(|e| PreviewPlaybackError::Gpu(e.to_string()))?,
+                    ),
+                };
+                let pb = GpuPlayback::from_prepared(ctx, prepared, 1)
+                    .map_err(|e| PreviewPlaybackError::Gpu(e.to_string()))?;
+                Ok(PlaybackEngine::Gpu(Box::new(pb)))
+            }
         }
     }
 
@@ -107,20 +156,17 @@ impl PreviewPlayback {
     ) -> Result<(), PreviewPlaybackError> {
         let content = match show {
             None => None,
-            Some(bytes) => Some(Box::new(
-                PreparedShow::decode(bytes)
-                    .map_err(PreviewPlaybackError::Decode)?
-                    .into_playback(),
-            )),
+            Some(bytes) => {
+                let prepared = PreparedShow::decode(bytes).map_err(PreviewPlaybackError::Decode)?;
+                if prepared.pixel_count() != instance_count {
+                    return Err(PreviewPlaybackError::PixelCount {
+                        sequence: prepared.pixel_count(),
+                        scene: instance_count,
+                    });
+                }
+                Some(self.build_engine(prepared)?)
+            }
         };
-        if let Some(content) = content.as_ref()
-            && content.prepared().pixel_count() != instance_count
-        {
-            return Err(PreviewPlaybackError::PixelCount {
-                sequence: content.prepared().pixel_count(),
-                scene: instance_count,
-            });
-        }
         self.content = content;
         self.colors.clear();
         self.colors.resize(instance_count, self.unlit);
@@ -131,10 +177,18 @@ impl PreviewPlayback {
     /// Apply a performance's inputs, in order, to the console the Preview
     /// plays; a show that does not read their controls ignores them.
     pub(crate) fn apply_console_events(&mut self, events: &[ConsoleEvent]) {
-        if let Some(playback) = self.content.as_mut() {
-            for event in events {
-                playback.apply(*event);
+        match self.content.as_mut() {
+            Some(PlaybackEngine::Cpu(playback)) => {
+                for event in events {
+                    playback.apply(*event);
+                }
             }
+            Some(PlaybackEngine::Gpu(playback)) => {
+                for event in events {
+                    playback.apply(*event);
+                }
+            }
+            None => {}
         }
         self.commands = self.commands.wrapping_add(1);
     }
@@ -182,9 +236,24 @@ impl PreviewPlayback {
         if self.last_frame == Some(key) {
             return Ok(false);
         }
-        let evaluated = content.evaluate(sample_time);
-        for (target, color) in self.colors.iter_mut().zip(evaluated.colors()) {
-            *target = PreviewColor::opaque(color.to_bytes());
+        match content {
+            PlaybackEngine::Cpu(playback) => {
+                let evaluated = playback.evaluate(sample_time);
+                for (target, color) in self.colors.iter_mut().zip(evaluated.colors()) {
+                    *target = PreviewColor::opaque(color.to_bytes());
+                }
+            }
+            PlaybackEngine::Gpu(playback) => {
+                let ctx = self.gpu.as_ref().ok_or_else(|| {
+                    PreviewPlaybackError::Gpu("GPU context is not initialized".into())
+                })?;
+                let frame_colors = playback
+                    .evaluate_frame(ctx, sample_time)
+                    .map_err(|e| PreviewPlaybackError::Gpu(e.to_string()))?;
+                for (target, color) in self.colors.iter_mut().zip(&frame_colors) {
+                    *target = PreviewColor::opaque(color.to_bytes());
+                }
+            }
         }
         self.last_frame = Some(key);
         Ok(true)
@@ -200,11 +269,12 @@ impl PreviewPlayback {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum PreviewPlaybackError {
     Decode(LoadError),
     PixelCount { sequence: usize, scene: usize },
     ClockPosition,
+    Gpu(String),
 }
 
 impl std::fmt::Display for PreviewPlaybackError {
@@ -216,6 +286,7 @@ impl std::fmt::Display for PreviewPlaybackError {
                 "the sequence drives {sequence} pixels but the Preview shows {scene}"
             ),
             Self::ClockPosition => formatter.write_str("the playback position is out of range"),
+            Self::Gpu(message) => write!(formatter, "GPU preview evaluation failed: {message}"),
         }
     }
 }

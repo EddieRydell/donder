@@ -70,6 +70,7 @@ enum SigKeyNode {
 /// clip edits inside layers.
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(crate) struct SignalDagKey {
+    profile: crate::TargetProfile,
     nodes: Box<[SigKeyNode]>,
 }
 
@@ -863,6 +864,7 @@ fn extract_fused_view(
     stage1_guards: &HashMap<Term, Stage1GuardEntry>,
     meta: &[TermMeta],
     active_fuse_targets: &HashSet<Signal>,
+    profile: crate::TargetProfile,
     op_seen: &mut HashMap<usize, HashSet<(Vec<Signal>, u128)>>,
     op_witnesses: &mut HashMap<usize, Vec<(Term, SignalSlots)>>,
     probe_terms: &mut ProbeMap,
@@ -910,6 +912,7 @@ fn extract_fused_view(
         &extract_roots,
         initial_term_count,
         active_fuse_targets.clone(),
+        profile,
     );
     let mut dag_scratch_f = DagScratch::new(&extraction.best);
 
@@ -1083,6 +1086,7 @@ impl Compiler {
         );
         (
             SignalDagKey {
+                profile: self.db.profile,
                 nodes: nodes.into_boxed_slice(),
             },
             layer_ids.into_iter().collect(),
@@ -1299,6 +1303,7 @@ impl Compiler {
                 true,
                 &empty_fuse,
                 Some(&mut fuse_cfg),
+                self.db.profile,
             );
 
             let root_c = theory.find(root_sig);
@@ -1456,6 +1461,7 @@ impl Compiler {
                     &sat.stage1_guards,
                     &meta,
                     &fuse_cfg.op_fuse_targets,
+                    self.db.profile,
                     &mut op_seen,
                     &mut op_witnesses,
                     &mut probe_terms,
@@ -1474,6 +1480,7 @@ impl Compiler {
                     &sat.stage1_guards,
                     &meta,
                     &all_fuse_targets,
+                    self.db.profile,
                     &mut op_seen,
                     &mut op_witnesses,
                     &mut probe_terms,
@@ -1649,8 +1656,15 @@ impl Compiler {
 
             if !unresolved.is_empty() {
                 let empty_fuse = HashSet::new();
-                let _ =
-                    search::saturate_roots(theory, interner, &unresolved, false, &empty_fuse, None);
+                let _ = search::saturate_roots(
+                    theory,
+                    interner,
+                    &unresolved,
+                    false,
+                    &empty_fuse,
+                    None,
+                    self.db.profile,
+                );
                 (black_c, probe_meta, read_sig_of) = collect_probe_state(theory);
             }
 
@@ -1759,7 +1773,9 @@ impl Compiler {
                                 .unwrap_or_else(|| unreachable!("invalid prepared argument"));
                         c.value = bound;
                     }
-                    let choices = place_slots(vec![w.signal_slots.slots]).into_boxed_slice();
+                    let baseline = self.db.profile == crate::TargetProfile::GpuWgsl;
+                    let choices =
+                        place_slots(vec![w.signal_slots.slots], baseline).into_boxed_slice();
                     CachedOpWitness {
                         site: self.placement_key(w.site),
                         dark: w.dark,

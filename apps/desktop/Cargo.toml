@@ -28,6 +28,7 @@ donder-audio-analysis.workspace = true
 donder-fixture-capture.workspace = true
 donder-device-protocol = { workspace = true, features = ["diff"] }
 donder-compiler.workspace = true
+donder-gpu.workspace = true
 donder-runtime.workspace = true
 donder-import.workspace = true
 ignore.workspace = true

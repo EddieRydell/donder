@@ -83,7 +83,7 @@ pub use view_state::{
     SpatialGuideAxis, ViewStateUpdate,
 };
 pub use workspace::{
-    AppCommandId, AppSettings, ClipRasterSettings, CommandId, DocumentDescriptor,
+    AppCommandId, AppSettings, ClipRasterSettings, CommandId, ComputeBackend, DocumentDescriptor,
     DocumentObjectDescriptor, EditorBuffer, EditorCommandId, EditorTab, EditorViewMode, KeyBinding,
     ObjectKind, ProjectSearchMatch, ProjectSearchMatchKind, ProjectSearchRequest,
     ProjectSearchResponse, SequenceClipMatch, SequenceClipTimeMatch, SequenceFollowMode,

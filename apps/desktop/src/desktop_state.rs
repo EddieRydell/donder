@@ -172,8 +172,16 @@ impl DesktopState {
                                     )
                                     .map_err(|e| e.to_string())
                                     .and_then(|selected| {
+                                        let profile = match request.compute_backend {
+                                            donder_editor::dto::ComputeBackend::Cpu => {
+                                                donder_compiler::TargetProfile::CpuVm
+                                            }
+                                            donder_editor::dto::ComputeBackend::Gpu => {
+                                                donder_compiler::TargetProfile::GpuWgsl
+                                            }
+                                        };
                                         compiler
-                                            .compile(selected.program())
+                                            .compile_for_profile(selected.program(), profile)
                                             .map_err(|e| e.to_string())
                                     });
                                 if let Some(state) = render_state.upgrade() {
@@ -336,8 +344,10 @@ impl DesktopState {
             );
         }
         let settings = sanitize_app_settings(settings);
+        let prev_settings = self.snapshot().settings;
         let changed_autosave =
-            self.snapshot().settings.autosave_project_edits != settings.autosave_project_edits;
+            prev_settings.autosave_project_edits != settings.autosave_project_edits;
+        let changed_compute = prev_settings.compute_backend != settings.compute_backend;
         if changed_autosave {
             self.autosave_generation.fetch_add(1, Ordering::AcqRel);
         }
@@ -348,6 +358,9 @@ impl DesktopState {
         let snapshot = self.update_snapshot(|snapshot| snapshot.settings = settings);
         if changed_autosave && enabled {
             self.schedule_working_copy(false);
+        }
+        if changed_compute && let Some(project) = self.project_session() {
+            self.schedule_render_refresh(project);
         }
         snapshot
     }

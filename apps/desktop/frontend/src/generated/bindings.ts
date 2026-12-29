@@ -244,6 +244,8 @@ export type AppSettings = {
 	reopenPreviewWindow: boolean,
 	/**  The Preview shows the layout in 3D, from a camera that orbits it. */
 	previewThreeD: boolean,
+	/**  Where show frames are evaluated on desktop (Preview, live E1.31/Art-Net, exports). */
+	computeBackend?: ComputeBackend,
 	autosaveProjectEdits: boolean,
 	/**  Opt in to handing focus to the Preview during sequence playback. */
 	sequenceFocusPreview?: boolean,
@@ -360,6 +362,13 @@ export type CompositionGuiEdit =
  *  names made, in order. A console's collections start empty.
  */
 { type: "addMarkCollections"; collections: NewMarkCollection[] } | { type: "createLayer"; name: string; color: string } | { type: "createLayerAt"; name: string; color: string; x: number; y: number } | { type: "setLayerEnabled"; id: number; enabled: boolean } | { type: "addGraphOperatorNode"; initialColor: string; operator: SequenceGraphOperator; x: number; y: number } | { type: "moveGraphNodes"; positions: SequenceGraphNodePosition[] } | { type: "deleteGraphItems"; nodeIds: number[]; layerIds: number[]; edges: SequenceGraphEdge[] } | { type: "connectGraphNodes"; connection: SequenceGraphEdge } | { type: "reconnectGraphEdge"; previous: SequenceGraphEdge; connection: SequenceGraphEdge };
+
+/**  Where desktop playback and exports evaluate show frames. */
+export type ComputeBackend = 
+/**  32-bit strip VM on CPU. */
+"cpu" | 
+/**  Compiled WGSL compute shaders via wgpu. */
+"gpu";
 
 export type ConsoleAction = 
 /**  Play a copy of a clip for its length, on top of the copies playing. */

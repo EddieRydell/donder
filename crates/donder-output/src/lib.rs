@@ -27,9 +27,9 @@ use artnet::ArtNetSender;
 pub use capture_code::{CAPTURE_SLOT_SECONDS, CaptureCode, CaptureSlot};
 #[cfg(not(target_arch = "wasm32"))]
 use e131::E131Sender;
-#[cfg(not(target_arch = "wasm32"))]
-pub use fseq::encode_fseq;
 pub use fseq::{FseqError, FseqStep, FseqStream, setup_fseq_channel};
+#[cfg(not(target_arch = "wasm32"))]
+pub use fseq::{encode_fseq, encode_fseq_packed};
 pub use test_pattern::{OutputTest, TestError, TestPattern, TestSelection};
 
 /// An E1.31 or Art-Net controller's channels across all its universes,

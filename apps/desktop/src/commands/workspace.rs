@@ -9,7 +9,10 @@ pub(crate) fn update_app_settings(
     state: State<'_, DesktopState>,
 ) -> AppSnapshot {
     let snapshot = state.update_app_settings(settings);
-    if let Err(error) = preview.set_three_d(snapshot.settings.preview_three_d) {
+    if let Err(error) = preview
+        .set_three_d(snapshot.settings.preview_three_d)
+        .and_then(|()| preview.set_compute_backend(snapshot.settings.compute_backend))
+    {
         return state.update_snapshot(|snapshot| {
             snapshot.preview_error = Some(format!("Preview failed: {error}"));
         });

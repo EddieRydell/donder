@@ -1,6 +1,6 @@
 use super::{DesktopState, lock_unpoisoned};
 use donder_editor::dto::{
-    ExportProgress, GuiDocumentRequest, PreviewAppearance, SequenceExportOptions,
+    ComputeBackend, ExportProgress, GuiDocumentRequest, PreviewAppearance, SequenceExportOptions,
 };
 use donder_model::SequenceId;
 use donder_project_io::ProjectSession;
@@ -104,22 +104,76 @@ impl DesktopState {
         let step = donder_output::FseqStep::from_millis(step_millis)
             .ok_or("The FSEQ frame step must be at least 1 ms.")?;
         progress(ExportProgress::Preparing);
-        let (session, id, prepared, labels) = self.prepare_selected_outputs(request, selected)?;
-        let Some(sequence) = session.project().get::<donder_model::Sequence>(id) else {
-            unreachable!("the export request resolved to this sequence");
-        };
-        let media = session
-            .audio_asset(&sequence.audio)
-            .filter(|asset| asset.is_available())
-            .and_then(|asset| asset.relative_path.file_name());
-        donder_output::encode_fseq(
-            prepared,
-            donder_output::setup_fseq_channel(session.project()),
-            step,
-            media,
-            |completed, total| progress(ExportProgress::Rendering { completed, total }),
-        )
-        .map_err(|error| error.describe(|index| &labels[index]).to_string())
+        let compute = self.persistence.settings().compute_backend;
+        match compute {
+            ComputeBackend::Cpu => {
+                let (session, id, prepared, labels) =
+                    self.prepare_selected_outputs(request, selected)?;
+                let Some(sequence) = session.project().get::<donder_model::Sequence>(id) else {
+                    unreachable!("the export request resolved to this sequence");
+                };
+                let media = session
+                    .audio_asset(&sequence.audio)
+                    .filter(|asset| asset.is_available())
+                    .and_then(|asset| asset.relative_path.file_name());
+                donder_output::encode_fseq(
+                    prepared,
+                    donder_output::setup_fseq_channel(session.project()),
+                    step,
+                    media,
+                    |completed, total| progress(ExportProgress::Rendering { completed, total }),
+                )
+                .map_err(|error| error.describe(|index| &labels[index]).to_string())
+            }
+            ComputeBackend::Gpu => {
+                let (session, id) = self.sequence_export_session(request)?;
+                let donder_editor::exports::OutputSelection { ports, labels } =
+                    donder_editor::exports::select_outputs(&session, selected)?;
+                let gpu_show = donder_compiler::Compiler::default()
+                    .compile_gpu(
+                        session
+                            .project()
+                            .show(
+                                donder_model::ShowId::Sequence(id),
+                                donder_model::Retain::Outputs(&ports),
+                            )
+                            .map_err(|e| e.to_string())?
+                            .program(),
+                    )
+                    .map_err(|e| e.to_string())?;
+                let Some(sequence) = session.project().get::<donder_model::Sequence>(id) else {
+                    unreachable!("the export request resolved to this sequence");
+                };
+                let media = session
+                    .audio_asset(&sequence.audio)
+                    .filter(|asset| asset.is_available())
+                    .and_then(|asset| asset.relative_path.file_name());
+                let batch_frames = donder_gpu::recommended_batch_frames(&gpu_show.prepared);
+                let mut ctx = donder_gpu::GpuContext::new().map_err(|e| e.to_string())?;
+                let playback = donder_gpu::GpuPlayback::new(&mut ctx, &gpu_show, batch_frames)
+                    .map_err(|e| e.to_string())?;
+                let ctx_ref: &donder_gpu::GpuContext = &ctx;
+                donder_output::encode_fseq_packed(
+                    gpu_show.prepared,
+                    donder_output::setup_fseq_channel(session.project()),
+                    step,
+                    media,
+                    batch_frames,
+                    |offsets, channels| {
+                        let plan = playback.prepared().gpu_output_plan(offsets, channels);
+                        let packer = playback.create_output_packer(ctx_ref, &plan);
+                        Ok((playback, packer))
+                    },
+                    |(playback, packer), times, out| {
+                        playback
+                            .evaluate_batch_packed(ctx_ref, packer, times, out)
+                            .map_err(|e| e.to_string())
+                    },
+                    |completed, total| progress(ExportProgress::Rendering { completed, total }),
+                )
+                .map_err(|error| error.describe(|index| &labels[index]).to_string())
+            }
+        }
     }
 
     pub(crate) fn prepare_attached_preview(
@@ -141,11 +195,13 @@ impl DesktopState {
             }
             self.export_session_locked(request)?
         };
+        let compute = self.persistence.settings().compute_backend;
         lock_unpoisoned(&self.playback.preview_exporter).export(
             &session,
             id,
             (appearance, self.preview_view()),
             export,
+            compute,
             file,
             |_| {},
         )
@@ -160,11 +216,13 @@ impl DesktopState {
         progress: impl FnMut(ExportProgress),
     ) -> Result<(), String> {
         let (session, id) = self.sequence_export_session(request)?;
+        let compute = self.persistence.settings().compute_backend;
         lock_unpoisoned(&self.playback.preview_exporter).export(
             &session,
             id,
             (appearance, self.preview_view()),
             export,
+            compute,
             output,
             progress,
         )

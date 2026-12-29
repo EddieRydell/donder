@@ -1,5 +1,5 @@
 [workspace]
-members = ["apps/web", "apps/desktop", "crates/donder-preview", "crates/donder-runtime", "crates/donder-runtime-iram", "crates/donder-language", "crates/donder-device-protocol", "crates/donder-model", "crates/donder-data-derive", "crates/donder-frontend", "crates/donder-esat", "crates/donder-compiler", "crates/donder-editor", "crates/donder-output", "crates/donder-project-io", "crates/donder-language-server", "crates/donder-cli", "crates/donder-test-support", "crates/donder-audio-analysis", "crates/donder-import", "crates/donder-fixture-capture", "crates/donder-workspace-hack"]
+members = ["apps/web", "apps/desktop", "crates/donder-preview", "crates/donder-runtime", "crates/donder-runtime-iram", "crates/donder-language", "crates/donder-device-protocol", "crates/donder-model", "crates/donder-data-derive", "crates/donder-frontend", "crates/donder-esat", "crates/donder-compiler", "crates/donder-gpu", "crates/donder-editor", "crates/donder-output", "crates/donder-project-io", "crates/donder-language-server", "crates/donder-cli", "crates/donder-test-support", "crates/donder-audio-analysis", "crates/donder-import", "crates/donder-fixture-capture", "crates/donder-workspace-hack"]
 exclude = ["firmware/esp32"]
 resolver = "2"
 
@@ -30,6 +30,7 @@ oatlog = { git = "https://github.com/EddieRydell/oatlog.git", rev = "39ea0dc7607
 donder-esat = { path = "crates/donder-esat" }
 donder-frontend = { path = "crates/donder-frontend" }
 donder-compiler = { path = "crates/donder-compiler" }
+donder-gpu = { path = "crates/donder-gpu" }
 donder-audio-analysis = { path = "crates/donder-audio-analysis" }
 donder-data-derive = { path = "crates/donder-data-derive" }
 donder-device-protocol = { path = "crates/donder-device-protocol" }

@@ -18,6 +18,7 @@ clap.workspace = true
 mimalloc.workspace = true
 donder-frontend.workspace = true
 donder-compiler.workspace = true
+donder-gpu.workspace = true
 donder-language = { workspace = true, features = ["surface"] }
 donder-model.workspace = true
 donder-output.workspace = true

@@ -78,6 +78,42 @@ impl PreparedShow {
         self.show().outputs()
     }
 
+    /// Total packed byte length of all controller outputs for one frame.
+    #[cfg(feature = "host")]
+    pub fn output_bytes(&self) -> usize {
+        self.layout.output_bytes
+    }
+
+    /// The discrete frame index for temporal dithering at `time`.
+    #[cfg(feature = "host")]
+    pub fn frame_number_at(&self, time: SampleTime) -> u32 {
+        crate::playback::frame_at(time.as_ticks(), self.show().frame_rate())
+    }
+
+    /// Pack logical pixel `colors` into controller output bytes at `time`,
+    /// applying the show's exact gamma, temporal dithering, color order, and
+    /// channel patching. `outputs` must have length [`Self::output_bytes`].
+    #[cfg(feature = "host")]
+    pub fn pack_outputs(
+        &self,
+        time: SampleTime,
+        colors: &[donder_language::values::Color],
+        outputs: &mut [u8],
+    ) {
+        let show = self.show();
+        let frame = crate::playback::frame_at(time.as_ticks(), show.frame_rate());
+        crate::patch::evaluate(show, colors, outputs, frame);
+    }
+
+    /// Slice packed frame bytes from [`Self::pack_outputs`] into per-output frames.
+    #[cfg(feature = "host")]
+    pub fn output_frames<'a>(
+        &'a self,
+        bytes: &'a [u8],
+    ) -> impl ExactSizeIterator<Item = crate::OutputFrame<'a>> + 'a {
+        crate::playback::output_frames(self.show(), bytes)
+    }
+
     pub fn clip_count(&self) -> usize {
         self.show().clip_count()
     }
@@ -226,6 +262,20 @@ impl ShowPlayback {
             &mut self.router,
             time,
         );
+    }
+
+    /// Advance console state to `time` and expose its workspace for GPU scheduling.
+    #[cfg(feature = "host")]
+    pub(crate) fn advance_for_gpu(&mut self, time: SampleTime) -> crate::workspace::Workspace<'_> {
+        let show = self.prepared.show();
+        advance(
+            show,
+            &self.prepared.layout,
+            &mut self.buffer,
+            &mut self.router,
+            time,
+        )
+        .into_workspace()
     }
 
     /// Apply a console command at `time`, without routing.

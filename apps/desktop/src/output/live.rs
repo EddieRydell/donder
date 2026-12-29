@@ -83,10 +83,15 @@ impl LiveOutputService {
     /// Play `playing` to the controllers its show was prepared on.
     pub(crate) fn play(&mut self, playing: Playing) -> LiveOutputSnapshot {
         let controllers = playing.controllers.clone();
-        self.start(
-            &controllers,
-            LiveFeed::Playing(Box::new(PlayingOutput::new(playing))),
-        )
+        match PlayingOutput::new(playing) {
+            Ok(output) => self.start(&controllers, LiveFeed::Playing(Box::new(output))),
+            Err(error) => {
+                let mut snapshot = preparing_snapshot(self.generation, &controllers);
+                fail_snapshot(&mut snapshot, format!("Output could not start: {error}"));
+                self.snapshot = snapshot.clone();
+                snapshot
+            }
+        }
     }
 
     /// Send a performance's new inputs to the output that plays it.

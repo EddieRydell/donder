@@ -54,7 +54,7 @@ pub const fn stage_weight(stage: u8) -> u128 {
     }
 }
 
-/// Relative runtime cost of an IR opcode on the target VM / ESP32.
+/// Relative runtime cost of an IR opcode on the target VM.
 /// Shared by e-saturation extraction and whole-show lexical scoring.
 pub fn op_weight(op: Name) -> u128 {
     match op {

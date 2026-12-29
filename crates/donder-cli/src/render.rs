@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::fmt::Write;
 use std::ops::Range;
 
+use donder_editor::dto::ComputeBackend;
 use donder_frontend::data::canonical_duration;
 use donder_language::{time::sample_time_from_frame, values::Color};
 use donder_model::{FixtureId, Layout, SequenceId};
@@ -43,55 +44,70 @@ pub(crate) fn render(
     id: &SequenceId,
     times: Times,
     targets: &[String],
+    compute: ComputeBackend,
 ) -> Result<String, String> {
     let times = times.expand()?;
     let project = session.project();
     let name = |id: donder_model::ObjectId| session.address_of(id).object().to_string();
     let layout = project.layout().object();
     let selected = selected_fixtures(layout, &name(project.root().layout.into()), targets)?;
-    let prepared = donder_compiler::Compiler::default()
-        .compile(
-            project
-                .show(
-                    donder_model::ShowId::Sequence(*id),
-                    donder_model::Retain::All,
-                )
-                .map_err(|e| e.to_string())?
-                .program(),
+    let selected_show = project
+        .show(
+            donder_model::ShowId::Sequence(*id),
+            donder_model::Retain::All,
         )
         .map_err(|e| e.to_string())?;
+    let mut compiler = donder_compiler::Compiler::default();
+    let (prepared, gpu_show) = match compute {
+        ComputeBackend::Cpu => (
+            compiler
+                .compile(selected_show.program())
+                .map_err(|e| e.to_string())?,
+            None,
+        ),
+        ComputeBackend::Gpu => {
+            let gpu = compiler
+                .compile_gpu(selected_show.program())
+                .map_err(|e| e.to_string())?;
+            (gpu.prepared.clone(), Some(gpu))
+        }
+    };
     let rate = prepared.frame_rate();
     let frame_count = prepared.frame_count();
     // Each fixture's label and selected pixels, or `None` when none are.
-    let labels = prepared
-        .fixtures()
-        .iter()
-        .map(|fixture| {
-            let name = layout
-                .fixture(FixtureId(fixture.id))
-                .map(|fixture| fixture.name.as_str())
-                .ok_or("A prepared fixture is missing from the layout.")?;
-            let pixels: Vec<usize> = match &selected {
-                None => (0..fixture.pixel_count as usize).collect(),
-                Some(parts) => parts.get(&fixture.id).map_or_else(Vec::new, |spans| {
-                    (0..fixture.pixel_count)
-                        .filter(|pixel| spans.iter().any(|span| span.contains(pixel)))
-                        .map(|pixel| pixel as usize)
-                        .collect()
-                }),
-            };
-            Ok((!pixels.is_empty()).then(|| (format!("{name} ({}):", pixels.len()), pixels)))
-        })
-        .collect::<Result<Vec<_>, String>>()?;
+    let mut pixel_offset = 0usize;
+    let labels =
+        prepared
+            .fixtures()
+            .iter()
+            .map(|fixture| {
+                let start = pixel_offset;
+                pixel_offset += fixture.pixel_count as usize;
+                let name = layout
+                    .fixture(FixtureId(fixture.id))
+                    .map(|fixture| fixture.name.as_str())
+                    .ok_or("A prepared fixture is missing from the layout.")?;
+                let pixels: Vec<usize> = match &selected {
+                    None => (0..fixture.pixel_count as usize).collect(),
+                    Some(parts) => parts.get(&fixture.id).map_or_else(Vec::new, |spans| {
+                        (0..fixture.pixel_count)
+                            .filter(|pixel| spans.iter().any(|span| span.contains(pixel)))
+                            .map(|pixel| pixel as usize)
+                            .collect()
+                    }),
+                };
+                Ok((!pixels.is_empty())
+                    .then(|| (format!("{name} ({}):", pixels.len()), start, pixels)))
+            })
+            .collect::<Result<Vec<_>, String>>()?;
     let width = labels
         .iter()
         .flatten()
-        .map(|(label, _)| label.len())
+        .map(|(label, _, _)| label.len())
         .max()
         .unwrap_or(0);
     let sequence = name((*id).into());
-    let mut playback = prepared.into_playback();
-    let mut text = String::new();
+    let mut resolved_times = Vec::with_capacity(times.len());
     for time in times {
         let time_text = canonical_duration(time);
         let past_end = || format!("{time_text} is past the end of `{sequence}`.");
@@ -100,12 +116,52 @@ pub(crate) fn render(
             .filter(|&frame| frame < frame_count)
             .ok_or_else(past_end)?;
         let sample_time = sample_time_from_frame(frame, rate).map_err(|_| past_end())?;
-        let _ = writeln!(text, "{sequence} @ {time_text} (frame {frame})");
-        for (label, fixture) in labels.iter().zip(playback.evaluate(sample_time).fixtures()) {
-            if let Some((label, pixels)) = label {
-                let colors: Vec<Color> =
-                    pixels.iter().map(|&pixel| fixture.pixels[pixel]).collect();
-                let _ = writeln!(text, "  {label:<width$} {}", runs(&colors));
+        resolved_times.push((time_text, frame, sample_time));
+    }
+    let mut text = String::new();
+    match gpu_show {
+        None => {
+            let mut playback = prepared.into_playback();
+            for (time_text, frame, sample_time) in resolved_times {
+                let _ = writeln!(text, "{sequence} @ {time_text} (frame {frame})");
+                let evaluated = playback.evaluate(sample_time);
+                let all_colors = evaluated.colors();
+                for (label, offset, pixels) in labels.iter().flatten() {
+                    let colors: Vec<Color> = pixels
+                        .iter()
+                        .map(|&pixel| all_colors[offset + pixel])
+                        .collect();
+                    let _ = writeln!(text, "  {label:<width$} {}", runs(&colors));
+                }
+            }
+        }
+        Some(gpu_show) => {
+            const GPU_RENDER_BATCH: usize = 64;
+            let mut ctx = donder_gpu::GpuContext::new().map_err(|e| e.to_string())?;
+            let batch_cap = resolved_times.len().clamp(1, GPU_RENDER_BATCH) as u32;
+            let mut gpu_pb = donder_gpu::GpuPlayback::new(&mut ctx, &gpu_show, batch_cap)
+                .map_err(|e| e.to_string())?;
+            let plan_pixels = gpu_pb.plan_pixels() as usize;
+            for chunk in resolved_times.chunks(GPU_RENDER_BATCH) {
+                let sample_times: Vec<_> = chunk.iter().map(|&(_, _, st)| st).collect();
+                let batch_colors = gpu_pb
+                    .evaluate_batch(&ctx, &sample_times)
+                    .map_err(|e| e.to_string())?;
+                for (ci, (time_text, frame, _)) in chunk.iter().enumerate() {
+                    let _ = writeln!(text, "{sequence} @ {time_text} (frame {frame})");
+                    let all_colors = if plan_pixels == 0 {
+                        &[][..]
+                    } else {
+                        &batch_colors[ci * plan_pixels..(ci + 1) * plan_pixels]
+                    };
+                    for (label, offset, pixels) in labels.iter().flatten() {
+                        let colors: Vec<Color> = pixels
+                            .iter()
+                            .map(|&pixel| all_colors[offset + pixel])
+                            .collect();
+                        let _ = writeln!(text, "  {label:<width$} {}", runs(&colors));
+                    }
+                }
             }
         }
     }

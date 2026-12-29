@@ -13,6 +13,7 @@ pub(crate) fn set_preview_appearance(
     let persisted = state.persistence().preview_window();
     let snapshot = state.snapshot();
     preview.set_three_d(snapshot.settings.preview_three_d)?;
+    preview.set_compute_backend(snapshot.settings.compute_backend)?;
     if snapshot.settings.reopen_preview_window && persisted.open && !snapshot.preview_open {
         preview.open_or_focus(app, persisted)?;
         return Ok(state.update_snapshot(|snapshot| {

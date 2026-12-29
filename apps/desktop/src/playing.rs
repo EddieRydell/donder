@@ -4,7 +4,8 @@
 
 use std::time::{Duration, Instant};
 
-use donder_editor::dto::{AudioTransportSnapshot, AudioTransportState};
+use donder_editor::dto::{AudioTransportSnapshot, AudioTransportState, ComputeBackend};
+use donder_gpu::{GpuContext, GpuOutputPacker, GpuPlayback};
 use donder_language::sample_time_from_seconds_f64;
 use donder_language::time::PlaybackRate;
 use donder_language::{
@@ -30,6 +31,8 @@ pub(crate) struct Playing {
     pub(crate) controllers: Vec<(ControllerId, Controller)>,
     /// Numbers what plays, so a follower tells one show from the next.
     pub(crate) generation: u32,
+    /// Compute target chosen when this show was prepared.
+    pub(crate) compute_backend: ComputeBackend,
 }
 
 /// The clock a show plays on.
@@ -115,11 +118,21 @@ impl Playing {
     }
 }
 
+enum OutputEngine {
+    Cpu(ShowPlayback),
+    Gpu {
+        ctx: GpuContext,
+        playback: Box<GpuPlayback>,
+        packer: GpuOutputPacker,
+        out_buf: Vec<u8>,
+    },
+}
+
 /// A show played to controllers: its playback, the inputs applied so far and
 /// the frame last rendered.
 pub(crate) struct PlayingOutput {
     playing: Playing,
-    playback: ShowPlayback,
+    engine: OutputEngine,
     /// How many of the inputs the playback applied.
     applied: usize,
     rendered: Option<RenderedFrame>,
@@ -141,15 +154,32 @@ pub(crate) struct OutputTick<'a> {
 }
 
 impl PlayingOutput {
-    pub(crate) fn new(playing: Playing) -> Self {
+    pub(crate) fn new(playing: Playing) -> Result<Self, String> {
+        let engine = match playing.compute_backend {
+            ComputeBackend::Cpu => OutputEngine::Cpu(playing.show.clone().into_playback()),
+            ComputeBackend::Gpu => {
+                let mut ctx = GpuContext::new().map_err(|e| e.to_string())?;
+                let output_bytes = playing.show.output_bytes();
+                let plan = playing.show.gpu_native_output_plan();
+                let playback = GpuPlayback::from_prepared(&mut ctx, playing.show.clone(), 1)
+                    .map_err(|e| e.to_string())?;
+                let packer = playback.create_output_packer(&ctx, &plan);
+                OutputEngine::Gpu {
+                    ctx,
+                    playback: Box::new(playback),
+                    packer,
+                    out_buf: Vec::with_capacity(output_bytes),
+                }
+            }
+        };
         let mut output = Self {
-            playback: playing.show.clone().into_playback(),
+            engine,
             playing,
             applied: 0,
             rendered: None,
         };
         output.apply(&[]);
-        output
+        Ok(output)
     }
 
     /// Whether the show plays on a performance's session clock, whose inputs
@@ -162,7 +192,10 @@ impl PlayingOutput {
     pub(crate) fn apply(&mut self, events: &[ConsoleEvent]) {
         self.playing.events.extend_from_slice(events);
         for event in &self.playing.events[self.applied..] {
-            self.playback.apply(*event);
+            match &mut self.engine {
+                OutputEngine::Cpu(playback) => playback.apply(*event),
+                OutputEngine::Gpu { playback, .. } => playback.apply(*event),
+            }
         }
         self.applied = self.playing.events.len();
     }
@@ -173,7 +206,7 @@ impl PlayingOutput {
         &mut self,
         audio: &AudioTransportSnapshot,
     ) -> Result<OutputTick<'_>, PlayingRenderError> {
-        let frame_rate = self.playback.prepared().frame_rate();
+        let frame_rate = self.playing.show.frame_rate();
         let (generation, time, interval, moving) = match self.playing.clock {
             PlayClock::Audio => {
                 if matches!(
@@ -211,13 +244,33 @@ impl PlayingOutput {
         let key = (generation, self.applied, time.as_ticks());
         let rendered = match self.rendered.take() {
             Some(rendered) if rendered.key == key => rendered,
-            _ => RenderedFrame {
-                key,
-                controller_frames: controller_frames(
-                    &self.playback.evaluate(time),
-                    &self.playing.controllers,
-                ),
-            },
+            _ => {
+                let frames = match &mut self.engine {
+                    OutputEngine::Cpu(playback) => {
+                        controller_frames(&playback.evaluate(time), &self.playing.controllers)
+                    }
+                    OutputEngine::Gpu {
+                        ctx,
+                        playback,
+                        packer,
+                        out_buf,
+                    } => {
+                        out_buf.clear();
+                        playback
+                            .evaluate_batch_packed(ctx, packer, &[time], out_buf)
+                            .map_err(|e| PlayingRenderError::Gpu(e.to_string()))?;
+                        let prepared = playback.prepared();
+                        controller_frames_iter(
+                            prepared.output_frames(out_buf),
+                            &self.playing.controllers,
+                        )
+                    }
+                };
+                RenderedFrame {
+                    key,
+                    controller_frames: frames,
+                }
+            }
         };
         Ok(OutputTick {
             frames: &self.rendered.insert(rendered).controller_frames,
@@ -232,6 +285,7 @@ pub(crate) enum PlayingRenderError {
     ClockUnavailable { state: AudioTransportState },
     InvalidClock(SampleTimeError),
     InvalidPlaybackSpeed(String),
+    Gpu(String),
 }
 
 impl std::fmt::Display for PlayingRenderError {
@@ -245,6 +299,7 @@ impl std::fmt::Display for PlayingRenderError {
                 write!(formatter, "the playback position is invalid: {error}")
             }
             Self::InvalidPlaybackSpeed(message) => formatter.write_str(message),
+            Self::Gpu(message) => write!(formatter, "GPU output evaluation failed: {message}"),
         }
     }
 }
@@ -258,8 +313,14 @@ fn controller_frames(
     frame: &donder_runtime::SequenceFrame<'_>,
     controllers: &[(ControllerId, Controller)],
 ) -> Vec<OutputFrame> {
-    frame
-        .outputs()
+    controller_frames_iter(frame.outputs(), controllers)
+}
+
+fn controller_frames_iter<'a>(
+    outputs: impl ExactSizeIterator<Item = donder_runtime::OutputFrame<'a>>,
+    controllers: &[(ControllerId, Controller)],
+) -> Vec<OutputFrame> {
+    outputs
         .map(|output| OutputFrame {
             controller: controllers[output.output.controller_index as usize].0,
             slots: output.bytes.to_vec(),

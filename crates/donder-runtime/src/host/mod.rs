@@ -8,6 +8,7 @@ use crate::show::PreparedShow;
 #[cfg(feature = "builder")]
 mod builder;
 mod clip;
+pub mod gpu;
 mod render;
 pub use render::{RenderedRaster, render_clip_raster};
 

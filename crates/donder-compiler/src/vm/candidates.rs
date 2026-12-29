@@ -23,17 +23,17 @@ impl Database {
     }
 }
 
-pub(crate) fn place_slots(slots_list: Vec<Slots>) -> Vec<Shared<Choice>> {
+pub(crate) fn place_slots(slots_list: Vec<Slots>, baseline: bool) -> Vec<Shared<Choice>> {
     let mut choices = Vec::with_capacity(slots_list.len() * 2);
     for slots in slots_list {
-        place(&mut choices, slots, false);
+        place(&mut choices, slots, baseline);
     }
     choices
 }
 
-pub(crate) fn place_one(slots: Slots) -> Vec<Shared<Choice>> {
+pub(crate) fn place_one(slots: Slots, baseline: bool) -> Vec<Shared<Choice>> {
     let mut choices = Vec::with_capacity(2);
-    place(&mut choices, slots, false);
+    place(&mut choices, slots, baseline);
     choices
 }
 

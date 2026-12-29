@@ -5,7 +5,7 @@
 //! directly to VM [`Slots`].
 use super::{
     Name,
-    dag_extract::{DagScratch, ExtractionState, prepare_extraction_with_fuse},
+    dag_extract::{DagScratch, ExtractionState, TargetProfile, prepare_extraction_with_fuse},
 };
 use crate::{
     store::{TermStore, shapes::CoeffRef},
@@ -924,6 +924,7 @@ pub(crate) fn saturate_roots(
     run_spec: bool,
     fuse_targets: &HashSet<Signal>,
     mut fuse_cfg: Option<&mut FuseConfig>,
+    profile: TargetProfile,
 ) -> SaturatedRoots {
     interner.reset_pass_state();
     for &r in batch_roots {
@@ -1122,6 +1123,7 @@ pub(crate) fn saturate_roots(
         &extract_roots,
         initial_term_count,
         fuse_targets.clone(),
+        profile,
     );
 
     // Score stage-1 specializations against the single final extraction.
@@ -1178,9 +1180,18 @@ fn extract_jobs_from_theory(
     batch_roots: Vec<Applied<Term>>,
     jobs: &[CompileBodyJob<'_>],
     job_to_unique: &[usize],
+    profile: TargetProfile,
 ) -> Vec<Vec<(Box<[usize]>, Slots)>> {
     let empty_fuse = HashSet::new();
-    let sat = saturate_roots(theory, interner, &batch_roots, true, &empty_fuse, None);
+    let sat = saturate_roots(
+        theory,
+        interner,
+        &batch_roots,
+        true,
+        &empty_fuse,
+        None,
+        profile,
+    );
 
     let mut meta = vec![TermMeta::default(); theory.uf.term_.len()];
     for (t, m) in theory.term_meta_.iter_all() {
@@ -1304,8 +1315,9 @@ pub(crate) fn compile_bodies_to_slots(
     store: &mut TermStore,
     state: &mut Option<(Theory, SearchInterner)>,
     jobs: &[CompileBodyJob<'_>],
+    profile: TargetProfile,
 ) -> Vec<Vec<(Box<[usize]>, Slots)>> {
-    compile_bodies_to_slots_with_exposure(store, state, jobs, None).0
+    compile_bodies_to_slots_with_exposure(store, state, jobs, None, profile).0
 }
 
 /// Run batched equality saturation on `jobs`, optionally seeding show-level
@@ -1317,6 +1329,7 @@ pub(crate) fn compile_bodies_to_slots_with_exposure(
     state: &mut Option<(Theory, SearchInterner)>,
     jobs: &[CompileBodyJob<'_>],
     exposures: Option<&[(Applied<Term>, i64)]>,
+    profile: TargetProfile,
 ) -> (CompiledSlotsBatch, Vec<i64>) {
     if jobs.is_empty() {
         return (Vec::new(), Vec::new());
@@ -1379,7 +1392,8 @@ pub(crate) fn compile_bodies_to_slots_with_exposure(
         }
     }
 
-    let out = extract_jobs_from_theory(theory, interner, batch_roots, jobs, &job_to_unique);
+    let out =
+        extract_jobs_from_theory(theory, interner, batch_roots, jobs, &job_to_unique, profile);
 
     let pooled = if !exp_dst_roots.is_empty() {
         let mut by_root: HashMap<Term, i64> = HashMap::new();

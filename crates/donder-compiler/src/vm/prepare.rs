@@ -14,6 +14,17 @@ use donder_runtime::builder::{ConsoleProgram, LiveStore};
 
 impl Compiler {
     pub fn compile(&mut self, show: CheckedShow<'_>) -> Result<PreparedShow, TargetError> {
+        self.compile_for_profile(show, crate::TargetProfile::CpuVm)
+    }
+
+    /// Compile a show for a specific target cost/lowering profile (`CpuVm` or
+    /// `GpuWgsl`), returning the portable [`PreparedShow`].
+    pub fn compile_for_profile(
+        &mut self,
+        show: CheckedShow<'_>,
+        profile: crate::TargetProfile,
+    ) -> Result<PreparedShow, TargetError> {
+        self.db.profile = profile;
         self.build(show, None)
     }
     #[cfg(any(test, feature = "tooling"))]
@@ -21,11 +32,12 @@ impl Compiler {
         &mut self,
         show: CheckedShow<'_>,
     ) -> Result<(PreparedShow, String), TargetError> {
+        self.db.profile = crate::TargetProfile::CpuVm;
         let mut listing = String::new();
         let prepared = self.build(show, Some(&mut listing))?;
         Ok((prepared, listing))
     }
-    fn build(
+    pub(crate) fn build(
         &mut self,
         show: CheckedShow<'_>,
         listing: Option<&mut String>,

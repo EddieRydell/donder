@@ -47,6 +47,9 @@ pub struct AppSettings {
     pub reopen_preview_window: bool,
     /// The Preview shows the layout in 3D, from a camera that orbits it.
     pub preview_three_d: bool,
+    /// Where show frames are evaluated on desktop (Preview, live E1.31/Art-Net, exports).
+    #[serde(default)]
+    pub compute_backend: ComputeBackend,
     pub autosave_project_edits: bool,
     /// Opt in to handing focus to the Preview during sequence playback.
     #[serde(default)]
@@ -76,6 +79,7 @@ impl Default for AppSettings {
             editor_view_mode: EditorViewMode::Gui,
             reopen_preview_window: true,
             preview_three_d: false,
+            compute_backend: ComputeBackend::Cpu,
             sequence_focus_preview: false,
             autosave_project_edits: true,
             sequence_initial_zoom_mode: SequenceInitialZoomMode::FitToWidth,
@@ -93,6 +97,17 @@ impl Default for AppSettings {
             keybindings: Vec::new(),
         }
     }
+}
+
+/// Where desktop playback and exports evaluate show frames.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum ComputeBackend {
+    /// 32-bit strip VM on CPU.
+    #[default]
+    Cpu,
+    /// Compiled WGSL compute shaders via wgpu.
+    Gpu,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]

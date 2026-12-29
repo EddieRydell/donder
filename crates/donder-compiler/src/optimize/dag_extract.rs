@@ -13,7 +13,31 @@ use std::collections::{HashMap, HashSet};
 
 const FUSE_READ_SIG_PENALTY: u128 = 1u128 << 64;
 
-fn enode_head_cost(node: TermEnode, stage: i64) -> u128 {
+/// Compilation target cost/lowering profile used at extraction and lowering time.
+/// E-saturation itself (`donder-esat`) stays completely target-agnostic.
+#[derive(Copy, Clone, Debug, Default, Eq, PartialEq, Hash)]
+pub enum TargetProfile {
+    /// 32-bit strip VM (CPU / ESP32).
+    #[default]
+    CpuVm,
+    /// WGSL compute shader target (1 thread per pixel, hardware SFUs).
+    GpuWgsl,
+}
+
+fn op_weight_for(profile: TargetProfile, op: Name) -> u128 {
+    match profile {
+        TargetProfile::CpuVm => donder_esat::op_weight(op),
+        TargetProfile::GpuWgsl => match op {
+            Name::Power => 4,
+            Name::Sin | Name::Cos | Name::Tan | Name::Exp | Name::Log | Name::Atan2 => 3,
+            Name::Hsv => 4,
+            Name::Sqrt | Name::Smoothstep | Name::Divide | Name::Remainder => 2,
+            _ => 1,
+        },
+    }
+}
+
+fn enode_head_cost(profile: TargetProfile, node: TermEnode, stage: i64) -> u128 {
     let w = donder_esat::stage_weight(stage.clamp(0, 4) as u8);
     match node {
         TermEnode::Absent() | TermEnode::Index(..) | TermEnode::Tap(..) | TermEnode::TapSig(..) => {
@@ -23,13 +47,14 @@ fn enode_head_cost(node: TermEnode, stage: i64) -> u128 {
             4096u128.saturating_add(w)
         }
         TermEnode::Unary(op, _) | TermEnode::Binary(op, _, _) | TermEnode::Ternary(op, _, _, _) => {
-            w * donder_esat::op_weight(op)
+            w * op_weight_for(profile, op)
         }
         _ => w,
     }
 }
 
 fn enode_head_cost_with_fuse(
+    profile: TargetProfile,
     theory: &Theory,
     node: TermEnode,
     stage: i64,
@@ -43,7 +68,7 @@ fn enode_head_cost_with_fuse(
     {
         return FUSE_READ_SIG_PENALTY;
     }
-    enode_head_cost(node, stage)
+    enode_head_cost(profile, node, stage)
 }
 
 pub(super) fn for_each_enode_child(
@@ -214,6 +239,7 @@ pub(crate) struct ExtractionState {
     initial_term_count: u32,
     none_term: Term,
     fuse_targets: HashSet<Signal>,
+    profile: TargetProfile,
 }
 
 impl ExtractionState {
@@ -369,8 +395,8 @@ impl ExtractionState {
                         scratch.credited[lt.id.0 as usize] = true;
                         scratch.credited[rt.id.0 as usize] = true;
                         credit = credit
-                            .saturating_add(enode_head_cost(ln, 4))
-                            .saturating_add(enode_head_cost(rn, 4));
+                            .saturating_add(enode_head_cost(self.profile, ln, 4))
+                            .saturating_add(enode_head_cost(self.profile, rn, 4));
                         if xt == a
                             && yt == b
                             && xt.id != yt.id
@@ -399,8 +425,8 @@ impl ExtractionState {
                             scratch.credited[xt.id.0 as usize] = true;
                             scratch.credited[yt.id.0 as usize] = true;
                             credit = credit
-                                .saturating_add(enode_head_cost(xn, 4))
-                                .saturating_add(enode_head_cost(yn, 4));
+                                .saturating_add(enode_head_cost(self.profile, xn, 4))
+                                .saturating_add(enode_head_cost(self.profile, yn, 4));
                         }
                         continue;
                     }
@@ -411,14 +437,14 @@ impl ExtractionState {
                         && uniform_mul(ln)
                     {
                         scratch.credited[lt.id.0 as usize] = true;
-                        credit = credit.saturating_add(enode_head_cost(ln, 4));
+                        credit = credit.saturating_add(enode_head_cost(self.profile, ln, 4));
                     } else if op == Name::Add
                         && can_absorb(scratch, rt.id, 4)
                         && let Some(rn) = scratch.chosen[rt.id.0 as usize].map(|s| s.node)
                         && uniform_mul(rn)
                     {
                         scratch.credited[rt.id.0 as usize] = true;
-                        credit = credit.saturating_add(enode_head_cost(rn, 4));
+                        credit = credit.saturating_add(enode_head_cost(self.profile, rn, 4));
                     }
                 }
                 TermEnode::Binary(Name::Multiply, st_t, wt) => {
@@ -436,8 +462,8 @@ impl ExtractionState {
                         scratch.credited[st_t.id.0 as usize] = true;
                         scratch.credited[wt.id.0 as usize] = true;
                         credit = credit
-                            .saturating_add(enode_head_cost(sn, st))
-                            .saturating_add(enode_head_cost(wn, st));
+                            .saturating_add(enode_head_cost(self.profile, sn, st))
+                            .saturating_add(enode_head_cost(self.profile, wn, st));
                     }
                 }
                 TermEnode::Ternary(Name::Hsv, ht, st_t, vt) => {
@@ -475,8 +501,8 @@ impl ExtractionState {
                         scratch.credited[st_t.id.0 as usize] = true;
                         scratch.credited[vt.id.0 as usize] = true;
                         credit = credit
-                            .saturating_add(enode_head_cost(sn, st))
-                            .saturating_add(enode_head_cost(vn, st));
+                            .saturating_add(enode_head_cost(self.profile, sn, st))
+                            .saturating_add(enode_head_cost(self.profile, vn, st));
                         if can_absorb(scratch, ht.id, st)
                             && let Some(
                                 h_sh @ ShapeEnode {
@@ -501,8 +527,8 @@ impl ExtractionState {
                                     scratch.credited[ht.id.0 as usize] = true;
                                     scratch.credited[side.id.0 as usize] = true;
                                     credit = credit
-                                        .saturating_add(enode_head_cost(hn, st))
-                                        .saturating_add(enode_head_cost(on, st));
+                                        .saturating_add(enode_head_cost(self.profile, hn, st))
+                                        .saturating_add(enode_head_cost(self.profile, on, st));
                                     break;
                                 }
                             }
@@ -519,7 +545,7 @@ impl ExtractionState {
                             && g == bl
                         {
                             scratch.credited[side.id.0 as usize] = true;
-                            credit = credit.saturating_add(enode_head_cost(rn, st));
+                            credit = credit.saturating_add(enode_head_cost(self.profile, rn, st));
                             break;
                         }
                     }
@@ -584,6 +610,7 @@ impl ExtractionState {
                 break;
             };
             total = total.saturating_add(enode_head_cost_with_fuse(
+                self.profile,
                 theory,
                 shape.node,
                 self.min_stage[idx],
@@ -945,6 +972,7 @@ pub(crate) fn prepare_extraction_with_fuse(
     roots: &[Applied<Term>],
     initial_term_count: u32,
     fuse_targets: HashSet<Signal>,
+    profile: TargetProfile,
 ) -> ExtractionState {
     let num_terms = theory.uf.term_.len();
     let none_term = theory.uf.term_.find_root_imm(theory.global_none().id);
@@ -975,10 +1003,14 @@ pub(crate) fn prepare_extraction_with_fuse(
         let ti = t.id.0 as usize;
         match node {
             TermEnode::GuardedFold(..) => {
-                guarded_folds[ti].push(shape);
+                if profile != TargetProfile::GpuWgsl {
+                    guarded_folds[ti].push(shape);
+                }
             }
             TermEnode::PackedFold(..) => {
-                packed_folds[ti].push(shape);
+                if profile != TargetProfile::GpuWgsl {
+                    packed_folds[ti].push(shape);
+                }
             }
             _ => {
                 candidates[ti].push(shape);
@@ -1043,6 +1075,7 @@ pub(crate) fn prepare_extraction_with_fuse(
     let mut seen_children: Vec<Term> = Vec::with_capacity(8);
     let raw_best = extract_bellman_ford(num_terms, &enodes, |t, shape, costs| {
         let head_cost = enode_head_cost_with_fuse(
+            profile,
             theory,
             shape.node,
             min_stage[t.0 as usize],
@@ -1083,5 +1116,6 @@ pub(crate) fn prepare_extraction_with_fuse(
         initial_term_count,
         none_term,
         fuse_targets,
+        profile,
     }
 }

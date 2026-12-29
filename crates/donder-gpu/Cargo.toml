@@ -1,0 +1,31 @@
+[package]
+name = "donder-gpu"
+edition.workspace = true
+version.workspace = true
+description = "WGSL GPU compute playback and batch export runner for Donder shows"
+license = "MIT"
+
+[lib]
+doctest = false
+
+[dependencies]
+bytemuck.workspace = true
+donder-compiler.workspace = true
+donder-language = { workspace = true, features = ["vm"] }
+donder-runtime.workspace = true
+donder-workspace-hack.workspace = true
+futures-executor.workspace = true
+rayon.workspace = true
+wgpu.workspace = true
+
+[dev-dependencies]
+camino.workspace = true
+donder-model.workspace = true
+donder-project-io.workspace = true
+donder-test-support.workspace = true
+
+[target.'cfg(target_os = "windows")'.dev-dependencies]
+mimalloc.workspace = true
+
+[lints]
+workspace = true

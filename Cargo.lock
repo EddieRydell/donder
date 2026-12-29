@@ -1785,6 +1785,7 @@ dependencies = [
  "donder-compiler",
  "donder-editor",
  "donder-frontend",
+ "donder-gpu",
  "donder-import",
  "donder-language",
  "donder-language-server",
@@ -1840,6 +1841,7 @@ dependencies = [
  "donder-editor",
  "donder-fixture-capture",
  "donder-frontend",
+ "donder-gpu",
  "donder-import",
  "donder-language",
  "donder-language-server",
@@ -1934,6 +1936,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "donder-gpu"
+version = "0.3.0"
+dependencies = [
+ "bytemuck",
+ "camino",
+ "donder-compiler",
+ "donder-language",
+ "donder-model",
+ "donder-project-io",
+ "donder-runtime",
+ "donder-test-support",
+ "donder-workspace-hack",
+ "futures-executor",
+ "mimalloc",
+ "rayon",
+ "wgpu",
+]
+
+[[package]]
 name = "donder-import"
 version = "0.3.0"
 dependencies = [
@@ -2019,6 +2040,7 @@ dependencies = [
  "donder-audio-analysis",
  "donder-compiler",
  "donder-editor",
+ "donder-gpu",
  "donder-language",
  "donder-model",
  "donder-project-io",

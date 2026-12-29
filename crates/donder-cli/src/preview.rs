@@ -25,6 +25,9 @@ pub(super) struct Preview {
     /// Look in 3D from this many degrees above straight on, from -85 to 85.
     #[arg(long, allow_negative_numbers = true)]
     pitch: Option<f32>,
+    /// Where to evaluate frames (`cpu` or `gpu`).
+    #[arg(long, value_enum, default_value_t = super::ComputeArg::Cpu)]
+    compute: super::ComputeArg,
 }
 
 impl Preview {
@@ -93,6 +96,7 @@ impl Preview {
                 ids[0],
                 (appearance, view),
                 export,
+                self.compute.into(),
                 writer,
                 |_| {},
             )

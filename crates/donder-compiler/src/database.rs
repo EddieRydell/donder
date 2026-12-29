@@ -1,5 +1,6 @@
 //! Checked declarations introduce lexical scopes. Closed calling conventions
 //! are native vectors of formals stored directly in [`crate::store::TermStore`].
+use crate::TargetProfile;
 use crate::compose::show::{CachedSignalGraph, SignalDagKey};
 use crate::optimize::search::{self, CompileBodyJob};
 use crate::show::Binding;
@@ -39,11 +40,13 @@ pub(crate) type CompiledBody = Shared<[(Shared<[usize]>, Shared<Choice>)]>;
 
 #[derive(Default)]
 pub(crate) struct Database {
+    pub(crate) profile: TargetProfile,
     pub(crate) store: TermStore,
     pub(crate) bind_cache: BindCache,
     store_defs: HashMap<CheckedDefinition, (Applied<Term>, Env, u32)>,
-    compiled: HashMap<CompiledKey, CompiledBody>,
+    compiled: HashMap<(TargetProfile, CompiledKey), CompiledBody>,
     pub(crate) signal_cache: HashMap<SignalDagKey, CachedSignalGraph>,
+    pub(crate) wgsl_cache: HashMap<u128, crate::gpu::GpuProgram>,
     pub(crate) search_state: Option<(
         donder_esat::engine::Theory,
         donder_esat::engine::SearchInterner,
@@ -83,10 +86,11 @@ impl Database {
         keys: &[CompiledKey],
         exposures: Option<&[(Applied<Term>, i64)]>,
     ) -> (Vec<CompiledBody>, Vec<i64>) {
+        let profile = self.profile;
         let mut missing: Vec<CompiledKey> = Vec::new();
         let mut seen: std::collections::HashSet<&CompiledKey> = std::collections::HashSet::new();
         for key in keys {
-            if !self.compiled.contains_key(key) && seen.insert(key) {
+            if !self.compiled.contains_key(&(profile, key.clone())) && seen.insert(key) {
                 missing.push(key.clone());
             }
         }
@@ -120,23 +124,27 @@ impl Database {
                 &mut self.search_state,
                 &jobs,
                 exposures,
+                self.profile,
             );
             if !got_pooled.is_empty() {
                 pooled = got_pooled;
             }
+            let baseline = self.profile == TargetProfile::GpuWgsl;
             for (key, slots_list) in missing.into_iter().zip(solved) {
                 let mut choices = Vec::with_capacity(slots_list.len() * 2);
                 for (keep, slots) in slots_list {
                     let keep_arc: Shared<[usize]> = Shared::from(keep);
-                    for choice in place_one(slots) {
+                    for choice in place_one(slots, baseline) {
                         choices.push((keep_arc.clone(), choice));
                     }
                 }
-                self.compiled.insert(key, Shared::from(choices));
+                self.compiled.insert((profile, key), Shared::from(choices));
             }
         }
         (
-            keys.iter().map(|k| self.compiled[k].clone()).collect(),
+            keys.iter()
+                .map(|k| self.compiled[&(profile, k.clone())].clone())
+                .collect(),
             pooled,
         )
     }
@@ -164,12 +172,17 @@ impl Database {
             keep_all,
             bake,
         };
-        let slots_list =
-            search::compile_bodies_to_slots(&mut self.store, &mut self.search_state, &[job])
-                .remove(0);
+        let slots_list = search::compile_bodies_to_slots(
+            &mut self.store,
+            &mut self.search_state,
+            &[job],
+            self.profile,
+        )
+        .remove(0);
+        let baseline = self.profile == TargetProfile::GpuWgsl;
         let mut choices = Vec::with_capacity(slots_list.len() * 2);
         for (_keep, slots) in slots_list {
-            choices.extend(place_one(slots));
+            choices.extend(place_one(slots, baseline));
         }
         choices
     }

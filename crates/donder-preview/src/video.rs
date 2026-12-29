@@ -6,8 +6,9 @@ use std::io::{Seek, SeekFrom, Write};
 use std::num::NonZeroU32;
 
 use camino::Utf8Path;
-use donder_editor::dto::{ExportProgress, PreviewAppearance, PreviewExport};
+use donder_editor::dto::{ComputeBackend, ExportProgress, PreviewAppearance, PreviewExport};
 use donder_language::time::SampleTime;
+use donder_language::values::Color;
 use donder_model::SequenceId;
 use donder_project_io::ProjectSession;
 use fdk_aac::enc::{AudioObjectType, BitRate, ChannelMode, Encoder, EncoderParams, Transport};
@@ -66,24 +67,30 @@ const UNPLACED_SAMPLE: Sample = Sample {
     data_size: 0,
 };
 
+/// Frames evaluated per GPU submission during MP4 video export.
+const GPU_EXPORT_BATCH_FRAMES: u32 = 64;
+
 /// Keep the offscreen GPU device and clip programs warm between edits.
 /// Every export still gets a fresh playback clock and the latest layout.
 #[derive(Default)]
 pub struct PreviewExporter {
     renderer: Option<PreviewFrameRenderer>,
     compiler: donder_compiler::Compiler,
+    gpu: Option<donder_gpu::GpuContext>,
     revision: u64,
 }
 
 impl PreviewExporter {
     /// Render a PNG or H.264/AAC MP4. Both use the Preview clock, including
     /// between authored frame boundaries. Only the container starts at zero.
+    #[allow(clippy::too_many_arguments)]
     pub fn export(
         &mut self,
         session: &ProjectSession,
         sequence: SequenceId,
         (appearance, view): (PreviewAppearance, PreviewView),
         export: PreviewExport,
+        compute: ComputeBackend,
         output: &mut (impl Write + Seek),
         mut progress: impl FnMut(ExportProgress),
     ) -> Result<(), String> {
@@ -100,19 +107,47 @@ impl PreviewExporter {
                 Some(_) => {}
             }
         }
-        let prepared = self
-            .compiler
-            .compile(
-                project
-                    .show(
-                        donder_model::ShowId::Sequence(sequence),
-                        donder_model::Retain::All,
-                    )
-                    .map_err(|e| e.to_string())?
-                    .program(),
+        let selected = project
+            .show(
+                donder_model::ShowId::Sequence(sequence),
+                donder_model::Retain::All,
             )
             .map_err(|e| e.to_string())?;
-        let duration = u64::from(prepared.duration().as_ticks());
+        let batch_cap = match export {
+            PreviewExport::Frame { .. } => 1,
+            PreviewExport::Video { .. } => GPU_EXPORT_BATCH_FRAMES,
+        };
+        let mut gpu_playback = None;
+        let mut cpu_playback = None;
+        let duration = match compute {
+            ComputeBackend::Cpu => {
+                let prepared = self
+                    .compiler
+                    .compile(selected.program())
+                    .map_err(|e| e.to_string())?;
+                let d = u64::from(prepared.duration().as_ticks());
+                cpu_playback = Some(prepared.into_playback());
+                d
+            }
+            ComputeBackend::Gpu => {
+                let gpu_show = self
+                    .compiler
+                    .compile_gpu(selected.program())
+                    .map_err(|e| e.to_string())?;
+                let d = u64::from(gpu_show.prepared.duration().as_ticks());
+                let ctx = match &mut self.gpu {
+                    Some(ctx) => ctx,
+                    slot @ None => {
+                        slot.insert(donder_gpu::GpuContext::new().map_err(|e| e.to_string())?)
+                    }
+                };
+                let pb = donder_gpu::GpuPlayback::new(ctx, &gpu_show, batch_cap)
+                    .map_err(|e| e.to_string())?;
+                gpu_playback = Some(pb);
+                d
+            }
+        };
+        let gpu_ctx = self.gpu.as_ref();
         let tick = |time| {
             donder_language::sample_time_from_seconds_f64(time)
                 .map(|time| u64::from(time.as_ticks()))
@@ -147,7 +182,6 @@ impl PreviewExporter {
                 .map(|position_radius| PreviewInstance { position_radius })
                 .collect(),
         );
-        let mut playback = prepared.into_playback();
         let renderer = match &mut self.renderer {
             Some(renderer) => renderer,
             slot @ None => slot
@@ -156,11 +190,8 @@ impl PreviewExporter {
         let mut colors = vec![style.unlit_color(); scene.instances.len()];
         let (width, height) = (VIDEO_SIZE.width as usize, VIDEO_SIZE.height as usize);
         let mut rgba = vec![0u8; width * height * 4];
-        let mut render = |at, pixels: &mut [u8]| {
-            for (target, color) in colors
-                .iter_mut()
-                .zip(playback.evaluate(SampleTime::from_ticks(at)).colors())
-            {
+        let mut draw_colors = |frame_colors: &[Color], pixels: &mut [u8]| {
+            for (target, color) in colors.iter_mut().zip(frame_colors) {
                 *target = PreviewColor::opaque(color.to_bytes());
             }
             renderer
@@ -168,7 +199,15 @@ impl PreviewExporter {
                 .map_err(|error| error.to_string())
         };
         let Some(frames_per_second) = frames_per_second else {
-            render(start as u32, &mut rgba)?;
+            let at = SampleTime::from_ticks(start as u32);
+            match (&mut cpu_playback, &mut gpu_playback, gpu_ctx) {
+                (Some(pb), _, _) => draw_colors(pb.evaluate(at).colors(), &mut rgba)?,
+                (_, Some(pb), Some(ctx)) => {
+                    let frame_colors = pb.evaluate_frame(ctx, at).map_err(|e| e.to_string())?;
+                    draw_colors(&frame_colors, &mut rgba)?;
+                }
+                _ => return Err("Preview evaluator was not initialized.".into()),
+            }
             progress(ExportProgress::Saving);
             return image::codecs::png::PngEncoder::new(output)
                 .write_image(
@@ -228,6 +267,11 @@ impl PreviewExporter {
         let mut yuv = YUVBuffer::new(width, height);
         let mut audio_entry = song.as_ref().map(|song| song.entry.clone());
         let mut next_audio = 0usize;
+        let mut gpu_batch_colors: Vec<Color> = Vec::new();
+        let mut gpu_batch_start = 0u32;
+        let mut gpu_batch_len = 0u32;
+        let mut gpu_batch_times: Vec<SampleTime> =
+            Vec::with_capacity(GPU_EXPORT_BATCH_FRAMES as usize);
         for index in 0..total {
             if index % fps == 0 {
                 progress(ExportProgress::Rendering {
@@ -235,7 +279,39 @@ impl PreviewExporter {
                     total,
                 });
             }
-            render((start + offset(index)) as u32, &mut rgba)?;
+            let tick_at = (start + offset(index)) as u32;
+            match (&mut cpu_playback, &mut gpu_playback, gpu_ctx) {
+                (Some(pb), _, _) => {
+                    draw_colors(
+                        pb.evaluate(SampleTime::from_ticks(tick_at)).colors(),
+                        &mut rgba,
+                    )?;
+                }
+                (_, Some(pb), Some(ctx)) => {
+                    if index >= gpu_batch_start + gpu_batch_len || gpu_batch_len == 0 {
+                        let count = GPU_EXPORT_BATCH_FRAMES.min(total - index);
+                        gpu_batch_times.clear();
+                        for i in 0..count {
+                            gpu_batch_times
+                                .push(SampleTime::from_ticks((start + offset(index + i)) as u32));
+                        }
+                        gpu_batch_colors = pb
+                            .evaluate_batch(ctx, &gpu_batch_times)
+                            .map_err(|e| e.to_string())?;
+                        gpu_batch_start = index;
+                        gpu_batch_len = count;
+                    }
+                    let slot = (index - gpu_batch_start) as usize;
+                    let stride = pb.plan_pixels() as usize;
+                    let frame_colors = if stride == 0 {
+                        &[][..]
+                    } else {
+                        &gpu_batch_colors[slot * stride..(slot + 1) * stride]
+                    };
+                    draw_colors(frame_colors, &mut rgba)?;
+                }
+                _ => return Err("Preview evaluator was not initialized.".into()),
+            }
             yuv.read_rgba8(RgbaSliceU8::new(&rgba, (width, height)));
             let bitstream = encoder
                 .encode(&yuv)

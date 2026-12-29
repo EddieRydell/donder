@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::persistence::PersistedWindowState;
 use donder_device_protocol::console::{EVENT_BYTES, decode_event, encode_event};
-use donder_editor::dto::{AudioTransportState, PlaybackSpeed, PreviewAppearance};
+use donder_editor::dto::{AudioTransportState, ComputeBackend, PlaybackSpeed, PreviewAppearance};
 use donder_language::ConsoleEvent;
 
 pub(crate) const PREVIEW_HOST_ARGUMENT: &str = "--donder-preview-host";
@@ -13,6 +13,8 @@ pub(crate) struct PreviewStartup {
     pub(crate) appearance: PreviewAppearance,
     pub(crate) window: Option<PersistedWindowState>,
     pub(crate) three_d: bool,
+    #[serde(default)]
+    pub(crate) compute_backend: ComputeBackend,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -50,6 +52,10 @@ pub(crate) enum PreviewCommand {
     /// Show the layout flat, or in 3D from a camera the mouse orbits.
     SetThreeD {
         three_d: bool,
+    },
+    /// Switch frame evaluation between CPU VM and GPU WGSL compute shaders.
+    SetComputeBackend {
+        compute_backend: ComputeBackend,
     },
     Focus,
     ReleaseFocus,

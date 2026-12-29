@@ -21,6 +21,7 @@ impl DesktopState {
             project_revision: snapshot.project_revision,
             project,
             sequence_id,
+            compute_backend: snapshot.settings.compute_backend,
         };
         self.enqueue_render_refresh(request);
     }
@@ -43,6 +44,7 @@ impl DesktopState {
             project_revision: snapshot.project_revision,
             project,
             sequence_id,
+            compute_backend: snapshot.settings.compute_backend,
         };
         self.enqueue_render_refresh(request);
     }
@@ -80,6 +82,7 @@ impl DesktopState {
                     events: Vec::new(),
                     controllers: crate::playing::project_controllers(request.project.project()),
                     generation: self.next_playing_generation(),
+                    compute_backend: request.compute_backend,
                 });
                 self.clear_render_error_if_set();
                 // A performance owns live output while it runs.

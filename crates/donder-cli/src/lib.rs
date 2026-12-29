@@ -1,7 +1,25 @@
 #![deny(unsafe_code)]
 use camino::Utf8PathBuf;
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueEnum};
 use core::time::Duration;
+use donder_editor::dto::ComputeBackend;
+
+/// CLI value for `--compute <cpu|gpu>`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
+pub(crate) enum ComputeArg {
+    #[default]
+    Cpu,
+    Gpu,
+}
+
+impl From<ComputeArg> for ComputeBackend {
+    fn from(value: ComputeArg) -> Self {
+        match value {
+            ComputeArg::Cpu => Self::Cpu,
+            ComputeArg::Gpu => Self::Gpu,
+        }
+    }
+}
 
 mod live;
 mod preview;
@@ -67,6 +85,9 @@ enum Command {
         /// Milliseconds between frames; defaults to the step closest to each sequence's frame rate.
         #[arg(long)]
         step_ms: Option<u8>,
+        /// Where to evaluate frames (`cpu` or `gpu`).
+        #[arg(long, value_enum, default_value_t = ComputeArg::Cpu)]
+        compute: ComputeArg,
     },
     /// Print each fixture's colors at the given times of a sequence, with
     /// repeated colors written once as `#rrggbb×count`.
@@ -86,6 +107,9 @@ enum Command {
         /// Only this fixture or group of the active layout; repeat for several.
         #[arg(long)]
         target: Vec<String>,
+        /// Where to evaluate frames (`cpu` or `gpu`).
+        #[arg(long, value_enum, default_value_t = ComputeArg::Cpu)]
+        compute: ComputeArg,
     },
     /// Put a show's layout, controllers and routes in this new project, from
     /// an xLights show folder or a Vixen profile folder.
@@ -268,7 +292,11 @@ pub fn run(cli: Cli) -> Result<(), String> {
             );
             Ok(())
         }
-        Command::ExportFseq { exports, step_ms } => export_fseq(&cli.path, &exports, step_ms),
+        Command::ExportFseq {
+            exports,
+            step_ms,
+            compute,
+        } => export_fseq(&cli.path, &exports, step_ms, compute.into()),
         Command::Render {
             sequence,
             at,
@@ -276,6 +304,7 @@ pub fn run(cli: Cli) -> Result<(), String> {
             to,
             step,
             target,
+            compute,
         } => {
             let (session, ids) = load_sequences(&cli.path, std::iter::once(sequence.as_str()))?;
             let id = ids[0];
@@ -286,7 +315,10 @@ pub fn run(cli: Cli) -> Result<(), String> {
                     .zip(step)
                     .map(|((from, to), step)| (from, to, step)),
             };
-            print!("{}", render::render(&session, &id, times, &target)?);
+            print!(
+                "{}",
+                render::render(&session, &id, times, &target, compute.into())?
+            );
             Ok(())
         }
         Command::Test => test::run(&load(&cli.path)?),
@@ -398,6 +430,7 @@ fn export_fseq(
     path: &camino::Utf8Path,
     exports: &[String],
     step_ms: Option<u8>,
+    compute: ComputeBackend,
 ) -> Result<(), String> {
     let (pairs, unpaired) = exports.as_chunks::<2>();
     if !unpaired.is_empty() {
@@ -450,55 +483,47 @@ fn export_fseq(
         return Err("No controller of the project has an FSEQ channel.".into());
     }
 
-    // Each worker takes the next export until none is left; the results come
-    // back as they finish, so a long batch shows its progress.
-    let workers = std::thread::available_parallelism()
-        .map_or(1, core::num::NonZero::get)
-        .min(jobs.len());
-    let next = core::sync::atomic::AtomicUsize::new(0);
-    let (finished, results) = std::sync::mpsc::channel();
     let mut shown: Option<FseqChannels> = None;
     let mut failures = Vec::new();
-    std::thread::scope(|scope| {
-        for _ in 0..workers {
-            let finished = finished.clone();
-            let (session, placed, jobs, next) = (&session, &placed, &jobs, &next);
-            scope.spawn(move || {
-                while let Some(job) =
-                    jobs.get(next.fetch_add(1, core::sync::atomic::Ordering::Relaxed))
-                {
-                    let result = write_fseq(session, placed, job);
-                    if finished.send((job, result)).is_err() {
-                        break;
-                    }
+    match compute {
+        ComputeBackend::Cpu => {
+            // Each worker takes the next export until none is left; the results come
+            // back as they finish, so a long batch shows its progress.
+            let workers = std::thread::available_parallelism()
+                .map_or(1, core::num::NonZero::get)
+                .min(jobs.len());
+            let next = core::sync::atomic::AtomicUsize::new(0);
+            let (finished, results) = std::sync::mpsc::channel();
+            std::thread::scope(|scope| {
+                for _ in 0..workers {
+                    let finished = finished.clone();
+                    let (session, placed, jobs, next) = (&session, &placed, &jobs, &next);
+                    scope.spawn(move || {
+                        while let Some(job) =
+                            jobs.get(next.fetch_add(1, core::sync::atomic::Ordering::Relaxed))
+                        {
+                            let result = write_fseq(session, placed, job);
+                            if finished.send((job, result)).is_err() {
+                                break;
+                            }
+                        }
+                    });
+                }
+                drop(finished);
+                for (job, result) in results {
+                    report_fseq_result(job, result, &mut shown, &mut failures);
                 }
             });
         }
-        drop(finished);
-        for (job, result) in results {
-            match result {
-                // The outputs are the project's, so every file has the
-                // channels of the first; one that differs prints its own.
-                Ok(channels) if shown.as_ref() == Some(&channels) => println!(
-                    "Wrote {} at {} ms per frame (same channels)",
-                    job.output,
-                    job.step.millis()
-                ),
-                Ok(channels) => {
-                    println!(
-                        "Wrote {} at {} ms per frame:",
-                        job.output,
-                        job.step.millis()
-                    );
-                    for (first, label, width) in &channels {
-                        println!("  channels {first}-{}: {label}", first + width - 1);
-                    }
-                    shown.get_or_insert(channels);
-                }
-                Err(error) => failures.push((job.name, error)),
+        ComputeBackend::Gpu => {
+            let mut gpu = donder_gpu::GpuContext::new().map_err(|e| e.to_string())?;
+            let mut compiler = donder_compiler::Compiler::default();
+            for job in &jobs {
+                let result = write_fseq_gpu(&session, &placed, job, &mut compiler, &mut gpu);
+                report_fseq_result(job, result, &mut shown, &mut failures);
             }
         }
-    });
+    }
     match failures.as_slice() {
         [] => Ok(()),
         [(_, error)] if jobs.len() == 1 => Err(error.clone()),
@@ -557,6 +582,105 @@ fn write_fseq(
         .and_then(|asset| asset.relative_path.file_name());
     let bytes = donder_output::encode_fseq(prepared, fseq_channel, export.step, media, |_, _| {})
         .map_err(|error| error.describe(|index| &labels[index].1).to_string())?;
+    donder_project_io::atomic_write(export.output, &bytes).map_err(|error| error.to_string())?;
+    labels.sort_by_key(|(first, _, _)| *first);
+    Ok(labels)
+}
+
+fn report_fseq_result<'a>(
+    job: &FseqExport<'a>,
+    result: Result<FseqChannels, String>,
+    shown: &mut Option<FseqChannels>,
+    failures: &mut Vec<(&'a str, String)>,
+) {
+    match result {
+        Ok(channels) if shown.as_ref() == Some(&channels) => println!(
+            "Wrote {} at {} ms per frame (same channels)",
+            job.output,
+            job.step.millis()
+        ),
+        Ok(channels) => {
+            println!(
+                "Wrote {} at {} ms per frame:",
+                job.output,
+                job.step.millis()
+            );
+            for (first, label, width) in &channels {
+                println!("  channels {first}-{}: {label}", first + width - 1);
+            }
+            shown.get_or_insert(channels);
+        }
+        Err(error) => failures.push((job.name, error)),
+    }
+}
+
+fn write_fseq_gpu(
+    session: &donder_project_io::ProjectSession,
+    placed: &[donder_model::ControllerId],
+    export: &FseqExport<'_>,
+    compiler: &mut donder_compiler::Compiler,
+    gpu: &mut donder_gpu::GpuContext,
+) -> Result<FseqChannels, String> {
+    let project = session.project();
+    let controllers = project.controllers().collect::<Vec<_>>();
+    let sequence = project
+        .get::<donder_model::Sequence>(export.id)
+        .ok_or("Sequence is missing.")?;
+    let gpu_show = compiler
+        .compile_gpu(
+            project
+                .show(
+                    donder_model::ShowId::Sequence(export.id),
+                    donder_model::Retain::Controllers(placed),
+                )
+                .map_err(|e| e.to_string())?
+                .program(),
+        )
+        .map_err(|e| e.to_string())?;
+    let fseq_channel = donder_output::setup_fseq_channel(project);
+    let mut labels = Vec::new();
+    for prepared_output in gpu_show.prepared.outputs() {
+        let Some(controller) = controllers.get(prepared_output.controller_index as usize) else {
+            unreachable!("the show was prepared on the project's controllers");
+        };
+        let output = controller.output_label(controller.runtime_output(prepared_output.port));
+        let first = fseq_channel(prepared_output)
+            .ok_or("A controller has no FSEQ channel.")?
+            .get();
+        let address = session.address_of(controller.id());
+        labels.push((
+            first,
+            format!("{}#{} / {}", address.document(), address.object(), output),
+            prepared_output.width,
+        ));
+    }
+    let media = session
+        .audio_asset(&sequence.audio)
+        .filter(|asset| asset.is_available())
+        .and_then(|asset| asset.relative_path.file_name());
+    let batch_frames = donder_gpu::recommended_batch_frames(&gpu_show.prepared);
+    let playback =
+        donder_gpu::GpuPlayback::new(gpu, &gpu_show, batch_frames).map_err(|e| e.to_string())?;
+    let gpu_ref: &donder_gpu::GpuContext = gpu;
+    let bytes = donder_output::encode_fseq_packed(
+        gpu_show.prepared,
+        fseq_channel,
+        export.step,
+        media,
+        batch_frames,
+        |offsets, channels| {
+            let plan = playback.prepared().gpu_output_plan(offsets, channels);
+            let packer = playback.create_output_packer(gpu_ref, &plan);
+            Ok((playback, packer))
+        },
+        |(playback, packer), times, out| {
+            playback
+                .evaluate_batch_packed(gpu_ref, packer, times, out)
+                .map_err(|e| e.to_string())
+        },
+        |_, _| {},
+    )
+    .map_err(|error| error.describe(|index| &labels[index].1).to_string())?;
     donder_project_io::atomic_write(export.output, &bytes).map_err(|error| error.to_string())?;
     labels.sort_by_key(|(first, _, _)| *first);
     Ok(labels)

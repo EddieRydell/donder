@@ -131,6 +131,7 @@ fn view_for(three_d: bool) -> PreviewView {
 impl PreviewHostApplication {
     fn new(startup: PreviewStartup) -> Result<Self, String> {
         let style = PreviewStyle::from_appearance(startup.appearance)?;
+        let compute_backend = startup.compute_backend;
         Ok(Self {
             view: view_for(startup.three_d),
             startup,
@@ -138,7 +139,7 @@ impl PreviewHostApplication {
             surface: None,
             renderer: None,
             scene: PreviewScene::new(0, Vec::new()),
-            playback: PreviewPlayback::new(style.unlit_color()),
+            playback: PreviewPlayback::new(style.unlit_color(), compute_backend),
             style,
             display: None,
             retry_at: None,
@@ -243,6 +244,13 @@ impl PreviewHostApplication {
                 self.view = view_for(three_d);
                 self.dragging_from = None;
                 Ok(CommandEffect::Redraw)
+            }
+            PreviewCommand::SetComputeBackend { compute_backend } => {
+                self.startup.compute_backend = compute_backend;
+                self.playback
+                    .set_compute_backend(compute_backend)
+                    .map(|()| CommandEffect::Redraw)
+                    .map_err(|error| error.to_string())
             }
             PreviewCommand::Focus => {
                 if let Some(window) = self.window.as_ref() {

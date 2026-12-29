@@ -351,9 +351,14 @@ impl DesktopState {
         let selected = project
             .show(donder_model::ShowId::Console(console_id), Retain::All)
             .map_err(|e| e.to_string())?;
+        let compute_backend = self.snapshot().settings.compute_backend;
+        let profile = match compute_backend {
+            donder_editor::dto::ComputeBackend::Cpu => donder_compiler::TargetProfile::CpuVm,
+            donder_editor::dto::ComputeBackend::Gpu => donder_compiler::TargetProfile::GpuWgsl,
+        };
         let prepared = perform
             .compiler
-            .compile(selected.program())
+            .compile_for_profile(selected.program(), profile)
             .map_err(|e| format!("Console {} cannot be prepared: {e}", described.name))?;
         let Some(console) = project.view::<donder_model::Console>(console_id) else {
             unreachable!("arming found the console");
@@ -547,6 +552,7 @@ impl DesktopState {
                 events,
                 controllers: crate::playing::project_controllers(project),
                 generation,
+                compute_backend,
             },
             listening,
             console_id,

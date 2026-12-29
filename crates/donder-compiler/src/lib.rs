@@ -29,10 +29,14 @@ pub mod tooling {
 
 mod compose;
 mod database;
+mod gpu;
 #[cfg(any(test, feature = "tooling"))]
 mod semantics;
 #[cfg(any(test, feature = "tooling"))]
 pub use semantics::{Observation, Reference, reference};
+
+pub use gpu::{GpuProgram, PreparedGpuShow, emit_gpu_programs};
+pub use optimize::dag_extract::TargetProfile;
 
 #[cfg(not(any(test, feature = "tooling")))]
 pub(crate) use compose::application::ProgramConstants;

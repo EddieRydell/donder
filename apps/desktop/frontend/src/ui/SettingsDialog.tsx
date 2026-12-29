@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
 import { commands, errorMessage } from "../api";
 import { runSnapshotCommand, useAppStore } from "../store";
-import type { AppSettings, SequenceFollowMode, SequenceInitialZoomMode } from "../types";
+import type { AppSettings, ComputeBackend, SequenceFollowMode, SequenceInitialZoomMode } from "../types";
 import { KeybindingsSettings } from "./KeybindingsSettings";
 import { Dialog, Field, NumberField, Section, Select, Toggle, type SelectOption } from "./kit";
 import { listenUiEvent } from "./uiEvents";
 
+const COMPUTE_OPTIONS: SelectOption<ComputeBackend>[] = [
+  { value: "cpu", label: "CPU" },
+  { value: "gpu", label: "GPU (WGSL)" }
+];
 const ZOOM_OPTIONS: SelectOption<SequenceInitialZoomMode>[] = [
   { value: "fitToWidth", label: "Fit width" },
   { value: "fixedPxPerSecond", label: "Fixed scale" }
@@ -47,6 +51,9 @@ export function SettingsDialog() {
       <Toggle label="Reopen project" name="Reopen last project" checked={draft.reopenLastProject} onChange={(reopenLastProject) => void update({ ...draft, reopenLastProject })} />
       <Toggle label="Reopen preview" name="Reopen preview window" checked={draft.reopenPreviewWindow} onChange={(reopenPreviewWindow) => void update({ ...draft, reopenPreviewWindow })} />
       <Toggle label="3D preview" name="Show the preview in 3D; drag to orbit, scroll to zoom" checked={draft.previewThreeD} onChange={(previewThreeD) => void update({ ...draft, previewThreeD })} />
+      <Field label="Compute" tip="Where Preview, live network output, and sequence exports evaluate show frames">
+        <Select<ComputeBackend> name="Compute backend" value={draft.computeBackend ?? "cpu"} options={COMPUTE_OPTIONS} onChange={(computeBackend) => void update({ ...draft, computeBackend })} />
+      </Field>
       <Toggle label="Autosave" name="Autosave project edits" checked={draft.autosaveProjectEdits} onChange={(autosaveProjectEdits) => void update({ ...draft, autosaveProjectEdits })} />
     </Section>
     <Section title="Sequence">
