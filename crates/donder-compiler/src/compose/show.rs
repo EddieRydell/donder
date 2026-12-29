@@ -15,18 +15,20 @@ use crate::{
     database::Database,
     optimize::{
         dag_extract::{DagScratch, ExtractionState, prepare_extraction_with_fuse},
-        search::{self, FuseConfig, PortProbe, Stage1GuardEntry},
+        search::{self, FuseConfig, Stage1GuardEntry},
     },
     show::{Id, ShowNode},
     store::bind::{self, BoundCall},
     vm::{Choice, SignalSlots, Slots, Stage1Guard, TheoryExtractView, candidates::place_slots},
 };
 use donder_esat::{
+    Name,
     engine::{
-        Env, SearchInterner, ShapeEnode, Signal, Term, TermEnode, TermMeta, Theory,
-        collect_term_list_shapes, for_each_term_list_elem, is_varying_domain,
+        Env, NO_DATUM, SearchInterner, ShapeEnode, Signal, Term, TermEnode, TermListEnode,
+        TermMeta, Theory, collect_term_list_shapes, expand_term_list, for_each_term_list_elem,
+        is_varying_domain, lift_shape_enode, make_term_list,
     },
-    runtime::{Applied, EclassProvider, Relation},
+    runtime::{Applied, EclassProvider, Relation, SlotMapId},
     stage,
 };
 use donder_language::{
@@ -118,10 +120,14 @@ struct OpEntry {
     has_distinct_spec: bool,
 }
 
+type ProbeKey = (Term, Vec<Signal>);
+type ProbeMap = HashMap<ProbeKey, (Applied<Term>, Vec<Applied<Term>>)>;
+
 struct ExtractedOpWitness {
     site: Id,
     finite_nonneg: bool,
     signal_slots: SignalSlots,
+    probe_key: ProbeKey,
     dark: Option<Color>,
     black_ports: Box<[PortBlack]>,
 }
@@ -457,7 +463,7 @@ fn extract_signal_witnesses<'a>(
     dag_scratch: &mut DagScratch,
     lookup: &'a dyn Fn(Env, u32) -> (&'a Param, &'a Constant),
     seen: &mut HashSet<(Vec<Signal>, u128)>,
-    out: &mut Vec<SignalSlots>,
+    out: &mut Vec<(Term, SignalSlots)>,
 ) {
     let base = Slots::assign_from_signal_theory(view, canon, base_overrides, guard, lookup);
     let base_key = (base.inputs.clone(), base.slots.fingerprint);
@@ -468,21 +474,380 @@ fn extract_signal_witnesses<'a>(
         let guarded = Slots::assign_from_signal_theory(view, canon, &guarded_ov, guard, lookup);
         let key = (guarded.inputs.clone(), guarded.slots.fingerprint);
         if key != base_key && seen.insert(key) {
-            out.push(guarded);
+            out.push((canon.id, guarded));
         }
     }
 
     if seen.insert(base_key) {
-        out.push(base);
+        out.push((canon.id, base));
     }
 
     if let Some(packed_ov) = extraction.packed_overrides(canon.id, base_overrides, dag_scratch) {
         let packed = Slots::assign_from_signal_theory(view, canon, &packed_ov, guard, lookup);
         let key = (packed.inputs.clone(), packed.slots.fingerprint);
         if seen.insert(key) {
-            out.push(packed);
+            out.push((canon.id, packed));
         }
     }
+}
+
+/// Build a dark/black-port probe `Term` directly inside the live `Theory` along
+/// a witness's chosen enode DAG (`overrides`, `best`), replacing any `ReadSig` /
+/// `ScanSig` / `TapSig` on `black_sigs` with `$black` (or black-scan/tap fold)
+/// and baking `Domain::PARAM` parameters to their bound constants, while reusing
+/// unchanged subtrees in O(1) without any `Slots -> Theory` round-trip.
+struct SignalProbeBuilder<'a> {
+    theory: &'a mut Theory,
+    interner: &'a mut SearchInterner,
+    best: &'a [Option<(u128, ShapeEnode)>],
+    overrides: &'a HashMap<Term, ShapeEnode>,
+    list_shapes: &'a [Option<(SlotMapId, TermListEnode)>],
+    env_bindings: &'a HashMap<Env, Vec<(Param, Constant)>>,
+    black_sigs: &'a [Signal],
+    black_term: Applied<Term>,
+    none_root: Term,
+    memo: HashMap<(Applied<Term>, bool), Applied<Term>>,
+}
+
+impl SignalProbeBuilder<'_> {
+    fn build(&mut self, t: Applied<Term>, replace_neighbor: bool) -> Applied<Term> {
+        let ct = self.theory.find(t);
+        if let Some(&mapped) = self.memo.get(&(ct, replace_neighbor)) {
+            return mapped;
+        }
+        let Some(shape) = self.overrides.get(&ct.id).copied().or_else(|| {
+            self.best
+                .get(ct.id.0 as usize)
+                .and_then(|s| s.map(|(_, sh)| sh))
+        }) else {
+            return ct;
+        };
+        let node = lift_shape_enode(&mut self.theory.uf.slots, ct.map, shape);
+        let out = match node {
+            TermEnode::Absent()
+            | TermEnode::Const(_)
+            | TermEnode::Integral(..)
+            | TermEnode::Context(_) => ct,
+            TermEnode::Neighbor(_) => {
+                if replace_neighbor {
+                    self.black_term
+                } else {
+                    ct
+                }
+            }
+            TermEnode::Param(env, slot) => {
+                if let Some((p, val)) = self
+                    .env_bindings
+                    .get(&env)
+                    .and_then(|v| v.get(slot as usize))
+                    && p.domain == Domain::PARAM
+                {
+                    let d = self.interner.intern_datum(val);
+                    self.theory.make_const(d)
+                } else {
+                    ct
+                }
+            }
+            TermEnode::ReadSig(sig, mode, idx) => {
+                let sc = self.theory.uf.signal_.find_imm(sig);
+                if self.black_sigs.contains(&sc) {
+                    self.black_term
+                } else {
+                    let ci = self.theory.find(idx);
+                    let ni = self.build(ci, replace_neighbor);
+                    if ni == ci {
+                        ct
+                    } else {
+                        self.theory.make_read_sig(sc, mode, ni)
+                    }
+                }
+            }
+            TermEnode::ScanSig(sig, dir, decay, body) => {
+                let sc = self.theory.uf.signal_.find_imm(sig);
+                if self.black_sigs.contains(&sc) {
+                    let nd = self.build(decay, replace_neighbor);
+                    let nb = self.build(body, true);
+                    let prod = self.theory.make_binary(Name::Multiply, self.black_term, nd);
+                    self.theory.make_binary(Name::Add, prod, nb)
+                } else {
+                    let cd = self.theory.find(decay);
+                    let cb = self.theory.find(body);
+                    let nd = self.build(cd, replace_neighbor);
+                    let nb = self.build(cb, replace_neighbor);
+                    if nd == cd && nb == cb {
+                        ct
+                    } else {
+                        self.theory.make_scan_sig(sc, dir, nd, nb)
+                    }
+                }
+            }
+            TermEnode::TapSig(sig, mode, idx, w, sh, val) => {
+                let sc = self.theory.uf.signal_.find_imm(sig);
+                if self.black_sigs.contains(&sc) {
+                    let mut acc = self.black_term;
+                    for arg in [w, sh, val] {
+                        if self.theory.uf.term_.find_root_imm(arg.id) != self.none_root {
+                            let ea = self.build(arg, true);
+                            acc = self.theory.make_binary(Name::Multiply, acc, ea);
+                        }
+                    }
+                    acc
+                } else {
+                    let ci = self.theory.find(idx);
+                    let cw = self.theory.find(w);
+                    let cs = self.theory.find(sh);
+                    let cv = self.theory.find(val);
+                    let ni = self.build(ci, replace_neighbor);
+                    let nw = self.build(cw, replace_neighbor);
+                    let ns = self.build(cs, replace_neighbor);
+                    let nv = self.build(cv, replace_neighbor);
+                    if ni == ci && nw == cw && ns == cs && nv == cv {
+                        ct
+                    } else {
+                        self.theory.make_tap_sig(sc, mode, ni, nw, ns, nv)
+                    }
+                }
+            }
+            TermEnode::Unary(op, a) => {
+                let ca = self.theory.find(a);
+                let na = self.build(ca, replace_neighbor);
+                if na == ca {
+                    ct
+                } else {
+                    self.theory.make_unary(op, na)
+                }
+            }
+            TermEnode::Binary(op, a, b) => {
+                let ca = self.theory.find(a);
+                let cb = self.theory.find(b);
+                let na = self.build(ca, replace_neighbor);
+                let nb = self.build(cb, replace_neighbor);
+                if na == ca && nb == cb {
+                    ct
+                } else {
+                    self.theory.make_binary(op, na, nb)
+                }
+            }
+            TermEnode::Ternary(op, a, b, c) => {
+                let ca = self.theory.find(a);
+                let cb = self.theory.find(b);
+                let cc = self.theory.find(c);
+                let na = self.build(ca, replace_neighbor);
+                let nb = self.build(cb, replace_neighbor);
+                let nc = self.build(cc, replace_neighbor);
+                if na == ca && nb == cb && nc == cc {
+                    ct
+                } else {
+                    self.theory.make_ternary(op, na, nb, nc)
+                }
+            }
+            TermEnode::Quaternary(op, a, b, c, d) => {
+                let ca = self.theory.find(a);
+                let cb = self.theory.find(b);
+                let cc = self.theory.find(c);
+                let cd = self.theory.find(d);
+                let na = self.build(ca, replace_neighbor);
+                let nb = self.build(cb, replace_neighbor);
+                let nc = self.build(cc, replace_neighbor);
+                let nd = self.build(cd, replace_neighbor);
+                if na == ca && nb == cb && nc == cc && nd == cd {
+                    ct
+                } else {
+                    self.theory.make_quaternary(op, na, nb, nc, nd)
+                }
+            }
+            TermEnode::Choose(c, a, b) => {
+                let cc = self.theory.find(c);
+                let ca = self.theory.find(a);
+                let cb = self.theory.find(b);
+                let nc = self.build(cc, replace_neighbor);
+                let na = self.build(ca, replace_neighbor);
+                let nb = self.build(cb, replace_neighbor);
+                if nc == cc && na == ca && nb == cb {
+                    ct
+                } else {
+                    self.theory.make_choose(nc, na, nb)
+                }
+            }
+            TermEnode::Switch(x, xs) | TermEnode::Pick(x, xs) => {
+                let is_switch = matches!(node, TermEnode::Switch(..));
+                let cx = self.theory.find(x);
+                let nx = self.build(cx, replace_neighbor);
+                let elems = expand_term_list(self.list_shapes, &mut self.theory.uf.slots, xs);
+                let mut any_chg = nx != cx;
+                let mut new_elems = Vec::with_capacity(elems.len());
+                for el in elems {
+                    let cel = self.theory.find(el);
+                    let nel = self.build(cel, replace_neighbor);
+                    any_chg |= nel != cel;
+                    new_elems.push(nel);
+                }
+                if !any_chg {
+                    ct
+                } else {
+                    let tv = make_term_list(self.theory, &new_elems);
+                    let built = if is_switch {
+                        self.theory.make_switch(nx, tv)
+                    } else {
+                        self.theory.make_pick(nx, tv)
+                    };
+                    if let Some(m) = self.theory.term_meta_.get_analysis(ct.id) {
+                        self.theory.insert_term_meta((built, m));
+                    }
+                    built
+                }
+            }
+            TermEnode::Items(xs) => {
+                let elems = expand_term_list(self.list_shapes, &mut self.theory.uf.slots, xs);
+                let mut any_chg = false;
+                let mut new_elems = Vec::with_capacity(elems.len());
+                for el in elems {
+                    let cel = self.theory.find(el);
+                    let nel = self.build(cel, replace_neighbor);
+                    any_chg |= nel != cel;
+                    new_elems.push(nel);
+                }
+                if !any_chg {
+                    ct
+                } else {
+                    let tv = make_term_list(self.theory, &new_elems);
+                    let built = self.theory.make_items(tv);
+                    if let Some(m) = self.theory.term_meta_.get_analysis(ct.id) {
+                        self.theory.insert_term_meta((built, m));
+                    }
+                    built
+                }
+            }
+            TermEnode::Index(s, lo, hi, shared, limit) => {
+                let clo = self.theory.find(lo);
+                let chi = self.theory.find(hi);
+                let nlo = self.build(clo, replace_neighbor);
+                let nhi = self.build(chi, replace_neighbor);
+                if nlo == clo && nhi == chi {
+                    ct
+                } else {
+                    self.theory.make_index(s, nlo, nhi, shared, limit)
+                }
+            }
+            TermEnode::Fold(op, s, j, b, f, d)
+            | TermEnode::GuardedFold(op, s, j, b, f, d, _)
+            | TermEnode::PackedFold(op, s, j, b, f, d, _) => {
+                let cj = self.theory.find(j);
+                let cb = self.theory.find(b);
+                let cf = self.theory.find(f);
+                let cd = self.theory.find(d);
+                let nj = self.build(cj, replace_neighbor);
+                let nb = self.build(cb, replace_neighbor);
+                let nf = self.build(cf, replace_neighbor);
+                let nd = self.build(cd, replace_neighbor);
+                if nj == cj && nb == cb && nf == cf && nd == cd {
+                    ct
+                } else {
+                    self.theory.make_fold(op, s, nj, nb, nf, nd)
+                }
+            }
+            TermEnode::Read(e, p, m, idx) => {
+                let ci = self.theory.find(idx);
+                let ni = self.build(ci, replace_neighbor);
+                if ni == ci {
+                    ct
+                } else {
+                    self.theory.make_read(e, p, m, ni)
+                }
+            }
+            TermEnode::Scan(e, p, d, a, b) => {
+                let ca = self.theory.find(a);
+                let cb = self.theory.find(b);
+                let na = self.build(ca, replace_neighbor);
+                let nb = self.build(cb, replace_neighbor);
+                if na == ca && nb == cb {
+                    ct
+                } else {
+                    self.theory.make_scan(e, p, d, na, nb)
+                }
+            }
+            TermEnode::Tap(e, p, m, idx, w, sh, val) => {
+                let ci = self.theory.find(idx);
+                let cw = self.theory.find(w);
+                let cs = self.theory.find(sh);
+                let cv = self.theory.find(val);
+                let ni = self.build(ci, replace_neighbor);
+                let nw = self.build(cw, replace_neighbor);
+                let ns = self.build(cs, replace_neighbor);
+                let nv = self.build(cv, replace_neighbor);
+                if ni == ci && nw == cw && ns == cs && nv == cv {
+                    ct
+                } else {
+                    self.theory.make_tap(e, p, m, ni, nw, ns, nv)
+                }
+            }
+        };
+        self.memo.insert((ct, replace_neighbor), out);
+        out
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn register_probes_for_witness(
+    theory: &mut Theory,
+    interner: &mut SearchInterner,
+    best: &[Option<(u128, ShapeEnode)>],
+    overrides: &HashMap<Term, ShapeEnode>,
+    list_shapes: &[Option<(SlotMapId, TermListEnode)>],
+    env_bindings: &HashMap<Env, Vec<(Param, Constant)>>,
+    root: Term,
+    canon_inputs: &[Signal],
+    sig_black: Signal,
+    probes: &mut ProbeMap,
+) {
+    if canon_inputs.contains(&sig_black) {
+        return;
+    }
+    let key = (root, canon_inputs.to_vec());
+    if probes.contains_key(&key) {
+        return;
+    }
+    let black_term = theory.global_black();
+    let none_root = theory.uf.term_.find_root_imm(theory.global_none().id);
+    let root_applied = Applied::closed(root);
+
+    let dark_t = {
+        let mut b = SignalProbeBuilder {
+            theory,
+            interner,
+            best,
+            overrides,
+            list_shapes,
+            env_bindings,
+            black_sigs: canon_inputs,
+            black_term,
+            none_root,
+            memo: HashMap::new(),
+        };
+        b.build(root_applied, false)
+    };
+
+    let mut port_ts = Vec::new();
+    if canon_inputs.len() >= 2 {
+        port_ts.reserve(canon_inputs.len());
+        for &inp in canon_inputs {
+            let mut b = SignalProbeBuilder {
+                theory,
+                interner,
+                best,
+                overrides,
+                list_shapes,
+                env_bindings,
+                black_sigs: std::slice::from_ref(&inp),
+                black_term,
+                none_root,
+                memo: HashMap::new(),
+            };
+            port_ts.push(b.build(root_applied, false));
+        }
+    }
+
+    probes.insert(key, (dark_t, port_ts));
 }
 
 /// Extract fused [`SignalSlots`] witnesses from an ALREADY-saturated `Theory`
@@ -490,7 +855,7 @@ fn extract_signal_witnesses<'a>(
 #[allow(clippy::too_many_arguments)]
 fn extract_fused_view(
     theory: &mut Theory,
-    interner: &SearchInterner,
+    interner: &mut SearchInterner,
     session: &SignalSession,
     live_mid: &LiveSignals,
     op_children: &HashMap<Signal, Vec<Signal>>,
@@ -499,7 +864,8 @@ fn extract_fused_view(
     meta: &[TermMeta],
     active_fuse_targets: &HashSet<Signal>,
     op_seen: &mut HashMap<usize, HashSet<(Vec<Signal>, u128)>>,
-    op_witnesses: &mut HashMap<usize, Vec<SignalSlots>>,
+    op_witnesses: &mut HashMap<usize, Vec<(Term, SignalSlots)>>,
+    probe_terms: &mut ProbeMap,
 ) {
     if active_fuse_targets.is_empty() {
         return;
@@ -561,43 +927,71 @@ fn extract_fused_view(
         }
     }
 
-    let env_bindings = &session.env_bindings;
-    let lookup = |env: Env, slot: u32| -> (&Param, &Constant) {
-        let pair = &env_bindings[&env][slot as usize];
-        (&pair.0, &pair.1)
-    };
-    let view_f = TheoryExtractView {
-        theory,
-        interner,
-        best: &extraction.best,
-        list_shapes: &extraction.list_shapes,
-        meta,
-    };
+    let mut new_probe_jobs: Vec<(Term, Vec<Signal>)> = Vec::new();
+    {
+        let env_bindings = &session.env_bindings;
+        let lookup = |env: Env, slot: u32| -> (&Param, &Constant) {
+            let pair = &env_bindings[&env][slot as usize];
+            (&pair.0, &pair.1)
+        };
+        let view_f = TheoryExtractView {
+            theory,
+            interner,
+            best: &extraction.best,
+            list_shapes: &extraction.list_shapes,
+            meta,
+        };
 
-    for &op_id in &consumer_ops {
-        let op = &session.ops[op_id];
-        let spec_c = Applied::closed(theory.uf.term_.find_root_imm(op.body_spec.id));
-        let spec_ov = &fused_ov_map[&spec_c.id];
-        let spec_guard = fused_fast_map
-            .get(&spec_c.id)
-            .map(|(g, val, fast, fast_ov)| Stage1Guard {
-                guard: *g,
-                val: *val,
-                fast: *fast,
-                fast_overrides: fast_ov,
-            });
-        let seen = op_seen.entry(op_id).or_default();
-        let list = op_witnesses.entry(op_id).or_default();
-        extract_signal_witnesses(
-            &view_f,
-            &extraction,
-            spec_c,
-            spec_ov,
-            spec_guard.as_ref(),
-            &mut dag_scratch_f,
-            &lookup,
-            seen,
-            list,
+        for &op_id in &consumer_ops {
+            let op = &session.ops[op_id];
+            let spec_c = Applied::closed(theory.uf.term_.find_root_imm(op.body_spec.id));
+            let spec_ov = &fused_ov_map[&spec_c.id];
+            let spec_guard = fused_fast_map
+                .get(&spec_c.id)
+                .map(|(g, val, fast, fast_ov)| Stage1Guard {
+                    guard: *g,
+                    val: *val,
+                    fast: *fast,
+                    fast_overrides: fast_ov,
+                });
+            let seen = op_seen.entry(op_id).or_default();
+            let list = op_witnesses.entry(op_id).or_default();
+            let start = list.len();
+            extract_signal_witnesses(
+                &view_f,
+                &extraction,
+                spec_c,
+                spec_ov,
+                spec_guard.as_ref(),
+                &mut dag_scratch_f,
+                &lookup,
+                seen,
+                list,
+            );
+            for (r_id, ss) in &list[start..] {
+                let canon_inputs: Vec<Signal> = ss
+                    .inputs
+                    .iter()
+                    .map(|&s| theory.uf.signal_.find_imm(s))
+                    .collect();
+                new_probe_jobs.push((*r_id, canon_inputs));
+            }
+        }
+    }
+
+    let sig_black = theory.find(theory.global_sig_black());
+    for (root_id, canon_inputs) in new_probe_jobs {
+        register_probes_for_witness(
+            theory,
+            interner,
+            &extraction.best,
+            &fused_ov_map[&root_id],
+            &extraction.list_shapes,
+            &session.env_bindings,
+            root_id,
+            &canon_inputs,
+            sig_black,
+            probe_terms,
         );
     }
 }
@@ -864,14 +1258,15 @@ impl Compiler {
 
         theory.resume_best_term();
         theory.canonicalize(interner);
-        search::eliminate_black_scans(theory, interner);
+        theory.step_black_scans(interner);
 
         // 5. Phase 1: Whole-show pre-fuse `Term` + `Signal` saturation & unfused extraction.
         let root_c = theory.find(root_sig);
         let live_pre = LiveSignals::collect(theory, root_c);
 
-        let mut op_witnesses: HashMap<usize, Vec<SignalSlots>> = HashMap::new();
+        let mut op_witnesses: HashMap<usize, Vec<(Term, SignalSlots)>> = HashMap::new();
         let mut op_seen: HashMap<usize, HashSet<(Vec<Signal>, u128)>> = HashMap::new();
+        let mut probe_terms: ProbeMap = HashMap::new();
         let mut fusion_count = 0u32;
 
         if !live_pre.live_op_ids.is_empty() {
@@ -934,6 +1329,7 @@ impl Compiler {
             }
 
             // Extract unfused `SignalSlots` for every live `SigOp`.
+            let mut unfused_probe_jobs: Vec<(Term, Vec<Signal>)> = Vec::new();
             {
                 let env_bindings = &session.env_bindings;
                 let lookup = |env: Env, slot: u32| -> (&Param, &Constant) {
@@ -951,6 +1347,7 @@ impl Compiler {
                     let op = &session.ops[op_id];
                     let seen = op_seen.entry(op_id).or_default();
                     let list = op_witnesses.entry(op_id).or_default();
+                    let start = list.len();
 
                     let spec_c = Applied::closed(theory.uf.term_.find_root_imm(op.body_spec.id));
                     let spec_ov = &base_ov_map[&spec_c.id];
@@ -1001,7 +1398,32 @@ impl Compiler {
                             );
                         }
                     }
+
+                    for (r_id, ss) in &list[start..] {
+                        let canon_inputs: Vec<Signal> = ss
+                            .inputs
+                            .iter()
+                            .map(|&s| theory.uf.signal_.find_imm(s))
+                            .collect();
+                        unfused_probe_jobs.push((*r_id, canon_inputs));
+                    }
                 }
+            }
+
+            let sig_black_mid = theory.find(theory.global_sig_black());
+            for (root_id, canon_inputs) in unfused_probe_jobs {
+                register_probes_for_witness(
+                    theory,
+                    interner,
+                    &sat.extraction.best,
+                    &base_ov_map[&root_id],
+                    &sat.extraction.list_shapes,
+                    &session.env_bindings,
+                    root_id,
+                    &canon_inputs,
+                    sig_black_mid,
+                    &mut probe_terms,
+                );
             }
 
             // 6. Extract fused `Op(Op)` and `Op(Mix)` witnesses directly from the
@@ -1011,7 +1433,7 @@ impl Compiler {
                 let mut ch: Vec<Signal> = Vec::new();
                 for &op_id in op_ids {
                     if let Some(ws) = op_witnesses.get(&op_id) {
-                        for ss in ws {
+                        for (_, ss) in ws {
                             for &inp in &ss.inputs {
                                 ch.push(theory.find(inp));
                             }
@@ -1036,6 +1458,7 @@ impl Compiler {
                     &fuse_cfg.op_fuse_targets,
                     &mut op_seen,
                     &mut op_witnesses,
+                    &mut probe_terms,
                 );
             }
 
@@ -1053,6 +1476,7 @@ impl Compiler {
                     &all_fuse_targets,
                     &mut op_seen,
                     &mut op_witnesses,
+                    &mut probe_terms,
                 );
             }
 
@@ -1102,7 +1526,7 @@ impl Compiler {
             };
             let list = all_class_ops.entry(sig_c).or_default();
             let dedup = class_dedup.entry(sig_c).or_default();
-            for mut ss in ws {
+            for (root_id, mut ss) in ws {
                 for inp in &mut ss.inputs {
                     *inp = theory.find(*inp);
                 }
@@ -1114,10 +1538,12 @@ impl Compiler {
                         .inputs
                         .iter()
                         .all(|&inp| SignalSession::is_sig_nonneg(theory, inp));
+                    let probe_key = (root_id, ss.inputs.clone());
                     list.push(ExtractedOpWitness {
                         site: op.site,
                         finite_nonneg,
                         signal_slots: ss,
+                        probe_key,
                         dark: None,
                         black_ports: Box::new([]),
                     });
@@ -1157,58 +1583,123 @@ impl Compiler {
             .map(|id| theory.find(orig_sig[id]))
             .collect();
 
-        // Batch-probe `dark` and `black_ports` across all extracted operator witnesses
-        // reusing `search_state` directly on `Slots` (zero `ir::Arena` writes!).
-        let mut probe_keys: Vec<(Signal, usize, Option<u32>)> = Vec::new();
-        {
-            let mut requests: Vec<(&Slots, &[Constant], bool, Option<u32>)> = Vec::new();
-            let mut sorted_sigs: Vec<Signal> = class_ops.keys().copied().collect();
-            sorted_sigs.sort_unstable();
-            for sig_c in sorted_sigs {
-                let list = &class_ops[&sig_c];
-                for (wi, w) in list.iter().enumerate() {
-                    probe_keys.push((sig_c, wi, None));
-                    requests.push((&w.signal_slots.slots, &w.signal_slots.values, true, None));
-                    let arity = w.signal_slots.inputs.len();
-                    if arity >= 2 {
-                        for p in 0..arity as u32 {
-                            probe_keys.push((sig_c, wi, Some(p)));
-                            requests.push((
-                                &w.signal_slots.slots,
-                                &w.signal_slots.values,
-                                w.finite_nonneg,
-                                Some(p),
-                            ));
+        // Resolve `dark` and `black_ports` directly inside the live `Theory`
+        // (zero `Slots -> scratch Theory` round-trip!).
+        if !class_ops.is_empty() {
+            theory.canonicalize(interner);
+            let none_root = theory.uf.term_.find_root_imm(theory.global_none().id);
+
+            let collect_probe_state = |theory: &Theory| {
+                let black_c = theory.uf.term_.find_root_imm(theory.global_black().id);
+                let mut meta = vec![TermMeta::default(); theory.uf.term_.len()];
+                for (t, m) in theory.term_meta_.iter_all() {
+                    let idx = theory.uf.term_.find_root_imm(t.id).0 as usize;
+                    if idx < meta.len() {
+                        meta[idx] = m;
+                    }
+                }
+                let mut read_sig_of: HashMap<Term, Vec<Signal>> = HashMap::new();
+                for (s, mode, idx, out) in theory.read_sig_.iter_all() {
+                    if mode == Name::Current && theory.uf.term_.find_root_imm(idx.id) == none_root {
+                        let sc = theory.uf.signal_.find_imm(s);
+                        let out_c = theory.uf.term_.find_root_imm(out.id);
+                        let entry = read_sig_of.entry(out_c).or_default();
+                        if !entry.contains(&sc) {
+                            entry.push(sc);
+                        }
+                    }
+                }
+                (black_c, meta, read_sig_of)
+            };
+
+            let (mut black_c, mut probe_meta, mut read_sig_of) = collect_probe_state(theory);
+            let mut unresolved: Vec<Applied<Term>> = Vec::new();
+            let mut seen_unresolved: HashSet<Term> = HashSet::new();
+            for list in class_ops.values() {
+                for w in list {
+                    let Some((dark_t, port_ts)) = probe_terms.get(&w.probe_key) else {
+                        continue;
+                    };
+                    let dc = theory.find(*dark_t);
+                    if dc.id != black_c
+                        && probe_meta[dc.id.0 as usize].const_datum == NO_DATUM
+                        && seen_unresolved.insert(dc.id)
+                    {
+                        unresolved.push(dc);
+                    }
+                    for (p, &pt) in port_ts.iter().enumerate() {
+                        let pc = theory.find(pt);
+                        let is_passthrough = read_sig_of.get(&pc.id).is_some_and(|sigs| {
+                            w.signal_slots
+                                .inputs
+                                .iter()
+                                .enumerate()
+                                .any(|(r, inp)| r != p && sigs.contains(inp))
+                        });
+                        if pc.id != black_c
+                            && probe_meta[pc.id.0 as usize].const_datum == NO_DATUM
+                            && !is_passthrough
+                            && seen_unresolved.insert(pc.id)
+                        {
+                            unresolved.push(pc);
                         }
                     }
                 }
             }
-            if !requests.is_empty() {
-                let probes = search::probe_slots_black_ports(&mut search_state, &requests);
-                for list in class_ops.values_mut() {
-                    for w in list.iter_mut() {
-                        let arity = w.signal_slots.inputs.len();
-                        if arity >= 2 {
-                            w.black_ports = vec![PortBlack::Run; arity].into_boxed_slice();
+
+            if !unresolved.is_empty() {
+                let empty_fuse = HashSet::new();
+                let _ =
+                    search::saturate_roots(theory, interner, &unresolved, false, &empty_fuse, None);
+                (black_c, probe_meta, read_sig_of) = collect_probe_state(theory);
+            }
+
+            for list in class_ops.values_mut() {
+                for w in list.iter_mut() {
+                    let arity = w.signal_slots.inputs.len();
+                    if arity >= 2 {
+                        w.black_ports = vec![PortBlack::Run; arity].into_boxed_slice();
+                    }
+                    let Some((dark_t, port_ts)) = probe_terms.get(&w.probe_key) else {
+                        continue;
+                    };
+                    let dc = theory.uf.term_.find_root_imm(dark_t.id);
+                    if dc == black_c {
+                        w.dark = Some(Color::BLACK);
+                    } else {
+                        let mt = probe_meta[dc.0 as usize];
+                        if mt.const_datum != NO_DATUM
+                            && let Value::Color(col) = interner.datum_ref(mt.const_datum).value
+                        {
+                            w.dark = Some(col);
                         }
                     }
-                }
-                for ((sig_c, wi, port_opt), probe) in probe_keys.into_iter().zip(probes) {
-                    let w = &mut class_ops.get_mut(&sig_c).unwrap_or_else(|| unreachable!())[wi];
-                    match port_opt {
-                        None => {
-                            w.dark = match probe {
-                                PortProbe::Black => Some(Color::BLACK),
-                                PortProbe::ConstColor(c) => Some(c),
-                                PortProbe::PassThrough(_) | PortProbe::Other => None,
-                            };
+                    for (p, &pt) in port_ts.iter().enumerate() {
+                        let pc = theory.uf.term_.find_root_imm(pt.id);
+                        if pc == black_c {
+                            w.black_ports[p] = PortBlack::Black;
+                            continue;
                         }
-                        Some(p) => {
-                            w.black_ports[p as usize] = match probe {
-                                PortProbe::Black => PortBlack::Black,
-                                PortProbe::PassThrough(r) => PortBlack::PassThrough(r as usize),
-                                PortProbe::ConstColor(_) | PortProbe::Other => PortBlack::Run,
+                        let mt = probe_meta[pc.0 as usize];
+                        if mt.const_datum != NO_DATUM
+                            && let Value::Color(col) = interner.datum_ref(mt.const_datum).value
+                        {
+                            w.black_ports[p] = if col == Color::BLACK {
+                                PortBlack::Black
+                            } else {
+                                PortBlack::Run
                             };
+                            continue;
+                        }
+                        if let Some(sigs) = read_sig_of.get(&pc)
+                            && let Some(r) = w
+                                .signal_slots
+                                .inputs
+                                .iter()
+                                .enumerate()
+                                .find_map(|(r, inp)| (r != p && sigs.contains(inp)).then_some(r))
+                        {
+                            w.black_ports[p] = PortBlack::PassThrough(r);
                         }
                     }
                 }

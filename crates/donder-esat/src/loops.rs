@@ -10,7 +10,7 @@ use crate::{
         NO_DATUM, SearchInterner, ShapeEnode, TY_INT, Term, TermEnode, TermListEnode, TermMeta,
         Theory, collect_term_list_shapes, expand_term_list, lift_shape_enode, make_term_list,
     },
-    runtime::{Applied, EclassProvider, Relation, Slot, SlotMapId},
+    runtime::{Applied, EclassProvider, Relation, Slot, SlotMapId, TimeStamp},
 };
 use donder_language::{ir::Constant, scalar, values::Value};
 use std::collections::HashMap;
@@ -307,7 +307,7 @@ impl SubstCtx<'_> {
 /// indices as strip-shared, and collapse `width <= 1` scalar folds directly on `theory`.
 ///
 /// Returns `true` if any fold was tightened.
-pub fn tighten_loops(
+fn tighten_loops(
     theory: &mut Theory,
     interner: &mut SearchInterner,
     strip_width: u32,
@@ -510,4 +510,62 @@ pub fn tighten_loops(
     }
 
     changed
+}
+
+/// Custom `oatlog` rule entrypoint for the `loops` ruleset.
+pub(crate) fn run_loops_rule(
+    theory: &mut Theory,
+    _since: TimeStamp,
+    interner: &mut SearchInterner,
+) {
+    if theory.fold_.len() == 0 {
+        return;
+    }
+    let key = (theory.fold_.len(), theory.uf.term_.total_uprooted());
+    let first = interner.take_loops_first_run();
+    if !first && key == interner.loops_last_check() {
+        return;
+    }
+    let changed = tighten_loops(theory, interner, interner.strip_width(), first);
+    if !changed {
+        interner.set_loops_last_check(key);
+    }
+}
+
+/// Custom `oatlog` rule entrypoint for the `black_scans` ruleset.
+///
+/// Eliminates any `ScanSig($sig_black, dir, decay, body)` rows by substituting
+/// `Neighbor -> $black` along `:best` via `subst_best_term`, unioning with
+/// `black * decay + body'`, and subsuming the black `ScanSig`.
+pub(crate) fn run_black_scans_rule(
+    theory: &mut Theory,
+    _since: TimeStamp,
+    _interner: &mut SearchInterner,
+) {
+    let sig_black = theory.uf.signal_.find_imm(theory.global_sig_black());
+    let mut black_scans = Vec::new();
+    for (sig, dir, decay, body, out) in theory.scan_sig_.iter_all() {
+        if theory.uf.signal_.find_imm(sig) == sig_black {
+            black_scans.push((sig, dir, decay, body, out));
+        }
+    }
+    if black_scans.is_empty() {
+        return;
+    }
+    let black = theory.global_black();
+    let raw_neighbors: Vec<Applied<Term>> = theory.neighbor_.iter_all().map(|(_, t)| t).collect();
+    let neighbor_subs: Vec<(Applied<Term>, Applied<Term>)> = raw_neighbors
+        .into_iter()
+        .map(|t| (theory.find(t), black))
+        .collect();
+    for (sig, dir, raw_decay, raw_body, raw_out) in black_scans {
+        let decay = theory.find(raw_decay);
+        let body = theory.find(raw_body);
+        let out = theory.find(raw_out);
+        let body_sub = theory.subst_best_term(body, &neighbor_subs);
+        let prod = theory.make_binary(Name::Multiply, black, decay);
+        let sum = theory.make_binary(Name::Add, prod, body_sub);
+        theory.union(out, sum);
+        theory.subsume_scan_sig((sig, dir, raw_decay, raw_body));
+    }
 }

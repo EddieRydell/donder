@@ -1,23 +1,21 @@
 //! In-e-graph neighborhood stencil recognition, vanishing-tail support guards,
 //! strip-extent guards, and prefix-packed fold compaction operating directly on
-//! [`donder_esat::engine::Theory`] inside the equality-saturation loop.
-use super::Name;
-use donder_esat::{
-    Band,
+//! [`crate::engine::Theory`] inside the equality-saturation loop.
+use crate::{
+    Band, Name,
     engine::{
         self as esat_engine, NO_DATUM, SearchInterner, ShapeEnode, TY_COLOR, TY_FLOAT, TY_INT,
         TY_VOID, Term, TermEnode, TermListEnode, TermMeta, Theory, binary_range_impl,
         collect_term_list_shapes, context_bounds_impl, expand_term_list, lift_shape_enode,
         make_term_list, ternary_range_impl, unary_range_impl,
     },
-    runtime::{Applied, EclassProvider, Relation, Slot, SlotMapId},
+    runtime::{Applied, EclassProvider, Relation, Slot, SlotMapId, TimeStamp},
 };
 use donder_language::{
     ir::{Constant, Reducer},
     sampling::EXP_ZERO,
     scalar,
     values::Value,
-    vm::STRIP,
 };
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::hash::{Hash, Hasher};
@@ -112,24 +110,44 @@ fn subtree_shape_hash(
     hasher.finish()
 }
 
-/// Run one incremental in-e-graph stencil, guard, and prefix-packing pass over
-/// canonical `Fold` e-classes reachable from `active_roots`, reading chosen
+/// Custom `oatlog` rule entrypoint for the `cull` ruleset.
+///
+/// Runs one incremental in-e-graph stencil, guard, and prefix-packing pass over
+/// canonical `Fold` e-classes reachable from `ActiveRoot`, reading chosen
 /// representatives directly from incremental `theory.best_term(...)` without
 /// running a Bellman-Ford pass.
-///
-/// Returns `true` iff any new `Tap`, `GuardedFold`, `PackedFold`, or union was
-/// introduced into `theory`.
-pub(super) fn run_cull_and_stencil_incremental(
+pub(crate) fn run_cull_rule(theory: &mut Theory, _since: TimeStamp, interner: &mut SearchInterner) {
+    if theory.fold_.len() == 0 {
+        return;
+    }
+
+    let mut active_roots: Vec<Applied<Term>> =
+        theory.active_root_.iter_all().map(|(r,)| r).collect();
+    if active_roots.is_empty() {
+        return;
+    }
+    for r in &mut active_roots {
+        *r = theory.find(*r);
+    }
+
+    let (mut seen_folds, mut stenciled) = interner.take_cull_state();
+    emit_cull_and_stencil(
+        theory,
+        interner,
+        &active_roots,
+        &mut seen_folds,
+        &mut stenciled,
+    );
+    interner.put_cull_state(seen_folds, stenciled);
+}
+
+fn emit_cull_and_stencil(
     theory: &mut Theory,
     interner: &mut SearchInterner,
     active_roots: &[Applied<Term>],
     seen_folds: &mut HashSet<(Term, u64)>,
     stenciled: &mut HashSet<Term>,
-) -> bool {
-    if theory.fold_.len() == 0 {
-        return false;
-    }
-
+) {
     let num_terms = theory.uf.term_.len();
     let mut chosen = vec![None; num_terms];
     for (i, slot) in chosen.iter_mut().enumerate() {
@@ -149,13 +167,7 @@ pub(super) fn run_cull_and_stencil_incremental(
         }
     }
 
-    let before_guarded = theory.guarded_fold_.len();
-    let before_packed = theory.packed_fold_.len();
-    let before_tap = theory.tap_.len() + theory.tap_sig_.len();
-    let before_uprooted = theory.uf.term_.total_uprooted();
-
     let mut visited_roots: HashSet<Term> = HashSet::new();
-    let mut attempted = false;
 
     for &raw_root in active_roots {
         let root = theory.find(raw_root);
@@ -182,6 +194,7 @@ pub(super) fn run_cull_and_stencil_incremental(
 
             if try_emit_stencil(
                 theory,
+                interner.strip_width(),
                 &list_shapes,
                 &chosen,
                 &meta,
@@ -194,11 +207,10 @@ pub(super) fn run_cull_and_stencil_incremental(
                 default,
             ) {
                 stenciled.insert(fold_t.id);
-                attempted = true;
                 continue;
             }
 
-            if try_emit_guards(
+            try_emit_guards(
                 theory,
                 interner,
                 &list_shapes,
@@ -211,28 +223,13 @@ pub(super) fn run_cull_and_stencil_incremental(
                 body,
                 filter,
                 default,
-            ) {
-                attempted = true;
-            }
+            );
 
-            if try_emit_pack(
+            try_emit_pack(
                 theory, interner, &chosen, &meta, fold_t, op, s, j, body, filter, default,
-            ) {
-                attempted = true;
-            }
+            );
         }
     }
-
-    if !attempted {
-        return false;
-    }
-
-    let canon_changed = theory.canonicalize(interner);
-    canon_changed
-        || theory.guarded_fold_.len() > before_guarded
-        || theory.packed_fold_.len() > before_packed
-        || (theory.tap_.len() + theory.tap_sig_.len()) > before_tap
-        || theory.uf.term_.total_uprooted() > before_uprooted
 }
 
 type ReachableFold = (
@@ -507,6 +504,7 @@ fn substitute_in_theory(
 #[allow(clippy::too_many_arguments)]
 fn try_emit_stencil(
     theory: &mut Theory,
+    strip_width: u32,
     list_shapes: &[Option<(SlotMapId, TermListEnode)>],
     chosen: &[Option<ShapeEnode>],
     meta: &[TermMeta],
@@ -531,7 +529,7 @@ fn try_emit_stencil(
             meta[end.id.0 as usize].bounds,
         )
         .upper_int()
-            > STRIP as u32
+            > strip_width
     {
         return false;
     }
@@ -568,7 +566,7 @@ fn try_emit_stencil(
         StencilSrc::Port(_, _, m) | StencilSrc::Sig(_, m) => m,
     };
 
-    let half = (STRIP / 2) as f64;
+    let half = f64::from(strip_width / 2);
     let jb = mj.bounds;
     let windowed = match mode {
         Name::Skip => {
@@ -670,7 +668,7 @@ fn try_emit_pack(
         return false;
     };
     let n = i64::from(hi) - i64::from(lo);
-    if !(2..STRIP as i64).contains(&n) {
+    if !(2..i64::from(interner.strip_width())).contains(&n) {
         return false;
     }
 

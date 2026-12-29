@@ -9,11 +9,11 @@
 use crate::{
     Band, Name,
     engine::{
-        NO_FLOAT_LIT, ShapeEnode, TY_FLOAT, Term, TermEnode, TermListEnode, TermMeta, Theory,
-        binary_range_impl, collect_term_list_shapes, for_each_term_list_elem, lift_shape_enode,
-        unary_range_impl,
+        NO_FLOAT_LIT, SearchInterner, ShapeEnode, TY_FLOAT, Term, TermEnode, TermListEnode,
+        TermMeta, Theory, binary_range_impl, collect_term_list_shapes, for_each_term_list_elem,
+        lift_shape_enode, unary_range_impl,
     },
-    runtime::{Applied, EclassProvider, SlotMapId},
+    runtime::{Applied, EclassProvider, Relation, SlotMapId, TimeStamp},
 };
 use std::collections::HashSet;
 
@@ -155,7 +155,7 @@ fn is_linear_node(
 /// Tracks already-processed `(region_root, shape)` pairs in `seen_regions` so it
 /// can be called safely on any round of the unified saturation loop without
 /// duplicate work. Returns `true` if at least one candidate was inserted.
-pub fn collect_affine_candidates(
+fn collect_affine_candidates(
     theory: &mut Theory,
     roots: &[Applied<Term>],
     seen_regions: &mut HashSet<(Term, TermEnode)>,
@@ -544,4 +544,30 @@ pub fn collect_affine_candidates(
     }
 
     any_affine
+}
+
+/// Custom `oatlog` rule entrypoint for the `affine` ruleset.
+///
+/// Inspects every `ActiveRoot(r)` whose `:best` cost has changed since the last
+/// affine check and emits `(CheckAffine orig dist pref)` candidates directly.
+pub(crate) fn run_affine_rule(
+    theory: &mut Theory,
+    _since: TimeStamp,
+    interner: &mut SearchInterner,
+) {
+    let raw_active: Vec<Applied<Term>> = theory.active_root_.iter_all().map(|(r,)| r).collect();
+    if raw_active.is_empty() {
+        return;
+    }
+    let mut dirty = Vec::new();
+    for raw_r in raw_active {
+        let c = theory.find(raw_r);
+        let cost = theory.best_term(c.id).map(|(cost, _, _)| cost);
+        if interner.update_affine_root_cost(c.id, cost) {
+            dirty.push(c);
+        }
+    }
+    if !dirty.is_empty() {
+        collect_affine_candidates(theory, &dirty, interner.seen_affine_mut());
+    }
 }

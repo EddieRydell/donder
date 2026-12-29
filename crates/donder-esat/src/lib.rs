@@ -15,11 +15,12 @@
     )
 )]
 
-pub mod affine;
+mod affine;
 mod bounds;
 pub mod confluent;
+mod cull;
 pub mod engine;
-pub mod loops;
+mod loops;
 mod symbol;
 
 pub use bounds::{Band, Interval};

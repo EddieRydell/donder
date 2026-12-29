@@ -16,7 +16,7 @@ use donder_language::{
     values::{Color, Type, Value as Lit},
 };
 use oatlog::runtime::{OrdF64, RelationElement, ReprU32};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Copy, Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub struct TyId(pub u32);
@@ -327,6 +327,14 @@ pub struct SearchInterner {
     datum_map: HashMap<Constant, DatumId>,
     params: Vec<Vec<ParamMeta>>,
     env_finite_nonneg: Vec<bool>,
+    strip_width: u32,
+    // Per-saturation custom-rule dedup & change-tracking state (cleared on `reset_pass_state`).
+    loops_last_check: (usize, usize),
+    loops_first_run: bool,
+    last_affine_root_cost: HashMap<Term, Option<u64>>,
+    seen_affine: HashSet<(Term, TermEnode)>,
+    seen_cull_folds: HashSet<(Term, u64)>,
+    stenciled_folds: HashSet<Term>,
 }
 
 impl Default for SearchInterner {
@@ -344,9 +352,87 @@ impl SearchInterner {
             datum_map: HashMap::with_capacity(64),
             params: Vec::with_capacity(16),
             env_finite_nonneg: Vec::with_capacity(16),
+            strip_width: 32,
+            loops_last_check: (0, 0),
+            loops_first_run: true,
+            last_affine_root_cost: HashMap::new(),
+            seen_affine: HashSet::new(),
+            seen_cull_folds: HashSet::new(),
+            stenciled_folds: HashSet::new(),
         };
         this.seed_fixed();
         this
+    }
+
+    /// Set the target strip width (in pixels) used by loop strip-sharing and
+    /// culling rules.
+    pub fn set_strip_width(&mut self, width: u32) {
+        self.strip_width = width;
+    }
+
+    #[inline]
+    pub(crate) fn strip_width(&self) -> u32 {
+        self.strip_width
+    }
+
+    /// Reset per-saturation custom-rule dedup/memo state without touching
+    /// interned types, constants, or parameter metadata.
+    pub fn reset_pass_state(&mut self) {
+        self.loops_last_check = (0, 0);
+        self.loops_first_run = true;
+        self.last_affine_root_cost.clear();
+        self.seen_affine.clear();
+        self.seen_cull_folds.clear();
+        self.stenciled_folds.clear();
+    }
+
+    #[inline]
+    pub(crate) fn take_loops_first_run(&mut self) -> bool {
+        std::mem::replace(&mut self.loops_first_run, false)
+    }
+
+    #[inline]
+    pub(crate) fn loops_last_check(&self) -> (usize, usize) {
+        self.loops_last_check
+    }
+
+    #[inline]
+    pub(crate) fn set_loops_last_check(&mut self, key: (usize, usize)) {
+        self.loops_last_check = key;
+    }
+
+    #[inline]
+    pub(crate) fn update_affine_root_cost(&mut self, root: Term, cost: Option<u64>) -> bool {
+        let prev = self.last_affine_root_cost.get(&root).copied();
+        if prev != Some(cost) {
+            self.last_affine_root_cost.insert(root, cost);
+            true
+        } else {
+            false
+        }
+    }
+
+    #[inline]
+    pub(crate) fn seen_affine_mut(&mut self) -> &mut HashSet<(Term, TermEnode)> {
+        &mut self.seen_affine
+    }
+
+    #[inline]
+    pub(crate) fn take_cull_state(&mut self) -> (HashSet<(Term, u64)>, HashSet<Term>) {
+        (
+            std::mem::take(&mut self.seen_cull_folds),
+            std::mem::take(&mut self.stenciled_folds),
+        )
+    }
+
+    #[inline]
+    pub(crate) fn put_cull_state(
+        &mut self,
+        seen_cull_folds: HashSet<(Term, u64)>,
+        stenciled_folds: HashSet<Term>,
+    ) {
+        self.seen_cull_folds = seen_cull_folds;
+        self.stenciled_folds = stenciled_folds;
     }
 
     fn seed_fixed(&mut self) {
@@ -400,6 +486,7 @@ impl SearchInterner {
             slots.clear();
         }
         self.env_finite_nonneg.clear();
+        self.reset_pass_state();
     }
 
     pub fn checkpoint(&self) -> SearchInternerCheckpoint {
@@ -3189,10 +3276,17 @@ oatlog::compile_egraph_strict!(
         // each `BodyRoot` using `:best` premises so it can fire at any point in
         // saturation without multi-enode fanout.
         (ruleset spec_cands)
+        (ruleset spec_subst)
+        (ruleset loops)
+        (ruleset black_scans)
+        (ruleset affine)
+        (ruleset cull)
 
+        (relation ActiveRoot (Term))
         (relation BodyRoot (Term))
         (relation ColorReach (Term Term))
         (relation GuardCand (Term Term Term))
+        (relation SpecResult (Term Term Term Term))
 
         // Walk only the stage-4 color `:best` spine from each `BodyRoot` to
         // discover stage-1 float guard candidates.
@@ -3257,11 +3351,25 @@ oatlog::compile_egraph_strict!(
                (= ma (term-meta a)) (is-stage0-meta ma))
               ((GuardCand r b $zero)) :ruleset spec_cands)
 
+        // Materialize specialized fast paths directly inside `oatlog` via
+        // `(subst-best-term r g val)`.
+        (rule ((GuardCand r g val))
+              ((let fast (subst-best-term r g val))
+               (SpecResult g val r fast))
+              :ruleset spec_subst)
+
+        // First-class custom Rust rulesets for whole-graph passes that operate
+        // directly on `Theory` (`loops`, `black_scans`, `affine`, `cull`).
+        (custom-rule "crate::loops::run_loops_rule" :ruleset loops)
+        (custom-rule "crate::loops::run_black_scans_rule" :ruleset black_scans :triggers (ScanSig))
+        (custom-rule "crate::affine::run_affine_rule" :ruleset affine)
+        (custom-rule "crate::cull::run_cull_rule" :ruleset cull)
+
         (schedule release_spec
-            (clear BodyRoot ColorReach GuardCand))
+            (clear BodyRoot ColorReach GuardCand SpecResult))
 
         (schedule release_explore
-            (clear under Estimate Compute count-of contributions
+            (clear ActiveRoot under Estimate Compute count-of contributions
                    Extremum Zero Factor Exponential FiniteFactor
                    Candidate CheckAffine CheckZero CheckScale CheckProduct StageShift
                    CheckExpSplit CheckSqCmp CheckDiskBound NonEmptyFold
