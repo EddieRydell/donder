@@ -8,8 +8,7 @@ use crate::{
     Band, Name,
     engine::{
         NO_DATUM, SearchInterner, ShapeEnode, TY_INT, Term, TermEnode, TermListEnode, TermMeta,
-        Theory, collect_term_list_shapes, enode_has_dangling_slot, expand_term_list,
-        lift_shape_enode, make_term_list,
+        Theory, collect_term_list_shapes, expand_term_list, lift_shape_enode, make_term_list,
     },
     runtime::{Applied, EclassProvider, Relation, Slot, SlotMapId},
 };
@@ -33,45 +32,16 @@ fn mk_const_int(theory: &mut Theory, interner: &mut SearchInterner, v: i32) -> A
     theory.make_const(d)
 }
 
-fn collect_canonical_enodes(theory: &Theory, num_terms: usize) -> Vec<Option<ShapeEnode>> {
+fn collect_best_enodes(theory: &Theory, num_terms: usize) -> Vec<Option<ShapeEnode>> {
     let mut enodes = vec![None; num_terms];
-    let uf = &theory.uf.term_;
-    let slots = &theory.uf.slots;
-    let mut put = |t: Applied<Term>, node: TermEnode| {
-        if enode_has_dangling_slot(slots, t.map, node) {
-            return;
-        }
-        let ct = uf.find_root_imm(t.id);
-        if let Some(slot) = enodes.get_mut(ct.0 as usize)
-            && slot.is_none()
-        {
+    for (i, slot) in enodes.iter_mut().enumerate() {
+        if let Some((_, val, node)) = theory.best_term(Term(i as u32)) {
             *slot = Some(ShapeEnode {
-                val_map: t.map,
+                val_map: val.map,
                 node,
             });
         }
-    };
-    theory.const_.for_each_enode(&mut put);
-    theory.param_.for_each_enode(&mut put);
-    theory.integral_.for_each_enode(&mut put);
-    theory.context_.for_each_enode(&mut put);
-    theory.neighbor_.for_each_enode(&mut put);
-    theory.unary_.for_each_enode(&mut put);
-    theory.binary_.for_each_enode(&mut put);
-    theory.ternary_.for_each_enode(&mut put);
-    theory.quaternary_.for_each_enode(&mut put);
-    theory.choose_.for_each_enode(&mut put);
-    theory.switch_.for_each_enode(&mut put);
-    theory.items_.for_each_enode(&mut put);
-    theory.pick_.for_each_enode(&mut put);
-    theory.index_.for_each_enode(&mut put);
-    theory.fold_.for_each_enode(&mut put);
-    theory.read_.for_each_enode(&mut put);
-    theory.scan_.for_each_enode(&mut put);
-    theory.tap_.for_each_enode(&mut put);
-    theory.read_sig_.for_each_enode(&mut put);
-    theory.scan_sig_.for_each_enode(&mut put);
-    theory.tap_sig_.for_each_enode(&mut put);
+    }
     enodes
 }
 
@@ -355,7 +325,7 @@ pub fn tighten_loops(
             *slot = m;
         }
     }
-    let enodes = collect_canonical_enodes(theory, num_terms);
+    let enodes = collect_best_enodes(theory, num_terms);
     let list_shapes = collect_term_list_shapes(theory);
     let none = theory.find(theory.global_none());
     let no = theory.find(theory.global_no());
@@ -523,12 +493,20 @@ pub fn tighten_loops(
             continue;
         }
 
+        let before_folds = theory.fold_.len();
         let new_fold = theory.make_fold(op, s, k, final_body, final_filter, default);
-        theory.union(fold_t, new_fold);
+        let canon_new = theory.find(new_fold);
+        let fold_added = theory.fold_.len() > before_folds;
+        if canon_new != fold_t {
+            theory.union(fold_t, canon_new);
+            changed = true;
+        }
+        if fold_added {
+            changed = true;
+        }
         if subsume_old {
             theory.subsume_fold((op, s, raw_j, raw_body, raw_filter, raw_default));
         }
-        changed = true;
     }
 
     changed

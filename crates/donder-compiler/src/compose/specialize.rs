@@ -6,8 +6,8 @@ use crate::{
     show::{ArgListId, Id, ShowNode},
 };
 use donder_esat::{
-    engine::{Env, Term},
-    runtime::Applied,
+    engine::{Env, SearchInterner, Term, Theory},
+    runtime::{Applied, EclassProvider, Relation},
 };
 use donder_language::{
     Shared,
@@ -105,7 +105,20 @@ struct SharedOption {
     merit: Merit,
 }
 
+#[cfg(test)]
 fn shortlist_patterns<V>(
+    params: &[Param],
+    live_slots: Option<&[usize]>,
+    rows: &[&[V]],
+    ticks: &[u128],
+    counts: &[usize],
+    value_of: impl Fn(&V) -> &Value,
+) -> Vec<ShortlistEntry> {
+    shortlist_patterns_via_theory(None, params, live_slots, rows, ticks, counts, value_of)
+}
+
+fn shortlist_patterns_via_theory<V>(
+    theory_ctx: Option<(&mut Theory, &mut SearchInterner, Applied<Term>)>,
     params: &[Param],
     live_slots: Option<&[usize]>,
     rows: &[&[V]],
@@ -227,8 +240,6 @@ fn shortlist_patterns<V>(
         }
     }
 
-    side_false.sort_by(|a, b| Reverse(a.2).cmp(&Reverse(b.2)).then_with(|| a.0.cmp(&b.0)));
-
     side_true_raw.sort_by(|a, b| {
         let pa = a.mask.as_ref().and_then(|m| group_priority.get(m).copied());
         let pb = b.mask.as_ref().and_then(|m| group_priority.get(m).copied());
@@ -241,19 +252,68 @@ fn shortlist_patterns<V>(
 
     let mut out = Vec::new();
     let mut taken_false: HashSet<Pattern> = HashSet::new();
-    for (pat, rs, _) in side_false {
-        if out.len() >= SHORTLIST_WIDTH {
-            break;
+    if let Some((theory, interner, body_root)) = theory_ctx
+        && side_false.len() > SHORTLIST_WIDTH
+    {
+        side_false.sort_by(|a, b| a.0.cmp(&b.0));
+        theory.checkpoint();
+        theory.set_limit_hot_pattern(SHORTLIST_WIDTH);
+        theory.set_min_score_hot_pattern(None);
+        let canon = theory.find(body_root);
+        for (pat_id, (pat, rs, _)) in side_false.iter().enumerate() {
+            let width = pat.len() as i64;
+            for &r in rs {
+                let t = ticks.get(r).copied().unwrap_or(0).min(i64::MAX as u128) as i64;
+                theory.insert_pattern_use((canon, pat_id as i64, width, r as i64, t));
+            }
         }
-        if taken_false.insert(pat.clone()) {
-            let idx = out.len();
-            out.push(ShortlistEntry {
-                pattern: pat,
-                rows: rs,
-                #[cfg(test)]
-                side: false,
-                index: idx,
-            });
+        theory.canonicalize(interner);
+        let canon_id = theory.uf.term_.find_root_imm(canon.id);
+        let mut hot_ids: Vec<usize> = theory
+            .hot_pattern_
+            .iter_all()
+            .filter_map(|(b, pat_id, _width)| {
+                (theory.uf.term_.find_root_imm(b.id) == canon_id).then_some(pat_id as usize)
+            })
+            .collect();
+        theory.rollback();
+        hot_ids.sort_by(|&a, &b| {
+            Reverse(side_false[a].2)
+                .cmp(&Reverse(side_false[b].2))
+                .then_with(|| a.cmp(&b))
+        });
+        for pat_id in hot_ids {
+            if out.len() >= SHORTLIST_WIDTH {
+                break;
+            }
+            let (pat, rs, _) = &side_false[pat_id];
+            if taken_false.insert(pat.clone()) {
+                let idx = out.len();
+                out.push(ShortlistEntry {
+                    pattern: pat.clone(),
+                    rows: rs.clone(),
+                    #[cfg(test)]
+                    side: false,
+                    index: idx,
+                });
+            }
+        }
+    } else {
+        side_false.sort_by(|a, b| Reverse(a.2).cmp(&Reverse(b.2)).then_with(|| a.0.cmp(&b.0)));
+        for (pat, rs, _) in side_false {
+            if out.len() >= SHORTLIST_WIDTH {
+                break;
+            }
+            if taken_false.insert(pat.clone()) {
+                let idx = out.len();
+                out.push(ShortlistEntry {
+                    pattern: pat,
+                    rows: rs,
+                    #[cfg(test)]
+                    side: false,
+                    index: idx,
+                });
+            }
         }
     }
 
@@ -475,10 +535,16 @@ impl Compiler {
         let mut compiled_cache: HashMap<(Applied<Term>, Env, u32, Pattern), CompiledPattern> =
             HashMap::new();
 
-        // Pre-compile all generic (empty-pattern) bodies across all families in one batch.
-        let generic_jobs: Vec<(usize, Pattern)> =
-            (0..families.len()).map(|fi| (fi, Vec::new())).collect();
-        self.compile_jobs_batch(&families, &generic_jobs, &mut compiled_cache);
+        // Pre-compile all generic (empty-pattern) bodies across all families in one
+        // whole-show in-place saturation pass while pooling `ClipExposure` -> `BodyExposure`
+        // across any bodies that unify inside `oatlog`.
+        let pooled_weights = self.compile_generic_families(&families, &mut compiled_cache);
+        for (family, pooled) in families.iter_mut().zip(pooled_weights) {
+            if pooled > 0 {
+                family.importance.0 = family.importance.0.max(pooled as u128);
+            }
+        }
+        families.sort_by_key(|a| Reverse(a.importance));
 
         // Process families in conservative budget waves so all patterns guaranteed
         // to be reached under the current budget share a single batched search.
@@ -545,6 +611,55 @@ impl Compiler {
             }
             idx = j;
         }
+    }
+
+    fn compile_generic_families(
+        &mut self,
+        families: &[Family],
+        cache: &mut HashMap<(Applied<Term>, Env, u32, Pattern), CompiledPattern>,
+    ) -> Vec<i64> {
+        if families.is_empty() {
+            return Vec::new();
+        }
+        let compile_keys: Vec<CompiledKey> = families
+            .iter()
+            .map(|family| {
+                (
+                    family.root,
+                    family.finite_nonneg,
+                    family.env,
+                    family.arity,
+                    false,
+                    Box::new([]) as Box<[(usize, Constant)]>,
+                )
+            })
+            .collect();
+        let exposures: Vec<(Applied<Term>, i64)> = families
+            .iter()
+            .map(|f| (f.root, f.importance.0.min(i64::MAX as u128) as i64))
+            .collect();
+        let (compiled, pooled) = self
+            .db
+            .compile_bodies_with_exposure(&compile_keys, &exposures);
+        for (family, choices) in families.iter().zip(compiled) {
+            let mut offers = Vec::with_capacity(choices.len());
+            for (keep_arc, choice) in choices.iter() {
+                let id = self.add_node(ShowNode::Execute {
+                    fingerprint: choice.slots.fingerprint,
+                    arity: family.arity,
+                    argc: keep_arc.len(),
+                    local: choice.facts.local_literals,
+                });
+                self.show
+                    .functions
+                    .entry(id)
+                    .or_insert_with(|| choice.clone());
+                offers.push((id, keep_arc.clone()));
+            }
+            let cache_key = (family.root, family.env, family.arity, Vec::new());
+            cache.insert(cache_key, CompiledPattern { offers });
+        }
+        pooled
     }
 
     fn compile_jobs_batch(
@@ -722,7 +837,7 @@ impl Compiler {
         }
     }
 
-    fn prepare_turns(&self, family: &Family, generic: &CompiledPattern) -> (usize, Vec<Turn>) {
+    fn prepare_turns(&mut self, family: &Family, generic: &CompiledPattern) -> (usize, Vec<Turn>) {
         // Lazy generic sibling probe: only call infer() if strictly cheaper in simple_score.
         let mut sibling = 0usize;
         let mut best_score = self.show.functions[&generic.offers[0].0].simple_score();
@@ -744,14 +859,29 @@ impl Compiler {
         let rows: Vec<&[Constant]> = family
             .calls
             .iter()
-            .map(|c| self.arg_constants(c.args))
+            .map(|c| {
+                self.show
+                    .arg_lists
+                    .get_index(c.args.0)
+                    .unwrap_or_else(|| unreachable!("invalid ArgListId"))
+                    .as_ref()
+            })
             .collect();
         let ticks: Vec<u128> = family.calls.iter().map(|c| c.duration).collect();
         let counts: Vec<usize> = family.calls.iter().map(|c| c.frequency).collect();
-        let shortlisted =
-            shortlist_patterns(&params, Some(&live_slots), &rows, &ticks, &counts, |c| {
-                &c.value
-            });
+        let shortlisted = shortlist_patterns_via_theory(
+            Some((
+                &mut self.db.store.theory,
+                &mut self.db.store.interner,
+                family.root,
+            )),
+            &params,
+            Some(&live_slots),
+            &rows,
+            &ticks,
+            &counts,
+            |c| &c.value,
+        );
 
         let mut by_mask: BTreeMap<Vec<usize>, MaskGroup> = BTreeMap::new();
         for entry in shortlisted {

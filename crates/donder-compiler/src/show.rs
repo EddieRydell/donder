@@ -72,7 +72,7 @@ pub(crate) struct PendingCall {
 #[derive(Default)]
 pub(crate) struct Addresses {
     pub(super) nodes: IndexSet<ShowNode>,
-    pub(super) arg_lists: IndexSet<Arc<[Constant]>>,
+    pub(crate) arg_lists: IndexSet<Arc<[Constant]>>,
     pub(crate) pending_calls: HashMap<Id, PendingCall>,
     pub(crate) equivalents: Vec<(Id, Id)>,
     pub(crate) close_calls: Vec<(Id, Id)>,

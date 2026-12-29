@@ -1,17 +1,14 @@
 //! In-e-graph neighborhood stencil recognition, vanishing-tail support guards,
 //! strip-extent guards, and prefix-packed fold compaction operating directly on
 //! [`donder_esat::engine::Theory`] inside the equality-saturation loop.
-use super::{
-    Name,
-    dag_extract::{DagScratch, ExtractionState, prepare_extraction_with_fuse},
-};
+use super::Name;
 use donder_esat::{
     Band,
     engine::{
-        self as esat_engine, NO_DATUM, SearchInterner, ShapeEnode, Signal, TY_COLOR, TY_FLOAT,
-        TY_INT, TY_VOID, Term, TermEnode, TermListEnode, TermMeta, Theory, binary_range_impl,
-        context_bounds_impl, expand_term_list, lift_shape_enode, make_term_list,
-        ternary_range_impl, unary_range_impl,
+        self as esat_engine, NO_DATUM, SearchInterner, ShapeEnode, TY_COLOR, TY_FLOAT, TY_INT,
+        TY_VOID, Term, TermEnode, TermListEnode, TermMeta, Theory, binary_range_impl,
+        collect_term_list_shapes, context_bounds_impl, expand_term_list, lift_shape_enode,
+        make_term_list, ternary_range_impl, unary_range_impl,
     },
     runtime::{Applied, EclassProvider, Relation, Slot, SlotMapId},
 };
@@ -23,19 +20,7 @@ use donder_language::{
     vm::STRIP,
 };
 use std::collections::{BTreeSet, HashMap, HashSet};
-
-pub(super) type ReusedExtraction = (ExtractionState, Vec<HashMap<Term, ShapeEnode>>);
-
-/// Result of one in-e-graph stencil, guard, and prefix-packing pass.
-pub(super) enum CullStep {
-    /// No new `Tap`, `GuardedFold`, or `PackedFold` enodes were emitted.
-    /// Carries the already-computed extraction state and per-root base overrides
-    /// when `theory.fold_.len() > 0` so final extraction can reuse them directly.
-    Unchanged(Option<Box<ReusedExtraction>>),
-    /// At least one new `Tap`, `GuardedFold`, or `PackedFold` enode was unioned
-    /// and canonicalized into `theory`.
-    Changed,
-}
+use std::hash::{Hash, Hasher};
 
 #[inline]
 fn lifted_chosen(
@@ -101,50 +86,88 @@ fn for_each_lifted_child(
     }
 }
 
-/// Run one in-e-graph stencil, guard, and prefix-packing pass over all canonical
-/// `Fold` e-classes reachable from `batch_roots`.
-pub(super) fn run_cull_and_stencil(
+fn subtree_shape_hash(
+    theory: &mut Theory,
+    list_shapes: &[Option<(SlotMapId, TermListEnode)>],
+    chosen: &[Option<ShapeEnode>],
+    root: Applied<Term>,
+) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    let mut visited: HashSet<Term> = HashSet::new();
+    let mut stack = vec![root];
+    while let Some(t) = stack.pop() {
+        let ct = theory.uf.term_.find_root_imm(t.id);
+        if !visited.insert(ct) {
+            continue;
+        }
+        ct.hash(&mut hasher);
+        if let Some(sh) = chosen.get(ct.0 as usize).copied().flatten() {
+            sh.node.hash(&mut hasher);
+            let lifted = lift_shape_enode(&mut theory.uf.slots, t.map, sh);
+            for_each_lifted_child(theory, list_shapes, lifted, |c| {
+                stack.push(c);
+            });
+        }
+    }
+    hasher.finish()
+}
+
+/// Run one incremental in-e-graph stencil, guard, and prefix-packing pass over
+/// canonical `Fold` e-classes reachable from `active_roots`, reading chosen
+/// representatives directly from incremental `theory.best_term(...)` without
+/// running a Bellman-Ford pass.
+///
+/// Returns `true` iff any new `Tap`, `GuardedFold`, `PackedFold`, or union was
+/// introduced into `theory`.
+pub(super) fn run_cull_and_stencil_incremental(
     theory: &mut Theory,
     interner: &mut SearchInterner,
-    batch_roots: &[Applied<Term>],
-    initial_term_count: u32,
-    fuse_targets: &HashSet<Signal>,
-) -> CullStep {
+    active_roots: &[Applied<Term>],
+    seen_folds: &mut HashSet<(Term, u64)>,
+    stenciled: &mut HashSet<Term>,
+) -> bool {
     if theory.fold_.len() == 0 {
-        return CullStep::Unchanged(None);
+        return false;
     }
 
-    let extraction = prepare_extraction_with_fuse(theory, initial_term_count, fuse_targets.clone());
     let num_terms = theory.uf.term_.len();
+    let mut chosen = vec![None; num_terms];
+    for (i, slot) in chosen.iter_mut().enumerate() {
+        if let Some((_, val, node)) = theory.best_term(Term(i as u32)) {
+            *slot = Some(ShapeEnode {
+                val_map: val.map,
+                node,
+            });
+        }
+    }
+    let list_shapes = collect_term_list_shapes(theory);
     let mut meta = vec![TermMeta::default(); num_terms];
     for (t, m) in theory.term_meta_.iter_all() {
-        let idx = t.id.0 as usize;
+        let idx = theory.uf.term_.find_root_imm(t.id).0 as usize;
         if idx < num_terms {
             meta[idx] = m;
         }
     }
 
-    let mut scratch = DagScratch::new(&extraction.best);
-    let mut seen_folds: HashSet<Term> = HashSet::new();
-    let mut stenciled: HashSet<Term> = HashSet::new();
-    let mut all_overrides: Vec<HashMap<Term, ShapeEnode>> = Vec::with_capacity(batch_roots.len());
-    let mut any = false;
+    let before_guarded = theory.guarded_fold_.len();
+    let before_packed = theory.packed_fold_.len();
+    let before_tap = theory.tap_.len() + theory.tap_sig_.len();
+    let before_uprooted = theory.uf.term_.total_uprooted();
 
-    for &raw_root in batch_roots {
+    let mut visited_roots: HashSet<Term> = HashSet::new();
+    let mut attempted = false;
+
+    for &raw_root in active_roots {
         let root = theory.find(raw_root);
-        let overrides = extraction.refine_root_dag(theory, root.id, &mut scratch);
-        for (&t, &shape) in &overrides {
-            scratch.chosen[t.0 as usize] = Some(shape);
+        if !visited_roots.insert(root.id) {
+            continue;
         }
 
-        let folds = collect_reachable_folds(theory, &extraction.list_shapes, &scratch.chosen, root);
+        let folds = collect_reachable_folds(theory, &list_shapes, &chosen, root);
         for (fold_t, op, s, j, body, filter, default) in folds {
-            if !seen_folds.insert(fold_t.id) {
-                continue;
-            }
             if stenciled.contains(&fold_t.id)
                 || matches!(
-                    scratch.chosen[body.id.0 as usize].map(|sh| sh.node),
+                    chosen[body.id.0 as usize].map(|sh| sh.node),
                     Some(TermEnode::Tap(..) | TermEnode::TapSig(..))
                 )
             {
@@ -152,10 +175,15 @@ pub(super) fn run_cull_and_stencil(
                 continue;
             }
 
+            let sig = subtree_shape_hash(theory, &list_shapes, &chosen, fold_t);
+            if !seen_folds.insert((fold_t.id, sig)) {
+                continue;
+            }
+
             if try_emit_stencil(
                 theory,
-                &extraction.list_shapes,
-                &scratch.chosen,
+                &list_shapes,
+                &chosen,
                 &meta,
                 fold_t,
                 op,
@@ -166,15 +194,15 @@ pub(super) fn run_cull_and_stencil(
                 default,
             ) {
                 stenciled.insert(fold_t.id);
-                any = true;
+                attempted = true;
                 continue;
             }
 
             if try_emit_guards(
                 theory,
                 interner,
-                &extraction.list_shapes,
-                &scratch.chosen,
+                &list_shapes,
+                &chosen,
                 &meta,
                 fold_t,
                 op,
@@ -184,39 +212,27 @@ pub(super) fn run_cull_and_stencil(
                 filter,
                 default,
             ) {
-                any = true;
+                attempted = true;
             }
 
             if try_emit_pack(
-                theory,
-                interner,
-                &scratch.chosen,
-                &meta,
-                fold_t,
-                op,
-                s,
-                j,
-                body,
-                filter,
-                default,
+                theory, interner, &chosen, &meta, fold_t, op, s, j, body, filter, default,
             ) {
-                any = true;
+                attempted = true;
             }
         }
-
-        for &t in overrides.keys() {
-            let ti = t.0 as usize;
-            scratch.chosen[ti] = extraction.best[ti].map(|(_, shape)| shape);
-        }
-        all_overrides.push(overrides);
     }
 
-    if any {
-        theory.canonicalize(interner);
-        CullStep::Changed
-    } else {
-        CullStep::Unchanged(Some(Box::new((extraction, all_overrides))))
+    if !attempted {
+        return false;
     }
+
+    let canon_changed = theory.canonicalize(interner);
+    canon_changed
+        || theory.guarded_fold_.len() > before_guarded
+        || theory.packed_fold_.len() > before_packed
+        || (theory.tap_.len() + theory.tap_sig_.len()) > before_tap
+        || theory.uf.term_.total_uprooted() > before_uprooted
 }
 
 type ReachableFold = (

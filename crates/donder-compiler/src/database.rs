@@ -64,6 +64,25 @@ impl Database {
     /// compilation for any uncached `(root, finite_nonneg, env, inputs, keep_all, bake)`
     /// entries.
     pub(crate) fn compile_bodies(&mut self, keys: &[CompiledKey]) -> Vec<CompiledBody> {
+        self.compile_bodies_inner(keys, None).0
+    }
+
+    /// Compile generic whole-show bodies while seeding `ClipExposure` facts into
+    /// `self.store.theory` so `BodyExposure` / `HotBody` aggregates automatically
+    /// pool exposures whenever two bodies unify during saturation.
+    pub(crate) fn compile_bodies_with_exposure(
+        &mut self,
+        keys: &[CompiledKey],
+        exposures: &[(Applied<Term>, i64)],
+    ) -> (Vec<CompiledBody>, Vec<i64>) {
+        self.compile_bodies_inner(keys, Some(exposures))
+    }
+
+    fn compile_bodies_inner(
+        &mut self,
+        keys: &[CompiledKey],
+        exposures: Option<&[(Applied<Term>, i64)]>,
+    ) -> (Vec<CompiledBody>, Vec<i64>) {
         let mut missing: Vec<CompiledKey> = Vec::new();
         let mut seen: std::collections::HashSet<&CompiledKey> = std::collections::HashSet::new();
         for key in keys {
@@ -71,6 +90,9 @@ impl Database {
                 missing.push(key.clone());
             }
         }
+        let mut pooled = exposures
+            .map(|exps| exps.iter().map(|&(_, w)| w).collect())
+            .unwrap_or_default();
         if !missing.is_empty() {
             let env_params: HashMap<Env, Vec<Param>> = missing
                 .iter()
@@ -93,8 +115,15 @@ impl Database {
                     },
                 )
                 .collect();
-            let solved =
-                search::compile_bodies_to_slots(&self.store, &mut self.search_state, &jobs);
+            let (solved, got_pooled) = search::compile_bodies_to_slots_with_exposure(
+                &mut self.store,
+                &mut self.search_state,
+                &jobs,
+                exposures,
+            );
+            if !got_pooled.is_empty() {
+                pooled = got_pooled;
+            }
             for (key, slots_list) in missing.into_iter().zip(solved) {
                 let mut choices = Vec::with_capacity(slots_list.len() * 2);
                 for (keep, slots) in slots_list {
@@ -106,7 +135,10 @@ impl Database {
                 self.compiled.insert(key, Shared::from(choices));
             }
         }
-        keys.iter().map(|k| self.compiled[k].clone()).collect()
+        (
+            keys.iter().map(|k| self.compiled[k].clone()).collect(),
+            pooled,
+        )
     }
 
     /// Compile a single body into fresh, uniquely-owned [`Choice`] values
@@ -133,7 +165,8 @@ impl Database {
             bake,
         };
         let slots_list =
-            search::compile_bodies_to_slots(&self.store, &mut self.search_state, &[job]).remove(0);
+            search::compile_bodies_to_slots(&mut self.store, &mut self.search_state, &[job])
+                .remove(0);
         let mut choices = Vec::with_capacity(slots_list.len() * 2);
         for (_keep, slots) in slots_list {
             choices.extend(place_one(slots));

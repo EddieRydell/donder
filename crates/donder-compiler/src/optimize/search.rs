@@ -6,7 +6,7 @@
 //! VM [`Slots`].
 use super::{
     Name,
-    cull::{CullStep, run_cull_and_stencil},
+    cull::run_cull_and_stencil_incremental,
     dag_extract::{DagScratch, ExtractionState, prepare_extraction_with_fuse},
 };
 use crate::{
@@ -17,8 +17,8 @@ use donder_esat::{
     Band,
     engine::{
         Env, META_HAS_ORDERED, META_HAS_VARYING, NO_DATUM, SearchInterner, ShapeEnode, Signal,
-        TY_COLOR, Term, TermEnode, TermMeta, Theory, compose_env, compose_shape_env,
-        enode_has_dangling_slot, expand_term_list_readonly, is_varying_domain, lift_shape_enode,
+        TY_COLOR, Term, TermEnode, TermMeta, Theory, collect_term_list_shapes, compose_env,
+        compose_shape_env, expand_term_list_readonly, is_varying_domain, lift_shape_enode,
         lookup_env, make_term_list,
     },
     runtime::{Applied, EclassProvider, Relation, Slot},
@@ -36,7 +36,8 @@ const MAX_GROWTH_PER_BODY: usize = 512;
 
 type OpenExportMemo = HashMap<(Term, bool, Vec<(Slot, Slot)>), Applied<Term>>;
 type OpenSignalMemo = HashMap<(Term, Vec<(Slot, Slot)>, bool), Applied<Term>>;
-type Stage1GuardEntry = (Applied<Term>, Applied<Term>, Applied<Term>);
+pub(crate) type Stage1GuardEntry = (Applied<Term>, Applied<Term>, Applied<Term>);
+type CompiledSlotsBatch = Vec<Vec<(Box<[usize]>, Slots)>>;
 type Stage1GuardWithOverrides = (
     Applied<Term>,
     Applied<Term>,
@@ -98,8 +99,40 @@ pub(crate) struct CompileBodyJob<'a> {
 /// Saturation + extraction artifacts for a batch of roots in an open [`Theory`].
 pub(crate) struct SaturatedRoots {
     pub(crate) extraction: ExtractionState,
-    pub(crate) reused_overrides: Option<Vec<HashMap<Term, ShapeEnode>>>,
     pub(crate) stage1_guards: HashMap<Term, Stage1GuardEntry>,
+    pub(crate) initial_term_count: u32,
+}
+
+/// Incremental whole-show `Signal` fusion state driven inside the unified
+/// [`saturate_roots`] loop.
+pub(crate) struct FuseConfig {
+    pub(crate) root_sig: Signal,
+    pub(crate) max_fusions: usize,
+    pub(crate) op_fuse_targets: HashSet<Signal>,
+    pub(crate) mix_fuse_targets: HashSet<Signal>,
+    fused_parent: HashMap<Signal, Signal>,
+}
+
+impl FuseConfig {
+    pub(crate) fn new(root_sig: Signal, max_fusions: usize) -> Self {
+        Self {
+            root_sig,
+            max_fusions,
+            op_fuse_targets: HashSet::new(),
+            mix_fuse_targets: HashSet::new(),
+            fused_parent: HashMap::new(),
+        }
+    }
+
+    pub(crate) fn total_fusions(&self) -> usize {
+        self.op_fuse_targets.len() + self.mix_fuse_targets.len()
+    }
+
+    pub(crate) fn all_targets(&self) -> HashSet<Signal> {
+        let mut all = self.op_fuse_targets.clone();
+        all.extend(self.mix_fuse_targets.iter().copied());
+        all
+    }
 }
 
 fn copy_store_meta(
@@ -438,6 +471,43 @@ pub(crate) fn register_env_shapes(
         return;
     }
     let mut copied_params = copied_params;
+    let mut register_slot = |slot: u32, interner: &mut SearchInterner| {
+        if let Some(set) = copied_params.as_deref_mut()
+            && set.insert((dst_env, slot))
+        {
+            let pk = store.param_key(env_id, slot);
+            let ty_id = interner.intern_ty(&pk.ty);
+            interner.register_param(
+                dst_env.0,
+                slot,
+                ty_id,
+                stage(pk.domain),
+                is_varying_domain(pk.domain),
+                pk.bounds,
+            );
+        }
+    };
+    insert_env_shape_rows(
+        curves,
+        gradients,
+        dst_env,
+        theory,
+        interner,
+        &mut register_slot,
+    );
+}
+
+fn insert_env_shape_rows(
+    curves: &[(u32, crate::store::shapes::CurveInfo)],
+    gradients: &[(u32, crate::store::shapes::GradientInfo)],
+    dst_env: Env,
+    theory: &mut Theory,
+    interner: &mut SearchInterner,
+    register_slot: &mut impl FnMut(u32, &mut SearchInterner),
+) {
+    if curves.is_empty() && gradients.is_empty() {
+        return;
+    }
     let mut coeff_term =
         |c: CoeffRef, theory: &mut Theory, interner: &mut SearchInterner| -> Applied<Term> {
             match c {
@@ -445,20 +515,7 @@ pub(crate) fn register_env_shapes(
                 CoeffRef::Zero => theory.global_zero(),
                 CoeffRef::One => theory.global_one(),
                 CoeffRef::Slot(slot) => {
-                    if let Some(set) = copied_params.as_deref_mut()
-                        && set.insert((dst_env, slot))
-                    {
-                        let pk = store.param_key(env_id, slot);
-                        let ty_id = interner.intern_ty(&pk.ty);
-                        interner.register_param(
-                            dst_env.0,
-                            slot,
-                            ty_id,
-                            stage(pk.domain),
-                            is_varying_domain(pk.domain),
-                            pk.bounds,
-                        );
-                    }
+                    register_slot(slot, interner);
                     theory.make_param(dst_env, i64::from(slot))
                 }
             }
@@ -558,45 +615,6 @@ fn export_term(
     }
 }
 
-/// Run bounded equality-saturation rounds on `Term`s inside `theory`.
-fn run_term_saturation(
-    theory: &mut Theory,
-    interner: &mut SearchInterner,
-    fuel: &mut usize,
-    growth_cap: usize,
-    rounds_used: &mut usize,
-    max_rounds: usize,
-) -> bool {
-    let mut any_changed = false;
-    while *rounds_used < max_rounds && *fuel > 0 {
-        *rounds_used += 1;
-        theory.step_analyze(interner);
-        theory.step_shapes(interner);
-        let explored = theory.step_explore(interner);
-        let mut derived = false;
-        while theory.step_derive(interner) {
-            derived = true;
-        }
-        let mut changed = explored | derived;
-        if explored || derived {
-            changed |= theory.run_settle(interner);
-        }
-        let validated = theory.step_validate(interner);
-        changed |= validated;
-
-        let admitted = admit_candidates(theory, interner, fuel, growth_cap);
-        changed |= admitted;
-        if admitted || validated {
-            changed |= theory.run_settle(interner);
-        }
-        any_changed |= changed;
-        if !changed {
-            break;
-        }
-    }
-    any_changed
-}
-
 /// Eliminate any `ScanSig($sig_black, dir, decay, body)` rows by substituting
 /// `Neighbor -> $black` inside `body`, unioning with `black * decay + body'`,
 /// and subsuming the black `ScanSig`.
@@ -614,23 +632,14 @@ pub(crate) fn eliminate_black_scans(theory: &mut Theory, interner: &mut SearchIn
 
     let num_terms = theory.uf.term_.len();
     let mut enodes = vec![None; num_terms];
-    let uf = &theory.uf.term_;
-    let slots = &theory.uf.slots;
-    let mut put = |t: Applied<Term>, node: TermEnode| {
-        if enode_has_dangling_slot(slots, t.map, node) {
-            return;
-        }
-        let ct = uf.find_root_imm(t.id);
-        if let Some(slot) = enodes.get_mut(ct.0 as usize)
-            && slot.is_none()
-        {
+    for (i, slot) in enodes.iter_mut().enumerate() {
+        if let Some((_, val, node)) = theory.best_term(Term(i as u32)) {
             *slot = Some(ShapeEnode {
-                val_map: t.map,
+                val_map: val.map,
                 node,
             });
         }
-    };
-    theory.for_each_term_enode(&mut put);
+    }
 
     let black = theory.global_black();
     let mut memo: HashMap<Applied<Term>, Applied<Term>> = HashMap::new();
@@ -737,185 +746,524 @@ fn subst_neighbor_black(
     out
 }
 
-/// Saturate `batch_roots` in an already-populated [`Theory`] (shared by effect
-/// batch compilation and unified `Signal` + `Term` operator compilation).
+fn seed_spec_roots(
+    theory: &mut Theory,
+    batch_roots: &[Applied<Term>],
+    seeded: &mut HashSet<Term>,
+) -> bool {
+    let canon_roots: Vec<Applied<Term>> = batch_roots.iter().map(|&r| theory.find(r)).collect();
+    let mut unseeded: HashSet<Term> = HashSet::new();
+    for &c in &canon_roots {
+        if !seeded.contains(&c.id) {
+            unseeded.insert(c.id);
+        }
+    }
+    if unseeded.is_empty() {
+        return false;
+    }
+
+    let mut root_metas: HashMap<Term, TermMeta> = HashMap::new();
+    let mut stage_of: HashMap<Term, u8> = HashMap::new();
+    for (t, m) in theory.term_meta_.iter_all() {
+        let ct = theory.uf.term_.find_root_imm(t.id);
+        if unseeded.contains(&ct) {
+            root_metas.insert(ct, m);
+        }
+        stage_of.insert(ct, m.min_stage);
+    }
+
+    let mut guarded_roots: HashSet<Term> = HashSet::new();
+    for (c, _, _, out) in theory.choose_.iter_all() {
+        let out_c = theory.uf.term_.find_root_imm(out.id);
+        if unseeded.contains(&out_c)
+            && stage_of
+                .get(&theory.uf.term_.find_root_imm(c.id))
+                .copied()
+                .unwrap_or(4)
+                <= 1
+        {
+            guarded_roots.insert(out_c);
+        }
+    }
+
+    let mut inserted = false;
+    for &canon in &canon_roots {
+        if !seeded.insert(canon.id) {
+            continue;
+        }
+        let Some(&meta) = root_metas.get(&canon.id) else {
+            continue;
+        };
+        if meta.ty != TY_COLOR || meta.min_stage < 4 || guarded_roots.contains(&canon.id) {
+            continue;
+        }
+        theory.insert_body_root((canon,));
+        inserted = true;
+    }
+    inserted
+}
+
+fn resolve_fused_parent(fused_parent: &HashMap<Signal, Signal>, mut s: Signal) -> Signal {
+    for _ in 0..64 {
+        let Some(&p) = fused_parent.get(&s) else {
+            break;
+        };
+        if p == s {
+            break;
+        }
+        s = p;
+    }
+    s
+}
+
+/// Discover newly-exclusive `SigOp` and `SigMix` producers directly from
+/// `theory.best_term(...)` and run one `step_fuse` inside the unified
+/// saturation loop.
+fn step_signal_fusion(
+    theory: &mut Theory,
+    interner: &mut SearchInterner,
+    cfg: &mut FuseConfig,
+) -> bool {
+    let uf = &theory.uf.signal_;
+    let sig_black = uf.find_imm(theory.global_sig_black());
+    let root_c = uf.find_imm(cfg.root_sig);
+    if root_c == sig_black {
+        return false;
+    }
+
+    // Re-canonicalize previously recorded fusion sets under any new Signal unions.
+    cfg.op_fuse_targets = cfg
+        .op_fuse_targets
+        .iter()
+        .map(|&s| uf.find_imm(s))
+        .filter(|&s| s != sig_black)
+        .collect();
+    cfg.mix_fuse_targets = cfg
+        .mix_fuse_targets
+        .iter()
+        .map(|&s| uf.find_imm(s))
+        .filter(|&s| s != sig_black && !cfg.op_fuse_targets.contains(&s))
+        .collect();
+    let old_fp = std::mem::take(&mut cfg.fused_parent);
+    for (k, v) in old_fp {
+        let fk = uf.find_imm(k);
+        let fv = uf.find_imm(v);
+        if fk != sig_black && fv != sig_black && fk != fv {
+            cfg.fused_parent.insert(fk, fv);
+        }
+    }
+
+    let mut all_layers: HashSet<Signal> = HashSet::new();
+    for (_idx, s) in theory.sig_layer_.iter_all() {
+        let cs = uf.find_imm(s);
+        if cs != sig_black {
+            all_layers.insert(cs);
+        }
+    }
+
+    let mut all_mixes: HashMap<Signal, Vec<(Signal, Signal)>> = HashMap::new();
+    for (a, b, s) in theory.sig_mix_.iter_all() {
+        let cs = uf.find_imm(s);
+        let fa = uf.find_imm(a);
+        let fb = uf.find_imm(b);
+        if cs == sig_black || fa == sig_black || fb == sig_black || fa == cs || fb == cs {
+            continue;
+        }
+        let pair = if fa <= fb { (fa, fb) } else { (fb, fa) };
+        let entry = all_mixes.entry(cs).or_default();
+        if !entry.contains(&pair) {
+            entry.push(pair);
+        }
+    }
+
+    let mut all_ops: HashMap<Signal, Vec<Term>> = HashMap::new();
+    for (_op_id, body, s) in theory.sig_op_.iter_all() {
+        let cs = uf.find_imm(s);
+        if cs == sig_black {
+            continue;
+        }
+        let cb = theory.uf.term_.find_root_imm(body.id);
+        let entry = all_ops.entry(cs).or_default();
+        if !entry.contains(&cb) {
+            entry.push(cb);
+        }
+    }
+
+    let list_shapes = collect_term_list_shapes(theory);
+    let none_root = theory.uf.term_.find_root_imm(theory.global_none().id);
+
+    let mut reachable: HashSet<Signal> = HashSet::new();
+    let mut parents: HashMap<Signal, HashSet<Signal>> = HashMap::new();
+    let mut non_current: HashSet<Signal> = HashSet::new();
+    let mut stack = vec![root_c];
+    let mut visited_terms: HashSet<Term> = HashSet::new();
+    let mut term_stack: Vec<Term> = Vec::new();
+
+    while let Some(c) = stack.pop() {
+        if c == sig_black || !reachable.insert(c) {
+            continue;
+        }
+        let eff_parent = resolve_fused_parent(&cfg.fused_parent, c);
+        if let Some(ms) = all_mixes.get(&c) {
+            for &(a, b) in ms {
+                parents.entry(a).or_default().insert(eff_parent);
+                parents.entry(b).or_default().insert(eff_parent);
+                stack.push(a);
+                stack.push(b);
+            }
+        }
+        if let Some(bodies) = all_ops.get(&c) {
+            for &body in bodies {
+                visited_terms.clear();
+                term_stack.clear();
+                term_stack.push(body);
+                while let Some(t) = term_stack.pop() {
+                    let ct = theory.uf.term_.find_root_imm(t);
+                    if !visited_terms.insert(ct) {
+                        continue;
+                    }
+                    let Some((_, _, node)) = theory.best_term(ct) else {
+                        continue;
+                    };
+                    match node {
+                        TermEnode::ReadSig(src, mode, idx) => {
+                            let sc = uf.find_imm(src);
+                            if sc != sig_black {
+                                parents.entry(sc).or_default().insert(eff_parent);
+                                let idx_r = theory.uf.term_.find_root_imm(idx.id);
+                                if mode != Name::Current || idx_r != none_root {
+                                    non_current.insert(sc);
+                                }
+                                stack.push(sc);
+                            }
+                            term_stack.push(idx.id);
+                        }
+                        TermEnode::ScanSig(src, _, a, b) => {
+                            let sc = uf.find_imm(src);
+                            if sc != sig_black {
+                                parents.entry(sc).or_default().insert(eff_parent);
+                                non_current.insert(sc);
+                                stack.push(sc);
+                            }
+                            term_stack.push(a.id);
+                            term_stack.push(b.id);
+                        }
+                        TermEnode::TapSig(src, _, idx, w, sh, val) => {
+                            let sc = uf.find_imm(src);
+                            if sc != sig_black {
+                                parents.entry(sc).or_default().insert(eff_parent);
+                                non_current.insert(sc);
+                                stack.push(sc);
+                            }
+                            term_stack.push(idx.id);
+                            term_stack.push(w.id);
+                            term_stack.push(sh.id);
+                            term_stack.push(val.id);
+                        }
+                        other => {
+                            super::dag_extract::for_each_enode_child(&list_shapes, other, |ch| {
+                                term_stack.push(ch);
+                            });
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let mut all_targets = cfg.all_targets();
+    let mut inserted_any = false;
+
+    // 1. Exclusive `SigOp -> SigOp` producers.
+    let mut op_cands: Vec<(Signal, Signal)> = all_ops
+        .keys()
+        .copied()
+        .filter_map(|sig_c| {
+            if !reachable.contains(&sig_c)
+                || sig_c == root_c
+                || all_targets.contains(&sig_c)
+                || all_layers.contains(&sig_c)
+                || non_current.contains(&sig_c)
+            {
+                return None;
+            }
+            let ps = parents.get(&sig_c)?;
+            if ps.len() != 1 {
+                return None;
+            }
+            let &parent = ps.iter().next()?;
+            (parent != sig_c && all_ops.contains_key(&parent) && !all_mixes.contains_key(&parent))
+                .then_some((sig_c, parent))
+        })
+        .collect();
+    op_cands.sort_unstable();
+    for (sig_c, parent) in op_cands {
+        if all_targets.len() >= cfg.max_fusions {
+            break;
+        }
+        if all_targets.insert(sig_c) {
+            cfg.op_fuse_targets.insert(sig_c);
+            cfg.fused_parent.insert(sig_c, parent);
+            theory.insert_fuse_target((sig_c,));
+            inserted_any = true;
+        }
+    }
+
+    // 2. Exclusive `SigMix` (and `SigOp` behind exclusive `SigMix`) producers.
+    loop {
+        if all_targets.len() >= cfg.max_fusions {
+            break;
+        }
+        let mut added = false;
+        let mut cands: Vec<(Signal, Signal)> = Vec::new();
+        for &sig_c in all_mixes.keys().chain(all_ops.keys()) {
+            if !reachable.contains(&sig_c)
+                || sig_c == root_c
+                || all_targets.contains(&sig_c)
+                || all_layers.contains(&sig_c)
+                || non_current.contains(&sig_c)
+            {
+                continue;
+            }
+            let Some(ps) = parents.get(&sig_c) else {
+                continue;
+            };
+            if ps.len() != 1 {
+                continue;
+            }
+            let Some(&parent) = ps.iter().next() else {
+                continue;
+            };
+            if parent == sig_c {
+                continue;
+            }
+            let parent_ok = (all_ops.contains_key(&parent) && !all_mixes.contains_key(&parent))
+                || (all_mixes.contains_key(&parent) && all_targets.contains(&parent));
+            if parent_ok {
+                cands.push((sig_c, parent));
+            }
+        }
+        cands.sort_unstable();
+        for (sig_c, parent) in cands {
+            if all_targets.len() >= cfg.max_fusions {
+                break;
+            }
+            if all_targets.insert(sig_c) {
+                cfg.mix_fuse_targets.insert(sig_c);
+                cfg.fused_parent.insert(sig_c, parent);
+                theory.insert_fuse_target((sig_c,));
+                inserted_any = true;
+                added = true;
+            }
+        }
+        if !added {
+            break;
+        }
+    }
+
+    let fused = theory.step_fuse(interner);
+    if fused || inserted_any {
+        theory.canonicalize(interner);
+    }
+    fused
+}
+
+/// Saturate `batch_roots` inside ONE unified, unordered saturation loop where
+/// loop tightening, black-scan elimination, signal fusion, `:best`-gated stage-1
+/// specialization, affine distribution, in-e-graph culling/stencils/packing,
+/// and `explore`/`derive` can all fire incrementally on any round.
 pub(crate) fn saturate_roots(
     theory: &mut Theory,
     interner: &mut SearchInterner,
     batch_roots: &[Applied<Term>],
     run_spec: bool,
     fuse_targets: &HashSet<Signal>,
+    mut fuse_cfg: Option<&mut FuseConfig>,
 ) -> SaturatedRoots {
     theory.canonicalize(interner);
-
-    // Tighten `Fold` loop bounds, mark small pixel-dependent indices as
-    // strip-shared, and collapse `width <= 1` scalar folds directly in `theory`
-    // before stage-1 conditional specialization so collapsed loops already
-    // expose their stage-1 guards.
-    if donder_esat::loops::tighten_loops(theory, interner, donder_language::vm::STRIP as u32, true)
-    {
-        theory.canonicalize(interner);
-    }
-
-    // Pre-explore in-e-graph stage-1 conditional specialization: runs while
-    // every e-class still has a single canonical enode (avoiding multi-enode
-    // fanout and a second Bellman-Ford extraction), then immediately releases
-    // all spec scratch tables before `explore` runs on both original and fast
-    // path roots.
-    let mut raw_specs: Vec<SpecQuad> = Vec::new();
-    if run_spec {
-        let canon_roots: Vec<Applied<Term>> = batch_roots.iter().map(|&r| theory.find(r)).collect();
-        let canon_root_set: HashSet<Term> = canon_roots.iter().map(|r| r.id).collect();
-        let mut root_metas: HashMap<Term, TermMeta> = HashMap::new();
-        let mut stage_of: HashMap<Term, u8> = HashMap::new();
-        for (t, m) in theory.term_meta_.iter_all() {
-            let ct = theory.uf.term_.find_root_imm(t.id);
-            if canon_root_set.contains(&ct) {
-                root_metas.insert(ct, m);
-            }
-            stage_of.insert(ct, m.min_stage);
-        }
-        let mut guarded_roots: HashSet<Term> = HashSet::new();
-        for (c, _, _, out) in theory.choose_.iter_all() {
-            let out_c = theory.uf.term_.find_root_imm(out.id);
-            if canon_root_set.contains(&out_c)
-                && stage_of
-                    .get(&theory.uf.term_.find_root_imm(c.id))
-                    .copied()
-                    .unwrap_or(4)
-                    <= 1
-            {
-                guarded_roots.insert(out_c);
-            }
-        }
-        let mut any_spec_root = false;
-        for &canon in &canon_roots {
-            let Some(&meta) = root_metas.get(&canon.id) else {
-                continue;
-            };
-            if meta.ty != TY_COLOR || meta.min_stage < 4 || guarded_roots.contains(&canon.id) {
-                continue;
-            }
-            theory.insert_body_root((canon,));
-            any_spec_root = true;
-        }
-        if any_spec_root {
-            theory.run_run_spec(interner);
-            let spec_rows: Vec<SpecQuad> = theory.spec_val_.iter_all().collect();
-            for (g, val, orig, fast) in spec_rows {
-                let orig_c = theory.find(orig);
-                let fast_c = theory.find(fast);
-                if canon_root_set.contains(&orig_c.id) && fast_c != orig_c {
-                    raw_specs.push((theory.find(g), theory.find(val), orig_c, fast_c));
-                }
-            }
-            theory.release_spec_val();
-        }
-    }
-
-    // Tighten any loops newly exposed inside stage-1 specialized `fast` paths.
-    if !raw_specs.is_empty()
-        && donder_esat::loops::tighten_loops(
-            theory,
-            interner,
-            donder_language::vm::STRIP as u32,
-            true,
-        )
-    {
-        theory.canonicalize(interner);
-    }
-
-    // Discover finite linear float regions directly in the e-graph across both
-    // original and pre-explore specialized roots, then settle eager confluent
-    // hooks before `explore`.
-    let mut affine_roots: Vec<Applied<Term>> =
-        Vec::with_capacity(batch_roots.len() + raw_specs.len());
-    affine_roots.extend_from_slice(batch_roots);
-    for &(_, _, _, fast) in &raw_specs {
-        affine_roots.push(fast);
-    }
-    let any_affine = donder_esat::affine::collect_affine_candidates(theory, &affine_roots);
-    if any_affine {
-        theory.canonicalize(interner);
-    }
-
     let initial_term_count = theory.uf.term_.len() as u32;
-
-    // All imported (and pre-explore specialized) terms already have eager
-    // `term-meta` and confluent `simplify` settled inside `canonicalize()`, so
-    // advance `ranges` past the seeded tick.
     theory.sync_ranges();
-
-    if any_affine {
-        theory.step_validate(interner);
-    }
 
     let batch_len = batch_roots.len().max(1);
     let initial_terms = theory.term_enode_count();
     let growth_cap = initial_terms.saturating_add(MAX_GROWTH_PER_BODY.saturating_mul(batch_len));
     let mut fuel = MAX_UNIONS_PER_BODY.saturating_mul(batch_len);
+    let explore_cap = 2_048usize.saturating_mul(batch_len).max(8_192);
 
-    if admit_candidates(theory, interner, &mut fuel, growth_cap) {
-        theory.run_settle(interner);
-    }
+    let mut active_roots: Vec<Applied<Term>> =
+        batch_roots.iter().map(|&r| theory.find(r)).collect();
+    let mut raw_specs: Vec<SpecQuad> = Vec::new();
+    let mut seen_specs: HashSet<(Term, Term, Term, Term)> = HashSet::new();
+    let mut seen_spec_guards: HashSet<(Term, Term, Term)> = HashSet::new();
+    let mut last_spec_root_cost: HashMap<Term, Option<u64>> = HashMap::new();
+    let mut last_affine_root_cost: HashMap<Term, Option<u64>> = HashMap::new();
+    let mut seen_affine: HashSet<(Term, TermEnode)> = HashSet::new();
+    let mut seen_cull_folds: HashSet<(Term, u64)> = HashSet::new();
+    let mut stenciled_folds: HashSet<Term> = HashSet::new();
+    let mut last_loop_check = (0usize, 0usize);
 
     let mut rounds_used = 0usize;
-    run_term_saturation(
-        theory,
-        interner,
-        &mut fuel,
-        growth_cap,
-        &mut rounds_used,
-        MAX_ROUNDS,
-    );
+    while rounds_used < MAX_ROUNDS && fuel > 0 {
+        rounds_used += 1;
+        let mut changed = false;
 
-    if donder_esat::loops::tighten_loops(theory, interner, donder_language::vm::STRIP as u32, false)
-    {
-        theory.canonicalize(interner);
-    }
-
-    eliminate_black_scans(theory, interner);
-
-    let (extraction, reused_overrides) = match run_cull_and_stencil(
-        theory,
-        interner,
-        batch_roots,
-        initial_term_count,
-        fuse_targets,
-    ) {
-        CullStep::Unchanged(Some(boxed)) => {
-            let (ext, overrides) = *boxed;
-            theory.run_release_explore(interner);
-            (ext, Some(overrides))
-        }
-        CullStep::Unchanged(None) => {
-            theory.run_release_explore(interner);
-            (
-                prepare_extraction_with_fuse(theory, initial_term_count, fuse_targets.clone()),
-                None,
-            )
-        }
-        CullStep::Changed => {
-            theory.run_settle(interner);
-            run_term_saturation(
+        // 1. Loop bound tightening, strip-shared upgrade, and width <= 1 collapse.
+        let loop_key = (theory.fold_.len(), theory.uf.term_.total_uprooted());
+        if theory.fold_.len() > 0 && (rounds_used == 1 || loop_key != last_loop_check) {
+            if donder_esat::loops::tighten_loops(
                 theory,
                 interner,
-                &mut fuel,
-                growth_cap,
-                &mut rounds_used,
-                MAX_ROUNDS,
-            );
-            theory.run_release_explore(interner);
-            (
-                prepare_extraction_with_fuse(theory, initial_term_count, fuse_targets.clone()),
-                None,
-            )
+                donder_language::vm::STRIP as u32,
+                rounds_used == 1,
+            ) {
+                theory.canonicalize(interner);
+                changed = true;
+            }
+            last_loop_check = (theory.fold_.len(), theory.uf.term_.total_uprooted());
         }
-    };
 
-    // Score pre-explore stage-1 specializations against the single final
-    // Bellman-Ford extraction (both original and fast paths have now been
-    // saturated by `explore`).
+        // 2. Black ScanSig elimination.
+        if theory.scan_sig_.len() > 0 && eliminate_black_scans(theory, interner) {
+            changed = true;
+        }
+
+        // 3. Incremental non-subsuming exclusive-producer Signal fusion.
+        if let Some(cfg) = fuse_cfg.as_deref_mut()
+            && step_signal_fusion(theory, interner, cfg)
+        {
+            changed = true;
+        }
+
+        // 4. Incremental `:best`-gated stage-1 conditional specialization.
+        //    Only runs on roots whose `:best` cost changed since last spec pass,
+        //    deduplicates already-specialized `(root, guard, val)` triples, and
+        //    releases `spec` scratch tables immediately after harvesting so
+        //    `dep`/`SpecNeed`/`spec-val` never bloat `explore` canonicalization.
+        if run_spec {
+            let mut dirty_spec_roots: Vec<Applied<Term>> = Vec::new();
+            for &raw_r in batch_roots {
+                let c = theory.find(raw_r);
+                let cost = theory.best_term(c.id).map(|(cost, _, _)| cost);
+                let prev = last_spec_root_cost.get(&c.id).copied();
+                if prev != Some(cost) {
+                    last_spec_root_cost.insert(c.id, cost);
+                    dirty_spec_roots.push(c);
+                }
+            }
+            if !dirty_spec_roots.is_empty() {
+                let mut seeded_now: HashSet<Term> = HashSet::new();
+                if seed_spec_roots(theory, &dirty_spec_roots, &mut seeded_now) {
+                    while theory.step_spec_cands(interner) {}
+                    {
+                        let uf = &theory.uf.term_;
+                        theory.guard_cand_.retain_rows(|(r, g, val)| {
+                            seen_spec_guards.insert((
+                                uf.find_root_imm(r.id),
+                                uf.find_root_imm(g.id),
+                                uf.find_root_imm(val.id),
+                            ))
+                        });
+                    }
+                    if theory.guard_cand_.len() > 0 {
+                        while theory.step_spec_dep(interner) {}
+                        while theory.step_spec_need(interner) {}
+                        while theory.step_spec_eval(interner) {}
+                        let canon_root_set: HashSet<Term> = dirty_spec_roots
+                            .iter()
+                            .map(|&r| theory.uf.term_.find_root_imm(r.id))
+                            .collect();
+                        let spec_rows: Vec<SpecQuad> = theory.spec_val_.iter_all().collect();
+                        for (g, val, orig, fast) in spec_rows {
+                            let orig_c = theory.find(orig);
+                            let fast_c = theory.find(fast);
+                            if canon_root_set.contains(&orig_c.id) && fast_c != orig_c {
+                                let gc = theory.find(g);
+                                let vc = theory.find(val);
+                                if seen_specs.insert((gc.id, vc.id, orig_c.id, fast_c.id)) {
+                                    raw_specs.push((gc, vc, orig_c, fast_c));
+                                    active_roots.push(fast_c);
+                                    changed = true;
+                                }
+                            }
+                        }
+                    }
+                    theory.run_release_spec(interner);
+                }
+            }
+        }
+
+        // 5. Incremental affine distribution over single-use linear float regions
+        //    (only visits roots whose `:best` cost changed or newly added fast roots).
+        let mut dirty_affine_roots: Vec<Applied<Term>> = Vec::new();
+        for &raw_r in &active_roots {
+            let c = theory.find(raw_r);
+            let cost = theory.best_term(c.id).map(|(cost, _, _)| cost);
+            let prev = last_affine_root_cost.get(&c.id).copied();
+            if prev != Some(cost) {
+                last_affine_root_cost.insert(c.id, cost);
+                dirty_affine_roots.push(c);
+            }
+        }
+        if !dirty_affine_roots.is_empty()
+            && donder_esat::affine::collect_affine_candidates(
+                theory,
+                &dirty_affine_roots,
+                &mut seen_affine,
+            )
+        {
+            theory.canonicalize(interner);
+            changed = true;
+        }
+
+        // 6. Equality-saturation rulesets (`analyze`, `shapes`, capped `explore`,
+        //    `derive`, `validate`, `admit_candidates`, `settle`).
+        theory.step_analyze(interner);
+        theory.step_shapes(interner);
+        let (explored, _hit_cap) = theory.step_explore_capped(explore_cap, interner);
+        let mut derived = false;
+        while theory.step_derive(interner) {
+            derived = true;
+        }
+        changed |= explored | derived;
+        if explored || derived {
+            changed |= theory.run_settle(interner);
+        }
+        let validated = theory.step_validate(interner);
+        changed |= validated;
+
+        let admitted = admit_candidates(theory, interner, &mut fuel, growth_cap);
+        changed |= admitted;
+        if admitted || validated {
+            changed |= theory.run_settle(interner);
+        }
+
+        // 7. Incremental in-e-graph stencil, guard, and prefix-packing recognition.
+        //    Runs once the algebraic/loop/spec/affine rules settle locally so guards
+        //    are generated against simplified folds; any newly emitted `Tap`,
+        //    `GuardedFold`, or `PackedFold` keeps the unified loop running!
+        if !changed
+            && theory.fold_.len() > 0
+            && run_cull_and_stencil_incremental(
+                theory,
+                interner,
+                &active_roots,
+                &mut seen_cull_folds,
+                &mut stenciled_folds,
+            )
+        {
+            changed = true;
+        }
+
+        if !changed {
+            break;
+        }
+    }
+
+    theory.run_release_explore(interner);
+
+    let extraction = prepare_extraction_with_fuse(theory, initial_term_count, fuse_targets.clone());
+
+    // Score stage-1 specializations against the single final extraction.
     let mut stage1_guards: HashMap<Term, Stage1GuardEntry> = HashMap::new();
     if !raw_specs.is_empty() {
         let black_c = theory.find(theory.global_black());
@@ -958,8 +1306,8 @@ pub(crate) fn saturate_roots(
 
     SaturatedRoots {
         extraction,
-        reused_overrides,
         stage1_guards,
+        initial_term_count,
     }
 }
 
@@ -1052,7 +1400,7 @@ pub(crate) fn probe_slots_black_ports(
     }
 
     let empty_fuse = HashSet::new();
-    let sat = saturate_roots(theory, interner, &unresolved, false, &empty_fuse);
+    let sat = saturate_roots(theory, interner, &unresolved, false, &empty_fuse, None);
     let black_c = theory.find(theory.global_black());
     let mut meta = vec![TermMeta::default(); theory.uf.term_.len()];
     for (t, m) in theory.term_meta_.iter_all() {
@@ -1320,55 +1668,15 @@ fn export_slots_for_probe(
     exporter.export(slots.root, false)
 }
 
-/// Run batched equality saturation on `jobs` and build VM [`Slots`] directly
-/// from `Theory`.
-///
-/// Returns `(keep_bindings, candidate_slots)` per candidate in `[guarded?, base, packed?]` order.
-pub(crate) fn compile_bodies_to_slots(
-    store: &TermStore,
-    state: &mut Option<(Theory, SearchInterner)>,
+fn extract_jobs_from_theory(
+    theory: &mut Theory,
+    interner: &mut SearchInterner,
+    batch_roots: Vec<Applied<Term>>,
     jobs: &[CompileBodyJob<'_>],
+    job_to_unique: &[usize],
 ) -> Vec<Vec<(Box<[usize]>, Slots)>> {
-    if jobs.is_empty() {
-        return Vec::new();
-    }
-    type UniqueBodyKey<'a> = (Applied<Term>, bool, Env, &'a [(usize, Constant)]);
-    let mut unique: Vec<UniqueBodyKey<'_>> = Vec::new();
-    let mut seen: HashMap<UniqueBodyKey<'_>, usize> = HashMap::new();
-    let mut job_to_unique = Vec::with_capacity(jobs.len());
-    for job in jobs {
-        let key = (job.root, job.finite_nonneg, job.env, job.bake);
-        let idx = match seen.entry(key) {
-            std::collections::hash_map::Entry::Occupied(e) => *e.get(),
-            std::collections::hash_map::Entry::Vacant(e) => {
-                let i = unique.len();
-                e.insert(i);
-                unique.push(key);
-                i
-            }
-        };
-        job_to_unique.push(idx);
-    }
-
-    let (theory, interner) = open_theory(state);
-    let mut maps = ExportMaps::default();
-    let mut batch_roots: Vec<Applied<Term>> = Vec::with_capacity(unique.len());
-    for &(store_root, finite_nonneg, bake_env, bake) in &unique {
-        let dst_root = export_term(
-            store,
-            store_root,
-            finite_nonneg,
-            bake_env,
-            bake,
-            theory,
-            interner,
-            &mut maps,
-        );
-        batch_roots.push(dst_root);
-    }
-
     let empty_fuse = HashSet::new();
-    let mut sat = saturate_roots(theory, interner, &batch_roots, true, &empty_fuse);
+    let sat = saturate_roots(theory, interner, &batch_roots, true, &empty_fuse, None);
 
     let mut meta = vec![TermMeta::default(); theory.uf.term_.len()];
     for (t, m) in theory.term_meta_.iter_all() {
@@ -1381,24 +1689,23 @@ pub(crate) fn compile_bodies_to_slots(
         base_overrides: HashMap<Term, ShapeEnode>,
         guarded_overrides: Option<HashMap<Term, ShapeEnode>>,
         packed_overrides: Option<HashMap<Term, ShapeEnode>>,
+        pareto_overrides: Vec<HashMap<Term, ShapeEnode>>,
         stage1_guard: Option<Stage1GuardWithOverrides>,
     }
 
-    let mut prepared = Vec::with_capacity(unique.len());
-    for (root_i, root) in batch_roots.into_iter().enumerate() {
+    let mut prepared = Vec::with_capacity(batch_roots.len());
+    for root in batch_roots {
         let canon = theory.find(root);
-        let base_overrides = match sat.reused_overrides.as_mut() {
-            Some(list) => std::mem::take(&mut list[root_i]),
-            None => sat
-                .extraction
-                .refine_root_dag(theory, canon.id, &mut dag_scratch),
-        };
+        let base_overrides = sat
+            .extraction
+            .refine_root_dag(theory, canon.id, &mut dag_scratch);
         let guarded_overrides =
             sat.extraction
                 .guarded_overrides(theory, canon.id, &base_overrides, &mut dag_scratch);
         let packed_overrides =
             sat.extraction
                 .packed_overrides(canon.id, &base_overrides, &mut dag_scratch);
+        let pareto_overrides = sat.extraction.pareto_overrides(canon.id, &base_overrides);
         let stage1_guard = sat.stage1_guards.get(&canon.id).map(|&(g, val, fast_c)| {
             let fast_ov = sat
                 .extraction
@@ -1410,6 +1717,7 @@ pub(crate) fn compile_bodies_to_slots(
             base_overrides,
             guarded_overrides,
             packed_overrides,
+            pareto_overrides,
             stage1_guard,
         });
     }
@@ -1423,7 +1731,7 @@ pub(crate) fn compile_bodies_to_slots(
     };
 
     let mut out = Vec::with_capacity(jobs.len());
-    for (job, u_idx) in jobs.iter().zip(job_to_unique) {
+    for (job, &u_idx) in jobs.iter().zip(job_to_unique) {
         let prep = &prepared[u_idx];
         let guard = prep
             .stage1_guard
@@ -1445,8 +1753,9 @@ pub(crate) fn compile_bodies_to_slots(
         );
         let base_fp = base_slots.fingerprint;
 
-        let mut witnesses: Vec<(Box<[usize]>, Slots)> = Vec::with_capacity(3);
-        let mut fps: Vec<u128> = Vec::with_capacity(3);
+        let mut witnesses: Vec<(Box<[usize]>, Slots)> =
+            Vec::with_capacity(3 + prep.pareto_overrides.len());
+        let mut fps: Vec<u128> = Vec::with_capacity(3 + prep.pareto_overrides.len());
 
         if let Some(ref guarded_ov) = prep.guarded_overrides {
             let (guarded_slots, guarded_keep) = Slots::assign_from_theory(
@@ -1483,10 +1792,132 @@ pub(crate) fn compile_bodies_to_slots(
             }
         }
 
+        for pareto_ov in &prep.pareto_overrides {
+            let (p_slots, p_keep) = Slots::assign_from_theory(
+                &view,
+                prep.canon,
+                pareto_ov,
+                guard.as_ref(),
+                job.params,
+                job.inputs,
+                job.keep_all,
+            );
+            if !fps.contains(&p_slots.fingerprint) {
+                fps.push(p_slots.fingerprint);
+                witnesses.push((p_keep, p_slots));
+            }
+        }
+
         out.push(witnesses);
     }
 
     out
+}
+
+/// Run batched equality saturation on `jobs` and build VM [`Slots`] directly
+/// from `Theory`.
+pub(crate) fn compile_bodies_to_slots(
+    store: &mut TermStore,
+    state: &mut Option<(Theory, SearchInterner)>,
+    jobs: &[CompileBodyJob<'_>],
+) -> Vec<Vec<(Box<[usize]>, Slots)>> {
+    compile_bodies_to_slots_with_exposure(store, state, jobs, None).0
+}
+
+/// Run batched equality saturation on `jobs`, optionally seeding show-level
+/// `ClipExposure` facts into the live saturation `Theory` so `BodyExposure` /
+/// `HotBody` aggregates automatically pool exposures across any bodies that
+/// unify during saturation.
+pub(crate) fn compile_bodies_to_slots_with_exposure(
+    store: &mut TermStore,
+    state: &mut Option<(Theory, SearchInterner)>,
+    jobs: &[CompileBodyJob<'_>],
+    exposures: Option<&[(Applied<Term>, i64)]>,
+) -> (CompiledSlotsBatch, Vec<i64>) {
+    if jobs.is_empty() {
+        return (Vec::new(), Vec::new());
+    }
+    type UniqueBodyKey<'a> = (Applied<Term>, bool, Env, &'a [(usize, Constant)]);
+    let mut unique: Vec<UniqueBodyKey<'_>> = Vec::new();
+    let mut seen: HashMap<UniqueBodyKey<'_>, usize> = HashMap::new();
+    let mut job_to_unique = Vec::with_capacity(jobs.len());
+    for job in jobs {
+        let key = (job.root, job.finite_nonneg, job.env, job.bake);
+        let idx = match seen.entry(key) {
+            std::collections::hash_map::Entry::Occupied(e) => *e.get(),
+            std::collections::hash_map::Entry::Vacant(e) => {
+                let i = unique.len();
+                e.insert(i);
+                unique.push(key);
+                i
+            }
+        };
+        job_to_unique.push(idx);
+    }
+
+    let (theory, interner) = open_theory(state);
+    let mut maps = ExportMaps::default();
+    let mut batch_roots: Vec<Applied<Term>> = Vec::with_capacity(unique.len());
+    for &(store_root, finite_nonneg, bake_env, bake) in &unique {
+        let dst_root = export_term(
+            store,
+            store_root,
+            finite_nonneg,
+            bake_env,
+            bake,
+            theory,
+            interner,
+            &mut maps,
+        );
+        batch_roots.push(dst_root);
+    }
+
+    let mut exp_dst_roots: Vec<(Applied<Term>, i64)> = Vec::new();
+    if let Some(exps) = exposures {
+        theory.set_limit_hot_body(exps.len().max(1));
+        exp_dst_roots.reserve(exps.len());
+        for (clip_id, &(store_root, weight)) in exps.iter().enumerate() {
+            let r = store.theory.uf.term_.find_root_imm(store_root.id);
+            let dst = maps
+                .closed_memo
+                .get(&(r, false))
+                .or_else(|| maps.closed_memo.get(&(r, true)))
+                .copied();
+            if let Some(dst_root) = dst {
+                let canon = theory.find(dst_root);
+                if weight > 0 {
+                    theory.insert_clip_exposure((canon, clip_id as i64, weight));
+                }
+                exp_dst_roots.push((canon, weight));
+            } else {
+                exp_dst_roots.push((theory.global_none(), weight));
+            }
+        }
+    }
+
+    let out = extract_jobs_from_theory(theory, interner, batch_roots, jobs, &job_to_unique);
+
+    let pooled = if !exp_dst_roots.is_empty() {
+        let mut by_root: HashMap<Term, i64> = HashMap::new();
+        for (b, total) in theory.body_exposure_.iter_all() {
+            let cb = theory.uf.term_.find_root_imm(b.id);
+            by_root
+                .entry(cb)
+                .and_modify(|v| *v = (*v).max(total))
+                .or_insert(total);
+        }
+        exp_dst_roots
+            .iter()
+            .map(|&(dst, orig)| {
+                let cb = theory.uf.term_.find_root_imm(dst.id);
+                by_root.get(&cb).copied().unwrap_or(orig)
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+
+    (out, pooled)
 }
 
 struct StoreExporter<'a> {

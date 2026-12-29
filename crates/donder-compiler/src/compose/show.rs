@@ -14,9 +14,8 @@ use crate::{
     Compiler,
     database::Database,
     optimize::{
-        Name,
-        dag_extract::{DagScratch, ExtractionState},
-        search::{self, PortProbe},
+        dag_extract::{DagScratch, ExtractionState, prepare_extraction_with_fuse},
+        search::{self, FuseConfig, PortProbe, Stage1GuardEntry},
     },
     show::{Id, ShowNode},
     store::bind::{self, BoundCall},
@@ -279,11 +278,8 @@ impl SignalSession {
     }
 }
 
-/// Collect canonical live `Signal` classes, layers, mixes, and `SigOp`s reachable
-/// from `root_c`.
+/// Collect canonical live `SigOp`s reachable from `root_c`.
 struct LiveSignals {
-    layers: HashMap<Signal, Vec<usize>>,
-    mixes: HashMap<Signal, Vec<(Signal, Signal)>>,
     ops: HashMap<Signal, Vec<usize>>,
     live_op_ids: Vec<usize>,
 }
@@ -292,15 +288,6 @@ impl LiveSignals {
     fn collect(theory: &Theory, root: Signal) -> Self {
         let uf = &theory.uf.signal_;
         let sig_black = uf.find_imm(theory.global_sig_black());
-
-        let mut all_layers: HashMap<Signal, Vec<usize>> = HashMap::new();
-        let mut seen_layer: HashSet<(Signal, usize)> = HashSet::new();
-        for (idx, s) in theory.sig_layer_.iter_all() {
-            let cs = uf.find_imm(s);
-            if cs != sig_black && seen_layer.insert((cs, idx as usize)) {
-                all_layers.entry(cs).or_default().push(idx as usize);
-            }
-        }
 
         let mut all_mixes: HashMap<Signal, Vec<(Signal, Signal)>> = HashMap::new();
         let mut seen_mix: HashSet<(Signal, Signal, Signal)> = HashSet::new();
@@ -440,17 +427,9 @@ impl LiveSignals {
             }
         }
 
-        let mut layers: HashMap<Signal, Vec<usize>> = HashMap::new();
-        let mut mixes: HashMap<Signal, Vec<(Signal, Signal)>> = HashMap::new();
         let mut ops: HashMap<Signal, Vec<usize>> = HashMap::new();
         let mut live_op_ids: Vec<usize> = Vec::new();
         for c in reachable {
-            if let Some(ls) = all_layers.remove(&c) {
-                layers.insert(c, ls);
-            }
-            if let Some(ms) = all_mixes.remove(&c) {
-                mixes.insert(c, ms);
-            }
             if let Some(os) = all_ops.remove(&c) {
                 let mut ids: Vec<usize> = os.into_iter().map(|(id, _)| id).collect();
                 ids.sort_unstable();
@@ -461,12 +440,7 @@ impl LiveSignals {
         live_op_ids.sort_unstable();
         live_op_ids.dedup();
 
-        Self {
-            layers,
-            mixes,
-            ops,
-            live_op_ids,
-        }
+        Self { ops, live_op_ids }
     }
 }
 
@@ -509,31 +483,35 @@ fn extract_signal_witnesses<'a>(
             out.push(packed);
         }
     }
+
+    for pareto_ov in extraction.pareto_overrides(canon.id, base_overrides) {
+        let pw = Slots::assign_from_signal_theory(view, canon, &pareto_ov, guard, lookup);
+        let key = (pw.inputs.clone(), pw.slots.fingerprint);
+        if seen.insert(key) {
+            out.push(pw);
+        }
+    }
 }
 
-/// Run one in-e-graph `FuseTarget` stage (`Op(Op)` first, then `Op(Mix)`),
-/// incrementally saturating only the affected consumer roots and appending
-/// fused [`SignalSlots`] witnesses.
+/// Extract fused [`SignalSlots`] witnesses from an ALREADY-saturated `Theory`
+/// using a specific `active_fuse_targets` penalty set (zero re-saturation!).
 #[allow(clippy::too_many_arguments)]
-fn run_fuse_stage(
+fn extract_fused_view(
     theory: &mut Theory,
-    interner: &mut SearchInterner,
+    interner: &SearchInterner,
     session: &SignalSession,
     live_mid: &LiveSignals,
     op_children: &HashMap<Signal, Vec<Signal>>,
-    new_targets: &HashSet<Signal>,
+    initial_term_count: u32,
+    stage1_guards: &HashMap<Term, Stage1GuardEntry>,
+    meta: &[TermMeta],
     active_fuse_targets: &HashSet<Signal>,
     op_seen: &mut HashMap<usize, HashSet<(Vec<Signal>, u128)>>,
     op_witnesses: &mut HashMap<usize, Vec<SignalSlots>>,
 ) {
-    if new_targets.is_empty() {
+    if active_fuse_targets.is_empty() {
         return;
     }
-    for &src in new_targets {
-        theory.insert_fuse_target((src,));
-    }
-    theory.run_run_fuse(interner);
-    theory.canonicalize(interner);
 
     let mut consumer_ops: Vec<usize> = Vec::new();
     for (&sig_c, op_ids) in &live_mid.ops {
@@ -559,33 +537,20 @@ fn run_fuse_stage(
         }
     }
 
-    let mut sat_fused =
-        search::saturate_roots(theory, interner, &fused_roots, true, active_fuse_targets);
-
-    let mut meta_fused = vec![TermMeta::default(); theory.uf.term_.len()];
-    for (t, m) in theory.term_meta_.iter_all() {
-        meta_fused[theory.uf.term_.find_root_imm(t.id).0 as usize] = m;
-    }
-    let mut dag_scratch_f = DagScratch::new(&sat_fused.extraction.best);
+    let extraction =
+        prepare_extraction_with_fuse(theory, initial_term_count, active_fuse_targets.clone());
+    let mut dag_scratch_f = DagScratch::new(&extraction.best);
 
     let mut fused_ov_map: HashMap<Term, HashMap<Term, ShapeEnode>> = HashMap::new();
     let mut fused_fast_map = HashMap::new();
-    for (ri, &raw_r) in fused_roots.iter().enumerate() {
+    for &raw_r in &fused_roots {
         let canon = theory.find(raw_r);
-        let ov = match sat_fused.reused_overrides.as_mut() {
-            Some(list) => std::mem::take(&mut list[ri]),
-            None => sat_fused
-                .extraction
-                .refine_root_dag(theory, canon.id, &mut dag_scratch_f),
-        };
+        let ov = extraction.refine_root_dag(theory, canon.id, &mut dag_scratch_f);
         fused_ov_map.entry(canon.id).or_insert(ov);
-        if let Some(&(g, val, fast_c)) = sat_fused.stage1_guards.get(&canon.id)
+        if let Some(&(g, val, fast_c)) = stage1_guards.get(&canon.id)
             && !fused_fast_map.contains_key(&canon.id)
         {
-            let fast_ov =
-                sat_fused
-                    .extraction
-                    .refine_root_dag(theory, fast_c.id, &mut dag_scratch_f);
+            let fast_ov = extraction.refine_root_dag(theory, fast_c.id, &mut dag_scratch_f);
             fused_fast_map.insert(canon.id, (g, val, fast_c, fast_ov));
         }
     }
@@ -598,9 +563,9 @@ fn run_fuse_stage(
     let view_f = TheoryExtractView {
         theory,
         interner,
-        best: &sat_fused.extraction.best,
-        list_shapes: &sat_fused.extraction.list_shapes,
-        meta: &meta_fused,
+        best: &extraction.best,
+        list_shapes: &extraction.list_shapes,
+        meta,
     };
 
     for &op_id in &consumer_ops {
@@ -619,7 +584,7 @@ fn run_fuse_stage(
         let list = op_witnesses.entry(op_id).or_default();
         extract_signal_witnesses(
             &view_f,
-            &sat_fused.extraction,
+            &extraction,
             spec_c,
             spec_ov,
             spec_guard.as_ref(),
@@ -629,26 +594,6 @@ fn run_fuse_stage(
             list,
         );
     }
-}
-
-/// Determine which input signals are accessed via `Shifted`, `Local`, `Scan`, or `Tap`.
-fn non_current_signals(ss: &SignalSlots) -> Vec<Signal> {
-    let g = ss.slots.view();
-    let mut bad: Vec<Signal> = Vec::new();
-    for n in g.nodes() {
-        let is_non_current = match g.form(n) {
-            Name::Read => g.tag(n) != Name::Current,
-            Name::Scan | Name::Tap => true,
-            _ => false,
-        };
-        if is_non_current {
-            let sig = ss.inputs[g.slot(n) as usize];
-            if !bad.contains(&sig) {
-                bad.push(sig);
-            }
-        }
-    }
-    bad
 }
 
 impl Compiler {
@@ -943,7 +888,15 @@ impl Compiler {
             }
 
             let empty_fuse = HashSet::new();
-            let mut sat = search::saturate_roots(theory, interner, &pre_roots, true, &empty_fuse);
+            let mut fuse_cfg = FuseConfig::new(root_sig, MAX_FUSIONS);
+            let sat = search::saturate_roots(
+                theory,
+                interner,
+                &pre_roots,
+                true,
+                &empty_fuse,
+                Some(&mut fuse_cfg),
+            );
 
             let root_c = theory.find(root_sig);
             let live_mid = LiveSignals::collect(theory, root_c);
@@ -956,14 +909,11 @@ impl Compiler {
 
             let mut base_ov_map: HashMap<Term, HashMap<Term, ShapeEnode>> = HashMap::new();
             let mut fast_ov_map = HashMap::new();
-            for (ri, &raw_r) in pre_roots.iter().enumerate() {
+            for &raw_r in &pre_roots {
                 let canon = theory.find(raw_r);
-                let ov = match sat.reused_overrides.as_mut() {
-                    Some(list) => std::mem::take(&mut list[ri]),
-                    None => sat
-                        .extraction
-                        .refine_root_dag(theory, canon.id, &mut dag_scratch),
-                };
+                let ov = sat
+                    .extraction
+                    .refine_root_dag(theory, canon.id, &mut dag_scratch);
                 base_ov_map.entry(canon.id).or_insert(ov);
                 if let Some(&(g, val, fast_c)) = sat.stage1_guards.get(&canon.id)
                     && !fast_ov_map.contains_key(&canon.id)
@@ -1046,14 +996,8 @@ impl Compiler {
                 }
             }
 
-            // 6. Phase 2: Two-stage in-e-graph `ReadSig` exclusive-producer fusion:
-            //    - Stage 2a (`op_fuse_targets`): fuse exclusive `SigOp` producers first
-            //      so `Op(Op)` fusion is offered cleanly without being forced to absorb
-            //      unrelated `SigMix` chains.
-            //    - Stage 2b (`mix_fuse_targets`): additionally fuse exclusive `SigMix`
-            //      chains as an extra alternative when `Op(Max(a, b))` simplifies.
-            let mut parents: HashMap<Signal, HashSet<Signal>> = HashMap::new();
-            let mut non_current: HashSet<Signal> = HashSet::new();
+            // 6. Extract fused `Op(Op)` and `Op(Mix)` witnesses directly from the
+            //    single already-saturated `Theory` (zero additional saturation passes!).
             let mut op_children: HashMap<Signal, Vec<Signal>> = HashMap::new();
             for (&sig_c, op_ids) in &live_mid.ops {
                 let mut ch: Vec<Signal> = Vec::new();
@@ -1061,12 +1005,7 @@ impl Compiler {
                     if let Some(ws) = op_witnesses.get(&op_id) {
                         for ss in ws {
                             for &inp in &ss.inputs {
-                                let ci = theory.find(inp);
-                                parents.entry(ci).or_default().insert(sig_c);
-                                ch.push(ci);
-                            }
-                            for bad in non_current_signals(ss) {
-                                non_current.insert(theory.find(bad));
+                                ch.push(theory.find(inp));
                             }
                         }
                     }
@@ -1075,122 +1014,41 @@ impl Compiler {
                 ch.dedup();
                 op_children.insert(sig_c, ch);
             }
-            for (&sig_c, ms) in &live_mid.mixes {
-                for &(a, b) in ms {
-                    parents.entry(theory.find(a)).or_default().insert(sig_c);
-                    parents.entry(theory.find(b)).or_default().insert(sig_c);
-                }
-            }
 
-            // Stage 2a: exclusive `SigOp -> SigOp` producers.
-            let mut op_fuse_targets: HashSet<Signal> = HashSet::new();
-            let mut op_cands: Vec<Signal> = live_mid
-                .ops
-                .keys()
-                .copied()
-                .filter(|&sig_c| {
-                    if sig_c == root_c
-                        || live_mid.layers.contains_key(&sig_c)
-                        || non_current.contains(&sig_c)
-                    {
-                        return false;
-                    }
-                    let Some(ps) = parents.get(&sig_c) else {
-                        return false;
-                    };
-                    if ps.len() != 1 {
-                        return false;
-                    }
-                    let &parent = ps.iter().next().unwrap_or_else(|| unreachable!());
-                    parent != sig_c
-                        && live_mid.ops.contains_key(&parent)
-                        && !live_mid.mixes.contains_key(&parent)
-                })
-                .collect();
-            op_cands.sort_unstable();
-            for sig_c in op_cands {
-                if op_fuse_targets.len() >= MAX_FUSIONS {
-                    break;
-                }
-                op_fuse_targets.insert(sig_c);
-            }
-
-            if !op_fuse_targets.is_empty() {
-                run_fuse_stage(
+            if !fuse_cfg.op_fuse_targets.is_empty() {
+                extract_fused_view(
                     theory,
                     interner,
                     &session,
                     &live_mid,
                     &op_children,
-                    &op_fuse_targets,
-                    &op_fuse_targets,
+                    sat.initial_term_count,
+                    &sat.stage1_guards,
+                    &meta,
+                    &fuse_cfg.op_fuse_targets,
                     &mut op_seen,
                     &mut op_witnesses,
                 );
             }
 
-            // Stage 2b: exclusive `SigMix` (and `SigOp` behind exclusive `SigMix`) producers.
-            let mut all_fuse_targets = op_fuse_targets.clone();
-            let mut mix_fuse_targets: HashSet<Signal> = HashSet::new();
-            loop {
-                let mut added = false;
-                let mut cands: Vec<Signal> = Vec::new();
-                for &sig_c in live_mid.mixes.keys().chain(live_mid.ops.keys()) {
-                    if sig_c == root_c
-                        || all_fuse_targets.contains(&sig_c)
-                        || live_mid.layers.contains_key(&sig_c)
-                        || non_current.contains(&sig_c)
-                    {
-                        continue;
-                    }
-                    let Some(ps) = parents.get(&sig_c) else {
-                        continue;
-                    };
-                    if ps.len() != 1 {
-                        continue;
-                    }
-                    let &parent = ps.iter().next().unwrap_or_else(|| unreachable!());
-                    if parent == sig_c {
-                        continue;
-                    }
-                    let parent_ok = (live_mid.ops.contains_key(&parent)
-                        && !live_mid.mixes.contains_key(&parent))
-                        || (live_mid.mixes.contains_key(&parent)
-                            && all_fuse_targets.contains(&parent));
-                    if parent_ok {
-                        cands.push(sig_c);
-                    }
-                }
-                cands.sort_unstable();
-                for sig_c in cands {
-                    if all_fuse_targets.len() >= MAX_FUSIONS {
-                        break;
-                    }
-                    if all_fuse_targets.insert(sig_c) {
-                        mix_fuse_targets.insert(sig_c);
-                        added = true;
-                    }
-                }
-                if !added || all_fuse_targets.len() >= MAX_FUSIONS {
-                    break;
-                }
-            }
-
-            if !mix_fuse_targets.is_empty() {
-                run_fuse_stage(
+            if !fuse_cfg.mix_fuse_targets.is_empty() {
+                let all_fuse_targets = fuse_cfg.all_targets();
+                extract_fused_view(
                     theory,
                     interner,
                     &session,
                     &live_mid,
                     &op_children,
-                    &mix_fuse_targets,
+                    sat.initial_term_count,
+                    &sat.stage1_guards,
+                    &meta,
                     &all_fuse_targets,
                     &mut op_seen,
                     &mut op_witnesses,
                 );
             }
 
-            fusion_count = all_fuse_targets.len() as u32;
+            fusion_count = fuse_cfg.total_fusions() as u32;
         }
 
         // 7. Snapshot the final live `Signal` DAG (including producers referenced

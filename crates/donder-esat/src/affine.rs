@@ -10,11 +10,12 @@ use crate::{
     Band, Name,
     engine::{
         NO_FLOAT_LIT, ShapeEnode, TY_FLOAT, Term, TermEnode, TermListEnode, TermMeta, Theory,
-        binary_range_impl, collect_term_list_shapes, enode_has_dangling_slot,
-        for_each_term_list_elem, lift_shape_enode, unary_range_impl,
+        binary_range_impl, collect_term_list_shapes, for_each_term_list_elem, lift_shape_enode,
+        unary_range_impl,
     },
-    runtime::{Applied, EclassProvider, Relation, SlotMapId},
+    runtime::{Applied, EclassProvider, SlotMapId},
 };
+use std::collections::HashSet;
 
 #[inline]
 fn is_per_pixel(meta: &[TermMeta], t: Term) -> bool {
@@ -46,45 +47,16 @@ fn is_zero_const(meta: &[TermMeta], t: Term, zero: Term) -> bool {
     })
 }
 
-fn collect_canonical_enodes(theory: &Theory, num_terms: usize) -> Vec<Option<ShapeEnode>> {
+fn collect_best_enodes(theory: &Theory, num_terms: usize) -> Vec<Option<ShapeEnode>> {
     let mut enodes = vec![None; num_terms];
-    let uf = &theory.uf.term_;
-    let slots = &theory.uf.slots;
-    let mut put = |t: Applied<Term>, node: TermEnode| {
-        if enode_has_dangling_slot(slots, t.map, node) {
-            return;
-        }
-        let ct = uf.find_root_imm(t.id);
-        if let Some(slot) = enodes.get_mut(ct.0 as usize)
-            && slot.is_none()
-        {
+    for (i, slot) in enodes.iter_mut().enumerate() {
+        if let Some((_, val, node)) = theory.best_term(Term(i as u32)) {
             *slot = Some(ShapeEnode {
-                val_map: t.map,
+                val_map: val.map,
                 node,
             });
         }
-    };
-    theory.const_.for_each_enode(&mut put);
-    theory.param_.for_each_enode(&mut put);
-    theory.integral_.for_each_enode(&mut put);
-    theory.context_.for_each_enode(&mut put);
-    theory.neighbor_.for_each_enode(&mut put);
-    theory.unary_.for_each_enode(&mut put);
-    theory.binary_.for_each_enode(&mut put);
-    theory.ternary_.for_each_enode(&mut put);
-    theory.quaternary_.for_each_enode(&mut put);
-    theory.choose_.for_each_enode(&mut put);
-    theory.switch_.for_each_enode(&mut put);
-    theory.items_.for_each_enode(&mut put);
-    theory.pick_.for_each_enode(&mut put);
-    theory.index_.for_each_enode(&mut put);
-    theory.fold_.for_each_enode(&mut put);
-    theory.read_.for_each_enode(&mut put);
-    theory.scan_.for_each_enode(&mut put);
-    theory.tap_.for_each_enode(&mut put);
-    theory.read_sig_.for_each_enode(&mut put);
-    theory.scan_sig_.for_each_enode(&mut put);
-    theory.tap_sig_.for_each_enode(&mut put);
+    }
     enodes
 }
 
@@ -180,8 +152,14 @@ fn is_linear_node(
 /// Discover maximal linear float regions reachable from `roots` in `theory`
 /// and insert `(CheckAffine orig dist pref)` candidates directly into `theory`.
 ///
-/// Returns `true` if at least one candidate was inserted.
-pub fn collect_affine_candidates(theory: &mut Theory, roots: &[Applied<Term>]) -> bool {
+/// Tracks already-processed `(region_root, shape)` pairs in `seen_regions` so it
+/// can be called safely on any round of the unified saturation loop without
+/// duplicate work. Returns `true` if at least one candidate was inserted.
+pub fn collect_affine_candidates(
+    theory: &mut Theory,
+    roots: &[Applied<Term>],
+    seen_regions: &mut HashSet<(Term, TermEnode)>,
+) -> bool {
     let num_terms = theory.uf.term_.len();
     if num_terms == 0 || roots.is_empty() {
         return false;
@@ -192,13 +170,12 @@ pub fn collect_affine_candidates(theory: &mut Theory, roots: &[Applied<Term>]) -
     let neg_one = theory.find(theory.global_neg_one());
 
     let mut meta = vec![TermMeta::default(); num_terms];
-    for (t, m) in theory.term_meta_.iter_all() {
-        let ct = theory.uf.term_.find_root_imm(t.id);
-        if let Some(slot) = meta.get_mut(ct.0 as usize) {
+    for (i, slot) in meta.iter_mut().enumerate() {
+        if let Some(m) = theory.term_meta_.get_analysis(Term(i as u32)) {
             *slot = m;
         }
     }
-    let enodes = collect_canonical_enodes(theory, num_terms);
+    let enodes = collect_best_enodes(theory, num_terms);
     let list_shapes = collect_term_list_shapes(theory);
 
     let mut is_linear = vec![false; num_terms];
@@ -289,6 +266,12 @@ pub fn collect_affine_candidates(theory: &mut Theory, roots: &[Applied<Term>]) -
         }
 
         for &region_root_id in &region_roots {
+            let Some(sh) = enodes[region_root_id.0 as usize] else {
+                continue;
+            };
+            if !seen_regions.insert((region_root_id, sh.node)) {
+                continue;
+            }
             let live_map = theory.uf.term_.live_slots(region_root_id);
             let region_root = Applied::new(region_root_id, live_map);
             coeffs.clear();

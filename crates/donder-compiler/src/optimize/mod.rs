@@ -37,7 +37,7 @@ mod tests {
             keep_all: true,
             bake: &[],
         };
-        let slots = &compile_bodies_to_slots(&store, &mut state, &[job])[0][0].1;
+        let slots = &compile_bodies_to_slots(&mut store, &mut state, &[job])[0][0].1;
         let g = slots.view();
         let (Binary::Multiply, a, b) = g.binary(slots.root).expect("expected multiplication")
         else {
@@ -87,7 +87,7 @@ mod tests {
                 bake: &[],
             },
         ];
-        let compiled = compile_bodies_to_slots(&store, &mut state, &jobs);
+        let compiled = compile_bodies_to_slots(&mut store, &mut state, &jobs);
 
         let ratio_slots = &compiled[0][0].1;
         let rg = ratio_slots.view();

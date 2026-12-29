@@ -43,6 +43,35 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 - Keep captures, profiles and Criterion output under `target/`; commit only a
   short dated summary here.
 
+## Compiler and playback, 2026-12-29 (unordered unified saturation, `oatlog` `:best` premises, 2D Pareto extraction, undo-log checkpoints, and whole-show exposure pooling)
+
+Measured after adding 4 new engine features to `oatlog` and unifying all e-sat optimization passes in `donder-esat` and `donder-compiler` into ONE unordered saturation loop:
+- **`oatlog` engine upgrades** (forked `oatlog`):
+  - **2D Pareto extraction (`oatlog-runtime/src/pareto.rs`, `codegen/extract.rs`)**: `ParetoCost2D`, `ParetoChoice`, `ParetoFrontier<T, K>`, progressive zero-alloc `combine_pareto_children_with_scratch`, `same_sort_children`, `has_dangling_slot` filtering, and `extract_pareto_<sort>`.
+  - **Extended aggregates**: multi-column output keys (`((pat i64) (width i64))`), composite `:by (exposure width)` tie-breaking, `:bottom-k`, and runtime `set_limit_<agg>(k)` / `set_min_score_<agg>(Option<i64>)`.
+  - **Incremental `(best-enode ...)` & `:best` premises**: O(deg) incremental per-class best-enode tracking with companion `best_<ctor>` relations (`apply_best_diff` skipping redundant same-sort scans), `set_track_best_<sort>(bool)` toggle (disabled inside `TermStore` where `:best` is unused), and `:best` rule premise desugaring.
+  - **Undo-log `checkpoint()` / `commit_checkpoint()` / `rollback()` & lightweight match caps**: `O(Δ)` undo logs across `UnionFind`, `SlottedUnionFind`, `SlotMapArena`, `IndexedSortedList`, `StringIntern`, `HashMapFd`/`HashMapRel`, and lazy-COW table snapshots, plus zero-`Instant::now()` `step_<ruleset>_capped(max_matches)`.
+- **Unordered unified saturation, 2D Pareto witnesses & whole-show aggregates** in [`engine.rs`](../crates/donder-esat/src/engine.rs), [`affine.rs`](../crates/donder-esat/src/affine.rs), [`loops.rs`](../crates/donder-esat/src/loops.rs), [`cull.rs`](../crates/donder-compiler/src/optimize/cull.rs), [`dag_extract.rs`](../crates/donder-compiler/src/optimize/dag_extract.rs), [`search.rs`](../crates/donder-compiler/src/optimize/search.rs), [`compose/show.rs`](../crates/donder-compiler/src/compose/show.rs), and [`compose/specialize.rs`](../crates/donder-compiler/src/compose/specialize.rs):
+  - Replaced ordered pre-explore / post-explore phases and the 3-pass signal fusion loop with ONE unified unordered `saturate_roots` loop where loop tightening, black-scan elimination, non-subsuming `Signal` fusion (`step_fuse`), `:best`-gated stage-1 specialization (`SpecChild`-factored `spec_need` + per-round guard deduplication), incremental affine distribution, capped `explore`/`derive`/`validate`, and incremental `best_term`-driven culling (`Tap`/`GuardedFold`/`PackedFold`) all fire incrementally inside one loop.
+  - Added flat-CSR 2D Pareto extraction over `(runtime_cost, bytecode_bytes + workspace_bytes)` in `dag_extract.rs` emitting strictly smaller-memory Pareto trade-off witnesses alongside DAG-refined runtime-optimal, guarded, and packed witnesses.
+  - Wired `ClipExposure -> BodyExposure -> HotBody` exposure pooling during generic whole-show saturation and `PatternUse -> PatternExposure -> HotPattern` (`:top-k` over `(exposure, width)`) via `TermStore` undo-log checkpoints when identity patterns exceed `SHORTLIST_WIDTH`.
+
+Conditions: Windows x64, single compiler thread (`workers=1`, pinned via `pin_benchmark_thread`), release `compiler_search` Criterion harness (`--sample-size 10 --warm-up-time 1 --measurement-time 2`), without local media.
+
+| Show | `checked_fresh` | `checked_unchanged` | `checked_incremental` | `uniform_64_frames` | `dense_60_frames` | Image bytes | Workspace bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Starter (`layer_test`) | 7.69 ms | 1.03 ms | 1.06 ms | 1.41 ms | 1.53 ms | 51,908 | 142,720 |
+| Hero (`stanford_room`) | 14.70 ms | 578.7 µs | 582.6 µs | 253.7 µs | 90.6 µs | 26,472 | 24,876 |
+| FE!N (`rydell_house`) | 56.72 ms | 17.65 ms | 17.65 ms | 68.59 ms | 69.73 ms | 1,308,076 | 1,182,468 |
+| Diamond Mine (`rydell_house`) | 213.06 ms | 15.07 ms | 14.92 ms | 98.53 ms | 56.55 ms | 1,189,660 | 1,546,936 |
+| Ding Dong (`rydell_house`) | 73.06 ms | 36.58 ms | 36.93 ms | 23.21 ms | 19.99 ms | 807,024 | 471,564 |
+| Most Wonderful Time (`rydell_house`) | 147.53 ms | 34.19 ms | 33.63 ms | 73.20 ms | 49.53 ms | 857,208 | 1,189,436 |
+
+Relative to the previous 2026-12-28 measurement (slotted e-graphs & `ir::Arena` retirement):
+- **Emitted image & workspace bytes**: 2D Pareto extraction reduced `image_bytes` on FE!N (`-1,384 B`, -0.11%) and Diamond Mine (`-184 B`, -0.02%), with small increases on Starter (`+212 B`, +0.41%), Ding Dong (`+120 B`, +0.01%), and Most Wonderful Time (`+332 B`, +0.04%), and Hero unchanged (`0 B`); `workspace_bytes` is unchanged on 4 shows and `+4 B` / `+8 B` on the other 2.
+- **`checked_fresh`**: +2.3% (`ding_dong_2026`), +5.0% (`most_wonderful_time_2026`), +12.2% (`layer_test`), +13.8% (`fein`), +17.3% (`hero`), +37.9% (`diamond_mine`, 6-show total `435.63 → 512.76 ms`, +17.7%) reflecting live incremental `best-enode` maintenance during saturation and 2D Pareto frontier computation across all multi-choice e-classes.
+- **`checked_unchanged` / `checked_incremental` / playback**: improved across all 6 shows (`checked_unchanged` -2.7% to -5.1%, `checked_incremental` -1.2% to -4.6%, playback -3.9% to -6.0%, consistent with the ~5% host clock shift from the previous session).
+
 ## Compiler and playback, 2026-12-28 (slotted e-graphs, incremental `oatlog` canonicalization, and full `ir::Arena` retirement)
 
 Measured after adding non-poisoning subsumption, opt-in `:slotted` e-graphs, incremental aggregates, and `O(Δ)` incremental `canonicalize()` maintenance to `oatlog`, adopting `:slotted` `Term`/`TermList` in `donder-esat`, and retiring `crates/donder-compiler/src/ir/` completely in favor of `TermStore` (persistent `donder_esat::engine::Theory`):

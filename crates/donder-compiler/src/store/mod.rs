@@ -86,6 +86,7 @@ impl TermStore {
     pub(crate) fn new() -> Self {
         let mut interner = SearchInterner::new();
         let mut theory = Theory::new(&mut interner);
+        theory.set_track_best_term(false);
         theory.canonicalize(&mut interner);
         let mut store = Self {
             theory,

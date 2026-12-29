@@ -1,16 +1,89 @@
-//! Bellman-Ford e-graph extraction with per-root VM-kernel fusion-credited DAG refinement.
+//! Bellman-Ford and 2D Pareto e-graph extraction with per-root VM-kernel
+//! fusion-credited DAG refinement.
 use super::Name;
 use donder_esat::{
     engine::{
-        self as esat_engine, ShapeEnode, Signal, Term, TermEnode, TermListEnode, Theory,
+        self as esat_engine, ShapeEnode, Signal, Term, TermEnode, TermListEnode, Theory, TyId,
         collect_term_list_shapes, enode_has_dangling_slot, for_each_term_list_elem,
         same_lifted_term,
     },
-    runtime::{Relation, SlotMapId, extract_bellman_ford},
+    runtime::{
+        ParetoChoice, ParetoCost2D, ParetoFrontier, Relation, SlotMapId,
+        combine_pareto_children_with_scratch, extract_bellman_ford,
+    },
 };
-use std::collections::{HashMap, HashSet};
+use donder_language::vm::STRIP;
+use std::collections::{HashMap, HashSet, VecDeque};
 
 const FUSE_READ_SIG_PENALTY: u128 = 1u128 << 64;
+const PARETO_FUSE_READ_SIG_PENALTY: u64 = 1u64 << 48;
+const PARETO_K: usize = 4;
+
+fn enode_memory_cost(node: TermEnode, stage: i64, ty: TyId) -> u64 {
+    let val_bytes: u64 = match ty {
+        esat_engine::TY_COLOR => 12,
+        esat_engine::TY_BOOL => 1,
+        esat_engine::TY_VOID => 0,
+        _ => 4,
+    };
+    let ws_bytes = if stage == 4 {
+        (val_bytes * STRIP as u64) / 4
+    } else {
+        val_bytes
+    };
+    match node {
+        TermEnode::Absent()
+        | TermEnode::Const(_)
+        | TermEnode::Param(..)
+        | TermEnode::Integral(..)
+        | TermEnode::Context(_)
+        | TermEnode::Neighbor(_)
+        | TermEnode::Index(..) => 4,
+        TermEnode::Tap(..) | TermEnode::TapSig(..) => 24,
+        TermEnode::Switch(..) | TermEnode::Items(..) | TermEnode::Pick(..) => {
+            16u64.saturating_add(ws_bytes)
+        }
+        TermEnode::Scan(..) | TermEnode::ScanSig(..) => 48u64.saturating_add(ws_bytes),
+        TermEnode::Fold(..) => 48u64.saturating_add(ws_bytes),
+        TermEnode::GuardedFold(..) => 96u64.saturating_add(ws_bytes).saturating_add(STRIP as u64),
+        TermEnode::PackedFold(..) => 128u64
+            .saturating_add(ws_bytes)
+            .saturating_add((STRIP as u64) * 2),
+        _ => 8u64.saturating_add(ws_bytes),
+    }
+}
+
+fn enode_pareto_head_cost(
+    theory: &Theory,
+    node: TermEnode,
+    stage: i64,
+    ty: TyId,
+    none_term: Term,
+    fuse_targets: &HashSet<Signal>,
+) -> ParetoCost2D {
+    let primary = match node {
+        TermEnode::ReadSig(sig, Name::Current, idx)
+            if !fuse_targets.is_empty()
+                && idx.id == none_term
+                && fuse_targets.contains(&theory.uf.signal_.find_imm(sig)) =>
+        {
+            PARETO_FUSE_READ_SIG_PENALTY
+        }
+        TermEnode::GuardedFold(_, _, _, _, _, _, rank) => {
+            let w = donder_esat::stage_weight(stage.clamp(0, 4) as u8) as u64;
+            4096u64
+                .saturating_add(w)
+                .saturating_sub(512)
+                .saturating_add((rank.max(0) as u64).saturating_mul(64))
+        }
+        TermEnode::PackedFold(..) => {
+            let w = donder_esat::stage_weight(stage.clamp(0, 4) as u8) as u64;
+            4096u64.saturating_add(w).saturating_sub(256)
+        }
+        _ => enode_head_cost(node, stage).min(u64::MAX as u128) as u64,
+    };
+    ParetoCost2D::new(primary, enode_memory_cost(node, stage, ty))
+}
 
 fn enode_head_cost(node: TermEnode, stage: i64) -> u128 {
     let w = donder_esat::stage_weight(stage.clamp(0, 4) as u8);
@@ -194,6 +267,7 @@ pub(crate) struct ExtractionState {
     candidates: Vec<Vec<ShapeEnode>>,
     guarded_folds: Vec<Vec<ShapeEnode>>,
     packed_folds: Vec<Vec<ShapeEnode>>,
+    pareto: Vec<ParetoFrontier<(ShapeEnode, ParetoChoice), PARETO_K>>,
     has_multi_choice: bool,
     has_guarded: bool,
     has_packed: bool,
@@ -921,13 +995,100 @@ impl ExtractionState {
 
         any.then_some(overrides)
     }
+
+    /// Reconstruct additional non-dominated `(runtime_cost, bytecode + workspace)`
+    /// Pareto witness override maps for `root`, excluding duplicates and `base_overrides`.
+    pub(crate) fn pareto_overrides(
+        &self,
+        root: Term,
+        base_overrides: &HashMap<Term, ShapeEnode>,
+    ) -> Vec<HashMap<Term, ShapeEnode>> {
+        let Some(root_frontier) = self.pareto.get(root.0 as usize) else {
+            return Vec::new();
+        };
+        if root_frontier.len() <= 1 {
+            return Vec::new();
+        }
+
+        let mut out: Vec<HashMap<Term, ShapeEnode>> = Vec::new();
+        let min_primary_secondary = root_frontier.entries()[0].0.secondary;
+        for (entry_idx, &(entry_cost, _)) in root_frontier.entries().iter().enumerate().skip(1) {
+            if entry_cost.secondary >= min_primary_secondary {
+                continue;
+            }
+            let mut ov: HashMap<Term, ShapeEnode> = HashMap::new();
+            let mut assigned: HashMap<Term, usize> = HashMap::new();
+            let mut on_stack: HashSet<Term> = HashSet::new();
+            let mut ok = true;
+
+            fn walk(
+                state: &ExtractionState,
+                t: Term,
+                idx: usize,
+                ov: &mut HashMap<Term, ShapeEnode>,
+                assigned: &mut HashMap<Term, usize>,
+                on_stack: &mut HashSet<Term>,
+            ) -> bool {
+                if on_stack.contains(&t) {
+                    return false;
+                }
+                if assigned.contains_key(&t) {
+                    return true;
+                }
+                let Some(frontier) = state.pareto.get(t.0 as usize) else {
+                    return false;
+                };
+                let entries = frontier.entries();
+                if entries.is_empty() {
+                    return false;
+                }
+                let clamped_idx = idx.min(entries.len() - 1);
+                let &(_, (shape, choice)) = &entries[clamped_idx];
+                assigned.insert(t, clamped_idx);
+                if state
+                    .best
+                    .get(t.0 as usize)
+                    .and_then(|s| *s)
+                    .is_none_or(|(_, b)| b != shape)
+                {
+                    ov.insert(t, shape);
+                }
+
+                on_stack.insert(t);
+                let mut children: Vec<Term> = Vec::new();
+                for_each_enode_child(&state.list_shapes, shape.node, |c| {
+                    if !children.contains(&c) {
+                        children.push(c);
+                    }
+                });
+                let choice_slice = choice.as_slice();
+                for (ci, child) in children.into_iter().enumerate() {
+                    let child_idx = choice_slice.get(ci).copied().unwrap_or(0) as usize;
+                    if !walk(state, child, child_idx, ov, assigned, on_stack) {
+                        on_stack.remove(&t);
+                        return false;
+                    }
+                }
+                on_stack.remove(&t);
+                true
+            }
+
+            if !walk(self, root, entry_idx, &mut ov, &mut assigned, &mut on_stack) {
+                ok = false;
+            }
+            if ok && ov != *base_overrides && !out.contains(&ov) {
+                out.push(ov);
+            }
+        }
+        out
+    }
 }
 
 /// Bottom-up Bellman-Ford extraction (deduplicating identical child e-classes
-/// within each enode) plus per-class candidate lists for per-root DAG refinement.
-/// Penalizes `ReadSig(s, Current, none)` for any `s` in `fuse_targets` so
-/// Bellman-Ford and DAG refinement select the inlined fused operator witness.
-pub(super) fn prepare_extraction_with_fuse(
+/// within each enode), 2D Pareto frontier computation over
+/// `(runtime_cost, bytecode_bytes + workspace_bytes)`, and per-class candidate
+/// lists for per-root DAG refinement.
+pub(crate) fn prepare_extraction_with_fuse(
     theory: &Theory,
     initial_term_count: u32,
     fuse_targets: HashSet<Signal>,
@@ -935,17 +1096,23 @@ pub(super) fn prepare_extraction_with_fuse(
     let num_terms = theory.uf.term_.len();
     let none_term = theory.uf.term_.find_root_imm(theory.global_none().id);
     let mut min_stage = vec![0i64; num_terms];
+    let mut term_ty = vec![esat_engine::TY_VOID; num_terms];
     let mut is_float = vec![false; num_terms];
     for (t, meta) in theory.term_meta_.iter_all() {
-        let idx = t.id.0 as usize;
-        min_stage[idx] = i64::from(meta.min_stage);
-        is_float[idx] = meta.ty == esat_engine::TY_FLOAT;
+        let idx = theory.uf.term_.find_root_imm(t.id).0 as usize;
+        if idx < num_terms {
+            min_stage[idx] = i64::from(meta.min_stage);
+            term_ty[idx] = meta.ty;
+            is_float[idx] = meta.ty == esat_engine::TY_FLOAT;
+        }
     }
 
     let list_shapes = collect_term_list_shapes(theory);
     let slots = &theory.uf.slots;
 
     let mut enodes: Vec<(ShapeEnode, Term)> = Vec::with_capacity(theory.term_enode_count());
+    let mut all_pareto_enodes: Vec<(ShapeEnode, Term)> =
+        Vec::with_capacity(theory.term_enode_count());
     let mut candidates: Vec<Vec<ShapeEnode>> = vec![Vec::new(); num_terms];
     let mut guarded_folds: Vec<Vec<ShapeEnode>> = vec![Vec::new(); num_terms];
     let mut packed_folds: Vec<Vec<ShapeEnode>> = vec![Vec::new(); num_terms];
@@ -960,6 +1127,7 @@ pub(super) fn prepare_extraction_with_fuse(
             node,
         };
         let ti = t.id.0 as usize;
+        all_pareto_enodes.push((shape, t.id));
         match node {
             TermEnode::GuardedFold(..) => {
                 guarded_folds[ti].push(shape);
@@ -1006,6 +1174,22 @@ pub(super) fn prepare_extraction_with_fuse(
         .collect();
 
     let has_multi_choice = candidates.iter().any(|c| c.len() > 1);
+
+    let pareto = if has_multi_choice || has_guarded || has_packed {
+        compute_pareto_frontiers(
+            theory,
+            num_terms,
+            &all_pareto_enodes,
+            &list_shapes,
+            &min_stage,
+            &term_ty,
+            none_term,
+            &fuse_targets,
+        )
+    } else {
+        Vec::new()
+    };
+
     ExtractionState {
         best,
         list_shapes,
@@ -1014,6 +1198,7 @@ pub(super) fn prepare_extraction_with_fuse(
         candidates,
         guarded_folds,
         packed_folds,
+        pareto,
         has_multi_choice,
         has_guarded,
         has_packed,
@@ -1021,4 +1206,150 @@ pub(super) fn prepare_extraction_with_fuse(
         none_term,
         fuse_targets,
     }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn compute_pareto_frontiers(
+    theory: &Theory,
+    num_terms: usize,
+    all_enodes: &[(ShapeEnode, Term)],
+    list_shapes: &[Option<(SlotMapId, TermListEnode)>],
+    min_stage: &[i64],
+    term_ty: &[TyId],
+    none_term: Term,
+    fuse_targets: &HashSet<Signal>,
+) -> Vec<ParetoFrontier<(ShapeEnode, ParetoChoice), PARETO_K>> {
+    let mut frontiers: Vec<ParetoFrontier<(ShapeEnode, ParetoChoice), PARETO_K>> =
+        vec![ParetoFrontier::new(); num_terms];
+    let n_enodes = all_enodes.len();
+
+    // Flat CSR storage for enode children and child->parent adjacency (zero per-node Vecs).
+    let mut child_offsets: Vec<u32> = Vec::with_capacity(n_enodes + 1);
+    let mut child_data: Vec<Term> = Vec::with_capacity(n_enodes * 2);
+    let mut parent_counts: Vec<u32> = vec![0; num_terms];
+    let mut queue: VecDeque<usize> = VecDeque::with_capacity(n_enodes / 2 + 16);
+    let mut in_queue = vec![false; n_enodes];
+
+    child_offsets.push(0);
+    for (ei, &(shape, _t)) in all_enodes.iter().enumerate() {
+        let start = child_data.len();
+        for_each_enode_child(list_shapes, shape.node, |c| {
+            if !child_data[start..].contains(&c) {
+                child_data.push(c);
+                let ci = c.0 as usize;
+                if ci < num_terms {
+                    parent_counts[ci] += 1;
+                }
+            }
+        });
+        child_offsets.push(child_data.len() as u32);
+        if child_data.len() == start {
+            in_queue[ei] = true;
+            queue.push_back(ei);
+        }
+    }
+
+    let mut parent_offsets: Vec<u32> = Vec::with_capacity(num_terms + 1);
+    let mut total_edges = 0u32;
+    for &cnt in &parent_counts {
+        parent_offsets.push(total_edges);
+        total_edges += cnt;
+    }
+    parent_offsets.push(total_edges);
+    let mut parent_data: Vec<u32> = vec![0; total_edges as usize];
+    let mut write_pos = parent_offsets[..num_terms].to_vec();
+    for ei in 0..n_enodes {
+        let lo = child_offsets[ei] as usize;
+        let hi = child_offsets[ei + 1] as usize;
+        for &c in &child_data[lo..hi] {
+            let ci = c.0 as usize;
+            if ci < num_terms {
+                let pos = write_pos[ci] as usize;
+                parent_data[pos] = ei as u32;
+                write_pos[ci] += 1;
+            }
+        }
+    }
+
+    let mut child_bufs: Vec<Vec<ParetoCost2D>> = Vec::new();
+    let mut scratch_cur: ParetoFrontier<ParetoChoice, PARETO_K> = ParetoFrontier::new();
+    let mut scratch_next: ParetoFrontier<ParetoChoice, PARETO_K> = ParetoFrontier::new();
+    let mut combined: ParetoFrontier<ParetoChoice, PARETO_K> = ParetoFrontier::new();
+
+    while let Some(ei) = queue.pop_front() {
+        in_queue[ei] = false;
+        let (shape, t) = all_enodes[ei];
+        let ti = t.0 as usize;
+        if ti >= num_terms {
+            continue;
+        }
+        let ch = &child_data[child_offsets[ei] as usize..child_offsets[ei + 1] as usize];
+        if ch.iter().any(|c| frontiers[c.0 as usize].is_empty()) {
+            continue;
+        }
+        let head = enode_pareto_head_cost(
+            theory,
+            shape.node,
+            min_stage[ti],
+            term_ty[ti],
+            none_term,
+            fuse_targets,
+        );
+
+        let mut changed = false;
+        if ch.is_empty() {
+            changed = frontiers[ti].insert(head, (shape, ParetoChoice::EMPTY));
+        } else if ch.iter().all(|c| frontiers[c.0 as usize].len() == 1) {
+            let mut sum = head;
+            let mut choice = ParetoChoice::EMPTY;
+            for &c in ch {
+                let c_cost = frontiers[c.0 as usize].entries()[0].0;
+                sum = sum.saturating_add(c_cost);
+                choice = choice.with_child(0);
+            }
+            changed = frontiers[ti].insert(sum, (shape, choice));
+        } else {
+            if child_bufs.len() < ch.len() {
+                child_bufs.resize_with(ch.len(), Vec::new);
+            }
+            for (ci, &c) in ch.iter().enumerate() {
+                let buf = &mut child_bufs[ci];
+                buf.clear();
+                for &(cost, _) in frontiers[c.0 as usize].entries() {
+                    buf.push(cost);
+                }
+            }
+            let cost_slices: Vec<&[ParetoCost2D]> = child_bufs
+                .iter()
+                .take(ch.len())
+                .map(Vec::as_slice)
+                .collect();
+            combine_pareto_children_with_scratch(
+                head,
+                &cost_slices,
+                &mut scratch_cur,
+                &mut scratch_next,
+                &mut combined,
+            );
+            for &(cost, choice) in combined.entries() {
+                if frontiers[ti].insert(cost, (shape, choice)) {
+                    changed = true;
+                }
+            }
+        }
+
+        if changed {
+            let plo = parent_offsets[ti] as usize;
+            let phi = parent_offsets[ti + 1] as usize;
+            for &parent_ei in &parent_data[plo..phi] {
+                let pei = parent_ei as usize;
+                if !in_queue[pei] {
+                    in_queue[pei] = true;
+                    queue.push_back(pei);
+                }
+            }
+        }
+    }
+
+    frontiers
 }
