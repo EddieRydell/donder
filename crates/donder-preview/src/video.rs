@@ -117,7 +117,7 @@ impl PreviewExporter {
             PreviewExport::Frame { .. } => 1,
             PreviewExport::Video { .. } => GPU_EXPORT_BATCH_FRAMES,
         };
-        let mut gpu_playback = None;
+        let mut compiled_gpu = None;
         let mut cpu_playback = None;
         let duration = match compute {
             ComputeBackend::Cpu => {
@@ -135,19 +135,10 @@ impl PreviewExporter {
                     .compile_gpu(selected.program())
                     .map_err(|e| e.to_string())?;
                 let d = u64::from(gpu_show.prepared.duration().as_ticks());
-                let ctx = match &mut self.gpu {
-                    Some(ctx) => ctx,
-                    slot @ None => {
-                        slot.insert(donder_gpu::GpuContext::new().map_err(|e| e.to_string())?)
-                    }
-                };
-                let pb = donder_gpu::GpuPlayback::new(ctx, &gpu_show, batch_cap)
-                    .map_err(|e| e.to_string())?;
-                gpu_playback = Some(pb);
+                compiled_gpu = Some(gpu_show);
                 d
             }
         };
-        let gpu_ctx = self.gpu.as_ref();
         let tick = |time| {
             donder_language::sample_time_from_seconds_f64(time)
                 .map(|time| u64::from(time.as_ticks()))
@@ -187,24 +178,76 @@ impl PreviewExporter {
             slot @ None => slot
                 .insert(PreviewFrameRenderer::new(VIDEO_SIZE).map_err(|error| error.to_string())?),
         };
-        let mut colors = vec![style.unlit_color(); scene.instances.len()];
+        let mut gpu_direct = if let Some(gpu_show) = compiled_gpu {
+            let ctx = match &mut self.gpu {
+                Some(ctx) => ctx,
+                slot @ None => {
+                    let raw = renderer.adapter_info();
+                    let adapter_info = donder_gpu::GpuAdapterInfo {
+                        name: raw.name.clone(),
+                        backend: format!("{:?}", raw.backend),
+                        device_type: format!("{:?}", raw.device_type),
+                    };
+                    slot.insert(donder_gpu::GpuContext::from_device(
+                        adapter_info,
+                        renderer.device().clone(),
+                        renderer.queue().clone(),
+                    ))
+                }
+            };
+            let pb = donder_gpu::GpuPlayback::new(ctx, &gpu_show, batch_cap)
+                .map_err(|e| e.to_string())?;
+            if pb.plan_pixels() as usize != scene.instances.len() {
+                return Err(format!(
+                    "Preview show has {} pixels but scene has {} instances.",
+                    pb.plan_pixels(),
+                    scene.instances.len()
+                ));
+            }
+            let target = pb.create_preview_target(ctx, batch_cap);
+            Some((pb, target))
+        } else {
+            None
+        };
+        let gpu_ctx = self.gpu.as_ref();
+        let mut colors = if cpu_playback.is_some() {
+            vec![style.unlit_color(); scene.instances.len()]
+        } else {
+            Vec::new()
+        };
         let (width, height) = (VIDEO_SIZE.width as usize, VIDEO_SIZE.height as usize);
         let mut rgba = vec![0u8; width * height * 4];
-        let mut draw_colors = |frame_colors: &[Color], pixels: &mut [u8]| {
-            for (target, color) in colors.iter_mut().zip(frame_colors) {
-                *target = PreviewColor::opaque(color.to_bytes());
-            }
-            renderer
-                .render(&scene, &colors, style, view, pixels)
-                .map_err(|error| error.to_string())
-        };
+        let mut draw_colors =
+            |renderer: &mut PreviewFrameRenderer, frame_colors: &[Color], pixels: &mut [u8]| {
+                for (target, color) in colors.iter_mut().zip(frame_colors) {
+                    *target = PreviewColor::opaque(color.to_bytes());
+                }
+                renderer
+                    .render(&scene, &colors, style, view, pixels)
+                    .map_err(|error| error.to_string())
+            };
         let Some(frames_per_second) = frames_per_second else {
             let at = SampleTime::from_ticks(start as u32);
-            match (&mut cpu_playback, &mut gpu_playback, gpu_ctx) {
-                (Some(pb), _, _) => draw_colors(pb.evaluate(at).colors(), &mut rgba)?,
-                (_, Some(pb), Some(ctx)) => {
-                    let frame_colors = pb.evaluate_frame(ctx, at).map_err(|e| e.to_string())?;
-                    draw_colors(&frame_colors, &mut rgba)?;
+            match (&mut cpu_playback, &mut gpu_direct, gpu_ctx) {
+                (Some(pb), _, _) => draw_colors(renderer, pb.evaluate(at).colors(), &mut rgba)?,
+                (_, Some((pb, target)), Some(ctx)) => {
+                    let mut encoder =
+                        ctx.device()
+                            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                                label: Some("Donder Preview GPU Frame Encoder"),
+                            });
+                    pb.encode_preview_batch(ctx, target, &[at], &mut encoder)
+                        .map_err(|e| e.to_string())?;
+                    renderer
+                        .render_with_color_slice(
+                            &scene,
+                            target.frame_slice(0),
+                            style,
+                            view,
+                            Some(encoder),
+                            &mut rgba,
+                        )
+                        .map_err(|error| error.to_string())?;
                 }
                 _ => return Err("Preview evaluator was not initialized.".into()),
             }
@@ -267,7 +310,6 @@ impl PreviewExporter {
         let mut yuv = YUVBuffer::new(width, height);
         let mut audio_entry = song.as_ref().map(|song| song.entry.clone());
         let mut next_audio = 0usize;
-        let mut gpu_batch_colors: Vec<Color> = Vec::new();
         let mut gpu_batch_start = 0u32;
         let mut gpu_batch_len = 0u32;
         let mut gpu_batch_times: Vec<SampleTime> =
@@ -280,35 +322,48 @@ impl PreviewExporter {
                 });
             }
             let tick_at = (start + offset(index)) as u32;
-            match (&mut cpu_playback, &mut gpu_playback, gpu_ctx) {
+            match (&mut cpu_playback, &mut gpu_direct, gpu_ctx) {
                 (Some(pb), _, _) => {
                     draw_colors(
+                        renderer,
                         pb.evaluate(SampleTime::from_ticks(tick_at)).colors(),
                         &mut rgba,
                     )?;
                 }
-                (_, Some(pb), Some(ctx)) => {
-                    if index >= gpu_batch_start + gpu_batch_len || gpu_batch_len == 0 {
+                (_, Some((pb, target)), Some(ctx)) => {
+                    let batch_encoder = if index >= gpu_batch_start + gpu_batch_len
+                        || gpu_batch_len == 0
+                    {
                         let count = GPU_EXPORT_BATCH_FRAMES.min(total - index);
                         gpu_batch_times.clear();
                         for i in 0..count {
                             gpu_batch_times
                                 .push(SampleTime::from_ticks((start + offset(index + i)) as u32));
                         }
-                        gpu_batch_colors = pb
-                            .evaluate_batch(ctx, &gpu_batch_times)
+                        let mut enc =
+                            ctx.device()
+                                .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                                    label: Some("Donder Preview GPU Batch Encoder"),
+                                });
+                        pb.encode_preview_batch(ctx, target, &gpu_batch_times, &mut enc)
                             .map_err(|e| e.to_string())?;
                         gpu_batch_start = index;
                         gpu_batch_len = count;
-                    }
-                    let slot = (index - gpu_batch_start) as usize;
-                    let stride = pb.plan_pixels() as usize;
-                    let frame_colors = if stride == 0 {
-                        &[][..]
+                        Some(enc)
                     } else {
-                        &gpu_batch_colors[slot * stride..(slot + 1) * stride]
+                        None
                     };
-                    draw_colors(frame_colors, &mut rgba)?;
+                    let slot = index - gpu_batch_start;
+                    renderer
+                        .render_with_color_slice(
+                            &scene,
+                            target.frame_slice(slot),
+                            style,
+                            view,
+                            batch_encoder,
+                            &mut rgba,
+                        )
+                        .map_err(|error| error.to_string())?;
                 }
                 _ => return Err("Preview evaluator was not initialized.".into()),
             }

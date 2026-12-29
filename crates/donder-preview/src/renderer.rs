@@ -29,6 +29,7 @@ pub(crate) struct PreviewFrameRenderer {
 
 /// The device, pipeline and buffers that draw a Preview scene into a target.
 struct PreviewDrawing {
+    adapter_info: wgpu::AdapterInfo,
     device: wgpu::Device,
     queue: wgpu::Queue,
     pipeline: wgpu::RenderPipeline,
@@ -85,11 +86,24 @@ impl PreviewRenderer {
             color_space: wgpu::SurfaceColorSpace::Auto,
             view_formats: Vec::new(),
         };
+        let adapter_info = adapter.get_info();
         surface.configure(&device, &config);
         Ok(Self {
-            drawing: PreviewDrawing::new(device, queue, format),
+            drawing: PreviewDrawing::new(adapter_info, device, queue, format),
             config,
         })
+    }
+
+    pub fn device(&self) -> &wgpu::Device {
+        &self.drawing.device
+    }
+
+    pub fn queue(&self) -> &wgpu::Queue {
+        &self.drawing.queue
+    }
+
+    pub fn adapter_info(&self) -> &wgpu::AdapterInfo {
+        &self.drawing.adapter_info
     }
 
     /// Wait for the next surface image. A `Fifo` surface holds one frame in flight, so this
@@ -138,6 +152,37 @@ impl PreviewRenderer {
         self.drawing.queue.present(output);
         Ok(())
     }
+
+    /// Draw the scene using a GPU-resident `Unorm8x4` vertex color buffer slice
+    /// directly in VRAM (zero CPU readback), appending the render pass to
+    /// `encoder` when provided so compute and render submit in one batch.
+    pub fn present_with_color_slice(
+        &mut self,
+        output: wgpu::SurfaceTexture,
+        scene: &PreviewScene,
+        color_buffer: wgpu::BufferSlice<'_>,
+        style: PreviewStyle,
+        view: PreviewView,
+        encoder: Option<wgpu::CommandEncoder>,
+    ) -> Result<(), PreviewRendererError> {
+        let size = PreviewSize::nonzero(self.config.width, self.config.height);
+        self.drawing.prepare_scene(size, scene, style, view);
+        let tex_view = output
+            .texture
+            .create_view(&wgpu::TextureViewDescriptor::default());
+        let mut encoder = encoder.unwrap_or_else(|| {
+            self.drawing
+                .device
+                .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("Donder Preview Render Encoder"),
+                })
+        });
+        self.drawing
+            .encode_into(&mut encoder, &tex_view, color_buffer, style);
+        self.drawing.queue.submit([encoder.finish()]);
+        self.drawing.queue.present(output);
+        Ok(())
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -148,7 +193,8 @@ impl PreviewFrameRenderer {
 
     pub(crate) fn new(size: PreviewSize) -> Result<Self, PreviewRendererError> {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-        let (_, device, queue) = futures_executor::block_on(request_device(&instance, None))?;
+        let (adapter, device, queue) = futures_executor::block_on(request_device(&instance, None))?;
+        let adapter_info = adapter.get_info();
         let max_dimension = device.limits().max_texture_dimension_2d;
         if size.width > max_dimension || size.height > max_dimension {
             return Err(PreviewRendererError::FrameSize { max_dimension });
@@ -176,12 +222,24 @@ impl PreviewFrameRenderer {
             mapped_at_creation: false,
         });
         Ok(Self {
-            drawing: PreviewDrawing::new(device, queue, Self::FORMAT),
+            drawing: PreviewDrawing::new(adapter_info, device, queue, Self::FORMAT),
             size,
             texture,
             readback,
             padded_row_bytes,
         })
+    }
+
+    pub(crate) fn device(&self) -> &wgpu::Device {
+        &self.drawing.device
+    }
+
+    pub(crate) fn queue(&self) -> &wgpu::Queue {
+        &self.drawing.queue
+    }
+
+    pub(crate) fn adapter_info(&self) -> &wgpu::AdapterInfo {
+        &self.drawing.adapter_info
     }
 
     /// Render one frame and write its RGBA pixels to `rgba`, top row first.
@@ -199,10 +257,51 @@ impl PreviewFrameRenderer {
         }
         self.drawing
             .prepare(self.size, scene, colors, style, view)?;
-        let view = self
+        let tex_view = self
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
-        let mut encoder = self.drawing.encode(&view, style);
+        let encoder = self.drawing.encode(&tex_view, style);
+        self.finish_readback(encoder, row_bytes, rgba)
+    }
+
+    /// Render one frame directly from a GPU-resident `Unorm8x4` color buffer
+    /// slice in VRAM, optionally appending onto a pre-populated `encoder`
+    /// containing the compute pass.
+    pub(crate) fn render_with_color_slice(
+        &mut self,
+        scene: &PreviewScene,
+        color_buffer: wgpu::BufferSlice<'_>,
+        style: PreviewStyle,
+        view: PreviewView,
+        encoder: Option<wgpu::CommandEncoder>,
+        rgba: &mut [u8],
+    ) -> Result<(), PreviewRendererError> {
+        let row_bytes = (self.size.width * Self::BYTES_PER_PIXEL) as usize;
+        if rgba.len() != row_bytes * self.size.height as usize {
+            return Err(PreviewRendererError::FrameBuffer);
+        }
+        self.drawing.prepare_scene(self.size, scene, style, view);
+        let tex_view = self
+            .texture
+            .create_view(&wgpu::TextureViewDescriptor::default());
+        let mut encoder = encoder.unwrap_or_else(|| {
+            self.drawing
+                .device
+                .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("Donder Preview Render Encoder"),
+                })
+        });
+        self.drawing
+            .encode_into(&mut encoder, &tex_view, color_buffer, style);
+        self.finish_readback(encoder, row_bytes, rgba)
+    }
+
+    fn finish_readback(
+        &self,
+        mut encoder: wgpu::CommandEncoder,
+        row_bytes: usize,
+        rgba: &mut [u8],
+    ) -> Result<(), PreviewRendererError> {
         encoder.copy_texture_to_buffer(
             self.texture.as_image_copy(),
             wgpu::TexelCopyBufferInfo {
@@ -259,11 +358,22 @@ async fn request_device(
         })
         .await
         .map_err(|error| PreviewRendererError::Adapter(error.to_string()))?;
+    #[cfg(not(target_arch = "wasm32"))]
+    let required_limits = {
+        let adapter_limits = adapter.limits();
+        wgpu::Limits {
+            max_buffer_size: adapter_limits.max_buffer_size,
+            max_storage_buffer_binding_size: adapter_limits.max_storage_buffer_binding_size,
+            ..wgpu::Limits::default()
+        }
+    };
+    #[cfg(target_arch = "wasm32")]
+    let required_limits = wgpu::Limits::default();
     let (device, queue) = adapter
         .request_device(&wgpu::DeviceDescriptor {
             label: Some("Donder Preview Device"),
             required_features: wgpu::Features::empty(),
-            required_limits: wgpu::Limits::default(),
+            required_limits,
             experimental_features: wgpu::ExperimentalFeatures::disabled(),
             memory_hints: wgpu::MemoryHints::Performance,
             trace: wgpu::Trace::Off,
@@ -274,7 +384,12 @@ async fn request_device(
 }
 
 impl PreviewDrawing {
-    fn new(device: wgpu::Device, queue: wgpu::Queue, format: wgpu::TextureFormat) -> Self {
+    fn new(
+        adapter_info: wgpu::AdapterInfo,
+        device: wgpu::Device,
+        queue: wgpu::Queue,
+        format: wgpu::TextureFormat,
+    ) -> Self {
         let uniform_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Donder Preview Uniforms"),
             contents: bytemuck::bytes_of(&PreviewUniforms::zeroed()),
@@ -367,6 +482,7 @@ impl PreviewDrawing {
         let color_buffer = empty_buffer(&device, "Donder Preview Colors");
 
         Self {
+            adapter_info,
             device,
             queue,
             pipeline,
@@ -400,6 +516,23 @@ impl PreviewDrawing {
                 instances: scene.instances.len(),
             });
         }
+        self.prepare_scene(size, scene, style, view);
+        if !colors.is_empty() {
+            self.queue
+                .write_buffer(&self.color_buffer, 0, bytemuck::cast_slice(colors));
+        }
+        Ok(())
+    }
+
+    /// Upload what changed since the last frame except pixel colors (used when
+    /// colors are bound directly from a GPU-resident compute buffer).
+    fn prepare_scene(
+        &mut self,
+        size: PreviewSize,
+        scene: &PreviewScene,
+        style: PreviewStyle,
+        view: PreviewView,
+    ) {
         if self.uploaded_revision != Some(scene.revision) {
             self.upload_scene(scene);
         }
@@ -442,11 +575,6 @@ impl PreviewDrawing {
                 texture.create_view(&wgpu::TextureViewDescriptor::default()),
             ));
         }
-        if !colors.is_empty() {
-            self.queue
-                .write_buffer(&self.color_buffer, 0, bytemuck::cast_slice(colors));
-        }
-        Ok(())
     }
 
     /// Record the pass that clears `view` to the background and draws every pixel.
@@ -456,41 +584,49 @@ impl PreviewDrawing {
             .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                 label: Some("Donder Preview Render Encoder"),
             });
-        {
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("Donder Preview Render Pass"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view,
-                    resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(color(style.background_rgb)),
-                        store: wgpu::StoreOp::Store,
-                    },
-                    depth_slice: None,
-                })],
-                depth_stencil_attachment: self.depth.as_ref().map(|(_, depth)| {
-                    wgpu::RenderPassDepthStencilAttachment {
-                        view: depth,
-                        depth_ops: Some(wgpu::Operations {
-                            load: wgpu::LoadOp::Clear(1.0),
-                            store: wgpu::StoreOp::Discard,
-                        }),
-                        stencil_ops: None,
-                    }
-                }),
-                timestamp_writes: None,
-                occlusion_query_set: None,
-                multiview_mask: None,
-            });
-            if self.instance_count > 0 {
-                pass.set_pipeline(&self.pipeline);
-                pass.set_bind_group(0, &self.bind_group, &[]);
-                pass.set_vertex_buffer(0, self.instance_buffer.slice(..));
-                pass.set_vertex_buffer(1, self.color_buffer.slice(..));
-                pass.draw(0..6, 0..self.instance_count as u32);
-            }
-        }
+        self.encode_into(&mut encoder, view, self.color_buffer.slice(..), style);
         encoder
+    }
+
+    fn encode_into(
+        &self,
+        encoder: &mut wgpu::CommandEncoder,
+        view: &wgpu::TextureView,
+        color_buffer: wgpu::BufferSlice<'_>,
+        style: PreviewStyle,
+    ) {
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("Donder Preview Render Pass"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(color(style.background_rgb)),
+                    store: wgpu::StoreOp::Store,
+                },
+                depth_slice: None,
+            })],
+            depth_stencil_attachment: self.depth.as_ref().map(|(_, depth)| {
+                wgpu::RenderPassDepthStencilAttachment {
+                    view: depth,
+                    depth_ops: Some(wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(1.0),
+                        store: wgpu::StoreOp::Discard,
+                    }),
+                    stencil_ops: None,
+                }
+            }),
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        if self.instance_count > 0 {
+            pass.set_pipeline(&self.pipeline);
+            pass.set_bind_group(0, &self.bind_group, &[]);
+            pass.set_vertex_buffer(0, self.instance_buffer.slice(..));
+            pass.set_vertex_buffer(1, color_buffer);
+            pass.draw(0..6, 0..self.instance_count as u32);
+        }
     }
 
     fn upload_scene(&mut self, scene: &PreviewScene) {

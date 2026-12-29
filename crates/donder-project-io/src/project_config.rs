@@ -73,12 +73,21 @@ fn is_reserved_component(component: &str) -> bool {
 /// Replace one file using a fully written, synced temporary file beside it.
 /// This does not make a batch of replacements atomic.
 pub fn atomic_write(path: &Utf8Path, bytes: &[u8]) -> io::Result<()> {
+    atomic_write_with(path, |file| file.write_all(bytes))
+}
+
+/// Replace one file by streaming into a temporary file beside it, syncing, and
+/// persisting it atomically.
+pub fn atomic_write_with(
+    path: &Utf8Path,
+    write: impl FnOnce(&mut std::fs::File) -> io::Result<()>,
+) -> io::Result<()> {
     let parent = path
         .parent()
         .ok_or_else(|| io::Error::other(format!("Path has no parent: {path}")))?;
     fs::create_dir_all(parent)?;
     let mut temporary = tempfile::NamedTempFile::new_in(parent)?;
-    temporary.write_all(bytes)?;
+    write(temporary.as_file_mut())?;
     // The temporary file's own errors name it; syncing and renaming it name the replaced file.
     let replacing = |error: io::Error| {
         io::Error::new(error.kind(), format!("failed to replace `{path}`: {error}"))

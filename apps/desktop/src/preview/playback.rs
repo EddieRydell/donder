@@ -1,7 +1,7 @@
 use std::time::Instant;
 
 use donder_editor::dto::ComputeBackend;
-use donder_gpu::{GpuContext, GpuPlayback};
+use donder_gpu::{GpuAdapterInfo, GpuContext, GpuPlayback, GpuPreviewTarget};
 use donder_language::ConsoleEvent;
 use donder_language::sample_time_from_seconds_f64;
 use donder_language::time::PlaybackRate;
@@ -62,7 +62,25 @@ type FrameKey = (u32, u64, u32);
 
 enum PlaybackEngine {
     Cpu(Box<ShowPlayback>),
-    Gpu(Box<GpuPlayback>),
+    Gpu {
+        playback: Box<GpuPlayback>,
+        target: GpuPreviewTarget,
+    },
+}
+
+pub(crate) enum PreviewFrame<'a> {
+    /// CPU-side colors (CPU backend, empty scene, or unavailable clock showing unlit bulbs).
+    Cpu {
+        colors: &'a [PreviewColor],
+        changed: bool,
+    },
+    /// Zero-copy GPU-resident `Unorm8x4` colors in VRAM, with an optional
+    /// compute encoder when the frame changed since the last draw.
+    Gpu {
+        color_slice: wgpu::BufferSlice<'a>,
+        encoder: Option<wgpu::CommandEncoder>,
+        changed: bool,
+    },
 }
 
 pub(crate) struct PreviewPlayback {
@@ -101,6 +119,18 @@ impl PreviewPlayback {
         }
     }
 
+    /// Share the Preview window's `wgpu::Device` and `wgpu::Queue` so GPU
+    /// playback writes directly into a VRAM vertex buffer with zero CPU
+    /// readback and no second GPU device.
+    pub(crate) fn attach_gpu_device(
+        &mut self,
+        adapter_info: GpuAdapterInfo,
+        device: wgpu::Device,
+        queue: wgpu::Queue,
+    ) {
+        self.gpu = Some(GpuContext::from_device(adapter_info, device, queue));
+    }
+
     pub(crate) fn set_compute_backend(
         &mut self,
         compute_backend: ComputeBackend,
@@ -112,7 +142,7 @@ impl PreviewPlayback {
         let prepared = match self.content.take() {
             None => return Ok(()),
             Some(PlaybackEngine::Cpu(pb)) => pb.prepared().clone(),
-            Some(PlaybackEngine::Gpu(pb)) => pb.prepared().clone(),
+            Some(PlaybackEngine::Gpu { playback, .. }) => playback.prepared().clone(),
         };
         self.content = Some(self.build_engine(prepared)?);
         self.last_frame = None;
@@ -134,7 +164,11 @@ impl PreviewPlayback {
                 };
                 let pb = GpuPlayback::from_prepared(ctx, prepared, 1)
                     .map_err(|e| PreviewPlaybackError::Gpu(e.to_string()))?;
-                Ok(PlaybackEngine::Gpu(Box::new(pb)))
+                let target = pb.create_preview_target(ctx, 1);
+                Ok(PlaybackEngine::Gpu {
+                    playback: Box::new(pb),
+                    target,
+                })
             }
         }
     }
@@ -183,7 +217,7 @@ impl PreviewPlayback {
                     playback.apply(*event);
                 }
             }
-            Some(PlaybackEngine::Gpu(playback)) => {
+            Some(PlaybackEngine::Gpu { playback, .. }) => {
                 for event in events {
                     playback.apply(*event);
                 }
@@ -215,15 +249,25 @@ impl PreviewPlayback {
         PreviewClockUpdate::Reanchored
     }
 
-    pub(crate) fn evaluate(&mut self, now: Instant) -> Result<bool, PreviewPlaybackError> {
+    pub(crate) fn evaluate_frame(
+        &mut self,
+        now: Instant,
+    ) -> Result<PreviewFrame<'_>, PreviewPlaybackError> {
         let Some(content) = self.content.as_mut() else {
-            return Ok(self.last_frame.take().is_some());
+            let changed = self.last_frame.take().is_some();
+            return Ok(PreviewFrame::Cpu {
+                colors: &self.colors,
+                changed,
+            });
         };
         if self.clock.snapshot.state == PreviewPlaybackState::Unavailable {
-            let changed = self.colors.iter().any(|color| *color != self.unlit);
+            let changed = self.last_frame.take().is_some()
+                || self.colors.iter().any(|color| *color != self.unlit);
             self.colors.fill(self.unlit);
-            self.last_frame = None;
-            return Ok(changed);
+            return Ok(PreviewFrame::Cpu {
+                colors: &self.colors,
+                changed,
+            });
         }
         let position = self.clock.position_at(now).max(0.0);
         let sample_time = sample_time_from_seconds_f64(position)
@@ -233,34 +277,46 @@ impl PreviewPlayback {
             self.commands,
             sample_time.as_ticks(),
         );
-        if self.last_frame == Some(key) {
-            return Ok(false);
-        }
+        let same_frame = self.last_frame == Some(key);
         match content {
             PlaybackEngine::Cpu(playback) => {
-                let evaluated = playback.evaluate(sample_time);
-                for (target, color) in self.colors.iter_mut().zip(evaluated.colors()) {
-                    *target = PreviewColor::opaque(color.to_bytes());
+                if !same_frame {
+                    let evaluated = playback.evaluate(sample_time);
+                    for (target, color) in self.colors.iter_mut().zip(evaluated.colors()) {
+                        *target = PreviewColor::opaque(color.to_bytes());
+                    }
+                    self.last_frame = Some(key);
                 }
+                Ok(PreviewFrame::Cpu {
+                    colors: &self.colors,
+                    changed: !same_frame,
+                })
             }
-            PlaybackEngine::Gpu(playback) => {
-                let ctx = self.gpu.as_ref().ok_or_else(|| {
-                    PreviewPlaybackError::Gpu("GPU context is not initialized".into())
-                })?;
-                let frame_colors = playback
-                    .evaluate_frame(ctx, sample_time)
-                    .map_err(|e| PreviewPlaybackError::Gpu(e.to_string()))?;
-                for (target, color) in self.colors.iter_mut().zip(&frame_colors) {
-                    *target = PreviewColor::opaque(color.to_bytes());
-                }
+            PlaybackEngine::Gpu { playback, target } => {
+                let encoder = if !same_frame {
+                    let ctx = self.gpu.as_ref().ok_or_else(|| {
+                        PreviewPlaybackError::Gpu("GPU context is not initialized".into())
+                    })?;
+                    let mut enc =
+                        ctx.device()
+                            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                                label: Some("Donder Preview GPU Live Encoder"),
+                            });
+                    playback
+                        .encode_preview_batch(ctx, target, &[sample_time], &mut enc)
+                        .map_err(|e| PreviewPlaybackError::Gpu(e.to_string()))?;
+                    self.last_frame = Some(key);
+                    Some(enc)
+                } else {
+                    None
+                };
+                Ok(PreviewFrame::Gpu {
+                    color_slice: target.frame_slice(0),
+                    encoder,
+                    changed: !same_frame,
+                })
             }
         }
-        self.last_frame = Some(key);
-        Ok(true)
-    }
-
-    pub(crate) fn colors(&self) -> &[PreviewColor] {
-        &self.colors
     }
 
     /// Whether the frame changes with time, so the Preview draws every refresh.

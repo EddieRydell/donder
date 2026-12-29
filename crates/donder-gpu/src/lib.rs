@@ -26,12 +26,15 @@ use std::time::Instant;
 use donder_compiler::{GpuProgram, PreparedGpuShow, emit_gpu_programs};
 use donder_language::{ConsoleEvent, time::SampleTime, values::Color};
 use donder_runtime::PreparedShow;
-use donder_runtime::gpu::{GpuDispatchItem, GpuOutputPlan, GpuPass, GpuScheduler, GpuShowOffsets};
+use donder_runtime::gpu::{
+    GpuDispatchItem, GpuFrameBatch, GpuOutputPlan, GpuPass, GpuScheduler, GpuShowOffsets,
+};
 use rayon::prelude::*;
 use wgpu::util::DeviceExt;
 
 const UTILITY_WGSL: &str = include_str!("utility.wgsl");
 const EXTRACT_WGSL: &str = include_str!("extract.wgsl");
+const EXTRACT_PREVIEW_RGBA8_WGSL: &str = include_str!("extract_preview_rgba8.wgsl");
 const PACK_OUTPUTS_WGSL: &str = include_str!("pack_outputs.wgsl");
 const WORKGROUP_SIZE: u32 = 64;
 const MAX_DISPATCH_Y: u32 = 65_535;
@@ -130,6 +133,7 @@ pub struct GpuContext {
     copy_pipeline: wgpu::ComputePipeline,
     mix_pipeline: wgpu::ComputePipeline,
     extract_pipeline: wgpu::ComputePipeline,
+    preview_rgba_pipeline: wgpu::ComputePipeline,
     pack_pipeline: wgpu::ComputePipeline,
     uniform_stride: u32,
     pipelines: HashMap<u128, CachedProgramPipelines>,
@@ -147,6 +151,16 @@ impl GpuContext {
             backend: format!("{:?}", raw_info.backend),
             device_type: format!("{:?}", raw_info.device_type),
         };
+        Ok(Self::from_device(adapter_info, device, queue))
+    }
+
+    /// Create a `GpuContext` sharing an existing `wgpu::Device` and `wgpu::Queue`
+    /// (for zero-copy GPU-direct Preview rendering without opening a second device).
+    pub fn from_device(
+        adapter_info: GpuAdapterInfo,
+        device: wgpu::Device,
+        queue: wgpu::Queue,
+    ) -> Self {
         let uniform_stride = device.limits().min_uniform_buffer_offset_alignment.max(16);
 
         let program_bgl = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -231,6 +245,20 @@ impl GpuContext {
             cache: None,
         });
 
+        let preview_rgba_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("donder-gpu extract_preview_rgba8 shader"),
+            source: wgpu::ShaderSource::Wgsl(EXTRACT_PREVIEW_RGBA8_WGSL.into()),
+        });
+        let preview_rgba_pipeline =
+            device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                label: Some("extract_preview_rgba8"),
+                layout: Some(&extract_layout),
+                module: &preview_rgba_module,
+                entry_point: Some("main"),
+                compilation_options: wgpu::PipelineCompilationOptions::default(),
+                cache: None,
+            });
+
         let pack_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("donder-gpu pack_outputs shader"),
             source: wgpu::ShaderSource::Wgsl(PACK_OUTPUTS_WGSL.into()),
@@ -244,7 +272,7 @@ impl GpuContext {
             cache: None,
         });
 
-        Ok(Self {
+        Self {
             adapter_info,
             device,
             queue,
@@ -257,10 +285,19 @@ impl GpuContext {
             copy_pipeline,
             mix_pipeline,
             extract_pipeline,
+            preview_rgba_pipeline,
             pack_pipeline,
             uniform_stride,
             pipelines: HashMap::new(),
-        })
+        }
+    }
+
+    pub fn device(&self) -> &wgpu::Device {
+        &self.device
+    }
+
+    pub fn queue(&self) -> &wgpu::Queue {
+        &self.queue
     }
 
     pub fn adapter_info(&self) -> &GpuAdapterInfo {
@@ -574,9 +611,105 @@ impl GpuPlayback {
         self.scheduler.apply(event);
     }
 
-    /// Create a reusable GPU output packer bound to this playback's root frame
-    /// buffer, packing pixels directly into controller/FSEQ bytes on the GPU
-    /// (4x smaller readback than `f32` RGB).
+    /// Create a GPU-resident `Unorm8x4` RGBA preview color target holding up to
+    /// `max_frames` frames in VRAM (`STORAGE | VERTEX | COPY_SRC`), directly
+    /// bindable as `donder-preview`'s vertex color buffer with zero CPU readback.
+    pub fn create_preview_target(&self, ctx: &GpuContext, max_frames: u32) -> GpuPreviewTarget {
+        let max_frames = max_frames.clamp(1, self.max_batch_frames);
+        let rgba_bytes = (u64::from(max_frames) * u64::from(self.plan_pixels) * 4).max(16);
+        let rgba_buf = ctx.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("donder-gpu preview_rgba"),
+            size: rgba_bytes,
+            usage: wgpu::BufferUsages::STORAGE
+                | wgpu::BufferUsages::VERTEX
+                | wgpu::BufferUsages::COPY_SRC,
+            mapped_at_creation: false,
+        });
+        let info_buf = ctx
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("donder-gpu preview_rgba info"),
+                contents: bytemuck::cast_slice(&[0u32; 4]),
+                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            });
+        let bind_group = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("donder-gpu preview_rgba bind group"),
+            layout: &ctx.extract_bgl,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: self.frame_buf.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: rgba_buf.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: info_buf.as_entire_binding(),
+                },
+            ],
+        });
+        GpuPreviewTarget {
+            rgba_buf,
+            info_buf,
+            bind_group,
+            plan_pixels: self.plan_pixels,
+            max_frames,
+        }
+    }
+
+    /// Encode show evaluation and `Unorm8x4` preview color extraction for `times`
+    /// into `encoder`, writing `times.len()` frames directly into `target` in VRAM
+    /// without submitting or reading back to CPU.
+    pub fn encode_preview_batch(
+        &mut self,
+        ctx: &GpuContext,
+        target: &GpuPreviewTarget,
+        times: &[SampleTime],
+        encoder: &mut wgpu::CommandEncoder,
+    ) -> Result<(), GpuError> {
+        if times.is_empty() {
+            return Ok(());
+        }
+        let cap = self.max_batch_frames.min(target.max_frames);
+        if times.len() > cap as usize {
+            return Err(GpuError::BatchTooLarge {
+                requested: times.len(),
+                capacity: cap,
+            });
+        }
+        if self.plan_pixels == 0 {
+            return Ok(());
+        }
+        let batch = self.scheduler.prepare_batch(times);
+        self.encode_show_passes_into(ctx, &batch, encoder);
+
+        let info = [
+            self.root_buffer * self.buffer_stride,
+            self.plan_pixels,
+            times.len() as u32,
+            0u32,
+        ];
+        ctx.queue
+            .write_buffer(&target.info_buf, 0, bytemuck::cast_slice(&info));
+        let mut cpass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
+            label: Some("donder-gpu extract_preview_rgba8"),
+            timestamp_writes: None,
+        });
+        cpass.set_pipeline(&ctx.preview_rgba_pipeline);
+        cpass.set_bind_group(0, &target.bind_group, &[]);
+        cpass.dispatch_workgroups(
+            self.plan_pixels.div_ceil(WORKGROUP_SIZE),
+            times.len() as u32,
+            1,
+        );
+        Ok(())
+    }
+
+    /// Create a reusable double-buffered GPU output packer bound to this playback's
+    /// root frame buffer, packing pixels directly into controller/FSEQ bytes on the
+    /// GPU (4x smaller readback than `f32` RGB).
     pub fn create_output_packer(&self, ctx: &GpuContext, plan: &GpuOutputPlan) -> GpuOutputPacker {
         let slots_buf = ctx
             .device
@@ -613,12 +746,18 @@ impl GpuPlayback {
             usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
             mapped_at_creation: false,
         });
-        let readback_buf = ctx.device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("donder-gpu packed readback"),
-            size: packed_bytes,
-            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-            mapped_at_creation: false,
-        });
+        let make_readback = |label| {
+            ctx.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some(label),
+                size: packed_bytes,
+                usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+                mapped_at_creation: false,
+            })
+        };
+        let readback_bufs = [
+            make_readback("donder-gpu packed readback 0"),
+            make_readback("donder-gpu packed readback 1"),
+        ];
         let info_buf = ctx
             .device
             .create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -660,29 +799,37 @@ impl GpuPlayback {
                 },
             ],
         });
+        let black_is_zero = plan.lookups.iter().step_by(256).all(|&v| v == 0);
         GpuOutputPacker {
             channels: plan.channels,
             frame_words: plan.frame_words,
+            black_is_zero,
             frame_numbers_buf,
             out_packed_buf,
-            readback_buf,
+            readback_bufs,
             info_buf,
             pack_bg,
             frame_numbers_staging: Vec::with_capacity(self.max_batch_frames as usize),
         }
     }
 
-    /// Evaluate `times` on the GPU and pack them directly into controller/FSEQ
-    /// bytes on the GPU, appending `times.len() * packer.channels` bytes to `out`.
-    pub fn evaluate_batch_packed(
+    /// Submit `times` to readback `slot` (`0` or `1`) on the GPU without blocking.
+    /// Pair with [`Self::collect_batch_packed`] so CPU scheduling and GPU execution
+    /// overlap across consecutive batches. All-black batches skip the GPU completely.
+    pub fn submit_batch_packed(
         &mut self,
         ctx: &GpuContext,
         packer: &mut GpuOutputPacker,
+        slot: usize,
         times: &[SampleTime],
-        out: &mut Vec<u8>,
-    ) -> Result<(), GpuError> {
-        if times.is_empty() {
-            return Ok(());
+    ) -> Result<PendingPackedBatch, GpuError> {
+        let slot = slot & 1;
+        if times.is_empty() || packer.frame_words == 0 {
+            return Ok(PendingPackedBatch {
+                kind: PendingPackedKind::AllBlack {
+                    frames: times.len(),
+                },
+            });
         }
         if times.len() > self.max_batch_frames as usize {
             return Err(GpuError::BatchTooLarge {
@@ -690,11 +837,22 @@ impl GpuPlayback {
                 capacity: self.max_batch_frames,
             });
         }
-        if packer.frame_words == 0 {
-            return Ok(());
+
+        let batch = self.scheduler.prepare_batch(times);
+        if batch.all_black && packer.black_is_zero {
+            return Ok(PendingPackedBatch {
+                kind: PendingPackedKind::AllBlack {
+                    frames: times.len(),
+                },
+            });
         }
 
-        let (mut encoder, _, _) = self.encode_show_passes(ctx, times);
+        let mut encoder = ctx
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("donder-gpu packed batch encoder"),
+            });
+        self.encode_show_passes_into(ctx, &batch, &mut encoder);
 
         packer.frame_numbers_staging.clear();
         let prepared = self.scheduler.prepared();
@@ -733,43 +891,94 @@ impl GpuPlayback {
         encoder.copy_buffer_to_buffer(
             &packer.out_packed_buf,
             0,
-            &packer.readback_buf,
+            &packer.readback_bufs[slot],
             0,
             copy_bytes,
         );
 
         let submission = ctx.queue.submit([encoder.finish()]);
-        let slice = packer.readback_buf.slice(0..copy_bytes);
         let (tx, rx) = std::sync::mpsc::channel();
-        slice.map_async(wgpu::MapMode::Read, move |res| {
-            let _ = tx.send(res);
-        });
-        ctx.device
-            .poll(wgpu::PollType::Wait {
-                submission_index: Some(submission),
-                timeout: None,
-            })
-            .map_err(|e| GpuError::Readback(e.to_string()))?;
-        rx.recv()
-            .map_err(|e| GpuError::Readback(e.to_string()))?
-            .map_err(|e| GpuError::Readback(e.to_string()))?;
-        {
-            let mapped = slice
-                .get_mapped_range()
-                .map_err(|e| GpuError::Readback(e.to_string()))?;
-            let channels = packer.channels as usize;
-            let word_stride = (packer.frame_words as usize) * 4;
-            if channels == word_stride {
-                out.extend_from_slice(&mapped);
-            } else {
-                out.reserve(times.len() * channels);
-                for frame in mapped.chunks_exact(word_stride) {
-                    out.extend_from_slice(&frame[..channels]);
+        packer.readback_bufs[slot].slice(0..copy_bytes).map_async(
+            wgpu::MapMode::Read,
+            move |res| {
+                let _ = tx.send(res);
+            },
+        );
+        Ok(PendingPackedBatch {
+            kind: PendingPackedKind::Gpu {
+                slot,
+                frames: times.len(),
+                copy_bytes,
+                submission,
+                ready: rx,
+            },
+        })
+    }
+
+    /// Wait for a batch previously submitted via [`Self::submit_batch_packed`]
+    /// and append its packed bytes (`frames * packer.channels`) to `out`.
+    pub fn collect_batch_packed(
+        &self,
+        ctx: &GpuContext,
+        packer: &GpuOutputPacker,
+        pending: PendingPackedBatch,
+        out: &mut Vec<u8>,
+    ) -> Result<(), GpuError> {
+        let channels = packer.channels as usize;
+        match pending.kind {
+            PendingPackedKind::AllBlack { frames } => {
+                out.resize(out.len() + frames * channels, 0);
+                Ok(())
+            }
+            PendingPackedKind::Gpu {
+                slot,
+                frames,
+                copy_bytes,
+                submission,
+                ready,
+            } => {
+                ctx.device
+                    .poll(wgpu::PollType::Wait {
+                        submission_index: Some(submission),
+                        timeout: None,
+                    })
+                    .map_err(|e| GpuError::Readback(e.to_string()))?;
+                ready
+                    .recv()
+                    .map_err(|e| GpuError::Readback(e.to_string()))?
+                    .map_err(|e| GpuError::Readback(e.to_string()))?;
+                let slice = packer.readback_bufs[slot].slice(0..copy_bytes);
+                {
+                    let mapped = slice
+                        .get_mapped_range()
+                        .map_err(|e| GpuError::Readback(e.to_string()))?;
+                    let word_stride = (packer.frame_words as usize) * 4;
+                    if channels == word_stride {
+                        out.extend_from_slice(&mapped);
+                    } else {
+                        out.reserve(frames * channels);
+                        for frame in mapped.chunks_exact(word_stride) {
+                            out.extend_from_slice(&frame[..channels]);
+                        }
+                    }
                 }
+                packer.readback_bufs[slot].unmap();
+                Ok(())
             }
         }
-        packer.readback_buf.unmap();
-        Ok(())
+    }
+
+    /// Evaluate `times` on the GPU and pack them directly into controller/FSEQ
+    /// bytes on the GPU, appending `times.len() * packer.channels` bytes to `out`.
+    pub fn evaluate_batch_packed(
+        &mut self,
+        ctx: &GpuContext,
+        packer: &mut GpuOutputPacker,
+        times: &[SampleTime],
+        out: &mut Vec<u8>,
+    ) -> Result<(), GpuError> {
+        let pending = self.submit_batch_packed(ctx, packer, 0, times)?;
+        self.collect_batch_packed(ctx, packer, pending, out)
     }
 
     /// Evaluate `times` on the GPU without reading pixel colors back to the CPU.
@@ -914,6 +1123,21 @@ impl GpuPlayback {
         times: &[SampleTime],
     ) -> (wgpu::CommandEncoder, usize, usize) {
         let batch = self.scheduler.prepare_batch(times);
+        let mut encoder = ctx
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("donder-gpu batch encoder"),
+            });
+        let (pass_count, dispatch_count) = self.encode_show_passes_into(ctx, &batch, &mut encoder);
+        (encoder, pass_count, dispatch_count)
+    }
+
+    fn encode_show_passes_into(
+        &mut self,
+        ctx: &GpuContext,
+        batch: &GpuFrameBatch,
+        encoder: &mut wgpu::CommandEncoder,
+    ) -> (usize, usize) {
         let dispatch_count = batch.dispatches.len();
         let mut rebuild_bg = false;
         let needed_dispatches = dispatch_count.max(1);
@@ -1065,12 +1289,6 @@ impl GpuPlayback {
             );
         }
 
-        let mut encoder = ctx
-            .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                label: Some("donder-gpu batch encoder"),
-            });
-
         let mut dyn_idx = 0u32;
         for group in &pass_groups {
             let mut cpass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
@@ -1105,18 +1323,69 @@ impl GpuPlayback {
                 cpass.dispatch_workgroups(wg_x, count, 1);
             }
         }
-        (encoder, pass_groups.len(), dispatch_count)
+        (pass_groups.len(), dispatch_count)
     }
 }
 
-/// GPU resources for packing logical show pixels directly into controller/FSEQ
-/// output bytes on the GPU.
+/// GPU-resident `Unorm8x4` RGBA preview color buffer directly bindable as
+/// `donder-preview`'s vertex color buffer with zero CPU readback.
+pub struct GpuPreviewTarget {
+    rgba_buf: wgpu::Buffer,
+    info_buf: wgpu::Buffer,
+    bind_group: wgpu::BindGroup,
+    plan_pixels: u32,
+    max_frames: u32,
+}
+
+impl GpuPreviewTarget {
+    /// Vertex buffer slice (`Unorm8x4` per pixel) for `frame_index` in the last
+    /// encoded batch (`0..max_frames`).
+    pub fn frame_slice(&self, frame_index: u32) -> wgpu::BufferSlice<'_> {
+        if self.plan_pixels == 0 {
+            return self.rgba_buf.slice(..);
+        }
+        let stride = u64::from(self.plan_pixels) * 4;
+        let start = u64::from(frame_index) * stride;
+        self.rgba_buf.slice(start..start + stride)
+    }
+
+    pub fn max_frames(&self) -> u32 {
+        self.max_frames
+    }
+
+    pub fn plan_pixels(&self) -> u32 {
+        self.plan_pixels
+    }
+}
+
+/// An in-flight packed GPU batch submitted to one of [`GpuOutputPacker`]'s
+/// double-buffered readback slots.
+pub struct PendingPackedBatch {
+    kind: PendingPackedKind,
+}
+
+enum PendingPackedKind {
+    AllBlack {
+        frames: usize,
+    },
+    Gpu {
+        slot: usize,
+        frames: usize,
+        copy_bytes: u64,
+        submission: wgpu::SubmissionIndex,
+        ready: std::sync::mpsc::Receiver<Result<(), wgpu::BufferAsyncError>>,
+    },
+}
+
+/// Double-buffered GPU resources for packing logical show pixels directly into
+/// controller/FSEQ output bytes on the GPU.
 pub struct GpuOutputPacker {
     channels: u32,
     frame_words: u32,
+    black_is_zero: bool,
     frame_numbers_buf: wgpu::Buffer,
     out_packed_buf: wgpu::Buffer,
-    readback_buf: wgpu::Buffer,
+    readback_bufs: [wgpu::Buffer; 2],
     info_buf: wgpu::Buffer,
     pack_bg: wgpu::BindGroup,
     frame_numbers_staging: Vec<u32>,

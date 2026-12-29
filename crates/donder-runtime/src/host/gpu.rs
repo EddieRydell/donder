@@ -198,6 +198,8 @@ pub struct GpuFrameBatch {
     pub passes: Vec<GpuPass>,
     pub dispatches: Vec<GpuDispatchItem>,
     pub batch_words: Vec<u32>,
+    /// True when every frame's root buffer is provably all-black.
+    pub all_black: bool,
 }
 
 /// Per-program table rows computed in `query`/`target` via `Tabulate`.
@@ -706,6 +708,7 @@ impl GpuScheduler {
                 passes,
                 dispatches,
                 batch_words,
+                all_black: true,
             };
         }
 
@@ -732,6 +735,7 @@ impl GpuScheduler {
                 passes,
                 dispatches,
                 batch_words,
+                all_black: true,
             };
         }
 
@@ -1444,11 +1448,15 @@ impl GpuScheduler {
             batch_words.push(0);
         }
 
+        let root_idx = root_buf as usize;
+        let all_black = (0..frame_count).all(|fi| is_black[fi * num_buffers + root_idx]);
+
         GpuFrameBatch {
             frame_count: frame_count as u32,
             passes,
             dispatches,
             batch_words,
+            all_black,
         }
     }
 }

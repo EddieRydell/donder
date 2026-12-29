@@ -118,14 +118,16 @@ impl Playing {
     }
 }
 
+struct GpuOutputEngine {
+    ctx: GpuContext,
+    playback: GpuPlayback,
+    packer: GpuOutputPacker,
+    out_buf: Vec<u8>,
+}
+
 enum OutputEngine {
-    Cpu(ShowPlayback),
-    Gpu {
-        ctx: GpuContext,
-        playback: Box<GpuPlayback>,
-        packer: GpuOutputPacker,
-        out_buf: Vec<u8>,
-    },
+    Cpu(Box<ShowPlayback>),
+    Gpu(Box<GpuOutputEngine>),
 }
 
 /// A show played to controllers: its playback, the inputs applied so far and
@@ -156,7 +158,9 @@ pub(crate) struct OutputTick<'a> {
 impl PlayingOutput {
     pub(crate) fn new(playing: Playing) -> Result<Self, String> {
         let engine = match playing.compute_backend {
-            ComputeBackend::Cpu => OutputEngine::Cpu(playing.show.clone().into_playback()),
+            ComputeBackend::Cpu => {
+                OutputEngine::Cpu(Box::new(playing.show.clone().into_playback()))
+            }
             ComputeBackend::Gpu => {
                 let mut ctx = GpuContext::new().map_err(|e| e.to_string())?;
                 let output_bytes = playing.show.output_bytes();
@@ -164,12 +168,12 @@ impl PlayingOutput {
                 let playback = GpuPlayback::from_prepared(&mut ctx, playing.show.clone(), 1)
                     .map_err(|e| e.to_string())?;
                 let packer = playback.create_output_packer(&ctx, &plan);
-                OutputEngine::Gpu {
+                OutputEngine::Gpu(Box::new(GpuOutputEngine {
                     ctx,
-                    playback: Box::new(playback),
+                    playback,
                     packer,
                     out_buf: Vec::with_capacity(output_bytes),
-                }
+                }))
             }
         };
         let mut output = Self {
@@ -194,7 +198,7 @@ impl PlayingOutput {
         for event in &self.playing.events[self.applied..] {
             match &mut self.engine {
                 OutputEngine::Cpu(playback) => playback.apply(*event),
-                OutputEngine::Gpu { playback, .. } => playback.apply(*event),
+                OutputEngine::Gpu(gpu) => gpu.playback.apply(*event),
             }
         }
         self.applied = self.playing.events.len();
@@ -249,19 +253,19 @@ impl PlayingOutput {
                     OutputEngine::Cpu(playback) => {
                         controller_frames(&playback.evaluate(time), &self.playing.controllers)
                     }
-                    OutputEngine::Gpu {
-                        ctx,
-                        playback,
-                        packer,
-                        out_buf,
-                    } => {
-                        out_buf.clear();
-                        playback
-                            .evaluate_batch_packed(ctx, packer, &[time], out_buf)
+                    OutputEngine::Gpu(gpu) => {
+                        gpu.out_buf.clear();
+                        gpu.playback
+                            .evaluate_batch_packed(
+                                &gpu.ctx,
+                                &mut gpu.packer,
+                                &[time],
+                                &mut gpu.out_buf,
+                            )
                             .map_err(|e| PlayingRenderError::Gpu(e.to_string()))?;
-                        let prepared = playback.prepared();
+                        let prepared = gpu.playback.prepared();
                         controller_frames_iter(
-                            prepared.output_frames(out_buf),
+                            prepared.output_frames(&gpu.out_buf),
                             &self.playing.controllers,
                         )
                     }

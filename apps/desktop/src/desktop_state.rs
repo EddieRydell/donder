@@ -49,12 +49,21 @@ struct CheckServices {
     derived_results: Mutex<audio_analysis::DerivedResults>,
 }
 
+/// Cached GPU compute context and compiler reused across Desktop FSEQ exports
+/// so Vulkan initialization and WGSL pipeline compilation happen only once.
+#[derive(Default)]
+struct GpuFseqExporter {
+    compiler: donder_compiler::Compiler,
+    gpu: Option<donder_gpu::GpuContext>,
+}
+
 /// Audio transport, sequence/performance playback, live output, and input learning.
 struct PlaybackServices {
     audio: Arc<Mutex<crate::audio::AudioEngine>>,
     /// The open sequence as it plays, once prepared.
     sequence: Mutex<Option<crate::playing::Playing>>,
     preview_exporter: Mutex<donder_preview::PreviewExporter>,
+    gpu_fseq_exporter: Mutex<GpuFseqExporter>,
     /// The generation of the latest show to play, a sequence's or a performance's.
     generation: std::sync::atomic::AtomicU32,
     live_output: Mutex<crate::output::LiveOutputService>,
@@ -205,6 +214,7 @@ impl DesktopState {
                         audio,
                         sequence: Mutex::new(None),
                         preview_exporter: Mutex::default(),
+                        gpu_fseq_exporter: Mutex::default(),
                         generation: std::sync::atomic::AtomicU32::new(0),
                         live_output: Mutex::new(output),
                         live_output_enabled: AtomicBool::new(false),

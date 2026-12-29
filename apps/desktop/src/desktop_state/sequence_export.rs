@@ -129,16 +129,11 @@ impl DesktopState {
                 let (session, id) = self.sequence_export_session(request)?;
                 let donder_editor::exports::OutputSelection { ports, labels } =
                     donder_editor::exports::select_outputs(&session, selected)?;
-                let gpu_show = donder_compiler::Compiler::default()
-                    .compile_gpu(
-                        session
-                            .project()
-                            .show(
-                                donder_model::ShowId::Sequence(id),
-                                donder_model::Retain::Outputs(&ports),
-                            )
-                            .map_err(|e| e.to_string())?
-                            .program(),
+                let selected_show = session
+                    .project()
+                    .show(
+                        donder_model::ShowId::Sequence(id),
+                        donder_model::Retain::Outputs(&ports),
                     )
                     .map_err(|e| e.to_string())?;
                 let Some(sequence) = session.project().get::<donder_model::Sequence>(id) else {
@@ -148,11 +143,21 @@ impl DesktopState {
                     .audio_asset(&sequence.audio)
                     .filter(|asset| asset.is_available())
                     .and_then(|asset| asset.relative_path.file_name());
-                let batch_frames = donder_gpu::recommended_batch_frames(&gpu_show.prepared);
-                let mut ctx = donder_gpu::GpuContext::new().map_err(|e| e.to_string())?;
-                let playback = donder_gpu::GpuPlayback::new(&mut ctx, &gpu_show, batch_frames)
+                let mut exporter = lock_unpoisoned(&self.playback.gpu_fseq_exporter);
+                let gpu_show = exporter
+                    .compiler
+                    .compile_gpu(selected_show.program())
                     .map_err(|e| e.to_string())?;
-                let ctx_ref: &donder_gpu::GpuContext = &ctx;
+                let batch_frames = donder_gpu::recommended_batch_frames(&gpu_show.prepared);
+                let ctx = match &mut exporter.gpu {
+                    Some(ctx) => ctx,
+                    slot @ None => {
+                        slot.insert(donder_gpu::GpuContext::new().map_err(|e| e.to_string())?)
+                    }
+                };
+                let playback = donder_gpu::GpuPlayback::new(ctx, &gpu_show, batch_frames)
+                    .map_err(|e| e.to_string())?;
+                let ctx_ref: &donder_gpu::GpuContext = ctx;
                 donder_output::encode_fseq_packed(
                     gpu_show.prepared,
                     donder_output::setup_fseq_channel(session.project()),
@@ -164,9 +169,14 @@ impl DesktopState {
                         let packer = playback.create_output_packer(ctx_ref, &plan);
                         Ok((playback, packer))
                     },
-                    |(playback, packer), times, out| {
+                    |(playback, packer), slot, times| {
                         playback
-                            .evaluate_batch_packed(ctx_ref, packer, times, out)
+                            .submit_batch_packed(ctx_ref, packer, slot, times)
+                            .map_err(|e| e.to_string())
+                    },
+                    |(playback, packer), pending, out| {
+                        playback
+                            .collect_batch_packed(ctx_ref, packer, pending, out)
                             .map_err(|e| e.to_string())
                     },
                     |completed, total| progress(ExportProgress::Rendering { completed, total }),

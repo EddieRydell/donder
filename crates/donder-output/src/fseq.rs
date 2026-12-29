@@ -15,6 +15,9 @@ use rayon::iter::{IndexedParallelIterator, IntoParallelIterator, ParallelIterato
 
 const HEADER_BYTES: usize = 32;
 const BLOCK_INDEX_ENTRY_BYTES: usize = 8;
+const SPARSE_RANGE_ENTRY_BYTES: usize = 6;
+const MAX_SPARSE_RANGES: usize = u8::MAX as usize;
+const MAX_SPARSE_VALUE: u32 = (1 << 24) - 1;
 const MAJOR_VERSION: u8 = 2;
 const MINOR_VERSION: u8 = 0;
 #[cfg(not(target_arch = "wasm32"))]
@@ -114,6 +117,8 @@ impl FseqError {
 
 struct Layout {
     places: Vec<(usize, std::ops::Range<u32>)>,
+    /// `(start_channel_0based, count)` sparse FSEQ v2 ranges, or empty for dense `0..channels`.
+    sparse_ranges: Vec<(u32, u32)>,
     channels: u32,
     frames: u32,
     step: FseqStep,
@@ -142,14 +147,75 @@ impl Layout {
                 return Err(FseqError::Overlap(pair[0].0, pair[1].0));
             }
         }
+        let dense_channels = places.last().map_or(0, |(_, range)| range.end);
+        let mut merged: Vec<std::ops::Range<u32>> = Vec::new();
+        for (_, range) in &places {
+            if range.start == range.end {
+                continue;
+            }
+            if let Some(last) = merged.last_mut()
+                && last.end == range.start
+            {
+                last.end = range.end;
+            } else {
+                merged.push(range.clone());
+            }
+        }
+        while merged.len() > MAX_SPARSE_RANGES {
+            let Some(best_idx) = merged
+                .windows(2)
+                .enumerate()
+                .min_by_key(|(_, pair)| pair[1].start - pair[0].end)
+                .map(|(i, _)| i)
+            else {
+                break;
+            };
+            merged[best_idx].end = merged[best_idx + 1].end;
+            merged.remove(best_idx + 1);
+        }
+        let is_sparse = merged.len() > 1 || merged.first().is_some_and(|r| r.start > 0);
+        let fits_24bit = merged
+            .iter()
+            .all(|r| r.start <= MAX_SPARSE_VALUE && (r.end - r.start) <= MAX_SPARSE_VALUE);
+
+        let (sparse_ranges, channel_count) = if is_sparse && fits_24bit {
+            let mut sparse_ranges = Vec::with_capacity(merged.len());
+            let mut packed_bases = Vec::with_capacity(merged.len());
+            let mut packed_total = 0u32;
+            for r in &merged {
+                let len = r.end - r.start;
+                sparse_ranges.push((r.start, len));
+                packed_bases.push((r.start, r.end, packed_total));
+                packed_total = packed_total
+                    .checked_add(len)
+                    .ok_or(FseqError::TooManyChannels)?;
+            }
+            let mut seg_idx = 0usize;
+            for (_, range) in &mut places {
+                if range.start == range.end {
+                    *range = 0..0;
+                    continue;
+                }
+                while seg_idx + 1 < packed_bases.len() && range.start >= packed_bases[seg_idx].1 {
+                    seg_idx += 1;
+                }
+                let (seg_start, _, packed_base) = packed_bases[seg_idx];
+                let offset = packed_base + (range.start - seg_start);
+                let len = range.end - range.start;
+                *range = offset..offset + len;
+            }
+            (sparse_ranges, packed_total)
+        } else {
+            (Vec::new(), dense_channels)
+        };
         places.sort_by_key(|(index, _)| *index);
-        let channel_count = places.iter().map(|(_, range)| range.end).max().unwrap_or(0);
 
         let step_micros = u32::from(step.millis()) * MICROS_PER_MILLI;
         let frame_count = sequence.duration().as_ticks().div_ceil(step_micros);
 
         Ok(Self {
             places,
+            sparse_ranges,
             channels: channel_count,
             frames: frame_count,
             step,
@@ -189,7 +255,9 @@ impl Layout {
         if let Some(media) = media_file {
             push_variable(&mut variables, *b"mf", media)?;
         }
-        let variables_start = HEADER_BYTES + blocks.len() * BLOCK_INDEX_ENTRY_BYTES;
+        let variables_start = HEADER_BYTES
+            + blocks.len() * BLOCK_INDEX_ENTRY_BYTES
+            + self.sparse_ranges.len() * SPARSE_RANGE_ENTRY_BYTES;
         let data_start = (variables_start + variables.len()).next_multiple_of(4);
 
         let mut file = Vec::with_capacity(data_start);
@@ -200,7 +268,14 @@ impl Layout {
         file.extend_from_slice(&self.channels.to_le_bytes());
         file.extend_from_slice(&self.frames.to_le_bytes());
         // Step, flags, compression, block count, sparse range count, reserved.
-        file.extend_from_slice(&[self.step.millis(), 0, compression, blocks.len() as u8, 0, 0]);
+        file.extend_from_slice(&[
+            self.step.millis(),
+            0,
+            compression,
+            blocks.len() as u8,
+            self.sparse_ranges.len() as u8,
+            0,
+        ]);
         // FPP treats the unique ID as the file's creation time in microseconds.
 
         file.extend_from_slice(&created.to_le_bytes());
@@ -208,6 +283,11 @@ impl Layout {
             let length = u32::try_from(block.len()).map_err(|_| FseqError::TooManyFrames)?;
             file.extend_from_slice(&first.to_le_bytes());
             file.extend_from_slice(&length.to_le_bytes());
+        }
+        for &(start, count) in &self.sparse_ranges {
+            let s = start.to_le_bytes();
+            let c = count.to_le_bytes();
+            file.extend_from_slice(&[s[0], s[1], s[2], c[0], c[1], c[2]]);
         }
         file.extend_from_slice(&variables);
         file.resize(data_start, 0);
@@ -270,6 +350,39 @@ impl FseqStream {
     }
 }
 
+/// Per-worker reusable `zstd` compressor and worst-case output scratch buffer
+/// so workers avoid allocating a fresh `ZSTD_CCtx` and ~13 MB bound buffer on
+/// every block.
+#[cfg(not(target_arch = "wasm32"))]
+struct BlockCompressor {
+    compressor: zstd::bulk::Compressor<'static>,
+    scratch: Vec<u8>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl BlockCompressor {
+    fn new(max_raw_bytes: usize) -> Result<Self, FseqError> {
+        let compressor = zstd::bulk::Compressor::new(ZSTD_LEVEL).map_err(FseqError::Compression)?;
+        let bound = zstd::zstd_safe::compress_bound(max_raw_bytes);
+        Ok(Self {
+            compressor,
+            scratch: Vec::with_capacity(bound),
+        })
+    }
+
+    fn compress(&mut self, raw: &[u8]) -> Result<Vec<u8>, FseqError> {
+        let bound = zstd::zstd_safe::compress_bound(raw.len());
+        self.scratch.clear();
+        if self.scratch.capacity() < bound {
+            self.scratch.reserve(bound - self.scratch.capacity());
+        }
+        self.compressor
+            .compress_to_buffer(raw, &mut self.scratch)
+            .map_err(FseqError::Compression)?;
+        Ok(self.scratch.clone())
+    }
+}
+
 /// Render every frame of `sequence` into an FSEQ v2 file, each output at its
 /// FSEQ channel from 1. `media_file` names the audio FPP plays with the
 /// sequence. `progress` hears the frames rendered and the total, before the
@@ -280,8 +393,23 @@ pub fn encode_fseq(
     fseq_channel: impl Fn(&Output) -> Option<NonZeroU32>,
     step: FseqStep,
     media_file: Option<&str>,
-    mut progress: impl FnMut(u32, u32),
+    progress: impl FnMut(u32, u32),
 ) -> Result<Vec<u8>, FseqError> {
+    encode_fseq_blocks(sequence, fseq_channel, step, media_file, progress)
+        .map(EncodedFseq::into_bytes)
+}
+
+/// Like [`encode_fseq`], returning [`EncodedFseq`] so callers can stream the
+/// header and compressed blocks straight to disk without concatenating into a
+/// second full-file `Vec<u8>`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn encode_fseq_blocks(
+    sequence: PreparedShow,
+    fseq_channel: impl Fn(&Output) -> Option<NonZeroU32>,
+    step: FseqStep,
+    media_file: Option<&str>,
+    mut progress: impl FnMut(u32, u32),
+) -> Result<EncodedFseq, FseqError> {
     // Without it, Windows runs a render that has no foreground window as
     // background work on efficiency cores, about four times as slowly.
     let _full_speed = power_guard::PowerGuard::no_throttling();
@@ -297,18 +425,25 @@ pub fn encode_fseq(
     // failure. The export has its own pool, so admissions on rayon's global
     // pool, such as the desktop's edits, do not wait behind its blocks.
     let block_count = frame_count.div_ceil(frames_per_block);
+    let max_raw_bytes = frames_per_block as usize * channels;
 
-    let render_block =
-        |playback: &mut donder_runtime::ShowPlayback, raw: &mut Vec<u8>, first: u32| {
-            playback.restart();
-            raw.clear();
-            layout.render(
-                playback,
-                raw,
-                first..frame_count.min(first + frames_per_block),
-            );
-            zstd::bulk::compress(raw, ZSTD_LEVEL).map_err(FseqError::Compression)
+    let render_block = |playback: &mut donder_runtime::ShowPlayback,
+                        raw: &mut Vec<u8>,
+                        compressor: &mut Option<BlockCompressor>,
+                        first: u32| {
+        let comp = match compressor {
+            Some(c) => c,
+            slot @ None => slot.insert(BlockCompressor::new(max_raw_bytes)?),
         };
+        playback.restart();
+        raw.clear();
+        layout.render(
+            playback,
+            raw,
+            first..frame_count.min(first + frames_per_block),
+        );
+        comp.compress(raw)
+    };
     // A short export has fewer blocks than the machine has cores.
     let workers = std::thread::available_parallelism()
         .map_or(1, core::num::NonZero::get)
@@ -331,14 +466,12 @@ pub fn encode_fseq(
                     .map_init(
                         || {
                             let playback = sequence.clone().into_playback();
-                            (
-                                playback,
-                                Vec::with_capacity(frames_per_block as usize * channels),
-                            )
+                            (playback, Vec::with_capacity(max_raw_bytes), None)
                         },
-                        |(playback, raw), block| {
+                        |(playback, raw, compressor), block| {
                             let first = block * frames_per_block;
-                            let compressed = render_block(playback, raw, first).map_err(Some)?;
+                            let compressed =
+                                render_block(playback, raw, compressor, first).map_err(Some)?;
                             // A closed channel means the caller unwound out of its
                             // progress loop: stop rendering.
                             finished
@@ -369,33 +502,155 @@ pub fn encode_fseq(
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_micros() as u64);
 
-    let mut file = layout.header(media_file, &blocks, COMPRESSION_ZSTD, created)?;
-    file.reserve(blocks.iter().map(|(_, block)| block.len()).sum());
-    for (_, block) in blocks {
-        file.extend(block);
+    let header = layout.header(media_file, &blocks, COMPRESSION_ZSTD, created)?;
+    let blocks = blocks.into_iter().map(|(_, block)| block).collect();
+    Ok(EncodedFseq { header, blocks })
+}
+
+/// A finished FSEQ v2 file kept as header + compressed blocks so callers can
+/// stream directly to disk without a second full-file allocation/copy, or
+/// flatten into a single `Vec<u8>`.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct EncodedFseq {
+    header: Vec<u8>,
+    blocks: Vec<Vec<u8>>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl EncodedFseq {
+    pub fn into_bytes(self) -> Vec<u8> {
+        let mut file = self.header;
+        file.reserve(self.blocks.iter().map(Vec::len).sum());
+        for block in self.blocks {
+            file.extend(block);
+        }
+        file
     }
-    Ok(file)
+
+    pub fn write_to(&self, writer: &mut impl std::io::Write) -> std::io::Result<()> {
+        writer.write_all(&self.header)?;
+        for block in &self.blocks {
+            writer.write_all(block)?;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+struct CompressedBlock {
+    index: usize,
+    first: u32,
+    count: u32,
+    bytes: Vec<u8>,
+}
+
+/// In-flight background `zstd` compression tail for a GPU-rendered FSEQ export.
+/// Call [`Self::finish`] (optionally on a background thread while the GPU moves
+/// on to the next sequence) to join workers and assemble the final [`EncodedFseq`].
+#[cfg(not(target_arch = "wasm32"))]
+pub struct FseqPackedTail {
+    layout: Layout,
+    media_file: Option<String>,
+    blocks: Vec<(u32, Vec<u8>)>,
+    done_rx: std::sync::mpsc::Receiver<Result<CompressedBlock, FseqError>>,
+    workers: Vec<std::thread::JoinHandle<()>>,
+    compress_err: Option<FseqError>,
+    rendered: u32,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl FseqPackedTail {
+    pub fn finish(mut self, mut progress: impl FnMut(u32, u32)) -> Result<EncodedFseq, FseqError> {
+        let _full_speed = power_guard::PowerGuard::no_throttling();
+        let frame_count = self.layout.frames;
+        for res in self.done_rx {
+            match res {
+                Ok(block) => {
+                    self.blocks[block.index] = (block.first, block.bytes);
+                    self.rendered += block.count;
+                    progress(self.rendered, frame_count);
+                }
+                Err(err) => {
+                    self.compress_err.get_or_insert(err);
+                }
+            }
+        }
+        for worker in self.workers {
+            let _ = worker.join();
+        }
+        if let Some(err) = self.compress_err {
+            return Err(err);
+        }
+        let created = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |elapsed| elapsed.as_micros() as u64);
+        let header = self.layout.header(
+            self.media_file.as_deref(),
+            &self.blocks,
+            COMPRESSION_ZSTD,
+            created,
+        )?;
+        let blocks = self.blocks.into_iter().map(|(_, block)| block).collect();
+        Ok(EncodedFseq { header, blocks })
+    }
 }
 
 /// Render every frame of `sequence` into an FSEQ v2 file using an external
-/// batched GPU output packer, overlapping GPU frame evaluation/packing with
-/// multi-core `zstd` block compression.
+/// double-buffered batched GPU output packer, overlapping CPU batch scheduling,
+/// GPU frame evaluation/packing, readback, and multi-core `zstd` compression.
 ///
 /// `init_packer` receives `(output_offsets, channels)` so the caller can bind
-/// a GPU packer directly to the exact FSEQ channel layout. `render_batch`
-/// appends `times.len() * channels` packed FSEQ bytes to its destination buffer.
+/// a GPU packer directly to the exact FSEQ channel layout. `submit_batch`
+/// queues `times` to readback `slot` (`0` or `1`) without blocking, and
+/// `collect_batch` waits for a previously submitted batch and appends
+/// `times.len() * channels` packed FSEQ bytes directly into the destination
+/// block buffer.
 #[cfg(not(target_arch = "wasm32"))]
 #[allow(clippy::too_many_arguments)]
-pub fn encode_fseq_packed<P>(
+pub fn encode_fseq_packed<P, T>(
     sequence: PreparedShow,
     fseq_channel: impl Fn(&Output) -> Option<NonZeroU32>,
     step: FseqStep,
     media_file: Option<&str>,
     batch_frames: u32,
     init_packer: impl FnOnce(&[Option<u32>], u32) -> Result<P, String>,
-    mut render_batch: impl FnMut(&mut P, &[SampleTime], &mut Vec<u8>) -> Result<(), String>,
+    submit_batch: impl FnMut(&mut P, usize, &[SampleTime]) -> Result<T, String>,
+    collect_batch: impl FnMut(&P, T, &mut Vec<u8>) -> Result<(), String>,
     mut progress: impl FnMut(u32, u32),
 ) -> Result<Vec<u8>, FseqError> {
+    let tail = encode_fseq_packed_detached(
+        sequence,
+        fseq_channel,
+        step,
+        media_file,
+        batch_frames,
+        init_packer,
+        submit_batch,
+        collect_batch,
+        &mut progress,
+    )?;
+    tail.finish(progress).map(EncodedFseq::into_bytes)
+}
+
+/// Run the GPU rendering loop for an FSEQ export using block-aligned batches
+/// and recycled block buffers (single copy from readback, zero per-block
+/// allocation churn), then immediately return [`FseqPackedTail`] as soon as
+/// the last GPU batch is queued to the `zstd` workers so multi-sequence batch
+/// exports can start the next sequence on the GPU without waiting for the
+/// previous sequence's `zstd` tail or disk write.
+#[cfg(not(target_arch = "wasm32"))]
+#[allow(clippy::too_many_arguments)]
+pub fn encode_fseq_packed_detached<P, T>(
+    sequence: PreparedShow,
+    fseq_channel: impl Fn(&Output) -> Option<NonZeroU32>,
+    step: FseqStep,
+    media_file: Option<&str>,
+    batch_frames: u32,
+    init_packer: impl FnOnce(&[Option<u32>], u32) -> Result<P, String>,
+    mut submit_batch: impl FnMut(&mut P, usize, &[SampleTime]) -> Result<T, String>,
+    mut collect_batch: impl FnMut(&P, T, &mut Vec<u8>) -> Result<(), String>,
+    mut progress: impl FnMut(u32, u32),
+) -> Result<FseqPackedTail, FseqError> {
     let _full_speed = power_guard::PowerGuard::no_throttling();
 
     let layout = Layout::new(&sequence, fseq_channel, step)?;
@@ -414,125 +669,160 @@ pub fn encode_fseq_packed<P>(
 
     progress(0, frame_count);
 
-    let workers = std::thread::available_parallelism()
+    let worker_count = std::thread::available_parallelism()
         .map_or(1, core::num::NonZero::get)
-        .min(block_count.max(1) as usize)
-        .min(8);
-    let queue_depth = workers.clamp(2, 6);
+        .min(block_count.max(1) as usize);
+    let queue_depth = 4usize;
     let (work_tx, work_rx) =
         std::sync::mpsc::sync_channel::<(usize, u32, u32, Vec<u8>)>(queue_depth);
     let work_rx = std::sync::Arc::new(std::sync::Mutex::new(work_rx));
-    let (done_tx, done_rx) =
-        std::sync::mpsc::channel::<Result<(usize, u32, u32, Vec<u8>), FseqError>>();
+    let (free_tx, free_rx) = std::sync::mpsc::channel::<Vec<u8>>();
+    let (done_tx, done_rx) = std::sync::mpsc::channel::<Result<CompressedBlock, FseqError>>();
+
+    let block_cap = frames_per_block as usize * channels;
+    let mut workers = Vec::with_capacity(worker_count);
+    for _ in 0..worker_count {
+        let rx = std::sync::Arc::clone(&work_rx);
+        let tx = done_tx.clone();
+        let recycle = free_tx.clone();
+        workers.push(std::thread::spawn(move || {
+            let mut compressor: Option<BlockCompressor> = None;
+            loop {
+                let next = {
+                    let Ok(guard) = rx.lock() else {
+                        break;
+                    };
+                    guard.recv()
+                };
+                let Ok((index, first, count, mut raw)) = next else {
+                    break;
+                };
+                let compressed = (|| {
+                    let comp = match &mut compressor {
+                        Some(c) => c,
+                        slot @ None => slot.insert(BlockCompressor::new(block_cap)?),
+                    };
+                    comp.compress(&raw)
+                })()
+                .map(|bytes| CompressedBlock {
+                    index,
+                    first,
+                    count,
+                    bytes,
+                });
+                raw.clear();
+                let _ = recycle.send(raw);
+                if tx.send(compressed).is_err() {
+                    break;
+                }
+            }
+        }));
+    }
+    drop(done_tx);
+    drop(free_tx);
 
     let mut blocks: Vec<(u32, Vec<u8>)> = vec![(0, Vec::new()); block_count as usize];
     let mut render_err: Option<FseqError> = None;
     let mut compress_err: Option<FseqError> = None;
     let mut rendered = 0u32;
 
-    std::thread::scope(|scope| {
-        for _ in 0..workers {
-            let rx = std::sync::Arc::clone(&work_rx);
-            let tx = done_tx.clone();
-            scope.spawn(move || {
-                loop {
-                    let next = {
-                        let Ok(guard) = rx.lock() else {
-                            break;
-                        };
-                        guard.recv()
-                    };
-                    let Ok((block_idx, first, count, raw)) = next else {
-                        break;
-                    };
-                    let compressed = zstd::bulk::compress(&raw, ZSTD_LEVEL)
-                        .map_err(FseqError::Compression)
-                        .map(|bytes| (block_idx, first, count, bytes));
-                    if tx.send(compressed).is_err() {
-                        break;
-                    }
-                }
-            });
+    let mut times = Vec::with_capacity(batch_len as usize);
+    let mut block_idx = 0usize;
+    let mut block_first = 0u32;
+    let mut block_target = frame_count.min(frames_per_block);
+    let mut block_have = 0u32;
+    let mut raw_block = Vec::with_capacity(block_target as usize * channels);
+
+    let next_chunk_len = |frame: u32| -> u32 {
+        let block_rem = frames_per_block - (frame % frames_per_block);
+        let total_rem = frame_count - frame;
+        batch_len.min(block_rem).min(total_rem)
+    };
+
+    let mut pending: Option<(T, u32)> = None;
+    let mut slot = 0usize;
+    let mut cur_frame = 0u32;
+
+    if cur_frame < frame_count {
+        let count = next_chunk_len(cur_frame);
+        let chunk_end = cur_frame + count;
+        times.clear();
+        for frame in cur_frame..chunk_end {
+            times.push(SampleTime::from_ticks(frame * step_micros));
         }
-        drop(done_tx);
+        match submit_batch(&mut packer, slot, &times) {
+            Ok(token) => {
+                pending = Some((token, count));
+                slot ^= 1;
+                cur_frame = chunk_end;
+            }
+            Err(err) => {
+                render_err = Some(FseqError::Render(err));
+            }
+        }
+    }
 
-        let mut times = Vec::with_capacity(batch_len as usize);
-        let mut batch_buf = Vec::with_capacity(batch_len as usize * channels);
-        let mut block_idx = 0usize;
-        let mut block_first = 0u32;
-        let mut block_target = frame_count.min(frames_per_block);
-        let mut block_have = 0u32;
-        let mut raw_block = Vec::with_capacity(block_target as usize * channels);
-
-        let mut cur_frame = 0u32;
-        while cur_frame < frame_count {
-            let chunk_end = frame_count.min(cur_frame + batch_len);
+    while let Some((in_flight, batch_count)) = pending.take() {
+        // Submit the next block-aligned batch to the alternate readback slot
+        // before waiting on `in_flight` so CPU scheduling, GPU compute/packing,
+        // PCIe readback, and multi-core zstd compression overlap.
+        if cur_frame < frame_count {
+            let count = next_chunk_len(cur_frame);
+            let chunk_end = cur_frame + count;
             times.clear();
             for frame in cur_frame..chunk_end {
                 times.push(SampleTime::from_ticks(frame * step_micros));
             }
-            batch_buf.clear();
-            if let Err(err) = render_batch(&mut packer, &times, &mut batch_buf) {
-                render_err = Some(FseqError::Render(err));
-                break;
-            }
-
-            let mut consumed = 0u32;
-            let batch_count = chunk_end - cur_frame;
-            while consumed < batch_count {
-                let need = block_target - block_have;
-                let take = need.min(batch_count - consumed);
-                let byte_start = consumed as usize * channels;
-                let byte_end = (consumed + take) as usize * channels;
-                raw_block.extend_from_slice(&batch_buf[byte_start..byte_end]);
-                block_have += take;
-                consumed += take;
-
-                if block_have == block_target {
-                    let completed_raw = std::mem::take(&mut raw_block);
-                    if work_tx
-                        .send((block_idx, block_first, block_target, completed_raw))
-                        .is_err()
-                    {
-                        break;
-                    }
-                    block_idx += 1;
-                    block_first += block_target;
-                    block_target = frame_count
-                        .saturating_sub(block_first)
-                        .min(frames_per_block);
-                    block_have = 0;
-                    if block_target > 0 {
-                        raw_block = Vec::with_capacity(block_target as usize * channels);
-                    }
+            match submit_batch(&mut packer, slot, &times) {
+                Ok(next_token) => {
+                    pending = Some((next_token, count));
+                    slot ^= 1;
+                    cur_frame = chunk_end;
+                }
+                Err(err) => {
+                    render_err = Some(FseqError::Render(err));
+                    break;
                 }
             }
-
-            // Drain completed zstd blocks to keep progress smooth and surface errors early.
-            while let Ok(res) = done_rx.try_recv() {
-                match res {
-                    Ok((idx, first, count, bytes)) => {
-                        blocks[idx] = (first, bytes);
-                        rendered += count;
-                        progress(rendered, frame_count);
-                    }
-                    Err(err) => {
-                        compress_err.get_or_insert(err);
-                    }
-                }
-            }
-            if compress_err.is_some() {
-                break;
-            }
-            cur_frame = chunk_end;
         }
-        drop(work_tx);
 
-        for res in done_rx {
+        // Because every batch fits within the current FSEQ block, collect
+        // writes straight into `raw_block` with a single copy (no `batch_buf`).
+        if let Err(err) = collect_batch(&packer, in_flight, &mut raw_block) {
+            render_err = Some(FseqError::Render(err));
+            break;
+        }
+        block_have += batch_count;
+
+        if block_have == block_target {
+            let next_buf = if block_idx + 1 < block_count as usize {
+                free_rx
+                    .try_recv()
+                    .unwrap_or_else(|_| Vec::with_capacity(block_cap))
+            } else {
+                Vec::new()
+            };
+            let completed_raw = std::mem::replace(&mut raw_block, next_buf);
+            if work_tx
+                .send((block_idx, block_first, block_target, completed_raw))
+                .is_err()
+            {
+                break;
+            }
+            block_idx += 1;
+            block_first += block_target;
+            block_target = frame_count
+                .saturating_sub(block_first)
+                .min(frames_per_block);
+            block_have = 0;
+        }
+
+        // Drain completed zstd blocks to keep progress smooth and surface errors early.
+        while let Ok(res) = done_rx.try_recv() {
             match res {
-                Ok((idx, first, count, bytes)) => {
-                    blocks[idx] = (first, bytes);
-                    rendered += count;
+                Ok(block) => {
+                    blocks[block.index] = (block.first, block.bytes);
+                    rendered += block.count;
                     progress(rendered, frame_count);
                 }
                 Err(err) => {
@@ -540,22 +830,30 @@ pub fn encode_fseq_packed<P>(
                 }
             }
         }
-    });
+        if compress_err.is_some() {
+            break;
+        }
+    }
+    drop(work_tx);
+    drop(free_rx);
 
     if let Some(err) = render_err.or(compress_err) {
+        drop(done_rx);
+        for worker in workers {
+            let _ = worker.join();
+        }
         return Err(err);
     }
 
-    let created = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |elapsed| elapsed.as_micros() as u64);
-
-    let mut file = layout.header(media_file, &blocks, COMPRESSION_ZSTD, created)?;
-    file.reserve(blocks.iter().map(|(_, block)| block.len()).sum());
-    for (_, block) in blocks {
-        file.extend(block);
-    }
-    Ok(file)
+    Ok(FseqPackedTail {
+        layout,
+        media_file: media_file.map(str::to_owned),
+        blocks,
+        done_rx,
+        workers,
+        compress_err: None,
+        rendered,
+    })
 }
 
 /// Each output's FSEQ channel from 1, of a show prepared on `project`'s

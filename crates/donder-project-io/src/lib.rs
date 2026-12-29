@@ -31,7 +31,7 @@ mod project_config;
 mod project_loading;
 pub(crate) use project_config::canonicalize;
 pub use project_config::{
-    PROJECT_FORMAT_VERSION, PROJECT_ROOT_FILE, ProjectWorkspace, atomic_write,
+    PROJECT_FORMAT_VERSION, PROJECT_ROOT_FILE, ProjectWorkspace, atomic_write, atomic_write_with,
     validate_document_path, validate_relative_path,
 };
 mod object_files;

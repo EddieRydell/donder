@@ -441,6 +441,10 @@ fn export_fseq(
             donder_output::FseqStep::from_millis(millis).ok_or("--step-ms must be at least 1.")
         })
         .transpose()?;
+    // Spin up the GPU compute context in parallel with loading and checking
+    // the project so Vulkan/DX12 device initialization overlaps with parsing.
+    let gpu_init =
+        (compute == ComputeBackend::Gpu).then(|| std::thread::spawn(donder_gpu::GpuContext::new));
     let (session, ids) = load_sequences(path, pairs.iter().map(|[name, _]| name.as_str()))?;
     let project = session.project();
     let mut jobs: Vec<FseqExport<'_>> = Vec::new();
@@ -516,12 +520,105 @@ fn export_fseq(
             });
         }
         ComputeBackend::Gpu => {
-            let mut gpu = donder_gpu::GpuContext::new().map_err(|e| e.to_string())?;
-            let mut compiler = donder_compiler::Compiler::default();
-            for job in &jobs {
-                let result = write_fseq_gpu(&session, &placed, job, &mut compiler, &mut gpu);
-                report_fseq_result(job, result, &mut shown, &mut failures);
-            }
+            // Compile all requested sequences in parallel while the GPU device
+            // finishes initializing in the background.
+            let compiled_jobs: Vec<Result<PreparedGpuFseq, String>> = if jobs.len() <= 1 {
+                jobs.iter()
+                    .map(|job| prepare_fseq_gpu(&session, &placed, job))
+                    .collect()
+            } else {
+                let workers = std::thread::available_parallelism()
+                    .map_or(1, core::num::NonZero::get)
+                    .min(jobs.len());
+                let next = core::sync::atomic::AtomicUsize::new(0);
+                let mut results: Vec<Option<Result<PreparedGpuFseq, String>>> =
+                    (0..jobs.len()).map(|_| None).collect();
+                let (tx, rx) = std::sync::mpsc::channel();
+                std::thread::scope(|scope| {
+                    for _ in 0..workers {
+                        let tx = tx.clone();
+                        let (session, placed, jobs, next) = (&session, &placed, &jobs, &next);
+                        scope.spawn(move || {
+                            loop {
+                                let idx = next.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+                                let Some(job) = jobs.get(idx) else {
+                                    break;
+                                };
+                                let res = prepare_fseq_gpu(session, placed, job);
+                                if tx.send((idx, res)).is_err() {
+                                    break;
+                                }
+                            }
+                        });
+                    }
+                    drop(tx);
+                    for (idx, res) in rx {
+                        results[idx] = Some(res);
+                    }
+                });
+                results
+                    .into_iter()
+                    .map(|r| r.unwrap_or_else(|| Err("GPU compilation worker stopped.".into())))
+                    .collect()
+            };
+
+            let mut gpu = match gpu_init {
+                Some(handle) => handle
+                    .join()
+                    .map_err(|_| "GPU initialization thread panicked.".to_string())?
+                    .map_err(|e| e.to_string())?,
+                None => donder_gpu::GpuContext::new().map_err(|e| e.to_string())?,
+            };
+
+            // Pipeline GPU rendering with background zstd completion and atomic
+            // streaming disk writes so the GPU starts the next sequence without
+            // waiting for the previous sequence's zstd tail or `sync_all()`.
+            std::thread::scope(|scope| {
+                let mut in_flight_write: Option<(
+                    &FseqExport<'_>,
+                    std::thread::ScopedJoinHandle<'_, Result<FseqChannels, String>>,
+                )> = None;
+
+                for (job, compiled) in jobs.iter().zip(compiled_jobs) {
+                    let rendered = match compiled {
+                        Ok(prepared) => render_fseq_gpu(&session, job, prepared, &mut gpu),
+                        Err(err) => Err(err),
+                    };
+
+                    if let Some((prev_job, handle)) = in_flight_write.take() {
+                        let result = handle
+                            .join()
+                            .unwrap_or_else(|_| Err("FSEQ writer thread panicked.".into()));
+                        report_fseq_result(prev_job, result, &mut shown, &mut failures);
+                    }
+
+                    match rendered {
+                        Ok((tail, mut labels)) => {
+                            let output = job.output;
+                            let handle = scope.spawn(move || {
+                                let encoded = tail.finish(|_, _| {}).map_err(|error| {
+                                    error.describe(|index| &labels[index].1).to_string()
+                                })?;
+                                donder_project_io::atomic_write_with(output, |file| {
+                                    encoded.write_to(file)
+                                })
+                                .map_err(|error| error.to_string())?;
+                                labels.sort_by_key(|(first, _, _)| *first);
+                                Ok(labels)
+                            });
+                            in_flight_write = Some((job, handle));
+                        }
+                        Err(err) => report_fseq_result(job, Err(err), &mut shown, &mut failures),
+                    }
+                }
+
+                if let Some((prev_job, handle)) = in_flight_write.take() {
+                    let result = handle
+                        .join()
+                        .unwrap_or_else(|_| Err("FSEQ writer thread panicked.".into()));
+                    report_fseq_result(prev_job, result, &mut shown, &mut failures);
+                }
+            });
         }
     }
     match failures.as_slice() {
@@ -580,9 +677,11 @@ fn write_fseq(
         .audio_asset(&sequence.audio)
         .filter(|asset| asset.is_available())
         .and_then(|asset| asset.relative_path.file_name());
-    let bytes = donder_output::encode_fseq(prepared, fseq_channel, export.step, media, |_, _| {})
-        .map_err(|error| error.describe(|index| &labels[index].1).to_string())?;
-    donder_project_io::atomic_write(export.output, &bytes).map_err(|error| error.to_string())?;
+    let encoded =
+        donder_output::encode_fseq_blocks(prepared, fseq_channel, export.step, media, |_, _| {})
+            .map_err(|error| error.describe(|index| &labels[index].1).to_string())?;
+    donder_project_io::atomic_write_with(export.output, |file| encoded.write_to(file))
+        .map_err(|error| error.to_string())?;
     labels.sort_by_key(|(first, _, _)| *first);
     Ok(labels)
 }
@@ -614,19 +713,23 @@ fn report_fseq_result<'a>(
     }
 }
 
-fn write_fseq_gpu(
+struct PreparedGpuFseq {
+    gpu_show: donder_compiler::PreparedGpuShow,
+    labels: FseqChannels,
+    media: Option<String>,
+}
+
+fn prepare_fseq_gpu(
     session: &donder_project_io::ProjectSession,
     placed: &[donder_model::ControllerId],
     export: &FseqExport<'_>,
-    compiler: &mut donder_compiler::Compiler,
-    gpu: &mut donder_gpu::GpuContext,
-) -> Result<FseqChannels, String> {
+) -> Result<PreparedGpuFseq, String> {
     let project = session.project();
     let controllers = project.controllers().collect::<Vec<_>>();
     let sequence = project
         .get::<donder_model::Sequence>(export.id)
         .ok_or("Sequence is missing.")?;
-    let gpu_show = compiler
+    let gpu_show = donder_compiler::Compiler::default()
         .compile_gpu(
             project
                 .show(
@@ -657,33 +760,56 @@ fn write_fseq_gpu(
     let media = session
         .audio_asset(&sequence.audio)
         .filter(|asset| asset.is_available())
-        .and_then(|asset| asset.relative_path.file_name());
+        .and_then(|asset| asset.relative_path.file_name())
+        .map(str::to_owned);
+    Ok(PreparedGpuFseq {
+        gpu_show,
+        labels,
+        media,
+    })
+}
+
+fn render_fseq_gpu(
+    session: &donder_project_io::ProjectSession,
+    export: &FseqExport<'_>,
+    prepared: PreparedGpuFseq,
+    gpu: &mut donder_gpu::GpuContext,
+) -> Result<(donder_output::FseqPackedTail, FseqChannels), String> {
+    let PreparedGpuFseq {
+        gpu_show,
+        labels,
+        media,
+    } = prepared;
+    let fseq_channel = donder_output::setup_fseq_channel(session.project());
     let batch_frames = donder_gpu::recommended_batch_frames(&gpu_show.prepared);
     let playback =
         donder_gpu::GpuPlayback::new(gpu, &gpu_show, batch_frames).map_err(|e| e.to_string())?;
     let gpu_ref: &donder_gpu::GpuContext = gpu;
-    let bytes = donder_output::encode_fseq_packed(
+    let tail = donder_output::encode_fseq_packed_detached(
         gpu_show.prepared,
         fseq_channel,
         export.step,
-        media,
+        media.as_deref(),
         batch_frames,
         |offsets, channels| {
             let plan = playback.prepared().gpu_output_plan(offsets, channels);
             let packer = playback.create_output_packer(gpu_ref, &plan);
             Ok((playback, packer))
         },
-        |(playback, packer), times, out| {
+        |(playback, packer), slot, times| {
             playback
-                .evaluate_batch_packed(gpu_ref, packer, times, out)
+                .submit_batch_packed(gpu_ref, packer, slot, times)
+                .map_err(|e| e.to_string())
+        },
+        |(playback, packer), pending, out| {
+            playback
+                .collect_batch_packed(gpu_ref, packer, pending, out)
                 .map_err(|e| e.to_string())
         },
         |_, _| {},
     )
     .map_err(|error| error.describe(|index| &labels[index].1).to_string())?;
-    donder_project_io::atomic_write(export.output, &bytes).map_err(|error| error.to_string())?;
-    labels.sort_by_key(|(first, _, _)| *first);
-    Ok(labels)
+    Ok((tail, labels))
 }
 
 /// Serve one client over stdio, rechecking when messages pause.

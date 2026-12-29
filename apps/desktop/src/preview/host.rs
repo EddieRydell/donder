@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use super::playback::{
-    PreviewClockSnapshot, PreviewClockUpdate, PreviewPlayback, PreviewPlaybackState,
+    PreviewClockSnapshot, PreviewClockUpdate, PreviewFrame, PreviewPlayback, PreviewPlaybackState,
 };
 use donder_language::time::PlaybackRate;
 use donder_preview::PreviewRenderer;
@@ -196,6 +196,16 @@ impl PreviewHostApplication {
             PreviewSize::nonzero(physical.width, physical.height),
         ))
         .map_err(|error| error.to_string())?;
+        let raw_info = renderer.adapter_info();
+        self.playback.attach_gpu_device(
+            donder_gpu::GpuAdapterInfo {
+                name: raw_info.name.clone(),
+                backend: format!("{:?}", raw_info.backend),
+                device_type: format!("{:?}", raw_info.device_type),
+            },
+            renderer.device().clone(),
+            renderer.queue().clone(),
+        );
         self.display = Some(DisplayClock::new(refresh_period(&window)?));
         self.window = Some(window);
         self.surface = Some(surface);
@@ -362,24 +372,40 @@ impl PreviewHostApplication {
             display.reset();
             acquired_at
         };
-        let changed = self
-            .playback
-            .evaluate(shown_at)
-            .map_err(|error| format!("Cannot evaluate Preview frame: {error}"))?;
         // The minimum radius is authored in logical pixels; the surface is in physical pixels.
         let style = PreviewStyle {
             minimum_radius_pixels: self.style.minimum_radius_pixels * window.scale_factor() as f32,
             ..self.style
         };
-        renderer
-            .present(
-                output,
-                &self.scene,
-                self.playback.colors(),
-                style,
-                self.view,
-            )
-            .map_err(|error| error.to_string())?;
+        let changed = match self
+            .playback
+            .evaluate_frame(shown_at)
+            .map_err(|error| format!("Cannot evaluate Preview frame: {error}"))?
+        {
+            PreviewFrame::Cpu { colors, changed } => {
+                renderer
+                    .present(output, &self.scene, colors, style, self.view)
+                    .map_err(|error| error.to_string())?;
+                changed
+            }
+            PreviewFrame::Gpu {
+                color_slice,
+                encoder,
+                changed,
+            } => {
+                renderer
+                    .present_with_color_slice(
+                        output,
+                        &self.scene,
+                        color_slice,
+                        style,
+                        self.view,
+                        encoder,
+                    )
+                    .map_err(|error| error.to_string())?;
+                changed
+            }
+        };
         self.record_presented_frame(&window, acquired_at, changed);
         Ok(())
     }
