@@ -154,11 +154,28 @@ struct SignalEdge {
 
 impl crate::Compiler {
     pub(crate) fn extract(&mut self, root: Id) -> Result<Score, TargetError> {
+        self.extract_weighted(root, 0, 0)
+    }
+
+    pub(crate) fn extract_weighted(
+        &mut self,
+        root: Id,
+        image_weight: u128,
+        workspace_weight: u128,
+    ) -> Result<Score, TargetError> {
         // 1. Compute admissibility and additive fees for all candidate functions.
         let mut fee: HashMap<Id, u128> = HashMap::with_capacity(self.show.functions.len());
         for (&id, choice) in &self.show.functions {
-            if choice.infer().is_ok() {
-                fee.insert(id, choice.simple_score());
+            if let Ok(cost) = choice.infer() {
+                let mut w = choice.simple_score();
+                if image_weight != 0 {
+                    w = w.saturating_add(image_weight.saturating_mul(cost.bytes() as u128));
+                }
+                if workspace_weight != 0 {
+                    let ws_bytes = (cost.storage().arena_words as u128).saturating_mul(4);
+                    w = w.saturating_add(workspace_weight.saturating_mul(ws_bytes));
+                }
+                fee.insert(id, w);
             }
         }
 

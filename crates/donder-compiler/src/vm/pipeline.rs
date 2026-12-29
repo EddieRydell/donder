@@ -1,8 +1,10 @@
 //! Whole-show compilation. After saturation, extraction and emission
 //! read the same frozen classes.
+use crate::optimize::extract::Score;
 use crate::show::Id;
-use crate::{Compiler, TargetError};
+use crate::{Compiler, TargetError, VmTarget};
 use donder_runtime::builder::{ShowBuilder, ShowMemory, SignalHandle};
+use std::collections::HashMap;
 
 /// Builder handles and live storage are indexed by logical IDs in the show.
 #[derive(Default)]
@@ -57,7 +59,116 @@ pub(crate) struct Show<'a, 'id> {
 
 type Emission<'id> = (Option<SignalHandle<'id>>, ShowMemory);
 
+fn fits_target(target: &VmTarget, memory: ShowMemory) -> bool {
+    target.image_limit.is_none_or(|limit| memory.image <= limit)
+        && target
+            .workspace_limit
+            .is_none_or(|limit| memory.workspace <= limit)
+}
+
+type FeasibleSelection = (HashMap<Id, Id>, HashMap<Id, Id>, Score, ShowMemory);
+
 impl Compiler {
+    fn select_within_target<'id>(
+        &mut self,
+        root: Id,
+        placement: &Placement<'id>,
+        builder: &mut ShowBuilder<'id>,
+    ) -> Result<(Score, ShowMemory), TargetError> {
+        let score = self.extract(root)?;
+        let memory = Show {
+            compiler: self,
+            root,
+            domain: builder.domain(),
+            placement,
+        }
+        .memory();
+        if fits_target(&self.target, memory) {
+            return Ok((score, memory));
+        }
+
+        // Fastest plan exceeded target memory limits: trade runtime speed for
+        // smaller candidate witnesses using Lagrangian multipliers on exact
+        // function image/workspace bytes, verified against exact `Show::memory`.
+        let mut img_over = self
+            .target
+            .image_limit
+            .is_some_and(|limit| memory.image > limit);
+        let mut ws_over = self
+            .target
+            .workspace_limit
+            .is_some_and(|limit| memory.workspace > limit);
+
+        let mut lo_scale = 0u128;
+        let mut hi_scale = 0u128;
+        let mut best_feasible: Option<FeasibleSelection> = None;
+
+        let mut scale = 1u128;
+        let mut probes = [0u128; 21];
+        for slot in &mut probes[..20] {
+            *slot = scale;
+            scale = scale.saturating_mul(8);
+        }
+        probes[20] = 1u128 << 80;
+
+        for &candidate_scale in &probes {
+            let iw = if img_over { candidate_scale } else { 0 };
+            let ww = if ws_over { candidate_scale } else { 0 };
+            let s = self.extract_weighted(root, iw, ww)?;
+            let m = Show {
+                compiler: self,
+                root,
+                domain: builder.domain(),
+                placement,
+            }
+            .memory();
+            if fits_target(&self.target, m) {
+                hi_scale = candidate_scale;
+                best_feasible = Some((self.show.choices.clone(), self.show.chosen.clone(), s, m));
+                break;
+            }
+            img_over |= self.target.image_limit.is_some_and(|limit| m.image > limit);
+            ws_over |= self
+                .target
+                .workspace_limit
+                .is_some_and(|limit| m.workspace > limit);
+            lo_scale = candidate_scale;
+        }
+
+        let Some(mut best) = best_feasible else {
+            return Err(TargetError::capacity(&self.target));
+        };
+
+        // Binary-refine the memory penalty between `lo_scale` and `hi_scale`
+        // to recover the fastest feasible plan.
+        for _ in 0..10 {
+            if lo_scale.saturating_add(1) >= hi_scale {
+                break;
+            }
+            let mid = lo_scale + (hi_scale - lo_scale) / 2;
+            let iw = if img_over { mid } else { 0 };
+            let ww = if ws_over { mid } else { 0 };
+            let s = self.extract_weighted(root, iw, ww)?;
+            let m = Show {
+                compiler: self,
+                root,
+                domain: builder.domain(),
+                placement,
+            }
+            .memory();
+            if fits_target(&self.target, m) {
+                hi_scale = mid;
+                best = (self.show.choices.clone(), self.show.chosen.clone(), s, m);
+            } else {
+                lo_scale = mid;
+            }
+        }
+
+        self.show.choices = best.0;
+        self.show.chosen = best.1;
+        Ok((best.2, best.3))
+    }
+
     pub(crate) fn realize<'id>(
         &mut self,
         placement: Placement<'id>,
@@ -65,17 +176,9 @@ impl Compiler {
         builder: &mut ShowBuilder<'id>,
         mut listing: Option<&mut String>,
     ) -> Result<Emission<'id>, TargetError> {
-        let domain = builder.domain();
         self.saturate(listing.as_deref_mut());
         self.db.release_scratch();
-        let score = self.extract(root)?;
-        let memory = Show {
-            compiler: self,
-            root,
-            domain,
-            placement: &placement,
-        }
-        .admit(&self.target)?;
+        let (score, memory) = self.select_within_target(root, &placement, builder)?;
         if let Some(text) = listing {
             use std::fmt::Write;
             let _ = writeln!(text, "selected additive score {score}");

@@ -483,14 +483,6 @@ fn extract_signal_witnesses<'a>(
             out.push(packed);
         }
     }
-
-    for pareto_ov in extraction.pareto_overrides(canon.id, base_overrides) {
-        let pw = Slots::assign_from_signal_theory(view, canon, &pareto_ov, guard, lookup);
-        let key = (pw.inputs.clone(), pw.slots.fingerprint);
-        if seen.insert(key) {
-            out.push(pw);
-        }
-    }
 }
 
 /// Extract fused [`SignalSlots`] witnesses from an ALREADY-saturated `Theory`
@@ -537,8 +529,22 @@ fn extract_fused_view(
         }
     }
 
-    let extraction =
-        prepare_extraction_with_fuse(theory, initial_term_count, active_fuse_targets.clone());
+    let mut extract_roots = fused_roots.clone();
+    for &raw_r in &fused_roots {
+        let canon = theory.find(raw_r);
+        if let Some(&(g, val, fast_c)) = stage1_guards.get(&canon.id) {
+            extract_roots.push(g);
+            extract_roots.push(val);
+            extract_roots.push(fast_c);
+        }
+    }
+
+    let extraction = prepare_extraction_with_fuse(
+        theory,
+        &extract_roots,
+        initial_term_count,
+        active_fuse_targets.clone(),
+    );
     let mut dag_scratch_f = DagScratch::new(&extraction.best);
 
     let mut fused_ov_map: HashMap<Term, HashMap<Term, ShapeEnode>> = HashMap::new();
@@ -844,6 +850,7 @@ impl Compiler {
         let mut source_position: HashMap<Signal, usize> = HashMap::new();
 
         // 4. Import the show's signal DAG and operator bodies directly with `ReadSig`/`ScanSig`/`TapSig`.
+        theory.pause_best_term();
         let root_sig = self.import_signal(
             output_id,
             theory,
@@ -855,6 +862,7 @@ impl Compiler {
         self.show.pending_calls.clear();
         self.show.pending_calls.shrink_to_fit();
 
+        theory.resume_best_term();
         theory.canonicalize(interner);
         search::eliminate_black_scans(theory, interner);
 

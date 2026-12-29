@@ -43,6 +43,31 @@ The `*_large_show*` cases in `render_bench` run Ding Dong from
 - Keep captures, profiles and Criterion output under `target/`; commit only a
   short dated summary here.
 
+## Compiler and playback, 2026-12-29 (2D Pareto removal, `oatlog` engine optimizations, and native `subst_best_term`)
+
+Measured after removing 2D Pareto extraction from `oatlog` and Donder, and implementing six `oatlog` engine optimizations + native slotted `:best` DAG substitution in `donder-esat` / `donder-compiler`:
+- **Removed 2D Pareto extraction** (`oatlog-runtime/src/pareto.rs`, `oatlog-core/src/codegen/extract.rs`, [`dag_extract.rs`](../crates/donder-compiler/src/optimize/dag_extract.rs), [`extract.rs`](../crates/donder-compiler/src/optimize/extract.rs), [`search.rs`](../crates/donder-compiler/src/optimize/search.rs)): restored single-objective cost extraction and dropped `pareto_overrides` / `extract_pareto_<sort>` overhead while keeping reachable-only DAG extraction and adaptive diminishing-returns tail stop (`rounds >= 5`, `<= 1` union, no structural/derive/validate progress).
+- **Direct `O(1)` `:best` lookups, zero-alloc `sync_best`, and fast `best_enode_propagate`** (`oatlog-core/src/codegen/query.rs`, `codegen/mod.rs`, `codegen/slotted_relation.rs`): `:best` premises bound on output (+ optional primitive key columns) now read `best_<sort>` directly without materializing companion `best_<ctor>` tables (with per-ctor `best_log_<rel>` for incremental scans and reusable `#[serde(skip)]` scratch buffers); `best_enode_propagate` deduplicates uprooted roots before parent scans, skips leaf constructors during parent propagation, skips child-touching `child_parents` entries before HashMap probing in `for_each_live_enode_of_root`, and tracks `best_<sort>_needs_sync` on `resume_best_<sort>()`.
+- **Active-relation bitmasks in `Delta` and `canonicalize_once()`** (`oatlog-core/src/codegen/mod.rs`, `slotted_relation.rs`, `table_relation.rs`): replaced linear scans over all relations with `[u64; W]` bitmask dispatch (`insert_mask`, `subsume_mask`, `delete_mask`, `populated_mask`, `needs_clear_mask`), skipping untouched/empty relations in `clear_new`, `apply_subsumes`, `update_begin`, `update`, `apply_deletes`, `update_finalize`, and `has_new`.
+- **Flat allocation-free `SlotMapArena` & `NonFd` secondary-index deduplication** (`oatlog-runtime/src/slotted.rs`, `oatlog-core/src/index_selection.rs`, `query_planning.rs`, `codegen/query.rs`): replaced per-entry `Box<[(Slot, Slot)]>` heap allocations with flat `data: Vec<(Slot, Slot)>` + `ranges: Vec<(u32, u32)>` + `hashbrown::HashTable<SlotMapId>`, and subsumed primitive-tagged `NonFd` secondary indexes onto narrower e-class-keyed indexes with inline primitive filtering.
+- **Native slotted `:best` DAG substitution (`subst_best_<sort>`)** (`oatlog-core/src/codegen/mod.rs`, [`engine.rs`](../crates/donder-esat/src/engine.rs), [`search.rs`](../crates/donder-compiler/src/optimize/search.rs)): added `subst_best_<sort>(root, subs)` (memoized, binder-safe, zero-allocation on unchanged subtrees) and replaced `spec_dep` / `spec_need` / `spec_eval` + `VecChild` / `dep` / `SpecNeed` / `SpecChild` / `spec-val` in `donder-esat` with direct `theory.subst_best_term(...)`, eliminating all 15 materialized `best_<ctor>` tables and keeping `:best` paused across `explore`/`derive` rounds unless structural passes (`loops`/`black_scans`/`fuse`) or culling run.
+
+Conditions: Windows x64, single compiler thread (`workers=1`, pinned via `pin_benchmark_thread`), release `compiler_search` Criterion harness (`--sample-size 10 --warm-up-time 1 --measurement-time 2`), without local media.
+
+| Show | `checked_fresh` | `checked_unchanged` | `checked_incremental` | `uniform_64_frames` | `dense_60_frames` | Image bytes | Workspace bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Starter (`layer_test`) | 7.12 ms | 1.08 ms | 1.08 ms | 1.48 ms | 1.59 ms | 51,696 | 142,720 |
+| Hero (`stanford_room`) | 12.36 ms | 594.0 µs | 606.9 µs | 261.2 µs | 90.4 µs | 26,472 | 24,876 |
+| FE!N (`rydell_house`) | 51.49 ms | 17.99 ms | 17.83 ms | 70.51 ms | 71.50 ms | 1,309,460 | 1,182,468 |
+| Diamond Mine (`rydell_house`) | 151.31 ms | 15.02 ms | 15.11 ms | 105.50 ms | 58.02 ms | 1,189,652 | 1,546,936 |
+| Ding Dong (`rydell_house`) | 68.48 ms | 37.16 ms | 37.49 ms | 23.71 ms | 20.27 ms | 807,024 | 471,564 |
+| Most Wonderful Time (`rydell_house`) | 125.96 ms | 34.42 ms | 34.52 ms | 73.66 ms | 49.86 ms | 857,080 | 1,189,436 |
+
+Relative to the previous 2026-12-29 measurement (`812b6785`, matched host clock within ~1–2% on unchanged playback) and the pre-unordered-saturation `e2dbeb9d` baseline (host clock ~3% faster here):
+- **6-show total `checked_fresh`**: `512.76 → 416.71 ms` (**-18.7%** vs `812b6785`, and **-4.3%** raw / ~-1.5% clock-adjusted vs `e2dbeb9d`'s `435.63 ms`). Per show vs `812b6785`: `diamond_mine` **-29.0%** (`213.06 → 151.31 ms`), `hero` **-15.9%** (`14.70 → 12.36 ms`), `most_wonderful_time_2026` **-14.6%** (`147.53 → 125.96 ms`), `fein` **-9.2%** (`56.72 → 51.49 ms`), `layer_test` **-7.4%** (`7.69 → 7.12 ms`), `ding_dong_2026` **-6.3%** (`73.06 → 68.48 ms`). Per show vs `e2dbeb9d`: `most_wonderful_time_2026` -10.4%, `ding_dong_2026` -4.1%, `diamond_mine` -2.1%, `hero` -1.4%, `fein` +3.3%, `layer_test` +3.8%.
+- **Emitted image & workspace bytes**: vs `812b6785`, `layer_test` -212 B (`51,696 B`), `most_wonderful_time_2026` -128 B (`857,080 B`), `diamond_mine` -8 B (`1,189,652 B`, -192 B vs `e2dbeb9d`), `hero` / `ding_dong_2026` 0 B, `fein` +1,384 B (restored to `1,309,460 B` after removing 2D Pareto); `workspace_bytes` unchanged on all 6 shows.
+- **`checked_unchanged` / `checked_incremental` / playback**: within -0.3% to +4.9% of `812b6785` (matched host clock).
+
 ## Compiler and playback, 2026-12-29 (unordered unified saturation, `oatlog` `:best` premises, 2D Pareto extraction, undo-log checkpoints, and whole-show exposure pooling)
 
 Measured after adding 4 new engine features to `oatlog` and unifying all e-sat optimization passes in `donder-esat` and `donder-compiler` into ONE unordered saturation loop:

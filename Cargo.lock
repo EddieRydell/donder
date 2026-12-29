@@ -4454,7 +4454,7 @@ dependencies = [
 [[package]]
 name = "oatlog"
 version = "0.1.0"
-source = "git+https://github.com/EddieRydell/oatlog.git?rev=08e18dd3683f1e9fc9c6489984a91b770a5e638f#08e18dd3683f1e9fc9c6489984a91b770a5e638f"
+source = "git+https://github.com/EddieRydell/oatlog.git?rev=0141575244928e50a0453f736bae18cbc22e9c52#0141575244928e50a0453f736bae18cbc22e9c52"
 dependencies = [
  "oatlog-macro",
  "oatlog-runtime",
@@ -4463,7 +4463,7 @@ dependencies = [
 [[package]]
 name = "oatlog-core"
 version = "0.1.0"
-source = "git+https://github.com/EddieRydell/oatlog.git?rev=08e18dd3683f1e9fc9c6489984a91b770a5e638f#08e18dd3683f1e9fc9c6489984a91b770a5e638f"
+source = "git+https://github.com/EddieRydell/oatlog.git?rev=0141575244928e50a0453f736bae18cbc22e9c52#0141575244928e50a0453f736bae18cbc22e9c52"
 dependencies = [
  "blake3",
  "darling 0.20.11",
@@ -4483,7 +4483,7 @@ dependencies = [
 [[package]]
 name = "oatlog-macro"
 version = "0.1.0"
-source = "git+https://github.com/EddieRydell/oatlog.git?rev=08e18dd3683f1e9fc9c6489984a91b770a5e638f#08e18dd3683f1e9fc9c6489984a91b770a5e638f"
+source = "git+https://github.com/EddieRydell/oatlog.git?rev=0141575244928e50a0453f736bae18cbc22e9c52#0141575244928e50a0453f736bae18cbc22e9c52"
 dependencies = [
  "oatlog-core",
  "proc-macro2",
@@ -4494,7 +4494,7 @@ dependencies = [
 [[package]]
 name = "oatlog-runtime"
 version = "0.1.0"
-source = "git+https://github.com/EddieRydell/oatlog.git?rev=08e18dd3683f1e9fc9c6489984a91b770a5e638f#08e18dd3683f1e9fc9c6489984a91b770a5e638f"
+source = "git+https://github.com/EddieRydell/oatlog.git?rev=0141575244928e50a0453f736bae18cbc22e9c52#0141575244928e50a0453f736bae18cbc22e9c52"
 dependencies = [
  "hashbrown 0.15.5",
  "voracious_radix_sort",

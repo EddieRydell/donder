@@ -1617,16 +1617,6 @@ oatlog::compile_egraph_strict!(
             matches!(op, Name::Add | Name::Max | Name::Multiply)
         }
 
-        #[prim_func(name = "bitor")]
-        fn prim_bitor(a: i64, b: i64) -> i64 {
-            a | b
-        }
-
-        #[prim_func(name = "merge-spec")]
-        fn prim_merge_spec(a: Applied<Term>, b: Applied<Term>) -> Applied<Term> {
-            if a <= b { a } else { b }
-        }
-
         #[prim_func(name = "is-nonnegative-meta")]
         fn prim_is_nonnegative_meta(m: TermMeta) -> bool {
             m.bounds.nonnegative()
@@ -3199,18 +3189,10 @@ oatlog::compile_egraph_strict!(
         // each `BodyRoot` using `:best` premises so it can fire at any point in
         // saturation without multi-enode fanout.
         (ruleset spec_cands)
-        (ruleset spec_dep)
-        (ruleset spec_need)
-        (ruleset spec_eval)
 
         (relation BodyRoot (Term))
         (relation ColorReach (Term Term))
         (relation GuardCand (Term Term Term))
-        (relation VecChild (Term Term))
-        (function dep (Term Term) i64 :merge (bitor old new))
-        (relation SpecNeed (Term Term Term))
-        (relation SpecChild (Term Term Term))
-        (function spec-val (Term Term Term) Term :merge (merge-spec old new))
 
         // Walk only the stage-4 color `:best` spine from each `BodyRoot` to
         // discover stage-1 float guard candidates.
@@ -3275,86 +3257,11 @@ oatlog::compile_egraph_strict!(
                (= ma (term-meta a)) (is-stage0-meta ma))
               ((GuardCand r b $zero)) :ruleset spec_cands)
 
-        // Propagate `(dep t g) = 1` strictly upward along `:best` enodes from
-        // each distinct guard var `g`.
-        (rule ((GuardCand _ g _)) ((set (dep g g) 1)) :ruleset spec_dep)
-        (rule ((= (dep a g) 1)
-               (any-of ((= t (Unary :best _ a)))
-                       ((= t (Binary :best _ a _))) ((= t (Binary :best _ _ a)))
-                       ((= t (Ternary :best _ a _ _))) ((= t (Ternary :best _ _ a _))) ((= t (Ternary :best _ _ _ a)))
-                       ((= t (Quaternary :best _ a _ _ _))) ((= t (Quaternary :best _ _ a _ _)))
-                       ((= t (Quaternary :best _ _ _ a _))) ((= t (Quaternary :best _ _ _ _ a)))
-                       ((= t (Choose :best a _ _))) ((= t (Choose :best _ a _))) ((= t (Choose :best _ _ a)))
-                       ((= t (Switch :best a _))) ((= t (Pick :best a _))) ((VecChild t a))
-                       ((= t (Read :best _ _ _ a)))
-                       ((= t (Scan :best _ _ _ a _))) ((= t (Scan :best _ _ _ _ a)))
-                       ((= t (Tap :best _ _ _ a _ _ _))) ((= t (Tap :best _ _ _ _ a _ _)))
-                       ((= t (Tap :best _ _ _ _ _ a _))) ((= t (Tap :best _ _ _ _ _ _ a)))
-                       ((= t (ReadSig :best _ _ a)))
-                       ((= t (ScanSig :best _ _ a _))) ((= t (ScanSig :best _ _ _ a)))
-                       ((= t (TapSig :best _ _ a _ _ _))) ((= t (TapSig :best _ _ _ a _ _)))
-                       ((= t (TapSig :best _ _ _ _ a _))) ((= t (TapSig :best _ _ _ _ _ a)))
-                       ((= t (Index :best _ a _ _ _))) ((= t (Index :best _ _ a _ _)))
-                       ((= t (Fold :best _ _ a _ _ _))) ((= t (Fold :best _ _ _ a _ _)))
-                       ((= t (Fold :best _ _ _ _ a _))) ((= t (Fold :best _ _ _ _ _ a)))))
-              ((set (dep t g) 1)) :ruleset spec_dep)
-
-        // Walk top-down along dependent `:best` subterms using `SpecChild` so
-        // `dep` joins only against `SpecChild` (never against `best_*` tables).
-        (rule ((GuardCand r g val) (= (dep r g) 1))
-              ((SpecNeed g val r) (set (spec-val g val g) val)) :ruleset spec_need)
-        (rule ((SpecNeed g val t) (!= t g) (= t (Unary :best _ a)))
-              ((SpecChild g val a) (set (dep a g) 0)) :ruleset spec_need)
-        (rule ((SpecNeed g val t) (!= t g)
-               (any-of ((= t (Binary :best _ a _))) ((= t (Binary :best _ _ a)))
-                       ((= t (Ternary :best _ a _ _))) ((= t (Ternary :best _ _ a _))) ((= t (Ternary :best _ _ _ a)))
-                       ((= t (Quaternary :best _ a _ _ _))) ((= t (Quaternary :best _ _ a _ _)))
-                       ((= t (Quaternary :best _ _ _ a _))) ((= t (Quaternary :best _ _ _ _ a)))
-                       ((= t (Choose :best a _ _))) ((= t (Choose :best _ a _))) ((= t (Choose :best _ _ a)))))
-              ((SpecChild g val a) (set (dep a g) 0)) :ruleset spec_need)
-        (rule ((SpecNeed g val t) (!= t g) (= t (Fold :best _ _ j _ _ _)))
-              ((set (dep j g) 0)) :ruleset spec_need)
-        (rule ((SpecNeed g val t) (!= t g)
-               (= t (Fold :best _ _ j _ _ _)) (= (dep j g) 0)
-               (any-of ((= t (Fold :best _ _ _ a _ _))) ((= t (Fold :best _ _ _ _ a _))) ((= t (Fold :best _ _ _ _ _ a)))))
-              ((SpecChild g val a) (set (dep a g) 0)) :ruleset spec_need)
-        (rule ((SpecChild g val a) (= (dep a g) 1))
-              ((SpecNeed g val a)) :ruleset spec_need)
-        (rule ((SpecChild g val a) (= (dep a g) 0))
-              ((set (spec-val g val a) a)) :ruleset spec_need)
-
-        // Bottom-up specialization inside the e-graph along `:best` enodes using
-        // `spec-val` function congruence.
-        (rule ((SpecNeed g val t) (!= t g) (= t (Unary :best op a)) (= na (spec-val g val a)))
-              ((let r (Unary op na)) (set (spec-val g val t) r)) :ruleset spec_eval)
-        (rule ((SpecNeed g val t) (!= t g) (= t (Binary :best op a b))
-               (= na (spec-val g val a)) (= nb (spec-val g val b)))
-              ((let r (Binary op na nb)) (set (spec-val g val t) r)) :ruleset spec_eval)
-        (rule ((SpecNeed g val t) (!= t g) (= t (Ternary :best op a b c))
-               (= na (spec-val g val a)) (= nb (spec-val g val b)) (= nc (spec-val g val c)))
-              ((let r (Ternary op na nb nc)) (set (spec-val g val t) r)) :ruleset spec_eval)
-        (rule ((SpecNeed g val t) (!= t g) (= t (Quaternary :best op a b c d))
-               (= na (spec-val g val a)) (= nb (spec-val g val b))
-               (= nc (spec-val g val c)) (= nd (spec-val g val d)))
-              ((let r (Quaternary op na nb nc nd)) (set (spec-val g val t) r)) :ruleset spec_eval)
-        (rule ((SpecNeed g val t) (!= t g) (= t (Choose :best c a b))
-               (= nc (spec-val g val c)) (= na (spec-val g val a)) (= nb (spec-val g val b)))
-              ((let r (Choose nc na nb)) (set (spec-val g val t) r)) :ruleset spec_eval)
-        (rule ((SpecNeed g val t) (!= t g) (= t (Fold :best op s j body f d))
-               (= nbody (spec-val g val body)) (= nf (spec-val g val f)) (= nd (spec-val g val d)))
-              ((let r (Fold op s j nbody nf nd)) (set (spec-val g val t) r)) :ruleset spec_eval)
-
-        (schedule run_spec
-            (saturate spec_cands)
-            (saturate spec_dep)
-            (saturate spec_need)
-            (saturate spec_eval))
-
         (schedule release_spec
-            (clear BodyRoot ColorReach GuardCand dep SpecNeed SpecChild spec-val))
+            (clear BodyRoot ColorReach GuardCand))
 
         (schedule release_explore
-            (clear VecChild under Estimate Compute count-of contributions
+            (clear under Estimate Compute count-of contributions
                    Extremum Zero Factor Exponential FiniteFactor
                    Candidate CheckAffine CheckZero CheckScale CheckProduct StageShift
                    CheckExpSplit CheckSqCmp CheckDiskBound NonEmptyFold

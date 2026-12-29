@@ -1,11 +1,12 @@
 //! Check the exact image and workspace of the native selection against
 //! the same builder and target that will encode the bytecode.
 use crate::show::ShowNode;
+#[cfg(test)]
 use crate::{TargetError, VmTarget};
 use donder_runtime::builder::ShowMemory;
 
 impl crate::vm::pipeline::Show<'_, '_> {
-    pub(crate) fn admit(&self, target_model: &VmTarget) -> Result<ShowMemory, TargetError> {
+    pub(crate) fn memory(&self) -> ShowMemory {
         let root = self.root;
         let domain = &self.domain;
         let compiler = self.compiler;
@@ -44,10 +45,15 @@ impl crate::vm::pipeline::Show<'_, '_> {
             }
         }
         let fixed = compiler.signal_cost(*output, self.placement, &mut image);
-        let memory = image.total(
+        image.total(
             fixed.widths.iter().copied(),
             calls.into_iter().chain(fixed.bindings.iter().copied()),
-        );
+        )
+    }
+
+    #[cfg(test)]
+    pub(crate) fn admit(&self, target_model: &VmTarget) -> Result<ShowMemory, TargetError> {
+        let memory = self.memory();
         if target_model
             .image_limit
             .is_some_and(|limit| memory.image > limit)

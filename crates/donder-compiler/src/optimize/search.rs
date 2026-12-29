@@ -306,11 +306,7 @@ impl SignalExporter<'_> {
                     exs.push(self.export_in_env(el_id, &el_env, replace_neighbor));
                 }
                 let v = make_term_list(self.theory, &exs);
-                let t = self.theory.make_switch(ex, v);
-                for &elem in &exs {
-                    self.theory.insert_vec_child((t, elem));
-                }
-                t
+                self.theory.make_switch(ex, v)
             }
             TermEnode::Items(xs) => {
                 let elems = expand_term_list_readonly(
@@ -324,11 +320,7 @@ impl SignalExporter<'_> {
                     exs.push(self.export_in_env(el_id, &el_env, replace_neighbor));
                 }
                 let v = make_term_list(self.theory, &exs);
-                let t = self.theory.make_items(v);
-                for &elem in &exs {
-                    self.theory.insert_vec_child((t, elem));
-                }
-                t
+                self.theory.make_items(v)
             }
             TermEnode::Pick(x, xs) => {
                 let ex = self.export_applied(x, &node_env, replace_neighbor);
@@ -343,11 +335,7 @@ impl SignalExporter<'_> {
                     exs.push(self.export_in_env(el_id, &el_env, replace_neighbor));
                 }
                 let v = make_term_list(self.theory, &exs);
-                let t = self.theory.make_pick(ex, v);
-                for &elem in &exs {
-                    self.theory.insert_vec_child((t, elem));
-                }
-                t
+                self.theory.make_pick(ex, v)
             }
             TermEnode::Index(s, start, end, shared, limit) => {
                 let lo = self.export_applied(start, &node_env, replace_neighbor);
@@ -1103,6 +1091,9 @@ pub(crate) fn saturate_roots(
     let mut last_loop_check = (0usize, 0usize);
 
     let mut rounds_used = 0usize;
+    let mut low_yield_rounds = 0usize;
+    let mut cull_ran = false;
+    let mut best_paused = false;
     while rounds_used < MAX_ROUNDS && fuel > 0 {
         rounds_used += 1;
         let mut changed = false;
@@ -1134,12 +1125,19 @@ pub(crate) fn saturate_roots(
             changed = true;
         }
 
+        // Sync `:best` only when unpaused (round 1 / post-cull) or after
+        // structural changes from loops/black-scans/signal-fusion.
+        if best_paused && changed {
+            theory.resume_best_term();
+            theory.canonicalize(interner);
+            best_paused = false;
+        }
+
         // 4. Incremental `:best`-gated stage-1 conditional specialization.
         //    Only runs on roots whose `:best` cost changed since last spec pass,
         //    deduplicates already-specialized `(root, guard, val)` triples, and
-        //    releases `spec` scratch tables immediately after harvesting so
-        //    `dep`/`SpecNeed`/`spec-val` never bloat `explore` canonicalization.
-        if run_spec {
+        //    substitutes directly along `:best` via `subst_best_term`.
+        if !best_paused && run_spec {
             let mut dirty_spec_roots: Vec<Applied<Term>> = Vec::new();
             for &raw_r in batch_roots {
                 let c = theory.find(raw_r);
@@ -1165,24 +1163,31 @@ pub(crate) fn saturate_roots(
                         });
                     }
                     if theory.guard_cand_.len() > 0 {
-                        while theory.step_spec_dep(interner) {}
-                        while theory.step_spec_need(interner) {}
-                        while theory.step_spec_eval(interner) {}
-                        let canon_root_set: HashSet<Term> = dirty_spec_roots
-                            .iter()
-                            .map(|&r| theory.uf.term_.find_root_imm(r.id))
-                            .collect();
-                        let spec_rows: Vec<SpecQuad> = theory.spec_val_.iter_all().collect();
-                        for (g, val, orig, fast) in spec_rows {
-                            let orig_c = theory.find(orig);
-                            let fast_c = theory.find(fast);
-                            if canon_root_set.contains(&orig_c.id) && fast_c != orig_c {
-                                let gc = theory.find(g);
-                                let vc = theory.find(val);
-                                if seen_specs.insert((gc.id, vc.id, orig_c.id, fast_c.id)) {
-                                    raw_specs.push((gc, vc, orig_c, fast_c));
-                                    active_roots.push(fast_c);
-                                    changed = true;
+                        let cands: Vec<(Applied<Term>, Applied<Term>, Applied<Term>)> =
+                            theory.guard_cand_.iter_all().collect();
+                        let mut pending_specs = Vec::with_capacity(cands.len());
+                        for (r, g, val) in cands {
+                            let orig_c = theory.find(r);
+                            let gc = theory.find(g);
+                            let vc = theory.find(val);
+                            let fast = theory.subst_best_term(orig_c, &[(gc, vc)]);
+                            if fast != orig_c {
+                                pending_specs.push((gc, vc, orig_c, fast));
+                            }
+                        }
+                        if !pending_specs.is_empty() {
+                            theory.canonicalize(interner);
+                            for (gc, vc, orig_c, fast) in pending_specs {
+                                let orig_c = theory.find(orig_c);
+                                let fast_c = theory.find(fast);
+                                if fast_c != orig_c {
+                                    let gc = theory.find(gc);
+                                    let vc = theory.find(vc);
+                                    if seen_specs.insert((gc.id, vc.id, orig_c.id, fast_c.id)) {
+                                        raw_specs.push((gc, vc, orig_c, fast_c));
+                                        active_roots.push(fast_c);
+                                        changed = true;
+                                    }
                                 }
                             }
                         }
@@ -1194,29 +1199,44 @@ pub(crate) fn saturate_roots(
 
         // 5. Incremental affine distribution over single-use linear float regions
         //    (only visits roots whose `:best` cost changed or newly added fast roots).
-        let mut dirty_affine_roots: Vec<Applied<Term>> = Vec::new();
-        for &raw_r in &active_roots {
-            let c = theory.find(raw_r);
-            let cost = theory.best_term(c.id).map(|(cost, _, _)| cost);
-            let prev = last_affine_root_cost.get(&c.id).copied();
-            if prev != Some(cost) {
-                last_affine_root_cost.insert(c.id, cost);
-                dirty_affine_roots.push(c);
+        let affine_added = if !best_paused {
+            let mut dirty_affine_roots: Vec<Applied<Term>> = Vec::new();
+            for &raw_r in &active_roots {
+                let c = theory.find(raw_r);
+                let cost = theory.best_term(c.id).map(|(cost, _, _)| cost);
+                let prev = last_affine_root_cost.get(&c.id).copied();
+                if prev != Some(cost) {
+                    last_affine_root_cost.insert(c.id, cost);
+                    dirty_affine_roots.push(c);
+                }
             }
+            !dirty_affine_roots.is_empty()
+                && donder_esat::affine::collect_affine_candidates(
+                    theory,
+                    &dirty_affine_roots,
+                    &mut seen_affine,
+                )
+        } else {
+            false
+        };
+
+        // Pause incremental `best_term` maintenance across step 6's internal
+        // `canonicalize()` calls (`analyze`/`shapes`/`explore`/`derive`/
+        // `settle`/`validate`/`admit`), since none of those rulesets read `:best`.
+        if !best_paused {
+            theory.pause_best_term();
+            best_paused = true;
         }
-        if !dirty_affine_roots.is_empty()
-            && donder_esat::affine::collect_affine_candidates(
-                theory,
-                &dirty_affine_roots,
-                &mut seen_affine,
-            )
-        {
+
+        if affine_added {
             theory.canonicalize(interner);
             changed = true;
         }
+        let early_changed = changed;
 
         // 6. Equality-saturation rulesets (`analyze`, `shapes`, capped `explore`,
         //    `derive`, `validate`, `admit_candidates`, `settle`).
+        let fuel_before = fuel;
         theory.step_analyze(interner);
         theory.step_shapes(interner);
         let (explored, _hit_cap) = theory.step_explore_capped(explore_cap, interner);
@@ -1236,32 +1256,61 @@ pub(crate) fn saturate_roots(
         if admitted || validated {
             changed |= theory.run_settle(interner);
         }
+        let unions_admitted = fuel_before.saturating_sub(fuel);
+        let low_yield = !early_changed && unions_admitted <= 1 && !derived && !validated;
+        if low_yield {
+            low_yield_rounds += 1;
+        } else {
+            low_yield_rounds = 0;
+        }
+        let mut tail_stop = rounds_used >= 5 && low_yield_rounds >= 2;
 
         // 7. Incremental in-e-graph stencil, guard, and prefix-packing recognition.
-        //    Runs once the algebraic/loop/spec/affine rules settle locally so guards
-        //    are generated against simplified folds; any newly emitted `Tap`,
-        //    `GuardedFold`, or `PackedFold` keeps the unified loop running!
-        if !changed
-            && theory.fold_.len() > 0
-            && run_cull_and_stencil_incremental(
+        //    Runs once the algebraic/loop/spec/affine rules settle locally (or
+        //    before exiting a diminishing-returns tail) so guards are generated
+        //    against simplified folds; any newly emitted `Tap`, `GuardedFold`,
+        //    or `PackedFold` keeps the unified loop running!
+        if (!changed || (tail_stop && !cull_ran)) && theory.fold_.len() > 0 {
+            if best_paused {
+                theory.resume_best_term();
+                theory.canonicalize(interner);
+                best_paused = false;
+            }
+            cull_ran = true;
+            if run_cull_and_stencil_incremental(
                 theory,
                 interner,
                 &active_roots,
                 &mut seen_cull_folds,
                 &mut stenciled_folds,
-            )
-        {
-            changed = true;
+            ) {
+                changed = true;
+                low_yield_rounds = 0;
+                tail_stop = false;
+            }
         }
 
-        if !changed {
+        if !changed || tail_stop {
             break;
         }
     }
 
+    if best_paused {
+        theory.resume_best_term();
+    }
     theory.run_release_explore(interner);
 
-    let extraction = prepare_extraction_with_fuse(theory, initial_term_count, fuse_targets.clone());
+    let mut extract_roots = active_roots;
+    for &(g, val, _, _) in &raw_specs {
+        extract_roots.push(g);
+        extract_roots.push(val);
+    }
+    let extraction = prepare_extraction_with_fuse(
+        theory,
+        &extract_roots,
+        initial_term_count,
+        fuse_targets.clone(),
+    );
 
     // Score stage-1 specializations against the single final extraction.
     let mut stage1_guards: HashMap<Term, Stage1GuardEntry> = HashMap::new();
@@ -1406,6 +1455,12 @@ pub(crate) fn probe_slots_black_ports(
     for (t, m) in theory.term_meta_.iter_all() {
         meta[theory.uf.term_.find_root_imm(t.id).0 as usize] = m;
     }
+    let mut post_read_port_of: HashMap<Term, u32> = HashMap::new();
+    for (_, port, mode, _, out) in theory.read_.iter_all() {
+        if mode == Name::Current {
+            post_read_port_of.insert(theory.uf.term_.find_root_imm(out.id), port as u32);
+        }
+    }
 
     probe_roots
         .into_iter()
@@ -1433,6 +1488,10 @@ pub(crate) fn probe_slots_black_ports(
                 Some(TermEnode::Read(_, port, Name::Current, _)) => {
                     PortProbe::PassThrough(port as u32)
                 }
+                None => post_read_port_of
+                    .get(&c.id)
+                    .copied()
+                    .map_or(PortProbe::Other, PortProbe::PassThrough),
                 _ => PortProbe::Other,
             }
         })
@@ -1689,7 +1748,6 @@ fn extract_jobs_from_theory(
         base_overrides: HashMap<Term, ShapeEnode>,
         guarded_overrides: Option<HashMap<Term, ShapeEnode>>,
         packed_overrides: Option<HashMap<Term, ShapeEnode>>,
-        pareto_overrides: Vec<HashMap<Term, ShapeEnode>>,
         stage1_guard: Option<Stage1GuardWithOverrides>,
     }
 
@@ -1705,7 +1763,6 @@ fn extract_jobs_from_theory(
         let packed_overrides =
             sat.extraction
                 .packed_overrides(canon.id, &base_overrides, &mut dag_scratch);
-        let pareto_overrides = sat.extraction.pareto_overrides(canon.id, &base_overrides);
         let stage1_guard = sat.stage1_guards.get(&canon.id).map(|&(g, val, fast_c)| {
             let fast_ov = sat
                 .extraction
@@ -1717,7 +1774,6 @@ fn extract_jobs_from_theory(
             base_overrides,
             guarded_overrides,
             packed_overrides,
-            pareto_overrides,
             stage1_guard,
         });
     }
@@ -1753,9 +1809,8 @@ fn extract_jobs_from_theory(
         );
         let base_fp = base_slots.fingerprint;
 
-        let mut witnesses: Vec<(Box<[usize]>, Slots)> =
-            Vec::with_capacity(3 + prep.pareto_overrides.len());
-        let mut fps: Vec<u128> = Vec::with_capacity(3 + prep.pareto_overrides.len());
+        let mut witnesses: Vec<(Box<[usize]>, Slots)> = Vec::with_capacity(3);
+        let mut fps: Vec<u128> = Vec::with_capacity(3);
 
         if let Some(ref guarded_ov) = prep.guarded_overrides {
             let (guarded_slots, guarded_keep) = Slots::assign_from_theory(
@@ -1789,22 +1844,6 @@ fn extract_jobs_from_theory(
             if !fps.contains(&packed_slots.fingerprint) {
                 fps.push(packed_slots.fingerprint);
                 witnesses.push((packed_keep, packed_slots));
-            }
-        }
-
-        for pareto_ov in &prep.pareto_overrides {
-            let (p_slots, p_keep) = Slots::assign_from_theory(
-                &view,
-                prep.canon,
-                pareto_ov,
-                guard.as_ref(),
-                job.params,
-                job.inputs,
-                job.keep_all,
-            );
-            if !fps.contains(&p_slots.fingerprint) {
-                fps.push(p_slots.fingerprint);
-                witnesses.push((p_keep, p_slots));
             }
         }
 
@@ -2090,11 +2129,7 @@ impl StoreExporter<'_> {
                     exs.push(self.export_in_env(el_id, &el_env));
                 }
                 let v = make_term_list(self.theory, &exs);
-                let t = self.theory.make_switch(ex, v);
-                for &elem in &exs {
-                    self.theory.insert_vec_child((t, elem));
-                }
-                t
+                self.theory.make_switch(ex, v)
             }
             TermEnode::Items(xs) => {
                 let elems = expand_term_list_readonly(
@@ -2108,11 +2143,7 @@ impl StoreExporter<'_> {
                     exs.push(self.export_in_env(el_id, &el_env));
                 }
                 let v = make_term_list(self.theory, &exs);
-                let t = self.theory.make_items(v);
-                for &elem in &exs {
-                    self.theory.insert_vec_child((t, elem));
-                }
-                t
+                self.theory.make_items(v)
             }
             TermEnode::Pick(x, xs) => {
                 let ex = self.export_applied(x, &node_env);
@@ -2127,11 +2158,7 @@ impl StoreExporter<'_> {
                     exs.push(self.export_in_env(el_id, &el_env));
                 }
                 let v = make_term_list(self.theory, &exs);
-                let t = self.theory.make_pick(ex, v);
-                for &elem in &exs {
-                    self.theory.insert_vec_child((t, elem));
-                }
-                t
+                self.theory.make_pick(ex, v)
             }
             TermEnode::Index(s, start, end, shared, limit) => {
                 let lo = self.export_applied(start, &node_env);
