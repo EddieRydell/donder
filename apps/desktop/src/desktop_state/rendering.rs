@@ -59,7 +59,7 @@ impl DesktopState {
     pub(super) fn complete_render_refresh(
         &self,
         request: RenderRefreshPayload,
-        show: Result<donder_runtime::PreparedShow, String>,
+        show: Result<crate::playing::CompiledShow, String>,
     ) {
         let _authoring = lock_unpoisoned(&self.authoring);
         let snapshot = self.snapshot();
@@ -82,7 +82,6 @@ impl DesktopState {
                     events: Vec::new(),
                     controllers: crate::playing::project_controllers(request.project.project()),
                     generation: self.next_playing_generation(),
-                    compute_backend: request.compute_backend,
                 });
                 self.clear_render_error_if_set();
                 // A performance owns live output while it runs.

@@ -287,6 +287,7 @@ impl DesktopState {
             return Ok(crate::preview::PreviewContent {
                 instances: Vec::new(),
                 show: None,
+                gpu_programs: None,
                 performance: None,
             });
         };
@@ -297,9 +298,20 @@ impl DesktopState {
             {
                 return Err("The prepared show does not match the active layout.".to_string());
             }
+            let (show, gpu_programs) = match playing.map(|playing| &playing.show) {
+                None => (None, None),
+                Some(crate::playing::CompiledShow::Cpu(prepared)) => {
+                    (Some(prepared.encode()), None)
+                }
+                Some(crate::playing::CompiledShow::Gpu(gpu)) => (
+                    Some(gpu.prepared.encode()),
+                    Some(gpu.programs.iter().map(Into::into).collect()),
+                ),
+            };
             Ok(crate::preview::PreviewContent {
                 instances: geometry.instances,
-                show: playing.map(|playing| playing.show.encode()),
+                show,
+                gpu_programs,
                 performance: playing
                     .filter(|playing| {
                         matches!(playing.clock, crate::playing::PlayClock::Session(_))
@@ -370,8 +382,8 @@ mod tests {
                 playing.map(|playing| {
                     (
                         playing.id,
-                        playing.show.frame_rate(),
-                        playing.show.frame_count(),
+                        playing.prepared().frame_rate(),
+                        playing.prepared().frame_count(),
                     )
                 })
             })

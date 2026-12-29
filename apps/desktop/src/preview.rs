@@ -10,7 +10,7 @@ use tauri::{AppHandle, Manager};
 
 use crate::persistence::{PersistedPreviewWindowState, PersistenceService};
 use donder_editor::dto::{
-    AudioTransportSnapshot, AudioTransportState, ComputeBackend, PlaybackSpeed, PreviewAppearance,
+    AudioTransportSnapshot, AudioTransportState, PlaybackSpeed, PreviewAppearance,
 };
 
 mod host;
@@ -35,6 +35,7 @@ pub(crate) struct PreviewContentIdentity {
 pub(crate) struct PreviewContent {
     pub(crate) instances: Vec<[f32; 4]>,
     pub(crate) show: Option<Vec<u8>>,
+    pub(crate) gpu_programs: Option<Vec<protocol::PreviewGpuProgram>>,
     /// The performance a console show plays, whose commands follow it.
     pub(crate) performance: Option<u32>,
 }
@@ -70,7 +71,6 @@ struct PreviewProcess {
 struct PreviewServiceState {
     appearance: Option<PreviewAppearance>,
     three_d: bool,
-    compute_backend: ComputeBackend,
     process: Option<PreviewProcess>,
     next_process_id: u64,
 }
@@ -95,7 +95,6 @@ impl PreviewWindowService {
             state: Arc::new(Mutex::new(PreviewServiceState {
                 appearance: None,
                 three_d: false,
-                compute_backend: ComputeBackend::Cpu,
                 process: None,
                 next_process_id: 1,
             })),
@@ -142,39 +141,12 @@ impl PreviewWindowService {
         }
     }
 
-    /// Evaluate Preview frames on CPU or GPU, in the open Preview and the next one.
-    pub(crate) fn set_compute_backend(
-        &self,
-        compute_backend: ComputeBackend,
-    ) -> Result<(), String> {
-        let writer = {
-            let mut state = lock(&self.state);
-            if state.compute_backend == compute_backend {
-                return Ok(());
-            }
-            state.compute_backend = compute_backend;
-            state.process.as_ref().and_then(|process| {
-                process
-                    .active
-                    .load(Ordering::Acquire)
-                    .then(|| process.writer.clone())
-            })
-        };
-        match writer {
-            Some(writer) => send(
-                &writer,
-                &PreviewCommand::SetComputeBackend { compute_backend },
-            ),
-            None => Ok(()),
-        }
-    }
-
     pub(crate) fn open_or_focus(
         &self,
         app: AppHandle,
         restore: PersistedPreviewWindowState,
     ) -> Result<(), String> {
-        let (id, appearance, three_d, compute_backend, existing) = {
+        let (id, appearance, three_d, existing) = {
             let mut state = lock(&self.state);
             if let Some(process) = state
                 .process
@@ -185,7 +157,6 @@ impl PreviewWindowService {
                     process.id,
                     None,
                     state.three_d,
-                    state.compute_backend,
                     Some(process.writer.clone()),
                 )
             } else {
@@ -195,13 +166,7 @@ impl PreviewWindowService {
                     .ok_or_else(|| "Preview appearance has not been initialized.".to_string())?;
                 let id = state.next_process_id;
                 state.next_process_id = state.next_process_id.saturating_add(1);
-                (
-                    id,
-                    Some(appearance),
-                    state.three_d,
-                    state.compute_backend,
-                    None,
-                )
+                (id, Some(appearance), state.three_d, None)
             }
         };
         if let Some(writer) = existing {
@@ -209,7 +174,7 @@ impl PreviewWindowService {
         }
         let appearance =
             appearance.ok_or_else(|| "Preview appearance is unavailable.".to_string())?;
-        self.spawn(app, id, appearance, three_d, compute_backend, restore)
+        self.spawn(app, id, appearance, three_d, restore)
     }
 
     fn spawn(
@@ -218,14 +183,12 @@ impl PreviewWindowService {
         id: u64,
         appearance: PreviewAppearance,
         three_d: bool,
-        compute_backend: ComputeBackend,
         restore: PersistedPreviewWindowState,
     ) -> Result<(), String> {
         let startup = PreviewStartup {
             appearance,
             window: restore.geometry,
             three_d,
-            compute_backend,
         };
         let startup = serde_json::to_string(&startup)
             .map_err(|error| format!("Cannot encode Preview startup data: {error}"))?;
@@ -485,6 +448,7 @@ fn run_sync_loop(
                         &writer,
                         &PreviewCommand::ReplaceContent {
                             revision: content_revision,
+                            gpu_programs: content.gpu_programs,
                             instances: content.instances,
                             show: content.show,
                         },

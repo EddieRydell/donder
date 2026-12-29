@@ -1225,7 +1225,12 @@ mod tests {
         assert!(result.is_ok());
         edit(&state, "invalid: [".into());
         state.checks.working_copy.finish_pending();
-        state.complete_render_refresh(request, result.map_err(|e| e.to_string()));
+        state.complete_render_refresh(
+            request,
+            result
+                .map(crate::playing::CompiledShow::Cpu)
+                .map_err(|e| e.to_string()),
+        );
         assert_eq!(state.snapshot().project_health, ProjectHealth::Invalid);
         assert!(lock_unpoisoned(&state.playback.sequence).is_none());
     }

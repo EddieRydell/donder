@@ -102,6 +102,17 @@ pub struct ProgramDemand<'a> {
     pub enums: &'a [Identifier],
 }
 
+/// Metadata for a program lowered directly to a GPU kernel (zero VM bytecode).
+pub struct GpuProgramMeta<'a> {
+    pub inputs: usize,
+    pub scans: u16,
+    pub reads_target: bool,
+    pub uses_spatial: bool,
+    pub uses_structure: bool,
+    pub resources: &'a [Value],
+    pub enums: &'a [Identifier],
+}
+
 #[derive(Clone, Copy)]
 pub struct BindingHandle<'id> {
     program: u32,
@@ -423,6 +434,59 @@ impl<'id> ShowBuilder<'id> {
         }
         self.targets.push(target);
         TargetHandle::new(self.targets.len() - 1)
+    }
+
+    /// Register a GPU-native program (zero VM bytecode) for `key`, interning
+    /// its static resources and parameter binding into the show image.
+    pub fn bind_gpu<'a>(
+        &mut self,
+        key: usize,
+        meta: GpuProgramMeta<'_>,
+        params: impl Iterator<Item = (&'a Type, &'a Value)>,
+    ) -> BindingHandle<'id> {
+        let program = if let Some(&index) = self.definitions.get(&key) {
+            index
+        } else {
+            let resources: Vec<u32> = meta
+                .resources
+                .iter()
+                .map(|value| self.interner.value(value, meta.enums).word())
+                .collect();
+            let resources = push(&mut self.w.program_resources, resources);
+            let mut flags = 0u32;
+            if meta.reads_target {
+                flags |= format::PROGRAM_READS_TARGET;
+            }
+            if meta.uses_spatial {
+                flags |= format::PROGRAM_USES_SPATIAL;
+            }
+            if meta.uses_structure {
+                flags |= format::PROGRAM_USES_STRUCTURE;
+            }
+            self.w.programs.push(format::Program {
+                code: Range::EMPTY,
+                query_end: 0,
+                target_end: 0,
+                result: 0,
+                depth: 0,
+                scalars: donder_language::vm::Scratch::default(),
+                rows: donder_language::vm::Scratch::default(),
+                resources,
+                scans: u32::from(meta.scans),
+                inputs: meta.inputs as u32,
+                flags,
+            });
+            let index = (self.w.programs.len() - 1) as u32;
+            self.definitions.insert(key, index);
+            index
+        };
+        let params = self.interner.param_set(meta.enums, params, |_, _| {});
+        BindingHandle {
+            program,
+            params,
+            inputs: meta.inputs,
+            brand: PhantomData,
+        }
     }
 
     /// Emit one definition per selected identity. This method is never

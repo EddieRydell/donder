@@ -46,7 +46,7 @@ pub(crate) struct Database {
     store_defs: HashMap<CheckedDefinition, (Applied<Term>, Env, u32)>,
     compiled: HashMap<(TargetProfile, CompiledKey), CompiledBody>,
     pub(crate) signal_cache: HashMap<SignalDagKey, CachedSignalGraph>,
-    pub(crate) wgsl_cache: HashMap<u128, crate::gpu::GpuProgram>,
+    pub(crate) wgsl_cache: HashMap<u128, crate::gpu::BuiltGpuProgram>,
     pub(crate) search_state: Option<(
         donder_esat::engine::Theory,
         donder_esat::engine::SearchInterner,

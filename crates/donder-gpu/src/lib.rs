@@ -23,7 +23,7 @@ use std::collections::HashMap;
 use std::num::NonZeroU64;
 use std::time::Instant;
 
-use donder_compiler::{GpuProgram, PreparedGpuShow, emit_gpu_programs};
+use donder_compiler::{GpuProgram, PreparedGpuShow};
 use donder_language::{ConsoleEvent, time::SampleTime, values::Color};
 use donder_runtime::PreparedShow;
 use donder_runtime::gpu::{
@@ -117,6 +117,7 @@ pub struct BatchTimings {
 struct CachedProgramPipelines {
     main: Option<wgpu::ComputePipeline>,
     scan: Option<wgpu::ComputePipeline>,
+    group: Option<wgpu::ComputePipeline>,
 }
 
 /// Shared `wgpu` compute device and persistent fingerprint-keyed pipeline cache.
@@ -173,6 +174,7 @@ impl GpuContext {
                 storage_entry(4, false),
                 storage_entry(5, false),
                 uniform_entry(6, true),
+                storage_entry(7, false),
             ],
         });
         let program_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -351,7 +353,11 @@ impl GpuContext {
             Some(src) => Some(self.compile_wgsl(program_index, "scan", src)?),
             None => None,
         };
-        Ok(CachedProgramPipelines { main, scan })
+        let group = match &prog.group_wgsl {
+            Some(src) => Some(self.compile_wgsl(program_index, "group", src)?),
+            None => None,
+        };
+        Ok(CachedProgramPipelines { main, scan, group })
     }
 
     fn compile_wgsl(
@@ -403,6 +409,8 @@ pub struct GpuPlayback {
     show_uniform_buf: wgpu::Buffer,
     frame_buf: wgpu::Buffer,
     scan_buf: wgpu::Buffer,
+    group_buf: wgpu::Buffer,
+    group_capacity: usize,
 
     dispatch_buf: wgpu::Buffer,
     dispatch_capacity: usize,
@@ -421,18 +429,6 @@ pub struct GpuPlayback {
 }
 
 impl GpuPlayback {
-    /// Allocate GPU resources directly from a [`PreparedShow`] (emitting WGSL
-    /// only for programs whose fingerprint is not yet cached in `ctx`).
-    pub fn from_prepared(
-        ctx: &mut GpuContext,
-        prepared: PreparedShow,
-        max_batch_frames: u32,
-    ) -> Result<Self, GpuError> {
-        let programs = emit_gpu_programs(&prepared);
-        let gpu_show = PreparedGpuShow { prepared, programs };
-        Self::new(ctx, &gpu_show, max_batch_frames)
-    }
-
     /// Allocate GPU resources for `show` (compiling any missing pipelines into
     /// `ctx`) with capacity for up to `max_batch_frames` frames per batch.
     pub fn new(
@@ -498,6 +494,8 @@ impl GpuPlayback {
         let dispatch_buf = create_dispatch_buf(&ctx.device, dispatch_capacity);
         let batch_words_capacity = 4096usize;
         let batch_words_buf = create_batch_words_buf(&ctx.device, batch_words_capacity);
+        let group_capacity = 256usize;
+        let group_buf = create_group_buf(&ctx.device, group_capacity);
         let pass_uniform_capacity = 128usize;
         let pass_uniform_buf =
             create_pass_uniform_buf(&ctx.device, pass_uniform_capacity, ctx.uniform_stride);
@@ -533,6 +531,7 @@ impl GpuPlayback {
             &frame_buf,
             &scan_buf,
             &pass_uniform_buf,
+            &group_buf,
         );
         let extract_bg = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("donder-gpu extract bind group"),
@@ -559,8 +558,7 @@ impl GpuPlayback {
             .map(|p| p.fingerprint)
             .collect::<Vec<_>>()
             .into_boxed_slice();
-        let scheduler =
-            GpuScheduler::new(show.prepared.clone(), &static_data, show.program_tables());
+        let scheduler = GpuScheduler::new(show.prepared.clone(), &static_data, show.program_info());
 
         Ok(Self {
             scheduler,
@@ -574,6 +572,8 @@ impl GpuPlayback {
             show_uniform_buf,
             frame_buf,
             scan_buf,
+            group_buf,
+            group_capacity,
             dispatch_buf,
             dispatch_capacity,
             batch_words_buf,
@@ -1152,6 +1152,12 @@ impl GpuPlayback {
             self.batch_words_buf = create_batch_words_buf(&ctx.device, self.batch_words_capacity);
             rebuild_bg = true;
         }
+        let needed_group = (batch.group_words as usize).max(1);
+        if needed_group > self.group_capacity {
+            self.group_capacity = needed_group.next_power_of_two();
+            self.group_buf = create_group_buf(&ctx.device, self.group_capacity);
+            rebuild_bg = true;
+        }
 
         let mut pass_groups: Vec<Vec<(PassKind, u32, u32, u32)>> = Vec::new();
         let mut current_group: Vec<(PassKind, u32, u32, u32)> = Vec::new();
@@ -1192,6 +1198,11 @@ impl GpuPlayback {
                     count,
                     max_pixels.div_ceil(WORKGROUP_SIZE),
                 ),
+                GpuPass::GroupReduce {
+                    program,
+                    start,
+                    count,
+                } => (PassKind::GroupReduce(program), start, count, 1),
                 GpuPass::Scan {
                     program,
                     start,
@@ -1250,6 +1261,7 @@ impl GpuPlayback {
                 &self.frame_buf,
                 &self.scan_buf,
                 &self.pass_uniform_buf,
+                &self.group_buf,
             );
         }
 
@@ -1303,6 +1315,13 @@ impl GpuPlayback {
                     PassKind::Copy => &ctx.copy_pipeline,
                     PassKind::MixMax => &ctx.mix_pipeline,
                     PassKind::Fill => &ctx.fill_pipeline,
+                    PassKind::GroupReduce(prog_idx) => {
+                        let fp = self.program_fingerprints[prog_idx as usize];
+                        let Some(Some(p)) = ctx.pipelines.get(&fp).map(|c| c.group.as_ref()) else {
+                            continue;
+                        };
+                        p
+                    }
                     PassKind::Scan(prog_idx) => {
                         let fp = self.program_fingerprints[prog_idx as usize];
                         let Some(Some(p)) = ctx.pipelines.get(&fp).map(|c| c.scan.as_ref()) else {
@@ -1397,6 +1416,7 @@ enum PassKind {
     Copy,
     MixMax,
     Fill,
+    GroupReduce(u32),
     Scan(u32),
     Program(u32),
 }
@@ -1477,6 +1497,15 @@ fn create_batch_words_buf(device: &wgpu::Device, capacity: usize) -> wgpu::Buffe
     })
 }
 
+fn create_group_buf(device: &wgpu::Device, capacity: usize) -> wgpu::Buffer {
+    device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("donder-gpu group_buffers"),
+        size: (capacity * 4) as u64,
+        usage: wgpu::BufferUsages::STORAGE,
+        mapped_at_creation: false,
+    })
+}
+
 fn create_pass_uniform_buf(device: &wgpu::Device, capacity: usize, stride: u32) -> wgpu::Buffer {
     device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("donder-gpu pass_info"),
@@ -1496,6 +1525,7 @@ fn make_program_bg(
     frame_buf: &wgpu::Buffer,
     scan_buf: &wgpu::Buffer,
     pass_uniform_buf: &wgpu::Buffer,
+    group_buf: &wgpu::Buffer,
 ) -> wgpu::BindGroup {
     ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("donder-gpu program bind group"),
@@ -1532,6 +1562,10 @@ fn make_program_bg(
                     offset: 0,
                     size: NonZeroU64::new(16),
                 }),
+            },
+            wgpu::BindGroupEntry {
+                binding: 7,
+                resource: group_buf.as_entire_binding(),
             },
         ],
     })

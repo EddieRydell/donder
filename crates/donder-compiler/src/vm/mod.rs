@@ -24,7 +24,7 @@ mod registers;
 mod schedule;
 mod search;
 pub(crate) use registers::{
-    Loop, LoopId, Registers, SignalSlots, Slots, Stage1Guard, TheoryExtractView, VReg,
+    Loop, LoopId, LoopSet, Registers, SignalSlots, Slots, Stage1Guard, TheoryExtractView, VReg,
 };
 mod seed;
 mod spatial;

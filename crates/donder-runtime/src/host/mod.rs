@@ -14,10 +14,10 @@ pub use render::{RenderedRaster, render_clip_raster};
 
 #[cfg(feature = "builder")]
 pub use builder::{
-    BindingCost, BindingHandle, ClipHandle, ClipStrip, ConsoleProgram, ConsoleRouting, ImageCost,
-    LengthSource, LiveStore, OutputHandle, PortBlack, ProgramDemand, RoutedAction, RoutedClip,
-    RoutedLength, RoutedOn, RoutedValue, ShowBuilder, ShowDomain, ShowMemory, SignalHandle,
-    TargetHandle,
+    BindingCost, BindingHandle, ClipHandle, ClipStrip, ConsoleProgram, ConsoleRouting,
+    GpuProgramMeta, ImageCost, LengthSource, LiveStore, OutputHandle, PortBlack, ProgramDemand,
+    RoutedAction, RoutedClip, RoutedLength, RoutedOn, RoutedValue, ShowBuilder, ShowDomain,
+    ShowMemory, SignalHandle, TargetHandle,
 };
 pub use clip::{ClipRaster, ShowClip};
 

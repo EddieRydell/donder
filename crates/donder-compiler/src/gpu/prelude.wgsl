@@ -43,13 +43,29 @@ struct DispatchItem {
     pixel_count: u32,
     out_buffer: u32,
     compose_mode: u32,
-    scalar_base: u32,
-    flag_base: u32,
-    table_base: u32,
     param_words_base: u32,
     param_res_base: u32,
     prog_res_base: u32,
     scan_base: u32,
+    group_base: u32,
+    time_bits: u32,
+    duration_bits: u32,
+    origin_bits: u32,
+    frame_rate_bits: u32,
+    target_pixel_count: u32,
+    origin_ticks: u32,
+    extent_min_x: u32,
+    extent_min_y: u32,
+    extent_min_z: u32,
+    extent_max_x: u32,
+    extent_max_y: u32,
+    extent_max_z: u32,
+    extent_members: u32,
+    extent_strands: u32,
+    extent_strand_length: u32,
+    live_values_base: u32,
+    live_tracks_base: u32,
+    live_ticks_base: u32,
     in_buf0: u32,
     in_buf1: u32,
     in_buf2: u32,
@@ -63,6 +79,7 @@ struct DispatchItem {
 @group(0) @binding(4) var<storage, read_write> frame_buffers: array<atomic<u32>>;
 @group(0) @binding(5) var<storage, read_write> scan_buffers: array<u32>;
 @group(0) @binding(6) var<uniform> pass_info: vec4<u32>;
+@group(0) @binding(7) var<storage, read_write> group_buffers: array<u32>;
 
 const NAN_BITS: u32 = 0x7fc00000u;
 
@@ -661,8 +678,34 @@ fn sample_curve_crossing(curve_idx: u32, target_val: f32, bound: f32, is_last: b
 }
 
 // @SECTION:marks
-fn sample_mark_at(mark_idx: u32, idx: i32) -> f32 {
-    let mb = show.off_marks + mark_idx * 10u;
+fn live_mark_first(tr_start: u32, tr_len: u32, origin: u32, live_ticks_base: u32) -> u32 {
+    var lo = 0u;
+    var hi = tr_len;
+    while (lo < hi) {
+        let mid = (lo + hi) >> 1u;
+        if (batch_words[live_ticks_base + tr_start + mid] < origin) {
+            lo = mid + 1u;
+        } else {
+            hi = mid;
+        }
+    }
+    return lo;
+}
+
+fn sample_mark_at(d: DispatchItem, mark_idx: u32, idx: i32) -> f32 {
+    let mb = show.off_marks + mark_idx * 11u;
+    let live = static_data[mb + 10u];
+    if (live != 0xffffffffu) {
+        let tr_start = batch_words[d.live_tracks_base + live * 2u];
+        let tr_len = batch_words[d.live_tracks_base + live * 2u + 1u];
+        let first = live_mark_first(tr_start, tr_len, d.origin_ticks, d.live_ticks_base);
+        let len = tr_len - first;
+        if (idx < 0 || u32(idx) >= len) {
+            return nan_f32();
+        }
+        let tick = batch_words[d.live_ticks_base + tr_start + first + u32(idx)];
+        return f32(tick - d.origin_ticks) * 1e-6;
+    }
     let track_start = static_data[mb];
     let first = static_data[mb + 7u];
     let end = static_data[mb + 8u];
@@ -675,8 +718,19 @@ fn sample_mark_at(mark_idx: u32, idx: i32) -> f32 {
     return f32(tick - origin) * 1e-6;
 }
 
-fn sample_mark_duration(mark_idx: u32, idx: i32) -> f32 {
-    let mb = show.off_marks + mark_idx * 10u;
+fn sample_mark_duration(d: DispatchItem, mark_idx: u32, idx: i32) -> f32 {
+    let mb = show.off_marks + mark_idx * 11u;
+    let live = static_data[mb + 10u];
+    if (live != 0xffffffffu) {
+        let tr_start = batch_words[d.live_tracks_base + live * 2u];
+        let tr_len = batch_words[d.live_tracks_base + live * 2u + 1u];
+        let first = live_mark_first(tr_start, tr_len, d.origin_ticks, d.live_ticks_base);
+        let len = tr_len - first;
+        if (idx < 0 || u32(idx) >= len) {
+            return nan_f32();
+        }
+        return 0.0;
+    }
     let dur_start = static_data[mb + 2u];
     let dur_len = static_data[mb + 3u];
     let first = static_data[mb + 7u];
@@ -688,15 +742,42 @@ fn sample_mark_duration(mark_idx: u32, idx: i32) -> f32 {
     if (dur_len == 0u) {
         return 0.0;
     }
-    let d = static_data[show.off_mark_ticks + dur_start + first + u32(idx)];
-    return f32(d) * 1e-6;
+    let dur = static_data[show.off_mark_ticks + dur_start + first + u32(idx)];
+    return f32(dur) * 1e-6;
 }
 
-fn sample_mark_last_index(mark_idx: u32, seconds: f32) -> i32 {
+fn sample_mark_last_index(d: DispatchItem, mark_idx: u32, seconds: f32) -> i32 {
     if (seconds < 0.0 || is_nan_f32(seconds)) {
         return -1;
     }
-    let mb = show.off_marks + mark_idx * 10u;
+    let mb = show.off_marks + mark_idx * 11u;
+    let live = static_data[mb + 10u];
+    let ticks_off = u32(clamp(seconds * 1000000.0, 0.0, 4294967040.0));
+    if (live != 0xffffffffu) {
+        let tr_start = batch_words[d.live_tracks_base + live * 2u];
+        let tr_len = batch_words[d.live_tracks_base + live * 2u + 1u];
+        let first = live_mark_first(tr_start, tr_len, d.origin_ticks, d.live_ticks_base);
+        let len = tr_len - first;
+        if (len == 0u) {
+            return -1;
+        }
+        let at = d.origin_ticks + ticks_off;
+        var lo = 0u;
+        var hi = len;
+        while (lo < hi) {
+            let mid = (lo + hi) >> 1u;
+            let t = batch_words[d.live_ticks_base + tr_start + first + mid];
+            if (t <= at) {
+                lo = mid + 1u;
+            } else {
+                hi = mid;
+            }
+        }
+        if (lo == 0u) {
+            return -1;
+        }
+        return i32(lo - 1u);
+    }
     let track_start = static_data[mb];
     let first = static_data[mb + 7u];
     let end = static_data[mb + 8u];
@@ -705,7 +786,6 @@ fn sample_mark_last_index(mark_idx: u32, seconds: f32) -> i32 {
     if (len == 0u) {
         return -1;
     }
-    let ticks_off = u32(clamp(seconds * 1000000.0, 0.0, 4294967040.0));
     let at = origin + ticks_off;
     var lo = 0u;
     var hi = len;
@@ -724,11 +804,14 @@ fn sample_mark_last_index(mark_idx: u32, seconds: f32) -> i32 {
     return i32(lo - 1u);
 }
 
-fn sample_mark_text(mark_idx: u32, idx: i32, ch: i32) -> i32 {
+fn sample_mark_text(d: DispatchItem, mark_idx: u32, idx: i32, ch: i32) -> i32 {
     if (idx < 0 || ch < 0) {
         return 0;
     }
-    let mb = show.off_marks + mark_idx * 10u;
+    let mb = show.off_marks + mark_idx * 11u;
+    if (static_data[mb + 10u] != 0xffffffffu) {
+        return 0;
+    }
     let codes_start = static_data[mb + 4u];
     let spans_start = static_data[mb + 5u];
     let spans_len = static_data[mb + 6u];
@@ -897,11 +980,28 @@ fn sample_image_color(img_idx: u32, frame: i32, x: f32, y: f32) -> vec3<f32> {
 }
 
 // @SECTION:tail
-fn resource_length(is_marks: bool, res_idx: u32) -> i32 {
-    if (is_marks) {
-        let mb = show.off_marks + res_idx * 10u;
-        return i32(static_data[mb + 8u] - static_data[mb + 7u]);
+fn mark_length(d: DispatchItem, res_idx: u32) -> i32 {
+    let mb = show.off_marks + res_idx * 11u;
+    let live = static_data[mb + 10u];
+    if (live != 0xffffffffu) {
+        let tr_start = batch_words[d.live_tracks_base + live * 2u];
+        let tr_len = batch_words[d.live_tracks_base + live * 2u + 1u];
+        var lo = 0u;
+        var hi = tr_len;
+        while (lo < hi) {
+            let mid = (lo + hi) >> 1u;
+            if (batch_words[d.live_ticks_base + tr_start + mid] < d.origin_ticks) {
+                lo = mid + 1u;
+            } else {
+                hi = mid;
+            }
+        }
+        return i32(tr_len - lo);
     }
+    return i32(static_data[mb + 8u] - static_data[mb + 7u]);
+}
+
+fn array_length(res_idx: u32) -> i32 {
     return i32(static_data[show.off_arrays + res_idx * 2u + 1u]);
 }
 
@@ -912,4 +1012,8 @@ fn read_color_table(color_idx: u32) -> vec3<f32> {
         bitcast<f32>(static_data[cb + 1u]),
         bitcast<f32>(static_data[cb + 2u]),
     );
+}
+
+fn read_live_value(d: DispatchItem, idx: i32) -> f32 {
+    return bitcast<f32>(batch_words[d.live_values_base + u32(idx)]);
 }

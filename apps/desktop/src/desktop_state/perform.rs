@@ -352,14 +352,17 @@ impl DesktopState {
             .show(donder_model::ShowId::Console(console_id), Retain::All)
             .map_err(|e| e.to_string())?;
         let compute_backend = self.snapshot().settings.compute_backend;
-        let profile = match compute_backend {
-            donder_editor::dto::ComputeBackend::Cpu => donder_compiler::TargetProfile::CpuVm,
-            donder_editor::dto::ComputeBackend::Gpu => donder_compiler::TargetProfile::GpuWgsl,
-        };
-        let prepared = perform
-            .compiler
-            .compile_for_profile(selected.program(), profile)
-            .map_err(|e| format!("Console {} cannot be prepared: {e}", described.name))?;
+        let show = match compute_backend {
+            donder_editor::dto::ComputeBackend::Cpu => perform
+                .compiler
+                .compile(selected.program())
+                .map(crate::playing::CompiledShow::Cpu),
+            donder_editor::dto::ComputeBackend::Gpu => perform
+                .compiler
+                .compile_gpu(selected.program())
+                .map(|gpu| crate::playing::CompiledShow::Gpu(Box::new(gpu))),
+        }
+        .map_err(|e| format!("Console {} cannot be prepared: {e}", described.name))?;
         let Some(console) = project.view::<donder_model::Console>(console_id) else {
             unreachable!("arming found the console");
         };
@@ -534,7 +537,7 @@ impl DesktopState {
                 )
             }
             None => (
-                PlayClock::Session(SessionClock::start(prepared.duration())),
+                PlayClock::Session(SessionClock::start(show.prepared().duration())),
                 HashMap::new(),
                 Vec::new(),
                 Vec::new(),
@@ -547,12 +550,11 @@ impl DesktopState {
         perform.performance = Some(Performance {
             playing: Playing {
                 id: donder_model::ShowId::Console(console_id),
-                show: prepared,
+                show,
                 clock,
                 events,
                 controllers: crate::playing::project_controllers(project),
                 generation,
-                compute_backend,
             },
             listening,
             console_id,
@@ -572,6 +574,27 @@ impl DesktopState {
             osc_wanted,
         });
         Ok(())
+    }
+
+    /// Re-arm an active performance after switching the compute backend setting.
+    pub(super) fn rearm_performance_for_backend(&self, session: &ProjectSession) {
+        let rearmed = {
+            let mut perform = lock_unpoisoned(&self.playback.perform);
+            let Some((id, described)) = perform
+                .performance
+                .as_ref()
+                .map(|current| (current.console_id, current.console.clone()))
+            else {
+                return;
+            };
+            self.arm_performance(&mut perform, session, id, described, true)
+                .is_ok()
+        };
+        if rearmed {
+            self.preview_wake.notify();
+            self.restart_live_output();
+            self.schedule_device_reconcile();
+        }
     }
 
     /// The accepted project `session` changed the console being performed, or an
@@ -899,7 +922,7 @@ impl DesktopState {
     fn render_performance_colors(&self) -> Option<Vec<donder_language::values::Color>> {
         let perform = lock_unpoisoned(&self.playback.perform);
         let performance = perform.performance.as_ref()?;
-        let mut playback = performance.playing.show.clone().into_playback();
+        let mut playback = performance.playing.prepared().clone().into_playback();
         for event in &performance.playing.events {
             playback.apply(*event);
         }

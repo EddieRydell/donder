@@ -43,13 +43,29 @@ struct DispatchItem {
     pixel_count: u32,
     out_buffer: u32,
     compose_mode: u32,
-    scalar_base: u32,
-    flag_base: u32,
-    table_base: u32,
     param_words_base: u32,
     param_res_base: u32,
     prog_res_base: u32,
     scan_base: u32,
+    group_base: u32,
+    time_bits: u32,
+    duration_bits: u32,
+    origin_bits: u32,
+    frame_rate_bits: u32,
+    target_pixel_count: u32,
+    origin_ticks: u32,
+    extent_min_x: u32,
+    extent_min_y: u32,
+    extent_min_z: u32,
+    extent_max_x: u32,
+    extent_max_y: u32,
+    extent_max_z: u32,
+    extent_members: u32,
+    extent_strands: u32,
+    extent_strand_length: u32,
+    live_values_base: u32,
+    live_tracks_base: u32,
+    live_ticks_base: u32,
     in_buf0: u32,
     in_buf1: u32,
     in_buf2: u32,
@@ -63,6 +79,7 @@ struct DispatchItem {
 @group(0) @binding(4) var<storage, read_write> frame_buffers: array<atomic<u32>>;
 @group(0) @binding(5) var<storage, read_write> scan_buffers: array<u32>;
 @group(0) @binding(6) var<uniform> pass_info: vec4<u32>;
+@group(0) @binding(7) var<storage, read_write> group_buffers: array<u32>;
 
 const ZERO_ORD: u32 = 0x80000000u;
 

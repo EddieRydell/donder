@@ -180,18 +180,17 @@ impl DesktopState {
                                         donder_model::Retain::All,
                                     )
                                     .map_err(|e| e.to_string())
-                                    .and_then(|selected| {
-                                        let profile = match request.compute_backend {
-                                            donder_editor::dto::ComputeBackend::Cpu => {
-                                                donder_compiler::TargetProfile::CpuVm
-                                            }
-                                            donder_editor::dto::ComputeBackend::Gpu => {
-                                                donder_compiler::TargetProfile::GpuWgsl
-                                            }
-                                        };
-                                        compiler
-                                            .compile_for_profile(selected.program(), profile)
-                                            .map_err(|e| e.to_string())
+                                    .and_then(|selected| match request.compute_backend {
+                                        donder_editor::dto::ComputeBackend::Cpu => compiler
+                                            .compile(selected.program())
+                                            .map(crate::playing::CompiledShow::Cpu)
+                                            .map_err(|e| e.to_string()),
+                                        donder_editor::dto::ComputeBackend::Gpu => compiler
+                                            .compile_gpu(selected.program())
+                                            .map(|gpu| {
+                                                crate::playing::CompiledShow::Gpu(Box::new(gpu))
+                                            })
+                                            .map_err(|e| e.to_string()),
                                     });
                                 if let Some(state) = render_state.upgrade() {
                                     DesktopState(state).complete_render_refresh(request, result);
@@ -370,7 +369,8 @@ impl DesktopState {
             self.schedule_working_copy(false);
         }
         if changed_compute && let Some(project) = self.project_session() {
-            self.schedule_render_refresh(project);
+            self.schedule_render_refresh(project.clone());
+            self.rearm_performance_for_backend(&project);
         }
         snapshot
     }

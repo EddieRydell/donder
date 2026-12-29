@@ -131,7 +131,6 @@ fn view_for(three_d: bool) -> PreviewView {
 impl PreviewHostApplication {
     fn new(startup: PreviewStartup) -> Result<Self, String> {
         let style = PreviewStyle::from_appearance(startup.appearance)?;
-        let compute_backend = startup.compute_backend;
         Ok(Self {
             view: view_for(startup.three_d),
             startup,
@@ -139,7 +138,7 @@ impl PreviewHostApplication {
             surface: None,
             renderer: None,
             scene: PreviewScene::new(0, Vec::new()),
-            playback: PreviewPlayback::new(style.unlit_color(), compute_backend),
+            playback: PreviewPlayback::new(style.unlit_color()),
             style,
             display: None,
             retry_at: None,
@@ -217,10 +216,11 @@ impl PreviewHostApplication {
         let result = match command {
             PreviewCommand::ReplaceContent {
                 revision,
+                gpu_programs,
                 instances,
                 show,
             } => self
-                .replace_content(revision, instances, show)
+                .replace_content(revision, gpu_programs, instances, show)
                 .map(|()| CommandEffect::Redraw),
             PreviewCommand::ConsoleEvents { events } => {
                 self.playback.apply_console_events(&events);
@@ -254,13 +254,6 @@ impl PreviewHostApplication {
                 self.view = view_for(three_d);
                 self.dragging_from = None;
                 Ok(CommandEffect::Redraw)
-            }
-            PreviewCommand::SetComputeBackend { compute_backend } => {
-                self.startup.compute_backend = compute_backend;
-                self.playback
-                    .set_compute_backend(compute_backend)
-                    .map(|()| CommandEffect::Redraw)
-                    .map_err(|error| error.to_string())
             }
             PreviewCommand::Focus => {
                 if let Some(window) = self.window.as_ref() {
@@ -301,11 +294,13 @@ impl PreviewHostApplication {
     fn replace_content(
         &mut self,
         revision: u64,
+        gpu_programs: Option<Vec<super::protocol::PreviewGpuProgram>>,
         instances: Vec<[f32; 4]>,
         show: Option<Vec<u8>>,
     ) -> Result<(), String> {
+        let gpu_programs = gpu_programs.map(|progs| progs.into_iter().map(Into::into).collect());
         self.playback
-            .replace_content(show.as_deref(), instances.len())
+            .replace_content(show.as_deref(), gpu_programs, instances.len())
             .map_err(|error| format!("Cannot load Preview content: {error}"))?;
         self.scene = PreviewScene::new(
             revision,

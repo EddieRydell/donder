@@ -1,6 +1,6 @@
 use std::time::Instant;
 
-use donder_editor::dto::ComputeBackend;
+use donder_compiler::{GpuProgram, PreparedGpuShow};
 use donder_gpu::{GpuAdapterInfo, GpuContext, GpuPlayback, GpuPreviewTarget};
 use donder_language::ConsoleEvent;
 use donder_language::sample_time_from_seconds_f64;
@@ -86,7 +86,6 @@ pub(crate) enum PreviewFrame<'a> {
 pub(crate) struct PreviewPlayback {
     /// A sequence, or a console and the commands it has received.
     content: Option<PlaybackEngine>,
-    compute_backend: ComputeBackend,
     gpu: Option<GpuContext>,
     colors: Vec<PreviewColor>,
     unlit: PreviewColor,
@@ -98,10 +97,9 @@ pub(crate) struct PreviewPlayback {
 }
 
 impl PreviewPlayback {
-    pub(crate) fn new(unlit: PreviewColor, compute_backend: ComputeBackend) -> Self {
+    pub(crate) fn new(unlit: PreviewColor) -> Self {
         Self {
             content: None,
-            compute_backend,
             gpu: None,
             colors: Vec::new(),
             unlit,
@@ -131,38 +129,25 @@ impl PreviewPlayback {
         self.gpu = Some(GpuContext::from_device(adapter_info, device, queue));
     }
 
-    pub(crate) fn set_compute_backend(
-        &mut self,
-        compute_backend: ComputeBackend,
-    ) -> Result<(), PreviewPlaybackError> {
-        if self.compute_backend == compute_backend {
-            return Ok(());
-        }
-        self.compute_backend = compute_backend;
-        let prepared = match self.content.take() {
-            None => return Ok(()),
-            Some(PlaybackEngine::Cpu(pb)) => pb.prepared().clone(),
-            Some(PlaybackEngine::Gpu { playback, .. }) => playback.prepared().clone(),
-        };
-        self.content = Some(self.build_engine(prepared)?);
-        self.last_frame = None;
-        Ok(())
-    }
-
     fn build_engine(
         &mut self,
         prepared: PreparedShow,
+        gpu_programs: Option<Vec<GpuProgram>>,
     ) -> Result<PlaybackEngine, PreviewPlaybackError> {
-        match self.compute_backend {
-            ComputeBackend::Cpu => Ok(PlaybackEngine::Cpu(Box::new(prepared.into_playback()))),
-            ComputeBackend::Gpu => {
+        match gpu_programs {
+            None => Ok(PlaybackEngine::Cpu(Box::new(prepared.into_playback()))),
+            Some(programs) => {
                 let ctx = match &mut self.gpu {
                     Some(ctx) => ctx,
                     slot @ None => slot.insert(
                         GpuContext::new().map_err(|e| PreviewPlaybackError::Gpu(e.to_string()))?,
                     ),
                 };
-                let pb = GpuPlayback::from_prepared(ctx, prepared, 1)
+                let gpu_show = PreparedGpuShow {
+                    prepared,
+                    programs: programs.into_boxed_slice(),
+                };
+                let pb = GpuPlayback::new(ctx, &gpu_show, 1)
                     .map_err(|e| PreviewPlaybackError::Gpu(e.to_string()))?;
                 let target = pb.create_preview_target(ctx, 1);
                 Ok(PlaybackEngine::Gpu {
@@ -186,6 +171,7 @@ impl PreviewPlayback {
     pub(crate) fn replace_content(
         &mut self,
         show: Option<&[u8]>,
+        gpu_programs: Option<Vec<GpuProgram>>,
         instance_count: usize,
     ) -> Result<(), PreviewPlaybackError> {
         let content = match show {
@@ -198,7 +184,7 @@ impl PreviewPlayback {
                         scene: instance_count,
                     });
                 }
-                Some(self.build_engine(prepared)?)
+                Some(self.build_engine(prepared, gpu_programs)?)
             }
         };
         self.content = content;

@@ -190,4 +190,17 @@ impl Compiler {
         let signal = self.place(root, builder, placement);
         Ok((signal, memory))
     }
+
+    pub(crate) fn realize_gpu<'id>(
+        &mut self,
+        placement: Placement<'id>,
+        root: Id,
+        builder: &mut ShowBuilder<'id>,
+    ) -> Result<(Option<SignalHandle<'id>>, Vec<crate::gpu::GpuProgram>), TargetError> {
+        self.saturate(None);
+        self.db.release_scratch();
+        let _score = self.extract(root)?;
+        let (signal, programs) = self.place_gpu(root, builder, placement);
+        Ok((signal, programs))
+    }
 }

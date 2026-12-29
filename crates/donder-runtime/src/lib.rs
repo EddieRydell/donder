@@ -32,9 +32,9 @@ pub use host::{ClipRaster, RenderedRaster, ShowClip, gpu, render_clip_raster};
 pub mod builder {
     pub use crate::host::{
         BindingCost, BindingHandle, ClipHandle, ClipStrip, ConsoleProgram, ConsoleRouting,
-        ImageCost, LengthSource, LiveStore, OutputHandle, PortBlack, ProgramDemand, RoutedAction,
-        RoutedClip, RoutedLength, RoutedOn, RoutedValue, ShowBuilder, ShowDomain, ShowMemory,
-        SignalHandle, TargetHandle,
+        GpuProgramMeta, ImageCost, LengthSource, LiveStore, OutputHandle, PortBlack, ProgramDemand,
+        RoutedAction, RoutedClip, RoutedLength, RoutedOn, RoutedValue, ShowBuilder, ShowDomain,
+        ShowMemory, SignalHandle, TargetHandle,
     };
 }
 

@@ -55,6 +55,9 @@ impl LoopSet {
     pub(crate) fn contains(&self, id: LoopId) -> bool {
         self.0.contains(&id)
     }
+    pub(crate) fn is_subset(&self, other: &Self) -> bool {
+        self.0.is_subset(&other.0)
+    }
     pub(crate) fn is_empty(&self) -> bool {
         self.0.is_empty()
     }

@@ -35,7 +35,7 @@ mod semantics;
 #[cfg(any(test, feature = "tooling"))]
 pub use semantics::{Observation, Reference, reference};
 
-pub use gpu::{GpuProgram, PreparedGpuShow, emit_gpu_programs};
+pub use gpu::{GpuProgram, PreparedGpuShow};
 pub use optimize::dag_extract::TargetProfile;
 
 #[cfg(not(any(test, feature = "tooling")))]

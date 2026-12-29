@@ -4,7 +4,7 @@
 
 use std::time::{Duration, Instant};
 
-use donder_editor::dto::{AudioTransportSnapshot, AudioTransportState, ComputeBackend};
+use donder_editor::dto::{AudioTransportSnapshot, AudioTransportState};
 use donder_gpu::{GpuContext, GpuOutputPacker, GpuPlayback};
 use donder_language::sample_time_from_seconds_f64;
 use donder_language::time::PlaybackRate;
@@ -18,11 +18,27 @@ use donder_runtime::{PreparedShow, ShowPlayback};
 
 use crate::audio::{AudioEngine, Timeline};
 
+/// A compiled show targeting either the portable CPU VM or direct WGSL GPU shaders.
+#[derive(Clone)]
+pub(crate) enum CompiledShow {
+    Cpu(PreparedShow),
+    Gpu(Box<donder_compiler::PreparedGpuShow>),
+}
+
+impl CompiledShow {
+    pub(crate) fn prepared(&self) -> &PreparedShow {
+        match self {
+            Self::Cpu(prepared) => prepared,
+            Self::Gpu(gpu) => &gpu.prepared,
+        }
+    }
+}
+
 /// A show that plays, and the clock it plays on.
 #[derive(Clone)]
 pub(crate) struct Playing {
     pub(crate) id: ShowId,
-    pub(crate) show: PreparedShow,
+    pub(crate) show: CompiledShow,
     pub(crate) clock: PlayClock,
     /// A performance's inputs so far, in order; none for a sequence.
     pub(crate) events: Vec<ConsoleEvent>,
@@ -31,8 +47,6 @@ pub(crate) struct Playing {
     pub(crate) controllers: Vec<(ControllerId, Controller)>,
     /// Numbers what plays, so a follower tells one show from the next.
     pub(crate) generation: u32,
-    /// Compute target chosen when this show was prepared.
-    pub(crate) compute_backend: ComputeBackend,
 }
 
 /// The clock a show plays on.
@@ -108,9 +122,13 @@ impl Playing {
         }
     }
 
+    pub(crate) fn prepared(&self) -> &PreparedShow {
+        self.show.prepared()
+    }
+
     /// Each fixture's id and pixel count, in prepared order.
     pub(crate) fn fixtures(&self) -> Vec<(u32, usize)> {
-        self.show
+        self.prepared()
             .fixtures()
             .iter()
             .map(|fixture| (fixture.id, fixture.pixel_count as usize))
@@ -157,16 +175,16 @@ pub(crate) struct OutputTick<'a> {
 
 impl PlayingOutput {
     pub(crate) fn new(playing: Playing) -> Result<Self, String> {
-        let engine = match playing.compute_backend {
-            ComputeBackend::Cpu => {
-                OutputEngine::Cpu(Box::new(playing.show.clone().into_playback()))
+        let engine = match &playing.show {
+            CompiledShow::Cpu(prepared) => {
+                OutputEngine::Cpu(Box::new(prepared.clone().into_playback()))
             }
-            ComputeBackend::Gpu => {
+            CompiledShow::Gpu(gpu_show) => {
                 let mut ctx = GpuContext::new().map_err(|e| e.to_string())?;
-                let output_bytes = playing.show.output_bytes();
-                let plan = playing.show.gpu_native_output_plan();
-                let playback = GpuPlayback::from_prepared(&mut ctx, playing.show.clone(), 1)
-                    .map_err(|e| e.to_string())?;
+                let output_bytes = gpu_show.prepared.output_bytes();
+                let plan = gpu_show.prepared.gpu_native_output_plan();
+                let playback =
+                    GpuPlayback::new(&mut ctx, gpu_show, 1).map_err(|e| e.to_string())?;
                 let packer = playback.create_output_packer(&ctx, &plan);
                 OutputEngine::Gpu(Box::new(GpuOutputEngine {
                     ctx,
@@ -210,7 +228,7 @@ impl PlayingOutput {
         &mut self,
         audio: &AudioTransportSnapshot,
     ) -> Result<OutputTick<'_>, PlayingRenderError> {
-        let frame_rate = self.playing.show.frame_rate();
+        let frame_rate = self.playing.prepared().frame_rate();
         let (generation, time, interval, moving) = match self.playing.clock {
             PlayClock::Audio => {
                 if matches!(

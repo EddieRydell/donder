@@ -2,10 +2,47 @@ use serde::{Deserialize, Serialize};
 
 use crate::persistence::PersistedWindowState;
 use donder_device_protocol::console::{EVENT_BYTES, decode_event, encode_event};
-use donder_editor::dto::{AudioTransportState, ComputeBackend, PlaybackSpeed, PreviewAppearance};
+use donder_editor::dto::{AudioTransportState, PlaybackSpeed, PreviewAppearance};
 use donder_language::ConsoleEvent;
 
 pub(crate) const PREVIEW_HOST_ARGUMENT: &str = "--donder-preview-host";
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct PreviewGpuProgram {
+    pub(crate) fingerprint: u128,
+    pub(crate) wgsl: Option<String>,
+    pub(crate) scan_wgsl: Option<String>,
+    pub(crate) group_wgsl: Option<String>,
+    pub(crate) group_slots: u32,
+    pub(crate) has_scans: bool,
+}
+
+impl From<&donder_compiler::GpuProgram> for PreviewGpuProgram {
+    fn from(prog: &donder_compiler::GpuProgram) -> Self {
+        Self {
+            fingerprint: prog.fingerprint,
+            wgsl: prog.wgsl.as_deref().map(str::to_owned),
+            scan_wgsl: prog.scan_wgsl.as_deref().map(str::to_owned),
+            group_wgsl: prog.group_wgsl.as_deref().map(str::to_owned),
+            group_slots: prog.group_slots,
+            has_scans: prog.has_scans,
+        }
+    }
+}
+
+impl From<PreviewGpuProgram> for donder_compiler::GpuProgram {
+    fn from(prog: PreviewGpuProgram) -> Self {
+        Self {
+            fingerprint: prog.fingerprint,
+            wgsl: prog.wgsl.map(Into::into),
+            scan_wgsl: prog.scan_wgsl.map(Into::into),
+            group_wgsl: prog.group_wgsl.map(Into::into),
+            group_slots: prog.group_slots,
+            has_scans: prog.has_scans,
+        }
+    }
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -13,8 +50,6 @@ pub(crate) struct PreviewStartup {
     pub(crate) appearance: PreviewAppearance,
     pub(crate) window: Option<PersistedWindowState>,
     pub(crate) three_d: bool,
-    #[serde(default)]
-    pub(crate) compute_backend: ComputeBackend,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -28,6 +63,9 @@ pub(crate) enum PreviewCommand {
     /// payload, not in the JSON header.
     ReplaceContent {
         revision: u64,
+        /// Present when the show was compiled directly to WGSL GPU shaders.
+        #[serde(default)]
+        gpu_programs: Option<Vec<PreviewGpuProgram>>,
         #[serde(skip)]
         instances: Vec<[f32; 4]>,
         #[serde(skip)]
@@ -52,10 +90,6 @@ pub(crate) enum PreviewCommand {
     /// Show the layout flat, or in 3D from a camera the mouse orbits.
     SetThreeD {
         three_d: bool,
-    },
-    /// Switch frame evaluation between CPU VM and GPU WGSL compute shaders.
-    SetComputeBackend {
-        compute_backend: ComputeBackend,
     },
     Focus,
     ReleaseFocus,
@@ -265,6 +299,7 @@ mod tests {
                 &mut bytes,
                 &PreviewCommand::ReplaceContent {
                     revision: 3,
+                    gpu_programs: None,
                     instances: vec![[1.0, -2.5, 0.0, 4.25], [5.0, 6.0, 7.0, 8.0]],
                     show: show.clone(),
                 },
@@ -274,6 +309,7 @@ mod tests {
             let mut reader = bytes.as_slice();
             let Some(PreviewCommand::ReplaceContent {
                 revision,
+                gpu_programs,
                 instances,
                 show: decoded,
             }) = read_command(&mut reader).unwrap()
@@ -281,6 +317,7 @@ mod tests {
                 panic!("expected content");
             };
             assert_eq!(revision, 3);
+            assert!(gpu_programs.is_none());
             assert_eq!(instances, [[1.0, -2.5, 0.0, 4.25], [5.0, 6.0, 7.0, 8.0]]);
             assert_eq!(decoded, show);
             assert!(matches!(

@@ -1,22 +1,57 @@
-//! Translate a `PreparedShow` program's scheduled `body` bytecode into WGSL
-//! compute shader source (`@workgroup_size(64, 1, 1)`), plus an optional
-//! fixture-parallel `Scan` pre-pass shader when `scans > 0`.
+//! Direct typed-SSA lowering from extracted [`Slots`] DAGs into WGSL compute
+//! shaders (`@workgroup_size(64, 1, 1)`), bypassing VM register allocation and
+//! bytecode emission completely.
+//!
+//! Emits:
+//! - `wgsl`: main per-pixel compute shader evaluating full `query` + `target` + `body`.
+//! - `group_wgsl`: optional 1-workgroup 64-thread parallel reduction pre-pass
+//!   when the program uses `Unary::GroupMin` or `Unary::GroupMax`.
+//! - `scan_wgsl`: optional fixture-parallel decaying scan pre-pass when the
+//!   program uses `Name::Scan`.
+use crate::optimize::Name;
+use crate::vm::{LoopSet, Registers, Slots, VReg};
 use donder_language::{
-    Direction, Edges, FloatBinary, FloatUnary, IntBinary, IntUnary, Shared, SignalPixel,
-    vm::{
-        Bank, ColorComponent, CompareOp, CurveOp, GlyphOp, ImageOp, Input, Instruction,
-        InstructionWord, MarkOp, Reducer, Scratch, Slot, SlotKind,
-    },
+    Direction, Edges, Shared, SignalPixel,
+    ir::{Binary, Constant, Context, Quaternary, Reducer, Ternary, Unary},
+    scalar::reduce_identity,
+    values::{Color, Identifier, Type, Value},
+    vm::{ParamStorage, ParameterKind},
 };
-use donder_runtime::gpu::{GpuProgramDesc, GpuProgramTables};
-use std::collections::HashMap;
-use std::fmt::Write as _;
-use std::hash::{Hash, Hasher};
+use std::collections::{HashMap, HashSet};
 
 const PRELUDE: &str = include_str!("prelude.wgsl");
 
+/// Compiled GPU compute program paired with its 128-bit content fingerprint
+/// (for pipeline caching) and pre-pass metadata.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GpuProgram {
+    pub fingerprint: u128,
+    pub wgsl: Option<Shared<str>>,
+    pub scan_wgsl: Option<Shared<str>>,
+    pub group_wgsl: Option<Shared<str>>,
+    pub group_slots: u32,
+    pub has_scans: bool,
+}
+
+/// Full compiler-internal GPU lowering output cached by `Slots::fingerprint`,
+/// including the static resources and enum identifiers required by
+/// `ShowBuilder::bind_gpu`.
+#[derive(Clone, Debug)]
+pub(crate) struct BuiltGpuProgram {
+    pub(crate) program: GpuProgram,
+    pub(crate) inputs: usize,
+    pub(crate) scans: u16,
+    pub(crate) reads_target: bool,
+    pub(crate) uses_spatial: bool,
+    pub(crate) uses_structure: bool,
+    pub(crate) resources: Box<[Value]>,
+    pub(crate) enums: Box<[Identifier]>,
+}
+
 fn assemble_wgsl(body_src: &str) -> String {
-    let need_signals = body_src.contains("dispatch_in_buf(") || body_src.contains("read_signal_");
+    let need_signals = body_src.contains("dispatch_in_buf(")
+        || body_src.contains("read_signal_")
+        || body_src.contains("read_pixel_rgb(");
     let need_gradient = body_src.contains("sample_gradient(");
     let need_curve = body_src.contains("sample_curve");
     let need_marks = body_src.contains("sample_mark_");
@@ -71,303 +106,435 @@ fn assemble_wgsl(body_src: &str) -> String {
     out
 }
 
-/// Compiled WGSL program paired with its content fingerprint (for pipeline caching)
-/// and any `query`/`target` `Tabulate` row mappings.
-#[derive(Clone, Debug)]
-pub struct GpuProgram {
-    pub fingerprint: u128,
-    pub wgsl: Option<Shared<str>>,
-    pub scan_wgsl: Option<Shared<str>>,
-    pub tables: GpuProgramTables,
-}
-
-/// Compute a stable 128-bit content fingerprint for a program's GPU-relevant
-/// bytecode (`body` + `Tabulate` row indices + register counts + result slot).
-pub(super) fn program_fingerprint(desc: &GpuProgramDesc<'_>, tables: &GpuProgramTables) -> u128 {
-    let body = &desc.code[desc.target_end as usize..];
-    let mut h1 = std::collections::hash_map::DefaultHasher::new();
-    let mut h2 = std::collections::hash_map::DefaultHasher::new();
-    0x6a09_e667_f3bc_c908_u64.hash(&mut h1);
-    0xbb67_ae85_84ca_a73b_u64.hash(&mut h2);
-    for w in body {
-        w.0.hash(&mut h1);
-        w.0.hash(&mut h2);
+fn wgsl_ty(ty: &Type) -> &'static str {
+    match ty {
+        Type::Int | Type::Enum(_) => "i32",
+        Type::Float => "f32",
+        Type::Bool => "bool",
+        Type::Color => "vec3<f32>",
+        Type::Curve
+        | Type::Gradient
+        | Type::Marks
+        | Type::Track
+        | Type::Font
+        | Type::Image
+        | Type::Array(_) => "u32",
+        Type::Text | Type::Void => "u32",
     }
-    desc.result.bits().hash(&mut h1);
-    desc.scalars.words.hash(&mut h1);
-    desc.scalars.flags.hash(&mut h1);
-    desc.rows.words.hash(&mut h1);
-    desc.rows.flags.hash(&mut h1);
-    desc.inputs.hash(&mut h1);
-    desc.scans.hash(&mut h1);
-    tables.word_rows.hash(&mut h1);
-    tables.flag_rows.hash(&mut h1);
-
-    desc.inputs.hash(&mut h2);
-    desc.scans.hash(&mut h2);
-    desc.result.bits().hash(&mut h2);
-    tables.word_rows.hash(&mut h2);
-    tables.flag_rows.hash(&mut h2);
-    (u128::from(h1.finish()) << 64) | u128::from(h2.finish())
 }
 
-/// Scan `query` + `target` (`code[..target_end]`) for any `Instruction::Tabulate`
-/// rows that must be uploaded alongside scalars for `body` to read via
-/// `Lookup` / `FloatTable` / `Partition` / `Stencil`.
-pub(super) fn collect_program_tables(desc: &GpuProgramDesc<'_>) -> GpuProgramTables {
-    let mut word_rows: Vec<u16> = Vec::new();
-    let mut flag_rows: Vec<u16> = Vec::new();
-    let prefix = &desc.code[..desc.target_end as usize];
-    let mut pc = 0usize;
-    while pc < prefix.len() {
-        let inst = InstructionWord::decode(&prefix[pc..]);
-        let width = inst.width();
-        if let Instruction::Tabulate { bank, dst, len, .. } = inst {
-            if let SlotKind::Row(base) = dst.kind() {
-                if bank == Bank::Bool {
-                    if !flag_rows.contains(&base) {
-                        flag_rows.push(base);
-                    }
-                } else {
-                    for ch in 0..bank.width() {
-                        let r = base + ch;
-                        if !word_rows.contains(&r) {
-                            word_rows.push(r);
-                        }
-                    }
+fn fmt_f32(x: f32) -> String {
+    if x.is_nan() {
+        return "nan_f32()".to_string();
+    }
+    if !x.is_finite() {
+        return format!("bitcast<f32>(0x{:08x}u)", x.to_bits());
+    }
+    if x == 0.0 {
+        return if x.is_sign_negative() {
+            "bitcast<f32>(0x80000000u)".to_string()
+        } else {
+            "0.0".to_string()
+        };
+    }
+    let s = format!("{x:?}");
+    if s.contains('.') || s.contains('e') || s.contains('E') {
+        s
+    } else {
+        format!("{s}.0")
+    }
+}
+
+fn fmt_i32(x: i32) -> String {
+    if x == i32::MIN {
+        "(-2147483647 - 1)".to_string()
+    } else {
+        format!("{x}")
+    }
+}
+
+fn fmt_color(c: Color) -> String {
+    format!(
+        "vec3<f32>({}, {}, {})",
+        fmt_f32(c.red),
+        fmt_f32(c.green),
+        fmt_f32(c.blue)
+    )
+}
+
+fn default_wgsl_expr(ty: &Type) -> &'static str {
+    match ty {
+        Type::Int | Type::Enum(_) => "0",
+        Type::Float => "nan_f32()",
+        Type::Bool => "false",
+        Type::Color => "vec3<f32>(0.0, 0.0, 0.0)",
+        _ => "0u",
+    }
+}
+
+#[derive(Clone, Copy)]
+struct ParamAddr {
+    is_resource: bool,
+    index: u32,
+}
+
+#[derive(Clone, Copy)]
+struct LocalArrayInfo {
+    cap: u32,
+}
+
+/// Emit typed-SSA WGSL shaders directly from an extracted [`Slots`] DAG.
+pub(crate) fn emit_gpu_program(slots: &Slots) -> BuiltGpuProgram {
+    let graph = slots.view();
+    let root = slots.root;
+
+    // 1. Collect reachability, flags, enums, group reductions, and scans.
+    let mut reachable_set: HashSet<VReg> = HashSet::new();
+    let mut reachable: Vec<VReg> = Vec::new();
+    collect_reachable(&graph, root, &mut reachable_set, &mut reachable);
+
+    let mut reads_target = false;
+    let mut uses_spatial = false;
+    let mut uses_structure = false;
+    let mut enums: Vec<Identifier> = Vec::new();
+    let mut group_nodes: Vec<VReg> = Vec::new();
+    let mut scan_nodes: Vec<VReg> = Vec::new();
+
+    fn push_enum_ty(enums: &mut Vec<Identifier>, ty: &Type) {
+        if let Type::Enum(names) = ty {
+            for name in names {
+                if !enums.contains(name) {
+                    enums.push(name.clone());
                 }
             }
-            pc += width + usize::from(len);
-        } else {
-            pc += width;
         }
     }
-    GpuProgramTables {
-        word_rows,
-        flag_rows,
-        has_scans: desc.scans > 0,
+    for p in &slots.params {
+        push_enum_ty(&mut enums, &p.ty);
     }
-}
+    for &v in &reachable {
+        push_enum_ty(&mut enums, &graph.ty(v));
+        match graph.form(v) {
+            Name::Const => {
+                if let Value::Enum(name) = &graph.literal(v).value
+                    && !enums.contains(name)
+                {
+                    enums.push(name.clone());
+                }
+            }
+            Name::Context => match Context::from(graph.tag(v)) {
+                Context::TargetCount => reads_target = true,
+                Context::TargetMinX
+                | Context::TargetMinY
+                | Context::TargetMaxX
+                | Context::TargetMaxY
+                | Context::TargetMinZ
+                | Context::TargetMaxZ => {
+                    reads_target = true;
+                    uses_spatial = true;
+                }
+                Context::TargetMembers | Context::TargetStrands | Context::TargetStrandLength => {
+                    reads_target = true;
+                    uses_structure = true;
+                }
+                Context::PixelX | Context::PixelY | Context::PixelZ => uses_spatial = true,
+                Context::PixelMember | Context::PixelStrand | Context::PixelAlong => {
+                    uses_structure = true;
+                }
+                _ => {}
+            },
+            Name::Unary if matches!(graph.tag(v), Name::GroupMin | Name::GroupMax) => {
+                group_nodes.push(v);
+            }
+            Name::Scan => {
+                scan_nodes.push(v);
+            }
+            _ => {}
+        }
+    }
 
-/// Emit WGSL for a single deduplicated `PreparedShow` program.
-pub(super) fn emit_gpu_program(
-    desc: &GpuProgramDesc<'_>,
-    fingerprint: u128,
-    tables: GpuProgramTables,
-) -> GpuProgram {
-    let body = &desc.code[desc.target_end as usize..];
-    if body.is_empty() && desc.result.is_scalar() {
-        return GpuProgram {
-            fingerprint,
-            wgsl: None,
-            scan_wgsl: None,
-            tables,
+    let group_map: HashMap<VReg, u32> = group_nodes
+        .iter()
+        .enumerate()
+        .map(|(i, &v)| (v, i as u32))
+        .collect();
+    let scan_map: HashMap<VReg, u32> = scan_nodes
+        .iter()
+        .enumerate()
+        .map(|(i, &v)| (v, i as u32))
+        .collect();
+
+    let mut word_idx = 0u32;
+    let mut res_idx = 0u32;
+    let param_addrs: Vec<ParamAddr> = slots
+        .params
+        .iter()
+        .map(|p| match ParameterKind::for_type(&p.ty).storage() {
+            Some(ParamStorage::Word) => {
+                let idx = word_idx;
+                word_idx += 1;
+                ParamAddr {
+                    is_resource: false,
+                    index: idx,
+                }
+            }
+            Some(ParamStorage::Resource) => {
+                let idx = res_idx;
+                res_idx += 1;
+                ParamAddr {
+                    is_resource: true,
+                    index: idx,
+                }
+            }
+            None => ParamAddr {
+                is_resource: false,
+                index: 0,
+            },
+        })
+        .collect();
+
+    // Shared deduplicated program resources across main / group / scan shaders.
+    let mut resources: Vec<Value> = Vec::new();
+
+    // 2. Emit main per-pixel compute shader.
+    let main_body = {
+        let mut ctx = ShaderEmitter {
+            graph: &graph,
+            param_addrs: &param_addrs,
+            enums: &enums,
+            group_map: &group_map,
+            scan_map: &scan_map,
+            resources: &mut resources,
+            mode: EmitMode::Main,
+            out: String::with_capacity(2048),
+            emitted: HashSet::new(),
+            local_arrays: HashMap::new(),
+            neighbor_expr: None,
+            indent: 1,
         };
-    }
-
-    let word_table_map: HashMap<u16, u32> = tables
-        .word_rows
-        .iter()
-        .enumerate()
-        .map(|(i, &r)| (r, i as u32))
-        .collect();
-    let flag_table_map: HashMap<u16, u32> = tables
-        .flag_rows
-        .iter()
-        .enumerate()
-        .map(|(i, &r)| (r, (tables.word_rows.len() + i) as u32))
-        .collect();
-
-    let mut emitter = WgslEmitter {
-        scalars: desc.scalars,
-        rows: desc.rows,
-        inputs: desc.inputs,
-        word_table_map,
-        flag_table_map,
-        out: String::with_capacity(body.len() * 96 + 1024),
-        indent: 1,
-        tmp: 0,
-        scans: Vec::new(),
-        in_scan_pass: false,
-        override_read_current: None,
+        ctx.emit_main(root);
+        ctx.out
     };
+    let main_wgsl = Shared::<str>::from(assemble_wgsl(&main_body));
 
-    emitter
-        .out
-        .push_str("\n@compute @workgroup_size(64, 1, 1)\n");
-    emitter
-        .out
-        .push_str("fn main(@builtin(global_invocation_id) gid: vec3<u32>) {\n");
-    emitter.line("let disp_idx = pass_info.x + gid.y;");
-    emitter.line("if (gid.y >= pass_info.y) { return; }");
-    emitter.line("let d = dispatches[disp_idx];");
-    emitter.line("let lane = gid.x;");
-    emitter.line("if (lane >= d.pixel_count) { return; }");
-    emitter.line("let tp_base = show.off_target_pixels + (d.target_start + lane) * 8u;");
-    emitter.line("let plan_pixel = static_data[tp_base];");
-    emitter.line("let pix_index = bitcast<i32>(static_data[tp_base + 1u]);");
-    emitter.line("let pix_member = bitcast<i32>(static_data[tp_base + 3u]);");
-    emitter.line("let pix_strand = bitcast<i32>(static_data[tp_base + 4u]);");
-    emitter.line("let pix_along = bitcast<i32>(static_data[tp_base + 5u]);");
-    emitter.line("let fix_off = static_data[tp_base + 6u];");
-    emitter.line("let fix_len = static_data[tp_base + 7u];");
-    emitter.line("let pos_base = show.off_positions + plan_pixel * 3u;");
-    emitter.line("let pix_x = bitcast<f32>(static_data[pos_base]);");
-    emitter.line("let pix_y = bitcast<f32>(static_data[pos_base + 1u]);");
-    emitter.line("let pix_z = bitcast<f32>(static_data[pos_base + 2u]);");
-
-    emitter.emit_register_decls();
-    emitter.emit_block(body);
-
-    let r0 = emitter.read_f32(desc.result);
-    let r1 = emitter.read_f32(desc.result.channel(1));
-    let r2 = emitter.read_f32(desc.result.channel(2));
-    emitter.line(&format!(
-        "write_pixel_rgb(d.out_buffer, d.frame_idx, plan_pixel, d.compose_mode, vec3<f32>({r0}, {r1}, {r2}));"
-    ));
-    emitter.out.push_str("}\n");
-
-    let scan_wgsl = if emitter.scans.is_empty() {
+    // 3. Emit optional GroupMin/GroupMax 1-workgroup reduction pre-pass.
+    let group_wgsl = if group_nodes.is_empty() {
         None
     } else {
-        Some(Shared::from(emit_scan_shader(
-            desc,
-            &emitter.word_table_map,
-            &emitter.flag_table_map,
-            &emitter.scans,
-        )))
+        let body = {
+            let mut ctx = ShaderEmitter {
+                graph: &graph,
+                param_addrs: &param_addrs,
+                enums: &enums,
+                group_map: &group_map,
+                scan_map: &scan_map,
+                resources: &mut resources,
+                mode: EmitMode::GroupReduce,
+                out: String::with_capacity(1024),
+                emitted: HashSet::new(),
+                local_arrays: HashMap::new(),
+                neighbor_expr: None,
+                indent: 1,
+            };
+            ctx.emit_group_reduce(&group_nodes);
+            ctx.out
+        };
+        Some(Shared::<str>::from(assemble_wgsl(&body)))
     };
 
-    GpuProgram {
-        fingerprint,
-        wgsl: Some(Shared::from(assemble_wgsl(&emitter.out))),
-        scan_wgsl,
-        tables,
+    // 4. Emit optional Scan fixture-parallel pre-pass.
+    let scan_wgsl = if scan_nodes.is_empty() {
+        None
+    } else {
+        let body = {
+            let mut ctx = ShaderEmitter {
+                graph: &graph,
+                param_addrs: &param_addrs,
+                enums: &enums,
+                group_map: &group_map,
+                scan_map: &scan_map,
+                resources: &mut resources,
+                mode: EmitMode::Scan,
+                out: String::with_capacity(1024),
+                emitted: HashSet::new(),
+                local_arrays: HashMap::new(),
+                neighbor_expr: None,
+                indent: 1,
+            };
+            ctx.emit_scan(&scan_nodes);
+            ctx.out
+        };
+        Some(Shared::<str>::from(assemble_wgsl(&body)))
+    };
+
+    BuiltGpuProgram {
+        program: GpuProgram {
+            fingerprint: slots.fingerprint,
+            wgsl: Some(main_wgsl),
+            scan_wgsl,
+            group_wgsl,
+            group_slots: group_nodes.len() as u32,
+            has_scans: !scan_nodes.is_empty(),
+        },
+        inputs: slots.inputs as usize,
+        scans: scan_nodes.len() as u16,
+        reads_target,
+        uses_spatial,
+        uses_structure,
+        resources: resources.into_boxed_slice(),
+        enums: enums.into_boxed_slice(),
     }
 }
 
-struct CapturedScan {
-    direction: Direction,
-    decay: Slot,
-    contribution: Slot,
-    cache: u8,
-    body: Vec<InstructionWord>,
-}
-
-fn emit_scan_shader(
-    desc: &GpuProgramDesc<'_>,
-    word_table_map: &HashMap<u16, u32>,
-    flag_table_map: &HashMap<u16, u32>,
-    scans: &[CapturedScan],
-) -> String {
-    let mut e = WgslEmitter {
-        scalars: desc.scalars,
-        rows: desc.rows,
-        inputs: desc.inputs,
-        word_table_map: word_table_map.clone(),
-        flag_table_map: flag_table_map.clone(),
-        out: String::with_capacity(2048),
-        indent: 1,
-        tmp: 0,
-        scans: Vec::new(),
-        in_scan_pass: true,
-        override_read_current: None,
-    };
-    e.out.push_str("\n@compute @workgroup_size(64, 1, 1)\n");
-    e.out
-        .push_str("fn main(@builtin(global_invocation_id) gid: vec3<u32>) {\n");
-    e.line("let fix_idx = gid.x;");
-    e.line("if (fix_idx >= show.fixture_count || gid.y >= pass_info.y) { return; }");
-    e.line("let d = dispatches[pass_info.x + gid.y];");
-    e.line("let fb = show.off_fixtures + fix_idx * 2u;");
-    e.line("let fix_off = static_data[fb];");
-    e.line("let fix_len = static_data[fb + 1u];");
-    e.line("if (fix_len == 0u) { return; }");
-    e.line("var pix_index: i32 = 0;");
-    e.line("var pix_member: i32 = 0;");
-    e.line("var pix_strand: i32 = 0;");
-    e.line("var pix_along: i32 = 0;");
-    e.line("var pix_x: f32 = 0.0;");
-    e.line("var pix_y: f32 = 0.0;");
-    e.line("var pix_z: f32 = 0.0;");
-    e.emit_register_decls();
-
-    for scan in scans {
-        let Some(first) = scan.body.first() else {
-            continue;
-        };
-        let Instruction::Read {
-            dst: sample_dst,
-            input,
-            ..
-        } = InstructionWord::decode(std::slice::from_ref(first))
-        else {
-            continue;
-        };
-        let decay_expr = e.read_f32(scan.decay);
-        let cache = u32::from(scan.cache);
-        let forward = matches!(scan.direction, Direction::Forward);
-        e.line("{");
-        e.indent += 1;
-        e.line(&format!("let _decay = {decay_expr};"));
-        e.line("var _acc = vec3<f32>(0.0, 0.0, 0.0);");
-        e.line(&format!(
-            "let _in_buf = dispatch_in_buf(d, {input}u, {}u);",
-            desc.inputs
-        ));
-        e.line("for (var _step = 0u; _step < fix_len; _step = _step + 1u) {");
-        e.indent += 1;
-        if forward {
-            e.line("let plan_pixel = fix_off + _step;");
-        } else {
-            e.line("let plan_pixel = fix_off + (fix_len - 1u - _step);");
+fn collect_reachable(
+    graph: &Registers<'_>,
+    v: VReg,
+    seen: &mut HashSet<VReg>,
+    order: &mut Vec<VReg>,
+) {
+    if !seen.insert(v) {
+        return;
+    }
+    match graph.form(v) {
+        Name::Fold => {
+            let lp_id = graph
+                .fold(v)
+                .unwrap_or_else(|| unreachable!("Fold must own a LoopId"));
+            let lp = graph.loop_(lp_id);
+            collect_reachable(graph, lp.start, seen, order);
+            collect_reachable(graph, lp.end, seen, order);
+            collect_reachable(graph, lp.index, seen, order);
+            if let Some(f) = lp.filter {
+                collect_reachable(graph, f, seen, order);
+            }
+            collect_reachable(graph, lp.body, seen, order);
+            if let Some(d) = lp.default {
+                collect_reachable(graph, d, seen, order);
+            }
         }
-        e.line("let _in_col = read_pixel_rgb(_in_buf, d.frame_idx, plan_pixel);");
-        e.write_color(sample_dst, "_in_col");
-        e.emit_block(&scan.body[1..]);
-        let c0 = e.read_f32(scan.contribution);
-        let c1 = e.read_f32(scan.contribution.channel(1));
-        let c2 = e.read_f32(scan.contribution.channel(2));
-        e.line(&format!(
-            "_acc = vec3<f32>(real_f32(_acc.x * _decay + {c0}), real_f32(_acc.y * _decay + {c1}), real_f32(_acc.z * _decay + {c2}));"
-        ));
-        e.line(&format!(
-            "let _sb = d.scan_base + {cache}u * show.buffer_stride + plan_pixel * 3u;"
-        ));
-        e.line("scan_buffers[_sb] = bitcast<u32>(_acc.x);");
-        e.line("scan_buffers[_sb + 1u] = bitcast<u32>(_acc.y);");
-        e.line("scan_buffers[_sb + 2u] = bitcast<u32>(_acc.z);");
-        e.indent -= 1;
-        e.line("}");
-        e.indent -= 1;
-        e.line("}");
+        Name::Tap => {
+            for arg in graph.args(v) {
+                collect_reachable(graph, arg, seen, order);
+            }
+        }
+        _ => {
+            for arg in graph.args(v) {
+                collect_reachable(graph, arg, seen, order);
+            }
+        }
     }
-
-    e.out.push_str("}\n");
-    assemble_wgsl(&e.out)
+    order.push(v);
 }
 
-struct WgslEmitter {
-    scalars: Scratch,
-    rows: Scratch,
-    inputs: u32,
-    word_table_map: HashMap<u16, u32>,
-    flag_table_map: HashMap<u16, u32>,
+/// Collect all `VReg` dependencies of `v` within `scope_loops` that are not yet
+/// emitted, stopping at nodes that belong to a strict outer scope or are
+/// `Binder`s / pre-pass results.
+fn collect_cone_in_scope(
+    graph: &Registers<'_>,
+    v: VReg,
+    scope_loops: &LoopSet,
+    emitted: &HashSet<VReg>,
+    mode: EmitMode,
+    out: &mut HashSet<VReg>,
+) {
+    if emitted.contains(&v) || !out.insert(v) {
+        return;
+    }
+    if graph.form(v) == Name::Binder {
+        return;
+    }
+    if mode == EmitMode::Main
+        && (graph.form(v) == Name::Scan
+            || (graph.form(v) == Name::Unary
+                && matches!(graph.tag(v), Name::GroupMin | Name::GroupMax)))
+    {
+        return;
+    }
+    match graph.form(v) {
+        Name::Fold => {
+            let lp_id = graph
+                .fold(v)
+                .unwrap_or_else(|| unreachable!("Fold must own a LoopId"));
+            let lp = graph.loop_(lp_id);
+            // Dependencies outside the loop are part of our cone too.
+            for dep in [Some(lp.start), Some(lp.end), lp.default]
+                .into_iter()
+                .flatten()
+            {
+                collect_cone_in_scope(graph, dep, scope_loops, emitted, mode, out);
+            }
+            // Also pull in any loop-invariant nodes referenced inside the loop body.
+            let mut body_nodes = HashSet::new();
+            collect_all_deps(graph, lp.body, &mut body_nodes);
+            if let Some(f) = lp.filter {
+                collect_all_deps(graph, f, &mut body_nodes);
+            }
+            for bn in body_nodes {
+                if graph.loops_of(bn).is_subset(scope_loops) {
+                    collect_cone_in_scope(graph, bn, scope_loops, emitted, mode, out);
+                }
+            }
+        }
+        _ => {
+            for arg in graph.args(v) {
+                collect_cone_in_scope(graph, arg, scope_loops, emitted, mode, out);
+            }
+        }
+    }
+}
+
+fn collect_all_deps(graph: &Registers<'_>, v: VReg, seen: &mut HashSet<VReg>) {
+    if !seen.insert(v) {
+        return;
+    }
+    match graph.form(v) {
+        Name::Fold => {
+            let lp = graph.loop_(
+                graph
+                    .fold(v)
+                    .unwrap_or_else(|| unreachable!("Fold must own a LoopId")),
+            );
+            collect_all_deps(graph, lp.start, seen);
+            collect_all_deps(graph, lp.end, seen);
+            if let Some(f) = lp.filter {
+                collect_all_deps(graph, f, seen);
+            }
+            collect_all_deps(graph, lp.body, seen);
+            if let Some(d) = lp.default {
+                collect_all_deps(graph, d, seen);
+            }
+        }
+        _ => {
+            for arg in graph.args(v) {
+                collect_all_deps(graph, arg, seen);
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum EmitMode {
+    Main,
+    GroupReduce,
+    Scan,
+}
+
+struct ShaderEmitter<'a> {
+    graph: &'a Registers<'a>,
+    param_addrs: &'a [ParamAddr],
+    enums: &'a [Identifier],
+    group_map: &'a HashMap<VReg, u32>,
+    scan_map: &'a HashMap<VReg, u32>,
+    resources: &'a mut Vec<Value>,
+    mode: EmitMode,
     out: String,
+    emitted: HashSet<VReg>,
+    local_arrays: HashMap<VReg, LocalArrayInfo>,
+    neighbor_expr: Option<String>,
     indent: usize,
-    tmp: u32,
-    scans: Vec<CapturedScan>,
-    in_scan_pass: bool,
-    override_read_current: Option<String>,
 }
 
-impl WgslEmitter {
-    fn next_tmp(&mut self, prefix: &str) -> String {
-        let id = self.tmp;
-        self.tmp += 1;
-        format!("_{prefix}{id}")
-    }
-
+impl ShaderEmitter<'_> {
     fn line(&mut self, s: &str) {
         for _ in 0..self.indent {
             self.out.push_str("    ");
@@ -376,1225 +543,1378 @@ impl WgslEmitter {
         self.out.push('\n');
     }
 
-    fn emit_register_decls(&mut self) {
-        for i in 0..self.scalars.words {
-            self.line(&format!(
-                "var s{i}: u32 = batch_words[d.scalar_base + {i}u];"
-            ));
+    fn intern_resource(&mut self, val: &Value) -> u32 {
+        if let Some(pos) = self.resources.iter().position(|r| r == val) {
+            return pos as u32;
         }
-        for i in 0..self.scalars.flags {
-            self.line(&format!(
-                "var sf{i}: bool = batch_words[d.flag_base + {i}u] != 0u;"
-            ));
+        let idx = self.resources.len() as u32;
+        self.resources.push(val.clone());
+        idx
+    }
+
+    fn enum_code(&self, name: &Identifier) -> i32 {
+        self.enums
+            .iter()
+            .position(|e| e == name)
+            .map_or(-1, |i| i as i32)
+    }
+
+    fn vname(v: VReg) -> String {
+        format!("v{}", v.0)
+    }
+
+    fn emit_main(&mut self, root: VReg) {
+        self.out.push_str(
+            "\n@compute @workgroup_size(64, 1, 1)\n\
+             fn main(@builtin(global_invocation_id) gid: vec3<u32>) {\n\
+             \x20   if (gid.y >= pass_info.y) { return; }\n\
+             \x20   let d = dispatches[pass_info.x + gid.y];\n\
+             \x20   let lane = gid.x;\n\
+             \x20   if (lane >= d.pixel_count) { return; }\n\
+             \x20   let tp = show.off_target_pixels + (d.target_start + lane) * 8u;\n\
+             \x20   let plan_pixel = static_data[tp];\n\
+             \x20   let pixel_index = i32(static_data[tp + 1u]);\n\
+             \x20   let pixel_member = i32(static_data[tp + 3u]);\n\
+             \x20   let pixel_strand = i32(static_data[tp + 4u]);\n\
+             \x20   let pixel_along = i32(static_data[tp + 5u]);\n\
+             \x20   let fix_off = static_data[tp + 6u];\n\
+             \x20   let fix_len = static_data[tp + 7u];\n\
+             \x20   let pos_base = show.off_positions + plan_pixel * 3u;\n",
+        );
+
+        let empty_loops = LoopSet::default();
+        self.ensure_emitted(root, &empty_loops);
+        let rv = Self::vname(root);
+        self.line(&format!(
+            "write_pixel_rgb(d.out_buffer, d.frame_idx, plan_pixel, d.compose_mode, {rv});"
+        ));
+        self.out.push_str("}\n");
+    }
+
+    fn emit_group_reduce(&mut self, group_nodes: &[VReg]) {
+        self.out.push_str(
+            "\nvar<workgroup> wg_f: array<f32, 64>;\n\
+             var<workgroup> wg_i: array<i32, 64>;\n\n\
+             @compute @workgroup_size(64, 1, 1)\n\
+             fn main(\n\
+             \x20   @builtin(workgroup_id) wid: vec3<u32>,\n\
+             \x20   @builtin(local_invocation_id) lid_vec: vec3<u32>,\n\
+             ) {\n\
+             \x20   if (wid.y >= pass_info.y) { return; }\n\
+             \x20   let d = dispatches[pass_info.x + wid.y];\n\
+             \x20   let lid = lid_vec.x;\n",
+        );
+
+        let empty_loops = LoopSet::default();
+        // Hoist all non-pixel dependencies of every group node before the pixel stride loop.
+        for &gn in group_nodes {
+            let [src] = self.graph.inputs::<1>(gn);
+            let mut deps = HashSet::new();
+            collect_all_deps(self.graph, src, &mut deps);
+            let mut uniform_deps: Vec<VReg> = deps
+                .into_iter()
+                .filter(|&u| !self.graph.domain(u).per_pixel() && self.graph.loops_of(u).is_empty())
+                .collect();
+            uniform_deps.sort_unstable();
+            for u in uniform_deps {
+                self.ensure_emitted(u, &empty_loops);
+            }
         }
-        for i in 0..self.rows.words {
-            self.line(&format!("var w{i}: u32 = 0u;"));
+
+        // Declare thread-local accumulators.
+        for (gi, &gn) in group_nodes.iter().enumerate() {
+            let high = self.graph.tag(gn) == Name::GroupMax;
+            let ty = self.graph.ty(gn);
+            if ty == Type::Int {
+                let init = if high {
+                    "(-2147483647 - 1)"
+                } else {
+                    "2147483647"
+                };
+                self.line(&format!("var g_acc_{gi}: i32 = {init};"));
+            } else {
+                let init = if high {
+                    "bitcast<f32>(0xff800000u)"
+                } else {
+                    "bitcast<f32>(0x7f800000u)"
+                };
+                self.line(&format!("var g_acc_{gi}: f32 = {init};"));
+            }
         }
-        for i in 0..self.rows.flags {
-            self.line(&format!("var f{i}: bool = false;"));
+
+        // Stride over pixels in the target segment.
+        self.line("for (var lane: u32 = lid; lane < d.pixel_count; lane = lane + 64u) {");
+        self.indent += 1;
+        self.line("let tp = show.off_target_pixels + (d.target_start + lane) * 8u;");
+        self.line("let plan_pixel = static_data[tp];");
+        self.line("let pixel_index = i32(static_data[tp + 1u]);");
+        self.line("let pixel_member = i32(static_data[tp + 3u]);");
+        self.line("let pixel_strand = i32(static_data[tp + 4u]);");
+        self.line("let pixel_along = i32(static_data[tp + 5u]);");
+        self.line("let fix_off = static_data[tp + 6u];");
+        self.line("let fix_len = static_data[tp + 7u];");
+        self.line("let pos_base = show.off_positions + plan_pixel * 3u;");
+
+        let saved_emitted = self.emitted.clone();
+        for (gi, &gn) in group_nodes.iter().enumerate() {
+            let [src] = self.graph.inputs::<1>(gn);
+            self.ensure_emitted(src, &empty_loops);
+            let sv = Self::vname(src);
+            let high = self.graph.tag(gn) == Name::GroupMax;
+            if self.graph.ty(gn) == Type::Int {
+                let fn_name = if high { "max" } else { "min" };
+                self.line(&format!("g_acc_{gi} = {fn_name}(g_acc_{gi}, {sv});"));
+            } else {
+                let fn_name = if high { "max_f32" } else { "min_f32" };
+                self.line(&format!("g_acc_{gi} = {fn_name}(g_acc_{gi}, {sv});"));
+            }
         }
-    }
+        self.emitted = saved_emitted;
+        self.indent -= 1;
+        self.line("}");
 
-    fn word_var(&self, slot: Slot) -> String {
-        match slot.kind() {
-            SlotKind::Scalar(i) => format!("s{i}"),
-            SlotKind::Row(i) => format!("w{i}"),
-            SlotKind::Input(inp) => match inp {
-                Input::PixelIndex => "bitcast<u32>(pix_index)".to_string(),
-                Input::PixelX => "bitcast<u32>(pix_x)".to_string(),
-                Input::PixelY => "bitcast<u32>(pix_y)".to_string(),
-                Input::PixelZ => "bitcast<u32>(pix_z)".to_string(),
-                Input::PixelMember => "bitcast<u32>(pix_member)".to_string(),
-                Input::PixelStrand => "bitcast<u32>(pix_strand)".to_string(),
-                Input::PixelAlong => "bitcast<u32>(pix_along)".to_string(),
-            },
-        }
-    }
-
-    fn read_u32(&self, slot: Slot) -> String {
-        self.word_var(slot)
-    }
-
-    fn read_f32(&self, slot: Slot) -> String {
-        match slot.kind() {
-            SlotKind::Scalar(i) => format!("bitcast<f32>(s{i})"),
-            SlotKind::Row(i) => format!("bitcast<f32>(w{i})"),
-            SlotKind::Input(Input::PixelX) => "pix_x".to_string(),
-            SlotKind::Input(Input::PixelY) => "pix_y".to_string(),
-            SlotKind::Input(Input::PixelZ) => "pix_z".to_string(),
-            SlotKind::Input(_) => format!("bitcast<f32>({})", self.word_var(slot)),
-        }
-    }
-
-    fn read_i32(&self, slot: Slot) -> String {
-        match slot.kind() {
-            SlotKind::Scalar(i) => format!("bitcast<i32>(s{i})"),
-            SlotKind::Row(i) => format!("bitcast<i32>(w{i})"),
-            SlotKind::Input(Input::PixelIndex) => "pix_index".to_string(),
-            SlotKind::Input(Input::PixelMember) => "pix_member".to_string(),
-            SlotKind::Input(Input::PixelStrand) => "pix_strand".to_string(),
-            SlotKind::Input(Input::PixelAlong) => "pix_along".to_string(),
-            SlotKind::Input(_) => format!("bitcast<i32>({})", self.word_var(slot)),
-        }
-    }
-
-    fn read_bool(&self, slot: Slot) -> String {
-        match slot.kind() {
-            SlotKind::Scalar(i) => format!("sf{i}"),
-            SlotKind::Row(i) => format!("f{i}"),
-            SlotKind::Input(_) => "false".to_string(),
-        }
-    }
-
-    fn write_u32(&mut self, slot: Slot, expr: &str) {
-        let dst = self.word_var(slot);
-        self.line(&format!("{dst} = {expr};"));
-    }
-
-    fn write_f32(&mut self, slot: Slot, expr: &str) {
-        let dst = self.word_var(slot);
-        self.line(&format!("{dst} = bitcast<u32>({expr});"));
-    }
-
-    fn write_i32(&mut self, slot: Slot, expr: &str) {
-        let dst = self.word_var(slot);
-        self.line(&format!("{dst} = bitcast<u32>({expr});"));
-    }
-
-    fn write_bool(&mut self, slot: Slot, expr: &str) {
-        let dst = self.read_bool(slot);
-        self.line(&format!("{dst} = {expr};"));
-    }
-
-    fn write_color(&mut self, dst: Slot, vec_expr: &str) {
-        let tmp = self.next_tmp("col");
-        self.line(&format!("let {tmp} = {vec_expr};"));
-        self.write_f32(dst, &format!("{tmp}.x"));
-        self.write_f32(dst.channel(1), &format!("{tmp}.y"));
-        self.write_f32(dst.channel(2), &format!("{tmp}.z"));
-    }
-
-    fn read_color_expr(&self, slot: Slot) -> String {
-        format!(
-            "vec3<f32>({}, {}, {})",
-            self.read_f32(slot),
-            self.read_f32(slot.channel(1)),
-            self.read_f32(slot.channel(2)),
-        )
-    }
-
-    fn emit_block(&mut self, code: &[InstructionWord]) {
-        let mut pc = 0usize;
-        while pc < code.len() {
-            let inst = InstructionWord::decode(&code[pc..]);
-            let width = inst.width();
-            pc += width;
-            match inst {
-                Instruction::Branch {
-                    condition,
-                    then_len,
-                    else_len,
-                } => {
-                    let then_code = &code[pc..pc + usize::from(then_len)];
-                    pc += usize::from(then_len);
-                    let else_code = &code[pc..pc + usize::from(else_len)];
-                    pc += usize::from(else_len);
-                    let cond = self.read_bool(condition);
-                    self.line(&format!("if ({cond}) {{"));
-                    self.indent += 1;
-                    self.emit_block(then_code);
-                    self.indent -= 1;
-                    if !else_code.is_empty() {
-                        self.line("} else {");
-                        self.indent += 1;
-                        self.emit_block(else_code);
-                        self.indent -= 1;
-                    }
-                    self.line("}");
-                }
-                Instruction::Switch {
-                    index,
-                    base,
-                    cases,
-                    len,
-                } => {
-                    let nested = &code[pc..pc + usize::from(len)];
-                    pc += usize::from(len);
-                    let case_count = usize::from(cases);
-                    let arms_code = &nested[case_count..];
-                    let idx_expr = self.read_i32(index);
-                    self.line(&format!("switch ({idx_expr}) {{"));
-                    self.indent += 1;
-                    let mut arm_groups: Vec<((u16, u16), Vec<i32>)> = Vec::new();
-                    for (c, case_word) in nested.iter().enumerate().take(case_count) {
-                        let (start, arm_len) = case_word.case();
-                        let val = i32::from(base) + c as i32;
-                        if let Some((_, vals)) =
-                            arm_groups.iter_mut().find(|(k, _)| *k == (start, arm_len))
-                        {
-                            vals.push(val);
-                        } else {
-                            arm_groups.push(((start, arm_len), vec![val]));
-                        }
-                    }
-                    for ((start, arm_len), vals) in arm_groups {
-                        let mut pat = String::from("case ");
-                        for (i, v) in vals.iter().enumerate() {
-                            if i > 0 {
-                                pat.push_str(", ");
-                            }
-                            let _ = write!(pat, "{v}");
-                        }
-                        pat.push_str(": {");
-                        self.line(&pat);
-                        self.indent += 1;
-                        self.emit_block(
-                            &arms_code
-                                [usize::from(start)..usize::from(start) + usize::from(arm_len)],
-                        );
-                        self.indent -= 1;
-                        self.line("}");
-                    }
-                    self.line("default: {}");
-                    self.indent -= 1;
-                    self.line("}");
-                }
-                Instruction::Reduce {
-                    reducer,
-                    bank,
-                    acc,
-                    index,
-                    start,
-                    end,
-                    filter,
-                    value,
-                    loop_len,
-                    contribute_len,
-                } => {
-                    let loop_code = &code[pc..pc + usize::from(loop_len)];
-                    pc += usize::from(loop_len);
-                    let contribute = &code[pc..pc + usize::from(contribute_len)];
-                    pc += usize::from(contribute_len);
-                    self.emit_reduce(
-                        reducer, bank, acc, index, start, end, filter, value, loop_code, contribute,
-                    );
-                }
-                Instruction::Stencil {
-                    reducer,
-                    edges,
-                    acc,
-                    index,
-                    start,
-                    end,
-                    weight,
-                    scale,
-                    pixel,
-                    weight_len,
-                    tap_len,
-                } => {
-                    let source = &code[pc..pc + usize::from(weight_len)];
-                    pc += usize::from(weight_len);
-                    let taps = &code[pc..pc + usize::from(tap_len)];
-                    pc += usize::from(tap_len);
-                    self.emit_stencil(
-                        reducer, edges, acc, index, start, end, weight, scale, pixel, source, taps,
-                    );
-                }
-                Instruction::Scan {
-                    direction,
-                    dst,
-                    decay,
-                    contribution,
-                    cache,
-                    body_len,
-                } => {
-                    let scan_body = &code[pc..pc + usize::from(body_len)];
-                    pc += usize::from(body_len);
-                    if !self.in_scan_pass {
-                        self.scans.push(CapturedScan {
-                            direction,
-                            decay,
-                            contribution,
-                            cache,
-                            body: scan_body.to_vec(),
-                        });
-                    }
-                    let c = u32::from(cache);
-                    let sb = self.next_tmp("sb");
+        // Parallel 64-lane workgroup tree reduction for each group output.
+        for (gi, &gn) in group_nodes.iter().enumerate() {
+            let high = self.graph.tag(gn) == Name::GroupMax;
+            let is_int = self.graph.ty(gn) == Type::Int;
+            if is_int {
+                let fn_name = if high { "max" } else { "min" };
+                self.line(&format!("wg_i[lid] = g_acc_{gi};"));
+                self.line("workgroupBarrier();");
+                for stride in [32u32, 16, 8, 4, 2, 1] {
                     self.line(&format!(
-                        "let {sb} = d.scan_base + {c}u * show.buffer_stride + plan_pixel * 3u;"
+                        "if (lid < {stride}u) {{ wg_i[lid] = {fn_name}(wg_i[lid], wg_i[lid + {stride}u]); }}"
                     ));
-                    self.write_u32(dst, &format!("scan_buffers[{sb}]"));
-                    self.write_u32(dst.channel(1), &format!("scan_buffers[{sb} + 1u]"));
-                    self.write_u32(dst.channel(2), &format!("scan_buffers[{sb} + 2u]"));
+                    self.line("workgroupBarrier();");
                 }
-                Instruction::Tabulate { len, .. } => {
-                    // Tabulate only runs in query/target on CPU; skip if somehow encountered.
-                    pc += usize::from(len);
+                self.line(&format!(
+                    "if (lid == 0u) {{ group_buffers[d.group_base + {gi}u] = bitcast<u32>(wg_i[0]); }}"
+                ));
+            } else {
+                let fn_name = if high { "max_f32" } else { "min_f32" };
+                self.line(&format!("wg_f[lid] = g_acc_{gi};"));
+                self.line("workgroupBarrier();");
+                for stride in [32u32, 16, 8, 4, 2, 1] {
+                    self.line(&format!(
+                        "if (lid < {stride}u) {{ wg_f[lid] = {fn_name}(wg_f[lid], wg_f[lid + {stride}u]); }}"
+                    ));
+                    self.line("workgroupBarrier();");
                 }
-                Instruction::Guard {
-                    condition,
-                    holds,
-                    len,
-                } => {
-                    let prefix = &code[pc..pc + usize::from(len)];
-                    pc += usize::from(len);
-                    self.emit_block(prefix);
-                    let cond = self.read_bool(condition);
-                    if holds {
-                        self.line(&format!("if (!({cond})) {{ continue; }}"));
-                    } else {
-                        self.line(&format!("if ({cond}) {{ continue; }}"));
+                self.line(&format!(
+                    "if (lid == 0u) {{ group_buffers[d.group_base + {gi}u] = bitcast<u32>(wg_f[0]); }}"
+                ));
+            }
+        }
+        self.out.push_str("}\n");
+    }
+
+    fn emit_scan(&mut self, scan_nodes: &[VReg]) {
+        self.out.push_str(
+            "\n@compute @workgroup_size(64, 1, 1)\n\
+             fn main(@builtin(global_invocation_id) gid: vec3<u32>) {\n\
+             \x20   if (gid.y >= pass_info.y) { return; }\n\
+             \x20   let fix_idx = gid.x;\n\
+             \x20   if (fix_idx >= show.fixture_count) { return; }\n\
+             \x20   let d = dispatches[pass_info.x + gid.y];\n\
+             \x20   let fb = show.off_fixtures + fix_idx * 2u;\n\
+             \x20   let fix_off = static_data[fb];\n\
+             \x20   let fix_len = static_data[fb + 1u];\n\
+             \x20   if (fix_len == 0u) { return; }\n",
+        );
+
+        let empty_loops = LoopSet::default();
+        let num_inputs = self.graph.slots.inputs;
+        for (si, &sn) in scan_nodes.iter().enumerate() {
+            let [decay, contrib] = self.graph.inputs::<2>(sn);
+            let port = self.graph.slot(sn);
+            let forward = Direction::from(self.graph.tag(sn)) == Direction::Forward;
+
+            self.ensure_emitted(decay, &empty_loops);
+            let decay_v = Self::vname(decay);
+            // Hoist non-neighbor dependencies of `contrib`.
+            let mut deps = HashSet::new();
+            collect_all_deps(self.graph, contrib, &mut deps);
+            let mut uniform_deps: Vec<VReg> = deps
+                .into_iter()
+                .filter(|&u| {
+                    !self.graph.domain(u).per_pixel()
+                        && !depends_on_neighbor(self.graph, u)
+                        && self.graph.loops_of(u).is_empty()
+                })
+                .collect();
+            uniform_deps.sort_unstable();
+            for u in uniform_deps {
+                self.ensure_emitted(u, &empty_loops);
+            }
+
+            self.line(&format!(
+                "let in_buf_{si} = dispatch_in_buf(d, {port}u, {num_inputs}u);"
+            ));
+            self.line(&format!(
+                "var s_acc_{si}: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);"
+            ));
+            self.line(&format!(
+                "for (var k_{si}: u32 = 0u; k_{si} < fix_len; k_{si} = k_{si} + 1u) {{"
+            ));
+            self.indent += 1;
+            if forward {
+                self.line(&format!("let p_{si} = k_{si};"));
+            } else {
+                self.line(&format!("let p_{si} = fix_len - 1u - k_{si};"));
+            }
+            self.line(&format!("let plan_pixel = fix_off + p_{si};"));
+            self.line(&format!(
+                "let neighbor_col = read_pixel_rgb(in_buf_{si}, d.frame_idx, plan_pixel);"
+            ));
+
+            let saved_emitted = self.emitted.clone();
+            self.neighbor_expr = Some("neighbor_col".to_string());
+            self.ensure_emitted(contrib, &empty_loops);
+            self.neighbor_expr = None;
+            let contrib_v = Self::vname(contrib);
+            self.emitted = saved_emitted;
+
+            self.line(&format!(
+                "s_acc_{si} = vec3<f32>(real_f32(s_acc_{si}.x * {decay_v} + {contrib_v}.x), real_f32(s_acc_{si}.y * {decay_v} + {contrib_v}.y), real_f32(s_acc_{si}.z * {decay_v} + {contrib_v}.z));"
+            ));
+            self.line(&format!(
+                "let sb_{si} = {si}u * show.buffer_stride + d.scan_base + plan_pixel * 3u;"
+            ));
+            self.line(&format!(
+                "scan_buffers[sb_{si}] = bitcast<u32>(s_acc_{si}.x);"
+            ));
+            self.line(&format!(
+                "scan_buffers[sb_{si} + 1u] = bitcast<u32>(s_acc_{si}.y);"
+            ));
+            self.line(&format!(
+                "scan_buffers[sb_{si} + 2u] = bitcast<u32>(s_acc_{si}.z);"
+            ));
+            self.indent -= 1;
+            self.line("}");
+        }
+        self.out.push_str("}\n");
+    }
+
+    fn ensure_emitted(&mut self, v: VReg, scope_loops: &LoopSet) {
+        if self.emitted.contains(&v) {
+            return;
+        }
+        let form = self.graph.form(v);
+        match form {
+            Name::Absent | Name::Binder => return,
+            Name::Scan if self.mode == EmitMode::Main => {
+                let si = self.scan_map[&v];
+                let vn = Self::vname(v);
+                self.line(&format!(
+                    "let sb_{id} = {si}u * show.buffer_stride + d.scan_base + plan_pixel * 3u;",
+                    id = v.0
+                ));
+                self.line(&format!(
+                    "let {vn}: vec3<f32> = vec3<f32>(bitcast<f32>(scan_buffers[sb_{id}]), bitcast<f32>(scan_buffers[sb_{id} + 1u]), bitcast<f32>(scan_buffers[sb_{id} + 2u]));",
+                    id = v.0
+                ));
+                self.emitted.insert(v);
+                return;
+            }
+            Name::Unary
+                if self.mode == EmitMode::Main
+                    && matches!(self.graph.tag(v), Name::GroupMin | Name::GroupMax) =>
+            {
+                let gi = self.group_map[&v];
+                let vn = Self::vname(v);
+                let ty = self.graph.ty(v);
+                let wty = wgsl_ty(&ty);
+                self.line(&format!(
+                    "let {vn}: {wty} = bitcast<{wty}>(group_buffers[d.group_base + {gi}u]);"
+                ));
+                self.emitted.insert(v);
+                return;
+            }
+            Name::Choose => {
+                self.emit_choose(v, scope_loops);
+                return;
+            }
+            Name::Switch => {
+                self.emit_switch(v, scope_loops);
+                return;
+            }
+            Name::Pick => {
+                self.emit_pick(v, scope_loops);
+                return;
+            }
+            Name::Fold => {
+                self.emit_fold(v, scope_loops);
+                return;
+            }
+            Name::Items => {
+                self.emit_items(v, scope_loops);
+                return;
+            }
+            _ => {}
+        }
+
+        // Emit all operands first.
+        for arg in self.graph.args(v) {
+            self.ensure_emitted(arg, scope_loops);
+        }
+
+        let vn = Self::vname(v);
+        let ty = self.graph.ty(v);
+        let wty = wgsl_ty(&ty);
+
+        match form {
+            Name::Const => {
+                let c = self.graph.literal(v);
+                let expr = self.emit_const_expr(&c);
+                self.line(&format!("let {vn}: {wty} = {expr};"));
+            }
+            Name::Param => {
+                let p_slot = self.graph.param(v) as usize;
+                let addr = self.param_addrs[p_slot];
+                let expr = if addr.is_resource {
+                    format!(
+                        "static_data[show.off_param_resources + d.param_res_base + {}u]",
+                        addr.index
+                    )
+                } else {
+                    let raw = format!(
+                        "static_data[show.off_param_words + d.param_words_base + {}u]",
+                        addr.index
+                    );
+                    match ty {
+                        Type::Int | Type::Enum(_) => format!("bitcast<i32>({raw})"),
+                        Type::Float => format!("real_f32(bitcast<f32>({raw}))"),
+                        Type::Bool => format!("({raw} != 0u)"),
+                        Type::Color => format!("read_color_table({raw})"),
+                        _ => raw,
                     }
+                };
+                self.line(&format!("let {vn}: {wty} = {expr};"));
+            }
+            Name::Context => {
+                let expr = match Context::from(self.graph.tag(v)) {
+                    Context::Time => "bitcast<f32>(d.time_bits)",
+                    Context::Duration => "bitcast<f32>(d.duration_bits)",
+                    Context::Origin => "bitcast<f32>(d.origin_bits)",
+                    Context::FrameRate => "bitcast<f32>(d.frame_rate_bits)",
+                    Context::TargetCount => "i32(d.target_pixel_count)",
+                    Context::TargetMinX => "bitcast<f32>(d.extent_min_x)",
+                    Context::TargetMinY => "bitcast<f32>(d.extent_min_y)",
+                    Context::TargetMinZ => "bitcast<f32>(d.extent_min_z)",
+                    Context::TargetMaxX => "bitcast<f32>(d.extent_max_x)",
+                    Context::TargetMaxY => "bitcast<f32>(d.extent_max_y)",
+                    Context::TargetMaxZ => "bitcast<f32>(d.extent_max_z)",
+                    Context::TargetMembers => "i32(d.extent_members)",
+                    Context::TargetStrands => "i32(d.extent_strands)",
+                    Context::TargetStrandLength => "i32(d.extent_strand_length)",
+                    Context::PixelIndex => "pixel_index",
+                    Context::PixelX => "bitcast<f32>(static_data[pos_base])",
+                    Context::PixelY => "bitcast<f32>(static_data[pos_base + 1u])",
+                    Context::PixelZ => "bitcast<f32>(static_data[pos_base + 2u])",
+                    Context::PixelMember => "pixel_member",
+                    Context::PixelStrand => "pixel_strand",
+                    Context::PixelAlong => "pixel_along",
+                };
+                self.line(&format!("let {vn}: {wty} = {expr};"));
+            }
+            Name::Neighbor => {
+                let expr = self
+                    .neighbor_expr
+                    .as_deref()
+                    .unwrap_or("vec3<f32>(0.0, 0.0, 0.0)");
+                self.line(&format!("let {vn}: vec3<f32> = {expr};"));
+            }
+            Name::Unary => {
+                let [a] = self.graph.inputs::<1>(v);
+                let op = Unary::from(self.graph.tag(v));
+                self.emit_unary(v, op, a);
+            }
+            Name::Binary => {
+                let [a, b] = self.graph.inputs::<2>(v);
+                let op = Binary::from(self.graph.tag(v));
+                self.emit_binary(v, op, a, b);
+            }
+            Name::Ternary => {
+                let [a, b, c] = self.graph.inputs::<3>(v);
+                let op = Ternary::from(self.graph.tag(v));
+                self.emit_ternary(v, op, a, b, c);
+            }
+            Name::Quaternary => {
+                let [a, b, c, d_arg] = self.graph.inputs::<4>(v);
+                let op = Quaternary::from(self.graph.tag(v));
+                self.emit_quaternary(v, op, a, b, c, d_arg);
+            }
+            Name::Read => {
+                let port = self.graph.slot(v);
+                let num_inputs = self.graph.slots.inputs;
+                let buf_expr = format!("dispatch_in_buf(d, {port}u, {num_inputs}u)");
+                let expr = match self.graph.pixel(v) {
+                    SignalPixel::Current => {
+                        format!("read_pixel_rgb({buf_expr}, d.frame_idx, plan_pixel)")
+                    }
+                    SignalPixel::Local(idx) => {
+                        let iv = Self::vname(idx);
+                        format!(
+                            "read_signal_local({buf_expr}, d.frame_idx, fix_off, fix_len, {iv})"
+                        )
+                    }
+                    SignalPixel::Shifted(shift, edges) => {
+                        let sv = Self::vname(shift);
+                        let ec = edges_code(edges);
+                        format!(
+                            "read_signal_shifted({buf_expr}, d.frame_idx, plan_pixel, fix_off, fix_len, {sv}, {ec}u)"
+                        )
+                    }
+                };
+                self.line(&format!("let {vn}: vec3<f32> = {expr};"));
+            }
+            Name::Tap => {
+                unreachable!("Tap is lowered inside its owning Fold");
+            }
+            other => {
+                unreachable!("unexpected Slots form in GPU emitter: {other:?}");
+            }
+        }
+        self.emitted.insert(v);
+    }
+
+    fn emit_const_expr(&mut self, c: &Constant) -> String {
+        match &c.value {
+            Value::Float(x) => fmt_f32(*x),
+            Value::Int(x) => fmt_i32(*x),
+            Value::Bool(b) => if *b { "true" } else { "false" }.to_string(),
+            Value::Color(col) => fmt_color(*col),
+            Value::Enum(name) => fmt_i32(self.enum_code(name)),
+            Value::Curve(_)
+            | Value::Gradient(_)
+            | Value::Marks(_)
+            | Value::Track(_)
+            | Value::Font(_)
+            | Value::Image(_)
+            | Value::Array(_) => {
+                let idx = self.intern_resource(&c.value);
+                format!("static_data[show.off_program_resources + d.prog_res_base + {idx}u]")
+            }
+            Value::Void => "0u".to_string(),
+        }
+    }
+
+    fn emit_unary(&mut self, dst: VReg, op: Unary, a: VReg) {
+        let vn = Self::vname(dst);
+        let av = Self::vname(a);
+        let in_ty = self.graph.ty(a);
+        let out_ty = self.graph.ty(dst);
+        let wty = wgsl_ty(&out_ty);
+        let expr = match op {
+            Unary::Red => format!("{av}.x"),
+            Unary::Green => format!("{av}.y"),
+            Unary::Blue => format!("{av}.z"),
+            Unary::Invert => format!(
+                "vec3<f32>(real_f32(1.0 - {av}.x), real_f32(1.0 - {av}.y), real_f32(1.0 - {av}.z))"
+            ),
+            Unary::Not => format!("(!{av})"),
+            Unary::Negate if in_ty == Type::Int => format!("(0 - {av})"),
+            Unary::Negate => format!("real_f32(-{av})"),
+            Unary::Abs if in_ty == Type::Int => format!("select({av}, 0 - {av}, {av} < 0)"),
+            Unary::Abs => format!("real_f32(abs({av}))"),
+            Unary::Sin => format!("real_f32(sin({av}))"),
+            Unary::Cos => format!("real_f32(cos({av}))"),
+            Unary::Tan => format!("real_f32(tan({av}))"),
+            Unary::Exp => format!("donder_exp({av})"),
+            Unary::Log => format!("donder_log({av})"),
+            Unary::Floor => format!("real_f32(floor({av}))"),
+            Unary::Ceil => format!("real_f32(ceil({av}))"),
+            Unary::Round => format!("donder_round({av})"),
+            Unary::Sqrt => format!("donder_sqrt({av})"),
+            Unary::Smoothstep => format!("donder_smoothstep({av})"),
+            Unary::Rand => format!("donder_rand({av})"),
+            Unary::IntToFloat => format!("f32({av})"),
+            Unary::FloatToInt => format!("donder_ftoi({av})"),
+            Unary::Hue => format!("color_hue({av})"),
+            Unary::Saturation => format!("color_sat({av})"),
+            Unary::Intensity => format!("color_intensity({av})"),
+            Unary::Len => {
+                if self.local_arrays.contains_key(&a) {
+                    format!("arr_len_{}", a.0)
+                } else if in_ty == Type::Marks {
+                    format!("mark_length(d, {av})")
+                } else {
+                    format!("array_length({av})")
                 }
-                other => self.emit_step(other),
+            }
+            Unary::ImageWidth => format!("i32(static_data[show.off_images + {av} * 5u])"),
+            Unary::ImageHeight => format!("i32(static_data[show.off_images + {av} * 5u + 1u])"),
+            Unary::ImageFrames => format!("i32(static_data[show.off_images + {av} * 5u + 2u])"),
+            Unary::ImageRate => {
+                format!("bitcast<f32>(static_data[show.off_images + {av} * 5u + 3u])")
+            }
+            Unary::FontHeight => format!("sample_glyph_height({av})"),
+            Unary::Live => format!("read_live_value(d, {av})"),
+            Unary::GroupMin | Unary::GroupMax => {
+                unreachable!("GroupMin/GroupMax handled via pre-pass")
+            }
+        };
+        self.line(&format!("let {vn}: {wty} = {expr};"));
+    }
+
+    fn emit_binary(&mut self, dst: VReg, op: Binary, a: VReg, b: VReg) {
+        let vn = Self::vname(dst);
+        let av = Self::vname(a);
+        let bv = Self::vname(b);
+        let lt = self.graph.ty(a);
+        let rt = self.graph.ty(b);
+        let out_ty = self.graph.ty(dst);
+        let wty = wgsl_ty(&out_ty);
+
+        // Array indexing & local table lookups.
+        if matches!(op, Binary::Index | Binary::Entry) {
+            if let Some(info) = self.local_arrays.get(&a).copied() {
+                let id = dst.0;
+                let aid = a.0;
+                let def = default_wgsl_expr(&out_ty);
+                let max_cap = info.cap.saturating_sub(1);
+                if op == Binary::Entry {
+                    self.line(&format!("let e_off_{id} = {bv} - arr_start_{aid};"));
+                    self.line(&format!(
+                        "let {vn}: {wty} = select({def}, arr_{aid}[clamp(e_off_{id}, 0, {max_cap})], e_off_{id} >= 0 && e_off_{id} < arr_len_{aid});"
+                    ));
+                } else {
+                    self.line(&format!(
+                        "let {vn}: {wty} = select({def}, arr_{aid}[clamp({bv}, 0, max(arr_len_{aid} - 1, 0))], arr_len_{aid} > 0);"
+                    ));
+                }
+                return;
+            }
+            // Static array resource in `static_data`.
+            let id = dst.0;
+            let def = default_wgsl_expr(&out_ty);
+            self.line(&format!(
+                "let ar_s_{id} = static_data[show.off_arrays + {av} * 2u];"
+            ));
+            self.line(&format!(
+                "let ar_l_{id} = static_data[show.off_arrays + {av} * 2u + 1u];"
+            ));
+            self.line(&format!("var {vn}: {wty} = {def};"));
+            self.line(&format!("if (ar_l_{id} > 0u) {{"));
+            self.indent += 1;
+            self.line(&format!(
+                "let ar_i_{id} = u32(clamp({bv}, 0, i32(ar_l_{id}) - 1));"
+            ));
+            self.line(&format!(
+                "let ar_w_{id} = static_data[show.off_values + ar_s_{id} + ar_i_{id}];"
+            ));
+            let val_expr = match out_ty {
+                Type::Float => format!("real_f32(bitcast<f32>(ar_w_{id}))"),
+                Type::Int | Type::Enum(_) => format!("bitcast<i32>(ar_w_{id})"),
+                Type::Bool => format!("(ar_w_{id} != 0u)"),
+                Type::Color => format!("read_color_table(ar_w_{id})"),
+                _ => format!("ar_w_{id}"),
+            };
+            self.line(&format!("{vn} = {val_expr};"));
+            self.indent -= 1;
+            self.line("}");
+            return;
+        }
+
+        // Integer binary ops.
+        if lt == Type::Int
+            && matches!(
+                op,
+                Binary::Add
+                    | Binary::Subtract
+                    | Binary::Multiply
+                    | Binary::Divide
+                    | Binary::Remainder
+                    | Binary::Min
+                    | Binary::Max
+            )
+        {
+            let expr = match op {
+                Binary::Add => format!("({av} + {bv})"),
+                Binary::Subtract => format!("({av} - {bv})"),
+                Binary::Multiply => format!("({av} * {bv})"),
+                Binary::Divide => format!("donder_idiv({av}, {bv})"),
+                Binary::Remainder => format!("donder_irem({av}, {bv})"),
+                Binary::Min => format!("min({av}, {bv})"),
+                Binary::Max => format!("max({av}, {bv})"),
+                _ => unreachable!(),
+            };
+            self.line(&format!("let {vn}: i32 = {expr};"));
+            return;
+        }
+
+        // Comparisons.
+        if matches!(
+            op,
+            Binary::Less
+                | Binary::LessEqual
+                | Binary::Greater
+                | Binary::GreaterEqual
+                | Binary::Equal
+                | Binary::NotEqual
+        ) {
+            let sym = match op {
+                Binary::Less => "<",
+                Binary::LessEqual => "<=",
+                Binary::Greater => ">",
+                Binary::GreaterEqual => ">=",
+                Binary::Equal => "==",
+                Binary::NotEqual => "!=",
+                _ => unreachable!(),
+            };
+            let expr = if lt == Type::Color {
+                if op == Binary::Equal {
+                    format!("({av}.x == {bv}.x && {av}.y == {bv}.y && {av}.z == {bv}.z)")
+                } else {
+                    format!("({av}.x != {bv}.x || {av}.y != {bv}.y || {av}.z != {bv}.z)")
+                }
+            } else {
+                format!("({av} {sym} {bv})")
+            };
+            self.line(&format!("let {vn}: bool = {expr};"));
+            return;
+        }
+
+        // Float / Color lifted arithmetic.
+        if matches!(
+            op,
+            Binary::Add
+                | Binary::Subtract
+                | Binary::Multiply
+                | Binary::Divide
+                | Binary::Remainder
+                | Binary::Min
+                | Binary::Max
+                | Binary::ValueOr
+                | Binary::Atan2
+                | Binary::Power
+        ) {
+            let scalar_op = |x: &str, y: &str| -> String {
+                match op {
+                    Binary::Add => format!("real_f32({x} + {y})"),
+                    Binary::Subtract => format!("real_f32({x} - {y})"),
+                    Binary::Multiply => format!("real_f32({x} * {y})"),
+                    Binary::Divide => format!("real_f32({x} / {y})"),
+                    Binary::Remainder => format!("donder_frem({x}, {y})"),
+                    Binary::Min => format!("min_f32({x}, {y})"),
+                    Binary::Max => format!("max_f32({x}, {y})"),
+                    Binary::ValueOr => format!("value_or_f32({x}, {y})"),
+                    Binary::Atan2 => format!("donder_atan2({x}, {y})"),
+                    Binary::Power => format!("donder_pow({x}, {y})"),
+                    _ => unreachable!(),
+                }
+            };
+            if out_ty == Type::Color {
+                let lc = lt == Type::Color;
+                let rc = rt == Type::Color;
+                let ch = |c: &str| -> String {
+                    let lx = if lc { format!("{av}.{c}") } else { av.clone() };
+                    let rx = if rc { format!("{bv}.{c}") } else { bv.clone() };
+                    scalar_op(&lx, &rx)
+                };
+                self.line(&format!(
+                    "let {vn}: vec3<f32> = vec3<f32>({}, {}, {});",
+                    ch("x"),
+                    ch("y"),
+                    ch("z")
+                ));
+            } else {
+                let expr = scalar_op(&av, &bv);
+                self.line(&format!("let {vn}: f32 = {expr};"));
+            }
+            return;
+        }
+
+        // Resource sampling binary ops.
+        let expr = match op {
+            Binary::CurveSample => format!("sample_curve({av}, {bv})"),
+            Binary::CurveIntegral => format!("sample_curve_integral({av}, {bv})"),
+            Binary::GradientSample => format!("sample_gradient({av}, {bv}, false, 1.0)"),
+            Binary::GlyphAdvance => format!("sample_glyph_advance({av}, {bv})"),
+            Binary::MarkAt => format!("sample_mark_at(d, {av}, {bv})"),
+            Binary::MarkDuration => format!("sample_mark_duration(d, {av}, {bv})"),
+            Binary::MarkLastIndex => format!("sample_mark_last_index(d, {av}, {bv})"),
+            _ => unreachable!("handled above"),
+        };
+        self.line(&format!("let {vn}: {wty} = {expr};"));
+    }
+
+    fn emit_ternary(&mut self, dst: VReg, op: Ternary, a: VReg, b: VReg, c: VReg) {
+        let vn = Self::vname(dst);
+        let av = Self::vname(a);
+        let bv = Self::vname(b);
+        let cv = Self::vname(c);
+        let out_ty = self.graph.ty(dst);
+        let wty = wgsl_ty(&out_ty);
+        match op {
+            Ternary::Clamp => {
+                self.line(&format!("let {vn}: f32 = clamp_f32({av}, {bv}, {cv});"));
+            }
+            Ternary::Mix => {
+                if out_ty == Type::Color {
+                    self.line(&format!(
+                        "let {vn}: vec3<f32> = vec3<f32>(real_f32({av}.x + ({bv}.x - {av}.x) * {cv}), real_f32({av}.y + ({bv}.y - {av}.y) * {cv}), real_f32({av}.z + ({bv}.z - {av}.z) * {cv}));"
+                    ));
+                } else {
+                    self.line(&format!(
+                        "let {vn}: f32 = real_f32({av} + ({bv} - {av}) * {cv});"
+                    ));
+                }
+            }
+            Ternary::Rgb => {
+                self.line(&format!(
+                    "let {vn}: vec3<f32> = vec3<f32>({av}, {bv}, {cv});"
+                ));
+            }
+            Ternary::Hsv => {
+                self.line(&format!(
+                    "let {vn}: vec3<f32> = donder_hsv({av}, {bv}, {cv});"
+                ));
+            }
+            Ternary::MarkText => {
+                self.line(&format!(
+                    "let {vn}: i32 = sample_mark_text(d, {av}, {bv}, {cv});"
+                ));
+            }
+            Ternary::TrackAt => {
+                self.line(&format!("let {vn}: f32 = sample_track({av}, {bv}, {cv});"));
+            }
+            Ternary::CurveFirstCrossing => {
+                self.line(&format!(
+                    "let {vn}: f32 = sample_curve_crossing({av}, {bv}, {cv}, false);"
+                ));
+            }
+            Ternary::CurveLastCrossing => {
+                self.line(&format!(
+                    "let {vn}: f32 = sample_curve_crossing({av}, {bv}, {cv}, true);"
+                ));
+            }
+            Ternary::Partition => {
+                let id = dst.0;
+                let aid = a.0;
+                let cap = self
+                    .local_arrays
+                    .get(&a)
+                    .map_or(0, |info| info.cap)
+                    .saturating_sub(1);
+                self.line(&format!("var p_lo_{id}: i32 = 0;"));
+                self.line(&format!(
+                    "var p_hi_{id}: i32 = clamp({bv}, 0, arr_len_{aid});"
+                ));
+                self.line(&format!("while (p_lo_{id} < p_hi_{id}) {{"));
+                self.indent += 1;
+                self.line(&format!("let p_mid_{id} = (p_lo_{id} + p_hi_{id}) / 2;"));
+                self.line(&format!(
+                    "if (arr_{aid}[clamp(p_mid_{id}, 0, {cap})] <= {cv}) {{ p_lo_{id} = p_mid_{id} + 1; }} else {{ p_hi_{id} = p_mid_{id}; }}"
+                ));
+                self.indent -= 1;
+                self.line("}");
+                self.line(&format!("let {vn}: {wty} = p_lo_{id};"));
             }
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn emit_reduce(
+    fn emit_quaternary(
         &mut self,
-        reducer: Reducer,
-        bank: Bank,
-        acc: Slot,
-        index: Slot,
-        start: Slot,
-        end: Slot,
-        filter: Slot,
-        value: Slot,
-        loop_code: &[InstructionWord],
-        contribute: &[InstructionWord],
+        dst: VReg,
+        op: Quaternary,
+        a: VReg,
+        b: VReg,
+        c: VReg,
+        d_arg: VReg,
     ) {
-        let start_e = self.read_i32(start);
-        let end_e = self.read_i32(end);
-        let iv = self.next_tmp("ri");
-        let end_v = self.next_tmp("re");
-        self.line(&format!("let {end_v} = {end_e};"));
+        let vn = Self::vname(dst);
+        let av = Self::vname(a);
+        let bv = Self::vname(b);
+        let cv = Self::vname(c);
+        let dv = Self::vname(d_arg);
+        match op {
+            Quaternary::ImageColor => {
+                self.line(&format!(
+                    "let {vn}: vec3<f32> = sample_image_color({av}, {bv}, {cv}, {dv});"
+                ));
+            }
+            Quaternary::GlyphCoverage => {
+                self.line(&format!(
+                    "let {vn}: f32 = sample_glyph_coverage({av}, {bv}, {cv}, {dv});"
+                ));
+            }
+        }
+    }
+
+    fn emit_choose(&mut self, v: VReg, scope_loops: &LoopSet) {
+        let [cond, yes, no] = self.graph.inputs::<3>(v);
+        self.ensure_emitted(cond, scope_loops);
+
+        let mut yes_cone = HashSet::new();
+        let mut no_cone = HashSet::new();
+        collect_cone_in_scope(
+            self.graph,
+            yes,
+            scope_loops,
+            &self.emitted,
+            self.mode,
+            &mut yes_cone,
+        );
+        collect_cone_in_scope(
+            self.graph,
+            no,
+            scope_loops,
+            &self.emitted,
+            self.mode,
+            &mut no_cone,
+        );
+
+        // Any node needed by BOTH arms (or outside this branch) must be emitted before the `if`.
+        let mut shared: Vec<VReg> = yes_cone
+            .intersection(&no_cone)
+            .copied()
+            .filter(|u| self.graph.loops_of(*u) == scope_loops)
+            .collect();
+        let outer_users = self.collect_outside_users(v, &yes_cone, &no_cone);
+        for &u in &outer_users {
+            if !shared.contains(&u) {
+                shared.push(u);
+            }
+        }
+        shared.sort_unstable();
+        for u in shared {
+            self.ensure_emitted(u, scope_loops);
+        }
+
+        let yes_heavy = self.arm_has_unemitted_work(yes, &yes_cone);
+        let no_heavy = self.arm_has_unemitted_work(no, &no_cone);
+
+        let vn = Self::vname(v);
+        let ty = self.graph.ty(v);
+        let wty = wgsl_ty(&ty);
+        let cv = Self::vname(cond);
+
+        if !yes_heavy && !no_heavy {
+            self.ensure_emitted(yes, scope_loops);
+            self.ensure_emitted(no, scope_loops);
+            let yv = Self::vname(yes);
+            let nv = Self::vname(no);
+            self.line(&format!("let {vn}: {wty} = select({nv}, {yv}, {cv});"));
+            self.emitted.insert(v);
+            return;
+        }
+
+        let def = default_wgsl_expr(&ty);
+        self.line(&format!("var {vn}: {wty} = {def};"));
+        self.line(&format!("if ({cv}) {{"));
+        self.indent += 1;
+        let saved = self.emitted.clone();
+        self.ensure_emitted(yes, scope_loops);
+        let yv = Self::vname(yes);
+        self.line(&format!("{vn} = {yv};"));
+        self.emitted = saved.clone();
+        self.indent -= 1;
+        self.line("} else {");
+        self.indent += 1;
+        self.ensure_emitted(no, scope_loops);
+        let nv = Self::vname(no);
+        self.line(&format!("{vn} = {nv};"));
+        self.emitted = saved;
+        self.indent -= 1;
+        self.line("}");
+        self.emitted.insert(v);
+    }
+
+    fn arm_has_unemitted_work(&self, arm: VReg, cone: &HashSet<VReg>) -> bool {
+        if self.emitted.contains(&arm) {
+            return false;
+        }
+        cone.iter().any(|&u| {
+            !self.emitted.contains(&u)
+                && matches!(
+                    self.graph.form(u),
+                    Name::Fold | Name::Switch | Name::Pick | Name::Choose | Name::Items
+                )
+        }) || cone.iter().filter(|u| !self.emitted.contains(u)).count() >= 4
+    }
+
+    /// Nodes in `cone_a ∪ cone_b` that are used by any node outside `(cone_a ∪ cone_b ∪ {owner})`.
+    fn collect_outside_users(
+        &self,
+        owner: VReg,
+        cone_a: &HashSet<VReg>,
+        cone_b: &HashSet<VReg>,
+    ) -> Vec<VReg> {
+        let mut inside: HashSet<VReg> = cone_a.union(cone_b).copied().collect();
+        inside.insert(owner);
+        let mut escaped = Vec::new();
+        for n in self.graph.nodes() {
+            if inside.contains(&n) {
+                continue;
+            }
+            for dep in self.graph.dependencies(n) {
+                if (cone_a.contains(&dep) || cone_b.contains(&dep)) && !self.emitted.contains(&dep)
+                {
+                    escaped.push(dep);
+                }
+            }
+        }
+        escaped
+    }
+
+    fn emit_switch(&mut self, v: VReg, scope_loops: &LoopSet) {
+        let args = self.graph.args(v);
+        let idx = args[0];
+        let arms = &args[1..];
+        self.ensure_emitted(idx, scope_loops);
+
+        let codes: Vec<i32> = match self.graph.ty(idx) {
+            Type::Enum(options) => options.iter().map(|opt| self.enum_code(opt)).collect(),
+            _ => (0..arms.len() as i32).collect(),
+        };
+
+        // Collect arm cones and hoist any node used by >1 distinct arm or outside this switch.
+        let mut counts: HashMap<VReg, usize> = HashMap::new();
+        let mut all_arm_nodes: HashSet<VReg> = HashSet::new();
+        let mut unique_arms: Vec<VReg> = Vec::new();
+        for &arm in arms {
+            if !unique_arms.contains(&arm) {
+                unique_arms.push(arm);
+            }
+        }
+        for &arm in &unique_arms {
+            let mut cone = HashSet::new();
+            collect_cone_in_scope(
+                self.graph,
+                arm,
+                scope_loops,
+                &self.emitted,
+                self.mode,
+                &mut cone,
+            );
+            for &u in &cone {
+                *counts.entry(u).or_insert(0) += 1;
+                all_arm_nodes.insert(u);
+            }
+        }
+        let mut hoist: Vec<VReg> = counts
+            .into_iter()
+            .filter_map(|(u, cnt)| (cnt > 1).then_some(u))
+            .collect();
+        let mut inside = all_arm_nodes.clone();
+        inside.insert(v);
+        for n in self.graph.nodes() {
+            if inside.contains(&n) {
+                continue;
+            }
+            for dep in self.graph.dependencies(n) {
+                if all_arm_nodes.contains(&dep) && !self.emitted.contains(&dep) {
+                    hoist.push(dep);
+                }
+            }
+        }
+        hoist.sort_unstable();
+        hoist.dedup();
+        for u in hoist {
+            self.ensure_emitted(u, scope_loops);
+        }
+
+        let vn = Self::vname(v);
+        let ty = self.graph.ty(v);
+        let wty = wgsl_ty(&ty);
+        let iv = Self::vname(idx);
+        let def = default_wgsl_expr(&ty);
+        self.line(&format!("var {vn}: {wty} = {def};"));
+        self.line(&format!("switch ({iv}) {{"));
+        self.indent += 1;
+        let saved = self.emitted.clone();
+        for (ui, &arm) in unique_arms.iter().enumerate() {
+            let matching: Vec<String> = arms
+                .iter()
+                .zip(&codes)
+                .filter(|&(&a, _)| a == arm)
+                .map(|(_, &code)| fmt_i32(code))
+                .collect();
+            let is_last = ui + 1 == unique_arms.len();
+            if is_last {
+                self.line("default: {");
+            } else {
+                self.line(&format!("case {}: {{", matching.join(", ")));
+            }
+            self.indent += 1;
+            self.ensure_emitted(arm, scope_loops);
+            let av = Self::vname(arm);
+            self.line(&format!("{vn} = {av};"));
+            self.emitted = saved.clone();
+            self.indent -= 1;
+            self.line("}");
+        }
+        self.indent -= 1;
+        self.line("}");
+        self.emitted.insert(v);
+    }
+
+    fn emit_pick(&mut self, v: VReg, scope_loops: &LoopSet) {
+        let args = self.graph.args(v);
+        let idx = args[0];
+        let items = &args[1..];
+        self.ensure_emitted(idx, scope_loops);
+
+        let vn = Self::vname(v);
+        let ty = self.graph.ty(v);
+        let wty = wgsl_ty(&ty);
+        if items.is_empty() {
+            self.line(&format!("let {vn}: {wty} = {};", default_wgsl_expr(&ty)));
+            self.emitted.insert(v);
+            return;
+        }
+        if items.len() == 1 {
+            self.ensure_emitted(items[0], scope_loops);
+            let a0 = Self::vname(items[0]);
+            self.line(&format!("let {vn}: {wty} = {a0};"));
+            self.emitted.insert(v);
+            return;
+        }
+
+        // Emit all items before switching or selecting, or switch lazily when heavy.
+        let mut counts: HashMap<VReg, usize> = HashMap::new();
+        let mut all_nodes: HashSet<VReg> = HashSet::new();
+        for &item in items {
+            let mut cone = HashSet::new();
+            collect_cone_in_scope(
+                self.graph,
+                item,
+                scope_loops,
+                &self.emitted,
+                self.mode,
+                &mut cone,
+            );
+            for &u in &cone {
+                *counts.entry(u).or_insert(0) += 1;
+                all_nodes.insert(u);
+            }
+        }
+        let mut hoist: Vec<VReg> = counts
+            .into_iter()
+            .filter_map(|(u, cnt)| (cnt > 1).then_some(u))
+            .collect();
+        let mut inside = all_nodes.clone();
+        inside.insert(v);
+        for n in self.graph.nodes() {
+            if inside.contains(&n) {
+                continue;
+            }
+            for dep in self.graph.dependencies(n) {
+                if all_nodes.contains(&dep) && !self.emitted.contains(&dep) {
+                    hoist.push(dep);
+                }
+            }
+        }
+        hoist.sort_unstable();
+        hoist.dedup();
+        for u in hoist {
+            self.ensure_emitted(u, scope_loops);
+        }
+
+        let iv = Self::vname(idx);
+        let last_idx = (items.len() - 1) as i32;
+        let def = default_wgsl_expr(&ty);
+        self.line(&format!("var {vn}: {wty} = {def};"));
+        self.line(&format!("switch (clamp({iv}, 0, {last_idx})) {{"));
+        self.indent += 1;
+        let saved = self.emitted.clone();
+        for (i, &item) in items.iter().enumerate() {
+            if i + 1 == items.len() {
+                self.line("default: {");
+            } else {
+                self.line(&format!("case {i}: {{"));
+            }
+            self.indent += 1;
+            self.ensure_emitted(item, scope_loops);
+            let av = Self::vname(item);
+            self.line(&format!("{vn} = {av};"));
+            self.emitted = saved.clone();
+            self.indent -= 1;
+            self.line("}");
+        }
+        self.indent -= 1;
+        self.line("}");
+        self.emitted.insert(v);
+    }
+
+    fn emit_items(&mut self, v: VReg, scope_loops: &LoopSet) {
+        let items = self.graph.args(v);
+        for &item in &items {
+            self.ensure_emitted(item, scope_loops);
+        }
+        let elem_ty = self.graph.ty(v).element_type();
+        let ewty = wgsl_ty(&elem_ty);
+        let cap = (items.len() as u32).max(1);
+        let id = v.0;
+        let init = if items.is_empty() {
+            format!("array<{ewty}, 1>({})", default_wgsl_expr(&elem_ty))
+        } else {
+            let elems: Vec<String> = items.iter().map(|&it| Self::vname(it)).collect();
+            format!("array<{ewty}, {cap}>({})", elems.join(", "))
+        };
+        self.line(&format!("var arr_{id}: array<{ewty}, {cap}> = {init};"));
+        self.line(&format!("let arr_len_{id}: i32 = {};", items.len()));
+        self.line(&format!("let arr_start_{id}: i32 = 0;"));
+        self.local_arrays.insert(v, LocalArrayInfo { cap });
+        self.emitted.insert(v);
+    }
+
+    fn emit_fold(&mut self, v: VReg, scope_loops: &LoopSet) {
+        let lp_id = self
+            .graph
+            .fold(v)
+            .unwrap_or_else(|| unreachable!("Fold must own a LoopId"));
+        let lp = self.graph.loop_(lp_id).clone();
+
+        // 1. Emit loop bounds, default, and all loop-invariant dependencies BEFORE the loop.
+        self.ensure_emitted(lp.start, scope_loops);
+        self.ensure_emitted(lp.end, scope_loops);
+        if let Some(d) = lp.default {
+            self.ensure_emitted(d, scope_loops);
+        }
+
+        let mut body_deps = HashSet::new();
+        collect_all_deps(self.graph, lp.body, &mut body_deps);
+        if let Some(f) = lp.filter {
+            collect_all_deps(self.graph, f, &mut body_deps);
+        }
+        let mut invariants: Vec<VReg> = body_deps
+            .into_iter()
+            .filter(|&u| {
+                !self.emitted.contains(&u)
+                    && self.graph.loops_of(u).is_subset(scope_loops)
+                    && self.graph.form(u) != Name::Binder
+                    && !depends_on_neighbor(self.graph, u)
+            })
+            .collect();
+        invariants.sort_unstable();
+        for u in invariants {
+            self.ensure_emitted(u, scope_loops);
+        }
+
+        let vn = Self::vname(v);
+        let id = v.0;
+        let ty = self.graph.ty(v);
+        let wty = wgsl_ty(&ty);
+        let start_v = Self::vname(lp.start);
+        let end_v = Self::vname(lp.end);
+        let idx_v = Self::vname(lp.index);
+
+        let inner_loops = self.graph.loops_of(lp.index).clone();
+
+        // Handle array-producing folds (`Table` / `RunningSum`).
+        if matches!(lp.reducer, Reducer::Table | Reducer::RunningSum) {
+            let elem_ty = ty.element_type();
+            let ewty = wgsl_ty(&elem_ty);
+            let is_running = lp.reducer == Reducer::RunningSum;
+            let cap = lp
+                .max_span
+                .min(4096)
+                .saturating_add(u32::from(is_running))
+                .max(1);
+            self.line(&format!("var arr_{id}: array<{ewty}, {cap}>;"));
+            // `Binary::Entry` always indexes `Table` and `RunningSum` 0-based.
+            self.line(&format!("let arr_start_{id}: i32 = 0;"));
+            if is_running {
+                self.line(&format!("arr_{id}[0] = 0.0;"));
+                self.line(&format!("var run_{id}: f32 = 0.0;"));
+                self.line(&format!("var arr_len_{id}: i32 = 1;"));
+            } else {
+                self.line(&format!("var arr_len_{id}: i32 = 0;"));
+            }
+            self.line(&format!(
+                "for (var {idx_v}: i32 = {start_v}; {idx_v} < {end_v}; {idx_v} = {idx_v} + 1) {{"
+            ));
+            self.indent += 1;
+            let saved = self.emitted.clone();
+            self.emitted.insert(lp.index);
+            if let Some(f) = lp.filter {
+                self.ensure_emitted(f, &inner_loops);
+                let fv = Self::vname(f);
+                self.line(&format!("if ({fv}) {{"));
+                self.indent += 1;
+            }
+            self.ensure_emitted(lp.body, &inner_loops);
+            let bv = Self::vname(lp.body);
+            if is_running {
+                self.line(&format!("run_{id} = real_f32(run_{id} + {bv});"));
+                self.line(&format!(
+                    "if (arr_len_{id} < {cap}) {{ arr_{id}[arr_len_{id}] = run_{id}; arr_len_{id} = arr_len_{id} + 1; }}"
+                ));
+            } else {
+                self.line(&format!(
+                    "if (arr_len_{id} < {cap}) {{ arr_{id}[arr_len_{id}] = {bv}; arr_len_{id} = arr_len_{id} + 1; }}"
+                ));
+            }
+            if lp.filter.is_some() {
+                self.indent -= 1;
+                self.line("}");
+            }
+            self.emitted = saved;
+            self.indent -= 1;
+            self.line("}");
+            self.local_arrays.insert(v, LocalArrayInfo { cap });
+            self.emitted.insert(v);
+            return;
+        }
+
+        // Handle stencil `Tap` folds (`Sum` or `Max` over shifted neighbor samples).
+        if self.graph.form(lp.body) == Name::Tap {
+            let tap = lp.body;
+            let port = self.graph.slot(tap);
+            let num_inputs = self.graph.slots.inputs;
+            let ec = edges_code(Edges::from(self.graph.tag(tap)));
+            let [weight_v, scale_v, pixel_v] = self.graph.tap(tap).unwrap_or([None; 3]);
+            if let Some(pv) = pixel_v {
+                self.ensure_emitted(pv, scope_loops);
+            }
+            self.line(&format!(
+                "let tap_buf_{id} = dispatch_in_buf(d, {port}u, {num_inputs}u);"
+            ));
+            self.line(&format!("var {vn}: vec3<f32> = vec3<f32>(0.0, 0.0, 0.0);"));
+            self.line(&format!(
+                "for (var {idx_v}: i32 = {start_v}; {idx_v} < {end_v}; {idx_v} = {idx_v} + 1) {{"
+            ));
+            self.indent += 1;
+            let saved = self.emitted.clone();
+            self.emitted.insert(lp.index);
+            self.line(&format!(
+                "let tap_col_{id} = read_signal_shifted(tap_buf_{id}, d.frame_idx, plan_pixel, fix_off, fix_len, {idx_v}, {ec}u);"
+            ));
+            let w_expr = if let Some(wv) = weight_v {
+                let prev_n = self.neighbor_expr.replace(format!("tap_n_col_{id}"));
+                self.line(&format!("let tap_n_col_{id} = tap_col_{id};"));
+                self.ensure_emitted(wv, &inner_loops);
+                self.neighbor_expr = prev_n;
+                Self::vname(wv)
+            } else {
+                "1.0".to_string()
+            };
+            let s_expr = if let Some(sv) = scale_v {
+                self.ensure_emitted(sv, &inner_loops);
+                Self::vname(sv)
+            } else {
+                "1.0".to_string()
+            };
+            let p_expr = pixel_v.map_or_else(|| "1.0".to_string(), Self::vname);
+            self.line(&format!(
+                "let tap_f_{id} = real_f32(real_f32({w_expr} * {s_expr}) * {p_expr});"
+            ));
+            if lp.reducer == Reducer::Max {
+                self.line(&format!(
+                    "{vn} = vec3<f32>(max_f32({vn}.x, real_f32(tap_col_{id}.x * tap_f_{id})), max_f32({vn}.y, real_f32(tap_col_{id}.y * tap_f_{id})), max_f32({vn}.z, real_f32(tap_col_{id}.z * tap_f_{id})));"
+                ));
+            } else {
+                self.line(&format!(
+                    "{vn} = vec3<f32>(real_f32({vn}.x + real_f32(tap_col_{id}.x * tap_f_{id})), real_f32({vn}.y + real_f32(tap_col_{id}.y * tap_f_{id})), real_f32({vn}.z + real_f32(tap_col_{id}.z * tap_f_{id})));"
+                ));
+            }
+            self.emitted = saved;
+            self.indent -= 1;
+            self.line("}");
+            self.emitted.insert(v);
+            return;
+        }
+
+        // General scalar / color reduction (`Sum`, `Product`, `Min`, `Max`, `Any`, `All`, `First`, `Last`).
+        let init_expr = if let Some(def_v) = lp.default {
+            Self::vname(def_v)
+        } else {
+            let seed_val = match (lp.reducer, &ty) {
+                (Reducer::Max, Type::Float) => Value::Float(f32::NEG_INFINITY),
+                (Reducer::Min, Type::Float) => Value::Float(f32::INFINITY),
+                _ => reduce_identity(lp.reducer, &ty).unwrap_or_else(|| ty.default_value()),
+            };
+            self.emit_const_expr(&Constant {
+                value: seed_val,
+                ty: ty.clone(),
+            })
+        };
+
+        self.line(&format!("var {vn}: {wty} = {init_expr};"));
         self.line(&format!(
-            "for (var {iv}: i32 = {start_e}; {iv} < {end_v}; {iv} = {iv} + 1) {{"
+            "for (var {idx_v}: i32 = {start_v}; {idx_v} < {end_v}; {idx_v} = {idx_v} + 1) {{"
         ));
         self.indent += 1;
-        self.write_i32(index, &iv);
+        let saved = self.emitted.clone();
+        self.emitted.insert(lp.index);
 
-        // Handle leading Guard prefixes cleanly via `continue`.
-        let mut rest = loop_code;
-        while rest.first().is_some_and(InstructionWord::is_guard) {
-            let Instruction::Guard {
-                condition,
-                holds,
-                len,
-            } = InstructionWord::decode(rest)
-            else {
-                unreachable!()
-            };
-            let (prefix, tail) = rest[1..].split_at(usize::from(len));
-            self.emit_block(prefix);
-            let cond = self.read_bool(condition);
-            if holds {
-                self.line(&format!("if (!({cond})) {{ continue; }}"));
-            } else {
-                self.line(&format!("if ({cond}) {{ continue; }}"));
-            }
-            rest = tail;
+        if let Some(f) = lp.filter {
+            self.ensure_emitted(f, &inner_loops);
+            let fv = Self::vname(f);
+            self.line(&format!("if ({fv}) {{"));
+            self.indent += 1;
         }
 
-        self.emit_block(rest);
-        if !filter.is_none() {
-            let f_expr = self.read_bool(filter);
-            self.line(&format!("if (!({f_expr})) {{ continue; }}"));
-        }
-        self.emit_block(contribute);
+        self.ensure_emitted(lp.body, &inner_loops);
+        let bv = Self::vname(lp.body);
 
-        match reducer {
-            Reducer::Sum => match bank {
-                Bank::Int => {
-                    let a = self.read_i32(acc);
-                    let v = self.read_i32(value);
-                    self.write_i32(acc, &format!("({a} + {v})"));
-                }
-                Bank::Float => {
-                    let a = self.read_f32(acc);
-                    let v = self.read_f32(value);
-                    self.write_f32(acc, &format!("real_f32({a} + {v})"));
-                }
-                Bank::Color => {
-                    for ch in 0..3 {
-                        let a = self.read_f32(acc.channel(ch));
-                        let v = self.read_f32(value.channel(ch));
-                        self.write_f32(acc.channel(ch), &format!("real_f32({a} + {v})"));
-                    }
-                }
-                _ => {}
+        match lp.reducer {
+            Reducer::Sum => match ty {
+                Type::Int => self.line(&format!("{vn} = {vn} + {bv};")),
+                Type::Color => self.line(&format!(
+                    "{vn} = vec3<f32>(real_f32({vn}.x + {bv}.x), real_f32({vn}.y + {bv}.y), real_f32({vn}.z + {bv}.z));"
+                )),
+                _ => self.line(&format!("{vn} = real_f32({vn} + {bv});")),
             },
-            Reducer::Max => match bank {
-                Bank::Int => {
-                    let a = self.read_i32(acc);
-                    let v = self.read_i32(value);
-                    self.write_i32(acc, &format!("max({a}, {v})"));
-                }
-                Bank::Float => {
-                    let a = self.read_f32(acc);
-                    let v = self.read_f32(value);
-                    self.write_f32(acc, &format!("max_f32({a}, {v})"));
-                }
-                Bank::Color => {
-                    for ch in 0..3 {
-                        let a = self.read_f32(acc.channel(ch));
-                        let v = self.read_f32(value.channel(ch));
-                        self.write_f32(acc.channel(ch), &format!("max_f32({a}, {v})"));
-                    }
-                }
-                _ => {}
+            Reducer::Min => match ty {
+                Type::Int => self.line(&format!("{vn} = min({vn}, {bv});")),
+                Type::Color => self.line(&format!(
+                    "{vn} = vec3<f32>(min_f32({vn}.x, {bv}.x), min_f32({vn}.y, {bv}.y), min_f32({vn}.z, {bv}.z));"
+                )),
+                _ => self.line(&format!("{vn} = min_f32({vn}, {bv});")),
             },
-            Reducer::Min => match bank {
-                Bank::Int => {
-                    let a = self.read_i32(acc);
-                    let v = self.read_i32(value);
-                    self.write_i32(acc, &format!("min({a}, {v})"));
-                }
-                Bank::Float => {
-                    let a = self.read_f32(acc);
-                    let v = self.read_f32(value);
-                    self.write_f32(acc, &format!("min_f32({a}, {v})"));
-                }
-                Bank::Color => {
-                    for ch in 0..3 {
-                        let a = self.read_f32(acc.channel(ch));
-                        let v = self.read_f32(value.channel(ch));
-                        self.write_f32(acc.channel(ch), &format!("min_f32({a}, {v})"));
-                    }
-                }
-                _ => {}
+            Reducer::Max => match ty {
+                Type::Int => self.line(&format!("{vn} = max({vn}, {bv});")),
+                Type::Color => self.line(&format!(
+                    "{vn} = vec3<f32>(max_f32({vn}.x, {bv}.x), max_f32({vn}.y, {bv}.y), max_f32({vn}.z, {bv}.z));"
+                )),
+                _ => self.line(&format!("{vn} = max_f32({vn}, {bv});")),
             },
             Reducer::Any => {
-                let v = self.read_bool(value);
-                self.line(&format!("if ({v}) {{"));
-                self.indent += 1;
-                self.write_bool(acc, "true");
-                self.line("break;");
-                self.indent -= 1;
-                self.line("}");
+                self.line(&format!("if ({bv}) {{ {vn} = true; break; }}"));
             }
             Reducer::All => {
-                let v = self.read_bool(value);
-                self.line(&format!("if (!({v})) {{"));
-                self.indent += 1;
-                self.write_bool(acc, "false");
-                self.line("break;");
-                self.indent -= 1;
-                self.line("}");
+                self.line(&format!("if (!{bv}) {{ {vn} = false; break; }}"));
             }
             Reducer::First => {
-                self.emit_assign(bank, acc, value);
+                self.line(&format!("{vn} = {bv};"));
                 self.line("break;");
             }
             Reducer::Last => {
-                self.emit_assign(bank, acc, value);
+                self.line(&format!("{vn} = {bv};"));
             }
+            Reducer::Table | Reducer::RunningSum => unreachable!(),
         }
 
+        if lp.filter.is_some() {
+            self.indent -= 1;
+            self.line("}");
+        }
+        self.emitted = saved;
         self.indent -= 1;
         self.line("}");
 
-        // Project private +/-inf seeds to NaN on float Min/Max loop exit.
-        if bank == Bank::Float && matches!(reducer, Reducer::Min | Reducer::Max) {
-            let a = self.read_f32(acc);
-            self.write_f32(acc, &format!("real_f32({a})"));
+        // Project empty float Min/Max sentinel (`±inf`) back to `NaN` (matching strip.rs:1231).
+        if matches!(lp.reducer, Reducer::Min | Reducer::Max) && ty == Type::Float {
+            self.line(&format!("{vn} = real_f32({vn});"));
         }
+
+        self.emitted.insert(v);
     }
+}
 
-    #[allow(clippy::too_many_arguments)]
-    fn emit_stencil(
-        &mut self,
-        reducer: Reducer,
-        edges: Edges,
-        acc: Slot,
-        index: Slot,
-        start: Slot,
-        end: Slot,
-        weight: Slot,
-        scale: Slot,
-        pixel: Slot,
-        source: &[InstructionWord],
-        taps: &[InstructionWord],
-    ) {
-        let Some(first_word) = source.first() else {
-            return;
-        };
-        let Instruction::Read {
-            dst: sample_dst,
-            input,
-            ..
-        } = InstructionWord::decode(std::slice::from_ref(first_word))
-        else {
-            return;
-        };
-        let start_e = self.read_i32(start);
-        let end_e = self.read_i32(end);
-        let s_v = self.next_tmp("st");
-        let e_v = self.next_tmp("se");
-        let iv = self.next_tmp("si");
-        let ibuf = self.next_tmp("sib");
-        let p_fac = self.next_tmp("sp");
-        let pixel_e = self.read_f32(pixel);
-        let edge_code = match edges {
-            Edges::Skip => 0u32,
-            Edges::Extend => 1u32,
-            Edges::Mirror => 2u32,
-        };
-        self.line(&format!("let {s_v} = {start_e};"));
-        self.line(&format!("let {e_v} = {end_e};"));
-        self.line(&format!(
-            "let {ibuf} = dispatch_in_buf(d, {input}u, {}u);",
-            self.inputs
-        ));
-        self.line(&format!("let {p_fac} = {pixel_e};"));
-        self.line(&format!(
-            "for (var {iv}: i32 = {s_v}; {iv} < {e_v}; {iv} = {iv} + 1) {{"
-        ));
-        self.indent += 1;
+fn depends_on_neighbor(graph: &Registers<'_>, v: VReg) -> bool {
+    let mut seen = HashSet::new();
+    collect_all_deps(graph, v, &mut seen);
+    seen.into_iter().any(|u| graph.form(u) == Name::Neighbor)
+}
 
-        if edges == Edges::Skip {
-            let tgt = self.next_tmp("tgt");
-            self.line(&format!("let {tgt} = i32(plan_pixel - fix_off) + {iv};"));
-            self.line(&format!(
-                "if ({tgt} < 0 || u32({tgt}) >= fix_len) {{ continue; }}"
-            ));
-        }
-
-        self.write_i32(index, &iv);
-        let nb = self.next_tmp("nb");
-        self.line(&format!(
-            "let {nb} = read_signal_shifted({ibuf}, d.frame_idx, plan_pixel, fix_off, fix_len, {iv}, {edge_code}u);"
-        ));
-
-        let unit_weight = source.len() == 1 && weight.is_scalar();
-        let w_expr = if unit_weight {
-            self.read_f32(weight)
-        } else {
-            self.write_color(sample_dst, &nb);
-            let prev_ov = self.override_read_current.replace(nb.clone());
-            self.emit_block(&source[1..]);
-            self.override_read_current = prev_ov;
-            self.read_f32(weight)
-        };
-
-        let sc_expr = if taps.is_empty() {
-            if let SlotKind::Row(r) = scale.kind()
-                && let Some(&tbl_idx) = self.word_table_map.get(&r)
-            {
-                format!(
-                    "bitcast<f32>(batch_words[d.table_base + {}u + u32({iv} - {s_v})])",
-                    tbl_idx * 128
-                )
-            } else {
-                self.read_f32(scale)
-            }
-        } else {
-            self.emit_block(taps);
-            self.read_f32(scale)
-        };
-
-        let fac = self.next_tmp("fac");
-        self.line(&format!("let {fac} = ({w_expr}) * ({sc_expr}) * {p_fac};"));
-        let is_max = reducer == Reducer::Max;
-        for (ch, comp) in [(0u16, "x"), (1, "y"), (2, "z")] {
-            let cur = self.read_f32(acc.channel(ch));
-            let term = format!("real_f32({nb}.{comp} * {fac})");
-            if is_max {
-                self.write_f32(acc.channel(ch), &format!("max_f32({cur}, {term})"));
-            } else {
-                self.write_f32(acc.channel(ch), &format!("real_f32({cur} + {term})"));
-            }
-        }
-
-        self.indent -= 1;
-        self.line("}");
-    }
-
-    fn emit_assign(&mut self, bank: Bank, dst: Slot, src: Slot) {
-        match bank {
-            Bank::Bool => {
-                let s = self.read_bool(src);
-                self.write_bool(dst, &s);
-            }
-            Bank::Color => {
-                for ch in 0..3 {
-                    let s = self.read_u32(src.channel(ch));
-                    self.write_u32(dst.channel(ch), &s);
-                }
-            }
-            _ => {
-                let s = self.read_u32(src);
-                self.write_u32(dst, &s);
-            }
-        }
-    }
-
-    fn emit_step(&mut self, inst: Instruction) {
-        use Instruction as I;
-        match inst {
-            I::Const { bank, dst, bits } => {
-                match bank {
-                    Bank::Float | Bank::Int => self.write_u32(dst, &format!("{bits}u")),
-                    Bank::Bool => self.write_bool(dst, if bits != 0 { "true" } else { "false" }),
-                    Bank::Resource => {
-                        self.write_u32(
-                        dst,
-                        &format!("static_data[show.off_program_resources + d.prog_res_base + {bits}u]"),
-                    );
-                    }
-                    Bank::Color => {
-                        self.write_color(dst, &format!("read_color_table({bits}u)"));
-                    }
-                }
-            }
-            I::Param { bank, dst, index } => {
-                let w_expr =
-                    format!("static_data[show.off_param_words + d.param_words_base + {index}u]");
-                match bank {
-                    Bank::Float => {
-                        self.write_f32(dst, &format!("real_f32(bitcast<f32>({w_expr}))"));
-                    }
-                    Bank::Int => self.write_u32(dst, &w_expr),
-                    Bank::Bool => self.write_bool(dst, &format!("({w_expr} != 0u)")),
-                    Bank::Color => {
-                        self.write_color(dst, &format!("read_color_table({w_expr})"));
-                    }
-                    Bank::Resource => {
-                        self.write_u32(
-                            dst,
-                            &format!(
-                                "static_data[show.off_param_resources + d.param_res_base + {index}u]"
-                            ),
-                        );
-                    }
-                }
-            }
-            I::FloatUnary { op, dst, a } => {
-                let ae = self.read_f32(a);
-                let expr = match op {
-                    FloatUnary::Negate => format!("(-({ae}))"),
-                    FloatUnary::Smoothstep => format!("donder_smoothstep({ae})"),
-                    FloatUnary::Rand => format!("donder_rand({ae})"),
-                    FloatUnary::Sin => format!("real_f32(sin({ae}))"),
-                    FloatUnary::Cos => format!("real_f32(cos({ae}))"),
-                    FloatUnary::Tan => format!("real_f32(tan({ae}))"),
-                    FloatUnary::Exp => format!("donder_exp({ae})"),
-                    FloatUnary::Log => format!("donder_log({ae})"),
-                    FloatUnary::Abs => format!("abs({ae})"),
-                    FloatUnary::Floor => format!("floor({ae})"),
-                    FloatUnary::Fract => format!("({ae} - floor({ae}))"),
-                    FloatUnary::Ceil => format!("ceil({ae})"),
-                    FloatUnary::Round => format!("donder_round({ae})"),
-                    FloatUnary::Sqrt => format!("donder_sqrt({ae})"),
-                };
-                self.write_f32(dst, &expr);
-            }
-            I::FloatBinary {
-                op,
-                colors,
-                dst,
-                a,
-                b,
-            } => {
-                let channels = colors.channels();
-                for ch in 0..channels {
-                    let sa = colors.operand(a, 0, ch);
-                    let sb = colors.operand(b, 1, ch);
-                    let ae = self.read_f32(sa);
-                    let be = self.read_f32(sb);
-                    let expr = match op {
-                        FloatBinary::Add => format!("real_f32({ae} + {be})"),
-                        FloatBinary::Subtract => format!("real_f32({ae} - {be})"),
-                        FloatBinary::Multiply => format!("real_f32({ae} * {be})"),
-                        FloatBinary::Divide => format!("real_f32({ae} / {be})"),
-                        FloatBinary::Remainder => format!("donder_frem({ae}, {be})"),
-                        FloatBinary::ValueOr => format!("value_or_f32({ae}, {be})"),
-                        FloatBinary::Min => format!("min_f32({ae}, {be})"),
-                        FloatBinary::Max => format!("max_f32({ae}, {be})"),
-                        FloatBinary::Atan2 => format!("donder_atan2({ae}, {be})"),
-                        FloatBinary::Power => format!("donder_pow({ae}, {be})"),
-                    };
-                    self.write_f32(dst.channel(ch), &expr);
-                }
-            }
-            I::FloatTable {
-                op,
-                dst,
-                a,
-                table,
-                index,
-                start,
-            } => {
-                let ae = self.read_f32(a);
-                let ie = self.read_i32(index);
-                let se = self.read_i32(start);
-                let be = if let SlotKind::Row(r) = table.kind()
-                    && let Some(&tbl_idx) = self.word_table_map.get(&r)
-                {
-                    format!(
-                        "bitcast<f32>(batch_words[d.table_base + {}u + u32({ie} - {se})])",
-                        tbl_idx * 128
-                    )
-                } else {
-                    self.read_f32(table)
-                };
-                let expr = match op {
-                    FloatBinary::Add => format!("real_f32({ae} + {be})"),
-                    FloatBinary::Subtract => format!("real_f32({ae} - {be})"),
-                    FloatBinary::Multiply => format!("real_f32({ae} * {be})"),
-                    FloatBinary::Divide => format!("real_f32({ae} / {be})"),
-                    FloatBinary::Remainder => format!("donder_frem({ae}, {be})"),
-                    FloatBinary::ValueOr => format!("value_or_f32({ae}, {be})"),
-                    FloatBinary::Min => format!("min_f32({ae}, {be})"),
-                    FloatBinary::Max => format!("max_f32({ae}, {be})"),
-                    FloatBinary::Atan2 => format!("donder_atan2({ae}, {be})"),
-                    FloatBinary::Power => format!("donder_pow({ae}, {be})"),
-                };
-                self.write_f32(dst, &expr);
-            }
-            I::Clamp {
-                dst,
-                value,
-                min,
-                max,
-            } => {
-                let ve = self.read_f32(value);
-                let lo = self.read_f32(min);
-                let hi = self.read_f32(max);
-                self.write_f32(dst, &format!("clamp_f32({ve}, {lo}, {hi})"));
-            }
-            I::Mix {
-                colors,
-                dst,
-                a,
-                b,
-                amount,
-            } => {
-                let te = self.read_f32(amount);
-                let t_tmp = self.next_tmp("mt");
-                self.line(&format!("let {t_tmp} = {te};"));
-                for ch in 0..colors.channels() {
-                    let ae = self.read_f32(colors.operand(a, 0, ch));
-                    let be = self.read_f32(colors.operand(b, 1, ch));
-                    self.write_f32(
-                        dst.channel(ch),
-                        &format!("real_f32({ae} + ({be} - {ae}) * {t_tmp})"),
-                    );
-                }
-            }
-            I::IntUnary { op, dst, a } => {
-                let ae = self.read_i32(a);
-                let expr = match op {
-                    IntUnary::Negate => format!("(0 - {ae})"),
-                    IntUnary::Abs => format!("abs({ae})"),
-                };
-                self.write_i32(dst, &expr);
-            }
-            I::IntBinary { op, dst, a, b } => {
-                let ae = self.read_i32(a);
-                let be = self.read_i32(b);
-                let expr = match op {
-                    IntBinary::Add => format!("({ae} + {be})"),
-                    IntBinary::Subtract => format!("({ae} - {be})"),
-                    IntBinary::Multiply => format!("({ae} * {be})"),
-                    IntBinary::Remainder => format!("donder_irem({ae}, {be})"),
-                    IntBinary::FloorDivide => format!("donder_idiv({ae}, {be})"),
-                    IntBinary::Min => format!("min({ae}, {be})"),
-                    IntBinary::Max => format!("max({ae}, {be})"),
-                };
-                self.write_i32(dst, &expr);
-            }
-            I::IntToFloat { dst, a } => {
-                let ae = self.read_i32(a);
-                self.write_f32(dst, &format!("f32({ae})"));
-            }
-            I::FloatToInt { dst, a } => {
-                let ae = self.read_f32(a);
-                self.write_i32(dst, &format!("donder_ftoi({ae})"));
-            }
-            I::Pair {
-                distance,
-                dst,
-                x,
-                a,
-                y,
-                b,
-            } => {
-                let xe = self.read_f32(x);
-                let ae = self.read_f32(a);
-                let ye = self.read_f32(y);
-                let be = self.read_f32(b);
-                if distance {
-                    let dx = self.next_tmp("dx");
-                    let dy = self.next_tmp("dy");
-                    self.line(&format!("let {dx} = {xe} - {ae};"));
-                    self.line(&format!("let {dy} = {ye} - {be};"));
-                    self.write_f32(dst, &format!("real_f32({dx} * {dx} + {dy} * {dy})"));
-                } else {
-                    self.write_f32(dst, &format!("real_f32({xe} * {ae} + {ye} * {be})"));
-                }
-            }
-            I::Compare {
-                op,
-                bank,
-                dst,
-                a,
-                b,
-            } => {
-                let expr = match bank {
-                    Bank::Float => {
-                        let ae = self.read_f32(a);
-                        let be = self.read_f32(b);
-                        match op {
-                            CompareOp::Less => format!("({ae} < {be})"),
-                            CompareOp::LessEqual => format!("({ae} <= {be})"),
-                            CompareOp::Greater => format!("({ae} > {be})"),
-                            CompareOp::GreaterEqual => format!("({ae} >= {be})"),
-                            CompareOp::Equal => {
-                                format!(
-                                    "((!is_nan_f32({ae}) && !is_nan_f32({be}) && {ae} == {be}) || (is_nan_f32({ae}) && is_nan_f32({be})))"
-                                )
-                            }
-                            CompareOp::NotEqual => {
-                                format!(
-                                    "(!((!is_nan_f32({ae}) && !is_nan_f32({be}) && {ae} == {be}) || (is_nan_f32({ae}) && is_nan_f32({be}))))"
-                                )
-                            }
-                        }
-                    }
-                    Bank::Int => {
-                        let ae = self.read_i32(a);
-                        let be = self.read_i32(b);
-                        let sym = match op {
-                            CompareOp::Less => "<",
-                            CompareOp::LessEqual => "<=",
-                            CompareOp::Greater => ">",
-                            CompareOp::GreaterEqual => ">=",
-                            CompareOp::Equal => "==",
-                            CompareOp::NotEqual => "!=",
-                        };
-                        format!("({ae} {sym} {be})")
-                    }
-                    Bank::Bool => {
-                        let ae = self.read_bool(a);
-                        let be = self.read_bool(b);
-                        let sym = if op == CompareOp::Equal { "==" } else { "!=" };
-                        format!("({ae} {sym} {be})")
-                    }
-                    _ => "false".to_string(),
-                };
-                self.write_bool(dst, &expr);
-            }
-            I::ColorComponent { op, dst, color } => {
-                let ce = self.read_color_expr(color);
-                let expr = match op {
-                    ColorComponent::Hue => format!("color_hue({ce})"),
-                    ColorComponent::Saturation => format!("color_sat({ce})"),
-                    ColorComponent::Intensity => format!("color_intensity({ce})"),
-                };
-                self.write_f32(dst, &expr);
-            }
-            I::Hsv {
-                dst,
-                hue,
-                saturation,
-                value,
-            } => {
-                let he = self.read_f32(hue);
-                let se = self.read_f32(saturation);
-                let ve = self.read_f32(value);
-                self.write_color(dst, &format!("donder_hsv({he}, {se}, {ve})"));
-            }
-            I::Recolor {
-                shift,
-                dst,
-                color,
-                hue,
-            } => {
-                let ce = self.read_color_expr(color);
-                let he = self.read_f32(hue);
-                self.write_color(dst, &format!("donder_recolor({ce}, {he}, {shift})"));
-            }
-            I::Curve {
-                op,
-                dst,
-                curve,
-                value,
-                before,
-            } => {
-                let ce = self.read_u32(curve);
-                let ve = self.read_f32(value);
-                let expr = match op {
-                    CurveOp::Sample => format!("sample_curve({ce}, {ve})"),
-                    CurveOp::Integral => format!("sample_curve_integral({ce}, {ve})"),
-                    CurveOp::Crossing => {
-                        let be = self.read_f32(before);
-                        format!("sample_curve_crossing({ce}, {ve}, {be}, false)")
-                    }
-                    CurveOp::LastCrossing => {
-                        let be = self.read_f32(before);
-                        format!("sample_curve_crossing({ce}, {ve}, {be}, true)")
-                    }
-                };
-                self.write_f32(dst, &expr);
-            }
-            I::Gradient {
-                dst,
-                gradient,
-                position,
-                scale,
-            } => {
-                let ge = self.read_u32(gradient);
-                let pe = self.read_f32(position);
-                if scale.is_none() {
-                    self.write_color(dst, &format!("sample_gradient({ge}, {pe}, false, 1.0)"));
-                } else {
-                    let se = self.read_f32(scale);
-                    self.write_color(dst, &format!("sample_gradient({ge}, {pe}, true, {se})"));
-                }
-            }
-            I::Mark {
-                op,
-                dst,
-                marks,
-                operand,
-            } => {
-                let me = self.read_u32(marks);
-                match op {
-                    MarkOp::At => {
-                        let oe = self.read_i32(operand);
-                        self.write_f32(dst, &format!("sample_mark_at({me}, {oe})"));
-                    }
-                    MarkOp::Duration => {
-                        let oe = self.read_i32(operand);
-                        self.write_f32(dst, &format!("sample_mark_duration({me}, {oe})"));
-                    }
-                    MarkOp::LastIndex => {
-                        let oe = self.read_f32(operand);
-                        self.write_i32(dst, &format!("sample_mark_last_index({me}, {oe})"));
-                    }
-                }
-            }
-            I::Track {
-                dst,
-                track,
-                channel,
-                time,
-            } => {
-                let te = self.read_u32(track);
-                let ce = self.read_i32(channel);
-                let se = self.read_f32(time);
-                self.write_f32(dst, &format!("sample_track({te}, {ce}, {se})"));
-            }
-            I::MarkText {
-                dst,
-                marks,
-                index,
-                char,
-            } => {
-                let me = self.read_u32(marks);
-                let ie = self.read_i32(index);
-                let ce = self.read_i32(char);
-                self.write_i32(dst, &format!("sample_mark_text({me}, {ie}, {ce})"));
-            }
-            I::Partition {
-                dst,
-                table,
-                len,
-                value,
-            } => {
-                let le = self.read_i32(len);
-                let ve = self.read_f32(value);
-                let tbl_base = if let SlotKind::Row(r) = table.kind()
-                    && let Some(&idx) = self.word_table_map.get(&r)
-                {
-                    idx * 128
-                } else {
-                    0
-                };
-                let lo = self.next_tmp("plo");
-                let hi = self.next_tmp("phi");
-                let mid = self.next_tmp("pmid");
-                let vv = self.next_tmp("pv");
-                self.line(&format!("let {vv} = {ve};"));
-                self.line(&format!("var {lo}: u32 = 0u;"));
-                self.line(&format!("var {hi}: u32 = u32(clamp({le}, 0, 128));"));
-                self.line(&format!("while ({lo} < {hi}) {{"));
-                self.indent += 1;
-                self.line(&format!("let {mid} = ({lo} + {hi}) >> 1u;"));
-                self.line(&format!(
-                    "if (bitcast<f32>(batch_words[d.table_base + {tbl_base}u + {mid}]) <= {vv}) {{ {lo} = {mid} + 1u; }} else {{ {hi} = {mid}; }}"
-                ));
-                self.indent -= 1;
-                self.line("}");
-                self.write_i32(dst, &format!("i32({lo})"));
-            }
-            I::Glyph {
-                op,
-                dst,
-                font,
-                code,
-                x,
-                y,
-            } => {
-                let fe = self.read_u32(font);
-                let expr = match op {
-                    GlyphOp::Height => format!("sample_glyph_height({fe})"),
-                    GlyphOp::Advance => {
-                        let ce = self.read_i32(code);
-                        format!("sample_glyph_advance({fe}, {ce})")
-                    }
-                    GlyphOp::Coverage => {
-                        let ce = self.read_i32(code);
-                        let xe = self.read_f32(x);
-                        let ye = self.read_f32(y);
-                        format!("sample_glyph_coverage({fe}, {ce}, {xe}, {ye})")
-                    }
-                };
-                self.write_f32(dst, &expr);
-            }
-            I::Image {
-                op,
-                dst,
-                image,
-                frame,
-                x,
-                y,
-            } => {
-                let ie = self.read_u32(image);
-                match op {
-                    ImageOp::Width => {
-                        self.write_f32(
-                            dst,
-                            &format!("f32(static_data[show.off_images + {ie}u * 5u])"),
-                        );
-                    }
-                    ImageOp::Height => {
-                        self.write_f32(
-                            dst,
-                            &format!("f32(static_data[show.off_images + {ie}u * 5u + 1u])"),
-                        );
-                    }
-                    ImageOp::Frames => {
-                        self.write_u32(
-                            dst,
-                            &format!("static_data[show.off_images + {ie}u * 5u + 2u]"),
-                        );
-                    }
-                    ImageOp::Rate => {
-                        self.write_u32(
-                            dst,
-                            &format!("static_data[show.off_images + {ie}u * 5u + 3u]"),
-                        );
-                    }
-                    ImageOp::Color => {
-                        let fe = self.read_i32(frame);
-                        let xe = self.read_f32(x);
-                        let ye = self.read_f32(y);
-                        self.write_color(
-                            dst,
-                            &format!("sample_image_color({ie}, {fe}, {xe}, {ye})"),
-                        );
-                    }
-                }
-            }
-            I::Length {
-                marks,
-                dst,
-                resource,
-            } => {
-                let re = self.read_u32(resource);
-                self.write_i32(dst, &format!("resource_length({marks}, {re})"));
-            }
-            I::Index {
-                bank,
-                dst,
-                array,
-                index,
-                default,
-            } => {
-                let ae = self.read_u32(array);
-                let ie = self.read_i32(index);
-                let ab = self.next_tmp("ab");
-                let astart = self.next_tmp("as");
-                let alen = self.next_tmp("al");
-                self.line(&format!("let {ab} = show.off_arrays + {ae} * 2u;"));
-                self.line(&format!("let {astart} = static_data[{ab}];"));
-                self.line(&format!("let {alen} = static_data[{ab} + 1u];"));
-                self.line(&format!("if ({alen} == 0u) {{"));
-                self.indent += 1;
-                self.emit_assign(bank, dst, default);
-                self.indent -= 1;
-                self.line("} else {");
-                self.indent += 1;
-                let ci = self.next_tmp("ci");
-                let wv = self.next_tmp("aw");
-                self.line(&format!("let {ci} = u32(clamp({ie}, 0, i32({alen}) - 1));"));
-                self.line(&format!(
-                    "let {wv} = static_data[show.off_values + {astart} + {ci}];"
-                ));
-                match bank {
-                    Bank::Bool => self.write_bool(dst, &format!("({wv} != 0u)")),
-                    Bank::Color => self.write_color(dst, &format!("read_color_table({wv})")),
-                    _ => self.write_u32(dst, &wv),
-                }
-                self.indent -= 1;
-                self.line("}");
-            }
-            I::Select {
-                bank,
-                dst,
-                condition,
-                yes,
-                no,
-            } => {
-                let ce = self.read_bool(condition);
-                match bank {
-                    Bank::Bool => {
-                        let y = self.read_bool(yes);
-                        let n = self.read_bool(no);
-                        self.write_bool(dst, &format!("select({n}, {y}, {ce})"));
-                    }
-                    Bank::Color => {
-                        let ct = self.next_tmp("sc");
-                        self.line(&format!("let {ct} = {ce};"));
-                        for ch in 0..3 {
-                            let y = self.read_u32(yes.channel(ch));
-                            let n = self.read_u32(no.channel(ch));
-                            self.write_u32(dst.channel(ch), &format!("select({n}, {y}, {ct})"));
-                        }
-                    }
-                    _ => {
-                        let y = self.read_u32(yes);
-                        let n = self.read_u32(no);
-                        self.write_u32(dst, &format!("select({n}, {y}, {ce})"));
-                    }
-                }
-            }
-            I::Move { bank, dst, src } => self.emit_assign(bank, dst, src),
-            I::Read { dst, input, pixel } => {
-                if matches!(pixel, SignalPixel::Current)
-                    && let Some(ov) = self.override_read_current.clone()
-                {
-                    self.write_color(dst, &ov);
-                    return;
-                }
-                let ib = self.next_tmp("ib");
-                self.line(&format!(
-                    "let {ib} = dispatch_in_buf(d, {input}u, {}u);",
-                    self.inputs
-                ));
-                match pixel {
-                    SignalPixel::Current => {
-                        self.write_color(
-                            dst,
-                            &format!("read_pixel_rgb({ib}, d.frame_idx, plan_pixel)"),
-                        );
-                    }
-                    SignalPixel::Local(idx) => {
-                        let ie = self.read_i32(idx);
-                        self.write_color(
-                            dst,
-                            &format!(
-                                "read_signal_local({ib}, d.frame_idx, fix_off, fix_len, {ie})"
-                            ),
-                        );
-                    }
-                    SignalPixel::Shifted(off, edges) => {
-                        let oe = self.read_i32(off);
-                        let ec = match edges {
-                            Edges::Skip => 0u32,
-                            Edges::Extend => 1u32,
-                            Edges::Mirror => 2u32,
-                        };
-                        self.write_color(
-                            dst,
-                            &format!(
-                                "read_signal_shifted({ib}, d.frame_idx, plan_pixel, fix_off, fix_len, {oe}, {ec}u)"
-                            ),
-                        );
-                    }
-                }
-            }
-            I::Lookup {
-                bank,
-                dst,
-                table,
-                index,
-                start,
-            } => {
-                let ie = self.read_i32(index);
-                let se = self.read_i32(start);
-                let off_v = self.next_tmp("lo");
-                self.line(&format!("let {off_v} = u32({ie} - {se});"));
-                match bank {
-                    Bank::Bool => {
-                        if let SlotKind::Row(r) = table.kind()
-                            && let Some(&tbl_idx) = self.flag_table_map.get(&r)
-                        {
-                            self.write_bool(
-                                dst,
-                                &format!(
-                                    "(batch_words[d.table_base + {}u + {off_v}] != 0u)",
-                                    tbl_idx * 128
-                                ),
-                            );
-                        }
-                    }
-                    Bank::Color => {
-                        for ch in 0..3 {
-                            if let SlotKind::Row(r) = table.channel(ch).kind()
-                                && let Some(&tbl_idx) = self.word_table_map.get(&r)
-                            {
-                                self.write_u32(
-                                    dst.channel(ch),
-                                    &format!(
-                                        "batch_words[d.table_base + {}u + {off_v}]",
-                                        tbl_idx * 128
-                                    ),
-                                );
-                            }
-                        }
-                    }
-                    _ => {
-                        if let SlotKind::Row(r) = table.kind()
-                            && let Some(&tbl_idx) = self.word_table_map.get(&r)
-                        {
-                            self.write_u32(
-                                dst,
-                                &format!(
-                                    "batch_words[d.table_base + {}u + {off_v}]",
-                                    tbl_idx * 128
-                                ),
-                            );
-                        }
-                    }
-                }
-            }
-            I::Extent { bank, dst, src, .. } => {
-                // GPU profile skips CPU strip-guarded folds; for any remaining
-                // per-pixel Extent fallback, pass the pixel's own value.
-                self.emit_assign(bank, dst, src);
-            }
-            // CPU strip-compaction instructions are disabled under `TargetProfile::GpuWgsl`.
-            I::Context { .. }
-            | I::TileBounds { .. }
-            | I::Disk { .. }
-            | I::Distinct { .. }
-            | I::Batch { .. }
-            | I::Tile { .. }
-            | I::Search { .. }
-            | I::Case { .. }
-            | I::Branch { .. }
-            | I::Switch { .. }
-            | I::Reduce { .. }
-            | I::Stencil { .. }
-            | I::Scan { .. }
-            | I::Tabulate { .. }
-            | I::Guard { .. } => {}
-        }
+fn edges_code(edges: Edges) -> u32 {
+    match edges {
+        Edges::Skip => 0,
+        Edges::Extend => 1,
+        Edges::Mirror => 2,
     }
 }
