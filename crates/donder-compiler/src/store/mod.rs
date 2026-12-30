@@ -17,17 +17,24 @@ use crate::optimize::{Band, Interval, Name};
 use donder_esat::{
     engine::{
         Env, META_HAS_ORDERED, META_HAS_VARYING, NO_DATUM, SearchInterner, ShapeEnode, Term,
-        TermEnode, TermListEnode, TermMeta, Theory, binary_range_impl, collect_term_list_shapes,
-        context_bounds_impl, enode_has_dangling_slot, expand_term_list, expand_term_list_readonly,
-        is_varying_domain, lift_shape_enode, make_term_list, ternary_range_impl, unary_range_impl,
+        TermEnode, TermListEnode, TermMeta, Theory, collect_term_list_shapes,
+        enode_has_dangling_slot, expand_term_list, expand_term_list_readonly, is_varying_domain,
+        lift_shape_enode, make_term_list,
     },
-    runtime::{Applied, EclassProvider, Relation, Slot, SlotMapId, TimeStamp},
+    runtime::{Applied, EclassProvider, Slot, SlotMapId, TimeStamp},
     stage,
 };
+#[cfg(any(test, feature = "tooling"))]
+use donder_esat::{
+    engine::{binary_range_impl, context_bounds_impl, ternary_range_impl, unary_range_impl},
+    runtime::Relation,
+};
+#[cfg(any(test, feature = "tooling"))]
+use donder_language::scalar::ScalarOutput;
 use donder_language::{
     SignalPixel,
     ir::{Binary, Constant, Domain, Param, Reducer, Unary},
-    scalar::{self, ScalarOutput},
+    scalar,
     surface::{CheckedDefinition, expressions::Op as SurfaceOp},
     values::{Type, Value},
 };
@@ -64,7 +71,7 @@ pub(crate) struct EnvInfo {
 
 /// Persistent `donder_esat::engine::Theory`-backed canonical term store.
 pub(crate) struct TermStore {
-    pub(crate) theory: Theory,
+    pub(crate) theory: Box<Theory>,
     pub(crate) interner: SearchInterner,
     envs: Vec<EnvInfo>,
     env_intern: HashMap<EnvSpec, Env>,
@@ -85,7 +92,7 @@ impl Default for TermStore {
 impl TermStore {
     pub(crate) fn new() -> Self {
         let mut interner = SearchInterner::new();
-        let mut theory = Theory::new(&mut interner);
+        let mut theory = Box::new(Theory::new(&mut interner));
         theory.set_track_best_term(false);
         theory.canonicalize(&mut interner);
         let mut store = Self {
@@ -260,6 +267,7 @@ impl TermStore {
         self.interner.ty_ref(self.meta_of_root(root).ty)
     }
 
+    #[cfg(any(test, feature = "tooling"))]
     #[inline]
     pub(crate) fn stage(&self, t: Applied<Term>) -> u8 {
         self.meta(t).min_stage
@@ -270,6 +278,7 @@ impl TermStore {
         self.meta(t).bounds
     }
 
+    #[cfg(any(test, feature = "tooling"))]
     #[inline]
     pub(crate) fn is_closed(&self, t: Applied<Term>) -> bool {
         t.map == SlotMapId::EMPTY && self.stage(t) == 0

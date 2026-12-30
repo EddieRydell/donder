@@ -55,7 +55,7 @@ struct ExportMaps {
 
 /// Reset or allocate the reusable `(Theory, SearchInterner)` pair.
 pub(crate) fn open_theory(
-    state: &mut Option<(Theory, SearchInterner)>,
+    state: &mut Option<Box<(Theory, SearchInterner)>>,
 ) -> (&mut Theory, &mut SearchInterner) {
     match state {
         Some(pair) => {
@@ -67,7 +67,7 @@ pub(crate) fn open_theory(
             let mut interner = SearchInterner::new();
             interner.set_strip_width(donder_language::vm::STRIP as u32);
             let theory = Theory::new(&mut interner);
-            let pair = state.insert((theory, interner));
+            let pair = state.insert(Box::new((theory, interner)));
             (&mut pair.0, &mut pair.1)
         }
     }
@@ -1311,9 +1311,10 @@ fn extract_jobs_from_theory(
 
 /// Run batched equality saturation on `jobs` and build VM [`Slots`] directly
 /// from `Theory`.
+#[cfg(any(test, feature = "tooling"))]
 pub(crate) fn compile_bodies_to_slots(
     store: &mut TermStore,
-    state: &mut Option<(Theory, SearchInterner)>,
+    state: &mut Option<Box<(Theory, SearchInterner)>>,
     jobs: &[CompileBodyJob<'_>],
     profile: TargetProfile,
 ) -> Vec<Vec<(Box<[usize]>, Slots)>> {
@@ -1326,7 +1327,7 @@ pub(crate) fn compile_bodies_to_slots(
 /// unify during saturation.
 pub(crate) fn compile_bodies_to_slots_with_exposure(
     store: &mut TermStore,
-    state: &mut Option<(Theory, SearchInterner)>,
+    state: &mut Option<Box<(Theory, SearchInterner)>>,
     jobs: &[CompileBodyJob<'_>],
     exposures: Option<&[(Applied<Term>, i64)]>,
     profile: TargetProfile,

@@ -10,7 +10,8 @@ pub(crate) const PREVIEW_HOST_ARGUMENT: &str = "--donder-preview-host";
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PreviewGpuProgram {
-    pub(crate) fingerprint: u128,
+    pub(crate) fingerprint_lo: u64,
+    pub(crate) fingerprint_hi: u64,
     pub(crate) wgsl: Option<String>,
     pub(crate) scan_wgsl: Option<String>,
     pub(crate) group_wgsl: Option<String>,
@@ -21,7 +22,8 @@ pub(crate) struct PreviewGpuProgram {
 impl From<&donder_compiler::GpuProgram> for PreviewGpuProgram {
     fn from(prog: &donder_compiler::GpuProgram) -> Self {
         Self {
-            fingerprint: prog.fingerprint,
+            fingerprint_lo: prog.fingerprint as u64,
+            fingerprint_hi: (prog.fingerprint >> 64) as u64,
             wgsl: prog.wgsl.as_deref().map(str::to_owned),
             scan_wgsl: prog.scan_wgsl.as_deref().map(str::to_owned),
             group_wgsl: prog.group_wgsl.as_deref().map(str::to_owned),
@@ -34,7 +36,7 @@ impl From<&donder_compiler::GpuProgram> for PreviewGpuProgram {
 impl From<PreviewGpuProgram> for donder_compiler::GpuProgram {
     fn from(prog: PreviewGpuProgram) -> Self {
         Self {
-            fingerprint: prog.fingerprint,
+            fingerprint: u128::from(prog.fingerprint_lo) | (u128::from(prog.fingerprint_hi) << 64),
             wgsl: prog.wgsl.map(Into::into),
             scan_wgsl: prog.scan_wgsl.map(Into::into),
             group_wgsl: prog.group_wgsl.map(Into::into),
@@ -294,12 +296,25 @@ mod tests {
     #[test]
     fn content_round_trips_through_a_binary_frame() {
         let mut bytes = Vec::new();
-        for show in [None, Some(vec![]), Some(vec![7, 0, 255])] {
+        let sample_gpu = vec![super::PreviewGpuProgram {
+            fingerprint_lo: 0x0123_4567_89ab_cdef,
+            fingerprint_hi: 0xfedc_ba98_7654_3210,
+            wgsl: Some("@compute fn main() {}".into()),
+            scan_wgsl: None,
+            group_wgsl: Some("@compute fn main() {}".into()),
+            group_slots: 2,
+            has_scans: false,
+        }];
+        for (show, expected_gpu) in [
+            (None, None),
+            (Some(vec![]), None),
+            (Some(vec![7, 0, 255]), Some(sample_gpu)),
+        ] {
             write_command(
                 &mut bytes,
                 &PreviewCommand::ReplaceContent {
                     revision: 3,
-                    gpu_programs: None,
+                    gpu_programs: expected_gpu.clone(),
                     instances: vec![[1.0, -2.5, 0.0, 4.25], [5.0, 6.0, 7.0, 8.0]],
                     show: show.clone(),
                 },
@@ -317,7 +332,7 @@ mod tests {
                 panic!("expected content");
             };
             assert_eq!(revision, 3);
-            assert!(gpu_programs.is_none());
+            assert_eq!(gpu_programs, expected_gpu);
             assert_eq!(instances, [[1.0, -2.5, 0.0, 4.25], [5.0, 6.0, 7.0, 8.0]]);
             assert_eq!(decoded, show);
             assert!(matches!(

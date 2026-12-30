@@ -62,8 +62,8 @@ struct PlaybackServices {
     audio: Arc<Mutex<crate::audio::AudioEngine>>,
     /// The open sequence as it plays, once prepared.
     sequence: Mutex<Option<crate::playing::Playing>>,
-    preview_exporter: Mutex<donder_preview::PreviewExporter>,
-    gpu_fseq_exporter: Mutex<GpuFseqExporter>,
+    preview_exporter: Mutex<Option<Box<donder_preview::PreviewExporter>>>,
+    gpu_fseq_exporter: Mutex<Option<Box<GpuFseqExporter>>>,
     /// The generation of the latest show to play, a sequence's or a performance's.
     generation: std::sync::atomic::AtomicU32,
     live_output: Mutex<crate::output::LiveOutputService>,

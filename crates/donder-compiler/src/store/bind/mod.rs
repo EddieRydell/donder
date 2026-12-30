@@ -43,6 +43,10 @@ pub(crate) struct BoundCall {
     pub(crate) env: Env,
     pub(crate) arity: u32,
     pub(crate) frame: Vec<Constant>,
+    #[cfg_attr(
+        not(any(test, feature = "tooling")),
+        expect(dead_code, reason = "read by bind::link in tests and tooling")
+    )]
     pub(crate) ctx: Option<Arc<WindowCtx>>,
 }
 

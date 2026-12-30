@@ -67,7 +67,7 @@ pub struct VmTarget {
 /// builder owns event identities, VM schedules and physical addresses.
 pub struct Compiler {
     pub(crate) target: VmTarget,
-    pub(crate) db: database::Database,
+    pub(crate) db: Box<database::Database>,
     pub(crate) show: show::Addresses,
 }
 impl Default for Compiler {
@@ -80,7 +80,7 @@ impl Compiler {
     pub fn new(target: VmTarget) -> Self {
         Self {
             target,
-            db: database::Database::default(),
+            db: Box::default(),
             show: Default::default(),
         }
     }

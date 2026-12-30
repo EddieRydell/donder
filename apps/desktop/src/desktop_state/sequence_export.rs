@@ -143,7 +143,8 @@ impl DesktopState {
                     .audio_asset(&sequence.audio)
                     .filter(|asset| asset.is_available())
                     .and_then(|asset| asset.relative_path.file_name());
-                let mut exporter = lock_unpoisoned(&self.playback.gpu_fseq_exporter);
+                let mut exporter_slot = lock_unpoisoned(&self.playback.gpu_fseq_exporter);
+                let exporter = exporter_slot.get_or_insert_with(Box::default);
                 let gpu_show = exporter
                     .compiler
                     .compile_gpu(selected_show.program())
@@ -206,15 +207,17 @@ impl DesktopState {
             self.export_session_locked(request)?
         };
         let compute = self.persistence.settings().compute_backend;
-        lock_unpoisoned(&self.playback.preview_exporter).export(
-            &session,
-            id,
-            (appearance, self.preview_view()),
-            export,
-            compute,
-            file,
-            |_| {},
-        )
+        lock_unpoisoned(&self.playback.preview_exporter)
+            .get_or_insert_with(Box::default)
+            .export(
+                &session,
+                id,
+                (appearance, self.preview_view()),
+                export,
+                compute,
+                file,
+                |_| {},
+            )
     }
 
     pub(crate) fn prepare_preview_export(
@@ -227,15 +230,17 @@ impl DesktopState {
     ) -> Result<(), String> {
         let (session, id) = self.sequence_export_session(request)?;
         let compute = self.persistence.settings().compute_backend;
-        lock_unpoisoned(&self.playback.preview_exporter).export(
-            &session,
-            id,
-            (appearance, self.preview_view()),
-            export,
-            compute,
-            output,
-            progress,
-        )
+        lock_unpoisoned(&self.playback.preview_exporter)
+            .get_or_insert_with(Box::default)
+            .export(
+                &session,
+                id,
+                (appearance, self.preview_view()),
+                export,
+                compute,
+                output,
+                progress,
+            )
     }
 
     /// Exports look at the layout as the Preview window does: flat, or in 3D
