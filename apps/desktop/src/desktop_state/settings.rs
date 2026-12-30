@@ -23,11 +23,6 @@ pub(crate) fn sanitize_app_settings(mut settings: AppSettings) -> AppSettings {
         settings.sequence_initial_px_per_second.clamp(20.0, 12000.0);
     settings.sequence_initial_lane_height_px =
         settings.sequence_initial_lane_height_px.clamp(24.0, 120.0);
-    settings.sequence_spectrogram_time_resolution_ms = settings
-        .sequence_spectrogram_time_resolution_ms
-        .clamp(0.5, 100.0);
-    settings.sequence_spectrogram_fft_size =
-        nearest_power_of_two(settings.sequence_spectrogram_fft_size.clamp(512, 16384));
     settings.clip_raster.max_rows = settings.clip_raster.max_rows.clamp(1, 200);
     let clip_match = &mut settings.sequence_clip_match;
     for time in [
@@ -54,14 +49,4 @@ pub(crate) fn sanitize_app_settings(mut settings: AppSettings) -> AppSettings {
     keybindings.reverse();
     settings.keybindings = keybindings;
     settings
-}
-
-fn nearest_power_of_two(value: u32) -> u32 {
-    let lower = 1u32 << (31 - value.leading_zeros());
-    let upper = lower.saturating_mul(2);
-    if value - lower < upper.saturating_sub(value) {
-        lower
-    } else {
-        upper.min(16384)
-    }
 }

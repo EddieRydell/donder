@@ -25,7 +25,7 @@ use std::time::Instant;
 
 use donder_compiler::{GpuProgram, PreparedGpuShow};
 use donder_language::{ConsoleEvent, time::SampleTime, values::Color};
-use donder_runtime::PreparedShow;
+use donder_runtime::GpuShowData;
 use donder_runtime::gpu::{
     GpuDispatchItem, GpuFrameBatch, GpuOutputPlan, GpuPass, GpuScheduler, GpuShowOffsets,
 };
@@ -43,8 +43,8 @@ const TARGET_BATCH_VRAM_BYTES: u64 = 256 * 1024 * 1024;
 /// Choose an adaptive GPU batch size (`64..=512` frames) that saturates the
 /// GPU on small layouts while keeping frame-buffer VRAM bounded (~256 MB) on
 /// large house displays.
-pub fn recommended_batch_frames(prepared: &PreparedShow) -> u32 {
-    let static_data = prepared.gpu_static_data();
+pub fn recommended_batch_frames(data: &GpuShowData) -> u32 {
+    let static_data = data.gpu_static_data();
     let per_frame_bytes = u64::from(static_data.buffer_count.max(1))
         .saturating_mul(u64::from(static_data.plan_pixels.max(1)))
         .saturating_mul(12);
@@ -447,7 +447,7 @@ impl GpuPlayback {
         max_batch_frames: u32,
     ) -> Result<Self, GpuError> {
         let max_batch_frames = max_batch_frames.max(1);
-        let static_data = show.prepared.gpu_static_data();
+        let static_data = show.data.gpu_static_data();
         let plan_pixels = static_data.offsets.plan_pixels;
         let fixture_count = static_data.offsets.fixture_count;
         let buffer_stride = max_batch_frames * plan_pixels * 3;
@@ -557,7 +557,7 @@ impl GpuPlayback {
             .map(|p| p.fingerprint)
             .collect::<Vec<_>>()
             .into_boxed_slice();
-        let scheduler = GpuScheduler::new(show.prepared.clone(), &static_data, show.program_info());
+        let scheduler = GpuScheduler::new(show.data.clone(), &static_data, show.program_info());
 
         Ok(Self {
             scheduler,
@@ -595,8 +595,8 @@ impl GpuPlayback {
         self.plan_pixels
     }
 
-    pub fn prepared(&self) -> &PreparedShow {
-        self.scheduler.prepared()
+    pub fn data(&self) -> &GpuShowData {
+        self.scheduler.data()
     }
 
     /// Reset any live console state to time zero.
@@ -853,11 +853,9 @@ impl GpuPlayback {
         self.encode_show_passes_into(ctx, &batch, &mut encoder);
 
         packer.frame_numbers_staging.clear();
-        let prepared = self.scheduler.prepared();
+        let data = self.scheduler.data();
         for &t in times {
-            packer
-                .frame_numbers_staging
-                .push(prepared.frame_number_at(t));
+            packer.frame_numbers_staging.push(data.frame_number_at(t));
         }
         ctx.queue.write_buffer(
             &packer.frame_numbers_buf,

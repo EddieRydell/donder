@@ -5,7 +5,7 @@ use donder_gpu::{GpuAdapterInfo, GpuContext, GpuPlayback, GpuPreviewTarget};
 use donder_language::ConsoleEvent;
 use donder_language::sample_time_from_seconds_f64;
 use donder_language::time::PlaybackRate;
-use donder_runtime::{LoadError, PreparedShow, ShowPlayback};
+use donder_runtime::{GpuShowData, LoadError, PreparedShow, ShowPlayback};
 
 use donder_preview::PreviewColor;
 
@@ -83,10 +83,20 @@ pub(crate) enum PreviewFrame<'a> {
     },
 }
 
+enum GpuState {
+    None,
+    Deferred {
+        adapter_info: GpuAdapterInfo,
+        device: wgpu::Device,
+        queue: wgpu::Queue,
+    },
+    Ready(Box<GpuContext>),
+}
+
 pub(crate) struct PreviewPlayback {
     /// A sequence, or a console and the commands it has received.
     content: Option<PlaybackEngine>,
-    gpu: Option<GpuContext>,
+    gpu: GpuState,
     colors: Vec<PreviewColor>,
     unlit: PreviewColor,
     clock: ClockAnchor,
@@ -100,7 +110,7 @@ impl PreviewPlayback {
     pub(crate) fn new(unlit: PreviewColor) -> Self {
         Self {
             content: None,
-            gpu: None,
+            gpu: GpuState::None,
             colors: Vec::new(),
             unlit,
             clock: ClockAnchor {
@@ -117,44 +127,39 @@ impl PreviewPlayback {
         }
     }
 
-    /// Share the Preview window's `wgpu::Device` and `wgpu::Queue` so GPU
-    /// playback writes directly into a VRAM vertex buffer with zero CPU
-    /// readback and no second GPU device.
+    /// Share the Preview window's `wgpu::Device` and `wgpu::Queue` lazily so
+    /// GPU compute shaders compile only when GPU playback is actually used.
     pub(crate) fn attach_gpu_device(
         &mut self,
         adapter_info: GpuAdapterInfo,
         device: wgpu::Device,
         queue: wgpu::Queue,
     ) {
-        self.gpu = Some(GpuContext::from_device(adapter_info, device, queue));
+        self.gpu = GpuState::Deferred {
+            adapter_info,
+            device,
+            queue,
+        };
     }
 
-    fn build_engine(
-        &mut self,
-        prepared: PreparedShow,
-        gpu_programs: Option<Vec<GpuProgram>>,
-    ) -> Result<PlaybackEngine, PreviewPlaybackError> {
-        match gpu_programs {
-            None => Ok(PlaybackEngine::Cpu(Box::new(prepared.into_playback()))),
-            Some(programs) => {
-                let ctx = match &mut self.gpu {
-                    Some(ctx) => ctx,
-                    slot @ None => slot.insert(
-                        GpuContext::new().map_err(|e| PreviewPlaybackError::Gpu(e.to_string()))?,
-                    ),
-                };
-                let gpu_show = PreparedGpuShow {
-                    prepared,
-                    programs: programs.into_boxed_slice(),
-                };
-                let pb = GpuPlayback::new(ctx, &gpu_show, 1)
-                    .map_err(|e| PreviewPlaybackError::Gpu(e.to_string()))?;
-                let target = pb.create_preview_target(ctx, 1);
-                Ok(PlaybackEngine::Gpu {
-                    playback: Box::new(pb),
-                    target,
-                })
-            }
+    fn ensure_gpu_context(&mut self) -> Result<&mut GpuContext, PreviewPlaybackError> {
+        if !matches!(self.gpu, GpuState::Ready(_)) {
+            let ctx = match std::mem::replace(&mut self.gpu, GpuState::None) {
+                GpuState::Deferred {
+                    adapter_info,
+                    device,
+                    queue,
+                } => GpuContext::from_device(adapter_info, device, queue),
+                GpuState::None => {
+                    GpuContext::new().map_err(|e| PreviewPlaybackError::Gpu(e.to_string()))?
+                }
+                GpuState::Ready(ctx) => *ctx,
+            };
+            self.gpu = GpuState::Ready(Box::new(ctx));
+        }
+        match &mut self.gpu {
+            GpuState::Ready(ctx) => Ok(ctx),
+            _ => unreachable!("GPU context was just initialized"),
         }
     }
 
@@ -174,9 +179,9 @@ impl PreviewPlayback {
         gpu_programs: Option<Vec<GpuProgram>>,
         instance_count: usize,
     ) -> Result<(), PreviewPlaybackError> {
-        let content = match show {
-            None => None,
-            Some(bytes) => {
+        let content = match (show, gpu_programs) {
+            (None, _) => None,
+            (Some(bytes), None) => {
                 let prepared = PreparedShow::decode(bytes).map_err(PreviewPlaybackError::Decode)?;
                 if prepared.pixel_count() != instance_count {
                     return Err(PreviewPlaybackError::PixelCount {
@@ -184,7 +189,28 @@ impl PreviewPlayback {
                         scene: instance_count,
                     });
                 }
-                Some(self.build_engine(prepared, gpu_programs)?)
+                Some(PlaybackEngine::Cpu(Box::new(prepared.into_playback())))
+            }
+            (Some(bytes), Some(programs)) => {
+                let data = GpuShowData::decode(bytes).map_err(PreviewPlaybackError::Decode)?;
+                if data.pixel_count() != instance_count {
+                    return Err(PreviewPlaybackError::PixelCount {
+                        sequence: data.pixel_count(),
+                        scene: instance_count,
+                    });
+                }
+                let ctx = self.ensure_gpu_context()?;
+                let gpu_show = PreparedGpuShow {
+                    data,
+                    programs: programs.into_boxed_slice(),
+                };
+                let pb = GpuPlayback::new(ctx, &gpu_show, 1)
+                    .map_err(|e| PreviewPlaybackError::Gpu(e.to_string()))?;
+                let target = pb.create_preview_target(ctx, 1);
+                Some(PlaybackEngine::Gpu {
+                    playback: Box::new(pb),
+                    target,
+                })
             }
         };
         self.content = content;
@@ -280,9 +306,11 @@ impl PreviewPlayback {
             }
             PlaybackEngine::Gpu { playback, target } => {
                 let encoder = if !same_frame {
-                    let ctx = self.gpu.as_ref().ok_or_else(|| {
-                        PreviewPlaybackError::Gpu("GPU context is not initialized".into())
-                    })?;
+                    let GpuState::Ready(ctx) = &self.gpu else {
+                        return Err(PreviewPlaybackError::Gpu(
+                            "GPU context is not initialized".into(),
+                        ));
+                    };
                     let mut enc =
                         ctx.device()
                             .create_command_encoder(&wgpu::CommandEncoderDescriptor {

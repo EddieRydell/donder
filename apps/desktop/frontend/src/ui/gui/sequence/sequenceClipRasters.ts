@@ -2,11 +2,11 @@ import { commands } from "../../../api";
 import { useAppStore } from "../../../store";
 import { convertFileSrc } from "#host";
 import { guiObjectKey } from "../../../workspace/guiIdentity";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-// Runtime evaluates effects, the desktop worker renders every clip's raster
-// once at its natural resolution, and this hook fetches each raster when its
-// revision changes and scales it into the clip's rectangle.
+// Runtime evaluates effects, the desktop worker renders visible clips (and a
+// small nearby lookahead), and this hook fetches each raster when its revision
+// changes and scales it into the clip's rectangle.
 
 import type { SequenceClipRaster, SequenceGuiDocument } from "../../../types";
 import type { SequenceClipLayout } from "./sequenceSelection";
@@ -25,20 +25,36 @@ export type ClipRasterState = {
 };
 
 const CLIP_RASTER_REQUEST_THROTTLE_MS = 50;
-const CLIP_RASTER_POLL_MS = 100;
-// Decoding stops for the frame once it has taken this long.
-const CLIP_RASTER_DECODE_FRAME_BUDGET_MS = 8;
-const CLIP_RASTER_DECODED_BYTE_BUDGET = 256 * 1024 * 1024;
+const CLIP_RASTER_POLL_MS = 80;
+const CLIP_RASTER_DECODE_CONCURRENCY = 6;
+const CLIP_RASTER_DECODED_BYTE_BUDGET = 48 * 1024 * 1024;
+
+type RasterController = {
+  requestVisible: (force?: boolean) => void;
+  dispose: () => void;
+};
 
 export function useSequenceClipRasters(document: SequenceGuiDocument, visibleClips: SequenceClipLayout[]): ClipRasterState {
   const projectRevision = useAppStore((store) => store.snapshot?.projectRevision ?? null);
   const documentKey = guiObjectKey(document.sourceRef);
-  const visibleKey = visibleClips.map((clip) => clip.clip.id).join(",");
+  const visibleIds = useMemo(() => {
+    const seen = new Set<number>();
+    const ids: number[] = [];
+    for (const clip of visibleClips) {
+      if (!seen.has(clip.clip.id)) {
+        seen.add(clip.clip.id);
+        ids.push(clip.clip.id);
+      }
+    }
+    return ids;
+  }, [visibleClips]);
+  const visibleKey = visibleIds.join(",");
   const [version, setVersion] = useState(0);
   // Rasters live outside React: worker callbacks fill the cache and `version`
   // tells the canvas to redraw.
   const { path, objectKey } = document.sourceRef;
   const { clips } = document;
+  const controllerRef = useRef<RasterController | null>(null);
 
   // Rasters of clips the sequence no longer has are dropped; the canvas
   // never asks for them, so nothing needs to redraw.
@@ -52,51 +68,136 @@ export function useSequenceClipRasters(document: SequenceGuiDocument, visibleCli
     }
   }, [documentKey, clips]);
 
-  // Tell the worker which clips are on screen, and fetch what it renders.
+  // Keep the publish callback current across scrolling without restarting decode loops.
+  useEffect(() => {
+    const cache = rasterCache(documentKey);
+    const publish = () => { setVersion((value) => value + 1); };
+    cache.onPublished = publish;
+    return () => {
+      if (cache.onPublished === publish) cache.onPublished = null;
+    };
+  }, [documentKey]);
+
+  // Update visible clips on scroll/zoom before the controller effect runs so the initial
+  // request already includes the visible clip ids, without tearing down polling or decoding.
+  useEffect(() => {
+    const cache = rasterCache(documentKey);
+    cache.visible = visibleIds;
+    scheduleDecode(cache);
+    controllerRef.current?.requestVisible(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `visibleKey` tracks the exact contents of `visibleIds`.
+  }, [documentKey, visibleKey]);
+
+  // Own the throttled request + poll loop per (document, projectRevision) so scrolling
+  // never resets timers, cancels polling, or strands in-flight decodes.
   useEffect(() => {
     if (projectRevision === null) return;
     const cache = rasterCache(documentKey);
-    cache.visible = visibleKey === "" ? [] : visibleKey.split(",").map(Number);
     const request = { projectRevision, path, objectKey };
-    let cancelled = false;
+    const lifecycle = { disposed: false };
+    const isDisposed = () => lifecycle.disposed;
     let pollTimeout: number | null = null;
-    const publish = () => {
-      if (!cancelled) setVersion((value) => value + 1);
+    let polling = false;
+    let throttleTimeout: number | null = null;
+    let lastRequestAt = 0;
+    let requestInFlight = false;
+    let requestQueued = false;
+
+    const schedulePoll = () => {
+      if (isDisposed() || polling || pollTimeout !== null) return;
+      pollTimeout = window.setTimeout(() => {
+        pollTimeout = null;
+        void poll();
+      }, CLIP_RASTER_POLL_MS);
     };
+
     const poll = async () => {
-      pollTimeout = null;
-      const batch = await commands.takeSequenceClipRasterResults(request, cache.since);
-      if (cancelled) return;
-      cache.since = batch.revision;
-      let changed = false;
-      for (const raster of batch.rasters) {
-        // A target with no pixels has no rows, and draws nothing.
-        if (raster.rows === 0) {
-          cache.known.delete(raster.clipId);
-          changed = forgetDecoded(cache, raster.clipId) || changed;
-        } else {
-          cache.known.set(raster.clipId, raster);
+      if (isDisposed() || polling) return;
+      polling = true;
+      try {
+        const batch = await commands.takeSequenceClipRasterResults(request, cache.since);
+        if (isDisposed()) return;
+        cache.since = batch.revision;
+        let changed = false;
+        for (const raster of batch.rasters) {
+          // A target with no pixels has no rows, and draws nothing.
+          if (raster.rows === 0) {
+            cache.known.delete(raster.clipId);
+            changed = forgetDecoded(cache, raster.clipId) || changed;
+          } else {
+            cache.known.set(raster.clipId, raster);
+          }
         }
-      }
-      if (changed) publish();
-      scheduleDecode(cache, publish);
-      if (batch.pending > 0) {
-        pollTimeout = window.setTimeout(() => {
-          void poll();
-        }, CLIP_RASTER_POLL_MS);
+        if (changed) cache.onPublished?.();
+        scheduleDecode(cache);
+        if (batch.pending > 0) schedulePoll();
+      } finally {
+        polling = false;
       }
     };
-    const requestTimeout = window.setTimeout(() => {
-      void commands.requestSequenceClipRasters({ ...request, visibleClipIds: cache.visible }).then(() => {
-        if (!cancelled) void poll();
+
+    const sendRequest = () => {
+      if (isDisposed()) return;
+      if (requestInFlight) {
+        requestQueued = true;
+        return;
+      }
+      requestInFlight = true;
+      requestQueued = false;
+      lastRequestAt = performance.now();
+      const visibleSnapshot = cache.visible.slice();
+      void commands.requestSequenceClipRasters({ ...request, visibleClipIds: visibleSnapshot }).then(
+        (response) => {
+          if (isDisposed()) return;
+          if (response.pending > 0 || !polling) void poll();
+        },
+        () => undefined
+      ).finally(() => {
+        requestInFlight = false;
+        if (!isDisposed() && requestQueued) {
+          requestQueued = false;
+          triggerRequest(true);
+        }
       });
-    }, CLIP_RASTER_REQUEST_THROTTLE_MS);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(requestTimeout);
-      if (pollTimeout !== null) window.clearTimeout(pollTimeout);
     };
-  }, [documentKey, objectKey, path, projectRevision, visibleKey]);
+
+    const triggerRequest = (force = false) => {
+      if (isDisposed()) return;
+      if (!force && cache.visible.every((id) => cache.known.has(id) && cache.decoded.get(id)?.revision === cache.known.get(id)?.revision)) {
+        return;
+      }
+      const elapsed = performance.now() - lastRequestAt;
+      if (elapsed >= CLIP_RASTER_REQUEST_THROTTLE_MS && throttleTimeout === null) {
+        sendRequest();
+        return;
+      }
+      if (throttleTimeout === null) {
+        throttleTimeout = window.setTimeout(() => {
+          throttleTimeout = null;
+          sendRequest();
+        }, Math.max(0, CLIP_RASTER_REQUEST_THROTTLE_MS - elapsed));
+      }
+    };
+
+    const onMissing = () => { triggerRequest(true); };
+    cache.onMissing = onMissing;
+    const controller: RasterController = {
+      requestVisible: triggerRequest,
+      dispose: () => {
+        lifecycle.disposed = true;
+        if (cache.onMissing === onMissing) cache.onMissing = null;
+        if (throttleTimeout !== null) window.clearTimeout(throttleTimeout);
+        if (pollTimeout !== null) window.clearTimeout(pollTimeout);
+      }
+    };
+    controllerRef.current = controller;
+    // Always sync once when the sequence or project revision changes.
+    triggerRequest(true);
+    return () => {
+      if (controllerRef.current === controller) controllerRef.current = null;
+      controller.dispose();
+    };
+  }, [documentKey, objectKey, path, projectRevision]);
 
   return useMemo(() => ({
     version,
@@ -132,12 +233,25 @@ type RasterCache = {
   decodedBytes: number;
   access: number;
   decoding: boolean;
-  /** The clips on screen, which decode first. */
+  /** The clips currently on screen, which decode first. */
   visible: number[];
+  onPublished: (() => void) | null;
+  onMissing: (() => void) | null;
 };
 
 function newRasterCache(documentKey: string): RasterCache {
-  return { documentKey, since: 0, known: new Map(), decoded: new Map(), decodedBytes: 0, access: 0, decoding: false, visible: [] };
+  return {
+    documentKey,
+    since: 0,
+    known: new Map(),
+    decoded: new Map(),
+    decodedBytes: 0,
+    access: 0,
+    decoding: false,
+    visible: [],
+    onPublished: null,
+    onMissing: null
+  };
 }
 
 function forgetDecoded(cache: RasterCache, clipId: number): boolean {
@@ -150,31 +264,36 @@ function forgetDecoded(cache: RasterCache, clipId: number): boolean {
   return true;
 }
 
-// The known rasters not yet decoded at their latest revision, visible clips first.
+// Visible clips whose latest backend raster is not yet decoded.
 function decodeQueue(cache: RasterCache, visible: number[]): SequenceClipRaster[] {
-  const stale = (raster: SequenceClipRaster | undefined) => raster !== undefined && cache.decoded.get(raster.clipId)?.revision !== raster.revision;
-  const queue = visible.map((id) => cache.known.get(id)).filter(stale) as SequenceClipRaster[];
-  const queued = new Set(queue.map((raster) => raster.clipId));
-  // Off-screen clips decode while the budget has room, so scrolling shows them at once.
-  if (cache.decodedBytes < CLIP_RASTER_DECODED_BYTE_BUDGET) {
-    for (const raster of cache.known.values()) {
-      if (!queued.has(raster.clipId) && stale(raster)) queue.push(raster);
+  const queue: SequenceClipRaster[] = [];
+  for (const id of visible) {
+    const raster = cache.known.get(id);
+    if (raster !== undefined && cache.decoded.get(id)?.revision !== raster.revision) {
+      queue.push(raster);
     }
   }
   return queue;
 }
 
-function scheduleDecode(cache: RasterCache, published: () => void) {
-  if (cache.decoding) return;
+function scheduleDecode(cache: RasterCache) {
+  if (cache.decoding || decodeQueue(cache, cache.visible).length === 0) return;
   cache.decoding = true;
   const decodeFrame = async () => {
-    const started = performance.now();
-    const queue = decodeQueue(cache, cache.visible);
+    const batch = decodeQueue(cache, cache.visible).slice(0, CLIP_RASTER_DECODE_CONCURRENCY);
+    if (batch.length === 0) {
+      cache.decoding = false;
+      return;
+    }
+    const results = await Promise.allSettled(batch.map((raster) => decodeClipRaster(raster)));
     let decodedAny = false;
-    for (const raster of queue) {
-      if (performance.now() - started > CLIP_RASTER_DECODE_FRAME_BUDGET_MS) break;
-      try {
-        const image = await decodeClipRaster(raster);
+    let missingAny = false;
+    for (let i = 0; i < batch.length; i += 1) {
+      const raster = batch[i];
+      const result = results[i];
+      if (raster === undefined || result === undefined) continue;
+      if (result.status === "fulfilled") {
+        const image = result.value;
         if (cache.known.get(raster.clipId)?.revision !== raster.revision) {
           image.close();
           continue;
@@ -184,13 +303,15 @@ function scheduleDecode(cache: RasterCache, published: () => void) {
         cache.decoded.set(raster.clipId, { revision: raster.revision, image, byteLength, lastUsed: cache.access++ });
         cache.decodedBytes += byteLength;
         decodedAny = true;
-      } catch {
-        // The pixels were rendered again or evicted since the results named them; the new raster arrives with later results.
+      } else {
+        // The pixels were rendered again or evicted since the results named them; ask the backend again.
         cache.known.delete(raster.clipId);
+        missingAny = true;
       }
     }
     evictDecoded(cache, new Set(cache.visible));
-    if (decodedAny) published();
+    if (decodedAny) cache.onPublished?.();
+    if (missingAny) cache.onMissing?.();
     if (decodeQueue(cache, cache.visible).length === 0) {
       cache.decoding = false;
       return;

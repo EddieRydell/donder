@@ -26,10 +26,41 @@ pub(crate) enum CompiledShow {
 }
 
 impl CompiledShow {
-    pub(crate) fn prepared(&self) -> &PreparedShow {
+    pub(crate) fn fixtures(&self) -> &[donder_runtime::Fixture] {
         match self {
-            Self::Cpu(prepared) => prepared,
-            Self::Gpu(gpu) => &gpu.prepared,
+            Self::Cpu(prepared) => prepared.fixtures(),
+            Self::Gpu(gpu) => gpu.data.fixtures(),
+        }
+    }
+
+    pub(crate) fn frame_rate(&self) -> u32 {
+        match self {
+            Self::Cpu(prepared) => prepared.frame_rate(),
+            Self::Gpu(gpu) => gpu.data.frame_rate(),
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn frame_count(&self) -> u32 {
+        match self {
+            Self::Cpu(prepared) => prepared.frame_count(),
+            Self::Gpu(gpu) => gpu.data.frame_count(),
+        }
+    }
+
+    pub(crate) fn duration(&self) -> SampleDuration {
+        match self {
+            Self::Cpu(prepared) => prepared.duration(),
+            Self::Gpu(gpu) => gpu.data.duration(),
+        }
+    }
+
+    /// Returns the `PreparedShow` only when it carries CPU VM bytecode
+    /// (required for CPU clip raster evaluation; GPU shows omit VM bytecode).
+    pub(crate) fn cpu_prepared(&self) -> Option<&PreparedShow> {
+        match self {
+            Self::Cpu(prepared) => Some(prepared),
+            Self::Gpu(_) => None,
         }
     }
 }
@@ -122,13 +153,18 @@ impl Playing {
         }
     }
 
-    pub(crate) fn prepared(&self) -> &PreparedShow {
-        self.show.prepared()
+    pub(crate) fn frame_rate(&self) -> u32 {
+        self.show.frame_rate()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn frame_count(&self) -> u32 {
+        self.show.frame_count()
     }
 
     /// Each fixture's id and pixel count, in prepared order.
     pub(crate) fn fixtures(&self) -> Vec<(u32, usize)> {
-        self.prepared()
+        self.show
             .fixtures()
             .iter()
             .map(|fixture| (fixture.id, fixture.pixel_count as usize))
@@ -181,8 +217,8 @@ impl PlayingOutput {
             }
             CompiledShow::Gpu(gpu_show) => {
                 let mut ctx = GpuContext::new().map_err(|e| e.to_string())?;
-                let output_bytes = gpu_show.prepared.output_bytes();
-                let plan = gpu_show.prepared.gpu_native_output_plan();
+                let output_bytes = gpu_show.data.output_bytes();
+                let plan = gpu_show.data.gpu_native_output_plan();
                 let playback =
                     GpuPlayback::new(&mut ctx, gpu_show, 1).map_err(|e| e.to_string())?;
                 let packer = playback.create_output_packer(&ctx, &plan);
@@ -228,7 +264,7 @@ impl PlayingOutput {
         &mut self,
         audio: &AudioTransportSnapshot,
     ) -> Result<OutputTick<'_>, PlayingRenderError> {
-        let frame_rate = self.playing.prepared().frame_rate();
+        let frame_rate = self.playing.frame_rate();
         let (generation, time, interval, moving) = match self.playing.clock {
             PlayClock::Audio => {
                 if matches!(
@@ -281,9 +317,9 @@ impl PlayingOutput {
                                 &mut gpu.out_buf,
                             )
                             .map_err(|e| PlayingRenderError::Gpu(e.to_string()))?;
-                        let prepared = gpu.playback.prepared();
+                        let data = gpu.playback.data();
                         controller_frames_iter(
-                            prepared.output_frames(&gpu.out_buf),
+                            data.output_frames(&gpu.out_buf),
                             &self.playing.controllers,
                         )
                     }

@@ -36,14 +36,17 @@ import "monaco-editor/features/wordPartOperations/register.js";
 import "monaco-editor/editor/contrib/semanticTokens/browser/documentSemanticTokens.js";
 import "monaco-editor/editor/contrib/gotoSymbol/browser/goToCommands.js";
 import type { TextDocumentSyntax } from "../../types";
+import { registerCodeEditorFocusCheck } from "../../platform";
 import { THEME_CODE_EDITOR } from "../../theme";
 
 export { monaco };
 
 /** The editor whose text has keyboard focus; its find and rename inputs are ordinary text fields. */
-export function focusedCodeEditor() {
+function focusedCodeEditor() {
   return monaco.editor.getEditors().find((editor) => editor.hasTextFocus());
 }
+
+registerCodeEditorFocusCheck(() => focusedCodeEditor() !== undefined);
 
 /** Runs a Monaco action in the editor with keyboard focus, for app menus that receive its shortcuts first. */
 export function runFocusedEditorAction(action: "undo" | "redo" | "editor.action.selectAll") {

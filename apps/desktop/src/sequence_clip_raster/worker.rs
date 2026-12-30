@@ -1,20 +1,16 @@
 use crate::state_tasks::LatestScheduler;
-use donder_compiler::Compiler;
 use donder_editor::dto::ClipRasterSettings;
-use donder_model::Retain;
-use donder_model::{Clip, SequenceId};
-use donder_project_io::ProjectSession;
+use donder_model::Clip;
 use donder_runtime::PreparedShow;
 use donder_runtime::{RenderedRaster, render_clip_raster};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, mpsc};
 
-/// Clips to render, in order, from one project snapshot. A newer job
-/// replaces it at the next clip boundary.
+/// Clips to render, in order, from the already-compiled sequence show. A newer
+/// job replaces it at the next clip boundary.
 pub(super) struct RasterJob {
     generation: u64,
-    project: Arc<ProjectSession>,
-    sequence_id: SequenceId,
+    prepared: PreparedShow,
     settings: ClipRasterSettings,
     clips: Vec<(u32, Arc<Clip>)>,
 }
@@ -27,9 +23,8 @@ pub(super) struct RasterOutcome {
     pub(super) raster: RenderedRaster,
 }
 
-/// Renders on the desktop's latest-request scheduler: a submitted job
-/// replaces a pending one, and the generation stops a running one at its next
-/// clip boundary.
+/// Renders on the desktop's latest-request scheduler using the shared
+/// `PreparedShow` produced by `render_refresh` (no second compiler instance).
 pub(super) struct RasterWorker {
     scheduler: LatestScheduler<RasterJob>,
     results: mpsc::Receiver<RasterOutcome>,
@@ -40,12 +35,9 @@ impl RasterWorker {
     pub(super) fn new() -> Self {
         let (result_sender, results) = mpsc::channel();
         let latest = Arc::new(AtomicU64::new(0));
-        // Unchanged clips keep their lowering across project snapshots.
-        let mut compiler = Compiler::default();
-        let mut prepared: Option<(Arc<ProjectSession>, SequenceId, Option<PreparedShow>)> = None;
         let scheduler = LatestScheduler::new({
             let latest = Arc::clone(&latest);
-            move |job| render(job, &result_sender, &latest, &mut compiler, &mut prepared)
+            move |job| render(job, &result_sender, &latest)
         });
         Self {
             scheduler,
@@ -54,19 +46,17 @@ impl RasterWorker {
         }
     }
 
-    /// Render `clips` in order, replacing any earlier job.
+    /// Render `clips` in order from `prepared`, replacing any earlier job.
     pub(super) fn submit(
         &self,
-        project: Arc<ProjectSession>,
-        sequence_id: SequenceId,
+        prepared: PreparedShow,
         settings: ClipRasterSettings,
         clips: Vec<(u32, Arc<Clip>)>,
     ) {
         let generation = self.latest.fetch_add(1, Ordering::Relaxed) + 1;
         self.scheduler.schedule(RasterJob {
             generation,
-            project,
-            sequence_id,
+            prepared,
             settings,
             clips,
         });
@@ -82,40 +72,14 @@ impl RasterWorker {
     }
 }
 
-fn render(
-    mut job: RasterJob,
-    results: &mpsc::Sender<RasterOutcome>,
-    latest: &AtomicU64,
-    compiler: &mut Compiler,
-    prepared: &mut Option<(Arc<ProjectSession>, SequenceId, Option<PreparedShow>)>,
-) {
+fn render(mut job: RasterJob, results: &mpsc::Sender<RasterOutcome>, latest: &AtomicU64) {
     let current = || latest.load(Ordering::Relaxed) == job.generation;
-    if !current() {
-        return;
-    }
-    if !prepared.as_ref().is_some_and(|(project, sequence, _)| {
-        Arc::ptr_eq(project, &job.project) && sequence == &job.sequence_id
-    }) {
-        let sequence = job
-            .project
-            .project()
-            .show(donder_model::ShowId::Sequence(job.sequence_id), Retain::All)
-            .map_err(|e| e.to_string())
-            .and_then(|selected| {
-                compiler
-                    .compile(selected.program())
-                    .map_err(|e| e.to_string())
-            });
-        *prepared = Some((Arc::clone(&job.project), job.sequence_id, sequence.ok()));
-    }
-    let Some((_, _, Some(sequence))) = prepared.as_ref() else {
-        return;
-    };
     for (clip_id, clip) in job.clips.drain(..) {
         if !current() {
             break;
         }
-        let Some(raster) = render_clip_raster(sequence, clip_id, job.settings.max_rows, &current)
+        let Some(raster) =
+            render_clip_raster(&job.prepared, clip_id, job.settings.max_rows, &current)
         else {
             break;
         };

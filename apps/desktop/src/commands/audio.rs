@@ -173,3 +173,19 @@ pub(crate) async fn preview_audio_curve(
     .await
     .map_err(|error| format!("Audio preview failed: {error}"))?
 }
+
+/// Build or fetch cached waveform and optional spectrogram pyramids for a sequence's audio.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn get_sequence_audio_visualization(
+    request: GuiDocumentRequest,
+    include_spectrogram: bool,
+    state: State<'_, DesktopState>,
+) -> Result<donder_editor::dto::SequenceAudioVisualization, String> {
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        state.sequence_audio_visualization(&request, include_spectrogram)
+    })
+    .await
+    .map_err(|error| format!("Audio visualization failed: {error}"))?
+}

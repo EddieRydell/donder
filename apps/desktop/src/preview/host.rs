@@ -154,6 +154,7 @@ impl PreviewHostApplication {
     fn initialize(&mut self, event_loop: &ActiveEventLoop) -> Result<(), String> {
         let appearance = self.startup.appearance;
         let mut attributes = Window::default_attributes()
+            .with_visible(false)
             .with_title("Donder Preview — FPS: --")
             .with_inner_size(LogicalSize::new(
                 appearance.window_width,
@@ -189,10 +190,16 @@ impl PreviewHostApplication {
             .create_surface(window.clone())
             .map_err(|error| format!("Cannot create Preview GPU surface: {error}"))?;
         let physical = window.inner_size();
+        let power_preference = if self.startup.high_performance {
+            wgpu::PowerPreference::HighPerformance
+        } else {
+            wgpu::PowerPreference::LowPower
+        };
         let renderer = tauri::async_runtime::block_on(PreviewRenderer::new(
             &instance,
             &surface,
             PreviewSize::nonzero(physical.width, physical.height),
+            power_preference,
         ))
         .map_err(|error| error.to_string())?;
         let raw_info = renderer.adapter_info();
@@ -206,6 +213,8 @@ impl PreviewHostApplication {
             renderer.queue().clone(),
         );
         self.display = Some(DisplayClock::new(refresh_period(&window)?));
+        window.set_visible(true);
+        window.request_redraw();
         self.window = Some(window);
         self.surface = Some(surface);
         self.renderer = Some(renderer);

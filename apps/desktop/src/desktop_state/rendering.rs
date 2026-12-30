@@ -58,7 +58,7 @@ impl DesktopState {
 
     pub(super) fn complete_render_refresh(
         &self,
-        request: RenderRefreshPayload,
+        request: &RenderRefreshPayload,
         show: Result<crate::playing::CompiledShow, String>,
     ) {
         let _authoring = lock_unpoisoned(&self.authoring);
@@ -75,6 +75,7 @@ impl DesktopState {
         }
         match show {
             Ok(show) => {
+                let cpu_prepared = show.cpu_prepared().cloned();
                 *lock_unpoisoned(&self.playback.sequence) = Some(crate::playing::Playing {
                     id: donder_model::ShowId::Sequence(request.sequence_id),
                     show,
@@ -83,6 +84,13 @@ impl DesktopState {
                     controllers: crate::playing::project_controllers(request.project.project()),
                     generation: self.next_playing_generation(),
                 });
+                if let Some(prepared) = cpu_prepared {
+                    lock_unpoisoned(&self.sequence_clip_raster).set_prepared(
+                        &request.project,
+                        request.sequence_id,
+                        prepared,
+                    );
+                }
                 self.clear_render_error_if_set();
                 // A performance owns live output while it runs.
                 if !self.is_performing() {
@@ -91,11 +99,39 @@ impl DesktopState {
                 self.schedule_device_reconcile();
             }
             Err(error) => {
+                lock_unpoisoned(&self.sequence_clip_raster)
+                    .set_prepare_failed(&request.project, request.sequence_id);
                 self.unload_render_session();
                 self.set_render_error_if_changed(format!("Render refresh failed: {error}"));
             }
         }
         self.preview_wake.notify();
+    }
+
+    /// Deliver the CPU-VM `PreparedShow` built for timeline clip rasters when
+    /// playback uses the bytecode-free GPU backend.
+    pub(super) fn complete_raster_prepare(
+        &self,
+        request: &RenderRefreshPayload,
+        prepared: Result<donder_runtime::PreparedShow, String>,
+    ) {
+        let _authoring = lock_unpoisoned(&self.authoring);
+        let snapshot = self.snapshot();
+        if snapshot.project_epoch != request.project_epoch
+            || snapshot.project_revision != request.project_revision
+            || snapshot.project_health != donder_editor::dto::ProjectHealth::Ready
+        {
+            return;
+        }
+        match prepared {
+            Ok(prepared) => lock_unpoisoned(&self.sequence_clip_raster).set_prepared(
+                &request.project,
+                request.sequence_id,
+                prepared,
+            ),
+            Err(_) => lock_unpoisoned(&self.sequence_clip_raster)
+                .set_prepare_failed(&request.project, request.sequence_id),
+        }
     }
 
     pub(super) fn unload_render_session(&self) {

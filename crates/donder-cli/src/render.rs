@@ -58,27 +58,41 @@ pub(crate) fn render(
         )
         .map_err(|e| e.to_string())?;
     let mut compiler = donder_compiler::Compiler::default();
-    let (prepared, gpu_show) = match compute {
+    let (cpu_show, gpu_show) = match compute {
         ComputeBackend::Cpu => (
-            compiler
-                .compile(selected_show.program())
-                .map_err(|e| e.to_string())?,
+            Some(
+                compiler
+                    .compile(selected_show.program())
+                    .map_err(|e| e.to_string())?,
+            ),
             None,
         ),
-        ComputeBackend::Gpu => {
-            let gpu = compiler
-                .compile_gpu(selected_show.program())
-                .map_err(|e| e.to_string())?;
-            (gpu.prepared.clone(), Some(gpu))
-        }
+        ComputeBackend::Gpu => (
+            None,
+            Some(
+                compiler
+                    .compile_gpu(selected_show.program())
+                    .map_err(|e| e.to_string())?,
+            ),
+        ),
     };
-    let rate = prepared.frame_rate();
-    let frame_count = prepared.frame_count();
+    let (rate, frame_count, fixtures) = match (&cpu_show, &gpu_show) {
+        (Some(prepared), None) => (
+            prepared.frame_rate(),
+            prepared.frame_count(),
+            prepared.fixtures(),
+        ),
+        (None, Some(gpu)) => (
+            gpu.data.frame_rate(),
+            gpu.data.frame_count(),
+            gpu.data.fixtures(),
+        ),
+        _ => unreachable!(),
+    };
     // Each fixture's label and selected pixels, or `None` when none are.
     let mut pixel_offset = 0usize;
     let labels =
-        prepared
-            .fixtures()
+        fixtures
             .iter()
             .map(|fixture| {
                 let start = pixel_offset;
@@ -119,8 +133,8 @@ pub(crate) fn render(
         resolved_times.push((time_text, frame, sample_time));
     }
     let mut text = String::new();
-    match gpu_show {
-        None => {
+    match (cpu_show, gpu_show) {
+        (Some(prepared), None) => {
             let mut playback = prepared.into_playback();
             for (time_text, frame, sample_time) in resolved_times {
                 let _ = writeln!(text, "{sequence} @ {time_text} (frame {frame})");
@@ -135,7 +149,7 @@ pub(crate) fn render(
                 }
             }
         }
-        Some(gpu_show) => {
+        (None, Some(gpu_show)) => {
             const GPU_RENDER_BATCH: usize = 64;
             let mut ctx = donder_gpu::GpuContext::new().map_err(|e| e.to_string())?;
             let batch_cap = resolved_times.len().clamp(1, GPU_RENDER_BATCH) as u32;
@@ -164,6 +178,7 @@ pub(crate) fn render(
                 }
             }
         }
+        (None, None) | (Some(_), Some(_)) => unreachable!(),
     }
     Ok(text)
 }

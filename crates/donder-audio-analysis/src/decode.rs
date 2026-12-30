@@ -28,6 +28,26 @@ impl DecodedAudio {
             })
             .collect()
     }
+
+    /// Each frame's channels averaged to `f32`, plus duration in seconds.
+    pub fn mono_f32(&self) -> Vec<f32> {
+        if self.channels <= 1 {
+            return self.samples.clone();
+        }
+        let inv = 1.0 / self.channels as f32;
+        self.samples
+            .chunks_exact(self.channels)
+            .map(|frame| frame.iter().copied().sum::<f32>() * inv)
+            .collect()
+    }
+
+    /// Duration of the decoded audio in seconds.
+    pub fn duration_seconds(&self) -> f64 {
+        if self.channels == 0 || self.sample_rate == 0 {
+            return 0.0;
+        }
+        (self.samples.len() / self.channels) as f64 / f64::from(self.sample_rate)
+    }
 }
 
 /// Decode the default audio track of the file at `path`.

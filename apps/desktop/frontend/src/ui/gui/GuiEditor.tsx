@@ -96,10 +96,9 @@ function GuiEditorInner({
   workspaceLayout: WorkspaceLayoutState;
   onWorkspaceLayoutChange: (layout: WorkspaceLayoutState) => void;
 }) {
-  const restoreState = useAppStore((store) => store.restoreState);
   const open = useOpenDocumentUi(editorKey, () => {
     if (gui.type !== "sequence") return {};
-    const restored = restoreState?.sequenceViewports[objectViewKey(gui.document.sourceRef)];
+    const restored = useAppStore.getState().restoreState?.sequenceViewports[objectViewKey(gui.document.sourceRef)];
     const names = gui.document.markCollections.map((collection) => collection.name);
     return {
       activeMarks: restored?.activeMarkCollectionKey ?? names[0] ?? null,

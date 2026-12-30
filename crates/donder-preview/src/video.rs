@@ -134,7 +134,7 @@ impl PreviewExporter {
                     .compiler
                     .compile_gpu(selected.program())
                     .map_err(|e| e.to_string())?;
-                let d = u64::from(gpu_show.prepared.duration().as_ticks());
+                let d = u64::from(gpu_show.data.duration().as_ticks());
                 compiled_gpu = Some(gpu_show);
                 d
             }

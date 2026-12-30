@@ -19,8 +19,6 @@ const FOLLOW_OPTIONS: SelectOption<SequenceFollowMode>[] = [
   { value: "page", label: "Page" },
   { value: "continuous", label: "Continuous" }
 ];
-const FFT_OPTIONS: SelectOption<string>[] = [512, 1024, 2048, 4096, 8192, 16384]
-  .map((size) => ({ value: String(size), label: String(size) }));
 
 export function SettingsDialog() {
   const [open, setOpen] = useState(false);
@@ -73,12 +71,6 @@ export function SettingsDialog() {
         <Select name="Follow playhead" value={draft.sequenceFollowMode} options={FOLLOW_OPTIONS} onChange={(sequenceFollowMode) => void update({ ...draft, sequenceFollowMode })} />
       </Field>
       <Toggle label="Spectrogram" name="Show spectrogram" checked={draft.sequenceSpectrogramEnabled} onChange={(sequenceSpectrogramEnabled) => void update({ ...draft, sequenceSpectrogramEnabled })} />
-      <Field label="Time step" tip="Spectrogram time resolution">
-        <NumberField name="Spectrogram time resolution" min={0.5} max={100} step={0.5} unit="ms" value={draft.sequenceSpectrogramTimeResolutionMs} onCommit={(sequenceSpectrogramTimeResolutionMs) => void update({ ...draft, sequenceSpectrogramTimeResolutionMs })} />
-      </Field>
-      <Field label="FFT size" tip="Spectrogram frequency resolution, in FFT points">
-        <Select name="Spectrogram FFT size" value={String(draft.sequenceSpectrogramFftSize)} options={FFT_OPTIONS} onChange={(size) => void update({ ...draft, sequenceSpectrogramFftSize: Number(size) })} />
-      </Field>
     </Section>
     <Section title="Raster">
       <Field label="Rows" tip="Maximum clip raster rows">

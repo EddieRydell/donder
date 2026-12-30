@@ -3,7 +3,7 @@
 //!
 //! `donder-compiler` stays free of any `wgpu` dependency: it lowers extracted
 //! [`crate::vm::Slots`] DAGs directly into typed-SSA WGSL compute shaders paired
-//! with a bytecode-free [`PreparedShow`] inside [`PreparedGpuShow`].
+//! with a bytecode-free [`GpuShowData`] inside [`PreparedGpuShow`].
 mod emit;
 
 pub use emit::GpuProgram;
@@ -11,14 +11,14 @@ pub(crate) use emit::{BuiltGpuProgram, emit_gpu_program};
 
 use crate::{Compiler, TargetError};
 use donder_language::surface::show::CheckedShow;
-use donder_runtime::PreparedShow;
+use donder_runtime::GpuShowData;
 
-/// A show compiled directly for the GPU compute target: the [`PreparedShow`]
-/// (carrying geometry, resources, parameter bindings, and timeline with zero
-/// VM bytecode) paired with one WGSL [`GpuProgram`] per deduplicated program.
+/// A show compiled directly for the GPU compute target: the bytecode-free
+/// [`GpuShowData`] (carrying geometry, resources, parameter bindings, and
+/// timeline) paired with one WGSL [`GpuProgram`] per deduplicated program.
 #[derive(Clone)]
 pub struct PreparedGpuShow {
-    pub prepared: PreparedShow,
+    pub data: GpuShowData,
     pub programs: Box<[GpuProgram]>,
 }
 

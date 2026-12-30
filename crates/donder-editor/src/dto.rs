@@ -22,6 +22,7 @@ mod workspace;
 pub use app::{AppSnapshot, EditHistoryState, ProjectHealth};
 pub use audio::{
     AudioTransportSnapshot, AudioTransportState, PlaybackFrameTiming, PlaybackRange, PlaybackSpeed,
+    SequenceAudioVisualization,
 };
 pub use diagnostics::{Rotation3Degrees, Scale3};
 pub use donder_project_io::{IoDiagnostic, TextPosition, TextRange};

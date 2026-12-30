@@ -537,7 +537,7 @@ impl DesktopState {
                 )
             }
             None => (
-                PlayClock::Session(SessionClock::start(show.prepared().duration())),
+                PlayClock::Session(SessionClock::start(show.duration())),
                 HashMap::new(),
                 Vec::new(),
                 Vec::new(),
@@ -922,11 +922,23 @@ impl DesktopState {
     fn render_performance_colors(&self) -> Option<Vec<donder_language::values::Color>> {
         let perform = lock_unpoisoned(&self.playback.perform);
         let performance = perform.performance.as_ref()?;
-        let mut playback = performance.playing.prepared().clone().into_playback();
-        for event in &performance.playing.events {
-            playback.apply(*event);
+        match &performance.playing.show {
+            crate::playing::CompiledShow::Cpu(prepared) => {
+                let mut playback = prepared.clone().into_playback();
+                for event in &performance.playing.events {
+                    playback.apply(*event);
+                }
+                Some(playback.evaluate(performance.now()).colors().to_vec())
+            }
+            crate::playing::CompiledShow::Gpu(gpu) => {
+                let mut ctx = donder_gpu::GpuContext::new().ok()?;
+                let mut playback = donder_gpu::GpuPlayback::new(&mut ctx, gpu, 1).ok()?;
+                for event in &performance.playing.events {
+                    playback.apply(*event);
+                }
+                playback.evaluate_batch(&ctx, &[performance.now()]).ok()
+            }
         }
-        Some(playback.evaluate(performance.now()).colors().to_vec())
     }
 }
 

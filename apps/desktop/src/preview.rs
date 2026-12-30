@@ -185,10 +185,17 @@ impl PreviewWindowService {
         three_d: bool,
         restore: PersistedPreviewWindowState,
     ) -> Result<(), String> {
+        let high_performance = app
+            .state::<crate::desktop_state::DesktopState>()
+            .snapshot()
+            .settings
+            .compute_backend
+            == donder_editor::dto::ComputeBackend::Gpu;
         let startup = PreviewStartup {
             appearance,
             window: restore.geometry,
             three_d,
+            high_performance,
         };
         let startup = serde_json::to_string(&startup)
             .map_err(|error| format!("Cannot encode Preview startup data: {error}"))?;

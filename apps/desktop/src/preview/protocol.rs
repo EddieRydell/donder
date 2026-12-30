@@ -52,6 +52,7 @@ pub(crate) struct PreviewStartup {
     pub(crate) appearance: PreviewAppearance,
     pub(crate) window: Option<PersistedWindowState>,
     pub(crate) three_d: bool,
+    pub(crate) high_performance: bool,
 }
 
 #[derive(Debug, Serialize, Deserialize)]

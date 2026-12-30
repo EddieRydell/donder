@@ -1770,6 +1770,7 @@ version = "0.3.0"
 dependencies = [
  "donder-workspace-hack",
  "fs-err",
+ "rayon",
  "realfft",
  "rubato",
  "symphonia",

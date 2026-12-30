@@ -28,9 +28,10 @@ impl Preview {
         let surface = instance
             .create_surface(wgpu::SurfaceTarget::OffscreenCanvas(canvas))
             .map_err(|e| e.to_string())?;
-        let renderer = PreviewRenderer::new(&instance, &surface, size)
-            .await
-            .map_err(|e| e.to_string())?;
+        let renderer =
+            PreviewRenderer::new(&instance, &surface, size, wgpu::PowerPreference::LowPower)
+                .await
+                .map_err(|e| e.to_string())?;
         Ok(Self {
             renderer,
             surface,

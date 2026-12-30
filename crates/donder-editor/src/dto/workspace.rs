@@ -62,8 +62,6 @@ pub struct AppSettings {
     pub sequence_initial_px_per_second: f32,
     pub sequence_initial_lane_height_px: f32,
     sequence_spectrogram_enabled: bool,
-    pub sequence_spectrogram_time_resolution_ms: f32,
-    pub sequence_spectrogram_fft_size: u32,
     /// Marks draw only in the Marks lane instead of also across the waveform and lanes.
     sequence_marks_lane_only: bool,
     pub clip_raster: ClipRasterSettings,
@@ -89,8 +87,6 @@ impl Default for AppSettings {
             sequence_initial_px_per_second: 80.0,
             sequence_initial_lane_height_px: 42.0,
             sequence_spectrogram_enabled: false,
-            sequence_spectrogram_time_resolution_ms: 10.0,
-            sequence_spectrogram_fft_size: 2048,
             sequence_marks_lane_only: false,
             clip_raster: ClipRasterSettings::default(),
             spatial_snap: SpatialSnapSettings::default(),

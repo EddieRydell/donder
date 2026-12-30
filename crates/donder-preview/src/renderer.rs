@@ -52,8 +52,10 @@ impl PreviewRenderer {
         instance: &wgpu::Instance,
         surface: &wgpu::Surface<'_>,
         size: PreviewSize,
+        power_preference: wgpu::PowerPreference,
     ) -> Result<Self, PreviewRendererError> {
-        let (adapter, device, queue) = request_device(instance, Some(surface)).await?;
+        let (adapter, device, queue) =
+            request_device(instance, Some(surface), power_preference).await?;
         let size = size.clamp_to(device.limits().max_texture_dimension_2d);
         let capabilities = surface.get_capabilities(&adapter);
         let format = capabilities
@@ -193,7 +195,11 @@ impl PreviewFrameRenderer {
 
     pub(crate) fn new(size: PreviewSize) -> Result<Self, PreviewRendererError> {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-        let (adapter, device, queue) = futures_executor::block_on(request_device(&instance, None))?;
+        let (adapter, device, queue) = futures_executor::block_on(request_device(
+            &instance,
+            None,
+            wgpu::PowerPreference::HighPerformance,
+        ))?;
         let adapter_info = adapter.get_info();
         let max_dimension = device.limits().max_texture_dimension_2d;
         if size.width > max_dimension || size.height > max_dimension {
@@ -348,10 +354,11 @@ impl PreviewFrameRenderer {
 async fn request_device(
     instance: &wgpu::Instance,
     compatible_surface: Option<&wgpu::Surface<'_>>,
+    power_preference: wgpu::PowerPreference,
 ) -> Result<(wgpu::Adapter, wgpu::Device, wgpu::Queue), PreviewRendererError> {
     let adapter = instance
         .request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::HighPerformance,
+            power_preference,
             compatible_surface,
             force_fallback_adapter: false,
             apply_limit_buckets: false,

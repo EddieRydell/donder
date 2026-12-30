@@ -264,7 +264,7 @@ fn main() {
         let wgpu_warm_ms = t_warm_pipe.elapsed().as_secs_f64() * 1e3;
         assert_eq!(recompiled, 0, "warm pipeline cache should hit 100%");
 
-        let plan_pixels = gpu_prepared.prepared.gpu_static_data().offsets.plan_pixels as usize;
+        let plan_pixels = gpu_prepared.data.gpu_static_data().offsets.plan_pixels as usize;
         let prog_count = gpu_prepared.programs.len();
         let batch_n = 64usize;
         let frames = choose_active_frames(&cpu_prepared, batch_n);

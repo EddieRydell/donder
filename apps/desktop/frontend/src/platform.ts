@@ -1,5 +1,11 @@
 import type { Shortcut } from "./types";
-import { focusedCodeEditor } from "./ui/source/monaco";
+
+let hasFocusedCodeEditor: () => boolean = () => false;
+
+/** Register how to detect whether a Monaco code editor currently has text focus. */
+export function registerCodeEditorFocusCheck(check: () => boolean): void {
+  hasFocusedCodeEditor = check;
+}
 
 export const isMac = navigator.userAgent.includes("Mac");
 
@@ -19,7 +25,7 @@ const TEXT_INPUT_TYPES = new Set(["text", "search", "email", "url", "tel", "pass
 export type EditTarget = "text" | "code" | "app";
 
 export function editTarget(target: EventTarget | null): EditTarget {
-  if (focusedCodeEditor() !== undefined) return "code";
+  if (hasFocusedCodeEditor()) return "code";
   if (target instanceof HTMLInputElement) return TEXT_INPUT_TYPES.has(target.type) ? "text" : "app";
   if (target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable)) return "text";
   return "app";

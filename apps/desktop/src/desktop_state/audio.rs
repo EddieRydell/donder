@@ -61,8 +61,15 @@ impl DesktopState {
         let audio_transport = self.restore_sequence_transport(view_key, audio_transport);
         match (project, sequence_id) {
             (Some(project), Some(sequence_id)) => {
-                self.unload_render_session();
-                self.schedule_sequence_render_prepare(project, sequence_id);
+                let already_targeted = lock_unpoisoned(&self.workspace)
+                    .render_target
+                    .as_ref()
+                    .and_then(|target| target.resolve(&project))
+                    == Some(sequence_id);
+                if !already_targeted {
+                    self.unload_render_session();
+                    self.schedule_sequence_render_prepare(project, sequence_id);
+                }
             }
             _ => {
                 self.unload_render_session();
@@ -304,7 +311,7 @@ impl DesktopState {
                     (Some(prepared.encode()), None)
                 }
                 Some(crate::playing::CompiledShow::Gpu(gpu)) => (
-                    Some(gpu.prepared.encode()),
+                    Some(gpu.data.encode()),
                     Some(gpu.programs.iter().map(Into::into).collect()),
                 ),
             };
@@ -379,13 +386,7 @@ mod tests {
         state.checks.render_refresh.finish_pending();
         let (id, frame_rate, frame_count) = state
             .with_playing(|playing| {
-                playing.map(|playing| {
-                    (
-                        playing.id,
-                        playing.prepared().frame_rate(),
-                        playing.prepared().frame_count(),
-                    )
-                })
+                playing.map(|playing| (playing.id, playing.frame_rate(), playing.frame_count()))
             })
             .unwrap();
         assert_eq!(id, donder_model::ShowId::Sequence(imported));

@@ -68,7 +68,7 @@ import { sameGuiDocument } from "../../../snapshotState";
 import { SequenceLaneFinder } from "./SequenceLaneFinder";
 import { collapsedGroupIndices, laneBranches, revealLane } from "./sequenceNavigation";
 import { hit, laneLabelLayout, reduce, TIMELINE_STRIPS, type CanvasLayout, type GestureContext, type GestureState, type TimelineStrip } from "./canvasGestures";
-import { buildSequenceClipLayout, clipRowKind, constrainMarkDelta, earliestStartSeconds, selectionStartSeconds, markMoveDrafts, markRefLookup, mergeSequenceSelection, nextClipSelection, nextMarkSelection, normalizedRect, selectionCount, selectionFromMarqueeClips, selectionFromMarqueeMarks, selectionFromTimeSpan, sequenceHoverEqual, sequenceSelectionsEqual, setMarkDraft, singleSelectionFocus, type MarkDraftLookup, type MarqueeBox, type SequenceClipLayout, type SequenceContextMenu, type SequenceHover, type SequenceMarquee, type SequenceDraft, type SequenceViewport } from "./sequenceSelection";
+import { buildSequenceClipLayout, clipRowKind, constrainMarkDelta, earliestStartSeconds, indexSequenceClips, selectionStartSeconds, markMoveDrafts, markRefLookup, mergeSequenceSelection, nextClipSelection, nextMarkSelection, normalizedRect, selectionCount, selectionFromMarqueeClips, selectionFromMarqueeMarks, selectionFromTimeSpan, sequenceHoverEqual, sequenceSelectionsEqual, setMarkDraft, singleSelectionFocus, type MarkDraftLookup, type MarqueeBox, type SequenceClipLayout, type SequenceContextMenu, type SequenceHover, type SequenceMarquee, type SequenceDraft, type SequenceViewport } from "./sequenceSelection";
 
 const SEQUENCE_FOLLOW = {
   edge: THEME_METRICS.sequenceFollowEdge,
@@ -131,6 +131,13 @@ const SEQUENCE_COLORS = {
   clipMarqueeFill: THEME_COLORS.clipMarqueeFill,
   sliceLine: THEME_COLORS.sequenceSliceLine,
   sliceGuide: THEME_COLORS.sequenceSliceGuide
+} as const;
+
+const SEQUENCE_WAVEFORM_PALETTE = {
+  background: SEQUENCE_COLORS.page,
+  waveform: SEQUENCE_COLORS.accent,
+  spectrogram: SEQUENCE_COLORS.spectrogram,
+  spectrogramHighlight: SEQUENCE_COLORS.spectrogramHighlight
 } as const;
 
 const SEQUENCE_DRAG_THRESHOLD_PX = THEME_METRICS.sequenceDragThreshold;
@@ -225,6 +232,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
     setTransient(marqueeRef, next);
   };
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
+  const canvasRectRef = useRef({ width: 0, height: 0 });
   const sequenceScrollbar = useRef<{ pointerId: number; startX: number; startScroll: number } | null>(null);
   const gestureRequest = useRef<GuiDocumentRequest | null>(null);
   /** A right-drag that erased points must not also open the context menu its release raises. */
@@ -234,7 +242,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
   // Continuous following owns horizontal scrolling while playing; zoom stays anchored on the playhead.
   const followingContinuously = playing && settings?.sequenceFollowMode === "continuous";
   const restoreKey = objectViewKey(document.sourceRef);
-  const [restoredViewport, saveViewport] = useObjectViewState("sequenceViewport", document.sourceRef);
+  const [restoredViewport, saveViewport] = useObjectViewState("sequenceViewport", document.sourceRef, { deferStoreUpdate: true });
   const [viewport, setViewport] = useState<SequenceViewport>(() => sequenceViewportFromPersisted(restoredViewport, document, settings));
   const viewportInitialized = useRef(false);
   const restoredViewportKey = useRef<string | null>(restoredViewport === undefined ? null : restoreKey);
@@ -447,8 +455,9 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
     if (!target) return;
     const updateSize = () => {
       const rect = target.getBoundingClientRect();
+      canvasRectRef.current = { width: rect.width, height: rect.height };
       const visibleHeight = Math.max(0, rect.height - scrollbarHeight);
-      setCanvasSize({ width: rect.width, height: visibleHeight });
+      setCanvasSize((current) => current.width === rect.width && current.height === visibleHeight ? current : { width: rect.width, height: visibleHeight });
       const timelineWidth = Math.max(1, rect.width - left);
       if (rect.width > 0 && !viewportInitialized.current) {
         viewportInitialized.current = true;
@@ -497,10 +506,11 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
     setViewport(sequenceViewportFromPersisted(restoredViewport, document, settings));
   }, [document, restoreKey, restoredViewport, settings]);
 
+  const pendingViewportSave = useRef<(() => PersistedSequenceViewportState) | null>(null);
   useEffect(() => {
     // The view moves every frame while following; it saves once following stops.
     if (followingContinuously) return;
-    const state: PersistedSequenceViewportState = {
+    const buildState = (): PersistedSequenceViewportState => ({
       pxPerSecond: viewport.pxPerSecond,
       leftGutterWidthPx: viewport.leftGutterWidth,
       audioStripHeightPx: viewport.audioStripHeight,
@@ -510,10 +520,23 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
       scrollY: viewport.scrollY,
       activeMarkCollectionKey,
       visibleMarkCollectionKeys: [...visibleMarkCollectionKeys]
-    };
-    saveViewport(state);
+    });
+    pendingViewportSave.current = buildState;
+    saveViewport(() => {
+      pendingViewportSave.current = null;
+      return buildState();
+    });
   }, [followingContinuously, activeMarkCollectionKey, saveViewport, viewport, visibleMarkCollectionKeys]);
+  // Commit any pending viewport before unmounting so switching tabs immediately preserves scroll position.
+  useEffect(() => () => {
+    const buildState = pendingViewportSave.current;
+    if (buildState !== null) {
+      pendingViewportSave.current = null;
+      saveViewport(buildState, true);
+    }
+  }, [saveViewport]);
 
+  const clipIndex = useMemo(() => indexSequenceClips(document), [document]);
   const visibleClips = useMemo(
     () => buildSequenceClipLayout(
       document,
@@ -523,17 +546,18 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
       left,
       top,
       canvasSize,
-      rows
+      rows,
+      clipIndex
     ),
-    [automationCurveDraft, canvasSize, document, groupDraft, left, top, viewport, rows]
+    [automationCurveDraft, canvasSize, clipIndex, document, groupDraft, left, top, viewport, rows]
   );
   // A clip box covers the whole sequence, so clips it holds stay selected after they scroll out of view.
   const marqueeContent = useMemo(() => {
     if (!clipMarqueeOpen) return null;
     const content = { ...viewport, scrollXSeconds: 0, scrollY: 0 };
     const bounds = { width: left + document.durationSeconds * viewport.pxPerSecond, height: top + expandedTimelineHeight(rows) };
-    return buildSequenceClipLayout(document, groupDraft, automationCurveDraft, content, left, top, bounds, rows);
-  }, [automationCurveDraft, clipMarqueeOpen, document, groupDraft, left, rows, top, viewport]);
+    return buildSequenceClipLayout(document, groupDraft, automationCurveDraft, content, left, top, bounds, rows, clipIndex);
+  }, [automationCurveDraft, clipIndex, clipMarqueeOpen, document, groupDraft, left, rows, top, viewport]);
   const applyMarquee = (state: SequenceMarquee) => {
     const anchorX = left + (state.anchorSeconds - viewport.scrollXSeconds) * viewport.pxPerSecond;
     const anchorY = state.mode === "marks" ? state.anchorY : top + state.anchorY - viewport.scrollY;
@@ -619,10 +643,16 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
     const sliceTargets = sliceTargetsOf(slice);
     const activeAutomationTargetClipIds = automationTargetClipIds(hover);
     target.style.cursor = canvasCursor(slice);
-    const rect = target.getBoundingClientRect();
+    if (canvasRectRef.current.width === 0 || canvasRectRef.current.height === 0) {
+      const measured = target.getBoundingClientRect();
+      canvasRectRef.current = { width: measured.width, height: measured.height };
+    }
+    const rect = canvasRectRef.current;
     const dpr = window.devicePixelRatio || 1;
-    target.width = Math.max(1, Math.floor(rect.width * dpr));
-    target.height = Math.max(1, Math.floor(rect.height * dpr));
+    const pixelWidth = Math.max(1, Math.floor(rect.width * dpr));
+    const pixelHeight = Math.max(1, Math.floor(rect.height * dpr));
+    if (target.width !== pixelWidth) target.width = pixelWidth;
+    if (target.height !== pixelHeight) target.height = pixelHeight;
     const ctx = target.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1782,7 +1812,8 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
       </div>
       <SequenceWaveform
         audio={document.audio}
-        settings={settings}
+        spectrogramEnabled={settings?.sequenceSpectrogramEnabled ?? false}
+        palette={SEQUENCE_WAVEFORM_PALETTE}
         left={left}
         top={audioStripTop}
         width={Math.max(0, canvasSize.width - left)}

@@ -11,6 +11,7 @@ doctest = false
 
 [dependencies]
 fs-err.workspace = true
+rayon.workspace = true
 realfft.workspace = true
 rubato.workspace = true
 symphonia.workspace = true

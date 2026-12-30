@@ -138,7 +138,10 @@ fn raster_protocol_response(
     if token.is_empty() {
         return response_with_status(tauri::http::StatusCode::NOT_FOUND, Vec::new());
     }
-    match state.sequence_clip_raster_pixels(token) {
+    match state
+        .sequence_clip_raster_pixels(token)
+        .or_else(|| state.audio_visualization_bytes(token))
+    {
         Some(bytes) => response_with_status(tauri::http::StatusCode::OK, bytes),
         None => response_with_status(tauri::http::StatusCode::NOT_FOUND, Vec::new()),
     }

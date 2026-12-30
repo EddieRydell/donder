@@ -23,6 +23,7 @@ mod features;
 mod model;
 mod peaks;
 mod spectrogram;
+mod visualization;
 
 use std::fmt;
 use std::path::Path;
@@ -31,6 +32,9 @@ pub use decode::{DecodedAudio, decode_audio, decode_bytes};
 pub use features::{
     AudioFeature, AudioTrack, LEVEL_RATE, MAX_BANDS, SPECTRUM_HIGH, SPECTRUM_LOW, WAVE_RATE,
     analyze_audio, band_levels,
+};
+pub use visualization::{
+    SpectrogramPyramid, WaveformPyramid, build_spectrogram_pyramid, build_waveform_pyramid,
 };
 
 /// Beat and downbeat times in seconds, ascending. Every downbeat is also a beat.

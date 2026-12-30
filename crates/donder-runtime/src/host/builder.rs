@@ -880,6 +880,11 @@ impl<'id> ShowBuilder<'id> {
         self.layout(root).finish(crate::view::FORMAT_VERSION)
     }
 
+    /// A bytecode-free GPU show image, tagged with [`crate::view::GPU_FORMAT_VERSION`].
+    pub(crate) fn finish_gpu(self, root: Option<SignalHandle<'id>>) -> alloc::boxed::Box<[u32]> {
+        self.layout(root).finish(crate::view::GPU_FORMAT_VERSION)
+    }
+
     fn layout(mut self, root: Option<SignalHandle<'id>>) -> SectionsWriter {
         core::mem::take(&mut self.interner).write(&mut self.w);
         let full = self.target(&TargetGeometry::new(

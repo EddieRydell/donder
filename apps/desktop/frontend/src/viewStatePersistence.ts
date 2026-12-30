@@ -53,18 +53,33 @@ type ObjectViews = { spatial: PersistedSpatialViewState; graph: PersistedGraphVi
 const RESTORED = { spatial: "spatialViews", graph: "graphViews", sequenceViewport: "sequenceViewports" } as const satisfies Record<keyof ObjectViews, keyof ProjectRestoreState>;
 
 /** A GUI object's saved view of `kind`, and how to save another: at once for this session, soon to disk. */
-export function useObjectViewState<K extends keyof ObjectViews>(kind: K, reference: GuiObjectRef): [ObjectViews[K] | undefined, (state: ObjectViews[K]) => void] {
+export function useObjectViewState<K extends keyof ObjectViews>(
+  kind: K,
+  reference: GuiObjectRef,
+  options?: { deferStoreUpdate?: boolean }
+): [ObjectViews[K] | undefined, (state: ObjectViews[K] | (() => ObjectViews[K]), immediate?: boolean) => void] {
   const key = objectViewKey(reference);
   const { path, objectKey } = reference;
+  const deferStoreUpdate = options?.deferStoreUpdate ?? false;
   const restored = useAppStore((store) => store.restoreState?.[RESTORED[kind]][key]) as ObjectViews[K] | undefined;
-  const save = useCallback((state: ObjectViews[K]) => {
-    const restore = useAppStore.getState().restoreState ?? EMPTY_RESTORE_STATE;
-    useAppStore.getState().setRestoreState({ ...restore, [RESTORED[kind]]: { ...restore[RESTORED[kind]], [key]: state } });
+  const save = useCallback((stateOrFactory: ObjectViews[K] | (() => ObjectViews[K]), immediate = false) => {
+    const commitToStore = (state: ObjectViews[K]) => {
+      const restore = useAppStore.getState().restoreState ?? EMPTY_RESTORE_STATE;
+      useAppStore.getState().setRestoreState({ ...restore, [RESTORED[kind]]: { ...restore[RESTORED[kind]], [key]: state } });
+    };
+    const resolve = () => typeof stateOrFactory === "function" ? stateOrFactory() : stateOrFactory;
+    let resolved: ObjectViews[K] | undefined;
+    if (!deferStoreUpdate || immediate) {
+      resolved = resolve();
+      commitToStore(resolved);
+    }
     scheduleViewStateSave(JSON.stringify([kind, key]), async () => {
+      const state = resolved ?? resolve();
+      if (deferStoreUpdate && !immediate) commitToStore(state);
       const snapshot = await commands.saveViewState({ type: kind, state: { path, objectKey, state } } as ViewStateUpdate);
       useAppStore.getState().setSnapshot(snapshot, "command");
-    });
-  }, [key, kind, objectKey, path]);
+    }, immediate);
+  }, [deferStoreUpdate, key, kind, objectKey, path]);
   return [restored, save];
 }
 

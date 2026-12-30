@@ -101,6 +101,38 @@ impl Editor {
         })
         .to_string())
     }
+    pub fn audio_visualization(
+        &self,
+        request: &str,
+        include_spectrogram: bool,
+    ) -> Result<Vec<u8>, String> {
+        let asset = self.audio(self.sequence_id(request)?)?;
+        let path = &asset.relative_path;
+        let bytes = self.bytes(self.session()?, path)?;
+        let decoded = donder_audio_analysis::decode_bytes(path.as_std_path(), bytes)
+            .map_err(|e| e.to_string())?;
+        let sample_rate = decoded.sample_rate;
+        let mono = decoded.mono_f32();
+        let waveform = donder_audio_analysis::build_waveform_pyramid(&mono, sample_rate);
+        let spectrogram = if include_spectrogram {
+            Some(
+                donder_audio_analysis::build_spectrogram_pyramid(&mono, sample_rate)
+                    .map_err(|e| e.to_string())?,
+            )
+        } else {
+            None
+        };
+        let spc_len = spectrogram.as_ref().map_or(0, |s| s.bytes.len());
+        let mut out = Vec::with_capacity(16 + waveform.bytes.len() + spc_len);
+        out.extend_from_slice(&waveform.duration_seconds.to_le_bytes());
+        out.extend_from_slice(&(waveform.bytes.len() as u32).to_le_bytes());
+        out.extend_from_slice(&(spc_len as u32).to_le_bytes());
+        out.extend_from_slice(&waveform.bytes);
+        if let Some(spc) = spectrogram {
+            out.extend_from_slice(&spc.bytes);
+        }
+        Ok(out)
+    }
     pub fn curve(
         &self,
         request: &str,

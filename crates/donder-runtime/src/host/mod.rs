@@ -9,6 +9,7 @@ use crate::show::PreparedShow;
 mod builder;
 mod clip;
 pub mod gpu;
+pub use gpu::GpuShowData;
 mod render;
 pub use render::{RenderedRaster, render_clip_raster};
 

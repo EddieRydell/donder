@@ -5,16 +5,23 @@ use donder_editor::dto::{
 };
 use donder_model::{AutomationTarget, Clip, Sequence, SequenceId};
 use donder_project_io::ProjectSession;
+use donder_runtime::PreparedShow;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 /// Past this many bytes of rasters, the ones off screen longest are dropped
 /// and render again when they come back into view.
-const RASTER_BYTE_BUDGET: usize = 256 * 1024 * 1024;
+const RASTER_BYTE_BUDGET: usize = 48 * 1024 * 1024;
+/// Nearby off-screen clips pre-rendered around the viewport so short scrolls
+/// show thumbnails immediately without burning CPU across the entire sequence.
+const RASTER_LOOKAHEAD_CLIPS: usize = 24;
 
 pub(crate) struct SequenceClipRasterService {
     worker: RasterWorker,
     open: Option<OpenSequence>,
+    /// Latest CPU-VM `PreparedShow` delivered by `render_refresh`, retained even
+    /// if it arrives before the frontend's first `request` for that sequence.
+    latest_prepared: Option<(Arc<ProjectSession>, SequenceId, PreparedShow)>,
     /// Raster revisions only grow, across sequences too, so a client never
     /// mistakes a new raster for one it already has.
     revision: u32,
@@ -26,11 +33,15 @@ struct OpenSequence {
     object_key: String,
     sequence_id: SequenceId,
     project: Arc<ProjectSession>,
+    prepared: Option<PreparedShow>,
+    prepare_failed: bool,
     settings: ClipRasterSettings,
     clips: HashMap<u32, CachedRaster>,
-    /// Clip order in the sequence, for rendering clips off screen.
-    order: Vec<u32>,
+    /// Effect clips sorted by start time (nanoseconds), for bounded lookahead around visible clips.
+    time_order: Vec<(u128, u32)>,
     visible: Vec<u32>,
+    /// Clip ids last submitted to the worker, to avoid aborting identical work.
+    submitted_work: Vec<u32>,
     bytes: usize,
     /// Increases with each request, to find the clips off screen longest.
     tick: u64,
@@ -59,17 +70,19 @@ impl SequenceClipRasterService {
         Self {
             worker: RasterWorker::new(),
             open: None,
+            latest_prepared: None,
             revision: 0,
         }
     }
 
     /// Show `request`'s sequence from `project`: clips the snapshot changed
-    /// render again, visible clips first.
+    /// render again, visible clips first plus a small lookahead window.
     pub(crate) fn request(
         &mut self,
         settings: ClipRasterSettings,
         project: Option<Arc<ProjectSession>>,
         sequence_id: Option<SequenceId>,
+        prepared: Option<PreparedShow>,
         request: SequenceClipRasterRequest,
     ) -> SequenceClipRasterResponse {
         let (Some(project), Some(sequence_id)) = (project, sequence_id) else {
@@ -94,14 +107,36 @@ impl SequenceClipRasterService {
             object_key: request.document.object_key.clone(),
             sequence_id,
             project: Arc::clone(&project),
+            prepared: None,
+            prepare_failed: false,
             settings: settings.clone(),
             clips: HashMap::new(),
-            order: Vec::new(),
+            time_order: Vec::new(),
             visible: Vec::new(),
+            submitted_work: Vec::new(),
             bytes: 0,
             tick: 0,
         });
+        let snapshot_changed = !Arc::ptr_eq(&open.project, &project);
         let previous = std::mem::replace(&mut open.project, Arc::clone(&project));
+        if snapshot_changed || reopen {
+            open.prepared = None;
+            open.prepare_failed = false;
+            open.submitted_work.clear();
+        }
+        if let Some(prepared) = prepared {
+            self.latest_prepared = Some((Arc::clone(&project), sequence_id, prepared.clone()));
+            open.prepared = Some(prepared);
+            open.prepare_failed = false;
+        } else if open.prepared.is_none()
+            && let Some((_, _, cached)) = self
+                .latest_prepared
+                .as_ref()
+                .filter(|(p, id, _)| Arc::ptr_eq(p, &project) && *id == sequence_id)
+        {
+            open.prepared = Some(cached.clone());
+            open.prepare_failed = false;
+        }
         let previous_sequence = previous
             .project()
             .get::<donder_model::Sequence>(sequence_id);
@@ -118,12 +153,73 @@ impl SequenceClipRasterService {
                 clip.seen = open.tick;
             }
         }
+        self.dispatch_work()
+    }
+
+    /// Supply the compiled CPU-VM `PreparedShow` from `render_refresh` so the
+    /// raster worker starts immediately without a second compiler instance.
+    pub(crate) fn set_prepared(
+        &mut self,
+        project: &Arc<ProjectSession>,
+        sequence_id: SequenceId,
+        prepared: PreparedShow,
+    ) {
+        self.latest_prepared = Some((Arc::clone(project), sequence_id, prepared.clone()));
+        let Some(open) = self.open.as_mut() else {
+            return;
+        };
+        if !Arc::ptr_eq(&open.project, project) || open.sequence_id != sequence_id {
+            return;
+        }
+        open.prepared = Some(prepared);
+        open.prepare_failed = false;
+        open.submitted_work.clear();
+        let _ = self.dispatch_work();
+    }
+
+    /// Record that compiling the open sequence failed so clients stop polling.
+    pub(crate) fn set_prepare_failed(
+        &mut self,
+        project: &Arc<ProjectSession>,
+        sequence_id: SequenceId,
+    ) {
+        let Some(open) = self.open.as_mut() else {
+            return;
+        };
+        if !Arc::ptr_eq(&open.project, project) || open.sequence_id != sequence_id {
+            return;
+        }
+        open.prepared = None;
+        open.prepare_failed = true;
+        open.submitted_work.clear();
+        self.worker.cancel();
+    }
+
+    fn dispatch_work(&mut self) -> SequenceClipRasterResponse {
+        let Some(open) = self.open.as_mut() else {
+            self.worker.cancel();
+            return SequenceClipRasterResponse { pending: 0 };
+        };
+        if open.prepare_failed {
+            self.worker.cancel();
+            return SequenceClipRasterResponse { pending: 0 };
+        }
         let work = open.work();
         let pending = work.len() as u32;
         if work.is_empty() {
+            open.submitted_work.clear();
             self.worker.cancel();
-        } else {
-            self.worker.submit(project, sequence_id, settings, work);
+            return SequenceClipRasterResponse { pending: 0 };
+        }
+        let Some(prepared) = open.prepared.clone() else {
+            // Wait for `render_refresh` to supply the compiled show.
+            self.worker.cancel();
+            return SequenceClipRasterResponse { pending };
+        };
+        let work_ids: Vec<u32> = work.iter().map(|(id, _)| *id).collect();
+        if open.submitted_work != work_ids {
+            open.submitted_work = work_ids;
+            self.worker.submit(prepared, open.settings.clone(), work);
         }
         SequenceClipRasterResponse { pending }
     }
@@ -169,20 +265,25 @@ impl SequenceClipRasterService {
             return batch;
         };
         open.enforce_budget();
+        batch.pending = if open.prepare_failed {
+            0
+        } else {
+            open.work().len() as u32
+        };
+        if batch.pending == 0 {
+            open.submitted_work.clear();
+        }
         for (&clip_id, entry) in &open.clips {
-            match &entry.state {
-                RasterState::Pending => batch.pending += 1,
-                RasterState::Evicted => {}
-                RasterState::Ready { columns, rows, .. } if entry.revision > since => {
-                    batch.rasters.push(SequenceClipRaster {
-                        clip_id,
-                        revision: entry.revision,
-                        columns: *columns,
-                        rows: *rows,
-                        pixels_rgba_token: format!("{clip_id}-{}", entry.revision),
-                    })
-                }
-                RasterState::Ready { .. } => {}
+            if let RasterState::Ready { columns, rows, .. } = &entry.state
+                && entry.revision > since
+            {
+                batch.rasters.push(SequenceClipRaster {
+                    clip_id,
+                    revision: entry.revision,
+                    columns: *columns,
+                    rows: *rows,
+                    pixels_rgba_token: format!("{clip_id}-{}", entry.revision),
+                });
             }
         }
         batch
@@ -272,11 +373,18 @@ impl OpenSequence {
             }
         }
         self.clips = clips;
-        self.order = effect_clips(sequence).map(|clip| clip.id.0).collect();
+        self.time_order = effect_clips(sequence)
+            .map(|clip| {
+                let start_nanos = clip.timing().map_or(0, |(start, _)| start.as_nanos());
+                (start_nanos, clip.id.0)
+            })
+            .collect();
+        self.time_order.sort_unstable();
     }
 
-    /// Clips still to render: visible ones in the editor's order, then the
-    /// rest of the sequence. Evicted clips render again only when visible.
+    /// Clips still to render: visible ones in the editor's order, plus a small
+    /// nearby lookahead window around the viewport in time order. Evicted clips
+    /// render again only when visible.
     fn work(&self) -> Vec<(u32, Arc<Clip>)> {
         let visible = self.visible.iter().copied().collect::<HashSet<_>>();
         let wanted = |id: &u32, include_evicted: bool| {
@@ -286,16 +394,53 @@ impl OpenSequence {
                 RasterState::Ready { .. } => false,
             })
         };
-        self.visible
+        let mut work: Vec<(u32, Arc<Clip>)> = self
+            .visible
             .iter()
             .filter_map(|id| wanted(id, true).map(|entry| (*id, Arc::clone(&entry.clip))))
-            .chain(
-                self.order
-                    .iter()
-                    .filter(|id| !visible.contains(id))
-                    .filter_map(|id| wanted(id, false).map(|entry| (*id, Arc::clone(&entry.clip)))),
-            )
-            .collect()
+            .collect();
+        if self.bytes >= RASTER_BYTE_BUDGET || self.time_order.is_empty() {
+            return work;
+        }
+        // Center the bounded lookahead around the earliest visible clip in time.
+        let anchor_nanos = self
+            .visible
+            .iter()
+            .filter_map(|id| self.clips.get(id)?.clip.timing())
+            .map(|(start, _)| start.as_nanos())
+            .min()
+            .unwrap_or(0);
+        let center = self
+            .time_order
+            .partition_point(|&(start, _)| start < anchor_nanos);
+        let mut added = 0usize;
+        let max_offset = self.time_order.len();
+        for offset in 0..max_offset {
+            if added >= RASTER_LOOKAHEAD_CLIPS {
+                break;
+            }
+            for index in [
+                center.checked_add(offset),
+                offset
+                    .checked_sub(1)
+                    .and_then(|o| center.checked_sub(o + 1)),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                if added >= RASTER_LOOKAHEAD_CLIPS {
+                    break;
+                }
+                if let Some(&(_, id)) = self.time_order.get(index)
+                    && !visible.contains(&id)
+                    && let Some(entry) = wanted(&id, false)
+                {
+                    work.push((id, Arc::clone(&entry.clip)));
+                    added += 1;
+                }
+            }
+        }
+        work
     }
 
     /// Drop the rasters off screen longest until the rest fit the budget.

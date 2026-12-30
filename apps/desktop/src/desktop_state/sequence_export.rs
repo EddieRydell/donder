@@ -149,7 +149,7 @@ impl DesktopState {
                     .compiler
                     .compile_gpu(selected_show.program())
                     .map_err(|e| e.to_string())?;
-                let batch_frames = donder_gpu::recommended_batch_frames(&gpu_show.prepared);
+                let batch_frames = donder_gpu::recommended_batch_frames(&gpu_show.data);
                 let ctx = match &mut exporter.gpu {
                     Some(ctx) => ctx,
                     slot @ None => {
@@ -160,13 +160,13 @@ impl DesktopState {
                     .map_err(|e| e.to_string())?;
                 let ctx_ref: &donder_gpu::GpuContext = ctx;
                 donder_output::encode_fseq_packed(
-                    gpu_show.prepared,
+                    gpu_show.data,
                     donder_output::setup_fseq_channel(session.project()),
                     step,
                     media,
                     batch_frames,
                     |offsets, channels| {
-                        let plan = playback.prepared().gpu_output_plan(offsets, channels);
+                        let plan = playback.data().gpu_output_plan(offsets, channels);
                         let packer = playback.create_output_packer(ctx_ref, &plan);
                         Ok((playback, packer))
                     },

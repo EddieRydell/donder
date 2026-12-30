@@ -80,3 +80,12 @@ impl TryFrom<PlaybackSpeed> for PlaybackRate {
         ))
     }
 }
+
+/// Precomputed waveform and optional spectrogram pyramid tokens for a sequence's audio.
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SequenceAudioVisualization {
+    pub duration_seconds: f64,
+    pub waveform_token: String,
+    pub spectrogram_token: Option<String>,
+}

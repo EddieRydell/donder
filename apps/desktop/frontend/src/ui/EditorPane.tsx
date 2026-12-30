@@ -1,5 +1,5 @@
 import { AlertTriangle, FileText, FolderOpen, ListX, RefreshCw, Save, Undo2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { commands, errorMessage } from "../api";
 import { SequenceAudioSync, sequenceAudioKey } from "../sequenceAudioSync";
 import type { PersistedEditorViewState, WorkspaceLayoutState } from "../types";
@@ -7,7 +7,6 @@ import { runCommand } from "../commandRegistry";
 import { effectiveEditorViewMode } from "../editorViewMode";
 import { runSnapshotCommand, useAppStore, type AppStaticSnapshot } from "../store";
 import { GuiEditor } from "./gui/GuiEditor";
-import { TextEditor } from "./TextEditor";
 import { SequenceTransportControls } from "./gui/sequence/SequenceTransportControls";
 import { THEME_METRICS } from "../theme";
 import { scheduleViewStateSave } from "../viewStatePersistence";
@@ -20,6 +19,8 @@ import { displayedProjectHealth, sameWorkspacePath } from "../workspace/helpers"
 import { Button, Tip } from "./kit";
 import { EditorTabStrip } from "./EditorTabStrip";
 import { GuiBreadcrumb } from "./GuiBreadcrumb";
+
+const TextEditor = lazy(() => import("./TextEditor").then((module) => ({ default: module.TextEditor })));
 
 const sequenceAudioSync = new SequenceAudioSync(async (request) => {
   const snapshot = await runSnapshotCommand(() => request === null ? commands.unloadAudio() : commands.loadSequenceAudio(request));
@@ -38,7 +39,9 @@ export function EditorPane({
   const guiDocument = useAppStore((store) => store.guiDocument);
   const guiResetRevision = useAppStore((store) => store.guiResetRevision);
   const failedDocumentSync = useAppStore((store) => store.failedDocumentSync);
-  const restoreState = useAppStore((store) => store.restoreState);
+  const activeBuffer = snapshot.activeBuffer;
+  const activePath = activeBuffer?.path ?? null;
+  const activeEditorRestore = useAppStore((store) => activePath === null ? undefined : store.restoreState?.editorStates[activePath]);
   const setGuiDocument = useAppStore((store) => store.setGuiDocument);
   const activeGuiRequest = useAppStore((store) => store.guiRequest);
   const guiDocumentRevision = useAppStore((store) => store.guiDocumentRevision);
@@ -46,8 +49,6 @@ export function EditorPane({
   const projectionPending = activeGuiRequest !== null && guiDocumentRevision !== activeGuiRequest.projectRevision;
   const interactionPending = projectionPending || guiEditPending;
   const [pendingTextNavigation, setPendingTextNavigation] = useState<TextNavigation | null>(null);
-  const activeBuffer = snapshot.activeBuffer;
-  const activePath = activeBuffer?.path ?? null;
   const activeSyntax = activeBuffer?.syntax ?? "plain";
   const activeTabPath = activeBuffer?.path ?? snapshot.activeFile;
   const viewMode = effectiveEditorViewMode(snapshot);
@@ -181,19 +182,21 @@ export function EditorPane({
       ) : (
         <div className={`resource-editor-frame ${activeConflicted ? "conflicted" : ""}`}>
           {activePath !== null && snapshot.projectRoot !== null && (
-            <TextEditor
-              root={snapshot.projectRoot}
-              epoch={snapshot.projectEpoch}
-              path={activePath}
-              revision={activeBuffer?.documentRevision ?? 0}
-              openPaths={snapshot.tabs.map((tab) => tab.path)}
-              syntax={activeSyntax}
-              readOnly={activeConflicted}
-              restore={restoreState?.editorStates[activePath]}
-              navigation={pendingTextNavigation}
-              clearNavigation={setPendingTextNavigation}
-              onViewState={scheduleEditorViewStateSave}
-            />
+            <Suspense fallback={null}>
+              <TextEditor
+                root={snapshot.projectRoot}
+                epoch={snapshot.projectEpoch}
+                path={activePath}
+                revision={activeBuffer?.documentRevision ?? 0}
+                openPaths={snapshot.tabs.map((tab) => tab.path)}
+                syntax={activeSyntax}
+                readOnly={activeConflicted}
+                restore={activeEditorRestore}
+                navigation={pendingTextNavigation}
+                clearNavigation={setPendingTextNavigation}
+                onViewState={scheduleEditorViewStateSave}
+              />
+            </Suspense>
           )}
         </div>
       )}

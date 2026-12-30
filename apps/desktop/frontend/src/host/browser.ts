@@ -478,6 +478,30 @@ const handlers: Partial<Commands> = {
   pasteSequence: (request, data) => clip(request, "paste", data),
   detectSequenceBeats: (request) => engine.call({ type: "beats", request }),
   previewAudioCurve: (request, settings, clip) => engine.call({ type: "curve", request, settings, clip }),
+  getSequenceAudioVisualization: (() => {
+    let urls: string[] = [];
+    return async (request, includeSpectrogram) => {
+      const bytes = await engine.call<Uint8Array<ArrayBuffer>>({
+        type: "audioVisualization",
+        request,
+        includeSpectrogram
+      });
+      for (const url of urls) URL.revokeObjectURL(url);
+      urls = [];
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const durationSeconds = view.getFloat64(0, true);
+      const wavLen = view.getUint32(8, true);
+      const spcLen = view.getUint32(12, true);
+      const waveformToken = URL.createObjectURL(new Blob([bytes.subarray(16, 16 + wavLen)]));
+      urls.push(waveformToken);
+      let spectrogramToken: string | null = null;
+      if (spcLen > 0) {
+        spectrogramToken = URL.createObjectURL(new Blob([bytes.subarray(16 + wavLen, 16 + wavLen + spcLen)]));
+        urls.push(spectrogramToken);
+      }
+      return { durationSeconds, waveformToken, spectrogramToken };
+    };
+  })(),
   sequenceExportOptions: (request) => engine.call({ type: "options", request }),
   exportShowFile: (request, outputs) => download(request, "dondershow", { type: "export", outputs }),
   exportFseqFile,

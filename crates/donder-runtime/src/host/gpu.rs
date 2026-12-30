@@ -1,19 +1,123 @@
-//! Host-only GPU execution bridge over [`PreparedShow`].
+//! Host-only GPU execution bridge over [`GpuShowData`].
 //!
-//! Exposes a read-only static upload layout (`GpuStaticData`) and a batched
-//! timeline/graph dispatcher (`GpuScheduler`) that turns `F` frames into
-//! grouped GPU compute passes with zero CPU bytecode evaluation.
+//! Exposes a bytecode-free GPU show container (`GpuShowData`), a read-only
+//! static upload layout (`GpuStaticData`), and a batched timeline/graph
+//! dispatcher (`GpuScheduler`) that turns `F` frames into grouped GPU compute
+//! passes with zero CPU bytecode evaluation.
+use crate::console::Router;
 use crate::dsl::Extent;
 use crate::format::{self, NONE};
 use crate::resources::LiveView;
-use crate::show::PreparedShow;
 use crate::targets::TargetView;
-use alloc::{vec, vec::Vec};
+use crate::view::{LoadError, Show};
+use crate::workspace::Layout;
+use alloc::{boxed::Box, vec, vec::Vec};
 use bytemuck::{Pod, Zeroable};
+#[cfg(feature = "builder")]
+use donder_language::SequenceTiming;
 use donder_language::{
+    Shared,
     time::{SampleDuration, SampleTime, sample_duration_seconds_f32},
     values::Color,
 };
+
+#[cfg(feature = "builder")]
+use crate::host::builder::{ShowBuilder, SignalHandle};
+
+/// A bytecode-free show image prepared for direct WGSL GPU evaluation.
+///
+/// Unlike [`crate::PreparedShow`], a `GpuShowData` carries no CPU VM bytecode
+/// and uses [`crate::GPU_FORMAT_VERSION`] in its binary header, so it cannot
+/// be passed to CPU playback, clip raster evaluation, or controller firmware.
+#[derive(Clone)]
+pub struct GpuShowData {
+    words: Shared<[u32]>,
+    layout: Layout,
+}
+
+impl GpuShowData {
+    /// Build a bytecode-free GPU show through owner-branded handles.
+    #[cfg(feature = "builder")]
+    pub fn try_build<E>(
+        timing: SequenceTiming,
+        build: impl for<'id> FnOnce(&mut ShowBuilder<'id>) -> Result<Option<SignalHandle<'id>>, E>,
+    ) -> Result<Self, E> {
+        let mut builder = ShowBuilder::new(timing);
+        let root = build(&mut builder)?;
+        let words: Shared<[u32]> = builder.finish_gpu(root).into();
+        let layout = Layout::of(Show::trusted(bytemuck::cast_slice(&words)));
+        Ok(Self { words, layout })
+    }
+
+    /// Keep a copy of an encoded GPU show of [`crate::GPU_FORMAT_VERSION`].
+    pub fn decode(bytes: &[u8]) -> Result<Self, LoadError> {
+        let mut words = vec![0u32; bytes.len().div_ceil(4)];
+        bytemuck::cast_slice_mut::<u32, u8>(&mut words)[..bytes.len()].copy_from_slice(bytes);
+        let layout = Layout::of(Show::open_gpu(
+            &bytemuck::cast_slice::<u32, u8>(&words)[..bytes.len()],
+        )?);
+        Ok(Self {
+            words: words.into(),
+            layout,
+        })
+    }
+
+    /// The show's bytes, as [`Self::decode`] accepts them.
+    pub fn encode(&self) -> Vec<u8> {
+        self.bytes().to_vec()
+    }
+
+    fn bytes(&self) -> &[u8] {
+        let bytes: &[u8] = bytemuck::cast_slice(&self.words);
+        &bytes[..format::show_len(bytes)]
+    }
+
+    fn show(&self) -> Show<'_> {
+        Show::trusted(bytemuck::cast_slice(&self.words))
+    }
+
+    pub fn fixtures(&self) -> &[format::Fixture] {
+        self.show().fixtures()
+    }
+
+    pub fn outputs(&self) -> &[format::Output] {
+        self.show().outputs()
+    }
+
+    /// Total packed byte length of all controller outputs for one frame.
+    pub fn output_bytes(&self) -> usize {
+        self.layout.output_bytes
+    }
+
+    /// The discrete frame index for temporal dithering at `time`.
+    pub fn frame_number_at(&self, time: SampleTime) -> u32 {
+        crate::playback::frame_at(time.as_ticks(), self.show().frame_rate())
+    }
+
+    /// Slice packed frame bytes into per-output frames.
+    pub fn output_frames<'a>(
+        &'a self,
+        bytes: &'a [u8],
+    ) -> impl ExactSizeIterator<Item = crate::OutputFrame<'a>> + 'a {
+        crate::playback::output_frames(self.show(), bytes)
+    }
+
+    pub fn frame_rate(&self) -> u32 {
+        self.show().frame_rate()
+    }
+
+    pub fn frame_count(&self) -> u32 {
+        self.show().frame_count()
+    }
+
+    pub fn pixel_count(&self) -> usize {
+        self.show().pixel_count()
+    }
+
+    pub fn duration(&self) -> SampleDuration {
+        self.show().duration()
+    }
+}
 
 /// Uniform buffer layout (`@group(0) @binding(1)`) describing section base offsets
 /// (in `u32` words) inside `@binding(0) static_data: array<u32>`.
@@ -226,7 +330,7 @@ fn push_bytes_as_u32(words: &mut Vec<u32>, bytes: &[u8]) {
     }
 }
 
-impl PreparedShow {
+impl GpuShowData {
     /// Pack all static read-only tables of this show into one flat `u32` buffer
     /// for GPU upload.
     pub fn gpu_static_data(&self) -> GpuStaticData {
@@ -508,7 +612,7 @@ impl PreparedShow {
     }
 
     /// Build a flat GPU output-packing plan using each output's native packed
-    /// offset (matching [`PreparedShow::pack_outputs`] / [`PreparedShow::output_frames`]).
+    /// offset (matching [`Self::output_frames`]).
     pub fn gpu_native_output_plan(&self) -> GpuOutputPlan {
         let offsets: Vec<Option<u32>> = self.outputs().iter().map(|o| Some(o.offset)).collect();
         self.gpu_output_plan(&offsets, self.output_bytes() as u32)
@@ -674,13 +778,28 @@ impl LayerTimeIndex {
     }
 }
 
+struct GpuConsole {
+    buffer: Box<[u32]>,
+    router: Router,
+}
+
+impl GpuConsole {
+    fn new(data: &GpuShowData) -> Self {
+        let mut buffer = vec![0u32; data.layout.words()].into_boxed_slice();
+        let show = data.show();
+        let mut router = Router::new(show);
+        crate::show::restart(show, &data.layout, &mut buffer, &mut router);
+        Self { buffer, router }
+    }
+}
+
 /// CPU timeline/graph dispatcher for batched multi-frame GPU execution.
 ///
 /// Unlike the CPU strip VM, all program `query` + `target` + `body` evaluation
 /// executes directly on the GPU in typed WGSL shaders.
 pub struct GpuScheduler {
-    prepared: PreparedShow,
-    console: Option<crate::ShowPlayback>,
+    data: GpuShowData,
+    console: Option<GpuConsole>,
     program_info: Vec<GpuProgramInfo>,
     target_ranges: Vec<(u32, u32)>,
     target_segments: Vec<Vec<TargetSegment>>,
@@ -700,15 +819,15 @@ pub struct GpuScheduler {
 
 impl GpuScheduler {
     pub fn new(
-        prepared: PreparedShow,
+        data: GpuShowData,
         static_data: &GpuStaticData,
         program_info: Vec<GpuProgramInfo>,
     ) -> Self {
-        let show = prepared.show();
+        let show = data.show();
         let s = &show.s;
         let meta = show.meta();
         let is_console = !s.voices.is_empty() || meta.live_words > 0 || meta.collections > 0;
-        let console = is_console.then(|| prepared.clone().into_playback());
+        let console = is_console.then(|| GpuConsole::new(&data));
 
         let num_nodes = s.nodes.len();
         let num_buffers = meta.buffers.max(1) as usize;
@@ -771,7 +890,7 @@ impl GpuScheduler {
         };
 
         Self {
-            prepared,
+            data,
             console,
             program_info,
             target_ranges: static_data.target_ranges.clone(),
@@ -785,28 +904,41 @@ impl GpuScheduler {
         }
     }
 
-    pub fn prepared(&self) -> &PreparedShow {
-        &self.prepared
+    pub fn data(&self) -> &GpuShowData {
+        &self.data
     }
 
     /// Reset any live console session state to time zero.
     pub fn restart(&mut self) {
         if let Some(console) = self.console.as_mut() {
-            console.restart();
+            let show = self.data.show();
+            crate::show::restart(
+                show,
+                &self.data.layout,
+                &mut console.buffer,
+                &mut console.router,
+            );
         }
     }
 
     /// Route a live console event (MIDI/OSC/keyboard trigger) into the scheduler.
     pub fn apply(&mut self, event: donder_language::ConsoleEvent) {
         if let Some(console) = self.console.as_mut() {
-            console.apply(event);
+            let show = self.data.show();
+            crate::show::route(
+                show,
+                &self.data.layout,
+                &mut console.buffer,
+                &mut console.router,
+                event,
+            );
         }
     }
 
     /// Schedule `times.len()` frames into a compact sequence of grouped GPU passes.
     pub fn prepare_batch(&mut self, times: &[SampleTime]) -> GpuFrameBatch {
         let frame_count = times.len();
-        let show = self.prepared.show();
+        let show = self.data.show();
         let s = &show.s;
         let meta = show.meta();
         let plan_pixels = meta.pixel_count;
@@ -865,7 +997,14 @@ impl GpuScheduler {
         let plan_target = meta.plan_target as usize;
         let console_ws = self.console.as_mut().map(|console| {
             let last_time = times.last().copied().unwrap_or(SampleTime::from_ticks(0));
-            console.advance_for_gpu(last_time)
+            crate::show::advance(
+                show,
+                &self.data.layout,
+                &mut console.buffer,
+                &mut console.router,
+                last_time,
+            )
+            .into_workspace()
         });
         let (live_view, dyn_timing, dyn_order, dyn_ends) = match console_ws.as_ref() {
             Some(ws) => (

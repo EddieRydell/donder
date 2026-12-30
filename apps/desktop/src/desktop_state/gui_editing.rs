@@ -103,7 +103,8 @@ impl DesktopState {
         }
     }
 
-    /// Rasters always follow the newest accepted project snapshot.
+    /// Rasters always follow the newest accepted project snapshot and share
+    /// the sequence's compiled `PreparedShow` from `render_refresh`.
     pub(crate) fn request_sequence_clip_rasters(
         &self,
         request: donder_editor::dto::SequenceClipRasterRequest,
@@ -111,7 +112,32 @@ impl DesktopState {
         let settings = self.snapshot().settings.clip_raster;
         let project = self.project_session();
         let sequence_id = self.resolve_sequence_id(&request.document);
-        lock_unpoisoned(&self.sequence_clip_raster).request(settings, project, sequence_id, request)
+        let prepared = match (&project, sequence_id) {
+            (Some(project), Some(sequence_id)) => {
+                let existing = lock_unpoisoned(&self.playback.sequence)
+                    .as_ref()
+                    .filter(|playing| playing.id == donder_model::ShowId::Sequence(sequence_id))
+                    .and_then(|playing| playing.show.cpu_prepared().cloned());
+                if existing.is_none()
+                    && lock_unpoisoned(&self.workspace)
+                        .render_target
+                        .as_ref()
+                        .and_then(|target| target.resolve(project))
+                        != Some(sequence_id)
+                {
+                    self.schedule_sequence_render_prepare(Arc::clone(project), sequence_id);
+                }
+                existing
+            }
+            _ => None,
+        };
+        lock_unpoisoned(&self.sequence_clip_raster).request(
+            settings,
+            project,
+            sequence_id,
+            prepared,
+            request,
+        )
     }
 
     pub(crate) fn take_sequence_clip_raster_results(

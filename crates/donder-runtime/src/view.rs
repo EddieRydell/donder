@@ -8,6 +8,11 @@ use donder_language::{time::SampleDuration, time::SampleTime, vm::InstructionWor
 /// Current show format accepted by this runtime.
 pub const FORMAT_VERSION: u32 = 100;
 
+/// Show format accepted by [`crate::GpuShowData`]: identical section layout
+/// without CPU VM bytecode, so CPU playback and firmware reject GPU images.
+#[cfg(feature = "host")]
+pub const GPU_FORMAT_VERSION: u32 = 0x8000_0000 | FORMAT_VERSION;
+
 /// Why a show is not played.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LoadError {
@@ -41,6 +46,14 @@ impl<'a> Show<'a> {
     /// section table and payload. `bytes` must be 4-byte aligned.
     pub(crate) fn open(bytes: &'a [u8]) -> Result<Self, LoadError> {
         let s = format::admit(bytes, FORMAT_VERSION).ok_or(LoadError::Version)?;
+        Ok(Self { s })
+    }
+
+    /// Borrow a bytecode-free GPU show whose bytes are its header, section
+    /// table and payload. `bytes` must be 4-byte aligned.
+    #[cfg(feature = "host")]
+    pub(crate) fn open_gpu(bytes: &'a [u8]) -> Result<Self, LoadError> {
+        let s = format::admit(bytes, GPU_FORMAT_VERSION).ok_or(LoadError::Version)?;
         Ok(Self { s })
     }
 

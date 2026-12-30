@@ -7,8 +7,10 @@
 use core::fmt;
 use core::num::{NonZeroU8, NonZeroU32};
 
-use donder_language::time::SampleTime;
+use donder_language::time::{SampleDuration, SampleTime};
 use donder_model::DonderProject;
+#[cfg(not(target_arch = "wasm32"))]
+use donder_runtime::GpuShowData;
 use donder_runtime::{Output, PreparedShow};
 #[cfg(not(target_arch = "wasm32"))]
 use rayon::iter::{IndexedParallelIterator, IntoParallelIterator, ParallelIterator};
@@ -125,13 +127,14 @@ struct Layout {
 }
 
 impl Layout {
-    fn new(
-        sequence: &PreparedShow,
+    fn from_parts(
+        outputs: &[Output],
+        duration: SampleDuration,
         fseq_channel: impl Fn(&Output) -> Option<NonZeroU32>,
         step: FseqStep,
     ) -> Result<Self, FseqError> {
-        let mut places = Vec::with_capacity(sequence.outputs().len());
-        for (index, output) in sequence.outputs().iter().enumerate() {
+        let mut places = Vec::with_capacity(outputs.len());
+        for (index, output) in outputs.iter().enumerate() {
             let start = fseq_channel(output)
                 .ok_or(FseqError::Unplaced(index))?
                 .get()
@@ -211,7 +214,7 @@ impl Layout {
         places.sort_by_key(|(index, _)| *index);
 
         let step_micros = u32::from(step.millis()) * MICROS_PER_MILLI;
-        let frame_count = sequence.duration().as_ticks().div_ceil(step_micros);
+        let frame_count = duration.as_ticks().div_ceil(step_micros);
 
         Ok(Self {
             places,
@@ -309,7 +312,8 @@ impl FseqStream {
         fseq_channel: impl Fn(&Output) -> Option<NonZeroU32>,
         step: FseqStep,
     ) -> Result<Self, FseqError> {
-        let layout = Layout::new(&sequence, fseq_channel, step)?;
+        let layout =
+            Layout::from_parts(sequence.outputs(), sequence.duration(), fseq_channel, step)?;
         Ok(Self {
             layout,
             player: sequence.into_playback(),
@@ -414,7 +418,7 @@ pub fn encode_fseq_blocks(
     // background work on efficiency cores, about four times as slowly.
     let _full_speed = power_guard::PowerGuard::no_throttling();
 
-    let layout = Layout::new(&sequence, fseq_channel, step)?;
+    let layout = Layout::from_parts(sequence.outputs(), sequence.duration(), fseq_channel, step)?;
     let channels = layout.channels as usize;
     let frame_count = layout.frames;
     let frames_per_block = layout.block_frames();
@@ -608,7 +612,7 @@ impl FseqPackedTail {
 #[cfg(not(target_arch = "wasm32"))]
 #[allow(clippy::too_many_arguments)]
 pub fn encode_fseq_packed<P, T>(
-    sequence: PreparedShow,
+    sequence: GpuShowData,
     fseq_channel: impl Fn(&Output) -> Option<NonZeroU32>,
     step: FseqStep,
     media_file: Option<&str>,
@@ -641,7 +645,7 @@ pub fn encode_fseq_packed<P, T>(
 #[cfg(not(target_arch = "wasm32"))]
 #[allow(clippy::too_many_arguments)]
 pub fn encode_fseq_packed_detached<P, T>(
-    sequence: PreparedShow,
+    sequence: GpuShowData,
     fseq_channel: impl Fn(&Output) -> Option<NonZeroU32>,
     step: FseqStep,
     media_file: Option<&str>,
@@ -653,7 +657,7 @@ pub fn encode_fseq_packed_detached<P, T>(
 ) -> Result<FseqPackedTail, FseqError> {
     let _full_speed = power_guard::PowerGuard::no_throttling();
 
-    let layout = Layout::new(&sequence, fseq_channel, step)?;
+    let layout = Layout::from_parts(sequence.outputs(), sequence.duration(), fseq_channel, step)?;
     let channels = layout.channels as usize;
     let frame_count = layout.frames;
     let frames_per_block = layout.block_frames();

@@ -102,6 +102,69 @@ export type SequenceMarkHit = {
   timeSeconds: number;
 };
 
+type IndexedRowClip = {
+  clip: TimedClip;
+  startSeconds: number;
+  endSeconds: number;
+  maxEndPrefix: number;
+  slot: number;
+  slotCount: number;
+};
+
+/** Pre-indexed, pre-slotted timed clips for fast viewport queries during scrolling and zooming. */
+export type SequenceClipIndex = {
+  lanesByTarget: Map<number, number[]>;
+  timedClips: TimedClip[];
+  byTargetAndKind: Map<string, IndexedRowClip[]>;
+};
+
+export function indexSequenceClips(document: SequenceGuiDocument): SequenceClipIndex {
+  const lanesByTarget = new Map<number, number[]>();
+  document.targets.forEach((lane, index) => {
+    const lanes = lanesByTarget.get(lane.target.fixture);
+    if (lanes === undefined) lanesByTarget.set(lane.target.fixture, [index]);
+    else lanes.push(index);
+  });
+  const timedClips = document.clips.filter(isTimed);
+  const grouped = new Map<string, TimedClip[]>();
+  for (const clip of timedClips) {
+    const key = `${clip.target.fixture}:${clipRowKind(clip)}`;
+    const bucket = grouped.get(key);
+    if (bucket === undefined) grouped.set(key, [clip]);
+    else bucket.push(clip);
+  }
+  const byTargetAndKind = new Map<string, IndexedRowClip[]>();
+  const timing = (clip: TimedClip) => ({ id: clip.id, ...clip.placement });
+  for (const [key, clips] of grouped) {
+    const indexed: IndexedRowClip[] = [];
+    let maxEndPrefix = -Infinity;
+    for (const group of groupOverlappingClips(clips, timing)) {
+      const assigned = assignOverlapSlots(group, timing);
+      const slotCount = Math.max(1, Math.max(...assigned.map((item) => item.slot)) + 1);
+      for (const item of assigned) {
+        const startSeconds = item.placement.startSeconds;
+        const endSeconds = startSeconds + item.placement.durationSeconds;
+        maxEndPrefix = Math.max(maxEndPrefix, endSeconds);
+        indexed.push({ clip: item, startSeconds, endSeconds, maxEndPrefix, slot: item.slot, slotCount });
+      }
+    }
+    byTargetAndKind.set(key, indexed);
+  }
+  return { lanesByTarget, timedClips, byTargetAndKind };
+}
+
+/** First entry in `clips` whose `maxEndPrefix >= timeSeconds`. */
+function firstPotentiallyVisibleIndex(clips: IndexedRowClip[], timeSeconds: number): number {
+  let low = 0;
+  let high = clips.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if ((clips[mid]?.maxEndPrefix ?? -Infinity) < timeSeconds) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+
 /** Every clip in its target's rows: effect clips in the clips row, automations in the automation row, each with any draft of its timing or curve. */
 export function buildSequenceClipLayout(
   document: SequenceGuiDocument,
@@ -111,8 +174,47 @@ export function buildSequenceClipLayout(
   left: number,
   top: number,
   bounds: SequenceClipLayoutBounds,
-  rows: SequenceRowLayout[]
+  rows: SequenceRowLayout[],
+  index?: SequenceClipIndex
 ): SequenceClipLayout[] {
+  const visibleStartSeconds = viewport.scrollXSeconds;
+  const visibleEndSeconds = viewport.scrollXSeconds + Math.max(1, bounds.width - left) / viewport.pxPerSecond;
+  if (index !== undefined && drafts.length === 0 && curveDraft === null) {
+    const layouts: SequenceClipLayout[] = [];
+    for (const row of rows) {
+      if (row.height <= 0) continue;
+      const rowTop = top + row.top - viewport.scrollY;
+      if (rowTop + row.height < top || rowTop > bounds.height) continue;
+      const bucket = index.byTargetAndKind.get(`${row.target.fixture}:${row.kind}`);
+      if (bucket === undefined) continue;
+      for (let i = firstPotentiallyVisibleIndex(bucket, visibleStartSeconds); i < bucket.length; i += 1) {
+        const entry = bucket[i];
+        if (entry === undefined) break;
+        if (entry.startSeconds > visibleEndSeconds) break;
+        if (entry.endSeconds < visibleStartSeconds) continue;
+        const slotHeight = row.height / entry.slotCount;
+        const x = left + (entry.startSeconds - viewport.scrollXSeconds) * viewport.pxPerSecond;
+        const width = Math.max(THEME_METRICS.sequenceClipMinWidth, (entry.endSeconds - entry.startSeconds) * viewport.pxPerSecond);
+        const rect = {
+          x,
+          y: rowTop + entry.slot * slotHeight + THEME_METRICS.sequenceClipSlotOffset,
+          width,
+          height: Math.max(0, slotHeight - THEME_METRICS.sequenceClipHandleInset)
+        };
+        layouts.push({
+          clip: entry.clip,
+          laneIndex: row.laneIndex,
+          rect,
+          curveRect: {
+            ...rect,
+            width: Math.max(THEME_METRICS.visualMinSize, entry.clip.placement.durationSeconds * viewport.pxPerSecond)
+          }
+        });
+      }
+    }
+    return layouts;
+  }
+
   // Rows scrolled out of view vertically lay out no clips.
   const visibleRows = new Map<string, SequenceRowLayout>();
   const rowKey = (laneIndex: number, kind: SequenceRowKind) => `${laneIndex}:${kind}`;
@@ -120,18 +222,19 @@ export function buildSequenceClipLayout(
     const rowTop = top + row.top - viewport.scrollY;
     if (row.height > 0 && rowTop + row.height >= top && rowTop <= bounds.height) visibleRows.set(rowKey(row.laneIndex, row.kind), row);
   }
-  const lanesByTarget = new Map<number, number[]>();
-  document.targets.forEach((lane, index) => {
-    const lanes = lanesByTarget.get(lane.target.fixture);
-    if (lanes === undefined) lanesByTarget.set(lane.target.fixture, [index]);
-    else lanes.push(index);
-  });
+  const lanesByTarget = index?.lanesByTarget ?? (() => {
+    const map = new Map<number, number[]>();
+    document.targets.forEach((lane, laneIndex) => {
+      const lanes = map.get(lane.target.fixture);
+      if (lanes === undefined) map.set(lane.target.fixture, [laneIndex]);
+      else lanes.push(laneIndex);
+    });
+    return map;
+  })();
   const draftById = new Map(drafts.map((draft) => [draft.id, draft]));
-  const visibleStartSeconds = viewport.scrollXSeconds;
-  const visibleEndSeconds = viewport.scrollXSeconds + Math.max(1, bounds.width - left) / viewport.pxPerSecond;
   // A fixture can appear in several groups. Each occurrence shows the same clip.
   const byRow = new Map<string, LaneClip[]>();
-  for (const authored of document.clips.filter(isTimed)) {
+  for (const authored of index?.timedClips ?? document.clips.filter(isTimed)) {
     const activeDraft = draftById.get(authored.id);
     const original = curveDraft?.id === authored.id && authored.content.type === "automation"
       ? { ...authored, content: { ...authored.content, curve: curveDraft.curve } }

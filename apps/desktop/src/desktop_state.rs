@@ -105,6 +105,7 @@ pub(crate) struct DesktopServices {
     playback: PlaybackServices,
     devices: DeviceServices,
     sequence_clip_raster: Mutex<crate::sequence_clip_raster::SequenceClipRasterService>,
+    audio_visualization: Mutex<audio_visualization::AudioVisualizationCache>,
     filesystem: Arc<Mutex<()>>,
     persistence: PersistenceService,
     preview_wake: crate::preview::PreviewWake,
@@ -172,28 +173,56 @@ impl DesktopState {
                             // Owned by the refresh worker; it keeps unchanged clips lowered between edits.
                             let mut compiler = donder_compiler::Compiler::default();
                             move |request: RenderRefreshPayload| {
-                                let result = request
+                                let selected = request
                                     .project
                                     .project()
                                     .show(
                                         donder_model::ShowId::Sequence(request.sequence_id),
                                         donder_model::Retain::All,
                                     )
-                                    .map_err(|e| e.to_string())
-                                    .and_then(|selected| match request.compute_backend {
-                                        donder_editor::dto::ComputeBackend::Cpu => compiler
+                                    .map_err(|e| e.to_string());
+                                let (result, needs_cpu_rasters) = match &selected {
+                                    Err(error) => (Err(error.clone()), false),
+                                    Ok(selected) => match request.compute_backend {
+                                        donder_editor::dto::ComputeBackend::Cpu => (
+                                            compiler
+                                                .compile(selected.program())
+                                                .map(crate::playing::CompiledShow::Cpu)
+                                                .map_err(|e| e.to_string()),
+                                            false,
+                                        ),
+                                        donder_editor::dto::ComputeBackend::Gpu => (
+                                            compiler
+                                                .compile_gpu(selected.program())
+                                                .map(|gpu| {
+                                                    crate::playing::CompiledShow::Gpu(Box::new(gpu))
+                                                })
+                                                .map_err(|e| e.to_string()),
+                                            true,
+                                        ),
+                                    },
+                                };
+                                let Some(state) = render_state.upgrade() else {
+                                    return;
+                                };
+                                let state = DesktopState(state);
+                                let succeeded = result.is_ok();
+                                state.complete_render_refresh(&request, result);
+                                // GPU shows omit VM bytecode; compile the CPU VM image on the same
+                                // warm compiler for timeline clip rasters.
+                                if needs_cpu_rasters
+                                    && succeeded
+                                    && let Ok(selected) = selected
+                                {
+                                    let snapshot = state.snapshot();
+                                    if snapshot.project_epoch == request.project_epoch
+                                        && snapshot.project_revision == request.project_revision
+                                    {
+                                        let raster = compiler
                                             .compile(selected.program())
-                                            .map(crate::playing::CompiledShow::Cpu)
-                                            .map_err(|e| e.to_string()),
-                                        donder_editor::dto::ComputeBackend::Gpu => compiler
-                                            .compile_gpu(selected.program())
-                                            .map(|gpu| {
-                                                crate::playing::CompiledShow::Gpu(Box::new(gpu))
-                                            })
-                                            .map_err(|e| e.to_string()),
-                                    });
-                                if let Some(state) = render_state.upgrade() {
-                                    DesktopState(state).complete_render_refresh(request, result);
+                                            .map_err(|e| e.to_string());
+                                        state.complete_raster_prepare(&request, raster);
+                                    }
                                 }
                             }
                         }),
@@ -249,6 +278,7 @@ impl DesktopState {
                     sequence_clip_raster: Mutex::new(
                         crate::sequence_clip_raster::SequenceClipRasterService::new(),
                     ),
+                    audio_visualization: Mutex::default(),
                     filesystem: Arc::new(Mutex::new(())),
                     persistence: PersistenceService::new(),
                     preview_wake,
@@ -533,6 +563,7 @@ impl DesktopState {
 
 mod audio;
 mod audio_analysis;
+mod audio_visualization;
 mod beat_detection;
 mod fixture_capture;
 pub(super) use donder_editor::{descriptor_for_path, generated_source_texts};

@@ -264,20 +264,6 @@ impl ShowPlayback {
         );
     }
 
-    /// Advance console state to `time` and expose its workspace for GPU scheduling.
-    #[cfg(feature = "host")]
-    pub(crate) fn advance_for_gpu(&mut self, time: SampleTime) -> crate::workspace::Workspace<'_> {
-        let show = self.prepared.show();
-        advance(
-            show,
-            &self.prepared.layout,
-            &mut self.buffer,
-            &mut self.router,
-            time,
-        )
-        .into_workspace()
-    }
-
     /// Apply a console command at `time`, without routing.
     #[cfg(test)]
     pub(crate) fn command(
@@ -456,7 +442,7 @@ impl<'r> RegionPlayback<'r> {
 
 /// Start `show` in a fresh buffer; a console's session starts its `always`
 /// clips.
-fn restart(show: Show<'_>, layout: &Layout, buffer: &mut [u32], router: &mut Router) {
+pub(crate) fn restart(show: Show<'_>, layout: &Layout, buffer: &mut [u32], router: &mut Router) {
     buffer.fill(0);
     let mut playback = Playback::new(show, layout, buffer);
     *router = Router::new(show);
@@ -466,7 +452,7 @@ fn restart(show: Show<'_>, layout: &Layout, buffer: &mut [u32], router: &mut Rou
 }
 
 /// Continue `show` with its held copies started again up to `time`.
-fn advance<'a, 'w>(
+pub(crate) fn advance<'a, 'w>(
     show: Show<'a>,
     layout: &Layout,
     buffer: &'w mut [u32],
@@ -478,7 +464,7 @@ fn advance<'a, 'w>(
     playback
 }
 
-fn route(
+pub(crate) fn route(
     show: Show<'_>,
     layout: &Layout,
     buffer: &mut [u32],

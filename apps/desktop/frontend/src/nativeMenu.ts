@@ -5,7 +5,6 @@ import { editTarget, isMac, shortcut, shortcutAccelerator, type EditTarget } fro
 import { errorMessage } from "./api";
 import { useAppStore } from "./store";
 import type { AppCommandId, CommandId, EditorCommandId, KeyBinding, Shortcut } from "./types";
-import { runFocusedEditorAction } from "./ui/source/monaco";
 import { runWorkspaceTransition } from "./workspaceTransitions";
 
 const separator = () => PredefinedMenuItem.new({ item: "Separator" });
@@ -62,8 +61,12 @@ async function buildMenu(currentEdit: EditTarget): Promise<AppMenu> {
   // text fields get the native actions, the code editor runs Monaco's own actions, and elsewhere
   // Donder's undo and the active editor's clipboard commands run.
   const nativeClipboard = () => Promise.all((["Cut", "Copy", "Paste"] as const).map((item) => PredefinedMenuItem.new({ item })));
-  const codeAction = (text: string, keys: { accelerator?: string }, action: Parameters<typeof runFocusedEditorAction>[0]) =>
-    MenuItem.new({ text, ...keys, action: () => { runFocusedEditorAction(action); } });
+  const codeAction = (text: string, keys: { accelerator?: string }, action: "undo" | "redo" | "editor.action.selectAll") =>
+    MenuItem.new({
+      text,
+      ...keys,
+      action: () => { void import("./ui/source/monaco").then((module) => { module.runFocusedEditorAction(action); }); }
+    });
   // Editor commands stay enabled: their state follows the surface's selection, which the menu does not track.
   const editorItem = (id: EditorCommandId) =>
     MenuItem.new({ text: commandRegistry[id].label, ...accelerator(id), action: () => { runCommand(id); } });

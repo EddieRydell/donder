@@ -742,7 +742,7 @@ fn prepare_fseq_gpu(
         .map_err(|e| e.to_string())?;
     let fseq_channel = donder_output::setup_fseq_channel(project);
     let mut labels = Vec::new();
-    for prepared_output in gpu_show.prepared.outputs() {
+    for prepared_output in gpu_show.data.outputs() {
         let Some(controller) = controllers.get(prepared_output.controller_index as usize) else {
             unreachable!("the show was prepared on the project's controllers");
         };
@@ -781,18 +781,18 @@ fn render_fseq_gpu(
         media,
     } = prepared;
     let fseq_channel = donder_output::setup_fseq_channel(session.project());
-    let batch_frames = donder_gpu::recommended_batch_frames(&gpu_show.prepared);
+    let batch_frames = donder_gpu::recommended_batch_frames(&gpu_show.data);
     let playback =
         donder_gpu::GpuPlayback::new(gpu, &gpu_show, batch_frames).map_err(|e| e.to_string())?;
     let gpu_ref: &donder_gpu::GpuContext = gpu;
     let tail = donder_output::encode_fseq_packed_detached(
-        gpu_show.prepared,
+        gpu_show.data,
         fseq_channel,
         export.step,
         media.as_deref(),
         batch_frames,
         |offsets, channels| {
-            let plan = playback.prepared().gpu_output_plan(offsets, channels);
+            let plan = playback.data().gpu_output_plan(offsets, channels);
             let packer = playback.create_output_packer(gpu_ref, &plan);
             Ok((playback, packer))
         },

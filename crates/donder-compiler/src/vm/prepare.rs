@@ -10,8 +10,8 @@ use donder_language::{
     surface::show::{CheckedShow, Driver, Signal},
     time::sample_duration_seconds_f32,
 };
-use donder_runtime::PreparedShow;
 use donder_runtime::builder::{ConsoleProgram, LiveStore, ShowBuilder};
+use donder_runtime::{GpuShowData, PreparedShow};
 
 impl Compiler {
     pub fn compile(&mut self, show: CheckedShow<'_>) -> Result<PreparedShow, TargetError> {
@@ -60,15 +60,15 @@ impl Compiler {
         let (show, timing, output) = show.into_parts();
         let duration = sample_duration_seconds_f32(timing.duration());
         let mut gpu_programs = Vec::new();
-        let result = PreparedShow::try_build(timing, |builder| {
+        let result = GpuShowData::try_build(timing, |builder| {
             let (placement, root) = self.populate_show(show, output, duration, builder);
             let (signal, programs) = self.realize_gpu(placement, root, builder)?;
             gpu_programs = programs;
             Ok(signal)
         });
         self.finish();
-        result.map(|prepared| PreparedGpuShow {
-            prepared,
+        result.map(|data| PreparedGpuShow {
+            data,
             programs: gpu_programs.into_boxed_slice(),
         })
     }

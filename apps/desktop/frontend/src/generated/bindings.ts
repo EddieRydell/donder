@@ -162,6 +162,8 @@ export const commands = {
 	detectSequenceBeats: (request: GuiDocumentRequest) => typedError<SequenceBeatDetection, string>(__TAURI_INVOKE("detect_sequence_beats", { request })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,beatsSeconds:v.data.beatsSeconds.map(i=>i),downbeatsSeconds:v.data.downbeatsSeconds.map(i=>i)}) } : v) as typeof v)),
 	/**  Compute curve points from the sequence audio using the proposed settings and optional clip ID without applying the edit. */
 	previewAudioCurve: (request: GuiDocumentRequest, settings: AudioCurveSettings, clip: number | null) => typedError<SequenceCurvePoint[], string>(__TAURI_INVOKE("preview_audio_curve", { request, settings: ({...settings,response:settings.response.map(i=>i)}), clip })).then((v) => ((v.status === "ok" ? { ...v, data: v.data.map(i=>i) } : v) as typeof v)),
+	/**  Build or fetch cached waveform and optional spectrogram pyramids for a sequence's audio. */
+	getSequenceAudioVisualization: (request: GuiDocumentRequest, includeSpectrogram: boolean) => typedError<SequenceAudioVisualization, string>(__TAURI_INVOKE("get_sequence_audio_visualization", { request, includeSpectrogram })),
 	/**  Start or resume sequence playback from the playhead within the selected range. */
 	audioPlay: () => typedError<AppSnapshot, string>(__TAURI_INVOKE("audio_play")).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
 	/**  Pause playback and keep the current playhead position. */
@@ -257,8 +259,6 @@ export type AppSettings = {
 	sequenceInitialPxPerSecond: number,
 	sequenceInitialLaneHeightPx: number,
 	sequenceSpectrogramEnabled: boolean,
-	sequenceSpectrogramTimeResolutionMs: number,
-	sequenceSpectrogramFftSize: number,
 	/**  Marks draw only in the Marks lane instead of also across the waveform and lanes. */
 	sequenceMarksLaneOnly: boolean,
 	clipRaster: ClipRasterSettings,
@@ -1449,6 +1449,13 @@ export type SequenceAudio = {
 	import: string,
 	resolvedPath: string,
 	exists: boolean,
+};
+
+/**  Precomputed waveform and optional spectrogram pyramid tokens for a sequence's audio. */
+export type SequenceAudioVisualization = {
+	durationSeconds: number,
+	waveformToken: string,
+	spectrogramToken: string | null,
 };
 
 export type SequenceAutomationBinding = {
