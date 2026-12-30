@@ -207,6 +207,9 @@ pub struct GpuFrameBatch {
     pub batch_words: Vec<u32>,
     /// Total `u32` words needed in the GPU group-reduction buffer for this batch.
     pub group_words: u32,
+    /// Frame buffer holding the final root output for this batch (may alias an
+    /// upstream buffer directly when root bypass/in-place mix avoids copying).
+    pub root_buffer: u32,
     /// True when every frame's root buffer is provably all-black.
     pub all_black: bool,
 }
@@ -607,6 +610,70 @@ impl PreparedShow {
     }
 }
 
+/// Fixed 1-second time-bucket index for a static sequence layer, avoiding
+/// linear scans past long background clips in `layer_ends`.
+struct LayerTimeIndex {
+    /// Start offset into `clips` for each 1-second bucket (length `buckets + 1`).
+    offsets: Vec<u32>,
+    /// Flat clip IDs active during each 1-second bucket.
+    clips: Vec<u32>,
+}
+
+const LAYER_BUCKET_TICKS: u32 = 1_000_000;
+
+impl LayerTimeIndex {
+    fn build(order: &[u32], clips_sec: &[format::Clip], duration_ticks: u32) -> Self {
+        let num_buckets = (duration_ticks / LAYER_BUCKET_TICKS) as usize + 1;
+        let mut counts = vec![0u32; num_buckets];
+        for &clip_id in order {
+            let c = &clips_sec[clip_id as usize];
+            if c.duration == 0 || c.start >= duration_ticks {
+                continue;
+            }
+            let end = c.start.saturating_add(c.duration).min(duration_ticks);
+            let b0 = (c.start / LAYER_BUCKET_TICKS) as usize;
+            let b1 = (end.saturating_sub(1) / LAYER_BUCKET_TICKS) as usize;
+            for count in &mut counts[b0..=b1] {
+                *count += 1;
+            }
+        }
+        let mut offsets = Vec::with_capacity(num_buckets + 1);
+        let mut total = 0u32;
+        for &c in &counts {
+            offsets.push(total);
+            total += c;
+        }
+        offsets.push(total);
+        let mut cursor = offsets[..num_buckets].to_vec();
+        let mut clips = vec![0u32; total as usize];
+        for &clip_id in order {
+            let c = &clips_sec[clip_id as usize];
+            if c.duration == 0 || c.start >= duration_ticks {
+                continue;
+            }
+            let end = c.start.saturating_add(c.duration).min(duration_ticks);
+            let b0 = (c.start / LAYER_BUCKET_TICKS) as usize;
+            let b1 = (end.saturating_sub(1) / LAYER_BUCKET_TICKS) as usize;
+            for b in b0..=b1 {
+                clips[cursor[b] as usize] = clip_id;
+                cursor[b] += 1;
+            }
+        }
+        Self { offsets, clips }
+    }
+
+    #[inline]
+    fn bucket(&self, ticks: u32) -> &[u32] {
+        let b = (ticks / LAYER_BUCKET_TICKS) as usize;
+        if b + 1 >= self.offsets.len() {
+            return &[];
+        }
+        let start = self.offsets[b] as usize;
+        let end = self.offsets[b + 1] as usize;
+        &self.clips[start..end]
+    }
+}
+
 /// CPU timeline/graph dispatcher for batched multi-frame GPU execution.
 ///
 /// Unlike the CPU strip VM, all program `query` + `target` + `body` evaluation
@@ -617,6 +684,18 @@ pub struct GpuScheduler {
     program_info: Vec<GpuProgramInfo>,
     target_ranges: Vec<(u32, u32)>,
     target_segments: Vec<Vec<TargetSegment>>,
+    /// Per-layer 1-second clip bucket indices (used for static sequence timelines).
+    layer_indices: Vec<LayerTimeIndex>,
+    /// Hazard-free topological wavefronts of node indices in `s.nodes`.
+    waves: Vec<Vec<usize>>,
+    /// Wave index for each node in `s.nodes`.
+    wave_of: Vec<usize>,
+    /// Number of downstream consumer nodes referencing each node in `s.nodes`.
+    reader_count: Vec<usize>,
+    /// Whether a node's output buffer must be zeroed on frames where it is black.
+    needs_zero_when_black: Vec<bool>,
+    /// Highest wave index that writes to each frame buffer slot (or `None`).
+    buf_last_write_wave: Vec<Option<usize>>,
 }
 
 impl GpuScheduler {
@@ -626,15 +705,83 @@ impl GpuScheduler {
         program_info: Vec<GpuProgramInfo>,
     ) -> Self {
         let show = prepared.show();
+        let s = &show.s;
         let meta = show.meta();
-        let is_console = !show.s.voices.is_empty() || meta.live_words > 0 || meta.collections > 0;
+        let is_console = !s.voices.is_empty() || meta.live_words > 0 || meta.collections > 0;
         let console = is_console.then(|| prepared.clone().into_playback());
+
+        let num_nodes = s.nodes.len();
+        let num_buffers = meta.buffers.max(1) as usize;
+        let mut waves: Vec<Vec<usize>> = Vec::new();
+        let mut wave_of: Vec<usize> = vec![0; num_nodes];
+        let mut reader_count: Vec<usize> = vec![0; num_nodes];
+        let mut needs_zero_when_black: Vec<bool> = vec![false; num_nodes];
+        let mut buf_last_write_wave: Vec<Option<usize>> = vec![None; num_buffers];
+        // Earliest wave where each frame buffer slot may be written without
+        // causing a WAW or WAR hazard against any earlier node in `s.nodes`.
+        let mut buf_next_free_wave: Vec<usize> = vec![0; num_buffers];
+
+        for (i, node) in s.nodes.iter().enumerate() {
+            let inputs = show.inputs(node);
+            let out_buf = node.buffer as usize;
+            let mut w = buf_next_free_wave[out_buf];
+            for &inp in inputs {
+                let inp_idx = inp as usize;
+                reader_count[inp_idx] += 1;
+                w = w.max(wave_of[inp_idx] + 1);
+            }
+            if node.kind == format::NODE_OPERATOR {
+                let black_ports = show.black_ports(node);
+                for (port, &inp) in inputs.iter().enumerate() {
+                    if black_ports
+                        .get(port)
+                        .copied()
+                        .unwrap_or(format::PORT_BLACK_RUN)
+                        == format::PORT_BLACK_RUN
+                    {
+                        needs_zero_when_black[inp as usize] = true;
+                    }
+                }
+            }
+            while waves.len() <= w {
+                waves.push(Vec::new());
+            }
+            waves[w].push(i);
+            wave_of[i] = w;
+            buf_next_free_wave[out_buf] = w + 1;
+            for &inp in inputs {
+                let ib = s.nodes[inp as usize].buffer as usize;
+                buf_next_free_wave[ib] = buf_next_free_wave[ib].max(w + 1);
+            }
+            let slot = &mut buf_last_write_wave[out_buf];
+            *slot = Some(slot.map_or(w, |prev| prev.max(w)));
+        }
+
+        let duration_ticks = show.duration().as_ticks();
+        let layer_indices: Vec<LayerTimeIndex> = if is_console {
+            Vec::new()
+        } else {
+            s.layers
+                .iter()
+                .map(|layer| {
+                    let order = layer.clips.get(s.layer_order);
+                    LayerTimeIndex::build(order, s.clips, duration_ticks)
+                })
+                .collect()
+        };
+
         Self {
             prepared,
             console,
             program_info,
             target_ranges: static_data.target_ranges.clone(),
             target_segments: static_data.target_segments.clone(),
+            layer_indices,
+            waves,
+            wave_of,
+            reader_count,
+            needs_zero_when_black,
+            buf_last_write_wave,
         }
     }
 
@@ -663,10 +810,11 @@ impl GpuScheduler {
         let s = &show.s;
         let meta = show.meta();
         let plan_pixels = meta.pixel_count;
-        let num_buffers = meta.buffers.max(1) as usize;
+        let num_nodes = s.nodes.len();
         let duration_ticks = show.duration().as_ticks();
         let frame_rate_bits = (show.frame_rate() as f32).to_bits();
         let show_duration_bits = sample_duration_seconds_f32(show.duration()).to_bits();
+        let root_node_idx = meta.root;
         let root_buf = show.root().map_or(0, |n| n.buffer);
 
         let mut passes: Vec<GpuPass> = Vec::new();
@@ -681,13 +829,12 @@ impl GpuScheduler {
                 dispatches,
                 batch_words,
                 group_words: 0,
+                root_buffer: root_buf,
                 all_black: true,
             };
         }
 
-        let mut is_black = vec![true; frame_count * num_buffers];
-
-        if show.root().is_none() {
+        if root_node_idx == NONE || show.root().is_none() {
             let start = dispatches.len() as u32;
             for fi in 0..frame_count {
                 dispatches.push(GpuDispatchItem {
@@ -707,9 +854,13 @@ impl GpuScheduler {
                 dispatches,
                 batch_words,
                 group_words: 0,
+                root_buffer: root_buf,
                 all_black: true,
             };
         }
+
+        let mut node_is_black = vec![true; frame_count * num_nodes];
+        let mut effective_buf = vec![0u32; frame_count * num_nodes];
 
         let plan_target = meta.plan_target as usize;
         let console_ws = self.console.as_mut().map(|console| {
@@ -749,9 +900,21 @@ impl GpuScheduler {
         let mut mix_items: Vec<GpuDispatchItem> = Vec::new();
         let mut prog_buckets: Vec<(u32, Vec<GpuDispatchItem>)> = Vec::new();
 
-        for node in s.nodes {
-            let out_buf = node.buffer as usize;
-            let inputs = show.inputs(node);
+        let wave_of = &self.wave_of;
+        let reader_count = &self.reader_count;
+        let buf_last_write_wave = &self.buf_last_write_wave;
+        let can_alias_buf = |src_buf: u32, node_idx: usize| -> bool {
+            let w = wave_of[node_idx];
+            match buf_last_write_wave.get(src_buf as usize).copied().flatten() {
+                Some(last_w) => last_w < w,
+                None => true,
+            }
+        };
+        let can_inplace_mix = |src_node: usize, src_buf: u32, mix_idx: usize| -> bool {
+            reader_count[src_node] == 1 && can_alias_buf(src_buf, mix_idx)
+        };
+
+        for wave in &self.waves {
             clear_items.clear();
             fill_items.clear();
             copy_items.clear();
@@ -768,82 +931,151 @@ impl GpuScheduler {
                 }
             };
 
-            match node.kind {
-                format::NODE_LAYER => {
-                    let layer = &s.layers[node.layer as usize];
-                    let order = layer.clips.get(if use_dyn_timing {
-                        dyn_order
-                    } else {
-                        s.layer_order
-                    });
-                    let ends = layer.clips.get(if use_dyn_timing {
-                        dyn_ends
-                    } else {
-                        s.layer_ends
-                    });
-                    let clip_timing = |clip_id: u32| -> (u32, u32) {
-                        if use_dyn_timing {
-                            let t = dyn_timing[clip_id as usize];
-                            (t.start, t.duration)
+            for &node_idx in wave {
+                let node = &s.nodes[node_idx];
+                let out_buf = node.buffer;
+                let inputs = show.inputs(node);
+                let need_zero = self.needs_zero_when_black[node_idx];
+
+                match node.kind {
+                    format::NODE_LAYER => {
+                        let layer = &s.layers[node.layer as usize];
+                        let order = layer.clips.get(if use_dyn_timing {
+                            dyn_order
                         } else {
-                            let c = &s.clips[clip_id as usize];
-                            (c.start, c.duration)
-                        }
-                    };
-                    for (fi, &time) in times.iter().enumerate() {
-                        clear_items.push(GpuDispatchItem {
-                            frame_idx: fi as u32,
-                            pixel_count: plan_pixels,
-                            out_buffer: out_buf as u32,
-                            ..GpuDispatchItem::default()
+                            s.layer_order
                         });
-                        if layer.enabled == 0 || time.as_ticks() >= duration_ticks {
-                            is_black[fi * num_buffers + out_buf] = true;
-                            continue;
-                        }
-                        let ticks = time.as_ticks();
-                        let first = ends.partition_point(|&end| end <= ticks);
-                        let last = first
-                            + order[first..].partition_point(|&clip| clip_timing(clip).0 <= ticks);
-                        let mut any_nonblack = false;
-                        for &clip_id in &order[first..last] {
-                            let clip = &s.clips[clip_id as usize];
-                            let (clip_start, clip_duration) = clip_timing(clip_id);
-                            if ticks < clip_start || ticks - clip_start >= clip_duration {
+                        let ends = layer.clips.get(if use_dyn_timing {
+                            dyn_ends
+                        } else {
+                            s.layer_ends
+                        });
+                        let clip_timing = |clip_id: u32| -> (u32, u32) {
+                            if use_dyn_timing {
+                                let t = dyn_timing[clip_id as usize];
+                                (t.start, t.duration)
+                            } else {
+                                let c = &s.clips[clip_id as usize];
+                                (c.start, c.duration)
+                            }
+                        };
+                        for (fi, &time) in times.iter().enumerate() {
+                            let slot = fi * num_nodes + node_idx;
+                            effective_buf[slot] = out_buf;
+                            if layer.enabled == 0 || time.as_ticks() >= duration_ticks {
+                                node_is_black[slot] = true;
+                                if need_zero {
+                                    clear_items.push(GpuDispatchItem {
+                                        frame_idx: fi as u32,
+                                        pixel_count: plan_pixels,
+                                        out_buffer: out_buf,
+                                        ..GpuDispatchItem::default()
+                                    });
+                                }
                                 continue;
                             }
-                            let prog_idx = clip.program as usize;
-                            let program = show.program(clip.program);
-                            let info = self.program_info[prog_idx];
-                            let reads_target =
-                                program.flag(format::PROGRAM_READS_TARGET) || info.group_slots > 0;
-                            let param_set = &s.param_sets[clip.params as usize];
-                            let prog_rec = program.record;
-                            let time_bits = sample_duration_seconds_f32(
-                                SampleDuration::from_ticks(ticks - clip_start),
-                            )
-                            .to_bits();
-                            let duration_bits = sample_duration_seconds_f32(
-                                SampleDuration::from_ticks(clip_duration),
-                            )
-                            .to_bits();
-                            let origin_bits =
-                                sample_duration_seconds_f32(SampleDuration::from_ticks(clip_start))
-                                    .to_bits();
+                            let ticks = time.as_ticks();
+                            let candidates: &[u32] = if use_dyn_timing {
+                                let first = ends.partition_point(|&end| end <= ticks);
+                                let last = first
+                                    + order[first..]
+                                        .partition_point(|&clip| clip_timing(clip).0 <= ticks);
+                                &order[first..last]
+                            } else {
+                                self.layer_indices[node.layer as usize].bucket(ticks)
+                            };
+                            let mut any_nonblack = false;
+                            for &clip_id in candidates {
+                                let clip = &s.clips[clip_id as usize];
+                                let (clip_start, clip_duration) = clip_timing(clip_id);
+                                if ticks < clip_start || ticks - clip_start >= clip_duration {
+                                    continue;
+                                }
+                                let prog_idx = clip.program as usize;
+                                let program = show.program(clip.program);
+                                let info = self.program_info[prog_idx];
+                                let reads_target = program.flag(format::PROGRAM_READS_TARGET)
+                                    || info.group_slots > 0;
+                                let param_set = &s.param_sets[clip.params as usize];
+                                let prog_rec = program.record;
+                                let time_bits = sample_duration_seconds_f32(
+                                    SampleDuration::from_ticks(ticks - clip_start),
+                                )
+                                .to_bits();
+                                let duration_bits = sample_duration_seconds_f32(
+                                    SampleDuration::from_ticks(clip_duration),
+                                )
+                                .to_bits();
+                                let origin_bits = sample_duration_seconds_f32(
+                                    SampleDuration::from_ticks(clip_start),
+                                )
+                                .to_bits();
 
-                            if reads_target {
-                                for seg in &self.target_segments[clip.target as usize] {
-                                    if seg.len == 0 {
+                                if reads_target {
+                                    for seg in &self.target_segments[clip.target as usize] {
+                                        if seg.len == 0 {
+                                            continue;
+                                        }
+                                        push_prog(
+                                            &mut prog_buckets,
+                                            clip.program,
+                                            GpuDispatchItem {
+                                                frame_idx: fi as u32,
+                                                target_start: seg.start,
+                                                pixel_count: seg.len,
+                                                out_buffer: out_buf,
+                                                compose_mode: 1,
+                                                param_words_base: param_set.words.start,
+                                                param_res_base: param_set.resources.start,
+                                                prog_res_base: prog_rec.resources.start,
+                                                scan_base: 0,
+                                                group_base: 0,
+                                                time_bits,
+                                                duration_bits,
+                                                origin_bits,
+                                                frame_rate_bits,
+                                                target_pixel_count: seg.pixel_count as u32,
+                                                origin_ticks: clip_start,
+                                                extent_min_x: seg.extent.min[0].to_bits(),
+                                                extent_min_y: seg.extent.min[1].to_bits(),
+                                                extent_min_z: seg.extent.min[2].to_bits(),
+                                                extent_max_x: seg.extent.max[0].to_bits(),
+                                                extent_max_y: seg.extent.max[1].to_bits(),
+                                                extent_max_z: seg.extent.max[2].to_bits(),
+                                                extent_members: seg.extent.members as u32,
+                                                extent_strands: seg.extent.strands as u32,
+                                                extent_strand_length: seg.extent.strand_length
+                                                    as u32,
+                                                live_values_base,
+                                                live_tracks_base,
+                                                live_ticks_base,
+                                                in_buffers: [0; 4],
+                                            },
+                                        );
+                                        any_nonblack = true;
+                                    }
+                                } else {
+                                    let (t_start, t_len) = self.target_ranges[clip.target as usize];
+                                    if t_len == 0 {
                                         continue;
                                     }
+                                    let seg0 = self.target_segments[clip.target as usize]
+                                        .first()
+                                        .copied()
+                                        .unwrap_or(TargetSegment {
+                                            start: t_start,
+                                            len: t_len,
+                                            pixel_count: t_len as usize,
+                                            extent: Extent::default(),
+                                        });
                                     push_prog(
                                         &mut prog_buckets,
                                         clip.program,
                                         GpuDispatchItem {
                                             frame_idx: fi as u32,
-                                            target_start: seg.start,
-                                            pixel_count: seg.len,
-                                            out_buffer: out_buf as u32,
+                                            target_start: t_start,
+                                            pixel_count: t_len,
+                                            out_buffer: out_buf,
                                             compose_mode: 1,
                                             param_words_base: param_set.words.start,
                                             param_res_base: param_set.resources.start,
@@ -854,8 +1086,196 @@ impl GpuScheduler {
                                             duration_bits,
                                             origin_bits,
                                             frame_rate_bits,
-                                            target_pixel_count: seg.pixel_count as u32,
+                                            target_pixel_count: seg0.pixel_count as u32,
                                             origin_ticks: clip_start,
+                                            extent_min_x: seg0.extent.min[0].to_bits(),
+                                            extent_min_y: seg0.extent.min[1].to_bits(),
+                                            extent_min_z: seg0.extent.min[2].to_bits(),
+                                            extent_max_x: seg0.extent.max[0].to_bits(),
+                                            extent_max_y: seg0.extent.max[1].to_bits(),
+                                            extent_max_z: seg0.extent.max[2].to_bits(),
+                                            extent_members: seg0.extent.members as u32,
+                                            extent_strands: seg0.extent.strands as u32,
+                                            extent_strand_length: seg0.extent.strand_length as u32,
+                                            live_values_base,
+                                            live_tracks_base,
+                                            live_ticks_base,
+                                            in_buffers: [0; 4],
+                                        },
+                                    );
+                                    any_nonblack = true;
+                                }
+                            }
+                            if any_nonblack || need_zero {
+                                clear_items.push(GpuDispatchItem {
+                                    frame_idx: fi as u32,
+                                    pixel_count: plan_pixels,
+                                    out_buffer: out_buf,
+                                    ..GpuDispatchItem::default()
+                                });
+                            }
+                            node_is_black[slot] = !any_nonblack;
+                        }
+                    }
+                    format::NODE_OPERATOR => {
+                        let black_ports = show.black_ports(node);
+                        let prog_idx = node.program as usize;
+                        let program = show.program(node.program);
+                        let info = self.program_info[prog_idx];
+                        let reads_target =
+                            program.flag(format::PROGRAM_READS_TARGET) || info.group_slots > 0;
+                        let param_set = &s.param_sets[node.params as usize];
+                        let prog_rec = program.record;
+                        let (plan_start, plan_len) = self.target_ranges[plan_target];
+
+                        for (fi, &time) in times.iter().enumerate() {
+                            let slot = fi * num_nodes + node_idx;
+                            if time.as_ticks() >= duration_ticks {
+                                effective_buf[slot] = out_buf;
+                                node_is_black[slot] = true;
+                                if need_zero {
+                                    clear_items.push(GpuDispatchItem {
+                                        frame_idx: fi as u32,
+                                        pixel_count: plan_pixels,
+                                        out_buffer: out_buf,
+                                        ..GpuDispatchItem::default()
+                                    });
+                                }
+                                continue;
+                            }
+                            let inputs_black = inputs
+                                .iter()
+                                .all(|&inp| node_is_black[fi * num_nodes + inp as usize]);
+                            if inputs_black && node.black_inputs != NONE {
+                                let col = s.colors[node.black_inputs as usize];
+                                effective_buf[slot] = out_buf;
+                                if col == Color::BLACK {
+                                    node_is_black[slot] = true;
+                                    if need_zero {
+                                        clear_items.push(GpuDispatchItem {
+                                            frame_idx: fi as u32,
+                                            pixel_count: plan_pixels,
+                                            out_buffer: out_buf,
+                                            ..GpuDispatchItem::default()
+                                        });
+                                    }
+                                } else {
+                                    fill_items.push(GpuDispatchItem {
+                                        frame_idx: fi as u32,
+                                        target_start: plan_start,
+                                        pixel_count: plan_len,
+                                        out_buffer: out_buf,
+                                        compose_mode: 0,
+                                        in_buffers: [
+                                            col.red.to_bits(),
+                                            col.green.to_bits(),
+                                            col.blue.to_bits(),
+                                            0,
+                                        ],
+                                        ..GpuDispatchItem::default()
+                                    });
+                                    node_is_black[slot] = false;
+                                }
+                                continue;
+                            }
+                            let mut bypassed = None;
+                            for (port, &action) in black_ports.iter().enumerate() {
+                                if action != format::PORT_BLACK_RUN
+                                    && node_is_black[fi * num_nodes + inputs[port] as usize]
+                                {
+                                    bypassed = Some(action);
+                                    break;
+                                }
+                            }
+                            if let Some(action) = bypassed {
+                                if action == format::PORT_BLACK_ZERO {
+                                    effective_buf[slot] = out_buf;
+                                    node_is_black[slot] = true;
+                                    if need_zero {
+                                        clear_items.push(GpuDispatchItem {
+                                            frame_idx: fi as u32,
+                                            pixel_count: plan_pixels,
+                                            out_buffer: out_buf,
+                                            ..GpuDispatchItem::default()
+                                        });
+                                    }
+                                } else {
+                                    let src_node = inputs[action as usize] as usize;
+                                    let src_slot = fi * num_nodes + src_node;
+                                    let src_buf = effective_buf[src_slot];
+                                    let src_black = node_is_black[src_slot];
+                                    node_is_black[slot] = src_black;
+                                    if src_black {
+                                        effective_buf[slot] = out_buf;
+                                        if need_zero {
+                                            clear_items.push(GpuDispatchItem {
+                                                frame_idx: fi as u32,
+                                                pixel_count: plan_pixels,
+                                                out_buffer: out_buf,
+                                                ..GpuDispatchItem::default()
+                                            });
+                                        }
+                                    } else if can_alias_buf(src_buf, node_idx) {
+                                        effective_buf[slot] = src_buf;
+                                    } else {
+                                        effective_buf[slot] = out_buf;
+                                        copy_items.push(GpuDispatchItem {
+                                            frame_idx: fi as u32,
+                                            pixel_count: plan_pixels,
+                                            out_buffer: out_buf,
+                                            in_buffers: [src_buf, 0, 0, 0],
+                                            ..GpuDispatchItem::default()
+                                        });
+                                    }
+                                }
+                                continue;
+                            }
+
+                            effective_buf[slot] = out_buf;
+                            node_is_black[slot] = false;
+                            let mut in_buffers = [0u32; 4];
+                            if inputs.len() <= 4 {
+                                for (i, &inp) in inputs.iter().enumerate() {
+                                    in_buffers[i] = effective_buf[fi * num_nodes + inp as usize];
+                                }
+                            } else {
+                                in_buffers[0] = batch_words.len() as u32;
+                                for &inp in inputs {
+                                    batch_words.push(effective_buf[fi * num_nodes + inp as usize]);
+                                }
+                            }
+
+                            let time_bits = sample_duration_seconds_f32(
+                                SampleDuration::from_ticks(time.as_ticks()),
+                            )
+                            .to_bits();
+                            let scan_base = (fi as u32) * plan_pixels * 3;
+
+                            if reads_target {
+                                for seg in &self.target_segments[plan_target] {
+                                    if seg.len == 0 {
+                                        continue;
+                                    }
+                                    push_prog(
+                                        &mut prog_buckets,
+                                        node.program,
+                                        GpuDispatchItem {
+                                            frame_idx: fi as u32,
+                                            target_start: seg.start,
+                                            pixel_count: seg.len,
+                                            out_buffer: out_buf,
+                                            compose_mode: 0,
+                                            param_words_base: param_set.words.start,
+                                            param_res_base: param_set.resources.start,
+                                            prog_res_base: prog_rec.resources.start,
+                                            scan_base,
+                                            group_base: 0,
+                                            time_bits,
+                                            duration_bits: show_duration_bits,
+                                            origin_bits: 0.0f32.to_bits(),
+                                            frame_rate_bits,
+                                            target_pixel_count: seg.pixel_count as u32,
+                                            origin_ticks: 0,
                                             extent_min_x: seg.extent.min[0].to_bits(),
                                             extent_min_y: seg.extent.min[1].to_bits(),
                                             extent_min_z: seg.extent.min[2].to_bits(),
@@ -868,45 +1288,40 @@ impl GpuScheduler {
                                             live_values_base,
                                             live_tracks_base,
                                             live_ticks_base,
-                                            in_buffers: [0; 4],
+                                            in_buffers,
                                         },
                                     );
-                                    any_nonblack = true;
                                 }
                             } else {
-                                let (t_start, t_len) = self.target_ranges[clip.target as usize];
-                                if t_len == 0 {
-                                    continue;
-                                }
-                                let seg0 = self.target_segments[clip.target as usize]
+                                let seg0 = self.target_segments[plan_target]
                                     .first()
                                     .copied()
                                     .unwrap_or(TargetSegment {
-                                        start: t_start,
-                                        len: t_len,
-                                        pixel_count: t_len as usize,
+                                        start: plan_start,
+                                        len: plan_len,
+                                        pixel_count: plan_len as usize,
                                         extent: Extent::default(),
                                     });
                                 push_prog(
                                     &mut prog_buckets,
-                                    clip.program,
+                                    node.program,
                                     GpuDispatchItem {
                                         frame_idx: fi as u32,
-                                        target_start: t_start,
-                                        pixel_count: t_len,
-                                        out_buffer: out_buf as u32,
-                                        compose_mode: 1,
+                                        target_start: plan_start,
+                                        pixel_count: plan_len,
+                                        out_buffer: out_buf,
+                                        compose_mode: 0,
                                         param_words_base: param_set.words.start,
                                         param_res_base: param_set.resources.start,
                                         prog_res_base: prog_rec.resources.start,
-                                        scan_base: 0,
+                                        scan_base,
                                         group_base: 0,
                                         time_bits,
-                                        duration_bits,
-                                        origin_bits,
+                                        duration_bits: show_duration_bits,
+                                        origin_bits: 0.0f32.to_bits(),
                                         frame_rate_bits,
                                         target_pixel_count: seg0.pixel_count as u32,
-                                        origin_ticks: clip_start,
+                                        origin_ticks: 0,
                                         extent_min_x: seg0.extent.min[0].to_bits(),
                                         extent_min_y: seg0.extent.min[1].to_bits(),
                                         extent_min_z: seg0.extent.min[2].to_bits(),
@@ -919,295 +1334,143 @@ impl GpuScheduler {
                                         live_values_base,
                                         live_tracks_base,
                                         live_ticks_base,
-                                        in_buffers: [0; 4],
-                                    },
-                                );
-                                any_nonblack = true;
-                            }
-                        }
-                        is_black[fi * num_buffers + out_buf] = !any_nonblack;
-                    }
-                }
-                format::NODE_OPERATOR => {
-                    let black_ports = show.black_ports(node);
-                    let prog_idx = node.program as usize;
-                    let program = show.program(node.program);
-                    let info = self.program_info[prog_idx];
-                    let reads_target =
-                        program.flag(format::PROGRAM_READS_TARGET) || info.group_slots > 0;
-                    let param_set = &s.param_sets[node.params as usize];
-                    let prog_rec = program.record;
-                    let (plan_start, plan_len) = self.target_ranges[plan_target];
-
-                    for (fi, &time) in times.iter().enumerate() {
-                        if time.as_ticks() >= duration_ticks {
-                            clear_items.push(GpuDispatchItem {
-                                frame_idx: fi as u32,
-                                pixel_count: plan_pixels,
-                                out_buffer: out_buf as u32,
-                                ..GpuDispatchItem::default()
-                            });
-                            is_black[fi * num_buffers + out_buf] = true;
-                            continue;
-                        }
-                        let inputs_black = inputs.iter().all(|&inp| {
-                            is_black[fi * num_buffers + s.nodes[inp as usize].buffer as usize]
-                        });
-                        if inputs_black && node.black_inputs != NONE {
-                            let col = s.colors[node.black_inputs as usize];
-                            if col == Color::BLACK {
-                                clear_items.push(GpuDispatchItem {
-                                    frame_idx: fi as u32,
-                                    pixel_count: plan_pixels,
-                                    out_buffer: out_buf as u32,
-                                    ..GpuDispatchItem::default()
-                                });
-                                is_black[fi * num_buffers + out_buf] = true;
-                            } else {
-                                fill_items.push(GpuDispatchItem {
-                                    frame_idx: fi as u32,
-                                    target_start: plan_start,
-                                    pixel_count: plan_len,
-                                    out_buffer: out_buf as u32,
-                                    compose_mode: 0,
-                                    in_buffers: [
-                                        col.red.to_bits(),
-                                        col.green.to_bits(),
-                                        col.blue.to_bits(),
-                                        0,
-                                    ],
-                                    ..GpuDispatchItem::default()
-                                });
-                                is_black[fi * num_buffers + out_buf] = false;
-                            }
-                            continue;
-                        }
-                        let mut bypassed = None;
-                        for (port, &action) in black_ports.iter().enumerate() {
-                            if action != format::PORT_BLACK_RUN
-                                && is_black[fi * num_buffers
-                                    + s.nodes[inputs[port] as usize].buffer as usize]
-                            {
-                                bypassed = Some(action);
-                                break;
-                            }
-                        }
-                        if let Some(action) = bypassed {
-                            if action == format::PORT_BLACK_ZERO {
-                                clear_items.push(GpuDispatchItem {
-                                    frame_idx: fi as u32,
-                                    pixel_count: plan_pixels,
-                                    out_buffer: out_buf as u32,
-                                    ..GpuDispatchItem::default()
-                                });
-                                is_black[fi * num_buffers + out_buf] = true;
-                            } else {
-                                let src_buf = s.nodes[inputs[action as usize] as usize].buffer;
-                                copy_items.push(GpuDispatchItem {
-                                    frame_idx: fi as u32,
-                                    pixel_count: plan_pixels,
-                                    out_buffer: out_buf as u32,
-                                    in_buffers: [src_buf, 0, 0, 0],
-                                    ..GpuDispatchItem::default()
-                                });
-                                is_black[fi * num_buffers + out_buf] =
-                                    is_black[fi * num_buffers + src_buf as usize];
-                            }
-                            continue;
-                        }
-
-                        let mut in_buffers = [0u32; 4];
-                        if inputs.len() <= 4 {
-                            for (i, &inp) in inputs.iter().enumerate() {
-                                in_buffers[i] = s.nodes[inp as usize].buffer;
-                            }
-                        } else {
-                            in_buffers[0] = batch_words.len() as u32;
-                            for &inp in inputs {
-                                batch_words.push(s.nodes[inp as usize].buffer);
-                            }
-                        }
-
-                        let time_bits = sample_duration_seconds_f32(SampleDuration::from_ticks(
-                            time.as_ticks(),
-                        ))
-                        .to_bits();
-                        let scan_base = (fi as u32) * plan_pixels * 3;
-
-                        if reads_target {
-                            for seg in &self.target_segments[plan_target] {
-                                if seg.len == 0 {
-                                    continue;
-                                }
-                                push_prog(
-                                    &mut prog_buckets,
-                                    node.program,
-                                    GpuDispatchItem {
-                                        frame_idx: fi as u32,
-                                        target_start: seg.start,
-                                        pixel_count: seg.len,
-                                        out_buffer: out_buf as u32,
-                                        compose_mode: 0,
-                                        param_words_base: param_set.words.start,
-                                        param_res_base: param_set.resources.start,
-                                        prog_res_base: prog_rec.resources.start,
-                                        scan_base,
-                                        group_base: 0,
-                                        time_bits,
-                                        duration_bits: show_duration_bits,
-                                        origin_bits: 0.0f32.to_bits(),
-                                        frame_rate_bits,
-                                        target_pixel_count: seg.pixel_count as u32,
-                                        origin_ticks: 0,
-                                        extent_min_x: seg.extent.min[0].to_bits(),
-                                        extent_min_y: seg.extent.min[1].to_bits(),
-                                        extent_min_z: seg.extent.min[2].to_bits(),
-                                        extent_max_x: seg.extent.max[0].to_bits(),
-                                        extent_max_y: seg.extent.max[1].to_bits(),
-                                        extent_max_z: seg.extent.max[2].to_bits(),
-                                        extent_members: seg.extent.members as u32,
-                                        extent_strands: seg.extent.strands as u32,
-                                        extent_strand_length: seg.extent.strand_length as u32,
-                                        live_values_base,
-                                        live_tracks_base,
-                                        live_ticks_base,
                                         in_buffers,
                                     },
                                 );
                             }
-                            is_black[fi * num_buffers + out_buf] = false;
-                        } else {
-                            let seg0 = self.target_segments[plan_target]
-                                .first()
-                                .copied()
-                                .unwrap_or(TargetSegment {
-                                    start: plan_start,
-                                    len: plan_len,
-                                    pixel_count: plan_len as usize,
-                                    extent: Extent::default(),
-                                });
-                            push_prog(
-                                &mut prog_buckets,
-                                node.program,
-                                GpuDispatchItem {
-                                    frame_idx: fi as u32,
-                                    target_start: plan_start,
-                                    pixel_count: plan_len,
-                                    out_buffer: out_buf as u32,
-                                    compose_mode: 0,
-                                    param_words_base: param_set.words.start,
-                                    param_res_base: param_set.resources.start,
-                                    prog_res_base: prog_rec.resources.start,
-                                    scan_base,
-                                    group_base: 0,
-                                    time_bits,
-                                    duration_bits: show_duration_bits,
-                                    origin_bits: 0.0f32.to_bits(),
-                                    frame_rate_bits,
-                                    target_pixel_count: seg0.pixel_count as u32,
-                                    origin_ticks: 0,
-                                    extent_min_x: seg0.extent.min[0].to_bits(),
-                                    extent_min_y: seg0.extent.min[1].to_bits(),
-                                    extent_min_z: seg0.extent.min[2].to_bits(),
-                                    extent_max_x: seg0.extent.max[0].to_bits(),
-                                    extent_max_y: seg0.extent.max[1].to_bits(),
-                                    extent_max_z: seg0.extent.max[2].to_bits(),
-                                    extent_members: seg0.extent.members as u32,
-                                    extent_strands: seg0.extent.strands as u32,
-                                    extent_strand_length: seg0.extent.strand_length as u32,
-                                    live_values_base,
-                                    live_tracks_base,
-                                    live_ticks_base,
-                                    in_buffers,
-                                },
-                            );
-                            is_black[fi * num_buffers + out_buf] = false;
                         }
                     }
-                }
-                _ => {
-                    for (fi, &time) in times.iter().enumerate() {
-                        if time.as_ticks() >= duration_ticks {
-                            clear_items.push(GpuDispatchItem {
-                                frame_idx: fi as u32,
-                                pixel_count: plan_pixels,
-                                out_buffer: out_buf as u32,
-                                ..GpuDispatchItem::default()
-                            });
-                            is_black[fi * num_buffers + out_buf] = true;
-                            continue;
-                        }
-                        let mut live_bufs: Vec<u32> = Vec::with_capacity(inputs.len());
-                        for &inp in inputs {
-                            let b = s.nodes[inp as usize].buffer;
-                            if !is_black[fi * num_buffers + b as usize] {
-                                live_bufs.push(b);
-                            }
-                        }
-                        match live_bufs.as_slice() {
-                            [] => {
-                                clear_items.push(GpuDispatchItem {
-                                    frame_idx: fi as u32,
-                                    pixel_count: plan_pixels,
-                                    out_buffer: out_buf as u32,
-                                    ..GpuDispatchItem::default()
-                                });
-                                is_black[fi * num_buffers + out_buf] = true;
-                            }
-                            &[only] => {
-                                copy_items.push(GpuDispatchItem {
-                                    frame_idx: fi as u32,
-                                    pixel_count: plan_pixels,
-                                    out_buffer: out_buf as u32,
-                                    in_buffers: [only, 0, 0, 0],
-                                    ..GpuDispatchItem::default()
-                                });
-                                is_black[fi * num_buffers + out_buf] = false;
-                            }
-                            [first, rest @ ..] => {
-                                copy_items.push(GpuDispatchItem {
-                                    frame_idx: fi as u32,
-                                    pixel_count: plan_pixels,
-                                    out_buffer: out_buf as u32,
-                                    in_buffers: [*first, 0, 0, 0],
-                                    ..GpuDispatchItem::default()
-                                });
-                                for &src in rest {
-                                    mix_items.push(GpuDispatchItem {
+                    _ => {
+                        let mut live_srcs: Vec<(usize, u32)> = Vec::with_capacity(inputs.len());
+                        for (fi, &time) in times.iter().enumerate() {
+                            let slot = fi * num_nodes + node_idx;
+                            if time.as_ticks() >= duration_ticks {
+                                effective_buf[slot] = out_buf;
+                                node_is_black[slot] = true;
+                                if need_zero {
+                                    clear_items.push(GpuDispatchItem {
                                         frame_idx: fi as u32,
                                         pixel_count: plan_pixels,
-                                        out_buffer: out_buf as u32,
-                                        compose_mode: 1,
-                                        in_buffers: [src, 0, 0, 0],
+                                        out_buffer: out_buf,
                                         ..GpuDispatchItem::default()
                                     });
                                 }
-                                is_black[fi * num_buffers + out_buf] = false;
+                                continue;
+                            }
+                            live_srcs.clear();
+                            for &inp in inputs {
+                                let inp_idx = inp as usize;
+                                let inp_slot = fi * num_nodes + inp_idx;
+                                if !node_is_black[inp_slot] {
+                                    let b = effective_buf[inp_slot];
+                                    if !live_srcs.iter().any(|&(_, eb)| eb == b) {
+                                        live_srcs.push((inp_idx, b));
+                                    }
+                                }
+                            }
+                            match live_srcs.as_slice() {
+                                [] => {
+                                    effective_buf[slot] = out_buf;
+                                    node_is_black[slot] = true;
+                                    if need_zero {
+                                        clear_items.push(GpuDispatchItem {
+                                            frame_idx: fi as u32,
+                                            pixel_count: plan_pixels,
+                                            out_buffer: out_buf,
+                                            ..GpuDispatchItem::default()
+                                        });
+                                    }
+                                }
+                                &[(_, only)] => {
+                                    node_is_black[slot] = false;
+                                    if can_alias_buf(only, node_idx) {
+                                        effective_buf[slot] = only;
+                                    } else {
+                                        effective_buf[slot] = out_buf;
+                                        copy_items.push(GpuDispatchItem {
+                                            frame_idx: fi as u32,
+                                            pixel_count: plan_pixels,
+                                            out_buffer: out_buf,
+                                            in_buffers: [only, 0, 0, 0],
+                                            ..GpuDispatchItem::default()
+                                        });
+                                    }
+                                }
+                                many => {
+                                    node_is_black[slot] = false;
+                                    // Prefer in-place `MixMax` into a single-consumer input buffer
+                                    // to avoid a full-frame `Copy` pass and barrier.
+                                    let inplace = many.iter().find_map(|&(src_node, buf)| {
+                                        (buf == s.nodes[src_node].buffer
+                                            && can_inplace_mix(src_node, buf, node_idx))
+                                        .then_some(buf)
+                                    });
+                                    if let Some(dst_buf) = inplace {
+                                        effective_buf[slot] = dst_buf;
+                                        for &(_, src) in many {
+                                            if src != dst_buf {
+                                                mix_items.push(GpuDispatchItem {
+                                                    frame_idx: fi as u32,
+                                                    pixel_count: plan_pixels,
+                                                    out_buffer: dst_buf,
+                                                    compose_mode: 1,
+                                                    in_buffers: [src, 0, 0, 0],
+                                                    ..GpuDispatchItem::default()
+                                                });
+                                            }
+                                        }
+                                    } else {
+                                        effective_buf[slot] = out_buf;
+                                        let first = many[0].1;
+                                        copy_items.push(GpuDispatchItem {
+                                            frame_idx: fi as u32,
+                                            pixel_count: plan_pixels,
+                                            out_buffer: out_buf,
+                                            in_buffers: [first, 0, 0, 0],
+                                            ..GpuDispatchItem::default()
+                                        });
+                                        for &(_, src) in &many[1..] {
+                                            mix_items.push(GpuDispatchItem {
+                                                frame_idx: fi as u32,
+                                                pixel_count: plan_pixels,
+                                                out_buffer: out_buf,
+                                                compose_mode: 1,
+                                                in_buffers: [src, 0, 0, 0],
+                                                ..GpuDispatchItem::default()
+                                            });
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
+            }
+
+            let has_clear = !clear_items.is_empty();
+            let has_copy = !copy_items.is_empty();
+            let has_work = !prog_buckets.is_empty() || !fill_items.is_empty();
+            let has_mix = !mix_items.is_empty();
+            if !(has_clear || has_copy || has_work || has_mix) {
+                continue;
             }
 
             if !passes.is_empty() {
                 passes.push(GpuPass::Barrier);
             }
-            let has_clear = !clear_items.is_empty();
             if has_clear {
                 let start = dispatches.len() as u32;
                 let count = clear_items.len() as u32;
                 dispatches.append(&mut clear_items);
                 passes.push(GpuPass::Clear { start, count });
             }
-            let has_copy = !copy_items.is_empty();
             if has_copy {
                 let start = dispatches.len() as u32;
                 let count = copy_items.len() as u32;
                 dispatches.append(&mut copy_items);
                 passes.push(GpuPass::Copy { start, count });
             }
-            let has_work = !prog_buckets.is_empty() || !fill_items.is_empty();
-            if has_clear && has_work {
+            if (has_clear || has_copy) && (has_work || has_mix) {
                 passes.push(GpuPass::Barrier);
             }
 
@@ -1307,10 +1570,7 @@ impl GpuScheduler {
                 }
                 fill_items.clear();
             }
-            if !mix_items.is_empty() {
-                if has_copy || has_clear {
-                    passes.push(GpuPass::Barrier);
-                }
+            if has_mix {
                 let start = dispatches.len() as u32;
                 let count = mix_items.len() as u32;
                 dispatches.append(&mut mix_items);
@@ -1318,12 +1578,77 @@ impl GpuScheduler {
             }
         }
 
+        // Resolve the batch's final root buffer: if every non-black frame landed
+        // in the same aliased buffer `B`, read `B` directly with zero copies.
+        let root_idx = root_node_idx as usize;
+        let all_black = (0..frame_count).all(|fi| node_is_black[fi * num_nodes + root_idx]);
+        let mut common_buf: Option<u32> = None;
+        let mut uniform_root = true;
+        for fi in 0..frame_count {
+            let slot = fi * num_nodes + root_idx;
+            if !node_is_black[slot] {
+                let b = effective_buf[slot];
+                match common_buf {
+                    None => common_buf = Some(b),
+                    Some(prev) if prev == b => {}
+                    Some(_) => {
+                        uniform_root = false;
+                        break;
+                    }
+                }
+            }
+        }
+        let batch_root_buffer = if uniform_root {
+            common_buf.unwrap_or(root_buf)
+        } else {
+            root_buf
+        };
+
+        clear_items.clear();
+        copy_items.clear();
+        for fi in 0..frame_count {
+            let slot = fi * num_nodes + root_idx;
+            if node_is_black[slot] {
+                clear_items.push(GpuDispatchItem {
+                    frame_idx: fi as u32,
+                    pixel_count: plan_pixels,
+                    out_buffer: batch_root_buffer,
+                    ..GpuDispatchItem::default()
+                });
+            } else {
+                let b = effective_buf[slot];
+                if b != batch_root_buffer {
+                    copy_items.push(GpuDispatchItem {
+                        frame_idx: fi as u32,
+                        pixel_count: plan_pixels,
+                        out_buffer: batch_root_buffer,
+                        in_buffers: [b, 0, 0, 0],
+                        ..GpuDispatchItem::default()
+                    });
+                }
+            }
+        }
+        if !clear_items.is_empty() || !copy_items.is_empty() {
+            if !passes.is_empty() {
+                passes.push(GpuPass::Barrier);
+            }
+            if !clear_items.is_empty() {
+                let start = dispatches.len() as u32;
+                let count = clear_items.len() as u32;
+                dispatches.append(&mut clear_items);
+                passes.push(GpuPass::Clear { start, count });
+            }
+            if !copy_items.is_empty() {
+                let start = dispatches.len() as u32;
+                let count = copy_items.len() as u32;
+                dispatches.append(&mut copy_items);
+                passes.push(GpuPass::Copy { start, count });
+            }
+        }
+
         if batch_words.is_empty() {
             batch_words.push(0);
         }
-
-        let root_idx = root_buf as usize;
-        let all_black = (0..frame_count).all(|fi| is_black[fi * num_buffers + root_idx]);
 
         GpuFrameBatch {
             frame_count: frame_count as u32,
@@ -1331,6 +1656,7 @@ impl GpuScheduler {
             dispatches,
             batch_words,
             group_words,
+            root_buffer: batch_root_buffer,
             all_black,
         }
     }

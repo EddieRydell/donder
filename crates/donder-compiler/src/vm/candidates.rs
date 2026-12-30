@@ -23,17 +23,26 @@ impl Database {
     }
 }
 
-pub(crate) fn place_slots(slots_list: Vec<Slots>, baseline: bool) -> Vec<Shared<Choice>> {
+pub(crate) fn place_slots(slots_list: Vec<Slots>, gpu: bool) -> Vec<Shared<Choice>> {
+    if gpu {
+        return slots_list
+            .into_iter()
+            .map(|slots| Shared::new(Choice::new_gpu(Shared::new(slots))))
+            .collect();
+    }
     let mut choices = Vec::with_capacity(slots_list.len() * 2);
     for slots in slots_list {
-        place(&mut choices, slots, baseline);
+        place(&mut choices, slots, false);
     }
     choices
 }
 
-pub(crate) fn place_one(slots: Slots, baseline: bool) -> Vec<Shared<Choice>> {
+pub(crate) fn place_one(slots: Slots, gpu: bool) -> Vec<Shared<Choice>> {
+    if gpu {
+        return vec![Shared::new(Choice::new_gpu(Shared::new(slots)))];
+    }
     let mut choices = Vec::with_capacity(2);
-    place(&mut choices, slots, baseline);
+    place(&mut choices, slots, false);
     choices
 }
 

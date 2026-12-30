@@ -648,7 +648,7 @@ impl Compiler {
                     fingerprint: choice.slots.fingerprint,
                     arity: family.arity,
                     argc: keep_arc.len(),
-                    local: choice.facts.local_literals,
+                    local: choice.local_literals(),
                 });
                 self.show
                     .functions
@@ -712,7 +712,7 @@ impl Compiler {
                     fingerprint: choice.slots.fingerprint,
                     arity: family.arity,
                     argc: keep_arc.len(),
-                    local: choice.facts.local_literals,
+                    local: choice.local_literals(),
                 });
                 self.show
                     .functions
@@ -773,7 +773,7 @@ impl Compiler {
                     fingerprint: choice.slots.fingerprint,
                     arity: family.arity,
                     argc: keep_arc.len(),
-                    local: choice.facts.local_literals,
+                    local: choice.local_literals(),
                 });
                 self.show
                     .functions

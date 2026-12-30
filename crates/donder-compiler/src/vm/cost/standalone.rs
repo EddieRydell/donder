@@ -11,7 +11,7 @@ use donder_language::Shared;
 impl Choice {
     pub(crate) fn infer(&self) -> Result<&Cost, LowerError> {
         self.demand
-            .get_or_init(|| Cost::infer(&self.slots.view(), self.slots.root, &self.facts))
+            .get_or_init(|| Cost::infer(&self.slots.view(), self.slots.root, self.facts()))
             .as_ref()
             .map_err(|e| *e)
     }

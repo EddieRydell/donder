@@ -164,9 +164,14 @@ impl crate::Compiler {
         workspace_weight: u128,
     ) -> Result<Score, TargetError> {
         // 1. Compute admissibility and additive fees for all candidate functions.
+        //    GPU targets compile directly from `Slots` to WGSL without VM limits,
+        //    so skip CPU VM inference completely on `TargetProfile::GpuWgsl`.
+        let is_gpu = self.db.profile == crate::TargetProfile::GpuWgsl;
         let mut fee: HashMap<Id, u128> = HashMap::with_capacity(self.show.functions.len());
         for (&id, choice) in &self.show.functions {
-            if let Ok(cost) = choice.infer() {
+            if is_gpu {
+                fee.insert(id, choice.simple_score());
+            } else if let Ok(cost) = choice.infer() {
                 let mut w = choice.simple_score();
                 if image_weight != 0 {
                     w = w.saturating_add(image_weight.saturating_mul(cost.bytes() as u128));
@@ -304,7 +309,11 @@ impl crate::Compiler {
                     }
                     let func_id = *func;
                     let is_execute = matches!(self.raw_node(func_id), ShowNode::Execute { .. });
-                    let base_cost = fee.get(&func_id).map(|&w| w.saturating_add(1));
+                    // On GPU, each separate operator pass costs a barrier and full-frame
+                    // VRAM round-trip (~16 per-pixel ALU ops), so prefer fused `Op(Op)`
+                    // witnesses over multi-pass execution.
+                    let pass_fee: u128 = if is_gpu { 4096 } else { 1 };
+                    let base_cost = fee.get(&func_id).map(|&w| w.saturating_add(pass_fee));
                     signal_edges.push(SignalEdge {
                         id,
                         group,

@@ -401,7 +401,6 @@ pub struct GpuPlayback {
     program_fingerprints: Box<[u128]>,
     plan_pixels: u32,
     fixture_count: u32,
-    root_buffer: u32,
     buffer_stride: u32,
     max_batch_frames: u32,
 
@@ -565,7 +564,6 @@ impl GpuPlayback {
             program_fingerprints,
             plan_pixels,
             fixture_count,
-            root_buffer: static_data.root_buffer,
             buffer_stride,
             max_batch_frames,
             static_buf,
@@ -686,7 +684,7 @@ impl GpuPlayback {
         self.encode_show_passes_into(ctx, &batch, encoder);
 
         let info = [
-            self.root_buffer * self.buffer_stride,
+            batch.root_buffer * self.buffer_stride,
             self.plan_pixels,
             times.len() as u32,
             0u32,
@@ -867,7 +865,7 @@ impl GpuPlayback {
             bytemuck::cast_slice(&packer.frame_numbers_staging),
         );
         let info = [
-            self.root_buffer * self.buffer_stride,
+            batch.root_buffer * self.buffer_stride,
             self.plan_pixels,
             packer.frame_words,
             times.len() as u32,
@@ -1031,7 +1029,8 @@ impl GpuPlayback {
         }
 
         let t0 = Instant::now();
-        let (mut encoder, pass_count, dispatch_count) = self.encode_show_passes(ctx, times);
+        let (mut encoder, pass_count, dispatch_count, root_buffer) =
+            self.encode_show_passes(ctx, times);
         let schedule_us = t0.elapsed().as_secs_f64() * 1e6;
         let t1 = Instant::now();
 
@@ -1039,7 +1038,7 @@ impl GpuPlayback {
         let copy_bytes = total_pixels * 12;
         if readback && total_pixels > 0 {
             let info = [
-                self.root_buffer * self.buffer_stride,
+                root_buffer * self.buffer_stride,
                 self.plan_pixels,
                 times.len() as u32,
                 0u32,
@@ -1121,7 +1120,7 @@ impl GpuPlayback {
         &mut self,
         ctx: &GpuContext,
         times: &[SampleTime],
-    ) -> (wgpu::CommandEncoder, usize, usize) {
+    ) -> (wgpu::CommandEncoder, usize, usize, u32) {
         let batch = self.scheduler.prepare_batch(times);
         let mut encoder = ctx
             .device
@@ -1129,7 +1128,7 @@ impl GpuPlayback {
                 label: Some("donder-gpu batch encoder"),
             });
         let (pass_count, dispatch_count) = self.encode_show_passes_into(ctx, &batch, &mut encoder);
-        (encoder, pass_count, dispatch_count)
+        (encoder, pass_count, dispatch_count, batch.root_buffer)
     }
 
     fn encode_show_passes_into(

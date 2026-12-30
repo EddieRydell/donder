@@ -133,7 +133,7 @@ impl Choice {
             encode(
                 &self.slots.view(),
                 self.slots.root,
-                &self.facts,
+                self.facts(),
                 self.cost(),
             ),
             self.slots.inputs as usize,

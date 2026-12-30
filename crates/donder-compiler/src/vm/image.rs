@@ -218,7 +218,84 @@ impl crate::Compiler {
         }
         let mut signals = HashMap::new();
         let used: Vec<Id> = self.uses(output).into_iter().map(|(id, _)| id).collect();
+
+        // Count live parent references across the chosen signal DAG so we can
+        // flatten single-use binary `Mix` trees and merge single-use enabled
+        // `Layer` children of a `Mix` into one shared `NODE_LAYER` buffer.
+        let mut use_count: HashMap<Id, usize> = HashMap::with_capacity(used.len());
+        *use_count.entry(output).or_insert(0) += 1;
+        for &id in &used {
+            match self.raw_node(id) {
+                ShowNode::Invoke {
+                    signals: inputs, ..
+                }
+                | ShowNode::Mix(inputs) => {
+                    for &c in inputs.iter() {
+                        *use_count.entry(self.chosen(c)).or_insert(0) += 1;
+                    }
+                }
+                _ => {}
+            }
+        }
+
+        let mut absorbed_mixes: std::collections::HashSet<Id> = std::collections::HashSet::new();
+        let mut absorbed_layers: std::collections::HashSet<Id> = std::collections::HashSet::new();
+        let mut mix_plans: HashMap<Id, (Vec<Id>, Vec<Id>)> = HashMap::new();
+
+        for &id in used.iter().rev() {
+            if !matches!(self.raw_node(id), ShowNode::Mix(_)) || absorbed_mixes.contains(&id) {
+                continue;
+            }
+            let mut flat_leaves: Vec<Id> = Vec::new();
+            let mut stack: Vec<Id> = vec![id];
+            while let Some(cur) = stack.pop() {
+                if let ShowNode::Mix(inputs) = self.raw_node(cur) {
+                    for &c in inputs.iter().rev() {
+                        let cc = self.chosen(c);
+                        match self.raw_node(cc) {
+                            ShowNode::Black => {}
+                            ShowNode::Mix(_) if use_count.get(&cc).copied().unwrap_or(0) == 1 => {
+                                absorbed_mixes.insert(cc);
+                                stack.push(cc);
+                            }
+                            _ => {
+                                if !flat_leaves.contains(&cc) {
+                                    flat_leaves.push(cc);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            let mut mergeable_layers: Vec<Id> = Vec::new();
+            let mut other_leaves: Vec<Id> = Vec::new();
+            for leaf in flat_leaves {
+                if matches!(self.raw_node(leaf), ShowNode::Layer { enabled: true, .. })
+                    && use_count.get(&leaf).copied().unwrap_or(0) == 1
+                {
+                    mergeable_layers.push(leaf);
+                } else {
+                    other_leaves.push(leaf);
+                }
+            }
+            if (!mergeable_layers.is_empty() && other_leaves.is_empty())
+                || mergeable_layers.len() >= 2
+            {
+                for &l in &mergeable_layers {
+                    absorbed_layers.insert(l);
+                }
+                mix_plans.insert(id, (mergeable_layers, other_leaves));
+            } else {
+                // Nothing to merge: keep all leaves in `other_leaves`.
+                mergeable_layers.extend(other_leaves);
+                mix_plans.insert(id, (Vec::new(), mergeable_layers));
+            }
+        }
+
         for id in used {
+            if absorbed_mixes.contains(&id) || absorbed_layers.contains(&id) {
+                continue;
+            }
             let e = self.raw_node(id).clone();
             let signal = match e {
                 ShowNode::Invoke {
@@ -230,8 +307,31 @@ impl crate::Compiler {
                         signals[&self.chosen(inputs[i])]
                     })
                 }
-                ShowNode::Mix(inputs) => {
-                    builder.mix(inputs.iter().map(|x| signals[&self.chosen(*x)]))
+                ShowNode::Mix(_) => {
+                    let (mergeable_layers, other_leaves) = &mix_plans[&id];
+                    if !mergeable_layers.is_empty() {
+                        let mut merged_clips = Vec::new();
+                        for &l in mergeable_layers {
+                            if let ShowNode::Layer { sites, .. } = self.raw_node(l) {
+                                merged_clips.extend(sites.iter().map(|x| handles[x]));
+                            }
+                        }
+                        let merged = builder.layer(true, merged_clips);
+                        if other_leaves.is_empty() {
+                            merged
+                        } else {
+                            builder.mix(
+                                std::iter::once(merged)
+                                    .chain(other_leaves.iter().map(|x| signals[x])),
+                            )
+                        }
+                    } else {
+                        match other_leaves.as_slice() {
+                            [] => continue,
+                            &[only] => signals[&only],
+                            many => builder.mix(many.iter().map(|x| signals[x])),
+                        }
+                    }
                 }
                 ShowNode::Layer { enabled, sites, .. } => {
                     builder.layer(enabled, sites.iter().map(|x| handles[x]))
@@ -244,6 +344,7 @@ impl crate::Compiler {
         for &id in declarations.iter() {
             if let ShowNode::Layer { enabled, sites, .. } = self.raw_node(id)
                 && !signals.contains_key(&id)
+                && !absorbed_layers.contains(&id)
             {
                 builder.layer(*enabled, sites.iter().map(|x| handles[x]));
             }

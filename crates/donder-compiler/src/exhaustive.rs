@@ -347,7 +347,7 @@ fn translated_keys_preserve_each_lane_and_iteration() {
         if !tile {
             for choice in &mut choices {
                 let choice = donder_language::Shared::get_mut(choice).unwrap();
-                for projection in choice.facts.projections.values_mut() {
+                for projection in choice.facts_mut().projections.values_mut() {
                     projection.shifts = None;
                 }
             }

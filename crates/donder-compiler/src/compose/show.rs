@@ -1166,7 +1166,7 @@ impl Compiler {
                         fingerprint: choice.slots.fingerprint,
                         arity,
                         argc,
-                        local: choice.facts.local_literals,
+                        local: choice.local_literals(),
                     });
                     compiler
                         .show
