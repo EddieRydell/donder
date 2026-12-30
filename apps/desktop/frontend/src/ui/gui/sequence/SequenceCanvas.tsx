@@ -10,7 +10,7 @@ import { useEditorCommands } from "../../../shortcuts";
 import { OverlayPortal } from "../../OverlayPortal";
 import { objectViewKey } from "../../../workspace/guiIdentity";
 import * as ContextMenu from "@radix-ui/react-context-menu";
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type Dispatch, type MouseEvent, type PointerEvent, type RefObject, type SetStateAction, useContext } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type MouseEvent, type PointerEvent, type RefObject, type SetStateAction, useContext } from "react";
 import { createStore, useStore, type StoreApi } from "zustand";
 
 import { ChevronRight, Scissors, Trash2 } from "lucide-react";
@@ -878,8 +878,8 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
       ctx.fillRect(left - indicatorWidth / 2, 0, indicatorWidth, rect.height);
     }
   };
-  // Every render paints with its state; pointer moves between renders paint through `paintRef`.
-  useEffect(() => {
+  // Every render paints synchronously before browser paint so scrolled canvases stay locked to DOM markers.
+  useLayoutEffect(() => {
     paintRef.current = paint;
     paint();
   });
@@ -1909,11 +1909,6 @@ function SequenceTransportMarkers({
   const rangeDraft = useStore(overlay, (state) => state.rangeDraft);
   const liveTransport = useSequenceTransport(transport, playheadClockRef);
   const markerHeight = Math.max(0, canvasSize.height - audioStripTop - THEME_METRICS.scrollbarWidth);
-  const markerLeft = (seconds: number) =>
-    left + (clamp(seconds, 0, document.durationSeconds) - viewport.scrollXSeconds) * viewport.pxPerSecond;
-  const playheadLeft = markerLeft(liveTransport.positionSeconds);
-  const homeLeft = markerLeft(liveTransport.homeSeconds);
-  const visible = (x: number) => x >= left && x <= canvasSize.width;
 
   // Page mode pages the view forward when the playhead passes the edge, and jumps to the playhead
   // when playback starts off screen or the playhead leaves the view, including a loop wrapping back.
@@ -1922,14 +1917,24 @@ function SequenceTransportMarkers({
   // only where the view meets either end of the sequence.
   const following = liveTransport.state === "playing" && followMode !== null && followMode !== "off";
   const positionSeconds = liveTransport.positionSeconds;
+  const visibleSeconds = Math.max(0, canvasSize.width - left) / viewport.pxPerSecond;
+  const maxScrollXSeconds = Math.max(0, document.durationSeconds - visibleSeconds);
+  const displayScrollXSeconds =
+    following && followMode === "continuous"
+      ? clamp(positionSeconds - visibleSeconds * SEQUENCE_FOLLOW.anchor, 0, maxScrollXSeconds)
+      : viewport.scrollXSeconds;
+  const markerLeft = (seconds: number) =>
+    left + (clamp(seconds, 0, document.durationSeconds) - displayScrollXSeconds) * viewport.pxPerSecond;
+  const playheadLeft = markerLeft(liveTransport.positionSeconds);
+  const homeLeft = markerLeft(liveTransport.homeSeconds);
+  const visible = (x: number) => x >= left && x <= canvasSize.width;
+
   const followFrame = useRef<{ onScreen: boolean; scrollXSeconds: number } | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!following) {
       followFrame.current = null;
       return;
     }
-    const visibleSeconds = Math.max(0, canvasSize.width - left) / viewport.pxPerSecond;
-    const maxScrollXSeconds = Math.max(0, document.durationSeconds - visibleSeconds);
     if (followMode === "continuous") {
       const scrollXSeconds = clamp(positionSeconds - visibleSeconds * SEQUENCE_FOLLOW.anchor, 0, maxScrollXSeconds);
       setViewport((current) => current.scrollXSeconds === scrollXSeconds ? current : { ...current, scrollXSeconds });
@@ -1947,7 +1952,7 @@ function SequenceTransportMarkers({
     if (!page) return;
     const scrollXSeconds = clamp(positionSeconds - visibleSeconds * SEQUENCE_FOLLOW.lead, 0, maxScrollXSeconds);
     setViewport((current) => current.scrollXSeconds === scrollXSeconds ? current : { ...current, scrollXSeconds });
-  }, [following, followMode, positionSeconds, viewport.scrollXSeconds, viewport.pxPerSecond, canvasSize.width, left, document.durationSeconds, setViewport]);
+  }, [following, followMode, positionSeconds, viewport.scrollXSeconds, visibleSeconds, maxScrollXSeconds, setViewport]);
 
   const range = rangeDraft ?? liveTransport.range;
   const rangeLeft = range === null ? 0 : Math.max(left, markerLeft(range.startSeconds));

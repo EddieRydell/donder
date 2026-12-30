@@ -7,7 +7,7 @@ import type { EditorCommands } from "../../../shortcuts";
 import { AudioLines, ChevronLeft, ChevronRight, Locate, LocateFixed, LocateOff, Magnet, Monitor, Music, Pause, Play, Repeat, Scissors, SkipBack, Square, Workflow } from "lucide-react";
 import { toggleSliceTool, useSequenceTool } from "./sequenceTool";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 
 import type { AppSnapshot, AudioTransportState, DerivedDataStatus, SequenceGuiDocument, SequenceFollowMode } from "../../../types";
@@ -138,32 +138,87 @@ function SequenceTimeReadout({ transport, durationSeconds }: { transport: AppSna
   return <>{formatSeconds(live.positionSeconds)} / {formatSeconds(transport.durationSeconds || durationSeconds)} | Home {formatSeconds(transport.homeSeconds)}</>;
 }
 
-type TransportAnchor = { transport: AudioTransportViewSnapshot; anchoredAt: number };
+type SmoothClock = {
+  nowMs: number;
+  positionSeconds: number;
+  targetSeconds: number;
+  targetAtMs: number;
+  sessionKey: string;
+  rate: number;
+  durationSeconds: number;
+  playing: boolean;
+};
 
-/** Both the drawn playhead and tapped marks read the same transport clock. */
-function playheadSeconds({ transport, anchoredAt }: TransportAnchor) {
-  if (!isActiveAudioPlayback(transport.state)) return transport.positionSeconds;
-  const elapsedSeconds = transportExtrapolationSeconds(anchoredAt) * playbackSpeedRatio(transport.playbackSpeed);
-  return clamp(transport.positionSeconds + elapsedSeconds, 0, transport.durationSeconds);
+/** Drift above this threshold snaps immediately (e.g. loop wrap); smaller jitter slews smoothly. */
+const CLOCK_SNAP_THRESHOLD_SECONDS = 0.08;
+/** Phase-lock time constant (seconds): removes 20 Hz poll jitter while staying tightly synced. */
+const CLOCK_SLEW_TIME_CONSTANT_SECONDS = 0.25;
+
+function transportSessionKey(transport: AudioTransportViewSnapshot, rate: number): string {
+  return `${transport.state}|${rate}|${transport.homeSeconds}|${transport.audio?.resolvedPath ?? ""}`;
+}
+
+function advanceSmoothClock(clock: SmoothClock, nowMs: number): number {
+  if (!clock.playing) return clock.positionSeconds;
+  const dt = Math.max(0, Math.min(0.1, (nowMs - clock.nowMs) / 1000));
+  if (dt === 0) return clock.positionSeconds;
+  const nominalStep = dt * clock.rate;
+  const nominal = clock.positionSeconds + nominalStep;
+  const targetNow = clock.targetSeconds + Math.max(0, (nowMs - clock.targetAtMs) / 1000) * clock.rate;
+  const error = targetNow - nominal;
+  const alpha = 1 - Math.exp(-dt / CLOCK_SLEW_TIME_CONSTANT_SECONDS);
+  // Keep forward motion strictly monotonic so audio-buffer and IPC jitter never step backward.
+  const correction = clamp(error * alpha, -0.35 * nominalStep, 0.5 * nominalStep);
+  clock.positionSeconds = clamp(nominal + correction, 0, clock.durationSeconds);
+  clock.nowMs = nowMs;
+  return clock.positionSeconds;
 }
 
 export function useSequenceTransport(transport: AppSnapshot["audioTransport"], playheadClockRef?: RefObject<(() => number) | null>): AudioTransportViewSnapshot {
-  const anchor = useRef<TransportAnchor>({ transport, anchoredAt: 0 });
-  const [drawn, setDrawn] = useState<{ transport: AudioTransportViewSnapshot; positionSeconds: number } | null>(null);
+  const clockRef = useRef<SmoothClock | null>(null);
+  const [drawn, setDrawn] = useState<{ sessionKey: string; positionSeconds: number } | null>(null);
   const playing = isActiveAudioPlayback(transport.state);
+  const rate = playbackSpeedRatio(transport.playbackSpeed);
+  const sessionKey = transportSessionKey(transport, rate);
 
-  useEffect(() => {
-    anchor.current = { transport, anchoredAt: performance.now() };
-  }, [transport]);
+  useLayoutEffect(() => {
+    const nowMs = performance.now();
+    const prev = clockRef.current;
+    const sameSession = playing && prev !== null && prev.playing && prev.sessionKey === sessionKey;
+    if (sameSession) {
+      const predicted = advanceSmoothClock(prev, nowMs);
+      const drift = transport.positionSeconds - predicted;
+      prev.durationSeconds = transport.durationSeconds;
+      prev.targetSeconds = transport.positionSeconds;
+      prev.targetAtMs = nowMs;
+      if (Math.abs(drift) > CLOCK_SNAP_THRESHOLD_SECONDS * Math.max(1, rate)) {
+        prev.positionSeconds = clamp(transport.positionSeconds, 0, transport.durationSeconds);
+        prev.nowMs = nowMs;
+      }
+      return;
+    }
+    clockRef.current = {
+      nowMs,
+      positionSeconds: transport.positionSeconds,
+      targetSeconds: transport.positionSeconds,
+      targetAtMs: nowMs,
+      sessionKey,
+      rate,
+      durationSeconds: transport.durationSeconds,
+      playing
+    };
+  }, [playing, rate, sessionKey, transport]);
 
-  // The browser can publish every frame. Restarting this loop on each position
-  // would cancel the pending draw before it can run.
+  // Keep one steady animation loop while playing; 50 ms backend polls only steer `targetSeconds`.
   useEffect(() => {
     if (!playing) return;
     let frame: number;
     const tick = () => {
-      const current = anchor.current;
-      setDrawn({ transport: current.transport, positionSeconds: playheadSeconds(current) });
+      const current = clockRef.current;
+      if (current !== null) {
+        const positionSeconds = advanceSmoothClock(current, performance.now());
+        setDrawn({ sessionKey: current.sessionKey, positionSeconds });
+      }
       frame = window.requestAnimationFrame(tick);
     };
     frame = window.requestAnimationFrame(tick);
@@ -172,14 +227,17 @@ export function useSequenceTransport(transport: AppSnapshot["audioTransport"], p
 
   useEffect(() => {
     if (playheadClockRef === undefined) return;
-    playheadClockRef.current = () => playheadSeconds(anchor.current);
+    playheadClockRef.current = () => {
+      const current = clockRef.current;
+      return current === null ? 0 : advanceSmoothClock(current, performance.now());
+    };
     return () => {
       playheadClockRef.current = null;
     };
   }, [playheadClockRef]);
 
-  // Apply a seek or loop immediately, even before the next animation frame.
-  return playing && drawn?.transport === transport ? { ...transport, positionSeconds: drawn.positionSeconds } : transport;
+  // Apply a seek, pause, stop, or speed change immediately; stay on the smooth clock across steady 50 ms polls.
+  return playing && drawn?.sessionKey === sessionKey ? { ...transport, positionSeconds: drawn.positionSeconds } : transport;
 }
 
 /** The transport's keyboard commands, which act while the sequence's audio is loaded. */
@@ -242,10 +300,6 @@ function isSequenceTransportUnsupported(
 
 function isActiveAudioPlayback(state: AudioTransportState) {
   return state === "playing";
-}
-
-function transportExtrapolationSeconds(anchoredAt: number) {
-  return anchoredAt > 0 ? (performance.now() - anchoredAt) / 1000 : 0;
 }
 
 function stepSequenceFrame(document: SequenceGuiDocument, positionSeconds: number, transportDurationSeconds: number, direction: -1 | 1) {

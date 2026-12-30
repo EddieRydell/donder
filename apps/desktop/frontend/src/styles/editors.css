@@ -371,6 +371,11 @@
   border-radius: 0;
 }
 
+.activity-bar .kit-icon-button > svg {
+  width: var(--donder-activity-icon-size);
+  height: var(--donder-activity-icon-size);
+}
+
 .activity-bar .kit-icon-button[aria-pressed="true"] {
   box-shadow: inset var(--donder-border-width-strong) 0 0 var(--donder-text-strong);
   color: var(--donder-text-strong);
@@ -819,6 +824,8 @@ button.status-chip:hover {
 .spatial-snap-panel { order: -1; flex-shrink: 0; margin: var(--donder-space-4); padding: var(--donder-space-8); border: var(--donder-border-width) solid var(--donder-border); border-radius: var(--donder-radius-md); background: var(--donder-bg-panel); }
 .spatial-snap-controls { display: flex; flex-wrap: wrap; align-items: end; gap: var(--donder-space-8); margin: 0; padding: 0; border: 0; font-size: var(--donder-font-size-sm); }
 .spatial-snap-controls > span { align-self: center; color: var(--donder-text-muted); }
+.spatial-snap-controls .kit-number { width: var(--donder-spatial-snap-field-width); }
+.spatial-snap-panel .kit-section-body { max-height: var(--donder-spatial-guide-panel-height); overflow: auto; }
 
 .spatial-selection-controls { display: grid; gap: var(--donder-space-12); margin: 0; padding: 0; border: 0; min-width: 0; }
 .spatial-selection-controls p { overflow-wrap: anywhere; }
@@ -832,6 +839,10 @@ button.status-chip:hover {
 .spatial-canvas-shell > .gui-canvas { flex: 1; height: 0; }
 
 .gui-object-description {
+  field-sizing: content;
+  min-height: var(--donder-control-height-sm);
+  max-height: 20dvh;
+  overflow: auto;
   padding: var(--donder-space-8) var(--donder-space-12);
   border-bottom: var(--donder-border-width) solid var(--donder-border-soft);
   color: var(--donder-text-soft);

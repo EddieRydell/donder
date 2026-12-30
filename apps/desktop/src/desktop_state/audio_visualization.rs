@@ -40,7 +40,8 @@ pub(super) struct AudioVisualizationCache {
 impl AudioVisualizationCache {
     fn next_token(&mut self, kind: &str) -> String {
         self.next_id += 1;
-        format!("audio-viz/{kind}/{}", self.next_id)
+        // Avoid `/` so Tauri's `convertFileSrc` does not percent-encode the path token.
+        format!("audio-viz-{kind}-{}", self.next_id)
     }
 
     fn bytes_for_token(&self, token: &str) -> Option<Vec<u8>> {

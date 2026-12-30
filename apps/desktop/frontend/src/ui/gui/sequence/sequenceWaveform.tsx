@@ -1,5 +1,5 @@
 import { convertFileSrc } from "#host";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { commands } from "../../../api";
 import { opaqueRgbBytes } from "../../../color";
@@ -206,10 +206,10 @@ varying vec2 vUv;
 void main() {
   float u = (0.5 + vUv.x * (uBins - 1.0)) / uBins;
   float intensity = texture2D(uTex, vec2(u, vUv.y)).r;
-  // Gentle perceptual shaping keeps noise floor crisp while lifting mid-level harmonics.
-  float shaped = pow(intensity, 1.08);
+  // Guard pow(0.0, y), which is undefined in GLSL ES 1.00 (and can produce NaN on D3D11/ANGLE).
+  float shaped = intensity > 0.0 ? pow(intensity, 1.08) : 0.0;
   float hiT = clamp((shaped - uHighlightThreshold) / max(0.001, 1.0 - uHighlightThreshold), 0.0, 1.0);
-  float hiMix = pow(hiT, uHighlightPower);
+  float hiMix = hiT > 0.0 ? pow(hiT, uHighlightPower) : 0.0;
   vec3 base = mix(uBgColor, uSpecColor, smoothstep(0.0, 0.88, shaped));
   vec3 color = mix(base, uHighlightColor, hiMix);
   gl_FragColor = vec4(color, 1.0);
@@ -260,7 +260,7 @@ function compileShader(gl: WebGLRenderingContext, type: number, source: string):
   return shader;
 }
 
-function createSpectrogramGl(canvas: HTMLCanvasElement): SpectrogramGlState | null {
+function createSpectrogramGl(canvas: HTMLCanvasElement, background: string): SpectrogramGlState | null {
   const gl = canvas.getContext("webgl", {
     alpha: false,
     antialias: false,
@@ -272,6 +272,9 @@ function createSpectrogramGl(canvas: HTMLCanvasElement): SpectrogramGlState | nu
     console.error("WebGL context unavailable for spectrogram rendering.");
     return null;
   }
+  const bg = opaqueRgbBytes(background);
+  gl.clearColor(bg[0] / 255, bg[1] / 255, bg[2] / 255, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
   const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER_SOURCE);
   const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SOURCE);
   const program = gl.createProgram();
@@ -522,7 +525,7 @@ export function SequenceWaveform({
 
   const mounted = path !== null && width > 0 && height > 0;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!spectrogramEnabled || !mounted) {
       if (glRef.current !== null) {
         disposeSpectrogramGl(glRef.current);
@@ -532,7 +535,7 @@ export function SequenceWaveform({
     }
     const canvas = canvasRef.current;
     if (canvas === null) return;
-    const state = createSpectrogramGl(canvas);
+    const state = createSpectrogramGl(canvas, palette.background);
     glRef.current = state;
     return () => {
       if (glRef.current !== null) {
@@ -540,9 +543,9 @@ export function SequenceWaveform({
         glRef.current = null;
       }
     };
-  }, [mounted, spectrogramEnabled]);
+  }, [mounted, palette.background, spectrogramEnabled]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const canvas = canvasRef.current;
     if (!mounted || canvas === null || activeData === null) return;
 

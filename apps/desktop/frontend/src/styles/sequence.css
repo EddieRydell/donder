@@ -670,6 +670,10 @@
   white-space: nowrap;
 }
 
+.effect-param-name[data-invalid="true"] {
+  color: var(--donder-danger);
+}
+
 .window-fields {
   display: inline-flex;
   align-items: center;
@@ -1128,6 +1132,10 @@
   padding: var(--donder-space-4);
 }
 
+[data-radix-popper-content-wrapper] > .menu-content {
+  z-index: var(--donder-z-context-menu);
+}
+
 .menu-item {
   display: flex;
   align-items: center;
@@ -1143,6 +1151,10 @@
 
 .menu-item[data-highlighted] {
   background: var(--donder-accent-bg);
+}
+
+.menu-item.danger[data-highlighted] {
+  color: var(--donder-danger);
 }
 
 .menu-item[data-disabled] {
