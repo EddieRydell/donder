@@ -42,6 +42,12 @@ pub fn plan_path_change(
     let project_root = session.source.project_root();
     let source = normalize_relative(source)?;
     let destination = normalize_relative(destination)?;
+    if session.quarantined.keys().any(|doc| {
+        !session.source.documents.contains_key(doc)
+            && replace_prefix(doc.path(), &source, &destination).is_some()
+    }) {
+        return Err("Repair or delete broken files in this path before moving it.".into());
+    }
     if source.as_str().is_empty() || destination.as_str().is_empty() {
         return Err("The project root cannot be moved or renamed.".to_string());
     }

@@ -1,5 +1,5 @@
 [workspace]
-members = ["apps/web", "apps/desktop", "crates/donder-preview", "crates/donder-runtime", "crates/donder-runtime-iram", "crates/donder-language", "crates/donder-device-protocol", "crates/donder-model", "crates/donder-data-derive", "crates/donder-frontend", "crates/donder-esat", "crates/donder-compiler", "crates/donder-gpu", "crates/donder-editor", "crates/donder-output", "crates/donder-project-io", "crates/donder-language-server", "crates/donder-cli", "crates/donder-test-support", "crates/donder-audio-analysis", "crates/donder-import", "crates/donder-fixture-capture", "crates/donder-workspace-hack"]
+members = ["apps/web", "apps/desktop", "crates/donder-preview", "crates/donder-runtime", "crates/donder-runtime-iram", "crates/donder-language", "crates/donder-device-protocol", "crates/donder-model", "crates/donder-data-derive", "crates/donder-frontend", "crates/donder-esat", "crates/donder-compiler", "crates/donder-gpu", "crates/donder-editor", "crates/donder-output", "crates/donder-project-io", "crates/donder-language-server", "crates/donder-cli", "crates/donder-test-support", "crates/donder-audio-analysis", "crates/donder-import", "crates/donder-workspace-hack"]
 exclude = ["firmware/esp32"]
 resolver = "2"
 
@@ -46,7 +46,6 @@ donder-runtime = { path = "crates/donder-runtime" }
 donder-runtime-iram = { path = "crates/donder-runtime-iram" }
 donder-test-support = { path = "crates/donder-test-support" }
 donder-import = { path = "crates/donder-import" }
-donder-fixture-capture = { path = "crates/donder-fixture-capture" }
 donder-workspace-hack = { path = "crates/donder-workspace-hack" }
 fs-err = "3.3.2"
 glam = "0.33.7"
@@ -68,8 +67,6 @@ quick-xml = "0.42.0"
 proc-macro2 = "1.0.107"
 realfft = "3.5.0"
 rubato = "5.0.1"
-rust_h264 = "0.6.1"
-rust_h265 = "0.4.1"
 quote = "1.0.47"
 rayon = "1.12.0"
 reqwest = { version = "0.13.4", default-features = false, features = ["blocking", "json", "rustls"] }

@@ -19,13 +19,16 @@ mod setup;
 mod synchronization;
 mod view_state;
 mod workspace;
-pub use app::{AppSnapshot, EditHistoryState, ProjectHealth};
+pub use app::{AppSnapshot, EditHistoryState, ProjectHealth, ScriptImpactNotice};
 pub use audio::{
     AudioTransportSnapshot, AudioTransportState, PlaybackFrameTiming, PlaybackRange, PlaybackSpeed,
     SequenceAudioVisualization,
 };
 pub use diagnostics::{Rotation3Degrees, Scale3};
-pub use donder_project_io::{IoDiagnostic, TextPosition, TextRange};
+pub use donder_project_io::{
+    IoDiagnostic, ProjectRepairPlan, RepairCategory, RepairChoice, RepairIssue, RepairOption,
+    TextPosition, TextRange,
+};
 pub use live::{
     ConsoleAction, ConsoleControlRef, ConsoleEventKind, ConsoleGuiDocument, ConsoleGuiEdit,
     ConsoleInput, ConsoleInputControl, ConsoleInputDevice, ConsoleLengthSource, ConsoleOn,
@@ -47,10 +50,10 @@ pub use perform::{
     PerformButton, PerformConsole, PerformMidi, PerformOsc, PerformSession, PerformSnapshot,
 };
 pub use preview::{
-    FixtureGuiDocument, FixtureGuiEdit, GeometryRenderBounds, GuiCaptureController,
-    GuiFixtureCapture, GuiFixtureElement, GuiFixtureHandle, GuiFixtureShape, GuiGridAxis,
-    GuiGridCorner, GuiGroupMember, GuiLayoutFixture, GuiLayoutFixtureKind, LayoutGuiDocument,
-    LayoutGuiEdit, PreviewAppearance, PreviewExport, SpatialRenderPixel, SpatialRenderPlan,
+    FixtureGuiDocument, FixtureGuiEdit, GeometryRenderBounds, GuiFixtureElement, GuiFixtureHandle,
+    GuiFixtureShape, GuiGridAxis, GuiGridCorner, GuiGroupMember, GuiLayoutFixture,
+    GuiLayoutFixtureKind, LayoutGuiDocument, LayoutGuiEdit, PreviewAppearance, PreviewExport,
+    SpatialRenderPixel, SpatialRenderPlan,
 };
 pub use problem::{GuiField, GuiMember, GuiProblem, GuiSite};
 pub use sequence::{
@@ -67,7 +70,8 @@ pub use sequence::{
 pub use setup::{
     BufferExternalState, ControllerGuiDocument, CurveGuiDocument, GradientGuiDocument, GuiDocument,
     GuiDocumentChange, GuiDocumentRequest, GuiEdit, GuiEditUpdate, GuiMark, GuiObjectRef,
-    GuiUniverses, GuiValue, ProjectGuiDocument, SetupController, SetupControllerConfig,
+    GuiUniverses, GuiValue, PartialObjectError, ProjectCurve, ProjectGradient, ProjectGuiDocument,
+    ProjectScriptKind, ProjectScriptRef, QuarantinedItem, SetupController, SetupControllerConfig,
     SetupControllerPort, SetupDonderOutput,
 };
 pub use synchronization::{
@@ -84,14 +88,15 @@ pub use view_state::{
     SpatialGuideAxis, ViewStateUpdate,
 };
 pub use workspace::{
-    AppCommandId, AppSettings, ClipRasterSettings, CommandId, ComputeBackend, DocumentDescriptor,
-    DocumentObjectDescriptor, EditorBuffer, EditorCommandId, EditorTab, EditorViewMode, KeyBinding,
-    ObjectKind, ProjectSearchMatch, ProjectSearchMatchKind, ProjectSearchRequest,
-    ProjectSearchResponse, SequenceClipMatch, SequenceClipTimeMatch, SequenceFollowMode,
-    SequenceInitialZoomMode, Shortcut, SidebarView, SpatialSnapSettings, SpatialUnit,
-    TextDocumentSyntax, Transform, WorkspaceEntry, WorkspaceEntryKind, WorkspaceEntryPlainRole,
-    WorkspaceEntryRole, WorkspaceExplorerState, WorkspaceLayoutState, WorkspaceOperation,
-    WorkspacePathChangeImpact, WorkspacePathChangePlan, WorkspacePathChangeRequest,
+    AppCommandId, AppSettings, ClipRasterSettings, CodeEditorSettings, CodeEditorWhitespace,
+    CommandId, ComputeBackend, DocumentDescriptor, DocumentObjectDescriptor, EditorBuffer,
+    EditorCommandId, EditorTab, EditorViewMode, KeyBinding, ObjectKind, PreviewSettings,
+    ProjectSearchMatch, ProjectSearchMatchKind, ProjectSearchRequest, ProjectSearchResponse,
+    SequenceClipMatch, SequenceClipTimeMatch, SequenceFollowMode, SequenceInitialZoomMode,
+    Shortcut, SidebarView, SpatialSnapSettings, SpatialUnit, TextDocumentSyntax, Transform,
+    WorkspaceEntry, WorkspaceEntryKind, WorkspaceEntryPlainRole, WorkspaceEntryRole,
+    WorkspaceExplorerState, WorkspaceLayoutState, WorkspaceOperation, WorkspacePathChangeImpact,
+    WorkspacePathChangePlan, WorkspacePathChangeRequest,
 };
 
 // Shared serialized edit contract for desktop and browser clients.

@@ -14,6 +14,25 @@ pub struct GraphOperatorNode {
     pub name: donder_language::values::Identifier,
     pub operator: ScriptId,
     pub params: IndexMap<Identifier, ParamValue>,
+    /// Preserved raw canonical parameter values when `operator` is broken or
+    /// `param_error` is set.
+    pub raw_params: IndexMap<Identifier, String>,
+    /// Per-instance error when `operator` compiled, but this node's authored
+    /// parameters or input edges do not match the current script schema (editor mode).
+    pub param_error: Option<String>,
+}
+
+impl GraphOperatorNode {
+    /// Whether this node cannot run because its operator script failed to compile
+    /// or its authored parameters/inputs do not match the script schema.
+    pub fn is_broken(&self, definition: &ScriptDefinition) -> bool {
+        definition.is_broken() || self.param_error.is_some()
+    }
+
+    /// Why this node cannot run, if either its script or its parameters/inputs are broken.
+    pub fn broken_reason<'a>(&'a self, definition: &'a ScriptDefinition) -> Option<&'a str> {
+        definition.broken_reason().or(self.param_error.as_deref())
+    }
 }
 
 /// Why a composition graph cannot be evaluated.
@@ -82,6 +101,9 @@ pub fn validate_composition_graph(
         }
         match &node.kind {
             CompositionGraphNodeKind::Operator(operator) => {
+                if operator.param_error.is_some() && definitions.contains_key(&operator.operator) {
+                    continue;
+                }
                 crate::effect::script_of_kind(
                     definitions,
                     operator.operator,
@@ -154,10 +176,10 @@ fn validate_edge<'a>(
     let known = match (&to.kind, &edge.input) {
         (CompositionGraphNodeKind::Root, None) => true,
         // Every operator node's definition was found before edges are checked.
-        (CompositionGraphNodeKind::Operator(operator), Some(input)) => definitions
-            [&operator.operator]
-            .inputs()
-            .any(|declared| declared == input),
+        (CompositionGraphNodeKind::Operator(operator), Some(input)) => {
+            let definition = &definitions[&operator.operator];
+            operator.is_broken(definition) || definition.inputs().any(|declared| declared == input)
+        }
         _ => false,
     };
     if !known {

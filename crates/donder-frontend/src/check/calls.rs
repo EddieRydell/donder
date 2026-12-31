@@ -14,8 +14,22 @@ impl Checker {
                     self.application(index, args, span)
                 }
                 None => {
-                    let message = format!("unknown function `{}`", name.name.as_str());
-                    self.error(name.span, message);
+                    let suggestion = suggest::did_you_mean(
+                        name.name.as_str(),
+                        builtins::BUILTINS
+                            .iter()
+                            .map(|b| b.name)
+                            .chain(self.functions.iter().map(|f| f.name.name.as_str())),
+                    )
+                    .map(str::to_string);
+                    let message = match &suggestion {
+                        Some(fixed) => format!(
+                            "unknown function `{}`; did you mean `{fixed}`?",
+                            name.name.as_str()
+                        ),
+                        None => format!("unknown function `{}`", name.name.as_str()),
+                    };
+                    self.error_with_fix(name.span, message, suggestion);
                     None
                 }
             };
@@ -273,7 +287,29 @@ impl Checker {
             _ => None,
         };
         let Some(index) = parameter else {
-            self.error(arg.span, "`integral` needs the name of a float parameter");
+            let suggestion = if let ExprKind::Name(typed) = &arg.kind
+                && self.frames.is_empty()
+            {
+                suggest::did_you_mean(
+                    typed.as_str(),
+                    self.params
+                        .iter()
+                        .filter(|param| param.value.ty == Type::Float)
+                        .map(|param| param.value.name.as_str()),
+                )
+                .map(str::to_string)
+            } else {
+                None
+            };
+            let message = match &suggestion {
+                Some(fixed) => {
+                    format!(
+                        "`integral` needs the name of a float parameter; did you mean `{fixed}`?"
+                    )
+                }
+                None => "`integral` needs the name of a float parameter".into(),
+            };
+            self.error_with_fix(arg.span, message, suggestion);
             return None;
         };
         self.refer_symbol(arg.span, self.params[index].symbol);

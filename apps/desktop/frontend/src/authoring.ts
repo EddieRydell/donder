@@ -1,5 +1,5 @@
 import { commands, errorMessage, events } from "./api";
-import { PREVIEW_APPEARANCE } from "./previewAppearance";
+import { previewAppearance } from "./previewAppearance";
 import { runGuiEditCommand, useAppStore } from "./store";
 import type { AuthoringAction, GuiEdit } from "./types";
 import { setDocumentUi, useDocumentUi } from "./ui/gui/documentUi";
@@ -79,7 +79,7 @@ async function respond(action: AuthoringAction) {
       effects: action.effects ? document.effectDefinitions : undefined, graph: action.graph ? document.compositionGraph : undefined };
   }
   if (action.type === "preview") {
-    return [snapshot.projectEpoch, request, PREVIEW_APPEARANCE, action.export ?? { type: "frame", atSeconds: snapshot.audioTransport.positionSeconds }];
+    return [snapshot.projectEpoch, request, previewAppearance(snapshot.settings), action.export ?? { type: "frame", atSeconds: snapshot.audioTransport.positionSeconds }];
   }
   if (action.revision !== current) throw new Error("Stale sequence or selection. Refresh context.");
   if (action.type === "select") {

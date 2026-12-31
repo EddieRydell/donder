@@ -104,6 +104,7 @@ async function buildMenu(currentEdit: EditTarget): Promise<AppMenu> {
           await PredefinedMenuItem.new({ item: { About: null } }),
           await separator(),
           await command("file.settings"),
+          await command("file.keybindings"),
           await separator(),
           await PredefinedMenuItem.new({ item: "Services" }),
           await separator(),

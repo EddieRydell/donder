@@ -30,8 +30,8 @@ pub enum ShowId {
 pub(super) struct CompositionInputs {
     pub(super) derivations: std::sync::OnceLock<Vec<crate::Derivation>>,
     pub(super) timing: donder_language::SequenceTiming,
-    /// Of the effect clips, in the composition's order.
-    pub(super) clips: Box<[std::sync::Arc<ClipInputs>]>,
+    /// Of the effect clips, in the composition's order; `None` when the clip's script is broken.
+    pub(super) clips: Box<[Option<std::sync::Arc<ClipInputs>>]>,
     pub(super) operators: indexmap::IndexMap<CompositionGraphNodeId, Invocation>,
     /// The console's set parameter that sets each of an operator's
     /// automation bindings, in binding order; none in a sequence.
@@ -127,14 +127,17 @@ impl<'a> AcceptedShow<'a> {
         }
     }
 
-    /// The composition's effect clips, in authored order.
+    /// The composition's admitted effect clips, in authored order.
     pub(crate) fn clips(self) -> impl Iterator<Item = AcceptedClip<'a>> + 'a {
         self.composition()
             .clips
             .iter()
             .filter(|clip| clip.effect().is_some())
             .zip(self.inputs.clips.iter())
-            .map(|(clip, inputs)| AcceptedClip { clip, inputs })
+            .filter_map(|(clip, inputs)| {
+                let inputs = inputs.as_deref()?;
+                Some(AcceptedClip { clip, inputs })
+            })
     }
 
     pub(crate) fn operators(self) -> impl Iterator<Item = AcceptedOperatorInputs<'a>> + 'a {
@@ -203,10 +206,11 @@ fn operator_inputs<'a>(
             return None;
         };
         let id = &operator.operator;
+        let invocation = invocations.get(&node.id)?;
         Some(AcceptedOperatorInputs {
             node,
             definition: &project.reusable::<crate::ScriptDefinition>()[id],
-            invocation: &invocations[&node.id],
+            invocation,
         })
     })
 }

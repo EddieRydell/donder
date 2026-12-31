@@ -67,6 +67,8 @@ pub(super) fn new_effect_clip(
             scope,
             definition,
             params,
+            raw_params: Default::default(),
+            param_error: None,
         }),
     )
 }
@@ -104,6 +106,11 @@ pub(super) fn edit_composition(
                 .project()
                 .reusable::<donder_model::ScriptDefinition>()[&operator]
                 .clone();
+            if definition.is_broken() {
+                return Err(GuiMutationError::Invalid(
+                    "Repair this script before using it.".into(),
+                ));
+            }
             let params = required_param_values(definition.params(), initial_color)?;
             let id = next_node_id(composition)?;
             let name = fresh_name(definition.name(), |candidate| {
@@ -116,6 +123,8 @@ pub(super) fn edit_composition(
                     name,
                     operator,
                     params,
+                    raw_params: Default::default(),
+                    param_error: None,
                 }),
             });
         }

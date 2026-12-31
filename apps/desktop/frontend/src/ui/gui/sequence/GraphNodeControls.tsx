@@ -1,4 +1,9 @@
+import { CircleX, FileText, Wrench } from "lucide-react";
+import { THEME_METRICS } from "../../../theme";
 import type { SequenceGraphNode } from "../../../types";
+import { navigateToText } from "../../../workspace/navigation";
+import { useGuiHub } from "../guiHub";
+import { Button } from "../../kit";
 import { AudioWindow } from "./params/AudioCurveEditor";
 import { TypedParamInput } from "./params/TypedParamInput";
 import { LayerProperties, useSequenceEditable } from "./sequenceLayers";
@@ -22,10 +27,28 @@ export function GraphNodeControls({ node, composition }: { node: SequenceGraphNo
     </div>;
   }
   if (node.kind.type !== "operator") return null;
+  const operatorKind = node.kind;
   return <fieldset className="graph-node-parameters" disabled={!editable} aria-label="Project operator parameters">
-    <NameField name={node.kind.name} label="Name" member={{ type: "node", id: node.id }} commit={(name) => rename({ type: "node", id: node.id }, name)} />
+    <NameField name={operatorKind.name} label="Name" member={{ type: "node", id: node.id }} commit={(name) => rename({ type: "node", id: node.id }, name)} />
+    {operatorKind.brokenReason !== null && (
+      <div className="clip-broken-notice" role="alert">
+        <div className="clip-broken-header">
+          <CircleX size={THEME_METRICS.iconSizeExtraSmall} aria-hidden />
+          <strong>Problem in {operatorKind.operator.objectKey}</strong>
+        </div>
+        <p>{operatorKind.brokenReason}</p>
+        <div className="clip-broken-actions">
+          <Button variant="ghost" icon={Wrench} onClick={() => { useGuiHub.getState().openRepairWizard(); }}>
+            Repair wizard…
+          </Button>
+          <Button variant="ghost" icon={FileText} onClick={() => { void navigateToText(operatorKind.operator.path, null); }}>
+            Repair in text
+          </Button>
+        </div>
+      </div>
+    )}
     <AudioWindow.Provider value={composition.operatorParamControl === null ? null : undefined}>
-    {node.kind.params.map((param, index) => {
+    {operatorKind.params.map((param, index) => {
       const live = composition.operatorParamControl === null || !param.supportsAutomation ? null : composition.operatorParamControl(node.id, param.name, param.range);
       return <div key={param.name} className={`effect-param-row ${index % 2 === 0 ? "effect-param-row-even" : "effect-param-row-odd"}`}>
       <TypedParamInput param={param} commitParam={(name, value) =>

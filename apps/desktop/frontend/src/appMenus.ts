@@ -44,7 +44,7 @@ export function titleFileMenu(
     ]
   );
   if (connection !== undefined) entries.push(separator, { type: "action", ...connection });
-  return [...entries, separator, item("file.settings")];
+  return [...entries, separator, item("file.settings"), item("file.keybindings")];
 }
 
 export const EDIT_MENU: AppMenuEntry[] = [item("edit.undo"), item("edit.redo")];
@@ -58,10 +58,16 @@ export const VIEW_MENU: AppMenuEntry[] = [
   item("view.focusSearch"),
   item("view.focusProblems"),
   separator,
+  item("view.togglePreviewWindow"),
+  item("view.togglePreviewThreeD"),
+  separator,
   item("view.toggleSpectrogram"),
   item("view.toggleMarksLaneOnly"),
+  item("view.toggleSequenceSnap"),
+  item("view.toggleSpatialSnap"),
   item("view.openLayerGraph"),
   separator,
   item("project.reload"),
+  item("project.repair"),
   item("perform.stop")
 ];

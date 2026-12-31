@@ -161,7 +161,7 @@ fn domain_element(element: GuiFixtureElement) -> Result<FixtureElement, GuiMutat
     })
 }
 
-pub fn gui_element(element: &FixtureElement) -> GuiFixtureElement {
+pub(in crate::gui) fn gui_element(element: &FixtureElement) -> GuiFixtureElement {
     let shape = match &element.shape {
         FixtureShape::Pixel => GuiFixtureShape::Pixel,
         FixtureShape::Line { length, count } => GuiFixtureShape::Line {
@@ -405,7 +405,7 @@ pub(crate) fn checked_point(
 }
 
 /// The open fixture definition and its name.
-pub fn open_fixture_definition<'a>(
+pub(in crate::gui) fn open_fixture_definition<'a>(
     session: &'a ProjectSession,
     resolved: &ResolvedGuiObject,
 ) -> (&'a FixtureDefinition, String) {

@@ -172,6 +172,8 @@ fn edited_operator_parameters_validate_inline_resources() {
         name: donder_language::object_name("operator"),
         operator: (id),
         params: Default::default(),
+        raw_params: Default::default(),
+        param_error: None,
     };
     operator.params.insert(
         Identifier::new("colors".into()).unwrap(),

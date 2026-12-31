@@ -66,7 +66,7 @@ impl<T> std::ops::Deref for Shared<T> {
 impl<T> Shared<T> {
     /// Whether both values are one allocation: neither side has been edited
     /// since they were shared.
-    fn same_allocation(&self, other: &Self) -> bool {
+    pub(crate) fn same_allocation(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.0, &other.0)
     }
 }
@@ -224,11 +224,41 @@ impl DonderProject {
         &self,
         sequences: IndexMap<SequenceId, Sequence>,
     ) -> Result<Self, crate::ProjectValidationError> {
+        self.with_sequences_and_scripts(sequences, IndexMap::new(), self.next_id)
+    }
+
+    /// Admit newly loaded shows along with any editor-mode synthesized broken
+    /// script placeholders referenced by those shows.
+    pub fn with_sequences_and_scripts(
+        &self,
+        sequences: IndexMap<SequenceId, Sequence>,
+        scripts: IndexMap<ScriptId, ScriptDefinition>,
+        next_id: u32,
+    ) -> Result<Self, crate::ProjectValidationError> {
         let mut candidate = self.clone();
+        candidate.next_id = candidate.next_id.max(next_id);
+        let added_scripts = !scripts.is_empty();
+        if added_scripts {
+            let store = Arc::make_mut(&mut candidate.scripts.0);
+            for (id, def) in scripts {
+                store.insert(id, def);
+            }
+        }
         for (id, sequence) in sequences {
             candidate.sequences.insert(id, sequence);
         }
-        self.admit_sequences(candidate)
+        if added_scripts {
+            if let Some(error) = crate::validation::project_problems(&candidate, None)
+                .into_iter()
+                .next()
+            {
+                return Err(error);
+            }
+            candidate.accepted_inputs = Arc::new(accepted::ProjectInputs::admit(&candidate, None)?);
+            Ok(candidate)
+        } else {
+            self.admit_sequences(candidate)
+        }
     }
 
     fn admit_sequences(&self, mut candidate: Self) -> Result<Self, crate::ProjectValidationError> {
@@ -326,10 +356,116 @@ impl DonderProject {
 
     /// Whether the definitions clips are admitted against, the scripts,
     /// curves and gradients, are unchanged from `other`.
-    fn definitions_same_allocation(&self, other: &Self) -> bool {
+    pub(crate) fn definitions_same_allocation(&self, other: &Self) -> bool {
         self.scripts.same_allocation(&other.scripts)
             && self.curves.same_allocation(&other.curves)
             && self.gradients.same_allocation(&other.gradients)
+    }
+
+    /// Whether every layout fixture id and definition that sequences validate
+    /// against is still present and unchanged from `other`.
+    pub(crate) fn sequences_targets_unchanged_from(&self, other: &Self) -> bool {
+        self.definitions_same_allocation(other)
+            && self.root.layout == other.root.layout
+            && (self.layouts.same_allocation(&other.layouts)
+                || other
+                    .layouts
+                    .get(&other.root.layout)
+                    .zip(self.layouts.get(&self.root.layout))
+                    .is_some_and(|(old_layout, new_layout)| {
+                        old_layout
+                            .fixtures
+                            .iter()
+                            .all(|fixture| new_layout.fixture(fixture.id).is_some())
+                    }))
+    }
+
+    /// Whether every placed fixture's id and definition in the root layout
+    /// matches `other`, so admitted output routes remain identical.
+    pub(crate) fn layout_route_targets_unchanged_from(&self, other: &Self) -> bool {
+        if self.root.layout != other.root.layout {
+            return false;
+        }
+        if self.layouts.same_allocation(&other.layouts) {
+            return true;
+        }
+        let (Some(old_layout), Some(new_layout)) = (
+            other.layouts.get(&other.root.layout),
+            self.layouts.get(&self.root.layout),
+        ) else {
+            return false;
+        };
+        if old_layout.fixtures.len() != new_layout.fixtures.len() {
+            return false;
+        }
+        old_layout
+            .fixtures
+            .iter()
+            .zip(&new_layout.fixtures)
+            .all(|(old, new)| {
+                old.id == new.id
+                    && match (&old.kind, &new.kind) {
+                        (
+                            crate::LayoutFixtureKind::Fixture { definition: a, .. },
+                            crate::LayoutFixtureKind::Fixture { definition: b, .. },
+                        ) => a == b,
+                        (
+                            crate::LayoutFixtureKind::Group { .. },
+                            crate::LayoutFixtureKind::Group { .. },
+                        ) => true,
+                        _ => false,
+                    }
+            })
+    }
+
+    /// Whether the object `id` has identical value in `self` and `other`, using
+    /// copy-on-write store pointers to short-circuit untouched stores in O(1).
+    pub fn object_same_as(&self, other: &Self, id: ObjectId) -> bool {
+        match id {
+            ObjectId::Project(_) => {
+                self.root.same_allocation(&other.root) || self.root == other.root
+            }
+            ObjectId::Layout(id) => {
+                self.layouts.same_allocation(&other.layouts)
+                    || self.layouts.get(&id) == other.layouts.get(&id)
+            }
+            ObjectId::Controller(id) => {
+                self.controllers.same_allocation(&other.controllers)
+                    || self.controllers.get(&id) == other.controllers.get(&id)
+            }
+            ObjectId::InputDevice(id) => {
+                self.input_devices.same_allocation(&other.input_devices)
+                    || self.input_devices.get(&id) == other.input_devices.get(&id)
+            }
+            ObjectId::Sequence(id) => {
+                self.sequences.same_allocation(&other.sequences)
+                    || match (self.get::<Sequence>(id), other.get::<Sequence>(id)) {
+                        (Some(a), Some(b)) => std::ptr::eq(a, b) || a == b,
+                        (None, None) => true,
+                        _ => false,
+                    }
+            }
+            ObjectId::Console(id) => {
+                self.consoles.same_allocation(&other.consoles)
+                    || self.consoles.get(&id) == other.consoles.get(&id)
+            }
+            ObjectId::FixtureDefinition(id) => {
+                self.fixtures.same_allocation(&other.fixtures)
+                    || self.fixtures.get(&id) == other.fixtures.get(&id)
+            }
+            ObjectId::Curve(id) => {
+                self.curves.same_allocation(&other.curves)
+                    || self.curves.get(&id) == other.curves.get(&id)
+            }
+            ObjectId::Gradient(id) => {
+                self.gradients.same_allocation(&other.gradients)
+                    || self.gradients.get(&id) == other.gradients.get(&id)
+            }
+            ObjectId::Script(id) => {
+                self.scripts.same_allocation(&other.scripts)
+                    || self.scripts.get(&id) == other.scripts.get(&id)
+            }
+        }
     }
 
     /// What `derivation` derived, or `None` while it runs.
@@ -359,6 +495,7 @@ impl DonderProject {
                 .clips
                 .iter()
                 .filter_map(|clip| clip.effect())
+                .filter(|effect| effect.param_error.is_none())
                 .map(|effect| (&effect.definition, &effect.params));
             self.derivations(
                 accepted::MarkOrigin::Live,
@@ -395,6 +532,7 @@ impl DonderProject {
             .clips
             .iter()
             .filter_map(|clip| clip.effect())
+            .filter(|effect| effect.param_error.is_none())
             .map(|effect| (&effect.definition, &effect.params));
         let origin = accepted::MarkOrigin::Authored(sequence);
         let mut result = self.derivations(origin, clips, &sequence.composition.graph);
@@ -412,6 +550,51 @@ impl DonderProject {
         result
     }
 
+    /// Whether any script in this project failed to compile (editor mode).
+    pub fn has_broken_scripts(&self) -> bool {
+        self.scripts.values().any(ScriptDefinition::is_broken)
+    }
+
+    /// Whether `id` contains any broken script reference or parameter-mismatched
+    /// clip/operator node (editor mode).
+    pub fn show_has_broken_scripts(&self, id: ShowId) -> bool {
+        self.show_broken_summary(id).is_some()
+    }
+
+    /// The number of broken clips/operator nodes in `id` and the first error
+    /// message, if any (editor mode).
+    pub fn show_broken_summary(&self, id: ShowId) -> Option<(u32, String)> {
+        let composition = match id {
+            ShowId::Sequence(id) => self.get::<Sequence>(id).map(|s| &s.composition),
+            ShowId::Console(id) => self.get::<Console>(id).map(|c| &c.composition),
+        }?;
+        let mut count = 0u32;
+        let mut first: Option<String> = None;
+        for clip in &composition.clips {
+            if let Some(effect) = clip.effect()
+                && let Some(definition) = self.scripts.get(&effect.definition)
+                && let Some(reason) = effect.broken_reason(definition)
+            {
+                count = count.saturating_add(1);
+                if first.is_none() {
+                    first = Some(reason.to_string());
+                }
+            }
+        }
+        for node in &composition.graph.nodes {
+            if let crate::CompositionGraphNodeKind::Operator(operator) = &node.kind
+                && let Some(definition) = self.scripts.get(&operator.operator)
+                && let Some(reason) = operator.broken_reason(definition)
+            {
+                count = count.saturating_add(1);
+                if first.is_none() {
+                    first = Some(reason.to_string());
+                }
+            }
+        }
+        first.map(|message| (count, message))
+    }
+
     /// What the clips and operators of a sequence or console read, once.
     fn derivations<'a>(
         &'a self,
@@ -424,17 +607,21 @@ impl DonderProject {
         >,
         graph: &'a crate::CompositionGraph,
     ) -> Vec<crate::Derivation> {
-        let clips = clips.map(|(definition, overrides)| {
-            (
-                self.reusable::<crate::ScriptDefinition>()[definition].compiled(),
+        let clips = clips.filter_map(|(definition, overrides)| {
+            Some((
+                self.reusable::<crate::ScriptDefinition>()[definition].compiled()?,
                 overrides,
-            )
+            ))
         });
         let operators = graph.nodes.iter().filter_map(|node| match &node.kind {
-            crate::CompositionGraphNodeKind::Operator(operator) => Some((
-                self.reusable::<crate::ScriptDefinition>()[&operator.operator].compiled(),
-                &operator.params,
-            )),
+            crate::CompositionGraphNodeKind::Operator(operator)
+                if operator.param_error.is_none() =>
+            {
+                Some((
+                    self.reusable::<crate::ScriptDefinition>()[&operator.operator].compiled()?,
+                    &operator.params,
+                ))
+            }
             _ => None,
         });
         let mut derivations = Vec::new();

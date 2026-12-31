@@ -52,10 +52,10 @@ export function SequenceTransportControls({
       <IconButton icon={ChevronLeft} label="Step backward" command="edit.moveLeft" disabled={unsupported} onClick={() => { stepFrame(-1); }} />
       <IconButton icon={ChevronRight} label="Step forward" command="edit.moveRight" disabled={unsupported} onClick={() => { stepFrame(1); }} />
       {desktop&&<LiveOutputButton liveOutput={liveOutput} />}
-      <IconButton icon={Monitor} label="Preview" pressed={previewOpen} onClick={() => void runSnapshotCommand(() => commands.setPreviewWindowOpen(!previewOpen))} />
+      <IconButton icon={Monitor} label="Preview" command="view.togglePreviewWindow" pressed={previewOpen} onClick={() => void runSnapshotCommand(() => commands.setPreviewWindowOpen(!previewOpen))} />
       <IconButton icon={Workflow} label="Layer graph" command="view.openLayerGraph" onClick={openLayerGraph} />
       <IconButton icon={Scissors} label="Slice clips" command="sequence.toggleSliceTool" pressed={sliceTool} onClick={toggleSliceTool} />
-      <IconButton icon={Magnet} label={snapping ? "Snap: on, Alt bypasses" : "Snap: off, Alt snaps"} pressed={snapping} onClick={() => { toggleSequenceSnap(); }} />
+      <IconButton icon={Magnet} label={snapping ? "Snap: on, Alt bypasses" : "Snap: off, Alt snaps"} command="view.toggleSequenceSnap" pressed={snapping} onClick={() => { toggleSequenceSnap(); }} />
       <IconButton icon={Music} label="Choose audio" onClick={() => void chooseAudio(document)} />
       <DerivedDataBadge status={document.derivedData} />
       {transport.state === "error" && transport.lastError !== null && <Badge icon={AudioLines} tip={transport.lastError}>Audio failed</Badge>}

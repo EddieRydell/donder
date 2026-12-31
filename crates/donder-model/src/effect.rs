@@ -41,6 +41,25 @@ pub struct Effect {
     pub definition: ScriptId,
     /// Overrides of the effect's parameters; the rest follow its defaults.
     pub params: IndexMap<Identifier, ParamValue>,
+    /// Preserved raw canonical parameter values when `definition` is broken
+    /// or `param_error` is set, so saving the document never loses authored parameters.
+    pub raw_params: IndexMap<Identifier, String>,
+    /// Per-instance error when `definition` compiled, but this clip's authored
+    /// parameters do not match the current script schema (editor mode).
+    pub param_error: Option<String>,
+}
+
+impl Effect {
+    /// Whether this clip cannot play because its script failed to compile or
+    /// its authored parameters do not match the script schema.
+    pub fn is_broken(&self, definition: &ScriptDefinition) -> bool {
+        definition.is_broken() || self.param_error.is_some()
+    }
+
+    /// Why this clip cannot play, if either its script or its parameters are broken.
+    pub fn broken_reason<'a>(&'a self, definition: &'a ScriptDefinition) -> Option<&'a str> {
+        definition.broken_reason().or(self.param_error.as_deref())
+    }
 }
 
 /// When a clip plays.
@@ -304,34 +323,91 @@ pub enum GradientValue {
 /// run operators.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ScriptDefinition {
-    compiled: CheckedDefinition,
+    body: ScriptBody,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum ScriptBody {
+    Ready(CheckedDefinition),
+    /// A script that failed to compile in editor mode; references remain intact
+    /// while playback skips it and the GUI highlights it for repair.
+    Broken {
+        kind: DeclarationKind,
+        name: Identifier,
+        reason: String,
+    },
 }
 
 impl ScriptDefinition {
     pub fn new(compiled: CheckedDefinition) -> Self {
-        Self { compiled }
+        Self {
+            body: ScriptBody::Ready(compiled),
+        }
     }
+
+    pub fn broken(kind: DeclarationKind, name: Identifier, reason: impl Into<String>) -> Self {
+        Self {
+            body: ScriptBody::Broken {
+                kind,
+                name,
+                reason: reason.into(),
+            },
+        }
+    }
+
+    pub fn is_broken(&self) -> bool {
+        matches!(self.body, ScriptBody::Broken { .. })
+    }
+
+    pub fn broken_reason(&self) -> Option<&str> {
+        match &self.body {
+            ScriptBody::Ready(_) => None,
+            ScriptBody::Broken { reason, .. } => Some(reason.as_str()),
+        }
+    }
+
     pub fn kind(&self) -> DeclarationKind {
-        self.compiled.kind()
+        match &self.body {
+            ScriptBody::Ready(compiled) => compiled.kind(),
+            ScriptBody::Broken { kind, .. } => *kind,
+        }
     }
+
     pub fn name(&self) -> &str {
-        self.compiled.name().as_str()
+        match &self.body {
+            ScriptBody::Ready(compiled) => compiled.name().as_str(),
+            ScriptBody::Broken { name, .. } => name.as_str(),
+        }
     }
+
     pub fn params(&self) -> &[ParamDecl] {
-        self.compiled.params()
+        match &self.body {
+            ScriptBody::Ready(compiled) => compiled.params(),
+            ScriptBody::Broken { .. } => &[],
+        }
     }
+
     /// The operator's inputs, in declaration order; an effect has none.
     pub fn inputs(&self) -> impl Iterator<Item = &Identifier> {
-        self.compiled
-            .inputs()
-            .iter()
-            .map(|OperatorInputDecl { name }| name)
+        let slice: &[OperatorInputDecl] = match &self.body {
+            ScriptBody::Ready(compiled) => compiled.inputs(),
+            ScriptBody::Broken { .. } => &[],
+        };
+        slice.iter().map(|OperatorInputDecl { name }| name)
     }
-    pub(crate) fn compiled(&self) -> &CheckedDefinition {
-        &self.compiled
+
+    pub(crate) fn compiled(&self) -> Option<&CheckedDefinition> {
+        match &self.body {
+            ScriptBody::Ready(compiled) => Some(compiled),
+            ScriptBody::Broken { .. } => None,
+        }
     }
+
     pub fn description(&self) -> Option<&str> {
-        self.compiled.description()
+        match &self.body {
+            ScriptBody::Ready(compiled) => compiled.description(),
+            ScriptBody::Broken { .. } => None,
+        }
     }
 }
 

@@ -37,6 +37,12 @@ pub struct RecoveryObject {
     pub(crate) name: Identifier,
 }
 
+impl RecoveryObject {
+    pub fn name(&self) -> &str {
+        self.name.as_str()
+    }
+}
+
 /// Read every document at `paths`, reporting its syntax errors, and list what
 /// each declares. Scripts the load compiled already reported their errors.
 pub(crate) fn analyze_project_documents(
@@ -65,6 +71,15 @@ pub(crate) fn analyze_project_documents(
                     objects: Vec::new(),
                     first_name: None,
                 },
+            );
+            continue;
+        }
+        if format == SourceDocumentFormat::Data
+            && let Some((text, read)) = cache.read_cached(&path)
+        {
+            documents.insert(
+                path.clone(),
+                recovery_from_read(&path, &text, &read, diagnostics),
             );
             continue;
         }
@@ -147,6 +162,15 @@ fn analyze_data_text(
     diagnostics: &mut Vec<IoDiagnostic>,
 ) -> RecoveryDocument {
     let read = cache.read(path, text);
+    recovery_from_read(path, text, &read, diagnostics)
+}
+
+fn recovery_from_read(
+    path: &Utf8Path,
+    text: &str,
+    read: &crate::check_cache::ReadDocument,
+    diagnostics: &mut Vec<IoDiagnostic>,
+) -> RecoveryDocument {
     for diagnostic in &read.diagnostics {
         push_diagnostic(diagnostics, data_diagnostic(path, text, diagnostic.clone()));
     }

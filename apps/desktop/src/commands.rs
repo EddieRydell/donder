@@ -9,15 +9,14 @@ use crate::desktop_state::DesktopState;
 use crate::persistence::{PersistedPreviewWindowState, ProjectRestoreState};
 use donder_editor::dto::{
     AppSettings, AppSnapshot, AudioTransportState, EditorViewMode, GuiDocumentChange,
-    GuiDocumentRequest, GuiEdit, GuiEditUpdate, GuiField, GuiObjectRef, GuiSite, GuiValue,
-    PlaybackRange, PlaybackSpeed, ProjectSearchRequest, ProjectSearchResponse,
-    SequenceClipRasterRequest, SequenceClipRasterResponse, SequenceClipRasterResultBatch,
-    SequenceSelection, ViewStateUpdate, WorkspacePathChangePlan, WorkspacePathChangeRequest,
+    GuiDocumentRequest, GuiEdit, GuiEditUpdate, GuiField, GuiSite, GuiValue, PlaybackRange,
+    PlaybackSpeed, ProjectSearchRequest, ProjectSearchResponse, SequenceClipRasterRequest,
+    SequenceClipRasterResponse, SequenceClipRasterResultBatch, SequenceSelection, ViewStateUpdate,
+    WorkspacePathChangePlan, WorkspacePathChangeRequest,
 };
 
 mod app;
 mod audio;
-mod capture;
 mod cloud;
 mod editor;
 mod learn;
@@ -30,7 +29,6 @@ mod workspace;
 
 pub(crate) use app::*;
 pub(crate) use audio::*;
-pub(crate) use capture::*;
 pub(crate) use cloud::*;
 pub(crate) use editor::*;
 pub(crate) use learn::*;
@@ -64,6 +62,9 @@ pub(crate) fn register(builder: Builder<tauri::Wry>) -> Builder<tauri::Wry> {
         language_server_send,
         apply_text_edits,
         include_document,
+        analyze_project_repairs,
+        apply_project_repairs,
+        choose_repair_file,
         save_all,
         request_transition,
         complete_close,
@@ -118,9 +119,6 @@ pub(crate) fn register(builder: Builder<tauri::Wry>) -> Builder<tauri::Wry> {
         set_preview_appearance,
         set_live_output_active,
         start_output_test,
-        start_fixture_capture,
-        choose_capture_video,
-        capture_fixture,
         set_preview_window_open,
         get_perform_snapshot,
         start_performing,

@@ -102,3 +102,82 @@ pub(crate) fn toggle_project_tree(state: State<'_, DesktopState>) -> AppSnapshot
         snapshot.workspace_layout.sidebar_collapsed = !snapshot.workspace_layout.sidebar_collapsed;
     })
 }
+
+/// Analyze repairable issues across the project, optionally scanning deferred
+/// sequences that import any of `extra_script_paths`.
+#[tauri::command(async)]
+#[specta::specta]
+pub(crate) fn analyze_project_repairs(
+    extra_script_paths: Vec<String>,
+    state: State<'_, DesktopState>,
+) -> Result<donder_editor::dto::ProjectRepairPlan, String> {
+    state.analyze_project_repairs(extra_script_paths)
+}
+
+/// Apply selected project repairs and re-check the project.
+#[tauri::command(async)]
+#[specta::specta]
+pub(crate) fn apply_project_repairs(
+    project_epoch: u32,
+    extra_script_paths: Vec<String>,
+    choices: Vec<donder_editor::dto::RepairChoice>,
+    state: State<'_, DesktopState>,
+) -> Result<AppSnapshot, String> {
+    state.apply_project_repairs(project_epoch, extra_script_paths, choices)
+}
+
+/// Choose a replacement file for a missing asset or document during repair,
+/// returning its project-relative path (importing external assets when appropriate).
+#[tauri::command]
+#[specta::specta]
+pub(crate) fn choose_repair_file(
+    filter: Option<String>,
+    state: State<'_, DesktopState>,
+) -> Result<Option<String>, String> {
+    let snapshot = state.snapshot();
+    let project_root = snapshot
+        .project_root
+        .as_deref()
+        .ok_or_else(|| "No project is loaded.".to_string())?;
+    let mut dialog = rfd::FileDialog::new().set_directory(project_root);
+    let asset_dir = match filter.as_deref() {
+        Some("audio") => {
+            dialog = dialog.add_filter("Audio", crate::audio::AUDIO_EXTENSIONS);
+            Some("audio")
+        }
+        Some("font") => {
+            dialog = dialog.add_filter("Font", &["ttf", "otf"]);
+            Some("fonts")
+        }
+        Some("image") => {
+            dialog = dialog.add_filter("Image", &["png", "jpg", "jpeg", "gif", "bmp", "webp"]);
+            Some("images")
+        }
+        Some("donder") => {
+            dialog = dialog.add_filter("Donder document", &["donder"]);
+            None
+        }
+        _ => Some("assets"),
+    };
+    let Some(path) = dialog.pick_file() else {
+        return Ok(None);
+    };
+    match asset_dir {
+        Some(directory) => super::import_external_asset(&snapshot, &path, directory).map(Some),
+        None => {
+            let selected = fs::canonicalize(&path)
+                .map_err(|error| format!("Could not read the selected file: {error}"))?;
+            let root = fs::canonicalize(project_root)
+                .map_err(|error| format!("Could not resolve project directory: {error}"))?;
+            if !selected.starts_with(&root) {
+                return Err("Choose a Donder document inside the current project.".into());
+            }
+            selected
+                .strip_prefix(&root)
+                .ok()
+                .and_then(|rel| rel.to_str())
+                .map(|rel| Some(rel.replace('\\', "/")))
+                .ok_or_else(|| "The selected path is not valid UTF-8.".into())
+        }
+    }
+}

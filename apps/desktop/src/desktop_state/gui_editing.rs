@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use donder_editor::GuiMutationError;
-use donder_editor::dto::{GuiProblem, GuiSite};
+use donder_editor::dto::GuiProblem;
 use donder_project_io::ProjectSession;
 
 use super::{DesktopState, generated_source_texts, lock_unpoisoned};
@@ -89,7 +89,20 @@ impl DesktopState {
         } else if let Err(error) = self.load_for_path(camino::Utf8Path::new(&request.path)) {
             donder_editor::blocked(error, self.snapshot().diagnostics)
         } else if let Some(project) = self.project_session() {
-            donder_editor::project_gui_document(Some(&project), &request)
+            let mut document = donder_editor::project_gui_document(Some(&project), &request);
+            if let donder_editor::dto::GuiDocument::Project {
+                document: project_doc,
+            } = &mut document
+            {
+                for deferred in self.deferred_usage_partial_errors() {
+                    if !project_doc.partial_errors.iter().any(|existing| {
+                        existing.path == deferred.path && existing.object_key == deferred.object_key
+                    }) {
+                        project_doc.partial_errors.push(deferred);
+                    }
+                }
+            }
+            document
         } else {
             donder_editor::blocked(
                 "The current project source is not ready for GUI editing.",
@@ -161,14 +174,13 @@ impl DesktopState {
         request: GuiDocumentRequest,
         edit: GuiEdit,
     ) -> GuiEditUpdate {
-        let site = edit.site();
         let (request, edit) = match self.move_renamed_file(request, edit) {
             Ok(moved) => moved,
             Err(problem) => return self.gui_edit_error(problem),
         };
         let _authoring = lock_unpoisoned(&self.authoring);
-        let prepared = self.prepare_gui_edit(&request, site, |session| {
-            donder_editor::apply_edit(session, &request, edit)
+        let prepared = self.prepare_gui_edit(&request, Some(&edit), |session| {
+            donder_editor::apply_edit(session, &request, edit.clone())
         });
         let (mut prepared, mut outcome) = match prepared {
             Ok(prepared) => prepared,
@@ -506,10 +518,10 @@ impl DesktopState {
     pub(super) fn mutate_gui_project_locked<T>(
         &self,
         request: &GuiDocumentRequest,
-        edit_site: Option<GuiSite>,
+        edit: Option<&GuiEdit>,
         mutate: impl FnOnce(&mut ProjectSession) -> Result<T, GuiMutationError>,
     ) -> Result<(GuiEditUpdate, T), GuiProblem> {
-        let (prepared, value) = self.prepare_gui_edit(request, edit_site, mutate)?;
+        let (prepared, value) = self.prepare_gui_edit(request, edit, mutate)?;
         if !prepared.changes.is_empty() {
             return Err(GuiProblem::without_site(format!(
                 "This edit would also change other objects. {}.",
@@ -525,7 +537,7 @@ impl DesktopState {
     fn prepare_gui_edit<T>(
         &self,
         request: &GuiDocumentRequest,
-        edit_site: Option<GuiSite>,
+        edit: Option<&GuiEdit>,
         mutate: impl FnOnce(&mut ProjectSession) -> Result<T, GuiMutationError>,
     ) -> Result<(PreparedGuiEdit, T), GuiProblem> {
         lock_unpoisoned(&self.pending_gui_edit).take();
@@ -539,22 +551,18 @@ impl DesktopState {
             .ok_or_else(|| GuiProblem::without_site("No project is loaded."))?;
         let object =
             donder_editor::resolve_request(&before, request).map_err(GuiProblem::without_site)?;
-        let before = if object.needs_all_sequences(edit_site.as_ref()) {
+        let before = if object.needs_all_sequences(&before, edit) {
             self.complete_project().map_err(GuiProblem::without_site)?
         } else {
             before
         };
         let mut edited = (*before).clone();
+        let edit_site = edit.and_then(GuiEdit::site);
         let refused = |edited: &ProjectSession, error| {
             donder_editor::refusal(&before, edited, request, edit_site.clone(), error)
         };
-        let mut affected_paths = donder_editor::affected_paths(&before, request)
-            .map_err(|error| refused(&edited, error))?;
         let value = mutate(&mut edited).map_err(|error| refused(&edited, error))?;
-        affected_paths.extend(
-            donder_editor::affected_paths(&edited, request)
-                .map_err(|error| refused(&edited, error))?,
-        );
+        let affected_paths = donder_editor::affected_paths(&before, &edited);
         let repairs = edited.take_repairs();
         let changes = donder_editor::repair_changes(&before, &repairs);
         Ok((

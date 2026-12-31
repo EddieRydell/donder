@@ -133,11 +133,18 @@ pub(crate) fn project_problems(
     validate_routes(project, &counts, &mut found);
     validate_root(project, &mut found);
     problems.extend(found.into_iter().map(at(project.root().id)));
+    let reuse_sequences = previous.filter(|old| project.sequences_targets_unchanged_from(old));
     use rayon::prelude::*;
     let sequences = project
         .objects::<crate::Sequence>()
         .collect::<Vec<_>>()
         .into_par_iter()
+        .filter(|(id, sequence)| {
+            !reuse_sequences.is_some_and(|old| {
+                old.get::<crate::Sequence>(*id)
+                    .is_some_and(|prev| std::ptr::eq(prev, *sequence))
+            })
+        })
         .map(|(id, sequence)| {
             let mut found = Vec::new();
             sequence_problems(project, id, sequence, None, &mut found);
@@ -145,12 +152,18 @@ pub(crate) fn project_problems(
         })
         .collect::<Vec<_>>();
     problems.extend(sequences.into_iter().flatten());
-    for (console_id, console) in project.objects::<crate::Console>() {
-        let mut found = Vec::new();
-        if let Err(problem) = console_problems(project, console, &mut found) {
-            found.push(problem);
+    let skip_consoles = reuse_sequences.is_some_and(|old| {
+        project.consoles.same_allocation(&old.consoles)
+            && project.input_devices.same_allocation(&old.input_devices)
+    });
+    if !skip_consoles {
+        for (console_id, console) in project.objects::<crate::Console>() {
+            let mut found = Vec::new();
+            if let Err(problem) = console_problems(project, console, &mut found) {
+                found.push(problem);
+            }
+            problems.extend(found.into_iter().map(at(console_id)));
         }
-        problems.extend(found.into_iter().map(at(console_id)));
     }
     problems
 }
@@ -601,6 +614,9 @@ fn validate_composition(
         let definition = project
             .get::<crate::ScriptDefinition>(operator.operator)
             .unwrap_or_else(|| unreachable!("the graph's operators were found"));
+        if operator.is_broken(definition) {
+            continue;
+        }
         let problem = |problem| CompositionProblem::Param {
             node: node.clone(),
             problem,
@@ -674,13 +690,7 @@ fn validate_composition(
                     return Ok(());
                 }
                 validate_target(project, clip.target)?;
-                validate_params(
-                    project,
-                    &effect.definition,
-                    &effect.params,
-                    &mark_keys,
-                    clock,
-                )
+                validate_params(project, effect, &mark_keys, clock)
             }
             // An automation's checks read the clips and nodes it binds.
             ClipContent::Automation(automation) => {
@@ -756,6 +766,11 @@ fn validate_automation(
         if !binding.window.is_normalized() {
             return Err(problem(BindingProblem::WindowOutOfRange));
         }
+        if target_is_broken(project, &composition.graph, &binding.target, |clip| {
+            composition.clip(clip).and_then(Clip::bindable)
+        }) {
+            continue;
+        }
         let declaration =
             automation_target_param(project, composition, &binding.target).map_err(problem)?;
         if declaration.automation_mapping().is_none() {
@@ -786,16 +801,25 @@ fn validate_target(
 /// and every parameter without a default supplied.
 fn validate_params(
     project: &DonderProject,
-    definition: &crate::effect::ScriptId,
-    overrides: &IndexMap<Identifier, ParamValue>,
+    effect: &crate::effect::Effect,
     mark_keys: &HashSet<&MarkCollectionId>,
     clock: Clock,
 ) -> Result<(), ClipProblem> {
+    if effect.param_error.is_some()
+        && project
+            .get::<crate::ScriptDefinition>(effect.definition)
+            .is_some()
+    {
+        return Ok(());
+    }
     let definition = project
-        .script(*definition, DeclarationKind::Effect)
+        .script(effect.definition, DeclarationKind::Effect)
         .map_err(ClipProblem::Definition)?;
-    validate_overrides(definition.params(), overrides).map_err(ClipProblem::Param)?;
-    for (name, value) in overrides {
+    if effect.is_broken(definition) {
+        return Ok(());
+    }
+    validate_overrides(definition.params(), &effect.params).map_err(ClipProblem::Param)?;
+    for (name, value) in &effect.params {
         validate_param_references(project, name, value, mark_keys, clock)
             .map_err(ClipProblem::Param)?;
     }
@@ -1043,36 +1067,43 @@ fn validate_event<'a>(
                 if !window.is_normalized() {
                     return Err(EventProblem::WindowOutOfRange(target.param().clone()));
                 }
-                let declaration =
-                    target_param(project, &console.composition.graph, target, |clip| {
-                        console
-                            .clip(clip)
-                            .and_then(Clip::effect)
-                            .map(|effect| effect.definition)
-                    })
-                    .map_err(|problem| match problem {
-                        BindingProblem::MissingClip => EventProblem::MissingClip,
-                        BindingProblem::MissingNode => EventProblem::MissingNode,
-                        BindingProblem::MissingParam => {
-                            EventProblem::UnknownParam(target.param().clone())
-                        }
-                        BindingProblem::WindowOutOfRange
-                        | BindingProblem::NotAutomatable
-                        | BindingProblem::OwnCurve => {
-                            unreachable!("a target's parameter is missing or found")
-                        }
-                    })?;
+                let broken =
+                    target_is_broken(project, &console.composition.graph, target, |clip| {
+                        console.clip(clip).and_then(Clip::effect)
+                    });
+                if !broken {
+                    let declaration =
+                        target_param(project, &console.composition.graph, target, |clip| {
+                            console
+                                .clip(clip)
+                                .and_then(Clip::effect)
+                                .map(|effect| effect.definition)
+                        })
+                        .map_err(|problem| match problem {
+                            BindingProblem::MissingClip => EventProblem::MissingClip,
+                            BindingProblem::MissingNode => EventProblem::MissingNode,
+                            BindingProblem::MissingParam => {
+                                EventProblem::UnknownParam(target.param().clone())
+                            }
+                            BindingProblem::WindowOutOfRange
+                            | BindingProblem::NotAutomatable
+                            | BindingProblem::OwnCurve => {
+                                unreachable!("a target's parameter is missing or found")
+                            }
+                        })?;
+                    let param = target.param();
+                    if declaration.automation_mapping().is_none() {
+                        return Err(EventProblem::NotAutomatable(param.clone()));
+                    }
+                    if console
+                        .composition
+                        .param_value(target)
+                        .is_some_and(|value| value.follows_curve(declaration))
+                    {
+                        return Err(EventProblem::OwnCurve(param.clone()));
+                    }
+                }
                 let param = target.param();
-                if declaration.automation_mapping().is_none() {
-                    return Err(EventProblem::NotAutomatable(param.clone()));
-                }
-                if console
-                    .composition
-                    .param_value(target)
-                    .is_some_and(|value| value.follows_curve(declaration))
-                {
-                    return Err(EventProblem::OwnCurve(param.clone()));
-                }
                 // One control sets a parameter, by every event it answers.
                 if console.events.iter().any(|other| {
                     other.control != on.control
@@ -1135,6 +1166,12 @@ fn validate_played<'a>(
     let Some(effect) = clip.effect() else {
         return;
     };
+    if project
+        .get::<crate::ScriptDefinition>(effect.definition)
+        .is_some_and(|definition| effect.is_broken(definition))
+    {
+        return;
+    }
     for value in clip.played() {
         let mut check = || {
             let mapping = match param_mapping(project, &effect.definition, &value.param) {
@@ -1310,6 +1347,37 @@ pub fn automation_target_param<'a>(
             .and_then(Clip::bindable)
             .map(|effect| effect.definition)
     })
+}
+
+fn target_is_broken<'a>(
+    project: &DonderProject,
+    graph: &CompositionGraph,
+    target: &AutomationTarget,
+    clip_effect: impl FnOnce(ClipId) -> Option<&'a crate::effect::Effect>,
+) -> bool {
+    match target {
+        AutomationTarget::ClipParam { clip_id, .. } => clip_effect(*clip_id)
+            .and_then(|effect| {
+                project
+                    .get::<crate::ScriptDefinition>(effect.definition)
+                    .map(|definition| effect.is_broken(definition))
+            })
+            .unwrap_or(false),
+        AutomationTarget::CompositionNodeParam { node_id, .. } => graph
+            .nodes
+            .iter()
+            .find(|node| &node.id == node_id)
+            .and_then(|node| match &node.kind {
+                CompositionGraphNodeKind::Operator(operator) => Some(operator),
+                _ => None,
+            })
+            .and_then(|operator| {
+                project
+                    .get::<crate::ScriptDefinition>(operator.operator)
+                    .map(|definition| operator.is_broken(definition))
+            })
+            .unwrap_or(false),
+    }
 }
 
 /// The declaration a sequence's or console's automation target addresses;

@@ -6,7 +6,10 @@ import { documentSync, useAppStore } from "../store";
 import type { PersistedEditorViewState, TextDocumentSyntax } from "../types";
 import type { TextNavigation } from "../workspace/navigation";
 import { contentEdits } from "./source/languageClient";
-import { editorOptions, languageForSyntax, monaco } from "./source/monaco";
+import { codeEditorOptions, editorOptions, languageForSyntax, monaco } from "./source/monaco";
+
+/** In-memory Monaco view states (scroll, cursor, folds) kept across tab switches and remounts within a project epoch. */
+const sessionViewStates = new Map<string, monaco.editor.ICodeEditorViewState>();
 
 /**
  * A project document's text in Monaco, with the language server attached.
@@ -21,7 +24,6 @@ export function TextEditor({
   openPaths,
   syntax,
   readOnly,
-  restore,
   navigation,
   clearNavigation,
   onViewState
@@ -35,25 +37,30 @@ export function TextEditor({
   openPaths: string[];
   syntax: TextDocumentSyntax;
   readOnly: boolean;
-  restore: PersistedEditorViewState | undefined;
   navigation: TextNavigation | null;
   clearNavigation: (value: null) => void;
   onViewState: (path: string, state: PersistedEditorViewState) => void;
 }) {
   const host = useRef<HTMLDivElement | null>(null);
   const editor = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
+  const lightbulbs = useRef<monaco.editor.IEditorDecorationsCollection | null>(null);
   const applying = useRef(false);
-  const restored = useRef(new Set<string>());
+  const restoring = useRef(false);
   const latest = useRef({ onViewState });
   useEffect(() => { latest.current = { onViewState }; });
   const textReload = useAppStore((store) => store.textReload);
+  const codeEditor = useAppStore((store) => store.snapshot?.settings.codeEditor);
 
   useEffect(() => {
     if (host.current === null) return;
-    const created = monaco.editor.create(host.current, { ...editorOptions(), model: null });
+    const initialCode = useAppStore.getState().snapshot?.settings.codeEditor;
+    const created = monaco.editor.create(host.current, { ...editorOptions(), ...codeEditorOptions(initialCode), model: null });
     created.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => { runCommand("file.save"); });
     editor.current = created;
+    lightbulbs.current = created.createDecorationsCollection();
     return () => {
+      lightbulbs.current?.clear();
+      lightbulbs.current = null;
       created.dispose();
       editor.current = null;
     };
@@ -64,43 +71,98 @@ export function TextEditor({
     const current = editor.current;
     if (current === null) return;
     const uri = monaco.Uri.file(`${root}/${path}`);
+    const uriString = uri.toString();
+    const stateKey = `${epoch}:${path}`;
     const language = languageForSyntax(syntax);
     const subscriptions: monaco.IDisposable[] = [];
     let cancelled = false;
+    let activeModel: monaco.editor.ITextModel | null = null;
+    let fixableByLine = new Map<number, { lineNumber: number; column: number }>();
+
+    const captureViewState = () => {
+      if (restoring.current || activeModel === null || current.getModel() !== activeModel) return;
+      const viewState = current.saveViewState();
+      if (viewState !== null) sessionViewStates.set(stateKey, viewState);
+      const selection = current.getSelection();
+      if (selection === null) return;
+      latest.current.onViewState(path, {
+        cursorAnchor: activeModel.getOffsetAt(selection.getSelectionStart()),
+        cursorHead: activeModel.getOffsetAt(selection.getPosition()),
+        scrollTop: current.getScrollTop()
+      });
+    };
+
+    const refreshLightbulbs = () => {
+      const items = desktopLanguageClient(root)?.fixableDiagnostics(uriString) ?? [];
+      fixableByLine = new Map(items.map((item) => [item.lineNumber, item]));
+      lightbulbs.current?.set(items.map((item) => ({
+        range: new monaco.Range(item.lineNumber, 1, item.lineNumber, 1),
+        options: {
+          isWholeLine: false,
+          glyphMarginClassName: "codicon codicon-lightbulb donder-gutter-lightbulb",
+          glyphMarginHoverMessage: { value: "Quick Fix (Ctrl+.)" },
+          stickiness: monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges
+        }
+      })));
+    };
+
     const show = (model: monaco.editor.ITextModel) => {
+      activeModel = model;
       if (model.getLanguageId() !== language) monaco.editor.setModelLanguage(model, language);
-      current.setModel(model);
-      desktopLanguageClient(root)?.attach(model);
-      const state = restore;
-      if (state !== undefined && !restored.current.has(path)) {
-        restored.current.add(path);
-        const anchor = model.getPositionAt(state.cursorAnchor);
-        const head = model.getPositionAt(state.cursorHead);
-        current.setSelection(new monaco.Selection(anchor.lineNumber, anchor.column, head.lineNumber, head.column));
-        current.setScrollTop(state.scrollTop);
+      restoring.current = true;
+      try {
+        current.setModel(model);
+        const savedView = sessionViewStates.get(stateKey);
+        if (savedView !== undefined) {
+          current.restoreViewState(savedView);
+        } else {
+          const persisted = useAppStore.getState().restoreState?.editorStates[path];
+          if (persisted !== undefined) {
+            const anchor = model.getPositionAt(persisted.cursorAnchor);
+            const head = model.getPositionAt(persisted.cursorHead);
+            current.setSelection(new monaco.Selection(anchor.lineNumber, anchor.column, head.lineNumber, head.column));
+            current.setScrollTop(persisted.scrollTop);
+          }
+        }
+      } finally {
+        restoring.current = false;
       }
-      const save = () => {
-        const selection = current.getSelection();
-        if (selection === null) return;
-        latest.current.onViewState(path, {
-          cursorAnchor: model.getOffsetAt(selection.getSelectionStart()),
-          cursorHead: model.getOffsetAt(selection.getPosition()),
-          scrollTop: current.getScrollTop()
-        });
-      };
+      const client = desktopLanguageClient(root);
+      client?.attach(model);
+      refreshLightbulbs();
+      if (client !== null) {
+        subscriptions.push(
+          client.onDiagnostics((changedUri) => {
+            if (changedUri === uriString) refreshLightbulbs();
+          })
+        );
+      }
       subscriptions.push(
         model.onDidChangeContent((event) => {
           if (!applying.current) documentSync.queue(epoch, path, contentEdits(event), () => model.getValue());
         }),
-        current.onDidChangeCursorSelection(save),
-        current.onDidScrollChange(save)
+        current.onDidChangeCursorSelection(captureViewState),
+        current.onDidScrollChange(captureViewState),
+        current.onMouseDown((event) => {
+          if (event.target.type !== monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN) return;
+          const line = event.target.position.lineNumber;
+          const fix = fixableByLine.get(line);
+          if (fix === undefined) return;
+          event.event.preventDefault();
+          current.focus();
+          current.setPosition({ lineNumber: fix.lineNumber, column: fix.column });
+          current.trigger("gutter", "editor.action.quickFix", null);
+        })
       );
     };
     const existing = monaco.editor.getModel(uri);
     if (existing !== null && documentSync.revision(epoch, path) !== null) {
       show(existing);
     } else {
+      restoring.current = true;
       current.setModel(null);
+      restoring.current = false;
+      lightbulbs.current?.clear();
       void commands.documentText(epoch, path).then((document) => {
         if (cancelled) return;
         const model = monaco.editor.getModel(uri) ?? monaco.editor.createModel(document.text, language, uri);
@@ -110,17 +172,23 @@ export function TextEditor({
       }).catch((error: unknown) => { useAppStore.getState().reportFailure("command", errorMessage(error)); });
     }
     return () => {
+      captureViewState();
       cancelled = true;
+      lightbulbs.current?.clear();
       for (const subscription of subscriptions) subscription.dispose();
     };
-  }, [epoch, path, restore, root, syntax]);
+  }, [epoch, path, root, syntax]);
 
   useEffect(() => {
     const open = new Set(openPaths.map((open) => monaco.Uri.file(`${root}/${open}`).toString()));
     for (const model of monaco.editor.getModels()) {
       if (model.uri.scheme === "file" && !open.has(model.uri.toString())) model.dispose();
     }
-  }, [openPaths, root]);
+    const prefix = `${epoch}:`;
+    for (const key of [...sessionViewStates.keys()]) {
+      if (!key.startsWith(prefix)) sessionViewStates.delete(key);
+    }
+  }, [epoch, openPaths, root]);
 
   // The backend's text changed some other way: a reload, a GUI edit, a rename.
   useEffect(() => {
@@ -136,6 +204,10 @@ export function TextEditor({
   }, [epoch, path, revision, root, textReload]);
 
   useEffect(() => { editor.current?.updateOptions({ readOnly }); }, [readOnly]);
+
+  useEffect(() => {
+    if (codeEditor !== undefined) editor.current?.updateOptions(codeEditorOptions(codeEditor));
+  }, [codeEditor]);
 
   useEffect(() => {
     const current = editor.current;

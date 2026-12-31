@@ -1,221 +1,714 @@
-import { guiObjectKey, sameGuiObject } from "../../../workspace/guiIdentity";
-import { ChevronLeft, X } from "lucide-react";
-import { Fragment, useState } from "react";
+import { desktop } from "#host";
+import {
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  Cable,
+  ChevronDown,
+  ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  CircuitBoard,
+  ExternalLink,
+  GripVertical,
+  Lightbulb,
+  Plus,
+  Square,
+  Unplug,
+  X
+} from "lucide-react";
+import { useMemo, useState, type DragEvent, type MouseEvent } from "react";
 import { useAppStore } from "../../../store";
+import { THEME_METRICS } from "../../../theme";
+import type { GuiPixelRoute, PatchFixtureTarget, PatchGuiDocument, SetupController } from "../../../types";
+import { guiObjectKey } from "../../../workspace/guiIdentity";
+import { navigateToGuiObject } from "../../../workspace/navigation";
+import { countOf } from "../../count";
+import { Button, ContextMenuArea, IconButton, MenuButton, Select, Tabs, TextField, type TabOption } from "../../kit";
 import { put, site } from "../edits";
-import type { GuiField, GuiPixelRoute, PatchGuiDocument } from "../../../types";
-import { AddRow, ContextMenuArea, Field, IconButton, NumberField, Select, Tip, Toggle } from "../../kit";
-import { outputTestEntries, useOutputTesting } from "../outputTest";
-import { useFieldProblem } from "../problems";
-import { ReferenceInput } from "../setup/PatchInputs";
-import { ColorPicker } from "../../ColorPicker";
+import { outputTestEntries, stopOutputTest, useOutputTesting } from "../outputTest";
+import { PatchInspector } from "./PatchInspector";
+import {
+  RGBW_ORDER,
+  RGB_ORDER,
+  WHITE,
+  buildControllerGroups,
+  buildPatchIndex,
+  firstPort,
+  makeDefaultRoute,
+  moveRouteToTarget,
+  nextRouteId,
+  portLabel,
+  reorderRouteOnPort,
+  type IndexedRoute
+} from "./patchModel";
 
-type Controller = PatchGuiDocument["controllers"][number];
-type Place = PatchGuiDocument["placements"][number]["place"];
+type PatchTab = "routes" | "unpatched";
+type QuickEncoding = "rgb" | "rgbw" | "channels";
 
-/** GRB: WS2811 and WS2812 pixels read green, red, then blue. */
-const RGB_ORDER: [number, number, number] = [1, 0, 2];
-const RGBW_ORDER: [number, number, number, number] = [1, 0, 2, 3];
-const ENCODINGS = [{ value: "rgb", label: "RGB" }, { value: "rgbw", label: "RGBW" }, { value: "channels", label: "Channels" }] as const;
-/** The most channels a pixel of a Channels output takes. */
-const MAX_CHANNEL_COLORS = 4;
-const WHITE = "#ffffff";
-const STARTS = [{ value: "next", label: "After previous" }, { value: "channel", label: "Channel" }] as const;
-const COMPONENT_LETTERS = "RGBW";
+const QUICK_ENCODINGS = [
+  { value: "rgb", label: "RGB (GRB)" },
+  { value: "rgbw", label: "RGBW (GRBW)" },
+  { value: "channels", label: "Channels" }
+] as const;
 
-const COMPONENTS = [0, 1, 2, 3];
-const distinct = (order: number[]) => new Set(order).size === order.length;
-/** Every color order, as the component each channel carries. */
-/** An encoding that orders red, green, blue and white across its channels. */
-type OrderedEncoding = Extract<GuiPixelRoute["encoding"], { order: readonly number[] }>;
-const RGB_ORDERS: OrderedEncoding[] = COMPONENTS.slice(0, 3).flatMap((a) => COMPONENTS.slice(0, 3).flatMap((b) => COMPONENTS.slice(0, 3)
-  .filter((c) => distinct([a, b, c])).map((c) => ({ type: "rgb" as const, order: [a, b, c] as [number, number, number] }))));
-const RGBW_ORDERS: OrderedEncoding[] = COMPONENTS.flatMap((a) => COMPONENTS.flatMap((b) => COMPONENTS.flatMap((c) => COMPONENTS
-  .filter((d) => distinct([a, b, c, d])).map((d) => ({ type: "rgbw" as const, order: [a, b, c, d] as [number, number, number, number] })))));
-
-const orderName = (order: readonly number[]) => order.map((component) => COMPONENT_LETTERS[component]).join("");
-/** A route's encoding as its rows show it: the color order, or how many channels each pixel lights. */
-const encodingName = (encoding: GuiPixelRoute["encoding"]) => encoding.type === "channels" ? `${encoding.colors.length} ch` : orderName(encoding.order);
-
-/** Where a route's channels land, as people count: `compact` for a column, `full` for its tooltip. */
-function placeLabels(place: Place): { compact: string; full: string } {
-  switch (place.type) {
-    case "universes":
-      if (place.firstUniverse === place.lastUniverse) {
-        return place.firstChannel === place.lastChannel
-          ? { compact: `U${place.firstUniverse}:${place.firstChannel}`, full: `universe ${place.firstUniverse}, channel ${place.firstChannel}` }
-          : { compact: `U${place.firstUniverse}:${place.firstChannel}–${place.lastChannel}`, full: `universe ${place.firstUniverse}, channels ${place.firstChannel}–${place.lastChannel}` };
-      }
-      return {
-        compact: `U${place.firstUniverse}:${place.firstChannel}–U${place.lastUniverse}:${place.lastChannel}`,
-        full: `universe ${place.firstUniverse} channel ${place.firstChannel} to universe ${place.lastUniverse} channel ${place.lastChannel}`
-      };
-    case "port":
-      return place.first === place.last
-        ? { compact: `${place.port}:${place.first}`, full: `${place.port}, channel ${place.first}` }
-        : { compact: `${place.port}:${place.first}–${place.last}`, full: `${place.port}, channels ${place.first}–${place.last}` };
+function quickEncodingValue(kind: QuickEncoding): GuiPixelRoute["encoding"] {
+  switch (kind) {
+    case "rgb": return { type: "rgb", order: [...RGB_ORDER] };
+    case "rgbw": return { type: "rgbw", order: [...RGBW_ORDER] };
+    case "channels": return { type: "channels", colors: [WHITE] };
   }
 }
 
-/** A new route's port: the controller's first; a controller without ports leaves the route on none, which its check reports. */
-const firstPort = (controller: Controller | undefined) => controller?.ports[0]?.id ?? 0;
-
-const portLabel = (port: Controller["ports"][number]) => port.donder === null ? port.name : `${port.name} (${port.donder.slotCount} ch)`;
-
-/** The routes on each controller, its ports in order and each port's routes in route order: the order their channels follow. */
-function controllerGroups(document: PatchGuiDocument) {
-  const missing = (route: GuiPixelRoute) => ({ route, port: "Missing" });
-  const groups = document.controllers.flatMap((controller) => {
-    const routes = document.routes.filter((route) => sameGuiObject(controller.sourceRef, route.controller));
-    if (routes.length === 0) return [];
-    const onPorts = controller.ports.flatMap((port) => routes.filter((route) => route.port === port.id).map((route) => ({ route, port: port.name })));
-    const unported = routes.filter((route) => !controller.ports.some((port) => port.id === route.port)).map(missing);
-    return [{ key: guiObjectKey(controller.sourceRef), label: controller.label, routes: [...onPorts, ...unported] }];
-  });
-  const orphans = document.routes.filter((route) => !document.controllers.some((controller) => sameGuiObject(controller.sourceRef, route.controller)));
-  return orphans.length === 0 ? groups : [...groups, { key: "", label: "Missing", routes: orphans.map(missing) }];
-}
-
-/** The project's outputs: how each fixture is wired to a controller port, each field committed as it changes. */
-export function PatchEditor({ document, onClose }: { document: PatchGuiDocument; onClose: () => void }) {
-  /** The right-clicked route row. */
+/**
+ * The project's outputs: a compact Controller -> Port patching table paired
+ * with a right-hand route/batch inspector and an Unpatched fixtures quick-patch
+ * view. Controllers start collapsed so large shows open instantaneously.
+ */
+export function PatchEditor({
+  document
+}: {
+  document: PatchGuiDocument;
+}) {
+  const [tab, setTab] = useState<PatchTab>("routes");
+  const [query, setQuery] = useState("");
+  const [onlyProblems, setOnlyProblems] = useState(false);
+  const [expandedControllers, setExpandedControllers] = useState<ReadonlySet<string>>(() => new Set());
+  const [selectedIds, setSelectedIds] = useState<readonly number[]>([]);
+  const [anchorId, setAnchorId] = useState<number | null>(null);
   const [menuRoute, setMenuRoute] = useState<number | null>(null);
+  const [draggingRouteId, setDraggingRouteId] = useState<number | null>(null);
+  const [dropBeforeRouteId, setDropBeforeRouteId] = useState<number | null>(null);
+  const [dropPortKey, setDropPortKey] = useState<string | null>(null);
+  const [quickControllerKey, setQuickControllerKey] = useState<string>("");
+  const [quickPortId, setQuickPortId] = useState<number | null>(null);
+  const [quickEncoding, setQuickEncoding] = useState<QuickEncoding>("rgb");
+
   const testing = useOutputTesting();
   const request = useAppStore((state) => state.guiRequest);
   const revision = useAppStore((state) => state.guiDocumentRevision);
   const pending = useAppStore((state) => state.guiEditPending);
+  const testDisabled = pending || request === null || revision !== request.projectRevision;
+
+  const index = useMemo(() => buildPatchIndex(document), [document]);
+  const groups = useMemo(
+    () => buildControllerGroups(document, index, query, onlyProblems),
+    [document, index, query, onlyProblems]
+  );
+
+  const visibleRouteIds = useMemo(() => {
+    const forceExpand = query.trim() !== "" || onlyProblems;
+    const ids: number[] = [];
+    for (const group of groups) {
+      if (!forceExpand && !expandedControllers.has(group.key)) continue;
+      for (const port of group.ports) {
+        for (const item of port.routes) {
+          ids.push(item.route.id);
+        }
+      }
+    }
+    return ids;
+  }, [expandedControllers, groups, onlyProblems, query]);
+
+  const filteredUnpatched = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (needle === "") return index.unpatchedFixtures;
+    return index.unpatchedFixtures.filter((fixture) => fixture.name.toLowerCase().includes(needle));
+  }, [index.unpatchedFixtures, query]);
+
+  const liveSelectedIds = useMemo(
+    () => selectedIds.filter((id) => index.routeById.has(id)),
+    [index.routeById, selectedIds]
+  );
+  const selectedSet = useMemo(() => new Set(liveSelectedIds), [liveSelectedIds]);
+
   const routable = document.controllers.length > 0 && document.fixtures.some((fixture) => fixture.pixelCount > 0);
+  const forceExpand = query.trim() !== "" || onlyProblems;
+  const allExpanded = groups.length > 0 && groups.every((group) => expandedControllers.has(group.key));
+
   const putRoutes = (routes: GuiPixelRoute[]) => void put(site(null), { type: "routes", routes });
-  const addRoute = () => {
-    const fixture = document.fixtures.find((fixture) => fixture.pixelCount > 0);
-    const controller = document.controllers[0];
-    if (fixture === undefined || controller === undefined) return;
-    putRoutes([...document.routes, {
-      id: Math.max(0, ...document.routes.map((route) => route.id)) + 1,
-      fixture: fixture.id, pixels: null, reverse: false,
-      controller: controller.sourceRef, port: firstPort(controller), start: { type: "next" },
-      encoding: { type: "rgb", order: [...RGB_ORDER] }, gamma: 1, brightness: 1, dither: false
-    }]);
+
+  const expandController = (key: string) => {
+    setExpandedControllers((prev) => {
+      if (prev.has(key)) return prev;
+      const next = new Set(prev);
+      next.add(key);
+      return next;
+    });
   };
-  return <main className="object-editor">
-    <header className="object-overview-header"><h2>Outputs</h2><IconButton icon={ChevronLeft} label="Back to the setup" onClick={onClose} /></header>
-    <ContextMenuArea entries={menuRoute === null ? [] : outputTestEntries({ type: "route", route: menuRoute }, pending || request === null || revision !== request.projectRevision, testing)}><section className="object-section" onContextMenuCapture={(event) => {
-      const row = event.target instanceof Element ? event.target.closest("[data-route]") : null;
-      setMenuRoute(row === null ? null : Number(row.getAttribute("data-route")));
-    }}>
-      {controllerGroups(document).map((group) => <Fragment key={group.key}>
-        <h3>{group.label}</h3>
-        {group.routes.map(({ route, port }) => {
-          const place = document.placements.find((placement) => placement.route === route.id)?.place;
-          const fixture = document.fixtures.find((candidate) => candidate.id === route.fixture)?.name ?? "Missing";
-          const labels = place === undefined ? null : placeLabels(place);
-          const order = encodingName(route.encoding);
-          return <Tip key={route.id} label={`${fixture} → ${group.label} port ${port}${labels === null ? "" : `, ${labels.full}`} · ${order}`}>
-            <div className="patch-route-row" data-route={route.id}>
-              <span>{fixture}</span><span>{port}</span><span>{labels?.compact ?? ""}</span><span>{order}</span>
+
+  const toggleController = (key: string) => {
+    setExpandedControllers((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const addRouteOn = (controller?: SetupController, portId?: number, fixtureId?: number) => {
+    const targetController = controller ?? document.controllers[0];
+    const targetFixture = fixtureId
+      ?? index.unpatchedFixtures[0]?.id
+      ?? document.fixtures.find((fixture) => fixture.pixelCount > 0)?.id;
+    if (targetController === undefined || targetFixture === undefined) return;
+    const id = nextRouteId(document.routes);
+    const route = makeDefaultRoute(id, targetFixture, targetController, portId);
+    putRoutes([...document.routes, route]);
+    expandController(guiObjectKey(targetController.sourceRef));
+    setSelectedIds([id]);
+    setAnchorId(id);
+  };
+
+  const handleRowClick = (event: MouseEvent, routeId: number) => {
+    if (event.shiftKey && anchorId !== null) {
+      const start = visibleRouteIds.indexOf(anchorId);
+      const end = visibleRouteIds.indexOf(routeId);
+      if (start >= 0 && end >= 0) {
+        const low = Math.min(start, end);
+        const high = Math.max(start, end);
+        setSelectedIds(visibleRouteIds.slice(low, high + 1));
+        return;
+      }
+    }
+    if (event.ctrlKey || event.metaKey) {
+      setSelectedIds((prev) => {
+        const live = prev.filter((id) => index.routeById.has(id));
+        return live.includes(routeId) ? live.filter((id) => id !== routeId) : [...live, routeId];
+      });
+      setAnchorId(routeId);
+      return;
+    }
+    setSelectedIds([routeId]);
+    setAnchorId(routeId);
+  };
+
+  const handleReorder = (routeId: number, delta: -1 | 1) => {
+    const next = reorderRouteOnPort(document.routes, routeId, delta);
+    if (next !== null) putRoutes(next);
+  };
+
+  const handleRemoveRoutes = (ids: readonly number[]) => {
+    const removeSet = new Set(ids);
+    putRoutes(document.routes.filter((route) => !removeSet.has(route.id)));
+    setSelectedIds((prev) => prev.filter((id) => !removeSet.has(id)));
+  };
+
+  const handleChangeRoute = (next: GuiPixelRoute) => {
+    putRoutes(document.routes.map((item) => item.id === next.id ? next : item));
+  };
+
+  const handleBatchChange = (updater: (route: GuiPixelRoute) => GuiPixelRoute) => {
+    putRoutes(document.routes.map((item) => selectedSet.has(item.id) ? updater(item) : item));
+  };
+
+  const clearDragState = () => {
+    setDraggingRouteId(null);
+    setDropBeforeRouteId(null);
+    setDropPortKey(null);
+  };
+
+  const handleRowDragStart = (event: DragEvent, routeId: number) => {
+    setDraggingRouteId(routeId);
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", String(routeId));
+  };
+
+  const handleRowDragOver = (event: DragEvent, targetRouteId: number) => {
+    if (draggingRouteId === null || draggingRouteId === targetRouteId) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    setDropBeforeRouteId(targetRouteId);
+    setDropPortKey(null);
+  };
+
+  const handleRowDrop = (event: DragEvent, controller: SetupController, portId: number, beforeRouteId: number) => {
+    event.preventDefault();
+    if (draggingRouteId === null) return;
+    const next = moveRouteToTarget(document.routes, draggingRouteId, controller.sourceRef, portId, beforeRouteId);
+    clearDragState();
+    if (next !== null) putRoutes(next);
+  };
+
+  const handlePortDragOver = (event: DragEvent, portKey: string) => {
+    if (draggingRouteId === null) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    setDropBeforeRouteId(null);
+    setDropPortKey(portKey);
+  };
+
+  const handlePortDrop = (event: DragEvent, controller: SetupController, portId: number) => {
+    event.preventDefault();
+    if (draggingRouteId === null) return;
+    const next = moveRouteToTarget(document.routes, draggingRouteId, controller.sourceRef, portId, null);
+    clearDragState();
+    if (next !== null) putRoutes(next);
+  };
+
+  // Resolved target controller & port for the Unpatched quick-patch bar.
+  const quickController = index.controllerByKey.get(quickControllerKey) ?? document.controllers[0];
+  const resolvedQuickPort = quickController === undefined
+    ? 0
+    : (quickPortId !== null && quickController.ports.some((port) => port.id === quickPortId)
+      ? quickPortId
+      : firstPort(quickController));
+
+  const patchFixtures = (fixtures: readonly PatchFixtureTarget[]) => {
+    if (quickController === undefined || fixtures.length === 0) return;
+    let nextId = nextRouteId(document.routes);
+    const encoding = quickEncodingValue(quickEncoding);
+    const added = fixtures.map((fixture) => {
+      const route = makeDefaultRoute(nextId, fixture.id, quickController, resolvedQuickPort, encoding);
+      nextId += 1;
+      return route;
+    });
+    putRoutes([...document.routes, ...added]);
+    const lastAdded = added[added.length - 1];
+    if (lastAdded !== undefined) {
+      setSelectedIds([lastAdded.id]);
+      setAnchorId(lastAdded.id);
+    }
+    expandController(guiObjectKey(quickController.sourceRef));
+  };
+
+  const tabOptions: TabOption<PatchTab>[] = [
+    { value: "routes", label: `Routes (${document.routes.length})`, icon: Cable },
+    { value: "unpatched", label: `Unpatched (${index.unpatchedFixtures.length})`, icon: Unplug }
+  ];
+
+  return (
+    <div className="patch-workspace">
+      <div className="patch-main">
+        <header className="patch-header">
+          <div className="patch-header-top">
+            <div className="patch-header-title">
+              <h2>Outputs</h2>
+              <span className="patch-header-meta">
+                {countOf(document.controllers.length, "controller")} · {countOf(document.routes.length, "route")}
+              </span>
             </div>
-          </Tip>;
-        })}
-      </Fragment>)}
-    </section></ContextMenuArea>
-    <section className="object-section">
-      {document.routes.map((route) => <section className="setup-patch-node" key={route.id}>
-        <RouteFields document={document} route={route} disabled={pending} onChange={(next) => { putRoutes(document.routes.map((item) => item.id === route.id ? next : item)); }} />
-        <IconButton icon={X} label="Remove output" danger disabled={pending} onClick={() => { putRoutes(document.routes.filter((item) => item.id !== route.id)); }} />
-      </section>)}
-      <AddRow label="Add output" disabled={pending || !routable} onAdd={addRoute} />
-    </section>
-  </main>;
-}
+            <div className="patch-header-actions">
+              {testing && (
+                <Button variant="ghost" icon={Square} onClick={stopOutputTest}>
+                  Stop test
+                </Button>
+              )}
+              {tab === "routes" && (
+                <Button
+                  variant="primary"
+                  icon={Plus}
+                  disabled={pending || !routable}
+                  onClick={() => { addRouteOn(); }}
+                >
+                  Add route
+                </Button>
+              )}
+            </div>
+          </div>
 
-function RouteFields({ document, route, disabled, onChange }: { document: PatchGuiDocument; route: GuiPixelRoute; disabled: boolean; onChange: (route: GuiPixelRoute) => void }) {
-  const target = document.fixtures.find((fixture) => fixture.id === route.fixture);
-  const controller = document.controllers.find((controller) => sameGuiObject(controller.sourceRef, route.controller));
-  const span = route.pixels;
-  const member = { type: "route", id: route.id } as const;
-  const problems = {
-    target: useFieldProblem(member, { type: "target" }),
-    pixels: useFieldProblem(member, { type: "pixels" }),
-    controller: useFieldProblem(member, { type: "controller" }),
-    port: useFieldProblem(member, { type: "port" }),
-    firstChannel: useFieldProblem(member, { type: "firstChannel" }),
-    colorOrder: useFieldProblem(member, { type: "colorOrder" }),
-    gamma: useFieldProblem(member, { type: "gamma" }),
-    brightness: useFieldProblem(member, { type: "brightness" })
-  } satisfies Partial<Record<GuiField["type"], string | null>>;
-  /** The problem's message when it concerns `field` of this route. */
-  const error = (field: keyof typeof problems) => problems[field];
-  return <div className="setup-patch-fields">
-    <Field label="Fixture" error={error("target")}>
-      <Select name="Fixture" value={String(route.fixture)} disabled={disabled} invalid={error("target") !== null} onChange={(fixture) => { onChange({ ...route, fixture: Number(fixture), pixels: null }); }}
-        options={document.fixtures.map((fixture) => ({ value: String(fixture.id), label: `${fixture.name} (${fixture.pixelCount} px)` }))} />
-    </Field>
-    <Field label="Partial" tip="Route only part of the pixel wiring">
-      <Toggle name="Partial" checked={span !== null} disabled={disabled} onChange={(checked) => { onChange({ ...route, pixels: checked ? { start: 0, count: target?.pixelCount ?? 0 } : null }); }} />
-    </Field>
-    <Field label="First pixel" error={error("pixels")}>
-      <NumberField name="First pixel" value={(span?.start ?? 0) + 1} step={1} min={1} integer disabled={disabled || span === null} invalid={error("pixels") !== null}
-        onCommit={(start) => { if (span !== null) onChange({ ...route, pixels: { ...span, start: start - 1 } }); }} />
-    </Field>
-    <Field label="Pixel count" error={error("pixels")}>
-      <NumberField name="Pixel count" value={span?.count ?? target?.pixelCount ?? 0} step={1} min={1} integer disabled={disabled || span === null} invalid={error("pixels") !== null}
-        onCommit={(count) => { if (span !== null) onChange({ ...route, pixels: { ...span, count } }); }} />
-    </Field>
-    <Field label="Reverse" tip="Send the pixels last first, for wiring that runs against the fixture's pixel order">
-      <Toggle name="Reverse" checked={route.reverse} disabled={disabled} onChange={(reverse) => { onChange({ ...route, reverse }); }} />
-    </Field>
-    <ReferenceInput label="Controller" value={route.controller} disabled={disabled} error={error("controller")} choices={document.controllers.map((controller) => ({ reference: controller.sourceRef, label: controller.label }))} onChange={(reference) => {
-      const next = document.controllers.find((controller) => sameGuiObject(controller.sourceRef, reference));
-      onChange({ ...route, controller: reference, port: firstPort(next) });
-    }} />
-    <Field label="Port" error={error("port")}>
-      <Select name="Port" value={String(route.port)} disabled={disabled} invalid={error("port") !== null}
-        onChange={(port) => { onChange({ ...route, port: Number(port) }); }}
-        options={[
-          ...(controller?.ports.some((port) => port.id === route.port) === true ? [] : [{ value: String(route.port), label: "Choose", disabled: true }]),
-          ...(controller?.ports ?? []).map((port) => ({ value: String(port.id), label: portLabel(port) }))
-        ]} />
-    </Field>
-    <Field label="Start" tip="After the output before it on its port, or at a channel">
-      <Select name="Start" value={route.start.type} options={STARTS} disabled={disabled}
-        onChange={(type) => { onChange({ ...route, start: type === "next" ? { type } : { type, channel: 0 } }); }} />
-    </Field>
-    <Field label="First channel" error={error("firstChannel")} {...(controller?.config.type === "donder" ? {} : { tip: "Counted across all the controller's universes" })}>
-      <NumberField name="First channel" value={route.start.type === "channel" ? route.start.channel + 1 : 1} step={1} min={1} integer disabled={disabled || route.start.type !== "channel"} invalid={error("firstChannel") !== null}
-        onCommit={(value) => { onChange({ ...route, start: { type: "channel", channel: value - 1 } }); }} />
-    </Field>
-    <Field label="Encoding">
-      <Select name="Encoding" value={route.encoding.type} options={ENCODINGS} disabled={disabled} onChange={(type) => {
-        onChange({ ...route, encoding: type === "rgb" ? { type, order: [...RGB_ORDER] } : type === "rgbw" ? { type, order: [...RGBW_ORDER] } : { type, colors: [WHITE] } });
-      }} />
-    </Field>
-    {route.encoding.type === "channels" ? <ChannelColors colors={route.encoding.colors} disabled={disabled} error={error("colorOrder")}
-      onChange={(colors) => { onChange({ ...route, encoding: { type: "channels", colors } }); }} />
-      : <Field label="Color order" tip="The colors each pixel reads, in channel order; WS2811 and WS2812 pixels are GRB" error={error("colorOrder")}>
-        <Select name="Color order" value={orderName(route.encoding.order)} disabled={disabled} invalid={error("colorOrder") !== null} onChange={(name) => {
-          const encoding = route.encoding.type === "rgb"
-            ? RGB_ORDERS.find((candidate) => orderName(candidate.order) === name)
-            : RGBW_ORDERS.find((candidate) => orderName(candidate.order) === name);
-          if (encoding !== undefined) onChange({ ...route, encoding });
-        }} options={(route.encoding.type === "rgb" ? RGB_ORDERS : RGBW_ORDERS).map(({ order }) => ({ value: orderName(order), label: orderName(order) }))} />
-      </Field>}
-    <Field label="Gamma" error={error("gamma")}><NumberField name="Gamma" value={route.gamma} step={0.1} min={0.01} defaultValue={1} disabled={disabled} invalid={error("gamma") !== null} onCommit={(gamma) => { onChange({ ...route, gamma }); }} /></Field>
-    <Field label="Brightness" error={error("brightness")}><NumberField name="Brightness" value={route.brightness} step={0.01} min={0} max={1} defaultValue={1} disabled={disabled} invalid={error("brightness") !== null} onCommit={(brightness) => { onChange({ ...route, brightness }); }} /></Field>
-    <Field label="Dither" tip="Vary each channel over frames so dim levels keep their color; for outputs that receive every frame">
-      <Toggle name="Dither" checked={route.dither} disabled={disabled} onChange={(dither) => { onChange({ ...route, dither }); }} />
-    </Field>
-  </div>;
-}
+          <div className="patch-toolbar">
+            <Tabs value={tab} options={tabOptions} onChange={setTab} name="Outputs view" />
+            <div className="patch-toolbar-right">
+              <TextField
+                live
+                className="patch-search-field"
+                name="Filter outputs"
+                placeholder={tab === "routes" ? "Filter fixture, controller, port, U1…" : "Filter unpatched fixtures…"}
+                value={query}
+                onCommit={setQuery}
+                onCancel={() => { setQuery(""); }}
+              />
+              {tab === "routes" && index.problemRouteCount > 0 && (
+                <Button
+                  variant={onlyProblems ? "primary" : "ghost"}
+                  icon={AlertTriangle}
+                  onClick={() => { setOnlyProblems((prev) => !prev); }}
+                >
+                  {countOf(index.problemRouteCount, "issue")}
+                </Button>
+              )}
+              {tab === "routes" && groups.length > 0 && !forceExpand && (
+                <Button
+                  variant="ghost"
+                  icon={allExpanded ? ChevronsDownUp : ChevronsUpDown}
+                  onClick={() => {
+                    setExpandedControllers(allExpanded ? new Set() : new Set(groups.map((group) => group.key)));
+                  }}
+                >
+                  {allExpanded ? "Collapse all" : "Expand all"}
+                </Button>
+              )}
+            </div>
+          </div>
+        </header>
 
-/** The color each channel of a Channels output lights, in channel order: white for a dimmer, or the color of a single-color string. */
-function ChannelColors({ colors, disabled, error, onChange }: { colors: string[]; disabled: boolean; error: string | null; onChange: (colors: string[]) => void }) {
-  return <Field label="Channels" tip="The color each channel lights; white dims to the pixel's brightness, a color lights as much of it as the pixel holds" error={error}>
-    <div className="patch-channel-colors">
-      {colors.map((color, index) => <div className="patch-channel-color" key={index}>
-        <ColorPicker label={`Channel ${index + 1}`} value={color} commit={(next) => { onChange(colors.map((item, at) => at === index ? next : item)); return Promise.resolve(); }} />
-        <IconButton icon={X} label={`Remove channel ${index + 1}`} disabled={disabled || colors.length === 1} onClick={() => { onChange(colors.filter((_, at) => at !== index)); }} />
-      </div>)}
-      <AddRow label="Add channel" disabled={disabled || colors.length >= MAX_CHANNEL_COLORS} onAdd={() => { onChange([...colors, WHITE]); }} />
+        {tab === "routes" ? (
+          <ContextMenuArea
+            entries={menuRoute === null ? [] : outputTestEntries({ type: "route", route: menuRoute }, testDisabled, testing)}
+          >
+            <div
+              className="patch-scroll"
+              onContextMenuCapture={(event) => {
+                const row = event.target instanceof Element ? event.target.closest("[data-route]") : null;
+                setMenuRoute(row === null ? null : Number(row.getAttribute("data-route")));
+              }}
+            >
+              {groups.length === 0 ? (
+                <div className="patch-empty">
+                  {document.controllers.length === 0 ? (
+                    <p>Add a controller in the Project Hub before patching fixture outputs.</p>
+                  ) : query.trim() !== "" || onlyProblems ? (
+                    <p>No routes match the current filter.</p>
+                  ) : (
+                    <p>No output routes yet. Add a route or switch to Unpatched to wire fixtures.</p>
+                  )}
+                </div>
+              ) : (
+                groups.map((group) => {
+                  const expanded = forceExpand || expandedControllers.has(group.key);
+                  return (
+                    <section key={group.key || "__missing__"} className={expanded ? "patch-controller is-expanded" : "patch-controller"}>
+                      <div className="patch-controller-header">
+                        <button
+                          type="button"
+                          className="patch-controller-toggle"
+                          aria-expanded={expanded}
+                          onClick={() => { toggleController(group.key); }}
+                        >
+                          {expanded
+                            ? <ChevronDown size={THEME_METRICS.iconSizeSmall} aria-hidden />
+                            : <ChevronRight size={THEME_METRICS.iconSizeSmall} aria-hidden />}
+                          <CircuitBoard size={THEME_METRICS.iconSizeSmall} aria-hidden className="patch-controller-icon" />
+                          <span className="patch-controller-name">{group.label}</span>
+                          <span className="patch-controller-subtitle">{group.subtitle}</span>
+                        </button>
+                        <div className="patch-controller-meta">
+                          {group.hasProblems && (
+                            <span className="patch-issue-pill" title="One or more routes on this controller have issues">
+                              <AlertTriangle size={THEME_METRICS.iconSizeExtraSmall} aria-hidden />
+                            </span>
+                          )}
+                          <span className="patch-controller-counts">
+                            {countOf(group.totalRoutes, "route")} · {group.totalPixels.toLocaleString()} px
+                          </span>
+                          {group.controller !== null && (
+                            <div className="patch-controller-actions">
+                              <IconButton
+                                icon={Plus}
+                                label={`Add route to ${group.label}`}
+                                disabled={pending || !routable}
+                                onClick={() => {
+                                  if (group.controller !== null) addRouteOn(group.controller);
+                                }}
+                              />
+                              <IconButton
+                                icon={ExternalLink}
+                                label={`Open ${group.label}`}
+                                onClick={() => {
+                                  if (group.controller !== null) void navigateToGuiObject(group.controller.sourceRef, { pushReturn: true });
+                                }}
+                              />
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {expanded && (
+                        <div className="patch-controller-body">
+                          {group.ports.length === 0 ? (
+                            <div className="patch-port-empty">No ports configured on this controller.</div>
+                          ) : (
+                            group.ports.map((port) => {
+                              const overCapacity = port.slotCapacity !== null && port.totalChannels > port.slotCapacity;
+                              const isPortDropTarget = dropPortKey === port.key;
+                              return (
+                                <div
+                                  key={port.key}
+                                  className={isPortDropTarget ? "patch-port is-drop-target" : "patch-port"}
+                                  onDragOver={(event) => {
+                                    if (group.controller !== null && port.port !== null) {
+                                      handlePortDragOver(event, port.key);
+                                    }
+                                  }}
+                                  onDrop={(event) => {
+                                    if (group.controller !== null && port.port !== null) {
+                                      handlePortDrop(event, group.controller, port.portId);
+                                    }
+                                  }}
+                                >
+                                  <div className="patch-port-header">
+                                    <span className="patch-port-name">{port.label}</span>
+                                    <span className={overCapacity ? "patch-port-stats is-over" : "patch-port-stats"}>
+                                      {countOf(port.routes.length, "route")}
+                                      {" · "}
+                                      {port.slotCapacity !== null
+                                        ? `${port.totalChannels.toLocaleString()} / ${port.slotCapacity.toLocaleString()} ch`
+                                        : `${port.totalChannels.toLocaleString()} ch`}
+                                    </span>
+                                    {group.controller !== null && port.port !== null && (
+                                      <button
+                                        type="button"
+                                        className="patch-port-add"
+                                        disabled={pending || !routable}
+                                        onClick={() => {
+                                          if (group.controller !== null) addRouteOn(group.controller, port.portId);
+                                        }}
+                                      >
+                                        <Plus size={THEME_METRICS.iconSizeExtraSmall} aria-hidden />
+                                        Add
+                                      </button>
+                                    )}
+                                  </div>
+
+                                  {port.routes.length === 0 ? (
+                                    <div className="patch-port-empty">No routes on this port</div>
+                                  ) : (
+                                    <div className="patch-port-rows">
+                                      {port.routes.map((item) => (
+                                        <RouteTableRow
+                                          key={item.route.id}
+                                          item={item}
+                                          selected={selectedSet.has(item.route.id)}
+                                          dragging={draggingRouteId === item.route.id}
+                                          dropBefore={dropBeforeRouteId === item.route.id}
+                                          canReorder={!pending && group.controller !== null && port.port !== null && !forceExpand}
+                                          disabled={pending}
+                                          testDisabled={testDisabled}
+                                          testing={testing}
+                                          onClick={(event) => { handleRowClick(event, item.route.id); }}
+                                          onMove={(delta) => { handleReorder(item.route.id, delta); }}
+                                          onRemove={() => { handleRemoveRoutes([item.route.id]); }}
+                                          onDragStart={(event) => { handleRowDragStart(event, item.route.id); }}
+                                          onDragOver={(event) => { handleRowDragOver(event, item.route.id); }}
+                                          onDrop={(event) => {
+                                            if (group.controller !== null && port.port !== null) {
+                                              handleRowDrop(event, group.controller, port.portId, item.route.id);
+                                            }
+                                          }}
+                                          onDragEnd={clearDragState}
+                                        />
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })
+                          )}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })
+              )}
+            </div>
+          </ContextMenuArea>
+        ) : (
+          <div className="patch-unpatched">
+            {document.controllers.length > 0 && (
+              <div className="patch-quick-bar">
+                <span className="patch-quick-label">Patch onto</span>
+                <Select
+                  name="Target controller"
+                  value={quickController === undefined ? "" : guiObjectKey(quickController.sourceRef)}
+                  disabled={pending}
+                  onChange={(key) => {
+                    setQuickControllerKey(key);
+                    const next = index.controllerByKey.get(key);
+                    setQuickPortId(next === undefined ? null : firstPort(next));
+                  }}
+                  options={document.controllers.map((controller) => ({
+                    value: guiObjectKey(controller.sourceRef),
+                    label: controller.label
+                  }))}
+                />
+                {quickController !== undefined && (
+                  <Select
+                    name="Target port"
+                    value={String(resolvedQuickPort)}
+                    disabled={pending || quickController.ports.length === 0}
+                    onChange={(value) => { setQuickPortId(Number(value)); }}
+                    options={quickController.ports.map((port) => ({
+                      value: String(port.id),
+                      label: portLabel(port)
+                    }))}
+                  />
+                )}
+                <Select
+                  name="Default encoding"
+                  value={quickEncoding}
+                  disabled={pending}
+                  onChange={(value) => { setQuickEncoding(value); }}
+                  options={QUICK_ENCODINGS}
+                />
+                <Button
+                  variant="primary"
+                  icon={Plus}
+                  disabled={pending || quickController === undefined || filteredUnpatched.length === 0}
+                  onClick={() => { patchFixtures(filteredUnpatched); }}
+                >
+                  Patch all ({filteredUnpatched.length})
+                </Button>
+              </div>
+            )}
+
+            <div className="patch-scroll">
+              {filteredUnpatched.length === 0 ? (
+                <div className="patch-empty">
+                  {index.unpatchedFixtures.length === 0 ? (
+                    <p>Every fixture in the layout has at least one output route.</p>
+                  ) : (
+                    <p>No unpatched fixtures match “{query}”.</p>
+                  )}
+                </div>
+              ) : (
+                <div className="patch-unpatched-list">
+                  {filteredUnpatched.map((fixture) => {
+                    const chPerPixel = quickEncoding === "rgbw" ? 4 : quickEncoding === "channels" ? 1 : 3;
+                    return (
+                      <div key={fixture.id} className="patch-unpatched-row">
+                        <span className="patch-unpatched-name">{fixture.name}</span>
+                        <span className="patch-unpatched-meta">
+                          {fixture.pixelCount.toLocaleString()} px · {(fixture.pixelCount * chPerPixel).toLocaleString()} ch
+                        </span>
+                        <Button
+                          variant="ghost"
+                          icon={Plus}
+                          disabled={pending || quickController === undefined}
+                          onClick={() => { patchFixtures([fixture]); }}
+                        >
+                          Patch
+                        </Button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <PatchInspector
+        document={document}
+        index={index}
+        selectedIds={liveSelectedIds}
+        disabled={pending}
+        testDisabled={testDisabled}
+        testing={testing}
+        onChangeRoute={handleChangeRoute}
+        onBatchChange={handleBatchChange}
+        onRemoveRoutes={handleRemoveRoutes}
+        onClearSelection={() => { setSelectedIds([]); setAnchorId(null); }}
+      />
     </div>
-  </Field>;
+  );
+}
+
+function RouteTableRow({
+  item,
+  selected,
+  dragging,
+  dropBefore,
+  canReorder,
+  disabled,
+  testDisabled,
+  testing,
+  onClick,
+  onMove,
+  onRemove,
+  onDragStart,
+  onDragOver,
+  onDrop,
+  onDragEnd
+}: {
+  item: IndexedRoute;
+  selected: boolean;
+  dragging: boolean;
+  dropBefore: boolean;
+  canReorder: boolean;
+  disabled: boolean;
+  testDisabled: boolean;
+  testing: boolean;
+  onClick: (event: MouseEvent) => void;
+  onMove: (delta: -1 | 1) => void;
+  onRemove: () => void;
+  onDragStart: (event: DragEvent) => void;
+  onDragOver: (event: DragEvent) => void;
+  onDrop: (event: DragEvent) => void;
+  onDragEnd: () => void;
+}) {
+  const { route } = item;
+  const span = route.pixels;
+  const className = [
+    "patch-route-row",
+    selected ? "is-selected" : "",
+    item.hasIssue ? "is-issue" : "",
+    dragging ? "is-dragging" : "",
+    dropBefore ? "is-drop-before" : ""
+  ].filter(Boolean).join(" ");
+
+  const title = `${item.fixtureName}${item.labels === null ? "" : ` · ${item.labels.full}`} · ${item.order}`;
+  const testEntries = desktop ? outputTestEntries({ type: "route", route: route.id }, testDisabled, testing) : [];
+
+  return (
+    <div
+      className={className}
+      data-route={route.id}
+      title={title}
+      draggable={canReorder}
+      onClick={onClick}
+      onDragStart={onDragStart}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+      onDragEnd={onDragEnd}
+    >
+      <span className={canReorder ? "patch-route-grip" : "patch-route-grip is-disabled"} aria-hidden>
+        <GripVertical size={THEME_METRICS.iconSizeExtraSmall} />
+      </span>
+
+      <span className="patch-route-fixture">
+        {item.hasIssue && <AlertTriangle size={THEME_METRICS.iconSizeExtraSmall} aria-hidden className="patch-route-issue-icon" />}
+        <span className="patch-route-fixture-name">{item.fixtureName}</span>
+        {span !== null && (
+          <span className="patch-route-tag">
+            {span.start + 1}–{span.start + span.count}
+          </span>
+        )}
+        {route.reverse && <span className="patch-route-tag">Rev</span>}
+        {route.start.type === "channel" && (
+          <span className="patch-route-tag">@{route.start.channel + 1}</span>
+        )}
+      </span>
+
+      <span className="patch-route-pixels">{item.pixels} px</span>
+      <span className="patch-route-place">{item.labels?.compact ?? "Unplaced"}</span>
+      <span className="patch-route-order">{item.order}</span>
+
+      <span className="patch-route-actions" onClick={(event) => { event.stopPropagation(); }}>
+        {canReorder && (
+          <>
+            <IconButton
+              icon={ArrowUp}
+              label="Move earlier on port"
+              disabled={disabled || item.portIndex === 0}
+              onClick={() => { onMove(-1); }}
+            />
+            <IconButton
+              icon={ArrowDown}
+              label="Move later on port"
+              disabled={disabled || item.portIndex >= item.portCount - 1}
+              onClick={() => { onMove(1); }}
+            />
+          </>
+        )}
+        {desktop && testEntries.length > 0 && (
+          <MenuButton entries={testEntries}>
+            <IconButton icon={Lightbulb} label="Test route" disabled={testDisabled} />
+          </MenuButton>
+        )}
+        <IconButton icon={X} label="Remove route" danger disabled={disabled} onClick={onRemove} />
+      </span>
+    </div>
+  );
 }

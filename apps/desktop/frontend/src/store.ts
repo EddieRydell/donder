@@ -3,7 +3,7 @@ import { useShallow } from "zustand/react/shallow";
 import { commands, events, errorMessage } from "./api";
 import { effectiveEditorViewMode } from "./editorViewMode";
 import { DocumentSync } from "./documentSync";
-import { PREVIEW_APPEARANCE } from "./previewAppearance";
+import { previewAppearance } from "./previewAppearance";
 import { applyGuiDocumentChange, isNewerSnapshot, reconcileGuiRequest, sameGuiDocument } from "./snapshotState";
 import type { AppSnapshot, AudioTransportSnapshot, GuiDocument, GuiDocumentRequest, GuiEditUpdate, GuiProblem, LiveOutputSnapshot, ProjectRestoreState } from "./types";
 
@@ -18,6 +18,7 @@ export type SystemFailure = "command" | "documentSync" | "viewState" | "menu" | 
 
 type AppStore = {
   snapshot: AppSnapshot | null;
+  settledProjectHealth: AppSnapshot["projectHealth"];
   restoreState: ProjectRestoreState | null;
   guiRequest: GuiDocumentRequest | null;
   guiDocument: GuiDocument | null;
@@ -56,6 +57,7 @@ type AppStore = {
 
 export const useAppStore = create<AppStore>((set) => ({
   snapshot: null,
+  settledProjectHealth: "closed",
   restoreState: null,
   guiRequest: null,
   guiDocument: null,
@@ -142,8 +144,8 @@ export const useAppStore = create<AppStore>((set) => ({
     });
   },
   hydrate: async () => {
-    await commands.setPreviewAppearance(PREVIEW_APPEARANCE);
-    const snapshot = await commands.getSnapshot();
+    const initial = await commands.getSnapshot();
+    const snapshot = await commands.setPreviewAppearance(previewAppearance(initial.settings));
     useAppStore.getState().setSnapshot(snapshot, "hydrate");
     const restoreState = await commands.getRestoredViewState();
     useAppStore.getState().setRestoreState(restoreState);
@@ -312,13 +314,16 @@ function snapshotUpdate(current: AppStore, incoming: AppSnapshot, source: Snapsh
     audioTransport: mergeTransport(previous?.audioTransport ?? null, incoming.audioTransport, source),
     liveOutput: mergeTransport(previous?.liveOutput ?? null, incoming.liveOutput, source)
   };
+  const sameProject = previous?.projectEpoch === snapshot.projectEpoch && previous.projectRoot === snapshot.projectRoot;
   const nextRequest = guiRequestForSnapshot(snapshot, current.guiRequest);
-  const { request, retainDocument } = reconcileGuiRequest(current.guiRequest, nextRequest,
-    previous?.projectEpoch === snapshot.projectEpoch && previous.projectRoot === snapshot.projectRoot);
+  const { request, retainDocument } = reconcileGuiRequest(current.guiRequest, nextRequest, sameProject);
   const update: Partial<AppStore> = {
     snapshot,
     guiRequest: request
   };
+  if (!sameProject || snapshot.projectHealth !== "checking") {
+    update.settledProjectHealth = snapshot.projectHealth;
+  }
   // A refused edit's problem belongs to the project revision and object it was refused in.
   if (previous?.projectRevision !== snapshot.projectRevision || !sameGuiDocument(current.guiRequest, request)) {
     update.refusedEdit = null;

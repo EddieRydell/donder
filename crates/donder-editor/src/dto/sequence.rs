@@ -138,6 +138,7 @@ pub enum GuiClipContent {
         scope: SequenceClipScope,
         effect: SequenceEffectReference,
         effect_name: String,
+        broken_reason: Option<String>,
     },
     Automation {
         curve: Vec<SequenceCurvePoint>,
@@ -172,6 +173,7 @@ pub struct SequenceClipDetails {
     pub(crate) id: u32,
     pub(crate) effect_reference: SequenceEffectReference,
     pub params: Vec<SequenceClipParam>,
+    pub broken_reason: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -236,6 +238,7 @@ pub enum SequenceGraphNodeKind {
         name: String,
         operator: SequenceGraphOperator,
         params: Vec<SequenceClipParam>,
+        broken_reason: Option<String>,
     },
     Root,
 }

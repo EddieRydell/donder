@@ -6,6 +6,7 @@ type UiEvents = {
   newProject: undefined;
   importProject: undefined;
   settings: undefined;
+  keybindings: undefined;
   openCommandPalette: undefined;
   focusSidebar: SidebarView;
   navigateToText: TextNavigation;

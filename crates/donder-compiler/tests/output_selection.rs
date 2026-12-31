@@ -417,6 +417,8 @@ fn operators_keep_empty_inputs_when_upstream_effects_are_pruned() {
             name: donder_language::object_name("operator"),
             operator: invert,
             params: Default::default(),
+            raw_params: Default::default(),
+            param_error: None,
         }),
     });
     project.put((id, sequence)).unwrap();

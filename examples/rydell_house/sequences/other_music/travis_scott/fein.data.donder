@@ -626,7 +626,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #ee0036,
-          edge: #ff1c00,
+          edges: #ff1c00,
           voice: Curve {
             points: [
               (0.0, 0.24872486), (0.00512821, 0.24624221), (0.01025641, 0.2356031),
@@ -1239,7 +1239,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #ff1c00,
-          edge: #ff9600,
+          edges: #ff9600,
           voice: Curve {
             points: [
               (0.0, 0.28537667), (0.00641026, 0.7078556), (0.01282051, 0.8560112),
@@ -1999,7 +1999,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #ee0036,
-          edge: #ff0091,
+          edges: #ff0091,
           voice: Curve {
             points: [
               (0.0, 0.3052022), (0.00719424, 0.70018655), (0.01438849, 0.8967488),
@@ -2917,7 +2917,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #ff1c00,
-          edge: #fff2ce,
+          edges: #fff2ce,
           voice: Curve {
             points: [
               (0.0, 0.9643794), (0.01282051, 0.47018418), (0.02564103, 0.56293535),
@@ -4989,7 +4989,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #ff9600,
-          edge: #ffffff,
+          edges: #ffffff,
           voice: Curve {
             points: [
               (0.0, 0.4969052), (0.00641026, 0.3408792), (0.01282051, 0.2233808),
@@ -7234,7 +7234,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #0051ff,
-          edge: #86faff,
+          edges: #86faff,
           voice: Curve {
             points: [
               (0.0, 0.97144103), (0.00465116, 0.98487186), (0.00930233, 0.9947516),
@@ -8678,7 +8678,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #3000fc,
-          edge: #86faff,
+          edges: #86faff,
           voice: Curve {
             points: [
               (0.0, 0.98017454), (0.00641026, 0.45560056), (0.01282051, 0.32762784),
@@ -10270,7 +10270,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #0051ff,
-          edge: #ffffff,
+          edges: #ffffff,
           voice: Curve {
             points: [
               (0.0, 1.0), (0.00641026, 0.33560726), (0.01282051, 0.12046141), (0.01923077, 0.0),
@@ -11842,7 +11842,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #9d12ff,
-          edge: #86faff,
+          edges: #86faff,
           voice: Curve {
             points: [
               (0.0, 0.82316875), (0.00641026, 0.7469744), (0.01282051, 0.7030335),
@@ -13312,7 +13312,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #ff0091,
-          edge: #fff2ce,
+          edges: #fff2ce,
           voice: Curve {
             points: [
               (0.0, 0.7981762), (0.00729927, 0.4817485), (0.01459854, 0.55590767),
@@ -14925,7 +14925,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #bcff00,
-          edge: #ffffff,
+          edges: #ffffff,
           voice: Curve {
             points: [
               (0.0, 0.87461793), (0.00641026, 0.45555848), (0.01282051, 0.5801363),
@@ -17009,7 +17009,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #00ffaf,
-          edge: #bcff00,
+          edges: #bcff00,
           voice: Curve {
             points: [
               (0.0, 0.49433196), (0.00641026, 0.25191468), (0.01282051, 0.30836317),
@@ -20233,7 +20233,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #3000fc,
-          edge: #86faff,
+          edges: #86faff,
           voice: Curve {
             points: [
               (0.0, 1.0), (0.00465116, 1.0), (0.00930233, 0.7693078), (0.01395349, 0.38563427),
@@ -21229,7 +21229,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #ee0036,
-          edge: #fff2ce,
+          edges: #fff2ce,
           voice: Curve {
             points: [
               (0.0, 0.38641474), (0.00641026, 0.0553269), (0.01282051, 0.0), (0.01923077, 0.0),
@@ -22807,7 +22807,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #ff4258,
-          edge: #86faff,
+          edges: #86faff,
           voice: Curve {
             points: [
               (0.0, 0.6556627), (0.00641026, 0.17585266), (0.01282051, 0.17036158),
@@ -24363,7 +24363,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #ff9600,
-          edge: #fff2ce,
+          edges: #fff2ce,
           voice: Curve {
             points: [
               (0.0, 0.6304171), (0.00641026, 0.38062176), (0.01282051, 0.30330357),
@@ -25905,7 +25905,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #ff1c00,
-          edge: #ffdd09,
+          edges: #ffdd09,
           voice: Curve {
             points: [
               (0.0, 0.9153801), (0.00641026, 0.51473606), (0.01282051, 0.52146316),
@@ -29538,7 +29538,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #0051ff,
-          edge: #86faff,
+          edges: #86faff,
           voice: Curve {
             points: [
               (0.0, 1.0), (0.01282051, 0.7915447), (0.02564103, 0.9008766),
@@ -30641,7 +30641,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #9d12ff,
-          edge: #86faff,
+          edges: #86faff,
           voice: Curve {
             points: [
               (0.0, 1.0), (0.00641026, 0.35643035), (0.01282051, 0.6771495),
@@ -32270,7 +32270,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #3000fc,
-          edge: #00ffaf,
+          edges: #00ffaf,
           voice: Curve {
             points: [
               (0.0, 1.0), (0.00641026, 0.10808247), (0.01282051, 0.02690826),
@@ -33900,7 +33900,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #ff0091,
-          edge: #fff2ce,
+          edges: #fff2ce,
           voice: Curve {
             points: [
               (0.0, 1.0), (0.00641026, 0.5209916), (0.01282051, 0.615119), (0.01923077, 0.689227),
@@ -35567,7 +35567,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #ff1c00,
-          edge: #ff9600,
+          edges: #ff9600,
           voice: Curve {
             points: [
               (0.0, 1.0), (0.00641026, 0.84512883), (0.01282051, 0.76953816),
@@ -38527,7 +38527,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #0051ff,
-          edge: #86faff,
+          edges: #86faff,
           voice: Curve {
             points: [
               (0.0, 0.9928953), (0.00641026, 0.25453922), (0.01282051, 0.20403871),
@@ -40129,7 +40129,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #ff0091,
-          edge: #fff2ce,
+          edges: #fff2ce,
           voice: Curve {
             points: [
               (0.0, 0.55988127), (0.00641026, 0.190622), (0.01282051, 0.24609673),
@@ -41934,7 +41934,7 @@ Sequence fein {
         effect: stage.Crosslight,
         params: {
           ink: #ff1c00,
-          edge: #ffffff,
+          edges: #ffffff,
           voice: Curve {
             points: [
               (0.0, 0.75769866), (0.00729927, 0.35312322), (0.01459854, 0.5106224),

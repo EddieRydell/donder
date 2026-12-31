@@ -17,6 +17,30 @@ pub fn parse(source: &str) -> (DataDocument, Vec<Diagnostic>) {
     parse_tokens(source, lex_mode(source, LexMode::Data))
 }
 
+/// Parse one standalone data value, e.g. a preserved raw parameter value.
+pub fn parse_value(source: &str) -> Result<DataValue, Vec<Diagnostic>> {
+    let mut parser = Parser {
+        source,
+        tokens: lex_mode(source, LexMode::Data),
+        position: 0,
+        depth: 0,
+        names: Default::default(),
+        diagnostics: Vec::new(),
+    };
+    let parsed = parser.value();
+    if !parser.diagnostics.is_empty() {
+        return Err(parser.diagnostics);
+    }
+    match parsed {
+        Ok(value) if parser.at(TokenKind::Eof) => Ok(value.value),
+        Ok(_) => {
+            let _ = parser.unexpected("the end of the value");
+            Err(parser.diagnostics)
+        }
+        Err(_) => Err(parser.diagnostics),
+    }
+}
+
 /// Read just the imports, type and name of a single declaration. The body
 /// is deliberately unchecked. Mixed documents require a full parse.
 pub fn declaration_header(
@@ -29,6 +53,32 @@ pub fn declaration_header(
     }
     let item = tree.declarations.pop()?;
     Some((tree.imports, item.ty, item.name))
+}
+
+/// Parsed header of a single data declaration from a file prefix.
+pub struct DeclarationHeaderPrefix {
+    pub imports: Vec<DataImport>,
+    pub ty: Spanned<Identifier>,
+    pub name: Spanned<Identifier>,
+    /// Byte offset immediately after the opening `{`.
+    pub end: usize,
+}
+
+/// Read just the imports, type and name from a prefix of a large data document
+/// without reading or scanning the body.
+pub fn declaration_header_prefix(prefix: &str) -> Option<DeclarationHeaderPrefix> {
+    let (tokens, end) = crate::syntax::lexer::data_header_prefix(prefix)?;
+    let (mut tree, diagnostics) = parse_tokens(prefix, tokens);
+    if !diagnostics.is_empty() || tree.declarations.len() != 1 {
+        return None;
+    }
+    let item = tree.declarations.pop()?;
+    Some(DeclarationHeaderPrefix {
+        imports: tree.imports,
+        ty: item.ty,
+        name: item.name,
+        end,
+    })
 }
 
 fn parse_tokens(source: &str, tokens: Vec<Token>) -> (DataDocument, Vec<Diagnostic>) {

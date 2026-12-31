@@ -41,7 +41,6 @@ function LayoutEditor({ gui }: { gui: Extract<Document, { type: "layout" }> }) {
   const [name, setName] = useState("");
   const request = useAppStore((state) => state.guiRequest);
   const revision = useAppStore((state) => state.guiDocumentRevision);
-  const inline = useAppStore((state) => state.guiParents.length > 0);
   const pending = useAppStore((state) => state.guiEditPending);
   const testing = useOutputTesting();
   const ready = request !== null && revision === request.projectRevision;
@@ -90,7 +89,7 @@ function LayoutEditor({ gui }: { gui: Extract<Document, { type: "layout" }> }) {
     if (added?.kind.type !== "fixture") throw new Error("The created fixture was not returned.");
     setSelected(id);
     setCreating(null);
-    await navigateToGuiObject(fixtureDeclaration(added));
+    await navigateToGuiObject(fixtureDeclaration(added), { pushReturn: true });
   };
   const addExistingFixtureAt = async (definition: GuiObjectRef, parent: number | null, position?: Point3Meters) => {
     if (request === null) return;
@@ -125,7 +124,7 @@ function LayoutEditor({ gui }: { gui: Extract<Document, { type: "layout" }> }) {
   /** Opens the fixture's own editor; a group has none. */
   const openFixture = (id: number) => {
     const item = layout.get(id);
-    if (item?.kind.type === "fixture") void navigateToGuiObject(fixtureDeclaration(item));
+    if (item?.kind.type === "fixture") void navigateToGuiObject(fixtureDeclaration(item), { pushReturn: true });
   };
   /** What can be added under `parent` (`null` for the top level). */
   const addEntries = (parent: number | null) => layoutAddEntries({
@@ -167,7 +166,7 @@ function LayoutEditor({ gui }: { gui: Extract<Document, { type: "layout" }> }) {
         if (id !== null && !selection.includes(id)) setSelected(id);
       }}>
         <div className="composition-header">
-          {!inline && <h2 className="composition-title">{gui.document.objectKey}</h2>}
+          <h2 className="composition-title">{gui.document.objectKey}</h2>
           {root.length > 0 && <MenuButton entries={addEntries(null)} align="end"><IconButton icon={Plus} label="Add" disabled={!editable} /></MenuButton>}
         </div>
         <fieldset className="composition-controls" disabled={!editable}>

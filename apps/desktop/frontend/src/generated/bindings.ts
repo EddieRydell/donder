@@ -50,6 +50,18 @@ export const commands = {
 	applyTextEdits: (projectEpoch: number, edits: DocumentTextEdits[]) => typedError<AppSnapshot, string>(__TAURI_INVOKE("apply_text_edits", { projectEpoch, edits })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
 	/**  Import an unreferenced document from the project root. */
 	includeDocument: (projectEpoch: number, inclusion: Inclusion) => typedError<AppSnapshot, string>(__TAURI_INVOKE("include_document", { projectEpoch, inclusion })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**
+	 *  Analyze repairable issues across the project, optionally scanning deferred
+	 *  sequences that import any of `extra_script_paths`.
+	 */
+	analyzeProjectRepairs: (extraScriptPaths: string[]) => typedError<ProjectRepairPlan, string>(__TAURI_INVOKE("analyze_project_repairs", { extraScriptPaths })),
+	/**  Apply selected project repairs and re-check the project. */
+	applyProjectRepairs: (projectEpoch: number, extraScriptPaths: string[], choices: RepairChoice[]) => typedError<AppSnapshot, string>(__TAURI_INVOKE("apply_project_repairs", { projectEpoch, extraScriptPaths, choices })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
+	/**
+	 *  Choose a replacement file for a missing asset or document during repair,
+	 *  returning its project-relative path (importing external assets when appropriate).
+	 */
+	chooseRepairFile: (filter: string | null) => typedError<string | null, string>(__TAURI_INVOKE("choose_repair_file", { filter })),
 	/**  Save pending project changes and inspect the returned snapshot for save failures or conflicts. */
 	saveAll: () => typedError<AppSnapshot, string>(__TAURI_INVOKE("save_all")).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
 	/**  Open, create, import, reload or close a project or file. Use the snapshot epoch and revision with a null decision first. The browser opens saved projects through My projects. */
@@ -189,12 +201,6 @@ export const commands = {
 	setLiveOutputActive: (active: boolean) => __TAURI_INVOKE<AppSnapshot>("set_live_output_active", { active }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
 	/**  Send a test pattern to the selected physical outputs. Stop it with setLiveOutputActive(false). */
 	startOutputTest: (request: GuiDocumentRequest, target: OutputTestTarget, pattern: OutputTestPattern, reversed: boolean) => typedError<AppSnapshot, string>(__TAURI_INVOKE("start_output_test", { request, target, pattern, reversed })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	/**  Play a calibration pattern on physical pixels starting at the specified controller channel. Record it for captureFixture. */
-	startFixtureCapture: (request: GuiDocumentRequest, controller: GuiObjectRef, startChannel: number, pixels: number) => typedError<AppSnapshot, string>(__TAURI_INVOKE("start_fixture_capture", { request, controller, startChannel, pixels })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,audioTransport:({...v.data.audioTransport,range:v.data.audioTransport.range==null?v.data.audioTransport.range:v.data.audioTransport.range})}) } : v) as typeof v)),
-	/**  A phone video of the capture pattern; `None` when the user cancels. */
-	chooseCaptureVideo: () => __TAURI_INVOKE<string | null>("choose_capture_video"),
-	/**  Measure pixel positions from a recorded calibration video. Review the returned geometry before applying a fixture edit. */
-	captureFixture: (request: GuiDocumentRequest, path: string, pixels: number) => typedError<GuiFixtureCapture, string>(__TAURI_INVOKE("capture_fixture", { request, path, pixels })).then((v) => ((v.status === "ok" ? { ...v, data: ({...v.data,elements:v.data.elements.map(i=>i)}) } : v) as typeof v)),
 	/**  Open or focus the light show preview when enabled, or close it when disabled. */
 	setPreviewWindowOpen: (enabled: boolean) => __TAURI_INVOKE<AppSnapshot>("set_preview_window_open", { enabled }).then((v) => (({...v,audioTransport:({...v.audioTransport,range:v.audioTransport.range==null?v.audioTransport.range:v.audioTransport.range})}) as typeof v)),
 	/**  Read available performance consoles and the current live performance session. */
@@ -238,7 +244,7 @@ export const ACCESS_POINT_PASSWORD = "12345678" as const;
 
 /* Types */
 /**  Commands the workbench runs, whatever editor is open. */
-export type AppCommandId = "file.newProject" | "file.importProject" | "file.openProject" | "file.openCloud" | "file.saveCloud" | "file.save" | "file.reloadFromDisk" | "file.export" | "file.closeEditor" | "file.closeWindow" | "file.settings" | "edit.undo" | "edit.redo" | "view.toggleGuiMode" | "view.toggleSpectrogram" | "view.toggleMarksLaneOnly" | "view.openLayerGraph" | "view.toggleProjectTree" | "view.focusExplorer" | "view.focusSearch" | "view.focusProblems" | "workbench.commandPalette" | "project.reload" | "perform.stop";
+export type AppCommandId = "file.newProject" | "file.importProject" | "file.openProject" | "file.openCloud" | "file.saveCloud" | "file.save" | "file.reloadFromDisk" | "file.export" | "file.closeEditor" | "file.closeWindow" | "file.settings" | "file.keybindings" | "edit.undo" | "edit.redo" | "view.toggleGuiMode" | "view.togglePreviewWindow" | "view.togglePreviewThreeD" | "view.toggleSpectrogram" | "view.toggleMarksLaneOnly" | "view.toggleSequenceSnap" | "view.toggleSpatialSnap" | "view.openLayerGraph" | "view.toggleProjectTree" | "view.focusExplorer" | "view.focusSearch" | "view.focusProblems" | "workbench.commandPalette" | "project.reload" | "project.repair" | "perform.stop";
 
 export type AppSettings = {
 	reopenLastProject: boolean,
@@ -246,9 +252,13 @@ export type AppSettings = {
 	reopenPreviewWindow: boolean,
 	/**  The Preview shows the layout in 3D, from a camera that orbits it. */
 	previewThreeD: boolean,
+	/**  Preview surface appearance overrides (colors and pixel size). */
+	preview?: PreviewSettings,
 	/**  Where show frames are evaluated on desktop (Preview, live E1.31/Art-Net, exports). */
 	computeBackend?: ComputeBackend,
 	autosaveProjectEdits: boolean,
+	/**  Monaco code editor display preferences. */
+	codeEditor?: CodeEditorSettings,
 	/**  Opt in to handing focus to the Preview during sequence playback. */
 	sequenceFocusPreview?: boolean,
 	sequenceInitialZoomMode: SequenceInitialZoomMode,
@@ -291,6 +301,12 @@ export type AppSnapshot = {
 	liveOutput: LiveOutputSnapshot,
 	devices: DonderDeviceStatus[],
 	history: EditHistoryState,
+	/**
+	 *  When the active `.donder` script currently breaks one or more shows
+	 *  (loaded or deferred), names how many shows are affected so the editor
+	 *  can offer a direct Repair action.
+	 */
+	scriptImpact: ScriptImpactNotice | null,
 };
 
 export type AppSnapshotChanged = {
@@ -352,6 +368,15 @@ export type ClipRasterSettings = {
  *  unsaved changes first.
  */
 export type CloseRequested = null;
+
+export type CodeEditorSettings = {
+	fontSize: number,
+	wordWrap: boolean,
+	minimap: boolean,
+	renderWhitespace: CodeEditorWhitespace,
+};
+
+export type CodeEditorWhitespace = "none" | "selection" | "all";
 
 export type CommandId = AppCommandId | EditorCommandId;
 
@@ -679,11 +704,6 @@ export type FixtureGuiDocument = {
 	elements: GuiFixtureElement[],
 	handles: GuiFixtureHandle[],
 	renderPlan: SpatialRenderPlan,
-	/**
-	 *  The project's E1.31 and Art-Net controllers, which can play the
-	 *  capture pattern.
-	 */
-	captureControllers: GuiCaptureController[],
 };
 
 export type FixtureGuiEdit = { type: "setElements"; elements: GuiFixtureElement[] } | { type: "moveHandle"; id: number; index: number; position: Point3Meters } | { type: "convertToPixels"; id: number };
@@ -707,13 +727,6 @@ export type GradientGuiDocument = {
 	gradient: SequenceGradient,
 };
 
-export type GuiCaptureController = {
-	label: string,
-	sourceRef: GuiObjectRef,
-	/**  Channels across all its universes. */
-	channelCount: number,
-};
-
 /**  Where a route's channels land, as people count, from 1. */
 export type GuiChannelPlace = { type: "universes"; firstUniverse: number; firstChannel: number; lastUniverse: number; lastChannel: number } | { type: "port"; port: string; first: number; last: number };
 
@@ -735,7 +748,7 @@ export type GuiClip = {
 };
 
 /**  What a clip plays: an effect on a layer, or an automation. */
-export type GuiClipContent = { type: "effect"; layerId: number; scope: SequenceClipScope; effect: SequenceEffectReference; effectName: string } | { type: "automation"; curve: SequenceCurvePoint[]; audio: AudioCurveSettings | null; bindings: SequenceAutomationBinding[] };
+export type GuiClipContent = { type: "effect"; layerId: number; scope: SequenceClipScope; effect: SequenceEffectReference; effectName: string; brokenReason: string | null } | { type: "automation"; curve: SequenceCurvePoint[]; audio: AudioCurveSettings | null; bindings: SequenceAutomationBinding[] };
 
 /**
  *  What a control reads. A keyboard reads keys; MIDI buttons read a range of
@@ -822,14 +835,6 @@ export type GuiEditUpdate = {
 
 /**  A field of a member or of the open object; see [`donder_model::Field`]. */
 export type GuiField = { type: "name" } | { type: "description" } | { type: "color" } | { type: "start" } | { type: "duration" } | { type: "frameRate" } | { type: "layer" } | { type: "target" } | { type: "scope" } | { type: "definition" } | { type: "param"; name: string } | { type: "played"; name: string } | { type: "binding"; target: SequenceAutomationTarget } | { type: "set"; name: string } | { type: "always" } | { type: "input" } | { type: "copies" } | { type: "length" } | { type: "pixels" } | { type: "firstChannel" } | { type: "colorOrder" } | { type: "gamma" } | { type: "brightness" } | { type: "destination" } | { type: "interface" } | { type: "senderName" } | { type: "priority" } | { type: "universeStart" } | { type: "universeCount" } | { type: "universeChannels" } | { type: "fseqChannel" } | { type: "device" } | { type: "channels" } | { type: "placement" } | { type: "points" } | { type: "controller" } | { type: "port" } | { type: "audio" };
-
-/**  Shapes measured from a video of a fixture's pixels. */
-export type GuiFixtureCapture = {
-	elements: GuiFixtureElement[],
-	/**  Pixels seen in the video; the rest were placed between their neighbors. */
-	found: number,
-	pixels: number,
-};
 
 export type GuiFixtureElement = {
 	id: number,
@@ -1081,9 +1086,13 @@ export type IoDiagnosticSeverity = "error" | "warning";
 /**  How to fix a diagnostic. */
 export type IoFix = 
 /**  Text that replaces the diagnostic's range. */
-({ replace: string }) & { include?: never } | 
+({ replace: string }) & { include?: never; removeImport?: never } | 
 /**  Import the unreferenced document from the project root. */
-({ include: Inclusion }) & { replace?: never };
+({ include: Inclusion }) & { removeImport?: never; replace?: never } | 
+/**  Remove a missing imported target from this document's imports. */
+({ removeImport: string }) & { include?: never; replace?: never } | 
+/**  Script schema or reference mismatch repairable through the shared repair engine. */
+"scriptRepair";
 
 export type IoRelatedLocation = {
 	path: string,
@@ -1186,6 +1195,14 @@ export type OutputTestTarget =
 { type: "layoutItem"; item: number } | 
 /**  One of the project's routes. */
 { type: "route"; route: number };
+
+export type PartialObjectError = {
+	path: string,
+	objectKey: string,
+	kind: ObjectKind,
+	message: string,
+	errorCount: number,
+};
 
 export type PatchFixtureTarget = {
 	id: number,
@@ -1349,12 +1366,30 @@ export type PreviewAppearance = {
 /**  Seconds are on the absolute sequence clock. A video ends before the end tick. */
 export type PreviewExport = { type: "frame"; atSeconds: number } | { type: "video"; framesPerSecond: number; range: PlaybackRange | null };
 
+export type PreviewSettings = {
+	backgroundColor: string,
+	unlitColor: string,
+	minimumRadiusPixels: number,
+};
+
 /**  Space was pressed in the native Preview window. */
 export type PreviewSpacePressed = null;
 
 /**  Whether the Preview window is open. */
 export type PreviewWindowChanged = {
 	open: boolean,
+};
+
+export type ProjectCurve = {
+	sourceRef: GuiObjectRef,
+	description: string | null,
+	points: SequenceCurvePoint[],
+};
+
+export type ProjectGradient = {
+	sourceRef: GuiObjectRef,
+	description: string | null,
+	gradient: SequenceGradient,
 };
 
 export type ProjectGuiDocument = {
@@ -1372,12 +1407,23 @@ export type ProjectGuiDocument = {
 	outputs: PatchGuiDocument,
 	controllers: SetupController[],
 	inputDevices: SetupInputDevice[],
+	fixtures: GuiObjectRef[],
+	curves: ProjectCurve[],
+	gradients: ProjectGradient[],
+	scripts: ProjectScriptRef[],
+	/**  Documents isolated because of errors so the rest of the project stays editable. */
+	quarantined: QuarantinedItem[],
+	/**  Loaded sequences/consoles that opened in GUI mode with one or more broken clips/operators. */
+	partialErrors: PartialObjectError[],
 	/**  Every key a new input device's control can read, in the language's order. */
 	keyCodes: string[],
 	inputLimits: GuiInputLimits,
-	/**  The names a new controller and input device are offered. */
+	/**  The names a new controller, input device, fixture, curve, and gradient are offered. */
 	newControllerName: string,
 	newInputDeviceName: string,
+	newFixtureName: string,
+	newCurveName: string,
+	newGradientName: string,
 };
 
 export type ProjectGuiEdit = 
@@ -1394,9 +1440,22 @@ export type ProjectGuiEdit =
 /**  The name of the controller and of its file. */
 name: string } | { type: "addInputDevice"; driver: GuiInputDriver; controls: GuiInputControl[]; 
 /**  The name of the device and of its file. */
-name: string };
+name: string } | 
+/**  A new empty fixture definition in a file of its own named `name`. */
+{ type: "addFixture"; name: string } | 
+/**  A new linear curve definition in a file of its own named `name`. */
+{ type: "addCurve"; name: string } | 
+/**  A new gradient definition in a file of its own named `name`. */
+{ type: "addGradient"; name: string };
 
 export type ProjectHealth = "closed" | "ready" | "checking" | "invalid";
+
+/**  A grouped set of repair proposals for the current project. */
+export type ProjectRepairPlan = {
+	issues: RepairIssue[],
+	/**  Unopened deferred sequences inspected because they import an affected script. */
+	scannedDeferred: string[],
+};
 
 export type ProjectRestoreState = {
 	editorStates: { [key in string]: PersistedEditorViewState },
@@ -1407,6 +1466,13 @@ export type ProjectRestoreState = {
 	collapsedGroupPaths: number[][],
 	/**  Open state of project overview sections and sequence folders. */
 	projectSections: { [key in string]: boolean },
+};
+
+export type ProjectScriptKind = "effect" | "operator";
+
+export type ProjectScriptRef = {
+	sourceRef: GuiObjectRef,
+	kind: ProjectScriptKind,
 };
 
 export type ProjectSearchMatch = {
@@ -1433,6 +1499,48 @@ export type ProjectSearchResponse = {
 	truncated: boolean,
 };
 
+export type QuarantinedItem = {
+	path: string,
+	name: string,
+	kind: ObjectKind | null,
+	message: string,
+	range: TextRange | null,
+	missing: boolean,
+	errorCount: number,
+};
+
+export type RepairCategory = "scriptSchema" | "missingImport" | "unreferencedDocument" | "syntaxFix";
+
+/**  The user's selected option for one [`RepairIssue`]. */
+export type RepairChoice = {
+	issueId: string,
+	optionId: string,
+	filePath: string | null,
+};
+
+/**  One root-cause problem affecting one or more files/instances. */
+export type RepairIssue = {
+	id: string,
+	category: RepairCategory,
+	title: string,
+	summary: string,
+	affectedFiles: string[],
+	affectedCount: number,
+	/**  Ordered choices; index 0 is the recommended default. */
+	options: RepairOption[],
+};
+
+export type RepairOption = {
+	id: string,
+	label: string,
+	description: string | null,
+	destructive: boolean,
+	/**  When true, the caller supplies a project-relative `file_path` in [`RepairChoice`]. */
+	needsFilePath: boolean,
+	/**  Optional asset/file filter hint: `"audio"`, `"font"`, `"image"`, or `"donder"`. */
+	fileFilter: string | null,
+};
+
 export type Rotation3Degrees = {
 	xDegrees: number,
 	yDegrees: number,
@@ -1443,6 +1551,11 @@ export type Scale3 = {
 	x: number,
 	y: number,
 	z: number,
+};
+
+export type ScriptImpactNotice = {
+	path: string,
+	affectedCount: number,
 };
 
 export type SequenceAudio = {
@@ -1540,6 +1653,7 @@ export type SequenceClipDetails = {
 	id: number,
 	effectReference: SequenceEffectReference,
 	params: SequenceClipParam[],
+	brokenReason: string | null,
 };
 
 export type SequenceClipDetailsResult = {
@@ -1758,7 +1872,7 @@ export type SequenceGraphNode = {
 
 export type SequenceGraphNodeKind = { type: "layer"; layerId: number; layerName: string; layerColor: string; enabled: boolean } | { type: "operator"; 
 /**  The node's name, which edges and automation bindings use. */
-name: string; operator: SequenceGraphOperator; params: SequenceClipParam[] } | { type: "root" };
+name: string; operator: SequenceGraphOperator; params: SequenceClipParam[]; brokenReason: string | null } | { type: "root" };
 
 export type SequenceGraphNodePosition = {
 	nodeId: number,

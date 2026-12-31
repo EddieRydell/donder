@@ -29,14 +29,14 @@ impl ProjectInputs {
         // Sequences admit independently, so they are spread over the cores;
         // the indexed collect keeps project order, so the first problem in
         // that order wins.
-        let unchanged = previous.filter(|old| project.only_sequences_differ_from(old));
+        let defs_unchanged = previous.filter(|old| project.definitions_same_allocation(old));
         let admitted = project
             .objects::<crate::Sequence>()
             .collect::<Vec<_>>()
             .into_par_iter()
             .map(|(sequence_id, sequence)| {
                 let id = ShowId::Sequence(sequence_id);
-                if let Some(old) = unchanged
+                if let Some(old) = defs_unchanged
                     && old
                         .get::<Sequence>(sequence_id)
                         .is_some_and(|s| std::ptr::eq(s, sequence))
@@ -57,26 +57,44 @@ impl ProjectInputs {
             let (id, inputs) = show?;
             shows.insert(id, inputs);
         }
-        if let Some(old) = unchanged.filter(|old| project.same_derived(old)) {
+        if let Some(old) = defs_unchanged.filter(|old| {
+            project.consoles.same_allocation(&old.consoles)
+                && project.input_devices.same_allocation(&old.input_devices)
+                && project.same_derived(old)
+        }) {
             for (id, _) in project.objects::<Console>() {
                 let show = ShowId::Console(id);
                 shows.insert(show, Arc::clone(&old.accepted_inputs.shows[&show]));
             }
-            return Ok(Self {
-                shows,
-                layouts: old.accepted_inputs.layouts.clone(),
-                routes: Arc::clone(&old.accepted_inputs.routes),
-            });
+        } else {
+            shows.extend(
+                super::console::admit(project)?
+                    .into_iter()
+                    .map(|(id, inputs)| (id, Arc::new(inputs))),
+            );
         }
-        shows.extend(
-            super::console::admit(project)?
-                .into_iter()
-                .map(|(id, inputs)| (id, Arc::new(inputs))),
-        );
+        let layouts = if let Some(old) = previous.filter(|old| {
+            project.layouts.same_allocation(&old.layouts)
+                && project.fixtures.same_allocation(&old.fixtures)
+        }) {
+            old.accepted_inputs.layouts.clone()
+        } else {
+            super::geometry::admit(project, previous)?
+        };
+        let routes = if let Some(old) = previous.filter(|old| {
+            project.root.same_allocation(&old.root)
+                && project.controllers.same_allocation(&old.controllers)
+                && project.fixtures.same_allocation(&old.fixtures)
+                && project.layout_route_targets_unchanged_from(old)
+        }) {
+            Arc::clone(&old.accepted_inputs.routes)
+        } else {
+            Arc::new(super::patch::admit(project)?)
+        };
         Ok(Self {
             shows,
-            layouts: super::geometry::admit(project, previous)?,
-            routes: Arc::new(super::patch::admit(project)?),
+            layouts,
+            routes,
         })
     }
 }
@@ -101,22 +119,29 @@ fn admit_sequence(
         if let Some(invocation) = reusable.get(&clip.id).and_then(|(previous, invocation)| {
             std::sync::Arc::ptr_eq(previous, clip).then(|| std::sync::Arc::clone(invocation))
         }) {
-            clips.push(invocation);
+            clips.push(Some(invocation));
             continue;
         }
         let id = &effect.definition;
         let definition = &project.reusable::<crate::ScriptDefinition>()[id];
+        if effect.param_error.is_some() {
+            clips.push(None);
+            continue;
+        }
+        let Some(compiled) = definition.compiled() else {
+            clips.push(None);
+            continue;
+        };
         let values = resolve_values(
             project,
             MarkOrigin::Authored(sequence),
-            definition.compiled(),
+            compiled,
             &effect.params,
             ClipTiming {
                 start: crate::clock::sample_time(start),
                 duration: crate::clock::sample_duration(duration),
             },
         );
-        let compiled = definition.compiled();
         let mut automation = super::automation::admit_targets(
             &sequence.composition,
             Some((project, &sequence.audio)),
@@ -146,10 +171,10 @@ fn admit_sequence(
                     error,
                 )))
             })?;
-        clips.push(std::sync::Arc::new(ClipInputs {
+        clips.push(Some(std::sync::Arc::new(ClipInputs {
             invocation,
             live: Box::default(),
-        }));
+        })));
     }
     let mut operators = IndexMap::new();
     for node in &sequence.composition.graph.nodes {
@@ -158,17 +183,22 @@ fn admit_sequence(
         };
         let id = &operator.operator;
         let definition = &project.reusable::<crate::ScriptDefinition>()[id];
+        if operator.param_error.is_some() {
+            continue;
+        }
+        let Some(compiled) = definition.compiled() else {
+            continue;
+        };
         let values = resolve_values(
             project,
             MarkOrigin::Authored(sequence),
-            definition.compiled(),
+            compiled,
             &operator.params,
             ClipTiming {
                 start: SampleTime::from_ticks(0),
                 duration: crate::clock::sample_duration(&sequence.duration),
             },
         );
-        let compiled = definition.compiled();
         let mut automation = super::automation::admit(
                 &sequence.composition,
                 Some((project, &sequence.audio)),
@@ -284,7 +314,7 @@ fn reusable_effect_inputs<'a>(
         .iter()
         .filter(|clip| clip.effect().is_some())
         .zip(inputs.clips.iter())
-        .map(|(clip, inputs)| (clip.id, (clip, inputs)))
+        .filter_map(|(clip, inputs)| Some((clip.id, (clip, inputs.as_ref()?))))
         .collect()
 }
 

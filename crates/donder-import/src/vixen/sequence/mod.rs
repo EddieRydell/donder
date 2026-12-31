@@ -186,6 +186,8 @@ fn graph(
                     .into_iter()
                     .map(|(name, value)| (input(name), value))
                     .collect::<IndexMap<_, _>>(),
+                raw_params: Default::default(),
+                param_error: None,
             }),
         });
         edges.push(EffectGraphEdge {

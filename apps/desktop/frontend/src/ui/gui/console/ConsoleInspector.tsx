@@ -1,7 +1,7 @@
-import { Link2, Trash2 } from "lucide-react";
+import { Layers, Link2, SlidersHorizontal, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { ConsoleAction, ConsoleGuiDocument, ConsoleOn, GuiClip } from "../../../types";
-import { Badge, Button, Field, Select, Tabs, Toggle } from "../../kit";
+import { Badge, Button, Field, Select, Tabs, Toggle, type TabOption } from "../../kit";
 import { InspectorScrollArea } from "../InspectorScrollArea";
 import { LayerList } from "../sequence/sequenceLayers";
 import { ClipFields, AutomationFields } from "../clip/ClipFields";
@@ -15,17 +15,17 @@ import { remove, site } from "../edits";
 
 type Tab = "selection" | "layers";
 
-const TABS: { value: Tab; label: string }[] = [
-  { value: "selection", label: "Selection" },
-  { value: "layers", label: "Layers" }
+const TABS: readonly TabOption<Tab>[] = [
+  { value: "selection", label: "Selection", icon: SlidersHorizontal },
+  { value: "layers", label: "Layers", icon: Layers }
 ];
 
 /** The side panel of a console, as a sequence's: the selected action and its effect, or the layers. */
 export function ConsoleInspector({ document }: { document: ConsoleGuiDocument }) {
   const [tab, setTab] = useState<Tab>("selection");
   const composition = useMemo(() => consoleComposition(document), [document]);
-  const footer = <Tabs name="Console inspector sections" value={tab} options={TABS} onChange={setTab} />;
-  return <InspectorScrollArea footer={footer}>
+  const header = <Tabs fill name="Console inspector sections" value={tab} options={TABS} onChange={setTab} />;
+  return <InspectorScrollArea header={header}>
     {tab === "selection" ? <Selection document={document} />
       : <LayerList composition={composition} />}
   </InspectorScrollArea>;

@@ -1,10 +1,12 @@
-import { CheckCheck } from "lucide-react";
+import { CheckCheck, CircleX, FileText, Wrench } from "lucide-react";
 import { useState, type ComponentProps } from "react";
-import { THEME_COLORS } from "../../../theme";
+import { THEME_COLORS, THEME_METRICS } from "../../../theme";
 import type { GuiClip, GuiField, GuiMember, GuiValue, SequenceClipDetails, SequenceClipParam, SequenceClipScope, SequenceGuiDocument, SequenceMarkCollection } from "../../../types";
+import { navigateToText } from "../../../workspace/navigation";
 import { Button, Field, IconButton, NumberField, Section, Select, type SelectOption } from "../../kit";
 import { DescriptionField } from "../DescriptionField";
 import { DefinitionButton } from "../DefinitionButton";
+import { useGuiHub } from "../guiHub";
 import { Readout } from "../InspectorScrollArea";
 import { describe, put, rename, site } from "../edits";
 import { useFieldProblem } from "../problems";
@@ -93,6 +95,23 @@ export function ClipFields({ clips, details, adapter }: { clips: GuiClip[]; deta
           onSelect={(next) => void putClips(clips, { type: "definition" }, { type: "effect", initialColor: THEME_COLORS.white, effect: next.effect })} />
         <DefinitionButton path={effect.effect.path} name={effect.effect.effectName} />
       </Field>
+      {effect.brokenReason !== null && (
+        <div className="clip-broken-notice" role="alert">
+          <div className="clip-broken-header">
+            <CircleX size={THEME_METRICS.iconSizeExtraSmall} aria-hidden />
+            <strong>Problem in {effect.effectName}</strong>
+          </div>
+          <p>{effect.brokenReason}</p>
+          <div className="clip-broken-actions">
+            <Button variant="ghost" icon={Wrench} onClick={() => { useGuiHub.getState().openRepairWizard(); }}>
+              Repair wizard…
+            </Button>
+            <Button variant="ghost" icon={FileText} onClick={() => { void navigateToText(effect.effect.path, null); }}>
+              Repair in text
+            </Button>
+          </div>
+        </div>
+      )}
     </>}
     <Field label="Layer" error={problems.layer}>
       <Select name="Layer" invalid={problems.layer !== null} value={layerId ?? MIXED}

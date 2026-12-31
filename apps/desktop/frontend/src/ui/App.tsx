@@ -5,13 +5,16 @@ import { listenForAuthoring } from "../authoring";
 import { commands, events } from "../api";
 import { CloudDownload, FolderOpen, Plus } from "lucide-react";
 import { dispatchPlaybackSpace, installKeyboardShortcuts, runCommand } from "../commandRegistry";
+import { isGuiShell } from "../editorViewMode";
 import { installNativeMenu } from "../nativeMenu";
 import { isMac } from "../platform";
 import { runSnapshotCommand, subscribeToSnapshots, useAppStore, useStaticAppSnapshot, type AppStaticSnapshot } from "../store";
 import type { WorkspaceLayoutState } from "../types";
 import { EditorPane } from "./EditorPane";
+import { useGuiHub } from "./gui/guiHub";
 import { NewProjectDialog } from "./NewProjectDialog";
 import { PerformBar } from "./PerformBar";
+import { RecoveryWizardDialog } from "./RecoveryWizardDialog";
 import { SettingsDialog } from "./SettingsDialog";
 import { StatusBar } from "./StatusBar";
 import { TitleBar } from "./TitleBar";
@@ -92,6 +95,7 @@ export function App() {
       <NewProjectDialog />
       {desktop && <CloudDialog />}
       <SettingsDialog />
+      <RecoveryWizardDialog />
       <UnsavedChangesDialog />
       <EditConfirmationDialog />
       <CommandOverlays />
@@ -124,30 +128,37 @@ function WorkspaceMain({ snapshot }: { snapshot: AppStaticSnapshot }) {
   }, []);
 
   const layout = workspaceLayout;
+  const guiShell = isGuiShell(snapshot);
+
+  useEffect(() => {
+    useGuiHub.getState().resetForProject();
+  }, [snapshot.projectEpoch]);
 
   return (
     <main className="workbench" inert={transitionInProgress}>
-      <div
-        className={`project-panel-shell ${layout.sidebarCollapsed ? "collapsed" : ""}`}
-        style={{ width: layout.sidebarCollapsed ? undefined : layout.sidebarWidthPx }}
-      >
-        <WorkspaceSidebar snapshot={snapshot} layout={layout} onLayoutChange={updateWorkspaceLayout} />
-        <WorkspaceResizeHandle
-          ariaLabel="Resize side bar"
-          collapsed={layout.sidebarCollapsed}
-          direction="left"
-          min={PROJECT_TREE_MIN_WIDTH_PX}
-          max={PROJECT_TREE_MAX_WIDTH_PX}
-          value={layout.sidebarWidthPx}
-          onChange={(update) => {
-            updateWorkspaceLayout({
-              ...layout,
-              sidebarCollapsed: update.collapsed,
-              sidebarWidthPx: update.width
-            });
-          }}
-        />
-      </div>
+      {!guiShell && (
+        <div
+          className={`project-panel-shell ${layout.sidebarCollapsed ? "collapsed" : ""}`}
+          style={{ width: layout.sidebarCollapsed ? undefined : layout.sidebarWidthPx }}
+        >
+          <WorkspaceSidebar snapshot={snapshot} layout={layout} onLayoutChange={updateWorkspaceLayout} />
+          <WorkspaceResizeHandle
+            ariaLabel="Resize side bar"
+            collapsed={layout.sidebarCollapsed}
+            direction="left"
+            min={PROJECT_TREE_MIN_WIDTH_PX}
+            max={PROJECT_TREE_MAX_WIDTH_PX}
+            value={layout.sidebarWidthPx}
+            onChange={(update) => {
+              updateWorkspaceLayout({
+                ...layout,
+                sidebarCollapsed: update.collapsed,
+                sidebarWidthPx: update.width
+              });
+            }}
+          />
+        </div>
+      )}
       <EditorPane snapshot={snapshot} workspaceLayout={layout} onWorkspaceLayoutChange={updateWorkspaceLayout} />
     </main>
   );

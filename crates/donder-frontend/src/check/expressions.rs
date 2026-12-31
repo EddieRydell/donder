@@ -182,7 +182,7 @@ impl Checker {
                 } else {
                     "; a function sees only its arguments and context values"
                 };
-                self.error(span, format!("unknown name `{}`{hint}", name.as_str()));
+                self.unknown_name_error(span, &name, hint);
                 None
             }
         }
@@ -366,16 +366,31 @@ impl Checker {
             return None;
         };
         let Some(value) = context_field(scope.as_str(), field.name.as_str()) else {
-            let message = if is_context_scope(scope.as_str()) {
-                format!(
-                    "`{}` has no field `{}`",
-                    scope.as_str(),
-                    field.name.as_str()
+            if is_context_scope(scope.as_str()) {
+                let suggestion = suggest::did_you_mean(
+                    field.name.as_str(),
+                    builtins::CONTEXT.iter().filter_map(|value| {
+                        let (candidate_scope, candidate_field) = value.field()?;
+                        (candidate_scope == scope.as_str()).then_some(candidate_field)
+                    }),
                 )
+                .map(str::to_string);
+                let message = match &suggestion {
+                    Some(fixed) => format!(
+                        "`{}` has no field `{}`; did you mean `{fixed}`?",
+                        scope.as_str(),
+                        field.name.as_str()
+                    ),
+                    None => format!(
+                        "`{}` has no field `{}`",
+                        scope.as_str(),
+                        field.name.as_str()
+                    ),
+                };
+                self.error_with_fix(field.span, message, suggestion);
             } else {
-                scopes()
-            };
-            self.error(field.span, message);
+                self.error(field.span, scopes());
+            }
             return None;
         };
         self.refer(target.span, ScriptTarget::Context(value));
@@ -470,7 +485,7 @@ impl Checker {
             // Names that are not options, or options among values.
             _ => {
                 for (name, span) in names {
-                    self.error(span, format!("unknown name `{}`", name.as_str()));
+                    self.unknown_name_error(span, &name, "");
                 }
                 return None;
             }

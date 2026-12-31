@@ -254,7 +254,15 @@ impl Loader {
             // Local inventories are indexed before traversal. A revisited
             // document ends traversal; scopes are constructed after all roots.
             for target in &targets {
-                self.load_document(target)?;
+                if self.quarantined.contains_key(target) && !self.documents.contains_key(target) {
+                    continue;
+                }
+                if let Err(errors) = self.load_document(target) {
+                    if !self.editor || *target == self.entrypoint {
+                        return Err(errors);
+                    }
+                    self.quarantine_data_document(target, errors);
+                }
             }
             edges.push(ImportEdge {
                 alias: import.declaration.alias.clone(),
@@ -265,28 +273,34 @@ impl Loader {
     }
 
     pub(crate) fn build_document_scopes(&mut self) -> Result<(), LoadError> {
-        for (document_id, document) in &self.documents {
-            let declarations = &self.import_locations[document_id];
+        let document_ids: Vec<_> = self.documents.keys().cloned().collect();
+        for document_id in document_ids {
+            let Some(document) = self.documents.get(&document_id) else {
+                continue;
+            };
+            let declarations = &self.import_locations[&document_id];
             let mut aliases = IndexMap::new();
             let mut targets = IndexMap::new();
             let mut imported = Vec::new();
-            for (index, edge) in document.imports.iter().enumerate() {
+            let mut scope_error = None;
+            'edges: for (index, edge) in document.imports.iter().enumerate() {
                 let location = &declarations[index];
                 if let Some(previous) = aliases.insert(edge.alias.clone(), index) {
-                    return Err(import_collision(
-                        document_id,
+                    scope_error = Some(import_collision(
+                        &document_id,
                         location.range.clone(),
                         format!("duplicate import alias `{}`", edge.alias),
                         declarations[previous].range.clone(),
                         "first import with this alias",
                     ));
+                    break;
                 }
                 let mut names = IndexMap::new();
                 for (target_index, target) in edge.targets.iter().enumerate() {
                     let range = target_range(location, target_index);
                     if let Some(previous) = targets.insert(target.clone(), range.clone()) {
-                        return Err(import_collision(
-                            document_id,
+                        scope_error = Some(import_collision(
+                            &document_id,
                             range,
                             format!(
                                 "document `{}` is imported more than once; each target must have one alias",
@@ -295,14 +309,18 @@ impl Loader {
                             previous,
                             "first import of this document",
                         ));
+                        break 'edges;
                     }
-                    for (reference, object) in &self.visible_objects[target] {
+                    let Some(target_visible) = self.visible_objects.get(target) else {
+                        continue;
+                    };
+                    for (reference, object) in target_visible {
                         let SourceReference::Local(name) = reference else {
                             continue;
                         };
                         if let Some(previous) = names.insert(name.clone(), range.clone()) {
-                            return Err(import_collision(
-                                document_id,
+                            scope_error = Some(import_collision(
+                                &document_id,
                                 range.clone(),
                                 format!(
                                     "duplicate exported object `{}` in import alias `{}`",
@@ -312,6 +330,7 @@ impl Loader {
                                 previous,
                                 "first document exposing this name",
                             ));
+                            break 'edges;
                         }
                         imported.push((
                             SourceReference::Qualified {
@@ -323,8 +342,15 @@ impl Loader {
                     }
                 }
             }
+            if let Some(errors) = scope_error {
+                if !self.editor || document_id == self.entrypoint {
+                    return Err(errors);
+                }
+                self.quarantine_data_document(&document_id, errors);
+                continue;
+            }
             self.visible_objects
-                .get_mut(document_id)
+                .get_mut(&document_id)
                 .ok_or_else(|| {
                     crate::diagnostics::invalid_document(
                         document_id.path().to_path_buf(),
@@ -338,40 +364,46 @@ impl Loader {
     }
 
     fn resolve_import(
-        &self,
+        &mut self,
         importer: &DocumentId,
         import: &ParsedImport,
     ) -> Result<Vec<DocumentId>, LoadError> {
-        import
-            .declaration
-            .documents
-            .iter()
-            .enumerate()
-            .map(|(index, path)| {
-                crate::validate_document_path(path.as_str()).map_err(|message| {
-                    crate::diagnostics::invalid_document(
-                        importer.path().to_path_buf(),
-                        target_range(import, index),
-                        message,
-                    )
-                })?;
-                let target = DocumentId::new(path.clone());
-                if self.documents.contains_key(&target) {
-                    return Ok(target);
+        let mut targets = Vec::with_capacity(import.declaration.documents.len());
+        for (index, path) in import.declaration.documents.iter().enumerate() {
+            crate::validate_document_path(path.as_str()).map_err(|message| {
+                crate::diagnostics::invalid_document(
+                    importer.path().to_path_buf(),
+                    target_range(import, index),
+                    message,
+                )
+            })?;
+            let target = DocumentId::new(path.clone());
+            if self.documents.contains_key(&target) {
+                targets.push(target);
+                continue;
+            }
+            self.absolute_document_path(&target)?;
+            if (self.detached.is_some() && !self.visible_objects.contains_key(&target))
+                || (self.detached.is_none() && !self.texts.exists(target.path()))
+            {
+                let mut diagnostic = IoDiagnostic::error(
+                    importer.path().to_path_buf(),
+                    target_range(import, index),
+                    IoDiagnosticCode::DonderLoad,
+                    format!("local import target does not exist: {path}"),
+                );
+                diagnostic.fix = Some(crate::IoFix::RemoveImport(path.clone()));
+                let error = vec![diagnostic];
+                if !self.editor {
+                    return Err(error);
                 }
-                self.absolute_document_path(&target)?;
-                if (self.detached.is_some() && !self.visible_objects.contains_key(&target))
-                    || (self.detached.is_none() && !self.texts.exists(target.path()))
-                {
-                    return Err(crate::diagnostics::invalid_document(
-                        importer.path().to_path_buf(),
-                        target_range(import, index),
-                        format!("local import target does not exist: {path}"),
-                    ));
-                }
-                Ok(target)
-            })
-            .collect()
+                self.quarantine_missing_document(&target, error);
+                targets.push(target);
+                continue;
+            }
+            targets.push(target);
+        }
+        Ok(targets)
     }
 }
 

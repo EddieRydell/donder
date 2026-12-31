@@ -105,20 +105,41 @@ pub fn workspace_entries(
     paths: BTreeMap<Utf8PathBuf, WorkspaceEntryKind>,
     audio_extensions: &[&str],
 ) -> Vec<WorkspaceEntry> {
-    let documents = session.source().documents().keys().map(|id| id.path());
+    let documents = session
+        .source()
+        .documents()
+        .keys()
+        .chain(
+            session
+                .quarantined()
+                .iter()
+                .filter(|(_, entry)| !entry.missing)
+                .map(|(id, _)| id),
+        )
+        .map(|id| id.path());
     workspace_paths(paths, documents)
         .into_iter()
         .map(|(path, kind)| {
+            let doc_id = donder_project_io::DocumentId::new(path.clone());
             let document = session
                 .source()
                 .documents()
-                .get(&donder_project_io::DocumentId::new(path.clone()))
+                .get(&doc_id)
                 .map(|document| DocumentRole {
                     format: document.format(),
                     first_object: document
                         .objects()
                         .first()
                         .map(|object| object.kind().into()),
+                })
+                .or_else(|| {
+                    session
+                        .quarantined()
+                        .get(&doc_id)
+                        .map(|document| DocumentRole {
+                            format: document.format,
+                            first_object: document.objects.first().map(|object| object.kind.into()),
+                        })
                 });
             let role = role(&path, kind, document, audio_extensions);
             let fixed = role == WorkspaceEntryRole::Entry(WorkspaceEntryPlainRole::Entrypoint);

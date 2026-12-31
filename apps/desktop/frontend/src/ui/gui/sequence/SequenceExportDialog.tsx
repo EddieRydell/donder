@@ -1,11 +1,21 @@
-import { desktop,exportChannel } from "#host";
+import { desktop, exportChannel } from "#host";
+import { Cable, CircuitBoard, Film, Image } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { commands, errorMessage } from "../../../api";
-import { PREVIEW_APPEARANCE } from "../../../previewAppearance";
+import { previewAppearance } from "../../../previewAppearance";
 import { useAppStore } from "../../../store";
 import type { ExportProgress, GuiDocumentRequest, SequenceExportOptions } from "../../../types";
-import { Button, Dialog, Field, NumberField, Select, Toggle, type SelectOption } from "../../kit";
+import { Button, Dialog, Field, NumberField, Select, Tabs, Toggle, type SelectOption, type TabOption } from "../../kit";
 import { useDocumentUi } from "../documentUi";
+
+type ExportFormat = "dondershow" | "fseq" | "mp4" | "png";
+
+const EXPORT_TABS: readonly TabOption<ExportFormat>[] = [
+  { value: "dondershow", label: "Donder Show", icon: CircuitBoard },
+  { value: "fseq", label: "FSEQ", icon: Cable },
+  ...(desktop ? [{ value: "mp4" as const, label: "Video", icon: Film }] : []),
+  { value: "png", label: "Still Frame", icon: Image }
+];
 
 /** Common FPP frame steps, offered beside the step closest to the authored rate. */
 const FSEQ_PRESET_STEPS = [10, 20, 25, 50];
@@ -22,11 +32,12 @@ export function SequenceExportDialog() {
   const revision = useAppStore((state) => state.guiDocumentRevision);
   const editing = useAppStore((state) => state.guiEditPending);
   const [origin, setOrigin] = useState<GuiDocumentRequest | null>(null);
+  const [format, setFormat] = useState<ExportFormat>("dondershow");
   const [options, setOptions] = useState<SequenceExportOptions | null>(null);
   const [selected, setSelected] = useState<number[]>([]);
   const [stepMillis, setStepMillis] = useState(0);
   const [customStep, setCustomStep] = useState(false);
-  const [pending, setPending] = useState<"options" | "dondershow" | "fseq" | "mp4" | "png" | null>(null);
+  const [pending, setPending] = useState<"options" | ExportFormat | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [progress, setProgress] = useState<ExportProgress | null>(null);
@@ -47,6 +58,7 @@ export function SequenceExportDialog() {
   ];
   const stepValid = Number.isInteger(stepMillis) && stepMillis >= 1 && stepMillis <= FSEQ_MAX_STEP;
   const fseqSelected = selected.filter((index) => (ports.find((port) => port.index === index)?.fseqChannel ?? null) !== null);
+
   const begin = async () => {
     if (pending !== null || request === null || editing || request.projectRevision !== revision) return;
     const { guiDocument, snapshot } = useAppStore.getState();
@@ -64,9 +76,10 @@ export function SequenceExportDialog() {
       setOptions(result);
       setSelected(result.ports.map((port) => port.index));
       setStepMillis(result.fseqStepMillis);
-    } catch (error: unknown) { setError(errorMessage(error)); }
+    } catch (caught: unknown) { setError(errorMessage(caught)); }
     finally { setPending(null); }
   };
+
   // File > Export opens the dialog for the open sequence.
   const openExport = useEffectEvent(() => { void begin(); });
   const requests = useDocumentUi((ui) => ui.exportRequests);
@@ -76,54 +89,81 @@ export function SequenceExportDialog() {
     answered.current = requests;
     openExport();
   }, [requests]);
-  const save = async (format: "dondershow" | "fseq" | "mp4" | "png") => {
+
+  const progressChannel = () => exportChannel(setProgress);
+  const save = async (chosen: ExportFormat) => {
     if (origin === null || stale) return;
-    setPending(format); setError(null); setSaved(null);
+    setPending(chosen); setError(null); setSaved(null);
     try {
-      setSaved(format === "fseq"
+      setSaved(chosen === "fseq"
         ? await commands.exportFseqFile(origin, fseqSelected, stepMillis, progressChannel())
-        : format === "mp4" || format === "png"
-          ? await commands.exportPreviewFile(origin, PREVIEW_APPEARANCE, format === "png"
+        : chosen === "mp4" || chosen === "png"
+          ? await commands.exportPreviewFile(origin, previewAppearance(useAppStore.getState().snapshot?.settings), chosen === "png"
             ? { type: "frame", atSeconds: at }
             : { type: "video", framesPerSecond: videoFrameRate, range: range ? { startSeconds: start, endSeconds: end } : null }, progressChannel())
           : await commands.exportShowFile(origin, selected));
-    } catch (error: unknown) { setError(errorMessage(error)); }
+    } catch (caught: unknown) { setError(errorMessage(caught)); }
     finally { setPending(null); setProgress(null); }
   };
-  const progressChannel=()=>exportChannel(setProgress);
+
   const time = (name: string, value: number, commit: (value: number) => void) =>
     <NumberField name={name} min={0} max={duration} step={0.01} unit="s" disabled={locked} value={value} onCommit={(seconds) => { setSaved(null); commit(seconds); }} />;
   const busy = pending !== null;
   const locked = busy || stale;
-  const problem = stale ? "Project changed; reopen export" : error ?? (options !== null && ports.length === 0 ? "No outputs in the project" : null);
-  return <>
-    <Dialog
-      open={origin !== null}
-      onOpenChange={(open) => { if (!open && !busy) setOrigin(null); }}
-      title="Export"
-      size="md"
-      actions={<>
-        {desktop && <Button disabled={locked || options === null || (range && (start >= end || end > duration))} tip="The Preview with the song, ready to share" onClick={() => { void save("mp4"); }}>{pending === "mp4" ? "Exporting…" : "Save .mp4"}</Button>}
-        <Button disabled={locked || fseqSelected.length === 0 || !stepValid} tip="The outputs in FSEQ, each at its FSEQ channel, for FPP and other players" onClick={() => { void save("fseq"); }}>{pending === "fseq" ? "Exporting…" : "Save .fseq"}</Button>
-        <Button variant="primary" disabled={locked || selected.length === 0} tip="The show a Donder controller plays, outputs in order. The project's controllers receive it on Play" onClick={() => { void save("dondershow"); }}>{pending === "dondershow" ? "Preparing…" : "Save .dondershow"}</Button>
-      </>}
-    >
-      {pending === "options" && <p role="status">Loading…</p>}
-      {options !== null && ports.length > 0 && <div className="sequence-export-ports">
-        {ports.map((port) => {
-          const position = selected.indexOf(port.index);
-          const fseq = port.fseqChannel === null ? "not in FSEQ" : `FSEQ ch ${port.fseqChannel}–${port.fseqChannel + port.channels - 1}`;
-          return <Toggle
-            key={port.index}
-            name={port.label}
-            label={`${port.label} · ${port.channels} ch${position === -1 ? "" : ` · #${position + 1}`} · ${fseq}`}
-            checked={position !== -1}
-            disabled={locked}
-            onChange={(checked) => { setSaved(null); setSelected(checked ? [...selected, port.index] : selected.filter((index) => index !== port.index)); }}
-          />;
-        })}
-      </div>}
-      {options !== null && <Field label="FSEQ step" tip="Time between FSEQ frames">
+  const needsPorts = format === "dondershow" || format === "fseq";
+  const problem = stale
+    ? "Project changed; reopen export"
+    : error ?? (needsPorts && options !== null && ports.length === 0 ? "No outputs in the project" : null);
+
+  const action = (() => {
+    switch (format) {
+      case "dondershow":
+        return <Button variant="primary" disabled={locked || selected.length === 0} tip="The show a Donder controller plays, outputs in order" onClick={() => { void save("dondershow"); }}>
+          {pending === "dondershow" ? "Preparing…" : "Save .dondershow"}
+        </Button>;
+      case "fseq":
+        return <Button variant="primary" disabled={locked || fseqSelected.length === 0 || !stepValid} tip="Outputs in FSEQ for FPP and other players" onClick={() => { void save("fseq"); }}>
+          {pending === "fseq" ? "Exporting…" : "Save .fseq"}
+        </Button>;
+      case "mp4":
+        return <Button variant="primary" disabled={locked || options === null || (range && (start >= end || end > duration))} tip="Preview video with audio" onClick={() => { void save("mp4"); }}>
+          {pending === "mp4" ? "Exporting…" : "Save .mp4"}
+        </Button>;
+      case "png":
+        return <Button variant="primary" disabled={locked || options === null || at >= duration} tip="Save the Preview at this time" onClick={() => { void save("png"); }}>
+          {pending === "png" ? "Saving…" : "Save .png"}
+        </Button>;
+    }
+  })();
+
+  const portChecklist = options !== null && ports.length > 0 && <div className="sequence-export-ports">
+    {ports.map((port) => {
+      const position = selected.indexOf(port.index);
+      const fseq = port.fseqChannel === null ? "not in FSEQ" : `FSEQ ch ${port.fseqChannel}–${port.fseqChannel + port.channels - 1}`;
+      return <Toggle
+        key={port.index}
+        name={port.label}
+        label={`${port.label} · ${port.channels} ch${position === -1 ? "" : ` · #${position + 1}`}${format === "fseq" ? ` · ${fseq}` : ""}`}
+        checked={position !== -1}
+        disabled={locked}
+        onChange={(checked) => { setSaved(null); setSelected(checked ? [...selected, port.index] : selected.filter((index) => index !== port.index)); }}
+      />;
+    })}
+  </div>;
+
+  return <Dialog
+    open={origin !== null}
+    onOpenChange={(open) => { if (!open && !busy) setOrigin(null); }}
+    title="Export"
+    header={<Tabs name="Export format" value={format} options={EXPORT_TABS} onChange={(next) => { if (!busy) { setFormat(next); setSaved(null); setError(null); } }} />}
+    size="md"
+    actions={action}
+  >
+    {pending === "options" && <p role="status">Loading…</p>}
+    {format === "dondershow" && portChecklist}
+    {format === "fseq" && <>
+      {portChecklist}
+      {options !== null && <Field label="Frame step" tip="Time between FSEQ frames">
         <Select
           name="FSEQ frame step"
           disabled={locked}
@@ -140,33 +180,30 @@ export function SequenceExportDialog() {
       {options !== null && stepValid && stepMillis > options.fseqSmoothStepMillis && <p role="status" className="kit-status-warning">
         Steps over {options.fseqSmoothStepMillis} ms play less smoothly than live output, and dithered routes flicker.
       </p>}
-      {desktop && options !== null && <Field label="Video">
+    </>}
+    {format === "mp4" && options !== null && <>
+      <Field label="Frame rate">
         <Select name="Video frame rate" disabled={locked} value={String(videoFrameRate)} options={VIDEO_FRAME_RATE_OPTIONS} onChange={(value) => { setSaved(null); setVideoFrameRate(Number(value)); }} />
-      </Field>}
-      {options !== null && <>
-        {desktop && <>
-        <Field label="Video range">
-          <Toggle name="Limit video range" label="Limit to a time range" checked={range} disabled={locked} onChange={(checked) => { setSaved(null); setRange(checked); }} />
-        </Field>
-        {range && <>
-          <Field label="From">{time("Video start", start, setStart)}</Field>
-          <Field label="To">{time("Video end", end, setEnd)}</Field>
-          {start >= end && <p role="alert" className="kit-status-error">Choose an end after the start.</p>}
-        </>}
-        </>}
-        <Field label="Still frame">
-          {time("Frame time", at, setAt)}
-          <Button disabled={locked || at >= duration} tip="Save the Preview at this time" onClick={() => { void save("png"); }}>{pending === "png" ? "Saving…" : "Save .png"}</Button>
-        </Field>
+      </Field>
+      <Field label="Range">
+        <Toggle name="Limit video range" label="Limit to a time range" checked={range} disabled={locked} onChange={(checked) => { setSaved(null); setRange(checked); }} />
+      </Field>
+      {range && <>
+        <Field label="From">{time("Video start", start, setStart)}</Field>
+        <Field label="To">{time("Video end", end, setEnd)}</Field>
+        {start >= end && <p role="alert" className="kit-status-error">Choose an end after the start.</p>}
       </>}
-      {progress !== null && <div className="sequence-export-progress">
-        <span id="sequence-export-progress-label">{progressLabel(progress)}</span>
-        <progress aria-labelledby="sequence-export-progress-label" value={progress.stage === "rendering" ? progress.completed : undefined} max={progress.stage === "rendering" ? Math.max(1, progress.total) : undefined} />
-      </div>}
-      {problem !== null && <div className="kit-status-error" role="alert">{problem}</div>}
-      {saved !== null && <p role="status">Saved {saved}</p>}
-    </Dialog>
-  </>;
+    </>}
+    {format === "png" && options !== null && <Field label="Frame time">
+      {time("Frame time", at, setAt)}
+    </Field>}
+    {progress !== null && <div className="sequence-export-progress">
+      <span id="sequence-export-progress-label">{progressLabel(progress)}</span>
+      <progress aria-labelledby="sequence-export-progress-label" value={progress.stage === "rendering" ? progress.completed : undefined} max={progress.stage === "rendering" ? Math.max(1, progress.total) : undefined} />
+    </div>}
+    {problem !== null && <div className="kit-status-error" role="alert">{problem}</div>}
+    {saved !== null && <p role="status">Saved {saved}</p>}
+  </Dialog>;
 }
 
 function progressLabel(progress: ExportProgress): string {

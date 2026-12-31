@@ -331,6 +331,9 @@ pub fn remove_documents(
         .source
         .documents
         .retain(|document, _| !documents.contains(document));
+    session
+        .quarantined
+        .retain(|document, _| !documents.contains(document));
     for source in session.source.documents.values_mut() {
         for edge in &mut source.imports {
             edge.targets.retain(|target| !documents.contains(target));
@@ -357,9 +360,12 @@ fn import_unreachable_documents(session: &mut ProjectSession) -> Result<(), Expo
     let mut reached = HashSet::from([root.clone()]);
     let mut pending = vec![root.clone()];
     while let Some(document) = pending.pop() {
-        for edge in &session.source.documents[&document].imports {
+        let Some(source) = session.source.documents.get(&document) else {
+            continue;
+        };
+        for edge in &source.imports {
             for target in &edge.targets {
-                if reached.insert(target.clone()) {
+                if session.source.documents.contains_key(target) && reached.insert(target.clone()) {
                     pending.push(target.clone());
                 }
             }

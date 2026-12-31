@@ -617,7 +617,7 @@ function LibraryValueShell<T extends { time: number }, S extends LibraryItem>({
           <IconButton
             icon={SquareArrowOutUpRight}
             label={`Open ${linkedDeclaration.displayName}`}
-            onClick={() => void navigateToGuiObject({ path: linkedDeclaration.path, objectKey: linkedDeclaration.objectKey })}
+            onClick={() => void navigateToGuiObject({ path: linkedDeclaration.path, objectKey: linkedDeclaration.objectKey }, { pushReturn: true })}
           />
         </>}
       </ParamField>
@@ -783,7 +783,8 @@ export function GradientParam({
   commitSpace,
   readOnly = false,
   requestInlineEdit,
-  showName = true
+  showName = true,
+  showSpace = true
 }: {
   name: string;
   space: SequenceGradientSpace;
@@ -793,6 +794,7 @@ export function GradientParam({
   readOnly?: boolean;
   requestInlineEdit?: () => void;
   showName?: boolean;
+  showSpace?: boolean;
 }) {
   const { drafts, draftsRef, update, setPoint, deletePoint } = usePointDrafts({
     points, commit, readOnly, requestInlineEdit, normalize: normalizeGradientStop, nearest: nearestColorPointIndex
@@ -859,18 +861,20 @@ export function GradientParam({
   return (
     <div className="effect-param-group color-curve-editor">
       {showName && <ParamName name={name} />}
-      <Select
-        name={`${name} interpolation`}
-        value={space}
-        options={GRADIENT_SPACES}
-        onChange={(next) => {
-          if (readOnly) {
-            requestInlineEdit?.();
-            return;
-          }
-          void commitSpace(next);
-        }}
-      />
+      {showSpace && (
+        <Select
+          name={`${name} interpolation`}
+          value={space}
+          options={GRADIENT_SPACES}
+          onChange={(next) => {
+            if (readOnly) {
+              requestInlineEdit?.();
+              return;
+            }
+            void commitSpace(next);
+          }}
+        />
+      )}
       <div
         ref={gradientRef}
         className="color-curve-gradient"
@@ -1109,7 +1113,7 @@ function nearestColorPointIndex(points: EditedSequenceGradientStop[], point: Edi
 }
 
 /** The gradient spaces, each with the CSS color space its editor strip approximates it in. */
-const GRADIENT_SPACES: { value: SequenceGradientSpace; label: string; css: string }[] = [
+export const GRADIENT_SPACES: { value: SequenceGradientSpace; label: string; css: string }[] = [
   { value: "linearRgb", label: "Linear RGB", css: "" },
   { value: "hsv", label: "HSV", css: "in hsl " },
   { value: "oklab", label: "Oklab", css: "in oklab " }

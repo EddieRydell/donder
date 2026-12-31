@@ -4,6 +4,7 @@ import { commands, events, errorMessage } from "../api";
 import { runSnapshotCommand, useAppStore } from "../store";
 import { LanguageClient, type LanguageTransport } from "../ui/source/languageClient";
 import { configureMonaco, monaco } from "../ui/source/monaco";
+import { useGuiHub } from "../ui/gui/guiHub";
 import { navigateToText } from "../workspace/navigation";
 
 configureMonaco(() => new EditorWorker());
@@ -78,4 +79,8 @@ monaco.editor.registerEditorOpener({
     });
     return true;
   }
+});
+
+monaco.editor.registerCommand("donder.openRepairWizard", () => {
+  useGuiHub.getState().openRepairWizard();
 });

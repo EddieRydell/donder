@@ -80,7 +80,7 @@ fn project_command(state: &DesktopState, command: GuiEdit) -> ProjectGuiDocument
         )
         .document
     {
-        GuiDocument::Project { document } => document,
+        GuiDocument::Project { document } => *document,
         other => panic!("project edit rejected: {other:?}"),
     }
 }

@@ -1054,7 +1054,7 @@ impl DomainResolver<'_> {
     /// The composition graph of a sequence or console, and its operator nodes
     /// and root by name.
     fn graph(
-        &self,
+        &mut self,
         document: &DocumentId,
         layer_ids: &LayerIds,
         marks: &[(Identifier, TextSpan)],
@@ -1080,18 +1080,31 @@ impl DomainResolver<'_> {
                     params,
                     position,
                 } => {
-                    let definition = self
-                        .loader
-                        .resolve_reference::<donder_model::ScriptId>(document, operator)?;
-                    let declarations = self.definition_params(&definition);
-                    let params =
-                        self.params(document, definition.into(), declarations, marks, params)?;
+                    let definition = self.resolve_script_reference(
+                        document,
+                        operator,
+                        donder_language::surface::DeclarationKind::Operator,
+                    )?;
+                    let ResolvedInstanceParams {
+                        params,
+                        raw_params,
+                        param_error,
+                    } = self.resolve_instance_params(
+                        document,
+                        definition,
+                        donder_language::surface::DeclarationKind::Operator,
+                        node_name.0.span,
+                        marks,
+                        params,
+                    )?;
                     (
                         position,
                         CompositionGraphNodeKind::Operator(GraphOperatorNode {
                             name: name(node_name),
                             operator: definition,
                             params,
+                            raw_params,
+                            param_error,
                         }),
                         Some((
                             name(node_name),
@@ -1184,15 +1197,208 @@ impl DomainResolver<'_> {
                 Ok(EffectGraphEdge { from, to, input })
             })
             .collect::<Result<Vec<_>, LoadError>>()?;
+        if self.loader.editor {
+            for (edge, raw_edge) in edges.iter().zip(&graph.edges) {
+                let Some(input) = &edge.input else {
+                    continue;
+                };
+                let Some(node) = nodes.iter_mut().find(|node| node.id == edge.to) else {
+                    continue;
+                };
+                let CompositionGraphNodeKind::Operator(operator) = &mut node.kind else {
+                    continue;
+                };
+                if operator.param_error.is_some() {
+                    continue;
+                }
+                let Some(def) = self.script_definition(&operator.operator) else {
+                    continue;
+                };
+                if def.is_broken() || def.inputs().any(|declared| declared == input) {
+                    continue;
+                }
+                let message = format!(
+                    "operator `{}` has no input `{}`",
+                    def.name(),
+                    input.as_str()
+                );
+                let span = raw_edge
+                    .to
+                    .segments
+                    .get(1)
+                    .map_or(raw_edge.to.span, |segment| segment.span);
+                let error = self.invalid(document, span, message);
+                operator.param_error = Some(self.record_editor_errors(error));
+            }
+        }
         Ok((CompositionGraph { nodes, edges }, node_ids))
     }
 
+    fn resolve_script_reference(
+        &mut self,
+        document: &DocumentId,
+        reference: &Reference,
+        expected_kind: donder_language::surface::DeclarationKind,
+    ) -> Result<ScriptId, LoadError> {
+        match self
+            .loader
+            .resolve_reference::<ScriptId>(document, reference)
+        {
+            Ok(id) => Ok(id),
+            Err(error) => self.loader.synthesize_broken_script(
+                document,
+                reference,
+                expected_kind,
+                error,
+                self.project,
+            ),
+        }
+    }
+
     fn effect_definition(
-        &self,
+        &mut self,
         document: &DocumentId,
         effect: &Reference,
     ) -> Result<ScriptId, LoadError> {
-        self.loader.resolve_reference(document, effect)
+        self.resolve_script_reference(
+            document,
+            effect,
+            donder_language::surface::DeclarationKind::Effect,
+        )
+    }
+
+    fn script_definition(&self, definition: &ScriptId) -> Option<&donder_model::ScriptDefinition> {
+        self.project.scripts.get(definition).or_else(|| {
+            self.loader.detached.as_ref().and_then(|project| {
+                project
+                    .reusable::<donder_model::ScriptDefinition>()
+                    .get(definition)
+            })
+        })
+    }
+
+    fn is_broken_script(&self, definition: &ScriptId) -> bool {
+        self.script_definition(definition)
+            .is_some_and(donder_model::ScriptDefinition::is_broken)
+    }
+
+    fn record_editor_errors(&self, errors: LoadError) -> String {
+        let message = errors
+            .first()
+            .map(|diagnostic| diagnostic.message.clone())
+            .unwrap_or_else(|| "Parameter mismatch.".into());
+        let mut sink = self.loader.diagnostics.borrow_mut();
+        for mut diagnostic in errors {
+            if diagnostic.fix.is_none() {
+                diagnostic.fix = Some(crate::IoFix::ScriptRepair);
+            }
+            crate::diagnostics::push_diagnostic(&mut sink, diagnostic);
+        }
+        message
+    }
+
+    fn resolve_instance_params(
+        &self,
+        document: &DocumentId,
+        definition: ScriptId,
+        expected_kind: donder_language::surface::DeclarationKind,
+        instance_span: TextSpan,
+        marks: &[(Identifier, TextSpan)],
+        params: &Params,
+    ) -> Result<ResolvedInstanceParams, LoadError> {
+        if self.is_broken_script(&definition) {
+            return Ok(ResolvedInstanceParams {
+                params: IndexMap::new(),
+                raw_params: raw_params_map(params),
+                param_error: None,
+            });
+        }
+        if self.loader.editor
+            && let Some(def) = self.script_definition(&definition)
+            && def.kind() != expected_kind
+        {
+            let expected = match expected_kind {
+                donder_language::surface::DeclarationKind::Effect => "effect",
+                donder_language::surface::DeclarationKind::Operator => "operator",
+            };
+            let actual = match def.kind() {
+                donder_language::surface::DeclarationKind::Effect => "effect",
+                donder_language::surface::DeclarationKind::Operator => "operator",
+            };
+            let error = self.invalid(
+                document,
+                instance_span,
+                format!("`{}` is an {actual}, not an {expected}", def.name()),
+            );
+            let reason = self.record_editor_errors(error);
+            return Ok(ResolvedInstanceParams {
+                params: IndexMap::new(),
+                raw_params: raw_params_map(params),
+                param_error: Some(reason),
+            });
+        }
+        let declarations = self.definition_params(&definition);
+        match self.params(document, definition.into(), declarations, marks, params) {
+            Ok(values) => {
+                if self.loader.editor {
+                    for decl in declarations {
+                        if decl.default.is_none() && !values.contains_key(&decl.name) {
+                            let error = self.invalid(
+                                document,
+                                instance_span,
+                                format!("missing required parameter `{}`", decl.name.as_str()),
+                            );
+                            let reason = self.record_editor_errors(error);
+                            return Ok(ResolvedInstanceParams {
+                                params: IndexMap::new(),
+                                raw_params: raw_params_map(params),
+                                param_error: Some(reason),
+                            });
+                        }
+                    }
+                    for (name, value) in &values {
+                        if let Some(decl) = declarations.iter().find(|d| &d.name == name)
+                            && !value.follows_curve(decl)
+                            && !donder_model::param_matches(value, decl)
+                        {
+                            let span = params
+                                .0
+                                .iter()
+                                .find(|(p, _)| &p.value == name)
+                                .map_or(instance_span, |(_, v)| v.span);
+                            let error = self.invalid(
+                                document,
+                                span,
+                                format!(
+                                    "parameter `{}` is out of range for the current script",
+                                    name.as_str()
+                                ),
+                            );
+                            let reason = self.record_editor_errors(error);
+                            return Ok(ResolvedInstanceParams {
+                                params: IndexMap::new(),
+                                raw_params: raw_params_map(params),
+                                param_error: Some(reason),
+                            });
+                        }
+                    }
+                }
+                Ok(ResolvedInstanceParams {
+                    params: values,
+                    raw_params: IndexMap::new(),
+                    param_error: None,
+                })
+            }
+            Err(errors) if self.loader.editor => {
+                let reason = self.record_editor_errors(errors);
+                Ok(ResolvedInstanceParams {
+                    params: IndexMap::new(),
+                    raw_params: raw_params_map(params),
+                    param_error: Some(reason),
+                })
+            }
+            Err(errors) => Err(errors),
+        }
     }
 
     fn sequence(
@@ -1209,9 +1415,9 @@ impl DomainResolver<'_> {
         };
         let (mark_collections, marks) = Self::mark_collections(&sequence.marks);
         let (layers, layer_ids) = Self::layers(&sequence.layers);
-        let (composition_graph, node_ids) =
+        let (mut composition_graph, node_ids) =
             self.graph(document, &layer_ids, &marks, &sequence.graph)?;
-        let (clips, _) = self.clips(
+        let (mut clips, _) = self.clips(
             document,
             &layer_ids,
             &marks,
@@ -1219,6 +1425,15 @@ impl DomainResolver<'_> {
             &sequence.clips,
             false,
         )?;
+        if self.loader.editor {
+            self.check_editor_bindings(
+                document,
+                &mut clips,
+                &mut composition_graph,
+                &sequence.clips,
+                &[],
+            );
+        }
         Ok(Sequence {
             description: sequence.description.clone(),
             duration: DonderDuration(sequence.duration),
@@ -1237,7 +1452,7 @@ impl DomainResolver<'_> {
     /// with its declaring name's span and effect. An automation binds clips and
     /// operator nodes by name, declared before or after it.
     fn clips(
-        &self,
+        &mut self,
         document: &DocumentId,
         layer_ids: &LayerIds,
         marks: &[(Identifier, TextSpan)],
@@ -1279,19 +1494,26 @@ impl DomainResolver<'_> {
                 } => {
                     let definition = definition
                         .unwrap_or_else(|| unreachable!("each effect was resolved above"));
-                    let declarations = self.definition_params(&definition);
+                    let ResolvedInstanceParams {
+                        params,
+                        raw_params,
+                        param_error,
+                    } = self.resolve_instance_params(
+                        document,
+                        definition,
+                        donder_language::surface::DeclarationKind::Effect,
+                        clip.name.0.span,
+                        marks,
+                        params,
+                    )?;
                     (
                         ClipContent::Effect(Effect {
                             layer: self.layer(document, layer_ids, layer)?,
                             scope: scope.0,
                             definition,
-                            params: self.params(
-                                document,
-                                definition.into(),
-                                declarations,
-                                marks,
-                                params,
-                            )?,
+                            params,
+                            raw_params,
+                            param_error,
                         }),
                         Some(definition),
                     )
@@ -1398,15 +1620,15 @@ impl DomainResolver<'_> {
     }
 
     fn console(
-        &self,
+        &mut self,
         document: &DocumentId,
         console: &types::Console,
     ) -> Result<Console, LoadError> {
         let (mark_collections, marks) = Self::mark_collections(&console.marks);
         let (layers, layer_ids) = Self::layers(&console.layers);
-        let (composition_graph, node_ids) =
+        let (mut composition_graph, node_ids) =
             self.graph(document, &layer_ids, &marks, &console.graph)?;
-        let (clips, clip_ids) = self.clips(
+        let (mut clips, clip_ids) = self.clips(
             document,
             &layer_ids,
             &marks,
@@ -1521,6 +1743,15 @@ impl DomainResolver<'_> {
                 actions,
             });
         }
+        if self.loader.editor {
+            self.check_editor_bindings(
+                document,
+                &mut clips,
+                &mut composition_graph,
+                &console.clips,
+                &events,
+            );
+        }
         Ok(Console {
             description: console.description.clone(),
             frame_rate: console.frame_rate,
@@ -1550,14 +1781,214 @@ impl DomainResolver<'_> {
         }
     }
 
+    /// In editor mode, verify automation bindings, console `Set` actions, and
+    /// `Played` values against the current script schema so a removed or
+    /// non-automatable parameter marks only its target clip/operator broken
+    /// instead of quarantining the entire sequence or console.
+    fn check_editor_bindings(
+        &self,
+        document: &DocumentId,
+        clips: &mut [Arc<Clip>],
+        graph: &mut CompositionGraph,
+        raw_clips: &[types::Clip],
+        events: &[On],
+    ) {
+        let mut bad_clips: Vec<(ClipId, TextSpan, String)> = Vec::new();
+        let mut bad_nodes: Vec<(CompositionGraphNodeId, TextSpan, String)> = Vec::new();
+
+        let check_target =
+            |target: &AutomationTarget,
+             span: TextSpan,
+             clips: &[Arc<Clip>],
+             graph: &CompositionGraph,
+             bad_clips: &mut Vec<(ClipId, TextSpan, String)>,
+             bad_nodes: &mut Vec<(CompositionGraphNodeId, TextSpan, String)>| {
+                match target {
+                    AutomationTarget::ClipParam { clip_id, param } => {
+                        let Some(effect) = clips
+                            .iter()
+                            .find(|clip| clip.id == *clip_id)
+                            .and_then(|clip| clip.effect())
+                        else {
+                            return;
+                        };
+                        if effect.param_error.is_some() {
+                            return;
+                        }
+                        let Some(def) = self.script_definition(&effect.definition) else {
+                            return;
+                        };
+                        if def.is_broken() {
+                            return;
+                        }
+                        match def.params().iter().find(|decl| &decl.name == param) {
+                            None => bad_clips.push((
+                                *clip_id,
+                                span,
+                                format!(
+                                    "effect `{}` has no parameter `{}`",
+                                    def.name(),
+                                    param.as_str()
+                                ),
+                            )),
+                            Some(decl) if decl.automation_mapping().is_none() => bad_clips.push((
+                                *clip_id,
+                                span,
+                                format!(
+                                    "parameter `{}` on `{}` cannot be automated",
+                                    param.as_str(),
+                                    def.name()
+                                ),
+                            )),
+                            Some(decl)
+                                if effect
+                                    .params
+                                    .get(param)
+                                    .is_some_and(|value| value.follows_curve(decl)) =>
+                            {
+                                bad_clips.push((
+                                    *clip_id,
+                                    span,
+                                    format!(
+                                        "parameter `{}` on `{}` already follows its own curve",
+                                        param.as_str(),
+                                        def.name()
+                                    ),
+                                ));
+                            }
+                            Some(_) => {}
+                        }
+                    }
+                    AutomationTarget::CompositionNodeParam { node_id, param } => {
+                        let Some(operator) = graph.nodes.iter().find_map(|node| match &node.kind {
+                            CompositionGraphNodeKind::Operator(operator) if &node.id == node_id => {
+                                Some(operator)
+                            }
+                            _ => None,
+                        }) else {
+                            return;
+                        };
+                        if operator.param_error.is_some() {
+                            return;
+                        }
+                        let Some(def) = self.script_definition(&operator.operator) else {
+                            return;
+                        };
+                        if def.is_broken() {
+                            return;
+                        }
+                        match def.params().iter().find(|decl| &decl.name == param) {
+                            None => bad_nodes.push((
+                                node_id.clone(),
+                                span,
+                                format!(
+                                    "operator `{}` has no parameter `{}`",
+                                    def.name(),
+                                    param.as_str()
+                                ),
+                            )),
+                            Some(decl) if decl.automation_mapping().is_none() => bad_nodes.push((
+                                node_id.clone(),
+                                span,
+                                format!(
+                                    "parameter `{}` on `{}` cannot be automated",
+                                    param.as_str(),
+                                    def.name()
+                                ),
+                            )),
+                            Some(decl)
+                                if operator
+                                    .params
+                                    .get(param)
+                                    .is_some_and(|value| value.follows_curve(decl)) =>
+                            {
+                                bad_nodes.push((
+                                    node_id.clone(),
+                                    span,
+                                    format!(
+                                        "parameter `{}` on `{}` already follows its own curve",
+                                        param.as_str(),
+                                        def.name()
+                                    ),
+                                ));
+                            }
+                            Some(_) => {}
+                        }
+                    }
+                }
+            };
+
+        for (clip, raw_clip) in clips.iter().zip(raw_clips) {
+            if let ClipContent::Automation(automation) = &clip.content {
+                for binding in &automation.bindings {
+                    check_target(
+                        &binding.target,
+                        raw_clip.name.0.span,
+                        clips,
+                        graph,
+                        &mut bad_clips,
+                        &mut bad_nodes,
+                    );
+                }
+            }
+            if let (Some(effect), Placement::Played(values)) = (clip.effect(), &clip.placement)
+                && effect.param_error.is_none()
+                && let Some(def) = self.script_definition(&effect.definition)
+                && !def.is_broken()
+            {
+                for played in values {
+                    let target = AutomationTarget::ClipParam {
+                        clip_id: clip.id,
+                        param: played.param.clone(),
+                    };
+                    check_target(
+                        &target,
+                        raw_clip.name.0.span,
+                        clips,
+                        graph,
+                        &mut bad_clips,
+                        &mut bad_nodes,
+                    );
+                }
+            }
+        }
+        for on in events {
+            for action in &on.actions {
+                if let Action::Set { target, .. } = action {
+                    check_target(
+                        target,
+                        donder_frontend::data::NO_SPAN,
+                        clips,
+                        graph,
+                        &mut bad_clips,
+                        &mut bad_nodes,
+                    );
+                }
+            }
+        }
+
+        for (clip_id, span, message) in bad_clips {
+            if let Some(clip) = clips.iter_mut().find(|clip| clip.id == clip_id)
+                && let Some(effect) = Arc::make_mut(clip).effect_mut()
+                && effect.param_error.is_none()
+            {
+                let error = self.invalid(document, span, message);
+                effect.param_error = Some(self.record_editor_errors(error));
+            }
+        }
+        for (node_id, span, message) in bad_nodes {
+            if let Some(node) = graph.nodes.iter_mut().find(|node| node.id == node_id)
+                && let CompositionGraphNodeKind::Operator(operator) = &mut node.kind
+                && operator.param_error.is_none()
+            {
+                let error = self.invalid(document, span, message);
+                operator.param_error = Some(self.record_editor_errors(error));
+            }
+        }
+    }
+
     fn definition_params(&self, definition: &ScriptId) -> &[ParamDecl] {
-        self.loader
-            .detached
-            .as_ref()
-            .map_or(&self.project.scripts, |project| {
-                project.reusable::<donder_model::ScriptDefinition>()
-            })
-            .get(definition)
+        self.script_definition(definition)
             .map(|definition| definition.params())
             .unwrap_or_else(|| unreachable!("a resolved effect definition is stored"))
     }
@@ -1872,6 +2303,12 @@ impl DomainResolver<'_> {
     }
 }
 
+struct ResolvedInstanceParams {
+    params: IndexMap<Identifier, ParamValue>,
+    raw_params: IndexMap<Identifier, String>,
+    param_error: Option<String>,
+}
+
 /// The values a parameter type takes, as a diagnostic names them.
 fn describe(
     ty: &Type,
@@ -1928,6 +2365,19 @@ fn describe(
         Type::Array(item) => format!("a list of {}", describe(item, &[], marks)),
         Type::Void => "no value".into(),
     }
+}
+
+fn raw_params_map(params: &Params) -> IndexMap<Identifier, String> {
+    params
+        .0
+        .iter()
+        .map(|(name, value)| {
+            (
+                name.value.clone(),
+                donder_frontend::data::print_value(&value.value),
+            )
+        })
+        .collect()
 }
 
 /// A controller's ports, numbered from 1 in authored order.

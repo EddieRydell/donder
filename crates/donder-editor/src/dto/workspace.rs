@@ -47,10 +47,16 @@ pub struct AppSettings {
     pub reopen_preview_window: bool,
     /// The Preview shows the layout in 3D, from a camera that orbits it.
     pub preview_three_d: bool,
+    /// Preview surface appearance overrides (colors and pixel size).
+    #[serde(default)]
+    pub preview: PreviewSettings,
     /// Where show frames are evaluated on desktop (Preview, live E1.31/Art-Net, exports).
     #[serde(default)]
     pub compute_backend: ComputeBackend,
     pub autosave_project_edits: bool,
+    /// Monaco code editor display preferences.
+    #[serde(default)]
+    pub code_editor: CodeEditorSettings,
     /// Opt in to handing focus to the Preview during sequence playback.
     #[serde(default)]
     pub sequence_focus_preview: bool,
@@ -77,9 +83,11 @@ impl Default for AppSettings {
             editor_view_mode: EditorViewMode::Gui,
             reopen_preview_window: true,
             preview_three_d: false,
+            preview: PreviewSettings::default(),
             compute_backend: ComputeBackend::Cpu,
             sequence_focus_preview: false,
             autosave_project_edits: true,
+            code_editor: CodeEditorSettings::default(),
             sequence_initial_zoom_mode: SequenceInitialZoomMode::FitToWidth,
             sequence_follow_mode: SequenceFollowMode::Page,
             sequence_snap: false,
@@ -123,6 +131,53 @@ pub enum SequenceFollowMode {
     Page,
     /// The playhead holds a fixed screen position while the timeline scrolls under it.
     Continuous,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PreviewSettings {
+    pub background_color: String,
+    pub unlit_color: String,
+    pub minimum_radius_pixels: f32,
+}
+
+impl Default for PreviewSettings {
+    fn default() -> Self {
+        Self {
+            background_color: "#000000".into(),
+            unlit_color: "#000000".into(),
+            minimum_radius_pixels: 2.0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum CodeEditorWhitespace {
+    None,
+    #[default]
+    Selection,
+    All,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CodeEditorSettings {
+    pub font_size: u32,
+    pub word_wrap: bool,
+    pub minimap: bool,
+    pub render_whitespace: CodeEditorWhitespace,
+}
+
+impl Default for CodeEditorSettings {
+    fn default() -> Self {
+        Self {
+            font_size: 13,
+            word_wrap: false,
+            minimap: false,
+            render_whitespace: CodeEditorWhitespace::Selection,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
@@ -195,16 +250,26 @@ pub enum AppCommandId {
     FileCloseWindow,
     #[serde(rename = "file.settings")]
     FileSettings,
+    #[serde(rename = "file.keybindings")]
+    FileKeybindings,
     #[serde(rename = "edit.undo")]
     EditUndo,
     #[serde(rename = "edit.redo")]
     EditRedo,
     #[serde(rename = "view.toggleGuiMode")]
     ViewToggleGuiMode,
+    #[serde(rename = "view.togglePreviewWindow")]
+    ViewTogglePreviewWindow,
+    #[serde(rename = "view.togglePreviewThreeD")]
+    ViewTogglePreviewThreeD,
     #[serde(rename = "view.toggleSpectrogram")]
     ViewToggleSpectrogram,
     #[serde(rename = "view.toggleMarksLaneOnly")]
     ViewToggleMarksLaneOnly,
+    #[serde(rename = "view.toggleSequenceSnap")]
+    ViewToggleSequenceSnap,
+    #[serde(rename = "view.toggleSpatialSnap")]
+    ViewToggleSpatialSnap,
     #[serde(rename = "view.openLayerGraph")]
     ViewOpenLayerGraph,
     #[serde(rename = "view.toggleProjectTree")]
@@ -219,6 +284,8 @@ pub enum AppCommandId {
     WorkbenchCommandPalette,
     #[serde(rename = "project.reload")]
     ProjectReload,
+    #[serde(rename = "project.repair")]
+    ProjectRepair,
     #[serde(rename = "perform.stop")]
     PerformStop,
 }

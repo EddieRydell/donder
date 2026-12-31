@@ -219,8 +219,13 @@ pub(crate) fn occurrences(
         let check = workspace
             .current_check()
             .ok_or("Wait for the current project check before finding references.")?;
+        let owned_index;
         let index = match link {
             LinkTarget::Import { document, .. } => check.index_for(document),
+            LinkTarget::Script { document, .. } => {
+                owned_index = check.index_for_script(document)?;
+                &owned_index
+            }
             _ => check.complete_index()?,
         };
         for use_ in index.links_to(link) {

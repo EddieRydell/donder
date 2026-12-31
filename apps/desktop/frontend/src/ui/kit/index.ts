@@ -6,7 +6,7 @@ export { AddRow, Field, FieldGroup, Problem, Section } from "./Layout";
 export { ContextMenuArea, ContextMenuEntries, MenuButton, type MenuEntry } from "./Menu";
 export { NumberField } from "./NumberField";
 export { MenuSelect, Select, type SelectOption } from "./Select";
-export { Tabs } from "./Tabs";
+export { Tabs, type TabOption } from "./Tabs";
 export { TextField } from "./TextField";
 export { Tip, TipProvider } from "./Tip";
 export { Toggle } from "./Toggle";

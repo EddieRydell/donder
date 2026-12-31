@@ -57,12 +57,20 @@ fn admit_console(
         .clips
         .iter()
         .filter_map(|clip| Some((clip, clip.effect()?)))
-        .map(|(clip, effect)| admit_clip(project, console, clip, effect).map(Arc::new))
+        .map(|(clip, effect)| admit_clip(project, console, clip, effect).map(|ok| ok.map(Arc::new)))
         .collect::<Result<_, _>>()?;
     let mut operators = IndexMap::new();
     let mut operator_automations = IndexMap::new();
     for node in &console.composition.graph.nodes {
         let CompositionGraphNodeKind::Operator(operator) = &node.kind else {
+            continue;
+        };
+        let id = &operator.operator;
+        let definition = &project.reusable::<crate::ScriptDefinition>()[id];
+        if operator.param_error.is_some() {
+            continue;
+        }
+        let Some(compiled) = definition.compiled() else {
             continue;
         };
         if operator
@@ -74,12 +82,10 @@ fn admit_console(
                 node.id.clone(),
             )));
         }
-        let id = &operator.operator;
-        let definition = &project.reusable::<crate::ScriptDefinition>()[id];
         let values = resolve_values(
             project,
             MarkOrigin::Live,
-            definition.compiled(),
+            compiled,
             &operator.params,
             session(),
         );
@@ -106,7 +112,6 @@ fn admit_console(
             definition.params(),
             &operator.params,
         )?);
-        let compiled = definition.compiled();
         let invocation = compiled
             .invoke(values.into_vec(), automation.into())
             .map_err(|error| {
@@ -132,14 +137,20 @@ fn admit_clip(
     console: &Console,
     clip: &Clip,
     effect: &Effect,
-) -> Result<ClipInputs, ValidationProblem> {
+) -> Result<Option<ClipInputs>, ValidationProblem> {
     let id = &effect.definition;
     let definition = &project.reusable::<crate::ScriptDefinition>()[id];
+    if effect.param_error.is_some() {
+        return Ok(None);
+    }
+    let Some(compiled) = definition.compiled() else {
+        return Ok(None);
+    };
     let params = definition.params();
     let values = resolve_values(
         project,
         MarkOrigin::Live,
-        definition.compiled(),
+        compiled,
         &effect.params,
         clip.timing()
             .map_or_else(session, |(start, duration)| ClipTiming {
@@ -195,14 +206,13 @@ fn admit_clip(
             live.push(LiveBinding::LiveMarks(collection));
         }
     }
-    let compiled = definition.compiled();
     let invocation = compiled
         .invoke(values, automation.into())
         .map_err(|error| invalid(AdmissionProblem::Binding(Member::Clip(clip.id), error)))?;
-    Ok(ClipInputs {
+    Ok(Some(ClipInputs {
         invocation,
         live: live.into(),
-    })
+    }))
 }
 
 /// The binding of parameter `name` of `params` that a `Set` or a played

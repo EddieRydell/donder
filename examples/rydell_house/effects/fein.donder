@@ -115,7 +115,7 @@ effect Skyline "Each strand is a different length of an animated spectrum. Peaks
 -- carries a vocal phrase from the middle windows to the outer trees.
 effect Crosslight "A pair of swinging beams with split, colored edges." {
   param ink: color = #4700ff;
-  param edge: color = #00ffce;
+  param edges: color = #00ffce;
   param voice: curve in 0..1;
   param swing: float in -8..8 = 1;
   param height: float in 0..1 = 0;
@@ -129,8 +129,8 @@ effect Crosslight "A pair of swinging beams with split, colored edges." {
     let f = abs(abs(x) - abs(pos)) / (0.118 + 0.128 * y + 0.055 * k);
     let body = line(f, 1.0);
     let accent = line(f - 1.24, 0.16);
-    let blade = mix(ink, edge, line(f, 0.29)) * body;
+    let blade = mix(ink, edges, line(f, 0.29)) * body;
     let fade = smoothstep(0, 0.048, progress) * (1 - smoothstep(0.923, 1, progress));
-    max(blade, edge * accent * 0.66) * (0.49 + 0.51 * k) * power * fade
+    max(blade, edges * accent * 0.66) * (0.49 + 0.51 * k) * power * fade
   }
 }

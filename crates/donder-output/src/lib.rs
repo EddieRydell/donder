@@ -12,7 +12,6 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 mod artnet;
-mod capture_code;
 #[cfg(not(target_arch = "wasm32"))]
 mod e131;
 mod fseq;
@@ -24,7 +23,6 @@ use donder_model::{Controller, ControllerProtocol};
 
 #[cfg(not(target_arch = "wasm32"))]
 use artnet::ArtNetSender;
-pub use capture_code::{CAPTURE_SLOT_SECONDS, CaptureCode, CaptureSlot};
 #[cfg(not(target_arch = "wasm32"))]
 use e131::E131Sender;
 #[cfg(not(target_arch = "wasm32"))]

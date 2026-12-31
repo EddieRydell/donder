@@ -160,28 +160,128 @@ pub fn sequence_clip_details(
     super::projection::sequence_clip_details(session, &resolved, clip_ids)
 }
 
-pub fn affected_paths(
-    session: &ProjectSession,
-    request: &GuiDocumentRequest,
-) -> Result<BTreeSet<String>, GuiMutationError> {
-    let resolved = resolve_request(session, request).map_err(GuiMutationError::Invalid)?;
-    use donder_model::ObjectKind as Kind;
-    if matches!(
-        resolved.kind,
-        Kind::Project
-            | Kind::Controller
-            | Kind::InputDevice
-            | Kind::FixtureDefinition
-            | Kind::Layout
-    ) {
-        return Ok(session
-            .source()
-            .documents()
-            .keys()
-            .map(|document| document.path().to_string())
-            .collect());
+/// The exact workspace-relative data document paths whose canonical text can
+/// differ between `before` and `after`.
+pub fn affected_paths(before: &ProjectSession, after: &ProjectSession) -> BTreeSet<String> {
+    if any_declaration_renamed(before, after) || any_layout_fixture_renamed(before, after) {
+        return all_loaded_data_paths(before, after);
     }
-    Ok(BTreeSet::from([resolved.identity.document().to_string()]))
+
+    let mut paths = BTreeSet::new();
+    let mut controller_changed = false;
+    let mut input_device_changed = false;
+
+    for doc_id in before
+        .source()
+        .documents()
+        .keys()
+        .chain(after.source().documents().keys())
+    {
+        if before.is_deferred(doc_id.path()) && after.is_deferred(doc_id.path()) {
+            continue;
+        }
+        let before_doc = before.source().documents().get(doc_id);
+        let after_doc = after.source().documents().get(doc_id);
+        let doc_format = after_doc
+            .or(before_doc)
+            .map(donder_project_io::SourceDocument::format);
+        if doc_format != Some(donder_project_io::SourceDocumentFormat::Data) {
+            continue;
+        }
+        let changed = match (before_doc, after_doc) {
+            (Some(a), Some(b)) => {
+                a != b
+                    || b.objects().iter().any(|obj| {
+                        let diff = !after.project().object_same_as(before.project(), obj.id());
+                        if diff {
+                            match obj.id() {
+                                donder_model::ObjectId::Controller(_) => controller_changed = true,
+                                donder_model::ObjectId::InputDevice(_) => {
+                                    input_device_changed = true;
+                                }
+                                _ => {}
+                            }
+                        }
+                        diff
+                    })
+            }
+            _ => true,
+        };
+        if changed {
+            paths.insert(doc_id.path().to_string());
+        }
+    }
+
+    if controller_changed {
+        paths.insert(after.source().entrypoint().path().to_string());
+    }
+    if input_device_changed {
+        for (doc_id, doc) in after.source().documents() {
+            if doc
+                .objects()
+                .iter()
+                .any(|obj| obj.kind() == donder_model::ObjectKind::Console)
+            {
+                paths.insert(doc_id.path().to_string());
+            }
+        }
+    }
+    paths
+}
+
+fn all_loaded_data_paths(before: &ProjectSession, after: &ProjectSession) -> BTreeSet<String> {
+    before
+        .source()
+        .documents()
+        .iter()
+        .chain(after.source().documents().iter())
+        .filter(|(doc_id, doc)| {
+            doc.format() == donder_project_io::SourceDocumentFormat::Data
+                && !(before.is_deferred(doc_id.path()) && after.is_deferred(doc_id.path()))
+        })
+        .map(|(doc_id, _)| doc_id.path().to_string())
+        .collect()
+}
+
+fn any_declaration_renamed(before: &ProjectSession, after: &ProjectSession) -> bool {
+    let after_names: std::collections::HashMap<donder_model::ObjectId, &str> = after
+        .source()
+        .documents()
+        .values()
+        .flat_map(|doc| doc.objects().iter())
+        .map(|obj| (obj.id(), obj.name().as_str()))
+        .collect();
+    for doc in before.source().documents().values() {
+        for obj in doc.objects() {
+            if let Some(&after_name) = after_names.get(&obj.id())
+                && after_name != obj.name().as_str()
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn any_layout_fixture_renamed(before: &ProjectSession, after: &ProjectSession) -> bool {
+    let layout_id = before.project().root().layout;
+    if after
+        .project()
+        .object_same_as(before.project(), donder_model::ObjectId::Layout(layout_id))
+    {
+        return false;
+    }
+    let (Some(old_layout), Some(new_layout)) = (
+        before.project().get::<donder_model::Layout>(layout_id),
+        after.project().get::<donder_model::Layout>(layout_id),
+    ) else {
+        return true;
+    };
+    old_layout.fixtures.iter().any(|old| {
+        new_layout
+            .fixture(old.id)
+            .is_some_and(|new| new.name != old.name)
+    })
 }
 
 #[derive(Clone)]
@@ -199,12 +299,64 @@ impl ResolvedGuiObject {
         self.kind
     }
 
-    /// Local sequence and console edits cannot change other shows.
-    pub fn needs_all_sequences(&self, site: Option<&crate::dto::GuiSite>) -> bool {
-        !matches!(
-            self.kind,
-            donder_model::ObjectKind::Sequence | donder_model::ObjectKind::Console
-        ) || site.is_some_and(|site| site.object.is_some())
+    /// Whether applying `edit` to this object can invalidate or rewrite
+    /// references inside unloaded deferred sequences.
+    pub fn needs_all_sequences(
+        &self,
+        session: &ProjectSession,
+        edit: Option<&crate::dto::GuiEdit>,
+    ) -> bool {
+        use crate::dto::{GuiEdit, GuiField, GuiValue, LayoutGuiEdit};
+        use donder_model::ObjectKind as Kind;
+
+        let Some(edit) = edit else {
+            return !matches!(self.kind, Kind::Sequence | Kind::Console);
+        };
+        match edit {
+            GuiEdit::Sequence { .. }
+            | GuiEdit::Console { .. }
+            | GuiEdit::Fixture { .. }
+            | GuiEdit::Project { .. } => false,
+            GuiEdit::Layout { edit } => match edit {
+                LayoutGuiEdit::MoveMember { .. }
+                | LayoutGuiEdit::AddMember { .. }
+                | LayoutGuiEdit::AddDefinition { .. }
+                | LayoutGuiEdit::RepeatFixtures { .. } => false,
+                LayoutGuiEdit::RemoveMember { .. } | LayoutGuiEdit::RemoveItems { .. } => true,
+                LayoutGuiEdit::SetFixtures { fixtures, .. } => {
+                    let existing = self.view::<donder_model::Layout>(session);
+                    existing.fixtures.iter().any(|old| {
+                        !fixtures
+                            .iter()
+                            .any(|next| next.id == old.id.0 && next.name == old.name.as_str())
+                    })
+                }
+            },
+            GuiEdit::Put { sites, value } => {
+                if matches!(self.kind, Kind::Sequence | Kind::Console)
+                    && sites.iter().all(|site| site.object.is_none())
+                {
+                    return false;
+                }
+                if sites
+                    .iter()
+                    .all(|site| matches!(site.field, Some(GuiField::Description)))
+                {
+                    return false;
+                }
+                !matches!(
+                    value,
+                    GuiValue::Routes { .. }
+                        | GuiValue::Controller { .. }
+                        | GuiValue::InputDevice { .. }
+                        | GuiValue::Curve { .. }
+                        | GuiValue::Gradient { .. }
+                )
+            }
+            GuiEdit::Remove { site } => {
+                !(matches!(self.kind, Kind::Sequence | Kind::Console) && site.object.is_none())
+            }
+        }
     }
 
     /// The resolved object as the id its editor works on. Requests resolve

@@ -42,6 +42,9 @@ struct CheckServices {
     document_texts: Mutex<donder_project_io::DocumentTextCache>,
     check_cache: Mutex<donder_project_io::ProjectCheckCache>,
     project_check: Mutex<Option<Arc<donder_language_server::ProjectCheck>>>,
+    usage_cache: Mutex<donder_project_io::ProjectUsageCache>,
+    deferred_usage: Mutex<donder_project_io::DeferredUsageReport>,
+    usage_scan: LatestScheduler<repair::UsageScanPayload>,
     working_copy: LatestScheduler<WorkingCopyPayload>,
     external_reconcile: LatestScheduler<(u32, Result<(), String>)>,
     render_refresh: LatestScheduler<RenderRefreshPayload>,
@@ -131,6 +134,7 @@ impl DesktopState {
                 let render_state = weak.clone();
                 let derivation_state = weak.clone();
                 let external_state = weak.clone();
+                let usage_state = weak.clone();
                 DesktopServices {
                     workspace: Mutex::new(WorkspaceState::new(empty_snapshot())),
                     authoring: Mutex::new(()),
@@ -143,6 +147,16 @@ impl DesktopState {
                         document_texts: Mutex::new(donder_project_io::DocumentTextCache::default()),
                         check_cache: Mutex::new(donder_project_io::ProjectCheckCache::default()),
                         project_check: Mutex::new(None),
+                        usage_cache: Mutex::default(),
+                        deferred_usage: Mutex::default(),
+                        usage_scan: LatestScheduler::new(
+                            move |payload: repair::UsageScanPayload| {
+                                if let Some(inner) = usage_state.upgrade() {
+                                    let state = DesktopState(inner);
+                                    state.run_usage_scan(payload);
+                                }
+                            },
+                        ),
                         working_copy: LatestScheduler::new(move |request| {
                             if let Some(state) = analysis_state.upgrade() {
                                 let state = DesktopState(state);
@@ -565,7 +579,6 @@ mod audio;
 mod audio_analysis;
 mod audio_visualization;
 mod beat_detection;
-mod fixture_capture;
 pub(super) use donder_editor::{descriptor_for_path, generated_source_texts};
 mod device_playback;
 mod filesystem;
@@ -576,6 +589,7 @@ mod output_test;
 mod perform;
 mod project_lifecycle;
 mod rendering;
+mod repair;
 mod search;
 mod sequence_export;
 mod settings;
@@ -605,6 +619,7 @@ fn empty_snapshot() -> AppSnapshot {
         active_buffer: None,
         pending_saves: Vec::new(),
         active_document_descriptor: None,
+        script_impact: None,
         diagnostics: Vec::new(),
         status: "Ready".to_string(),
         render_error: None,
@@ -652,12 +667,12 @@ pub(crate) enum Poll {
     Perform,
 }
 
-/// A project that does not check can only be edited as text: show its problems.
+/// Open the Problems view in the Text-mode sidebar without forcing GUI users
+/// out of GUI mode.
 fn show_problems(
-    settings: &mut donder_editor::dto::AppSettings,
+    _settings: &mut donder_editor::dto::AppSettings,
     layout: &mut donder_editor::dto::WorkspaceLayoutState,
 ) {
-    settings.editor_view_mode = donder_editor::dto::EditorViewMode::Text;
     layout.active_sidebar_view = donder_editor::dto::SidebarView::Problems;
     layout.sidebar_collapsed = false;
 }

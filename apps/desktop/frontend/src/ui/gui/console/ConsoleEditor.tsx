@@ -64,12 +64,14 @@ export function ConsoleEditor({ document }: { document: ConsoleGuiDocument }) {
             const clip = document.clips.find((candidate) => candidate.id === id);
             if (clip === undefined) return null;
             const isSelected = focused === id;
-            return <span key={id} className={`action-chip${isSelected ? " selected" : ""}`}>
+            const brokenReason = clip.content.type === "effect" ? clip.content.brokenReason : null;
+            const chip = <span key={id} className={`action-chip${isSelected ? " selected" : ""}${brokenReason !== null ? " broken" : ""}`}>
               <Button variant="ghost" className="action-chip-body" aria-pressed={isSelected} onClick={() => { setDocumentUi({ focus: clipFocus(id) }); }}><Play size={iconSize} aria-hidden /><span>{clip.name}</span></Button>
               <IconButton icon={X} label="Delete effect" danger className="action-chip-remove" onClick={() => {
                 void remove(site({ type: "clip", id })).then((update) => { if (update !== null && isSelected) setDocumentUi({ focus: null }); });
               }} />
             </span>;
+            return brokenReason !== null ? <Tip key={id} label={`Problem: ${brokenReason}`}>{chip}</Tip> : chip;
           })}
         </div>
       </section>

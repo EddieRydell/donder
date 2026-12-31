@@ -35,7 +35,7 @@ import "monaco-editor/features/wordOperations/register.js";
 import "monaco-editor/features/wordPartOperations/register.js";
 import "monaco-editor/editor/contrib/semanticTokens/browser/documentSemanticTokens.js";
 import "monaco-editor/editor/contrib/gotoSymbol/browser/goToCommands.js";
-import type { TextDocumentSyntax } from "../../types";
+import type { CodeEditorSettings, TextDocumentSyntax } from "../../types";
 import { registerCodeEditorFocusCheck } from "../../platform";
 import { THEME_CODE_EDITOR } from "../../theme";
 
@@ -134,12 +134,27 @@ export function configureMonaco(createEditorWorker: () => Worker) {
       "editorGutter.background": code.gutter,
       "editorError.foreground": code.error,
       "editorWarning.foreground": code.warning,
+      "editorLightBulb.foreground": code.warning,
       "editorWidget.background": code.panel,
       "editorHoverWidget.background": code.panel,
       "editorSuggestWidget.background": code.panel
     }
   });
   monaco.editor.setTheme(THEME);
+}
+
+/** Monaco display options derived from `AppSettings.codeEditor`. */
+export function codeEditorOptions(settings?: CodeEditorSettings): monaco.editor.IEditorOptions {
+  const code = THEME_CODE_EDITOR;
+  const fontSize = settings?.fontSize ?? code.fontSize;
+  const lineHeight = Math.round(fontSize * (code.lineHeight / code.fontSize));
+  return {
+    fontSize,
+    lineHeight,
+    wordWrap: settings?.wordWrap === true ? "on" : "off",
+    minimap: { enabled: settings?.minimap === true },
+    renderWhitespace: settings?.renderWhitespace ?? "selection"
+  };
 }
 
 /** Options every Donder editor shares, as in rtl-lab. */
@@ -156,6 +171,8 @@ export function editorOptions(): monaco.editor.IStandaloneEditorConstructionOpti
     padding: { top: code.padding, bottom: code.padding },
     tabSize: 2,
     insertSpaces: true,
+    glyphMargin: true,
+    lightbulb: { enabled: monaco.editor.ShowLightbulbIconMode.Off },
     bracketPairColorization: { enabled: true },
     guides: { indentation: true, bracketPairs: true },
     folding: true,

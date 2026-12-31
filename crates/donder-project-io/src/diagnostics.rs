@@ -60,6 +60,10 @@ pub enum IoFix {
     Replace(String),
     /// Import the unreferenced document from the project root.
     Include(crate::Inclusion),
+    /// Remove a missing imported target from this document's imports.
+    RemoveImport(Utf8PathBuf),
+    /// Script schema or reference mismatch repairable through the shared repair engine.
+    ScriptRepair,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Hash, Serialize, Deserialize, Type)]

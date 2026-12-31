@@ -226,8 +226,12 @@
   --donder-tab-close-size: 20px;
   --donder-project-panel-min-width: 220px;
   --donder-project-panel-max-width: 520px;
+  --donder-project-hub-rail-width: 196px;
+  --donder-patch-inspector-width: 316px;
   --donder-inspector-min-width: 240px;
   --donder-path-refactor-max-width: 680px;
+  --donder-settings-dialog-width: 760px;
+  --donder-settings-dialog-height: 540px;
   --donder-graph-dialog-max-width: 1180px;
   --donder-editor-tooltip-max-width: 420px;
   --donder-inspector-padding: var(--donder-space-12);
@@ -275,6 +279,7 @@
   --donder-number-range-shrink: 1000;
   --donder-z-kit-tip: 260;
   --donder-field-label-width: 88px;
+  --donder-settings-label-width: 140px;
   --donder-sequence-audio-strip-top: 28px;
   --donder-scrollbar-thumb-min-height: 28px;
   --donder-graph-node-header-height: 36px;

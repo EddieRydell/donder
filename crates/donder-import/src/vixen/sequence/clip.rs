@@ -265,6 +265,8 @@ pub(crate) fn clip(
             scope: spec.scope,
             definition: script,
             params,
+            raw_params: Default::default(),
+            param_error: None,
         }),
     })
 }

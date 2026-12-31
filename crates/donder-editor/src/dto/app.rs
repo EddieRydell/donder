@@ -28,6 +28,17 @@ pub struct AppSnapshot {
     pub live_output: LiveOutputSnapshot,
     pub devices: Vec<DonderDeviceStatus>,
     pub history: EditHistoryState,
+    /// When the active `.donder` script currently breaks one or more shows
+    /// (loaded or deferred), names how many shows are affected so the editor
+    /// can offer a direct Repair action.
+    pub script_impact: Option<ScriptImpactNotice>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ScriptImpactNotice {
+    pub path: String,
+    pub affected_count: u32,
 }
 
 /// Whether the GUI edit history has a step to undo or redo.

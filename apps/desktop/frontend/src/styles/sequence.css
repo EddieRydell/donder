@@ -363,13 +363,13 @@
 .gui-inspector-shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--donder-scrollbar-width);
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
   background: var(--donder-bg-panel);
 }
 
-.gui-inspector-footer {
+.gui-inspector-header {
   grid-column: 1 / -1;
 }
 
@@ -1228,76 +1228,6 @@
   color: var(--donder-text);
 }
 
-.keybinding-list {
-  display: grid;
-}
-
-.keybinding-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--donder-space-4) var(--donder-space-8);
-  border-top: var(--donder-border-width) solid var(--donder-border-soft);
-  padding: var(--donder-space-4) var(--donder-space-0);
-}
-
-.keybinding-label {
-  display: flex;
-  align-items: baseline;
-  gap: var(--donder-space-8);
-  min-width: 0;
-  color: var(--donder-text);
-}
-
-.keybinding-label small {
-  color: var(--donder-text-muted);
-}
-
-.keybinding-keys {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: var(--donder-space-4);
-}
-
-.keybinding-key {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--donder-space-4);
-  border: var(--donder-border-width) solid var(--donder-border);
-  border-radius: var(--donder-radius-md);
-  padding-left: var(--donder-space-8);
-}
-
-.keybinding-key kbd {
-  font-family: var(--donder-font-code);
-  font-size: var(--donder-font-size-sm);
-}
-
-:where(html.donder-app-shell) .keybinding-keys button {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--donder-space-4);
-}
-
-:where(html.donder-app-shell) .keybinding-key button {
-  border: none;
-  background: transparent;
-  color: var(--donder-text-muted);
-}
-
-.keybinding-recording {
-  color: var(--donder-accent);
-  font-size: var(--donder-font-size-sm);
-}
-
-.keybinding-shared {
-  grid-column: 1 / -1;
-  color: var(--donder-warning);
-  font-size: var(--donder-font-size-sm);
-}
-
 .graph-workspace {
   display: flex;
   flex-direction: column;
@@ -1542,6 +1472,15 @@
   width: var(--donder-icon-size-sm);
   height: var(--donder-icon-size-sm);
   flex-shrink: 0;
+}
+
+.graph-flow-node-card.broken {
+  border-color: var(--donder-danger);
+}
+
+.graph-flow-node-card.broken > .graph-flow-node-title {
+  background: var(--donder-danger-bg);
+  color: var(--donder-danger-text);
 }
 
 .graph-flow-pane .react-flow__connection-path {

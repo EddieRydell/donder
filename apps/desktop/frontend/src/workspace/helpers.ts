@@ -103,11 +103,16 @@ function isAbsolutePath(path: string): boolean {
 }
 
 /**
- * The project health to display. Each edit re-checks the project; while a project that had errors
- * is re-checked, its errors stay current until the check replaces them, so it keeps showing as
- * invalid instead of flickering between checking and invalid on every keystroke.
+ * The project health to display. Each edit re-checks the project; while a check is in flight, keep
+ * the last settled health instead of flipping a ready project with quarantined script errors to
+ * invalid (or flickering an invalid project back to checking) on every keystroke.
  */
-export function displayedProjectHealth(snapshot: Pick<AppSnapshot, "projectHealth" | "diagnostics">): AppSnapshot["projectHealth"] {
-  if (snapshot.projectHealth === "checking" && snapshot.diagnostics.some((diagnostic) => diagnostic.severity === "error")) return "invalid";
+export function displayedProjectHealth(
+  snapshot: Pick<AppSnapshot, "projectHealth" | "diagnostics">,
+  settledHealth?: AppSnapshot["projectHealth"]
+): AppSnapshot["projectHealth"] {
+  if (snapshot.projectHealth === "checking" && settledHealth !== undefined && settledHealth !== "checking") {
+    return settledHealth;
+  }
   return snapshot.projectHealth;
 }

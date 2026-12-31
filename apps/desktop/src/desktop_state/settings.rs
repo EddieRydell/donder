@@ -19,6 +19,11 @@ fn clamp_f32(value: f32, min: f32, max: f32) -> f32 {
 
 /// Settings arrive as JSON, which has no non-finite numbers.
 pub(crate) fn sanitize_app_settings(mut settings: AppSettings) -> AppSettings {
+    settings.preview.background_color = sanitize_hex_color(&settings.preview.background_color);
+    settings.preview.unlit_color = sanitize_hex_color(&settings.preview.unlit_color);
+    settings.preview.minimum_radius_pixels =
+        clamp_f32(settings.preview.minimum_radius_pixels, 1.0, 12.0);
+    settings.code_editor.font_size = settings.code_editor.font_size.clamp(10, 24);
     settings.sequence_initial_px_per_second =
         settings.sequence_initial_px_per_second.clamp(20.0, 12000.0);
     settings.sequence_initial_lane_height_px =
@@ -49,4 +54,13 @@ pub(crate) fn sanitize_app_settings(mut settings: AppSettings) -> AppSettings {
     keybindings.reverse();
     settings.keybindings = keybindings;
     settings
+}
+
+fn sanitize_hex_color(value: &str) -> String {
+    let trimmed = value.trim().strip_prefix('#').unwrap_or(value.trim());
+    if trimmed.len() == 6 && trimmed.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        format!("#{}", trimmed.to_ascii_lowercase())
+    } else {
+        "#000000".into()
+    }
 }

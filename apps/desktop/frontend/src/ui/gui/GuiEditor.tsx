@@ -33,6 +33,7 @@ const INSPECTOR_MAX_WIDTH_PX = THEME_METRICS.inspectorMaxWidth;
 
 type GuiEditorProps = {
   guiDocument: GuiDocument | null;
+  loading: boolean;
   snapshot: AppStaticSnapshot;
   workspaceLayout: WorkspaceLayoutState;
   onWorkspaceLayoutChange: (layout: WorkspaceLayoutState) => void;
@@ -44,7 +45,7 @@ export function GuiEditor(props: GuiEditorProps) {
   const key = gui !== null && gui.type !== "blocked" ? guiEditorKey(props.snapshot.activeFile, gui) : "unavailable";
   const editorKey = `${key}:${props.resetRevision}`;
   return <div className="resource-editor-frame">
-    {gui !== null && gui.type !== "blocked" && <ObjectDescription key={key} description={gui.document.description} />}
+    {gui !== null && gui.type !== "blocked" && gui.type !== "project" && <ObjectDescription key={key} description={gui.document.description} />}
     <fieldset className="resource-editor-content"><ResourceEditor key={editorKey} editorKey={editorKey} {...props} /></fieldset>
   </div>;
 }
@@ -56,12 +57,16 @@ function ObjectDescription({ description }: { description: string | null }) {
 
 function ResourceEditor({
   guiDocument,
+  loading,
   editorKey,
   workspaceLayout,
   onWorkspaceLayoutChange
 }: GuiEditorProps & { editorKey: string }) {
   const gui = guiDocument;
-  if (gui === null) return <BlockedGui reason="GUI data is not available for this document." diagnostics={[]} />;
+  if (gui === null) {
+    if (loading) return <div className="gui-loading-placeholder" aria-busy="true" />;
+    return <BlockedGui reason="GUI data is not available for this document." diagnostics={[]} />;
+  }
   switch (gui.type) {
     case "blocked": return <BlockedGui reason={gui.reason} diagnostics={gui.diagnostics} />;
     case "project": return <ProjectEditor document={gui.document} />;

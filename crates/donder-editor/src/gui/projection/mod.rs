@@ -29,15 +29,25 @@ pub(super) fn sequence_clip_details(
         .filter_map(|id| composition.clip(donder_model::ClipId(*id)))
         .filter_map(|clip| {
             let effect = clip.effect()?;
-            Some(SequenceClipDetails {
-                id: clip.id.0,
-                effect_reference: effect_ref_to_gui(session, &effect.definition),
-                params: match sequence {
+            let definition = &session
+                .project()
+                .reusable::<donder_model::ScriptDefinition>()[&effect.definition];
+            let broken_reason = effect.broken_reason(definition).map(str::to_string);
+            let params = if broken_reason.is_some() {
+                Vec::new()
+            } else {
+                match sequence {
                     Some(sequence) => clip_params(session, sequence, clip, effect),
                     None => {
                         invocation_params(session, &effect.definition, &effect.params, |_, _| None)
                     }
-                },
+                }
+            };
+            Some(SequenceClipDetails {
+                id: clip.id.0,
+                effect_reference: effect_ref_to_gui(session, &effect.definition),
+                params,
+                broken_reason,
             })
         })
         .collect())
@@ -56,16 +66,18 @@ pub(super) fn project_clip(
         target: target_to_gui(clip.target),
         target_label: target_label(session, clip.target),
         content: match &clip.content {
-            donder_model::ClipContent::Effect(effect) => GuiClipContent::Effect {
-                layer_id: effect.layer.0,
-                scope: super::model::scope_to_gui(effect.scope),
-                effect: effect_ref_to_gui(session, &effect.definition),
-                effect_name: session
+            donder_model::ClipContent::Effect(effect) => {
+                let definition = &session
                     .project()
-                    .reusable::<donder_model::ScriptDefinition>()[&effect.definition]
-                    .name()
-                    .to_string(),
-            },
+                    .reusable::<donder_model::ScriptDefinition>()[&effect.definition];
+                GuiClipContent::Effect {
+                    layer_id: effect.layer.0,
+                    scope: super::model::scope_to_gui(effect.scope),
+                    effect: effect_ref_to_gui(session, &effect.definition),
+                    effect_name: definition.name().to_string(),
+                    broken_reason: effect.broken_reason(definition).map(str::to_string),
+                }
+            }
             donder_model::ClipContent::Automation(automation) => GuiClipContent::Automation {
                 curve: match &automation.curve {
                     donder_model::AutomationCurve::Manual(curve) => {
@@ -292,7 +304,9 @@ pub(super) fn effect_definitions(session: &ProjectSession) -> Vec<SequenceEffect
         .project()
         .reusable::<donder_model::ScriptDefinition>()
         .iter()
-        .filter(|(_, definition)| definition.kind() == DeclarationKind::Effect)
+        .filter(|(_, definition)| {
+            definition.kind() == DeclarationKind::Effect && !definition.is_broken()
+        })
         .map(|(id, definition)| {
             let source = effect_ref_to_gui(session, id);
             SequenceEffectDefinition {

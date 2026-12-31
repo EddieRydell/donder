@@ -2,13 +2,13 @@
 //! files on disk, and the last check of the project they form.
 use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use camino::{Utf8Path, Utf8PathBuf};
 use donder_project_io::DocumentId;
 use donder_project_io::{
     IoDiagnostic, PROJECT_ROOT_FILE, ProjectCheckCache, ProjectCheckReport, ProjectIndex,
-    SharedSources, check_shared_project,
+    ProjectSession, SharedSources, check_shared_project,
 };
 use indexmap::IndexMap;
 
@@ -58,8 +58,10 @@ pub struct ProjectCheck {
     pub(crate) diagnostics: Vec<IoDiagnostic>,
     index: ProjectIndex,
     deferred: HashMap<DocumentId, OnceLock<ProjectIndex>>,
+    script_indexes: Arc<Mutex<HashMap<DocumentId, Arc<ProjectIndex>>>>,
     complete: OnceLock<Result<ProjectIndex, String>>,
     texts: Arc<SharedSources>,
+    session: Option<Arc<ProjectSession>>,
 }
 
 impl ProjectCheck {
@@ -69,6 +71,7 @@ impl ProjectCheck {
         texts: Arc<SharedSources>,
         diagnostics: Vec<IoDiagnostic>,
         index: ProjectIndex,
+        session: Option<Arc<ProjectSession>>,
     ) -> Self {
         Self {
             root: root.to_path_buf(),
@@ -79,16 +82,63 @@ impl ProjectCheck {
                 .cloned()
                 .map(|document| (document, OnceLock::new()))
                 .collect(),
+            script_indexes: Arc::default(),
             complete: OnceLock::new(),
             index,
             texts,
+            session,
         }
+    }
+
+    pub(crate) fn session(&self) -> Option<&ProjectSession> {
+        self.session.as_deref()
+    }
+
+    /// Update the accepted session when deferred shows load without a full recheck.
+    pub fn set_session(&mut self, session: Option<Arc<ProjectSession>>) {
+        self.session = session;
     }
 
     /// Opening a deferred show can add diagnostics without a text change.
     pub fn set_diagnostics(&mut self, diagnostics: &[IoDiagnostic]) {
         self.diagnostics.clear();
         self.diagnostics.extend_from_slice(diagnostics);
+    }
+
+    /// Targeted cross-deferred index for a script symbol (used by `F2` rename
+    /// and Find References): only resolves deferred sequences that import
+    /// `script` rather than the entire project.
+    pub(crate) fn index_for_script(
+        &self,
+        script: &DocumentId,
+    ) -> Result<Arc<ProjectIndex>, String> {
+        if self.deferred.is_empty() {
+            return Ok(Arc::new(self.index.clone()));
+        }
+        if let Ok(cache) = self.script_indexes.lock()
+            && let Some(existing) = cache.get(script)
+        {
+            return Ok(Arc::clone(existing));
+        }
+        let Some(session) = self.session.as_deref() else {
+            return self.complete_index().map(|idx| Arc::new(idx.clone()));
+        };
+        let importers = donder_project_io::deferred_importers_of(session, script.path());
+        let index = if importers.is_empty() {
+            Arc::new(self.index.clone())
+        } else {
+            let mut cache = ProjectCheckCache::default();
+            for path in &importers {
+                cache.request_document(path);
+            }
+            let report =
+                donder_project_io::check_editor_project(&self.root, &self.texts, &mut cache);
+            Arc::new(report.index)
+        };
+        if let Ok(mut cache) = self.script_indexes.lock() {
+            cache.insert(script.clone(), Arc::clone(&index));
+        }
+        Ok(index)
     }
 
     /// Navigation in a newly opened file needs only that show's links.
@@ -276,13 +326,17 @@ impl Workspace {
                     return true;
                 };
                 let ProjectCheckReport {
-                    diagnostics, index, ..
+                    session,
+                    diagnostics,
+                    index,
+                    ..
                 } = check_shared_project(&root, &texts, cache);
                 self.check = Some(Arc::new(ProjectCheck::new(
                     &root,
                     Arc::new(texts),
                     diagnostics,
                     index,
+                    session.map(Arc::new),
                 )));
                 true
             }

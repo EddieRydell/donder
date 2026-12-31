@@ -104,6 +104,54 @@ impl PersistenceService {
         self.inner().store.live_output
     }
 
+    pub(crate) fn load_usage_cache(
+        &self,
+        project_root: &str,
+    ) -> donder_project_io::ProjectUsageCache {
+        let Some(path) = self.usage_cache_path(project_root) else {
+            return donder_project_io::ProjectUsageCache::default();
+        };
+        let Ok(text) = fs::read_to_string(&path) else {
+            return donder_project_io::ProjectUsageCache::default();
+        };
+        serde_json::from_str::<donder_project_io::ProjectUsageCache>(&text)
+            .ok()
+            .filter(|cache| cache.version == donder_project_io::USAGE_CACHE_VERSION)
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn save_usage_cache(
+        &self,
+        project_root: &str,
+        cache: &donder_project_io::ProjectUsageCache,
+    ) {
+        let Some(path) = self.usage_cache_path(project_root) else {
+            return;
+        };
+        let Some(parent) = path.parent() else {
+            return;
+        };
+        if fs::create_dir_all(parent).is_err() {
+            return;
+        }
+        let Ok(bytes) = serde_json::to_vec(cache) else {
+            return;
+        };
+        if let Some(utf8) = camino::Utf8Path::from_path(&path) {
+            let _ = donder_project_io::atomic_write(utf8, &bytes);
+        }
+    }
+
+    fn usage_cache_path(&self, project_root: &str) -> Option<PathBuf> {
+        let inner = self.inner();
+        if !inner.write_allowed {
+            return None;
+        }
+        let dir = inner.path.as_ref()?.parent()?.join("usage-cache");
+        let hash = donder_project_io::content_fingerprint(project_root);
+        Some(dir.join(format!("{hash:016x}.json")))
+    }
+
     pub(crate) fn record_live_output(&self, enabled: bool) -> Result<(), String> {
         let mut inner = self.inner();
         if !inner.write_allowed {

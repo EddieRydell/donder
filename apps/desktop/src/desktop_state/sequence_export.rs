@@ -32,6 +32,12 @@ impl DesktopState {
             .ok_or("Open a valid project to export.")?;
         let resolved = donder_editor::resolve_request(&session, request)?;
         let id = SequenceId::try_from(resolved.object).map_err(|_| "Open a sequence to export.")?;
+        if session
+            .project()
+            .show_has_broken_scripts(donder_model::ShowId::Sequence(id))
+        {
+            return Err("Repair the broken scripts in this sequence before exporting.".into());
+        }
         Ok((session, id))
     }
 

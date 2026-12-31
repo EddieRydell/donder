@@ -115,8 +115,10 @@ pub(crate) struct LoadedDefinitions {
 
 pub(super) struct Loader {
     workspace: crate::ProjectWorkspace,
-    entrypoint: DocumentId,
+    pub(crate) entrypoint: DocumentId,
+    pub(crate) editor: bool,
     pub(crate) documents: IndexMap<DocumentId, SourceDocument>,
+    pub(crate) quarantined: IndexMap<DocumentId, crate::QuarantinedDocument>,
     data: IndexMap<DocumentId, Arc<DataDocument>>,
     pub(crate) visible_objects: IndexMap<DocumentId, IndexMap<SourceReference, ObjectId>>,
     pub(crate) import_locations: IndexMap<DocumentId, Vec<ParsedImport>>,
@@ -134,6 +136,9 @@ pub(super) struct Loader {
     /// The project's one layout, which fixture references name members of.
     pub(crate) layout: Option<SourceIdentity>,
     pub(crate) detached: Option<DonderProject>,
+    pub(super) attached_script_docs: IndexSet<DocumentId>,
+    pub(super) synthesized_scripts: Vec<(DocumentId, DeclaredObject, ScriptDefinition)>,
+    pub(super) parallel_worker: bool,
     fixtures: std::collections::HashMap<
         donder_language::values::Identifier,
         (donder_model::FixtureId, TextSpan),
@@ -145,12 +150,15 @@ impl Loader {
         workspace: crate::ProjectWorkspace,
         texts: crate::project_loading::SourceTexts,
         cache: ProjectCheckCache,
+        editor: bool,
     ) -> Self {
         let entrypoint = DocumentId::new(crate::PROJECT_ROOT_FILE.into());
         Self {
             workspace,
             entrypoint,
+            editor,
             documents: IndexMap::new(),
+            quarantined: IndexMap::new(),
             data: IndexMap::new(),
             visible_objects: IndexMap::new(),
             import_locations: IndexMap::new(),
@@ -166,6 +174,9 @@ impl Loader {
             interner: RefCell::default(),
             layout: None,
             detached: None,
+            attached_script_docs: IndexSet::new(),
+            synthesized_scripts: Vec::new(),
+            parallel_worker: false,
             fixtures: Default::default(),
         }
     }
@@ -183,27 +194,49 @@ impl Loader {
         self.load_document(&entrypoint)?;
         self.build_document_scopes()?;
         let mut project = self.resolve_project(&entrypoint)?;
-        self.resolve_loaded_objects(&mut project)?;
+        let core_docs = self.resolve_loaded_objects(&mut project)?;
         self.data
             .retain(|doc, _| !self.cache.sequences.contains_key(doc.path()));
         self.cache.release_bodies();
         project.next_id = u32::try_from(self.interner.borrow().addresses.len())
             .unwrap_or_else(|_| unreachable!("a project has fewer than 2^32 objects"));
-        let project = match &self.cache.previous {
-            Some(previous) => previous.recheck(project),
-            None => DonderProject::try_new(project),
+        let project = if self.quarantined.is_empty()
+            && let Some(previous) = &self.cache.previous
+        {
+            match previous.recheck(project.clone()) {
+                Ok(admitted) => admitted,
+                Err(error) if self.editor => {
+                    self.admit_with_quarantine(project, &core_docs, Some(error))?
+                }
+                Err(error) => return Err(self.validation_error(&error)),
+            }
+        } else if self.editor {
+            self.admit_with_quarantine(project, &core_docs, None)?
+        } else {
+            DonderProject::try_new(project).map_err(|error| self.validation_error(&error))?
+        };
+        if self.quarantined.is_empty() {
+            self.cache.previous = Some(Box::new(project.clone()));
+        } else {
+            self.cache.previous = None;
         }
-        .map_err(|error| self.validation_error(&error))?;
-        self.cache.previous = Some(Box::new(project.clone()));
         let deferred = self
             .data
             .iter()
             .filter(|(_, data)| data.read.document.deferred())
-            .map(|(id, data)| (id.path().to_owned(), Arc::clone(&data.text)))
+            .map(|(id, data)| {
+                let text = if self.cache.is_disk_deferred(id.path()) {
+                    None
+                } else {
+                    Some(Arc::clone(&data.text))
+                };
+                (id.path().to_owned(), text)
+            })
             .collect();
         Ok(ProjectSession {
             project,
             deferred,
+            quarantined: std::mem::take(&mut self.quarantined),
             source: SourceProject {
                 workspace: self.workspace.clone(),
                 entrypoint,
@@ -211,6 +244,32 @@ impl Loader {
                 referenced_assets: self.referenced_assets.take(),
             },
         })
+    }
+
+    fn admit_with_quarantine(
+        &mut self,
+        mut project: ProjectData,
+        core_docs: &IndexSet<DocumentId>,
+        initial_error: Option<donder_model::ProjectValidationError>,
+    ) -> Result<DonderProject, LoadError> {
+        let mut pending_error = initial_error;
+        let max_attempts = self.documents.len().saturating_add(1);
+        for _ in 0..max_attempts {
+            let error = match pending_error.take() {
+                Some(error) => error,
+                None => match DonderProject::try_new(project.clone()) {
+                    Ok(admitted) => return Ok(admitted),
+                    Err(error) => error,
+                },
+            };
+            let doc = self.address(error.object).document_id().clone();
+            let errors = self.validation_error(&error);
+            if core_docs.contains(&doc) || !self.documents.contains_key(&doc) {
+                return Err(errors);
+            }
+            self.quarantine_resolved_document(&doc, &mut project, errors);
+        }
+        DonderProject::try_new(project).map_err(|error| self.validation_error(&error))
     }
 
     /// The one sequence `document` declares, read beside `session`'s
@@ -342,7 +401,44 @@ impl Loader {
         )
     }
 
-    fn resolve_loaded_objects(&mut self, project: &mut ProjectData) -> Result<(), LoadError> {
+    fn resolve_loaded_objects(
+        &mut self,
+        project: &mut ProjectData,
+    ) -> Result<IndexSet<DocumentId>, LoadError> {
+        let entrypoint = self.entrypoint.clone();
+        let core_layout = project.root.layout;
+        let core_controllers: Vec<_> = project
+            .root
+            .routes
+            .iter()
+            .map(|route| route.controller)
+            .collect();
+        // Resolve core objects first; if the root layout, its fixtures, or
+        // routed controllers cannot load, the project cannot enter GUI mode.
+        {
+            let mut resolver = DomainResolver {
+                loader: self,
+                project,
+            };
+            resolver.resolve::<donder_model::Layout>(core_layout)?;
+            for controller in &core_controllers {
+                resolver.resolve::<donder_model::Controller>(*controller)?;
+            }
+        }
+        let mut core_docs = IndexSet::new();
+        core_docs.insert(entrypoint.clone());
+        core_docs.insert(self.address(core_layout).document_id().clone());
+        if let Some(layout) = project.layouts.get(&core_layout) {
+            for item in &layout.fixtures {
+                if let donder_model::LayoutFixtureKind::Fixture { definition, .. } = &item.kind {
+                    core_docs.insert(self.address(*definition).document_id().clone());
+                }
+            }
+        }
+        for controller in &core_controllers {
+            core_docs.insert(self.address(*controller).document_id().clone());
+        }
+
         // Deferred declarations participate in imports and identity allocation,
         // but never become empty typed sequences.
         let objects: Vec<_> = self
@@ -361,57 +457,77 @@ impl Loader {
                     .map(|(_, object)| (document.clone(), *object))
             })
             .collect();
-        let entrypoint = self.entrypoint.clone();
-        let mut resolver = DomainResolver {
-            loader: self,
-            project,
-        };
         let order = objects.clone();
-        let mut sequences = resolver
-            .loader
-            .resolve_sequences(&objects, resolver.project);
+        let mut sequences = self.resolve_sequences(&objects, project);
+        let mut by_document: IndexMap<DocumentId, Vec<ObjectId>> = IndexMap::new();
         for (document, object) in objects {
-            match object {
-                ObjectId::Project(id) => {
-                    if entrypoint != document || resolver.project.root.id != id {
-                        let span = resolver
-                            .loader
-                            .declaration_span(&resolver.loader.address(id));
-                        return Err(resolver.loader.invalid(
-                            &document,
-                            span,
-                            format!("a project is declared only in {}", crate::PROJECT_ROOT_FILE),
-                        ));
+            by_document.entry(document).or_default().push(object);
+        }
+        for (document, doc_objects) in by_document {
+            let result: Result<(), LoadError> = (|| {
+                let mut resolver = DomainResolver {
+                    loader: self,
+                    project,
+                };
+                for object in doc_objects {
+                    match object {
+                        ObjectId::Project(id) => {
+                            if entrypoint != document || resolver.project.root.id != id {
+                                let span = resolver
+                                    .loader
+                                    .declaration_span(&resolver.loader.address(id));
+                                return Err(resolver.loader.invalid(
+                                    &document,
+                                    span,
+                                    format!(
+                                        "a project is declared only in {}",
+                                        crate::PROJECT_ROOT_FILE
+                                    ),
+                                ));
+                            }
+                        }
+                        ObjectId::Controller(id) => {
+                            resolver.resolve::<donder_model::Controller>(id)?
+                        }
+                        ObjectId::InputDevice(id) => {
+                            resolver.resolve::<donder_model::InputDevice>(id)?
+                        }
+                        ObjectId::Layout(id) => {
+                            if resolver.loader.layout.as_ref() != Some(&resolver.loader.address(id))
+                            {
+                                let span = resolver
+                                    .loader
+                                    .declaration_span(&resolver.loader.address(id));
+                                return Err(resolver.loader.invalid(
+                                    &document,
+                                    span,
+                                    "a project has one layout, the one its root names",
+                                ));
+                            }
+                            resolver.resolve::<donder_model::Layout>(id)?
+                        }
+                        ObjectId::FixtureDefinition(id) => {
+                            resolver.resolve::<donder_model::FixtureDefinition>(id)?
+                        }
+                        ObjectId::Sequence(id) => {
+                            if let Some(result) = sequences.remove(&id) {
+                                let sequence = result.commit(&mut resolver, &document)?;
+                                resolver.project.sequences.insert(id, sequence);
+                            } else {
+                                resolver.resolve::<donder_model::Sequence>(id)?;
+                            }
+                        }
+                        ObjectId::Console(id) => resolver.resolve::<donder_model::Console>(id)?,
+                        ObjectId::Curve(_) | ObjectId::Gradient(_) | ObjectId::Script(_) => {}
                     }
                 }
-                ObjectId::Controller(id) => resolver.resolve::<donder_model::Controller>(id)?,
-                ObjectId::InputDevice(id) => resolver.resolve::<donder_model::InputDevice>(id)?,
-                ObjectId::Layout(id) => {
-                    if resolver.loader.layout.as_ref() != Some(&resolver.loader.address(id)) {
-                        let span = resolver
-                            .loader
-                            .declaration_span(&resolver.loader.address(id));
-                        return Err(resolver.loader.invalid(
-                            &document,
-                            span,
-                            "a project has one layout, the one its root names",
-                        ));
-                    }
-                    resolver.resolve::<donder_model::Layout>(id)?
+                Ok(())
+            })();
+            if let Err(errors) = result {
+                if !self.editor || core_docs.contains(&document) {
+                    return Err(errors);
                 }
-                ObjectId::FixtureDefinition(id) => {
-                    resolver.resolve::<donder_model::FixtureDefinition>(id)?
-                }
-                ObjectId::Sequence(id) => {
-                    if let Some(result) = sequences.remove(&id) {
-                        let sequence = result.commit(&mut resolver, &document)?;
-                        resolver.project.sequences.insert(id, sequence);
-                    } else {
-                        resolver.resolve::<donder_model::Sequence>(id)?;
-                    }
-                }
-                ObjectId::Console(id) => resolver.resolve::<donder_model::Console>(id)?,
-                ObjectId::Curve(_) | ObjectId::Gradient(_) | ObjectId::Script(_) => {}
+                self.quarantine_resolved_document(&document, project, errors);
             }
         }
         // Objects resolve as references reach them; the project lists them in
@@ -421,7 +537,6 @@ impl Loader {
             .enumerate()
             .map(|(index, (_, object))| (object, index))
             .collect::<std::collections::HashMap<_, _>>();
-        let project = &mut *resolver.project;
         in_order(&mut project.layouts, &order);
         in_order(&mut project.controllers, &order);
         in_order(&mut project.input_devices, &order);
@@ -431,7 +546,298 @@ impl Loader {
         in_order(&mut project.curves, &order);
         in_order(&mut project.gradients, &order);
         in_order(&mut project.scripts, &order);
-        Ok(())
+        Ok(core_docs)
+    }
+
+    pub(crate) fn quarantine_missing_document(&mut self, target: &DocumentId, errors: LoadError) {
+        let mut diagnostics = self.diagnostics.borrow_mut();
+        for diagnostic in &errors {
+            crate::diagnostics::push_diagnostic(&mut diagnostics, diagnostic.clone());
+        }
+        drop(diagnostics);
+        self.quarantined.insert(
+            target.clone(),
+            crate::QuarantinedDocument {
+                path: target.path().to_owned(),
+                format: crate::source_document_format(target.path()),
+                objects: Vec::new(),
+                diagnostics: errors,
+                missing: true,
+            },
+        );
+    }
+
+    pub(crate) fn quarantine_data_document(&mut self, target: &DocumentId, errors: LoadError) {
+        let mut diagnostics = self.diagnostics.borrow_mut();
+        for diagnostic in &errors {
+            crate::diagnostics::push_diagnostic(&mut diagnostics, diagnostic.clone());
+        }
+        drop(diagnostics);
+        let objects = self.recover_document_objects(target);
+        if let Some(source) = self.documents.shift_remove(target) {
+            for declared in source.objects() {
+                match declared.id() {
+                    ObjectId::Curve(id) => {
+                        self.definitions.curves.shift_remove(&id);
+                    }
+                    ObjectId::Gradient(id) => {
+                        self.definitions.gradients.shift_remove(&id);
+                    }
+                    ObjectId::Script(id) => {
+                        self.definitions.scripts.shift_remove(&id);
+                    }
+                    _ => {}
+                }
+            }
+        }
+        self.data.shift_remove(target);
+        self.visible_objects.shift_remove(target);
+        self.import_locations.shift_remove(target);
+        self.cache.sequences.remove(target.path());
+        self.quarantined.insert(
+            target.clone(),
+            crate::QuarantinedDocument {
+                path: target.path().to_owned(),
+                format: crate::source_document_format(target.path()),
+                objects,
+                diagnostics: errors,
+                missing: false,
+            },
+        );
+    }
+
+    fn quarantine_resolved_document(
+        &mut self,
+        target: &DocumentId,
+        project: &mut ProjectData,
+        errors: LoadError,
+    ) {
+        if let Some(source) = self.documents.get(target) {
+            for declared in source.objects() {
+                match declared.id() {
+                    ObjectId::Project(_) => {}
+                    ObjectId::Layout(id) => {
+                        project.layouts.shift_remove(&id);
+                    }
+                    ObjectId::Controller(id) => {
+                        project.controllers.shift_remove(&id);
+                    }
+                    ObjectId::InputDevice(id) => {
+                        project.input_devices.shift_remove(&id);
+                    }
+                    ObjectId::Sequence(id) => {
+                        project.sequences.shift_remove(&id);
+                    }
+                    ObjectId::Console(id) => {
+                        project.consoles.shift_remove(&id);
+                    }
+                    ObjectId::FixtureDefinition(id) => {
+                        project.fixtures.shift_remove(&id);
+                    }
+                    ObjectId::Curve(id) => {
+                        project.curves.shift_remove(&id);
+                    }
+                    ObjectId::Gradient(id) => {
+                        project.gradients.shift_remove(&id);
+                    }
+                    ObjectId::Script(id) => {
+                        project.scripts.shift_remove(&id);
+                    }
+                }
+            }
+        }
+        self.quarantine_data_document(target, errors);
+    }
+
+    fn recover_document_objects(&mut self, target: &DocumentId) -> Vec<crate::RecoveryObject> {
+        if let Some(source) = self.documents.get(target) {
+            return source
+                .objects()
+                .iter()
+                .map(|declared| crate::RecoveryObject {
+                    kind: declared.kind(),
+                    name: declared.name().clone(),
+                })
+                .collect();
+        }
+        if let Some(data) = self.data.get(target) {
+            return data
+                .read
+                .document
+                .declarations
+                .iter()
+                .map(|(name, _, declaration)| crate::RecoveryObject {
+                    kind: declaration.kind(),
+                    name: name.value.clone(),
+                })
+                .collect();
+        }
+        let Ok(text) = self.texts.shared(target.path()).cloned() else {
+            return Vec::new();
+        };
+        match crate::source_document_format(target.path()) {
+            crate::SourceDocumentFormat::Data => self
+                .cache
+                .read(target.path(), &text)
+                .document
+                .declarations
+                .iter()
+                .map(|(name, _, declaration)| crate::RecoveryObject {
+                    kind: declaration.kind(),
+                    name: name.value.clone(),
+                })
+                .collect(),
+            crate::SourceDocumentFormat::Script => {
+                donder_frontend::partial_declaration_spans(&text)
+                    .into_iter()
+                    .map(|declaration| crate::RecoveryObject {
+                        kind: ObjectKind::Script,
+                        name: declaration.name,
+                    })
+                    .collect()
+            }
+            crate::SourceDocumentFormat::Other => Vec::new(),
+        }
+    }
+
+    /// In editor mode, if `reference` names `alias.name` where `alias` imports
+    /// a script document (either compile-broken/quarantined or missing that
+    /// declaration name), synthesize a broken `ScriptDefinition` on that script
+    /// document so clips and graph nodes stay loaded and render as red error items.
+    pub(super) fn synthesize_broken_script(
+        &mut self,
+        document: &DocumentId,
+        reference: &donder_frontend::data::Reference,
+        expected_kind: donder_language::surface::DeclarationKind,
+        errors: LoadError,
+        project: &mut ProjectData,
+    ) -> Result<ScriptId, LoadError> {
+        if !self.editor || self.parallel_worker {
+            return Err(errors);
+        }
+        let [alias, name] = reference.segments.as_slice() else {
+            return Err(errors);
+        };
+        let Ok(import_alias) = ImportAlias::new(alias.value.as_str()) else {
+            return Err(errors);
+        };
+        let Some(edge) = self
+            .documents
+            .get(document)
+            .and_then(|doc| {
+                doc.imports()
+                    .iter()
+                    .find(|edge| edge.alias() == alias.value.as_str())
+            })
+            .cloned()
+        else {
+            return Err(errors);
+        };
+        let is_known_script_doc = |target: &DocumentId| {
+            self.documents
+                .get(target)
+                .is_some_and(|doc| doc.format() == crate::SourceDocumentFormat::Script)
+                || self.attached_script_docs.contains(target)
+        };
+        let quarantined_candidates: Vec<_> = edge
+            .targets()
+            .iter()
+            .filter(|target| {
+                self.quarantined.get(*target).is_some_and(|entry| {
+                    !entry.missing && entry.format == crate::SourceDocumentFormat::Script
+                }) && is_known_script_doc(target)
+            })
+            .cloned()
+            .collect();
+        let (script_doc, reason, report_errors) = if !quarantined_candidates.is_empty() {
+            let doc = quarantined_candidates
+                .iter()
+                .find(|target| target.path().file_stem() == Some(name.value.as_str()))
+                .or_else(|| quarantined_candidates.first())
+                .cloned()
+                .unwrap_or_else(|| unreachable!("checked non-empty above"));
+            let reason = self
+                .quarantined
+                .get(&doc)
+                .and_then(|entry| entry.diagnostics.first())
+                .map(|diagnostic| diagnostic.message.clone())
+                .unwrap_or_else(|| "Script failed to compile.".into());
+            (doc, reason, false)
+        } else {
+            let healthy_candidates: Vec<_> = edge
+                .targets()
+                .iter()
+                .filter(|target| is_known_script_doc(target))
+                .cloned()
+                .collect();
+            let Some(doc) = healthy_candidates
+                .iter()
+                .find(|target| target.path().file_stem() == Some(name.value.as_str()))
+                .or_else(|| healthy_candidates.first())
+                .cloned()
+            else {
+                return Err(errors);
+            };
+            let kind_label = match expected_kind {
+                donder_language::surface::DeclarationKind::Effect => "effect",
+                donder_language::surface::DeclarationKind::Operator => "operator",
+            };
+            let reason = errors
+                .first()
+                .map(|diagnostic| diagnostic.message.clone())
+                .unwrap_or_else(|| format!("Unknown {kind_label} `{}`.", name.value.as_str()));
+            (doc, reason, true)
+        };
+        if report_errors {
+            let mut sink = self.diagnostics.borrow_mut();
+            for mut diagnostic in errors {
+                if diagnostic.fix.is_none() {
+                    diagnostic.fix = Some(crate::IoFix::ScriptRepair);
+                }
+                crate::diagnostics::push_diagnostic(&mut sink, diagnostic);
+            }
+        }
+        let identity =
+            SourceIdentity::from_document(script_doc.clone(), name.value.as_str().to_string());
+        let id = ScriptId(self.intern(identity));
+        let object = ObjectId::from(id);
+        let already_defined = self.definitions.scripts.contains_key(&id)
+            || project.scripts.contains_key(&id)
+            || self
+                .detached
+                .as_ref()
+                .is_some_and(|detached| detached.get::<ScriptDefinition>(id).is_some());
+        if !already_defined {
+            let definition = ScriptDefinition::broken(expected_kind, name.value.clone(), reason);
+            self.definitions.scripts.insert(id, definition.clone());
+            project.scripts.insert(id, definition.clone());
+            let declared = DeclaredObject::new(object, name.value.clone());
+            self.synthesized_scripts
+                .push((script_doc.clone(), declared.clone(), definition));
+            if let Some(source_doc) = self.documents.get_mut(&script_doc)
+                && !source_doc
+                    .objects
+                    .iter()
+                    .any(|existing| existing.name() == &name.value)
+            {
+                source_doc.objects.push(declared);
+            }
+            self.visible_objects
+                .entry(script_doc)
+                .or_default()
+                .insert(SourceReference::Local(name.value.clone()), object);
+        }
+        self.visible_objects
+            .entry(document.clone())
+            .or_default()
+            .insert(
+                SourceReference::Qualified {
+                    alias: import_alias,
+                    name: name.value.clone(),
+                },
+                object,
+            );
+        Ok(id)
     }
 
     pub(super) fn load_document(&mut self, document_id: &DocumentId) -> Result<(), LoadError> {
@@ -501,11 +907,49 @@ impl Loader {
         let relative = document_id.path();
         let source = self.read_source(document_id, absolute)?;
         self.checked_scripts.insert(relative.to_path_buf());
-        let script = self
-            .cache
-            .check_script(relative, &source)
-            .map_err(|diagnostics| {
-                diagnostics
+        let checked = self.cache.check_script(relative, &source);
+        match checked {
+            Ok(script) => {
+                let mut visible = IndexMap::new();
+                let mut objects = Vec::new();
+                let declared = script.script.definitions().cloned().map(|definition| {
+                    let name = definition.name().clone();
+                    let identity = self.intern(SourceIdentity::from_document(
+                        document_id.clone(),
+                        name.as_str().to_string(),
+                    ));
+                    let id = ScriptId(identity);
+                    self.definitions
+                        .scripts
+                        .insert(id, ScriptDefinition::new(definition));
+                    (name, ObjectId::from(id))
+                });
+                for (name, object) in declared.collect::<Vec<_>>() {
+                    objects.push(DeclaredObject::new(object, name.clone()));
+                    if visible
+                        .insert(SourceReference::Local(name.clone()), object)
+                        .is_some()
+                    {
+                        return Err(crate::diagnostics::invalid_document(
+                            relative.to_path_buf(),
+                            None,
+                            format!("`{}` is declared twice", name.as_str()),
+                        ));
+                    }
+                }
+                self.visible_objects.insert(document_id.clone(), visible);
+                let document = SourceDocument::script(objects, source.as_ref().clone()).map_err(
+                    |message| {
+                        crate::diagnostics::invalid_document(relative.to_path_buf(), None, message)
+                    },
+                )?;
+                self.import_locations
+                    .insert(document_id.clone(), Vec::new());
+                self.documents.insert(document_id.clone(), document);
+                Ok(())
+            }
+            Err(diagnostics) => {
+                let io_diagnostics: Vec<_> = diagnostics
                     .into_iter()
                     .map(|diagnostic| {
                         dsl_diagnostic(
@@ -515,44 +959,71 @@ impl Loader {
                             IoDiagnosticCode::ScriptCompile,
                         )
                     })
-                    .collect::<Vec<_>>()
-            })?;
-        let mut visible = IndexMap::new();
-        let mut objects = Vec::new();
-        let declared = script.script.definitions().cloned().map(|definition| {
-            let name = definition.name().clone();
-            let identity = self.intern(SourceIdentity::from_document(
-                document_id.clone(),
-                name.as_str().to_string(),
-            ));
-            let id = ScriptId(identity);
-            self.definitions
-                .scripts
-                .insert(id, ScriptDefinition::new(definition));
-            (name, ObjectId::from(id))
-        });
-        for (name, object) in declared.collect::<Vec<_>>() {
-            objects.push(DeclaredObject::new(object, name.clone()));
-            if visible
-                .insert(SourceReference::Local(name.clone()), object)
-                .is_some()
-            {
-                return Err(crate::diagnostics::invalid_document(
-                    relative.to_path_buf(),
-                    None,
-                    format!("`{}` is declared twice", name.as_str()),
-                ));
+                    .collect();
+                if !self.editor {
+                    return Err(io_diagnostics);
+                }
+                {
+                    let mut sink = self.diagnostics.borrow_mut();
+                    for diagnostic in &io_diagnostics {
+                        crate::diagnostics::push_diagnostic(&mut sink, diagnostic.clone());
+                    }
+                }
+                let reason = io_diagnostics
+                    .first()
+                    .map(|diagnostic| diagnostic.message.clone())
+                    .unwrap_or_else(|| "Script failed to compile.".into());
+                let declarations = donder_frontend::partial_declaration_spans(&source);
+                let mut visible = IndexMap::new();
+                let mut objects = Vec::new();
+                let mut recovery_objects = Vec::new();
+                for declaration in declarations {
+                    if visible.contains_key(&SourceReference::Local(declaration.name.clone())) {
+                        continue;
+                    }
+                    let identity = self.intern(SourceIdentity::from_document(
+                        document_id.clone(),
+                        declaration.name.as_str().to_string(),
+                    ));
+                    let id = ScriptId(identity);
+                    self.definitions.scripts.insert(
+                        id,
+                        ScriptDefinition::broken(
+                            declaration.kind,
+                            declaration.name.clone(),
+                            reason.clone(),
+                        ),
+                    );
+                    let object = ObjectId::from(id);
+                    objects.push(DeclaredObject::new(object, declaration.name.clone()));
+                    visible.insert(SourceReference::Local(declaration.name.clone()), object);
+                    recovery_objects.push(crate::RecoveryObject {
+                        kind: ObjectKind::Script,
+                        name: declaration.name,
+                    });
+                }
+                self.quarantined.insert(
+                    document_id.clone(),
+                    crate::QuarantinedDocument {
+                        path: relative.to_path_buf(),
+                        format: crate::SourceDocumentFormat::Script,
+                        objects: recovery_objects,
+                        diagnostics: io_diagnostics,
+                        missing: false,
+                    },
+                );
+                self.visible_objects.insert(document_id.clone(), visible);
+                let document = SourceDocument::script(objects, source.as_ref().clone()).map_err(
+                    |message| {
+                        crate::diagnostics::invalid_document(relative.to_path_buf(), None, message)
+                    },
+                )?;
+                self.import_locations
+                    .insert(document_id.clone(), Vec::new());
+                self.documents.insert(document_id.clone(), document);
+                Ok(())
             }
         }
-        self.visible_objects.insert(document_id.clone(), visible);
-        let document =
-            SourceDocument::script(objects, source.as_ref().clone()).map_err(|message| {
-                crate::diagnostics::invalid_document(relative.to_path_buf(), None, message)
-            })?;
-        self.import_locations
-            .insert(document_id.clone(), Vec::new());
-        self.documents.insert(document_id.clone(), document);
-        Ok(())
     }
 
     fn load_data(
@@ -561,8 +1032,13 @@ impl Loader {
         absolute: &Utf8Path,
     ) -> Result<(), LoadError> {
         let relative = document_id.path();
-        let text = self.read_source(document_id, absolute)?;
-        let read = self.cache.read(relative, &text);
+        let (text, read) = if let Some(cached) = self.cache.read_cached(relative) {
+            cached
+        } else {
+            let text = self.read_source(document_id, absolute)?;
+            let read = self.cache.read(relative, &text);
+            (text, read)
+        };
         let parsed = &read.document;
         if !read.diagnostics.is_empty() {
             return Err(read
@@ -778,5 +1254,5 @@ fn in_order<I: Copy + Into<ObjectId>, T>(
     store: &mut IndexMap<I, T>,
     order: &std::collections::HashMap<ObjectId, usize>,
 ) {
-    store.sort_by_cached_key(|id, _| order[&(*id).into()]);
+    store.sort_by_cached_key(|id, _| order.get(&(*id).into()).copied().unwrap_or(usize::MAX));
 }

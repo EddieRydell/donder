@@ -375,15 +375,22 @@ impl Encoder<'_> {
                         },
                         CompositionGraphNodeKind::Operator(operator) => {
                             let definition = &operator.operator;
-                            let declarations = self
+                            let script = &self
                                 .session
                                 .project
-                                .reusable::<donder_model::ScriptDefinition>()[definition]
-                                .params();
+                                .reusable::<donder_model::ScriptDefinition>()[definition];
+                            let params = if script.is_broken()
+                                || (operator.param_error.is_some()
+                                    && !operator.raw_params.is_empty())
+                            {
+                                self.raw_params(&operator.raw_params)?
+                            } else {
+                                self.params(script.params(), marks, &operator.params)?
+                            };
                             types::Node::OperatorNode {
                                 name: name(&operator.name),
                                 operator: self.object_reference(ObjectKind::Script, *definition)?,
-                                params: self.params(declarations, marks, &operator.params)?,
+                                params,
                                 position,
                             }
                         }
@@ -404,14 +411,6 @@ impl Encoder<'_> {
                 })
                 .collect(),
         })
-    }
-
-    /// An effect's parameter declarations.
-    fn effect_declarations(&self, definition: &donder_model::ScriptId) -> &[ParamDecl] {
-        self.session
-            .project
-            .reusable::<donder_model::ScriptDefinition>()[definition]
-            .params()
     }
 
     /// `device.control`: a control's device reference and the control's name.
@@ -577,16 +576,29 @@ impl Encoder<'_> {
                 },
             },
             content: match &clip.content {
-                ClipContent::Effect(effect) => types::ClipContent::Effect {
-                    layer: Self::layer_name(&composition.layers, &effect.layer),
-                    scope: types::Scope(effect.scope),
-                    effect: self.object_reference(ObjectKind::Script, effect.definition)?,
-                    params: self.params(
-                        self.effect_declarations(&effect.definition),
-                        &mark_names(&composition.marks),
-                        &effect.params,
-                    )?,
-                },
+                ClipContent::Effect(effect) => {
+                    let script = &self
+                        .session
+                        .project
+                        .reusable::<donder_model::ScriptDefinition>()[&effect.definition];
+                    let params = if script.is_broken()
+                        || (effect.param_error.is_some() && !effect.raw_params.is_empty())
+                    {
+                        self.raw_params(&effect.raw_params)?
+                    } else {
+                        self.params(
+                            script.params(),
+                            &mark_names(&composition.marks),
+                            &effect.params,
+                        )?
+                    };
+                    types::ClipContent::Effect {
+                        layer: Self::layer_name(&composition.layers, &effect.layer),
+                        scope: types::Scope(effect.scope),
+                        effect: self.object_reference(ObjectKind::Script, effect.definition)?,
+                        params,
+                    }
+                }
                 ClipContent::Automation(automation) => types::ClipContent::Automation {
                     curve: match &automation.curve {
                         donder_model::AutomationCurve::Manual(curve) => curve_value(curve),
@@ -652,6 +664,26 @@ impl Encoder<'_> {
                 }
             }
         }
+    }
+
+    /// Preserved raw parameters of a clip or operator whose script is broken.
+    fn raw_params(&self, raw: &IndexMap<Identifier, String>) -> Result<Params, ExportProjectError> {
+        Ok(Params(
+            raw.iter()
+                .map(|(name, source)| {
+                    let value = donder_frontend::data::parse_value(source).map_err(|_| {
+                        self.error(
+                            name.as_str(),
+                            "preserved parameter value could not be parsed",
+                        )
+                    })?;
+                    Ok((
+                        Spanned::new(name.clone(), donder_frontend::data::NO_SPAN),
+                        spanned(value),
+                    ))
+                })
+                .collect::<Result<_, ExportProjectError>>()?,
+        ))
     }
 
     /// Parameter overrides in the definition's declaration order.

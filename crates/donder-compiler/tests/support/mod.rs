@@ -50,6 +50,8 @@ pub(crate) fn append_operator(
                 name: donder_language::object_name("mix"),
                 operator: mixer_id,
                 params: Default::default(),
+                raw_params: Default::default(),
+                param_error: None,
             });
         }
     }
@@ -70,6 +72,8 @@ pub(crate) fn append_operator(
                 name: donder_language::object_name("operator"),
                 operator: definition,
                 params: Default::default(),
+                raw_params: Default::default(),
+                param_error: None,
             }),
         },
         CompositionGraphNode {

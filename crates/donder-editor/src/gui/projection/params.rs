@@ -67,7 +67,9 @@ pub(in crate::gui) fn composition_graph(
             .project()
             .reusable::<donder_model::ScriptDefinition>()
             .iter()
-            .filter(|(_, definition)| definition.kind() == DeclarationKind::Operator)
+            .filter(|(_, definition)| {
+                definition.kind() == DeclarationKind::Operator && !definition.is_broken()
+            })
             .map(|(id, definition)| graph_operator_definition_to_gui(session, *id, definition))
             .collect(),
         nodes: graph
@@ -128,11 +130,23 @@ fn composition_graph_node(
                     enabled: layer.map(|layer| layer.enabled).unwrap_or(false),
                 }
             }
-            CompositionGraphNodeKind::Operator(operator) => SequenceGraphNodeKind::Operator {
-                name: operator.name.as_str().to_string(),
-                operator: graph_operator_to_gui(session, &operator.operator),
-                params: graph_operator_params(session, automation, &node.id, operator),
-            },
+            CompositionGraphNodeKind::Operator(operator) => {
+                let definition = &session
+                    .project()
+                    .reusable::<donder_model::ScriptDefinition>()[&operator.operator];
+                let broken_reason = operator.broken_reason(definition).map(str::to_string);
+                let params = if broken_reason.is_some() {
+                    Vec::new()
+                } else {
+                    graph_operator_params(session, automation, &node.id, operator)
+                };
+                SequenceGraphNodeKind::Operator {
+                    name: operator.name.as_str().to_string(),
+                    operator: graph_operator_to_gui(session, &operator.operator),
+                    params,
+                    broken_reason,
+                }
+            }
             CompositionGraphNodeKind::Root => SequenceGraphNodeKind::Root,
         },
     }

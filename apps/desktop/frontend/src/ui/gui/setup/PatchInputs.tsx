@@ -18,6 +18,6 @@ export function ReferenceInput({ label, value, choices, disabled = false, error 
       const next = choices.find((choice) => guiObjectKey(choice.reference) === key);
       if (next !== undefined) onChange(next.reference);
     }} />
-    <IconButton icon={ExternalLink} label="Open declaration" onClick={() => void navigateToGuiObject(value)} />
+    <IconButton icon={ExternalLink} label="Open declaration" onClick={() => void navigateToGuiObject(value, { pushReturn: true })} />
   </Field>;
 }

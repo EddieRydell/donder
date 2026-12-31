@@ -38,11 +38,10 @@ const roots = {
   runtime: ['language', 'runtime-iram'],
   import: ['audio-analysis', 'language', 'model', 'project-io'],
   output: ['language', 'model', 'runtime'],
-  'fixture-capture': ['language', 'model', 'output'],
   preview: ['audio-analysis', 'compiler', 'editor', 'gpu', 'language', 'model', 'project-io'],
   cli: applications,
   web: ['audio-analysis', 'compiler', 'editor', 'gpu', 'import', 'language', 'language-server', 'model', 'output', 'preview', 'project-io', 'runtime'],
-  desktop: [...applications, 'audio-analysis', 'device-protocol', 'fixture-capture', 'runtime'],
+  desktop: [...applications, 'audio-analysis', 'device-protocol', 'runtime'],
 }
 
 // Crates excluded from donder-workspace-hack (see .config/hakari.toml); keep

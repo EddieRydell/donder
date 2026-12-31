@@ -5,9 +5,20 @@ import { RESERVED_MENU_SHORTCUTS, suspendMenuShortcuts } from "../nativeMenu";
 import { formatShortcut, sameShortcut, shortcut, shortcutFromEvent } from "../platform";
 import { THEME_METRICS } from "../theme";
 import type { CommandId, KeyBinding, Shortcut } from "../types";
-import { IconButton, Section, TextField, Tip } from "./kit";
+import { Button, IconButton, TextField, Tip } from "./kit";
 
 const COMMAND_IDS = Object.keys(commandRegistry) as CommandId[];
+
+const CATEGORY_ORDER: readonly CommandDefinition["category"][] = [
+  "File",
+  "Edit",
+  "View",
+  "Transport",
+  "Sequence",
+  "Project",
+  "Perform",
+  "Workbench"
+];
 
 /** Two keys collide when a press would match both; Shift is ignored for a command that takes it as an argument. */
 function collide(left: Shortcut, right: Shortcut, shiftFree: boolean): boolean {
@@ -27,9 +38,20 @@ function matchesQuery(definition: CommandDefinition, shortcuts: Shortcut[], quer
   return query.split(/\s+/).every((word) => text.includes(word));
 }
 
-/** Every command's keys, which a person can add to, remove, or reset to the defaults. */
-export function KeybindingsSettings({ keybindings, onChange }: { keybindings: KeyBinding[]; onChange: (keybindings: KeyBinding[]) => void }) {
-  const [query, setQuery] = useState("");
+/** Every command's keys, grouped by category, to add, remove, or reset to defaults. */
+export function KeybindingsSettings({
+  keybindings,
+  onChange,
+  onRecordingChange,
+  query,
+  onQueryChange
+}: {
+  keybindings: KeyBinding[];
+  onChange: (keybindings: KeyBinding[]) => void;
+  onRecordingChange?: (recording: boolean) => void;
+  query: string;
+  onQueryChange: (query: string) => void;
+}) {
   const [recording, setRecording] = useState<CommandId | null>(null);
 
   const setShortcuts = (id: CommandId, shortcuts: Shortcut[]) => {
@@ -51,7 +73,11 @@ export function KeybindingsSettings({ keybindings, onChange }: { keybindings: Ke
     const current = boundShortcuts(keybindings, recording);
     if (!current.some((existing) => sameShortcut(existing, chosen))) setShortcuts(recording, [...current, chosen]);
   });
+  const notifyRecording = useEffectEvent((active: boolean) => {
+    onRecordingChange?.(active);
+  });
   useEffect(() => {
+    notifyRecording(recording !== null);
     if (recording === null) return;
     const onKeyDown = (event: KeyboardEvent) => { record(event); };
     const resumeMenuShortcuts = suspendMenuShortcuts();
@@ -66,6 +92,10 @@ export function KeybindingsSettings({ keybindings, onChange }: { keybindings: Ke
   const rows = COMMAND_IDS
     .map((id) => ({ id, definition: commandRegistry[id], shortcuts: boundShortcuts(keybindings, id) }))
     .filter((row) => matchesQuery(row.definition, row.shortcuts, words));
+  const groups = CATEGORY_ORDER
+    .map((category) => ({ category, rows: rows.filter((row) => row.definition.category === category) }))
+    .filter((group) => group.rows.length > 0);
+
   /** Labels of the other commands, and the macOS menu items, a press of one of these keys would also match. */
   const sharing = (id: CommandId, shortcuts: Shortcut[]) => {
     const shiftFree = commandRegistry[id].shiftArgument === true;
@@ -76,41 +106,44 @@ export function KeybindingsSettings({ keybindings, onChange }: { keybindings: Ke
     return { commands: commands.map((other) => commandRegistry[other].label), reserved: reserved.map((item) => item.label) };
   };
 
-  return <Section
-    title="Shortcuts"
-    actions={<IconButton icon={RotateCcw} label="Reset all shortcuts" disabled={keybindings.length === 0} onClick={() => { onChange([]); }} />}
-  >
-    <TextField live name="Search commands or keys" placeholder="Search" value={query} onCommit={setQuery} />
-    <div className="keybinding-list">
-      {rows.map(({ id, definition, shortcuts }) => {
-        const shared = sharing(id, shortcuts);
-        const conflicts = [
-          ...(shared.commands.length > 0 ? [`Also used by ${shared.commands.join(", ")}`] : []),
-          ...(shared.reserved.length > 0 ? [`Used by macOS: ${shared.reserved.join(", ")}`] : [])
-        ];
-        const overridden = keybindings.some((binding) => binding.command === id);
-        return <div key={id} className="keybinding-row">
-          <span className="keybinding-label">
-            <small>{definition.category}</small>
-            {definition.label}
-          </span>
-          <span className="keybinding-keys">
-            {conflicts.length > 0 && <Tip label={conflicts.join("; ")}>
-              <span className="keybinding-shared" role="img" aria-label={conflicts.join("; ")}><AlertTriangle size={THEME_METRICS.iconSizeExtraSmall} aria-hidden /></span>
-            </Tip>}
-            {shortcuts.map((bound) => (
-              <span key={formatShortcut(bound)} className="keybinding-key">
-                <kbd>{formatShortcut(bound)}</kbd>
-                <IconButton icon={X} label={`Remove ${formatShortcut(bound)}`} onClick={() => { setShortcuts(id, shortcuts.filter((other) => !sameShortcut(other, bound))); }} />
-              </span>
-            ))}
-            {recording === id
-              ? <span className="keybinding-recording">Press keys…</span>
-              : <IconButton icon={Plus} label="Add shortcut (Escape cancels)" onClick={() => { setRecording(id); }} />}
-            {overridden && <IconButton icon={RotateCcw} label="Reset to default" onClick={() => { onChange(keybindings.filter((binding) => binding.command !== id)); }} />}
-          </span>
-        </div>;
-      })}
+  return <div className="keybinding-panel">
+    <div className="keybinding-toolbar">
+      <TextField live name="Search commands or keys" placeholder="Search commands or keys" value={query} onCommit={onQueryChange} />
+      <Button icon={RotateCcw} disabled={keybindings.length === 0} onClick={() => { onChange([]); }}>Reset all</Button>
     </div>
-  </Section>;
+    <div className="keybinding-list">
+      {groups.length === 0 && <p className="keybinding-empty">No matching commands</p>}
+      {groups.map(({ category, rows: categoryRows }) => (
+        <div key={category} className="keybinding-group">
+          <h3 className="keybinding-category">{category}</h3>
+          {categoryRows.map(({ id, definition, shortcuts }) => {
+            const shared = sharing(id, shortcuts);
+            const conflicts = [
+              ...(shared.commands.length > 0 ? [`Also used by ${shared.commands.join(", ")}`] : []),
+              ...(shared.reserved.length > 0 ? [`Used by macOS: ${shared.reserved.join(", ")}`] : [])
+            ];
+            const overridden = keybindings.some((binding) => binding.command === id);
+            return <div key={id} className="keybinding-row">
+              <span className="keybinding-label">{definition.label}</span>
+              <span className="keybinding-keys">
+                {conflicts.length > 0 && <Tip label={conflicts.join("; ")}>
+                  <span className="keybinding-shared" role="img" aria-label={conflicts.join("; ")}><AlertTriangle size={THEME_METRICS.iconSizeExtraSmall} aria-hidden /></span>
+                </Tip>}
+                {shortcuts.map((bound) => (
+                  <span key={formatShortcut(bound)} className="keybinding-key">
+                    <kbd>{formatShortcut(bound)}</kbd>
+                    <IconButton icon={X} label={`Remove ${formatShortcut(bound)}`} onClick={() => { setShortcuts(id, shortcuts.filter((other) => !sameShortcut(other, bound))); }} />
+                  </span>
+                ))}
+                {recording === id
+                  ? <span className="keybinding-recording">Press keys…</span>
+                  : <IconButton icon={Plus} label="Add shortcut (Escape cancels)" onClick={() => { setRecording(id); }} />}
+                {overridden && <IconButton icon={RotateCcw} label="Reset to default" onClick={() => { onChange(keybindings.filter((binding) => binding.command !== id)); }} />}
+              </span>
+            </div>;
+          })}
+        </div>
+      ))}
+    </div>
+  </div>;
 }

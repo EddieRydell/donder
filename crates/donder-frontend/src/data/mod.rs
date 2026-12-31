@@ -14,8 +14,10 @@ pub(crate) mod schema;
 pub(crate) mod tree;
 
 pub use literal::{canonical_duration, parse_duration};
-pub use parser::{declaration_header, parse};
-pub use printer::{ListSplice, list_item, print, print_spliced};
+pub use parser::{
+    DeclarationHeaderPrefix, declaration_header, declaration_header_prefix, parse, parse_value,
+};
+pub use printer::{ListSplice, list_item, print, print_spliced, print_value};
 pub use schema::{
     Choice, DESCRIPTION_FIELD, Data, Decoder, Definition, FieldReader, Fields, LAYERS_SCOPE,
     Meters, NAME_FIELD, NO_SPAN, Name, Params, Path, ROOT_NODE, Record, Reference, Refers, Schema,

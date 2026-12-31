@@ -52,6 +52,7 @@ impl Editor {
                 Arc::new(files.clone()),
                 report.diagnostics,
                 report.index,
+                report.session.map(Arc::new),
             );
             *self.language.source.0.write().map_err(|e| e.to_string())? = Documents {
                 files,

@@ -11,7 +11,7 @@ use std::num::NonZeroU32;
 )]
 pub enum GuiDocument {
     Project {
-        document: ProjectGuiDocument,
+        document: Box<ProjectGuiDocument>,
     },
     Sequence {
         document: SequenceGuiDocument,
@@ -251,6 +251,58 @@ pub struct GradientGuiDocument {
     pub(crate) gradient: SequenceGradient,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum ProjectScriptKind {
+    Effect,
+    Operator,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectScriptRef {
+    pub source_ref: GuiObjectRef,
+    pub kind: ProjectScriptKind,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct QuarantinedItem {
+    pub path: String,
+    pub name: String,
+    pub kind: Option<ObjectKind>,
+    pub message: String,
+    pub range: Option<TextRange>,
+    pub missing: bool,
+    pub error_count: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PartialObjectError {
+    pub path: String,
+    pub object_key: String,
+    pub kind: ObjectKind,
+    pub message: String,
+    pub error_count: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectCurve {
+    pub source_ref: GuiObjectRef,
+    pub description: Option<String>,
+    pub points: Vec<SequenceCurvePoint>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectGradient {
+    pub source_ref: GuiObjectRef,
+    pub description: Option<String>,
+    pub gradient: SequenceGradient,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ProjectGuiDocument {
@@ -268,12 +320,23 @@ pub struct ProjectGuiDocument {
     pub outputs: PatchGuiDocument,
     pub controllers: Vec<SetupController>,
     pub input_devices: Vec<SetupInputDevice>,
+    pub fixtures: Vec<GuiObjectRef>,
+    pub curves: Vec<ProjectCurve>,
+    pub gradients: Vec<ProjectGradient>,
+    pub scripts: Vec<ProjectScriptRef>,
+    /// Documents isolated because of errors so the rest of the project stays editable.
+    pub quarantined: Vec<QuarantinedItem>,
+    /// Loaded sequences/consoles that opened in GUI mode with one or more broken clips/operators.
+    pub partial_errors: Vec<PartialObjectError>,
     /// Every key a new input device's control can read, in the language's order.
     pub(crate) key_codes: Vec<String>,
     pub(crate) input_limits: GuiInputLimits,
-    /// The names a new controller and input device are offered.
+    /// The names a new controller, input device, fixture, curve, and gradient are offered.
     pub(crate) new_controller_name: String,
     pub(crate) new_input_device_name: String,
+    pub(crate) new_fixture_name: String,
+    pub(crate) new_curve_name: String,
+    pub(crate) new_gradient_name: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]

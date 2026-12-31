@@ -265,9 +265,11 @@
 .gui-breadcrumb-step { display: inline-flex; flex: 0 1 auto; align-items: center; gap: var(--donder-space-2); min-width: 0; }
 .gui-breadcrumb-step > svg { flex: none; }
 .gui-breadcrumb-step > .kit-button { min-width: 0; }
+.gui-breadcrumb-sep { flex: none; color: var(--donder-text-faint); }
+.gui-breadcrumb-switcher { display: inline-flex; align-items: center; gap: var(--donder-space-4); min-width: 0; }
 .gui-breadcrumb-label,
 .gui-breadcrumb-current { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gui-breadcrumb-current { flex: 0 1 auto; color: var(--donder-text-strong); }
+.gui-breadcrumb-current { flex: 0 1 auto; color: var(--donder-text-strong); font-weight: var(--donder-font-weight-semibold); }
 
 .empty-editor {
   display: grid;
@@ -502,4 +504,187 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+}
+
+.settings-dialog {
+  width: min(var(--donder-settings-dialog-width), calc(100vw - var(--donder-space-24) * 2));
+  height: min(var(--donder-settings-dialog-height), calc(100dvh - var(--donder-space-24) * 2));
+  overflow: hidden;
+}
+
+.settings-dialog > .kit-dialog-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+.settings-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--donder-space-12);
+  min-height: 0;
+  overflow: auto;
+  padding: var(--donder-space-16);
+}
+
+.settings-panel-shortcuts {
+  overflow: hidden;
+}
+
+.settings-fields {
+  display: grid;
+  gap: var(--donder-space-8);
+  align-content: start;
+}
+
+.settings-fields .kit-field {
+  grid-template-columns: var(--donder-settings-label-width) minmax(0, 1fr);
+}
+
+.settings-color-value {
+  color: var(--donder-text-muted);
+  font-family: var(--donder-font-code);
+  font-size: var(--donder-font-size-sm);
+}
+
+:where(html.donder-app-shell) .settings-shortcut {
+  margin-left: auto;
+  flex: none;
+  height: var(--donder-control-height-sm);
+  border: var(--donder-border-width) solid var(--donder-border);
+  border-radius: var(--donder-radius-sm);
+  background: var(--donder-bg-page);
+  padding: 0 var(--donder-space-8);
+  color: var(--donder-text-muted);
+  font-family: var(--donder-font-code);
+  font-size: var(--donder-font-size-sm);
+  white-space: nowrap;
+}
+
+.settings-shortcut:hover {
+  border-color: var(--donder-border-control);
+  background: var(--donder-hover);
+  color: var(--donder-text);
+}
+
+.settings-error {
+  padding: var(--donder-space-8) var(--donder-space-16);
+  border-top: var(--donder-border-width) solid var(--donder-border-soft);
+}
+
+.keybinding-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--donder-space-12);
+  min-height: 0;
+}
+
+.keybinding-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--donder-space-8);
+  align-items: center;
+  flex: none;
+}
+
+.keybinding-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--donder-space-12);
+  min-height: 0;
+  overflow: auto;
+}
+
+.keybinding-group {
+  display: grid;
+}
+
+.keybinding-category {
+  margin: 0 0 var(--donder-space-4);
+  color: var(--donder-text-muted);
+  font-size: var(--donder-font-size-xs);
+  font-weight: var(--donder-font-weight-semibold);
+  letter-spacing: var(--donder-letter-spacing-label);
+  text-transform: var(--donder-text-transform-label);
+}
+
+.keybinding-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--donder-space-4) var(--donder-space-8);
+  border-top: var(--donder-border-width) solid var(--donder-border-soft);
+  padding: var(--donder-space-4) var(--donder-space-0);
+}
+
+.keybinding-label {
+  min-width: 0;
+  color: var(--donder-text);
+  font-size: var(--donder-font-size-md);
+}
+
+.keybinding-keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--donder-space-4);
+}
+
+.keybinding-key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--donder-space-4);
+  border: var(--donder-border-width) solid var(--donder-border);
+  border-radius: var(--donder-radius-sm);
+  background: var(--donder-bg-page);
+  padding-left: var(--donder-space-8);
+}
+
+.keybinding-key kbd {
+  font-family: var(--donder-font-code);
+  font-size: var(--donder-font-size-sm);
+}
+
+:where(html.donder-app-shell) .keybinding-keys .kit-icon-button {
+  width: var(--donder-control-height-sm);
+  height: var(--donder-control-height-sm);
+}
+
+.keybinding-recording {
+  color: var(--donder-accent);
+  font-size: var(--donder-font-size-sm);
+  padding-inline: var(--donder-space-4);
+}
+
+.keybinding-shared {
+  display: inline-flex;
+  align-items: center;
+  color: var(--donder-warning);
+}
+
+.keybinding-empty {
+  margin: var(--donder-space-12) 0;
+  color: var(--donder-text-muted);
+  font-size: var(--donder-font-size-md);
+  text-align: center;
+}
+
+.problems-dialog > .kit-dialog-body {
+  padding: 0;
+}
+
+.problems-dialog .sidebar-view-header {
+  display: none;
+}
+
+.problems-dialog > .kit-dialog-body > p {
+  padding: var(--donder-space-16);
 }

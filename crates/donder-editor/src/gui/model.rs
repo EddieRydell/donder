@@ -151,6 +151,11 @@ pub(super) fn chosen_effect(
     let effect = &session
         .project()
         .reusable::<donder_model::ScriptDefinition>()[&definition];
+    if effect.is_broken() {
+        return Err(GuiMutationError::Invalid(
+            "Repair this script before using it.".into(),
+        ));
+    }
     let name = effect.name().to_string();
     let params = required_param_values(effect.params(), parse_color(initial_color)?)?;
     Ok((definition, name, params))

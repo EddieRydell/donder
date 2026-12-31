@@ -71,6 +71,37 @@ pub fn project_source_texts(root: &Utf8Path) -> io::Result<SourceOverrides> {
         .map(SourceOverrides)
 }
 
+/// Read project source files needed eagerly in the desktop editor: all scripts,
+/// the project root, and small data documents (`< MIN_DEFER_BYTES`). Large
+/// unopened sequence files stay on disk until opened or edited.
+pub fn project_editor_source_texts(root: &Utf8Path) -> io::Result<SourceOverrides> {
+    use rayon::prelude::*;
+    let root_file = Utf8Path::new(PROJECT_ROOT_FILE);
+    let paths = analysis::project_file_inventory(root)
+        .into_iter()
+        .filter(|path| {
+            if path.extension() != Some("donder") {
+                return false;
+            }
+            if path.as_path() == root_file
+                || crate::source_document_format(path) != crate::SourceDocumentFormat::Data
+            {
+                return true;
+            }
+            fs::metadata(root.join(path))
+                .map(|meta| meta.len() < crate::check_cache::MIN_DEFER_BYTES)
+                .unwrap_or(true)
+        })
+        .collect::<Vec<_>>();
+    paths
+        .into_par_iter()
+        .map(|path| fs::read_to_string(root.join(&path)).map(|text| (path, text)))
+        .collect::<Vec<_>>()
+        .into_iter()
+        .collect::<io::Result<_>>()
+        .map(SourceOverrides)
+}
+
 /// Agent operations may only address portable project files. Never follow a
 /// link into another directory, including when creating a new document.
 pub fn check_source_path(root: &Utf8Path, relative: &Utf8Path) -> Result<(), String> {
@@ -231,28 +262,29 @@ fn check(
         .into_iter()
         .chain(texts.overridden().cloned())
         .collect::<std::collections::BTreeSet<_>>();
-    // Every data document is read below anyway, by the load or by the
-    // analysis of documents nothing imports; reading them all first spreads
-    // the parsing over the cores.
-    let ahead = inventory
+    // Spread parsing across cores. In editor mode, large clean data documents
+    // on disk are probed by header prefix + metadata stamp so hundreds of
+    // megabytes of sequence bodies never enter RAM until opened.
+    let disk_data_paths: Vec<Utf8PathBuf> = inventory
         .iter()
         .filter(|path| {
             matches!(
                 crate::source_document_format(path),
                 crate::SourceDocumentFormat::Data
-            )
+            ) && !overrides.contains_key(*path)
         })
-        .filter_map(|path| Some((path.clone(), Arc::clone(texts.shared(path).ok()?))))
+        .cloned()
         .collect();
     let scripts = inventory
         .iter()
         .filter(|path| crate::source_document_format(path) == crate::SourceDocumentFormat::Script)
         .filter_map(|path| Some((path.clone(), Arc::clone(texts.shared(path).ok()?))))
         .collect();
-    cache.read_ahead(ahead, scripts, editor);
+    let disk_root = texts.disk.then_some(root);
+    cache.read_ahead(disk_root, overrides, &disk_data_paths, scripts, editor);
     let compiled = match workspace {
         Ok(workspace) => {
-            let mut loader = Loader::new(workspace, texts, std::mem::take(cache));
+            let mut loader = Loader::new(workspace, texts, std::mem::take(cache), editor);
             let result = loader.load();
             checked_scripts = std::mem::take(&mut loader.checked_scripts);
             index = loader.links.take();
@@ -277,6 +309,7 @@ fn check(
             .source
             .documents
             .keys()
+            .chain(compiled.quarantined.keys())
             .map(|id| id.path().to_path_buf())
             .collect::<IndexSet<_>>()
     });
@@ -295,13 +328,21 @@ fn check(
     if editor {
         index.deferred = cache.deferred_documents();
     }
-    cache.finish(compiled.is_some());
+    cache.finish(
+        compiled
+            .as_ref()
+            .is_some_and(|session| session.quarantined.is_empty()),
+    );
     analysis::sort_diagnostics(&mut diagnostics);
-    let session = compiled.filter(|_| {
-        !diagnostics
-            .iter()
-            .any(|d| d.severity == IoDiagnosticSeverity::Error)
-    });
+    let session = if editor {
+        compiled
+    } else {
+        compiled.filter(|_| {
+            !diagnostics
+                .iter()
+                .any(|d| d.severity == IoDiagnosticSeverity::Error)
+        })
+    };
     ProjectCheckReport {
         session,
         recovery,

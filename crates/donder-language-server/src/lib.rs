@@ -19,7 +19,7 @@ use donder_frontend::ScriptAnalysis;
 use donder_frontend::symbols::{Completion, CompletionKind, SymbolKind};
 use donder_project_io::{
     IoDiagnostic, IoDiagnosticCode, IoDiagnosticSeverity, IoFix, PROJECT_ROOT_FILE, dsl_diagnostic,
-    include_document,
+    include_document, remove_import_target, single_file_script_repairs,
 };
 use lsp_types::{
     CodeAction, CodeActionKind, CodeActionOrCommand, CodeActionParams, CompletionItem,
@@ -108,6 +108,8 @@ fn fix_data(fix: Option<IoFix>) -> Option<Value> {
     match fix? {
         IoFix::Replace(text) => Some(json!({ "fix": text })),
         IoFix::Include(_) => Some(json!({ "include": true })),
+        IoFix::RemoveImport(target) => Some(json!({ "removeImport": target.as_str() })),
+        IoFix::ScriptRepair => Some(json!({ "scriptRepair": true })),
     }
 }
 
@@ -588,12 +590,30 @@ impl Server {
             .context
             .diagnostics
             .into_iter()
-            .filter_map(|diagnostic| {
-                if diagnostic.data.as_ref()?.get("include").is_some() {
-                    return self.include_action(&uri, diagnostic);
+            .flat_map(|diagnostic| {
+                let Some(data) = diagnostic.data.as_ref() else {
+                    return Vec::new();
+                };
+                if data.get("include").is_some() {
+                    return self.include_action(&uri, diagnostic).into_iter().collect();
                 }
-                let fix = diagnostic.data.as_ref()?.get("fix")?.as_str()?.to_string();
-                Some(CodeActionOrCommand::CodeAction(CodeAction {
+                if let Some(target) = data
+                    .get("removeImport")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+                {
+                    return self
+                        .remove_import_action(&uri, &target, diagnostic)
+                        .into_iter()
+                        .collect();
+                }
+                if data.get("scriptRepair").is_some() {
+                    return self.script_repair_actions(&uri, diagnostic);
+                }
+                let Some(fix) = data.get("fix").and_then(Value::as_str).map(str::to_string) else {
+                    return Vec::new();
+                };
+                vec![CodeActionOrCommand::CodeAction(CodeAction {
                     title: format!("Write `{fix}`"),
                     kind: Some(CodeActionKind::QUICKFIX),
                     edit: Some(WorkspaceEdit::new(HashMap::from([(
@@ -603,10 +623,83 @@ impl Server {
                     is_preferred: Some(true),
                     diagnostics: Some(vec![diagnostic]),
                     ..CodeAction::default()
-                }))
+                })]
             })
             .collect::<Vec<_>>();
         to_value(fixes)
+    }
+
+    /// Single-file script-schema quick-fixes plus a project-wide Repair Wizard
+    /// command action, powered by the shared repair engine.
+    fn script_repair_actions(
+        &self,
+        document_uri: &Uri,
+        diagnostic: Diagnostic,
+    ) -> Vec<CodeActionOrCommand> {
+        let mut out = Vec::new();
+        if let Some(session) = self.workspace.check.as_deref().and_then(|c| c.session())
+            && let Some(relative) = self.workspace.relative(document_uri.as_str())
+            && let Some(document) = self.workspace.document(document_uri.as_str())
+        {
+            let range = Range::new(
+                lsp_types::Position::new(0, 0),
+                document.position(document.text().len()),
+            );
+            for repair in
+                single_file_script_repairs(session, &relative, document.text(), &diagnostic.message)
+            {
+                #[allow(clippy::mutable_key_type)]
+                let changes = HashMap::from([(
+                    document_uri.clone(),
+                    vec![TextEdit::new(range, repair.updated_text)],
+                )]);
+                out.push(CodeActionOrCommand::CodeAction(CodeAction {
+                    title: repair.title,
+                    kind: Some(CodeActionKind::QUICKFIX),
+                    edit: Some(WorkspaceEdit::new(changes)),
+                    is_preferred: Some(repair.preferred),
+                    diagnostics: Some(vec![diagnostic.clone()]),
+                    ..CodeAction::default()
+                }));
+            }
+        }
+        out.push(CodeActionOrCommand::CodeAction(CodeAction {
+            title: "Open Repair Wizard (fix across project)…".into(),
+            kind: Some(CodeActionKind::QUICKFIX),
+            command: Some(lsp_types::Command {
+                title: "Open Repair Wizard…".into(),
+                command: "donder.openRepairWizard".into(),
+                arguments: None,
+            }),
+            diagnostics: Some(vec![diagnostic]),
+            ..CodeAction::default()
+        }));
+        out
+    }
+
+    /// Remove a missing imported target from this document using the shared repair helper.
+    fn remove_import_action(
+        &self,
+        document_uri: &Uri,
+        target: &str,
+        diagnostic: Diagnostic,
+    ) -> Option<CodeActionOrCommand> {
+        let document = self.workspace.document(document_uri.as_str())?;
+        let updated = remove_import_target(document.text(), camino::Utf8Path::new(target)).ok()?;
+        let range = Range::new(
+            lsp_types::Position::new(0, 0),
+            document.position(document.text().len()),
+        );
+        #[allow(clippy::mutable_key_type)]
+        let changes = HashMap::from([(document_uri.clone(), vec![TextEdit::new(range, updated)])]);
+        Some(CodeActionOrCommand::CodeAction(CodeAction {
+            title: format!("Remove broken import `{target}`"),
+            kind: Some(CodeActionKind::QUICKFIX),
+            edit: Some(WorkspaceEdit::new(changes)),
+            is_preferred: Some(true),
+            diagnostics: Some(vec![diagnostic]),
+            ..CodeAction::default()
+        }))
     }
 
     /// Import an unreferenced document from the project root, by rewriting

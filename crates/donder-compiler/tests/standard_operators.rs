@@ -66,6 +66,8 @@ fn project_operator(project: &DonderProject, id: u32, name: &str) -> Composition
             .unwrap()
             .0,
         params: Default::default(),
+        raw_params: Default::default(),
+        param_error: None,
     })
 }
 
@@ -112,6 +114,8 @@ fn fusion_preserves_shared_sources_and_addressed_reads() {
             name: donder_language::object_name(&format!("operator_{id}")),
             operator: refs[index],
             params: Default::default(),
+            raw_params: Default::default(),
+            param_error: None,
         })
     };
     sequence.composition.graph = CompositionGraph {

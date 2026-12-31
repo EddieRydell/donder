@@ -69,31 +69,51 @@
 .kit-tip-keys { color: var(--donder-text-muted); white-space: nowrap; }
 
 .kit-tabs {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  border-top: var(--donder-border-width) solid var(--donder-border);
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  border-bottom: var(--donder-border-width) solid var(--donder-border);
   background: var(--donder-bg-rail);
 }
 
 :where(html.donder-app-shell) .kit-tab {
-  min-width: 0;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--donder-space-4);
+  flex: none;
   height: var(--donder-panel-header-height);
-  overflow: hidden;
   border: 0;
-  border-right: var(--donder-border-width) solid var(--donder-border);
+  border-left: var(--donder-border-width) solid transparent;
+  border-right: var(--donder-border-width) solid transparent;
   border-radius: 0;
   background: transparent;
-  padding: 0 var(--donder-space-8);
-  color: var(--donder-text-soft);
+  padding: 0 var(--donder-space-12);
+  color: var(--donder-text-muted);
   font-size: var(--donder-font-size-md);
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.kit-tab:last-child { border-right: 0; }
-.kit-tab:hover { background: var(--donder-hover); }
-.kit-tab[aria-selected="true"] { background: var(--donder-accent-bg); color: var(--donder-text-strong); }
+.kit-tabs-fill > .kit-tab {
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+  padding: 0 var(--donder-space-8);
+}
+.kit-tabs-fill > .kit-tab:last-child { border-right: 0; }
+.kit-tab:first-child { border-left: 0; }
+.kit-tab-icon { flex: none; opacity: 0.78; }
+.kit-tab:hover { background: var(--donder-hover); color: var(--donder-text); }
+.kit-tab[aria-selected="true"] {
+  z-index: 1;
+  border-left-color: var(--donder-border);
+  border-right-color: var(--donder-border);
+  background: var(--donder-bg-panel);
+  box-shadow: inset 0 var(--donder-border-width-strong) 0 var(--donder-text-strong), 0 var(--donder-border-width) 0 var(--donder-bg-panel);
+  color: var(--donder-text-strong);
+  font-weight: var(--donder-font-weight-semibold);
+}
+.kit-tab[aria-selected="true"] .kit-tab-icon { opacity: 1; }
 
 :where(html.donder-app-shell) :where(.kit-number, .kit-text, .kit-select) {
   height: var(--donder-control-height-sm);
@@ -269,10 +289,11 @@
 .kit-dialog {
   position: fixed;
   z-index: var(--donder-z-dialog-content);
-  top: 50%;
-  left: 50%;
+  inset: 0;
+  margin: auto;
   display: flex;
   flex-direction: column;
+  height: fit-content;
   max-height: calc(100dvh - var(--donder-space-24) * 2);
   overflow: auto;
   border: var(--donder-border-width) solid var(--donder-border-control);
@@ -280,7 +301,6 @@
   background: var(--donder-bg-panel);
   box-shadow: var(--donder-shadow-float);
   color: var(--donder-text);
-  transform: translate(-50%, -50%);
 }
 
 .kit-dialog-sm { width: min(360px, calc(100vw - var(--donder-space-24) * 2)); }
@@ -298,6 +318,23 @@
 }
 
 .kit-dialog-title h2 { margin: 0; font-size: var(--donder-font-size-md); font-weight: var(--donder-font-weight-semibold); }
+
+.kit-dialog-header {
+  height: var(--donder-panel-header-height);
+  padding: 0 var(--donder-space-4) 0 0;
+  background: var(--donder-bg-rail);
+}
+
+.kit-dialog-header > .kit-tabs {
+  flex: 1;
+  height: 100%;
+  border-bottom: 0;
+  background: transparent;
+}
+
+.kit-dialog-header > .kit-tabs > .kit-tab {
+  height: 100%;
+}
 
 :where(html.donder-app-shell) .kit-dialog-close {
   display: inline-grid;
@@ -335,6 +372,59 @@
 
 .kit-badge { display: inline-flex; align-items: center; gap: var(--donder-space-2); color: var(--donder-text-muted); font-size: var(--donder-font-size-sm); }
 .kit-select[aria-invalid="true"] { border-color: var(--donder-danger-border); }
+.kit-select-popover {
+  position: fixed;
+  z-index: var(--donder-z-context-menu);
+  display: flex;
+  flex-direction: column;
+  max-height: 300px;
+  border: var(--donder-border-width) solid var(--donder-border);
+  border-radius: var(--donder-radius-md);
+  background: var(--donder-bg-panel);
+  box-shadow: var(--donder-shadow-float);
+  overflow: hidden;
+}
+.kit-select-search {
+  display: flex;
+  align-items: center;
+  gap: var(--donder-space-8);
+  padding: var(--donder-space-8);
+  border-bottom: var(--donder-border-width) solid var(--donder-border-soft);
+  color: var(--donder-text-muted);
+}
+.kit-select-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--donder-text-strong);
+  font-size: var(--donder-font-size-md);
+  font-family: inherit;
+}
+.kit-select-options { flex: 1; min-height: 0; overflow: auto; padding: var(--donder-space-4); display: flex; flex-direction: column; }
+.kit-select-empty { padding: var(--donder-space-12); font-size: var(--donder-font-size-sm); color: var(--donder-text-muted); text-align: center; }
+.kit-select-option {
+  display: flex;
+  align-items: center;
+  gap: var(--donder-space-8);
+  padding: var(--donder-space-4) var(--donder-space-8);
+  border: none;
+  border-radius: var(--donder-radius-sm);
+  background: transparent;
+  color: var(--donder-text-strong);
+  font-family: inherit;
+  font-size: var(--donder-font-size-md);
+  text-align: left;
+  cursor: pointer;
+}
+.kit-select-option.is-highlighted { background: var(--donder-hover); }
+.kit-select-option[aria-selected="true"] { background: var(--donder-surface-accent-selected); }
+.kit-select-option:disabled { color: var(--donder-text-disabled); cursor: default; }
+.kit-select-option-check { width: 14px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--donder-accent); }
+.kit-select-option-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kit-select-option-tag { flex-shrink: 0; padding: 0 var(--donder-space-4); border-radius: var(--donder-radius-sm); background: var(--donder-bg); color: var(--donder-text-muted); font-size: var(--donder-font-size-xs); }
+.kit-select-option-detail { flex-shrink: 0; font-size: var(--donder-font-size-xs); font-family: var(--donder-font-code); color: var(--donder-text-muted); }
 .learn-on-focus { display: contents; }
 
 .browser-preview {

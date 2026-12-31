@@ -67,20 +67,23 @@ pub(super) fn output<'a>(
             };
             sources[index] = match &node.kind {
                 CompositionGraphNodeKind::Layer { layer_id } => layers[layer_id],
-                CompositionGraphNodeKind::Operator(_) => {
-                    let operator = operators[&node.id];
-                    let inputs = operator
-                        .definition()
-                        .inputs()
-                        .map(|name| port(Some(name)))
-                        .collect();
-                    builder.signals.push(Signal::Operator(
-                        operator.invocation(),
-                        live_inputs(&node.id),
-                        inputs,
-                    ));
-                    builder.signals.len() - 1
-                }
+                CompositionGraphNodeKind::Operator(_) => match operators.get(&node.id) {
+                    Some(operator) => {
+                        let inputs = operator
+                            .definition()
+                            .inputs()
+                            .map(|name| port(Some(name)))
+                            .collect();
+                        builder.signals.push(Signal::Operator(
+                            operator.invocation(),
+                            live_inputs(&node.id),
+                            inputs,
+                        ));
+                        builder.signals.len() - 1
+                    }
+                    // A broken operator script in editor mode outputs black.
+                    None => black,
+                },
                 CompositionGraphNodeKind::Root => return port(None),
             };
         }

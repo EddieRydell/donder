@@ -28,6 +28,7 @@ pub(super) struct ResolvedSequence {
     sequence: Result<Sequence, LoadError>,
     requests: Vec<AssetRequest>,
     links: ProjectIndex,
+    diagnostics: Vec<crate::IoDiagnostic>,
 }
 
 impl Loader {
@@ -37,8 +38,12 @@ impl Loader {
         project: &ProjectData,
     ) -> HashMap<SequenceId, ResolvedSequence> {
         // A mixed document has one shared index and one set of asset warnings.
-        // Leave its declarations together in the ordinary resolution loop.
+        // When broken scripts are present in editor mode, resolve sequentially
+        // so synthesized broken script definitions can register cleanly.
         let mut ready = HashMap::new();
+        if !self.quarantined.is_empty() {
+            return ready;
+        }
         let jobs = objects
             .iter()
             .filter_map(|(doc, object)| {
@@ -55,6 +60,7 @@ impl Loader {
                             sequence: Ok(cached.sequence),
                             requests: cached.requests,
                             links: cached.links,
+                            diagnostics: Vec::new(),
                         },
                     );
                     return None;
@@ -67,6 +73,7 @@ impl Loader {
         }
         let Self {
             workspace,
+            editor,
             detached,
             layout,
             fixtures,
@@ -75,6 +82,7 @@ impl Loader {
             import_locations,
             ..
         } = &*self;
+        let editor = *editor;
         let interner = self.interner.borrow().clone();
         let template = self.project_data(project.root.clone());
         let batch = jobs.len().div_ceil(rayon::current_num_threads() * 4);
@@ -85,7 +93,9 @@ impl Loader {
                     workspace.clone(),
                     crate::project_loading::SourceTexts::new(workspace, &Default::default()),
                     ProjectCheckCache::default(),
+                    editor,
                 );
+                loader.parallel_worker = true;
                 loader.layout = layout.clone();
                 loader.detached = detached.clone();
                 loader.fixtures = fixtures.clone();
@@ -113,18 +123,28 @@ impl Loader {
                     });
                     let mut links = loader.links.take();
                     links.finish();
+                    let diagnostics = loader.diagnostics.take();
                     (
                         id,
                         ResolvedSequence {
                             sequence,
                             requests: loader.asset_requests.take().unwrap_or_default(),
                             links,
+                            diagnostics,
                         },
                     )
                 })
             })
             .collect::<Vec<_>>();
-        ready.extend(resolved);
+        for (id, result) in resolved {
+            // In editor mode, let a failing parallel sequence fall back to the
+            // sequential resolver so missing script names can be synthesized on
+            // the main loader with deterministic IDs.
+            if editor && result.sequence.is_err() {
+                continue;
+            }
+            ready.insert(id, result);
+        }
         ready
     }
 }
@@ -146,15 +166,23 @@ impl ResolvedSequence {
             params |= !matches!(request.kind, resolve::AssetKind::Audio);
             ids.push(resolver.asset(document, request.span, request.kind, &request.path)?);
         }
+        for diagnostic in &self.diagnostics {
+            crate::diagnostics::push_diagnostic(
+                &mut resolver.loader.diagnostics.borrow_mut(),
+                diagnostic.clone(),
+            );
+        }
         let mut sequence = self.sequence?;
-        resolver.loader.cache.sequences.insert(
-            document.path().to_owned(),
-            CachedSequence {
-                sequence: sequence.clone(),
-                requests: self.requests,
-                links: self.links,
-            },
-        );
+        if self.diagnostics.is_empty() {
+            resolver.loader.cache.sequences.insert(
+                document.path().to_owned(),
+                CachedSequence {
+                    sequence: sequence.clone(),
+                    requests: self.requests,
+                    links: self.links,
+                },
+            );
+        }
         if let SequenceAudio::Asset(id) = &mut sequence.audio {
             *id = ids[id.0 as usize - 1].clone();
         }

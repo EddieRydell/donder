@@ -151,6 +151,7 @@ function snapshot(): AppSnapshot {
     activeFile: active,
     activeBuffer: tabs.find((t) => t.path === active) ?? null,
     activeDocumentDescriptor: active === null ? null : (session.descriptors[active] ?? null),
+    scriptImpact: null,
     diagnostics,
     status,
     renderError: null,
@@ -680,7 +681,8 @@ const handlers: Partial<Commands> = {
   loadSequenceAudio: async (request) => {
     const doc = await inspect(request);
     return audio.load(doc.type === "sequence" ? doc.document : null);
-  }
+  },
+  analyzeProjectRepairs: () => Promise.resolve({ issues: [], scannedDeferred: [] })
 };
 export const commands = new Proxy(handlers, {
   get(target, key: keyof Commands) {

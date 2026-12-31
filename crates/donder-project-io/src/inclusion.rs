@@ -120,11 +120,10 @@ pub(crate) fn unreferenced_documents(
 ) {
     let root = DocumentId::new(Utf8PathBuf::from(PROJECT_ROOT_FILE));
     for (path, document) in &recovery.documents {
+        let doc_id = DocumentId::new(path.clone());
         if document.format == SourceDocumentFormat::Other
-            || session
-                .source
-                .documents
-                .contains_key(&DocumentId::new(path.clone()))
+            || session.source.documents.contains_key(&doc_id)
+            || session.quarantined.contains_key(&doc_id)
         {
             continue;
         }

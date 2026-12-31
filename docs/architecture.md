@@ -37,7 +37,6 @@ has one owner:
 | `donder-audio-analysis` | Beat and downbeat detection from song audio: decoding, the log-mel spectrogram and the embedded Beat This! model (small, MIT licensed) run with tract. Host-only. |
 | `donder-language-server` | The language server for data documents and scripts, independent of its transport. See [Text editing](#text-editing). |
 | `donder-import` | Importing an xLights show's or a Vixen profile's layout, controllers and routes into a project: one reader per source and one shared project builder. Used by both editor hosts and the CLI. |
-| `donder-fixture-capture` | Fixture shapes measured from a phone video of the capture pattern. |
 | `donder-preview` | The window and offscreen wgpu renderer, PNG frames and synchronized MP4 export in `crates/donder-preview`. |
 | `donder-cli` | Explicit desktop attachment, `preview`, `check`, `render` (fixture colors at chosen times), `export-fseq`, `import`, `test` (test patterns to live controllers), `lsp` (the language server over stdio) and `builtins` (the generated builtin reference). |
 | `donder-editor` | Typed GUI projection, edits, bounded undo/redo history (`EditHistory`), selection, clipboard and model conversion shared by desktop and web, and in its `dto` module the serialized editor contract exported to TypeScript. Edit helpers mutate the candidate session they are given. |

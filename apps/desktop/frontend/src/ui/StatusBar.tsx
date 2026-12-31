@@ -1,21 +1,24 @@
 import { projectLabel, desktop, cloudSaved } from "#host";
 import { useEffect, useState } from "react";
-import { Tip } from "./kit";
-import { AlertTriangle, CheckCircle2, CircleAlert, CircleX, FolderOpen, Link2, Unlink, Save } from "lucide-react";
+import { Dialog, Tip } from "./kit";
+import { AlertTriangle, CheckCircle2, CircleAlert, CircleX, FolderOpen, Link2, Unlink, Save, Wrench } from "lucide-react";
 import { useWebsiteControls } from "../host/controls";
 import { focusSidebar } from "./uiEvents";
-import { effectiveEditorViewMode } from "../editorViewMode";
+import { effectiveEditorViewMode, isGuiShell } from "../editorViewMode";
 import { THEME_METRICS } from "../theme";
 import { useAppStore, type AppStaticSnapshot } from "../store";
 import { displayedProjectHealth, severityCounts } from "../workspace/helpers";
+import { ProblemsView } from "../workspace/ProblemsView";
 import { countOf } from "./count";
 import { useUnplacedRefusal } from "./gui/problems";
 import { useDocumentUi } from "./gui/documentUi";
+import { useGuiHub } from "./gui/guiHub";
 
 export function StatusBar({ snapshot }: { snapshot: AppStaticSnapshot }) {
   const connection = useWebsiteControls((controls) => controls.status);
   const account = useWebsiteControls((controls) => controls.account);
   const editsPending = useAppStore((store) => store.documentEditsPending);
+  const settledHealth = useAppStore((store) => store.settledProjectHealth);
   const failures = useSystemFailures(snapshot);
   const refusal = useUnplacedRefusal();
   const buffer = snapshot.activeBuffer;
@@ -34,10 +37,19 @@ export function StatusBar({ snapshot }: { snapshot: AppStaticSnapshot }) {
   const { errorCount: errors, warningCount: warnings } = severityCounts(snapshot.diagnostics);
   const projectParts = snapshot.projectRoot?.replace(/\\/g, "/").split("/") ?? [];
   const projectName = projectLabel(projectParts[projectParts.length - 1] ?? "No project");
-  const health = displayedProjectHealth(snapshot);
+  const health = displayedProjectHealth(snapshot, settledHealth);
   const steadyStatus = useSteadyLabel(snapshot.status, snapshot.projectHealth === "checking");
   // A refused edit no field shows is the latest thing to say.
   const status = refusal ?? steadyStatus;
+  const guiShell = isGuiShell(snapshot);
+  const problemsOpen = useGuiHub((state) => state.problemsOpen);
+  const setProblemsOpen = useGuiHub((state) => state.setProblemsOpen);
+  const openRepairWizard = useGuiHub((state) => state.openRepairWizard);
+  const hasFixableDiagnostics = snapshot.diagnostics.some((diagnostic) => diagnostic.fix !== null);
+  const openProblems = () => {
+    if (guiShell) setProblemsOpen(true);
+    else focusSidebar("problems");
+  };
   return (
     <footer className="status-bar">
       <StatusChip
@@ -46,7 +58,7 @@ export function StatusBar({ snapshot }: { snapshot: AppStaticSnapshot }) {
         icon={<FolderOpen size={THEME_METRICS.iconSizeSmall} />}
         tone={`project-health-${health}`}
         {...(health === "invalid"
-          ? { onClick: () => { focusSidebar("problems"); } }
+          ? { onClick: openProblems }
           : {})}
       />
       {status === "" ? <span className="status-spacer" /> : <Tip label={status}><span className="status-spacer">{status}</span></Tip>}
@@ -62,6 +74,14 @@ export function StatusBar({ snapshot }: { snapshot: AppStaticSnapshot }) {
       )}
       {failures.length > 0 && <StatusChip label="" tooltip={failures.join(" · ")}
         icon={<CircleAlert size={THEME_METRICS.iconSizeSmall} aria-label="Failure" />} tone="status-problem" />}
+      {snapshot.projectRoot !== null && (errors > 0 || hasFixableDiagnostics) && (
+        <StatusChip
+          label="Repair"
+          tooltip="Open Recovery Wizard"
+          icon={<Wrench size={THEME_METRICS.iconSizeSmall} />}
+          onClick={() => { openRepairWizard(); }}
+        />
+      )}
       <StatusChip
         label={String(errors)}
         tooltip={countOf(errors, "error")}
@@ -69,15 +89,20 @@ export function StatusBar({ snapshot }: { snapshot: AppStaticSnapshot }) {
           ? <CircleX size={THEME_METRICS.iconSizeSmall} />
           : <CheckCircle2 size={THEME_METRICS.iconSizeSmall} />}
         tone={errors > 0 ? "status-problem" : "status-ok"}
-        onClick={() => { focusSidebar("problems"); }}
+        onClick={openProblems}
       />
       <StatusChip
         label={String(warnings)}
         tooltip={countOf(warnings, "warning")}
         icon={<AlertTriangle size={THEME_METRICS.iconSizeSmall} />}
         tone={warnings > 0 ? "status-warning" : ""}
-        onClick={() => { focusSidebar("problems"); }}
+        onClick={openProblems}
       />
+      <Dialog open={guiShell && problemsOpen} onOpenChange={setProblemsOpen} title="Problems" size="md" className="problems-dialog">
+        {snapshot.diagnostics.length === 0
+          ? <p>No problems found.</p>
+          : <ProblemsView snapshot={snapshot} onNavigate={() => { setProblemsOpen(false); }} />}
+      </Dialog>
     </footer>
   );
 }
@@ -96,7 +121,7 @@ function useSystemFailures(snapshot: AppStaticSnapshot): string[] {
 
 function projectHealthTooltip(health: AppStaticSnapshot["projectHealth"], projectRoot: string | null): string {
   if (health === "invalid") {
-    return "The project has model-blocking errors. Text, Search, Explorer, and Problems remain available.";
+    return "A core project file has errors and needs repair.";
   }
   return projectRoot ?? "No project is open";
 }

@@ -1,19 +1,26 @@
 import { commands, errorMessage } from "../api";
+import { isGuiShell } from "../editorViewMode";
 import { runSnapshotCommand, selectGuiObject, useAppStore } from "../store";
 import type { GuiDocumentRequest, GuiObjectRef, TextRange } from "../types";
-import { objectViewKey } from "./guiIdentity";
+import { guiRequestKind, objectViewKey } from "./guiIdentity";
 import { dispatchUiEvent } from "../ui/uiEvents";
+import {
+  CATEGORY_LABELS,
+  categoryForKind,
+  useGuiHub,
+  type GuiReturnStep,
+  type ProjectHubCategory
+} from "../ui/gui/guiHub";
 
 export type TextNavigation = {
   path: string;
   target: TextRange | string | null;
 };
 
-/** A script declaration name is resolved once the editor has its current model. */
+/** Switches to full Text mode if needed and reveals `path` at `target`. */
 export async function navigateToText(path: string, target: TextNavigation["target"]): Promise<void> {
   const snapshot = await runSnapshotCommand(() => commands.openFile(path));
-  const hasGuiView = (snapshot.activeDocumentDescriptor?.guiObjects.length ?? 0) > 0;
-  if (hasGuiView) {
+  if (snapshot.settings.editorViewMode !== "text") {
     await runSnapshotCommand(() => commands.setEditorViewMode("text"));
   }
   window.requestAnimationFrame(() => {
@@ -21,12 +28,88 @@ export async function navigateToText(path: string, target: TextNavigation["targe
   });
 }
 
-export async function navigateToGuiObject(reference: Pick<GuiObjectRef, "path" | "objectKey">): Promise<void> {
+/** Opens a `.donder` script file without leaving the GUI shell, optionally revealing a declaration symbol or diagnostic range. */
+export async function navigateToScript(path: string, target: TextNavigation["target"] = null): Promise<void> {
+  useGuiHub.getState().setCategory("scripts");
+  await runSnapshotCommand(() => commands.openFile(path));
+  if (target !== null) {
+    window.requestAnimationFrame(() => {
+      dispatchUiEvent("navigateToText", { path, target });
+    });
+  }
+}
+
+/** Returns to the Project Hub in GUI mode, optionally selecting a category. */
+export async function openProjectHub(category?: ProjectHubCategory): Promise<void> {
+  const hub = useGuiHub.getState();
+  if (category !== undefined) hub.setCategory(category);
+  else hub.clearReturnStack();
+  const snapshot = useAppStore.getState().snapshot;
+  const rootPath = snapshot?.projectEntries.find((entry) => entry.role === "entrypoint")?.path ?? "project.data.donder";
+  const current = snapshot?.activeFile === rootPath
+    ? snapshot
+    : await runSnapshotCommand(() => commands.openFile(rootPath));
+  const projectObject = current.activeDocumentDescriptor?.guiObjects.find((object) => object.kind === "project")
+    ?? current.activeDocumentDescriptor?.guiObjects[0];
+  if (projectObject !== undefined) {
+    selectGuiObject({ path: rootPath, objectKey: projectObject.key }, "root");
+  }
+}
+
+function currentReturnStep(): GuiReturnStep | null {
+  const state = useAppStore.getState();
+  const snapshot = state.snapshot;
+  if (snapshot === null || !isGuiShell(snapshot)) return null;
+  const request = state.guiRequest;
+  const kind = guiRequestKind(request, snapshot.activeDocumentDescriptor);
+  if (kind === "project") {
+    const category = useGuiHub.getState().category;
+    return { type: "hub", category, label: CATEGORY_LABELS[category] };
+  }
+  if (request !== null) {
+    return {
+      type: "object",
+      ref: { path: request.path, objectKey: request.objectKey },
+      label: request.objectKey
+    };
+  }
+  return null;
+}
+
+function sameReturnStep(left: GuiReturnStep, right: GuiReturnStep): boolean {
+  if (left.type !== right.type) return false;
+  if (left.type === "hub" && right.type === "hub") return left.category === right.category;
+  return left.type === "object" && right.type === "object"
+    && left.ref.path === right.ref.path && left.ref.objectKey === right.ref.objectKey;
+}
+
+export async function navigateToGuiObject(
+  reference: Pick<GuiObjectRef, "path" | "objectKey">,
+  options?: { pushReturn?: boolean; returnStack?: GuiReturnStep[] }
+): Promise<void> {
   try {
+    const initialState = useAppStore.getState();
+    const guiShell = isGuiShell(initialState.snapshot);
+    const nextStack = (() => {
+      if (!guiShell) return null;
+      if (options?.returnStack !== undefined) return options.returnStack;
+      if (options?.pushReturn !== true) return [];
+      const caller = currentReturnStep();
+      if (caller === null) return useGuiHub.getState().returnStack;
+      if (caller.type === "object" && caller.ref.path === reference.path && caller.ref.objectKey === reference.objectKey) {
+        return useGuiHub.getState().returnStack;
+      }
+      const existing = useGuiHub.getState().returnStack;
+      const idx = existing.findIndex((step) => sameReturnStep(step, caller));
+      return idx >= 0 ? existing.slice(0, idx + 1) : [...existing, caller];
+    })();
+
     const target = await commands.resolveGuiSource(reference.path, reference.objectKey);
     const selection = { path: target.path, objectKey: reference.objectKey };
-    if (useAppStore.getState().guiRequest?.path === target.path) {
-      selectGuiObject(selection, "nested");
+    if (nextStack !== null) useGuiHub.getState().setReturnStack(nextStack);
+
+    if (useAppStore.getState().snapshot?.activeFile === target.path) {
+      selectGuiObject(selection, guiShell ? "root" : "nested");
       return;
     }
     const snapshot = await runSnapshotCommand(() => commands.openFile(target.path));
@@ -37,11 +120,39 @@ export async function navigateToGuiObject(reference: Pick<GuiObjectRef, "path" |
     if (snapshot.settings.editorViewMode !== "gui") {
       await runSnapshotCommand(() => commands.setEditorViewMode("gui"));
     }
-    selectGuiObject(selection);
+    selectGuiObject(selection, "root");
   } catch (error) {
     useAppStore.getState().reportFailure("command", errorMessage(error));
     throw error;
   }
+}
+
+/** Jump to step `depth` of the GUI return stack (used by breadcrumb ancestors and Back). */
+export async function navigateToReturnStep(depth: number): Promise<void> {
+  const stack = useGuiHub.getState().returnStack;
+  const step = stack[depth];
+  if (step === undefined) return;
+  const remaining = stack.slice(0, depth);
+  if (step.type === "hub") {
+    await openProjectHub(step.category);
+    return;
+  }
+  await navigateToGuiObject(step.ref, { returnStack: remaining });
+}
+
+/** Step back in GUI mode: returns to the previous workspace if drilled in, else to the Project Hub category. */
+export async function navigateBackInGui(): Promise<void> {
+  const stack = useGuiHub.getState().returnStack;
+  if (stack.length > 0) {
+    await navigateToReturnStep(stack.length - 1);
+    return;
+  }
+  const state = useAppStore.getState();
+  const snapshot = state.snapshot;
+  const kind = snapshot?.activeBuffer?.syntax === "script"
+    ? "script"
+    : guiRequestKind(state.guiRequest, snapshot?.activeDocumentDescriptor ?? null);
+  await openProjectHub(categoryForKind(kind) ?? undefined);
 }
 
 /** The sequence `playSequence` opened, which plays once its audio loads. */

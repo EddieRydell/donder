@@ -346,7 +346,7 @@ Layout layout {
       description: none,
       definition: pauls_balls_06,
       transform: Transform {
-        position: (-16.1498m, 20.0363m, 0m),
+        position: (-16.149799m, 20.0363m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -456,7 +456,7 @@ Layout layout {
       description: none,
       definition: pauls_balls_17,
       transform: Transform {
-        position: (-13.482002m, 22.326641m, 0m),
+        position: (-13.482002m, 22.32664m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -476,7 +476,7 @@ Layout layout {
       description: none,
       definition: pauls_balls_19,
       transform: Transform {
-        position: (-11.085277m, 13.995166m, 0m),
+        position: (-11.1m, 14m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -1095,7 +1095,7 @@ Layout layout {
       description: none,
       definition: middle_roof,
       transform: Transform {
-        position: (-2.040491m, 17.789981m, 0m),
+        position: (-2.040491m, 17.78998m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -1115,7 +1115,7 @@ Layout layout {
       description: none,
       definition: window_1,
       transform: Transform {
-        position: (-1.812231m, 17.518923m, 0m),
+        position: (-1.812231m, 17.518924m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -1125,7 +1125,7 @@ Layout layout {
       description: none,
       definition: window_2,
       transform: Transform {
-        position: (0.370501m, 17.404793m, 0m),
+        position: (0.370501m, 17.404792m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -1135,7 +1135,7 @@ Layout layout {
       description: none,
       definition: window_3,
       transform: Transform {
-        position: (2.638831m, 17.376261m, 0m),
+        position: (2.638831m, 17.37626m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -1165,7 +1165,7 @@ Layout layout {
       description: none,
       definition: peak_3,
       transform: Transform {
-        position: (2.581766m, 17.732917m, 0m),
+        position: (2.581766m, 17.732916m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -1235,7 +1235,7 @@ Layout layout {
       description: none,
       definition: wreath_2,
       transform: Transform {
-        position: (0.627293m, 16.734281m, 0m),
+        position: (0.627293m, 16.734282m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -1245,7 +1245,7 @@ Layout layout {
       description: none,
       definition: wreath_3,
       transform: Transform {
-        position: (2.938422m, 16.620151m, 0m),
+        position: (2.938422m, 16.620152m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -1315,7 +1315,7 @@ Layout layout {
       description: none,
       definition: l_mag_trunk_2,
       transform: Transform {
-        position: (-12.996951m, 8.302942m, 0m),
+        position: (-12.996951m, 8.302943m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -2835,7 +2835,7 @@ Layout layout {
       description: none,
       definition: neighbor_trees_01,
       transform: Transform {
-        position: (16.576932m, 6.64806m, 0m),
+        position: (16.576933m, 6.64806m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -2845,7 +2845,7 @@ Layout layout {
       description: none,
       definition: neighbor_trees_02,
       transform: Transform {
-        position: (17.561301m, 6.847788m, 0m),
+        position: (17.5613m, 6.847788m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -2855,7 +2855,7 @@ Layout layout {
       description: none,
       definition: neighbor_trees_03,
       transform: Transform {
-        position: (18.303145m, 6.933385m, 0m),
+        position: (18.303144m, 6.933385m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -2875,7 +2875,7 @@ Layout layout {
       description: none,
       definition: neighbor_trees_05,
       transform: Transform {
-        position: (20.072157m, 7.047515m, 0m),
+        position: (20.072156m, 7.047515m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -2885,7 +2885,7 @@ Layout layout {
       description: none,
       definition: neighbor_trees_06,
       transform: Transform {
-        position: (20.714137m, 7.004716m, 0m),
+        position: (20.714136m, 7.004716m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -3235,7 +3235,7 @@ Layout layout {
       description: none,
       definition: star_rings_01_03,
       transform: Transform {
-        position: (6.490711m, 16.049502m, 0m),
+        position: (6.490711m, 16.049501m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -3245,7 +3245,7 @@ Layout layout {
       description: none,
       definition: star_rings_01_04,
       transform: Transform {
-        position: (6.718971m, 16.049502m, 0m),
+        position: (6.718971m, 16.049501m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -3715,7 +3715,7 @@ Layout layout {
       description: none,
       definition: arch_tunnel_05,
       transform: Transform {
-        position: (17.789561m, 0.142662m, 0m),
+        position: (17.78956m, 0.142662m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -3725,7 +3725,7 @@ Layout layout {
       description: none,
       definition: arch_tunnel_06,
       transform: Transform {
-        position: (18.189015m, 0.142662m, 0m),
+        position: (18.189016m, 0.142662m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -3765,7 +3765,7 @@ Layout layout {
       description: none,
       definition: arch_tunnel_10,
       transform: Transform {
-        position: (19.829631m, 0.142662m, 0m),
+        position: (19.829632m, 0.142662m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -3775,7 +3775,7 @@ Layout layout {
       description: none,
       definition: arch_tunnel_11,
       transform: Transform {
-        position: (20.243351m, 0.142662m, 0m),
+        position: (20.243352m, 0.142662m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -3805,7 +3805,7 @@ Layout layout {
       description: none,
       definition: arch_tunnel_14,
       transform: Transform {
-        position: (21.470247m, 0.142662m, 0m),
+        position: (21.470248m, 0.142662m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },
@@ -3815,7 +3815,7 @@ Layout layout {
       description: none,
       definition: arch_tunnel_15,
       transform: Transform {
-        position: (21.869701m, 0.142662m, 0m),
+        position: (21.8697m, 0.142662m, 0m),
         rotation: (0.0, 0.0, 0.0),
         scale: (1.0, 1.0, 1.0),
       },

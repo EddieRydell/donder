@@ -30,14 +30,33 @@ pub fn source_document_format(path: &Utf8Path) -> SourceDocumentFormat {
     }
 }
 
+/// A document that failed to load in editor mode and was isolated beside the
+/// valid project so the rest of the project stays usable in the GUI.
+#[derive(Clone, Debug, PartialEq)]
+pub struct QuarantinedDocument {
+    pub path: Utf8PathBuf,
+    pub format: SourceDocumentFormat,
+    /// Declarations recovered from syntax before failure, if any.
+    pub objects: Vec<crate::RecoveryObject>,
+    /// Why this document could not be loaded.
+    pub diagnostics: Vec<crate::IoDiagnostic>,
+    /// True when an import named this path, but the file does not exist on disk.
+    pub missing: bool,
+}
+
 /// The source inventory declares every typed object once. In an editor
 /// session it can also reserve ids for standalone sequence declarations
-/// whose bodies have not yet been admitted.
+/// whose bodies have not yet been admitted, and track quarantined documents
+/// that failed to load so healthy documents stay editable without overwriting
+/// broken files on disk.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ProjectSession {
     pub(crate) project: DonderProject,
     pub(crate) source: SourceProject,
-    pub(crate) deferred: crate::SharedSources,
+    /// Deferred standalone sequences. `None` keeps clean on-disk sequences out
+    /// of RAM until opened; `Some(text)` retains in-memory overrides.
+    pub(crate) deferred: std::collections::BTreeMap<Utf8PathBuf, Option<std::sync::Arc<String>>>,
+    pub(crate) quarantined: IndexMap<DocumentId, QuarantinedDocument>,
 }
 
 impl ProjectSession {
@@ -47,6 +66,19 @@ impl ProjectSession {
 
     pub fn is_deferred(&self, path: &Utf8Path) -> bool {
         self.deferred.contains_key(path)
+    }
+
+    pub fn quarantined(&self) -> &IndexMap<DocumentId, QuarantinedDocument> {
+        &self.quarantined
+    }
+
+    pub fn is_quarantined(&self, path: &Utf8Path) -> bool {
+        self.quarantined
+            .contains_key(&DocumentId::new(path.to_path_buf()))
+    }
+
+    pub fn has_quarantined(&self) -> bool {
+        !self.quarantined.is_empty()
     }
 
     pub fn project(&self) -> &DonderProject {

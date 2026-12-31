@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { clamp } from "./shared";
 import { THEME_METRICS } from "../../theme";
 
-export function InspectorScrollArea({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
+export function InspectorScrollArea({ children, header }: { children: ReactNode; header?: ReactNode }) {
   const contentRef = useRef<HTMLDivElement | null>(null);
   const railRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ pointerId: number; startY: number; startScrollTop: number } | null>(null);
@@ -48,6 +48,7 @@ export function InspectorScrollArea({ children, footer }: { children: ReactNode;
 
   return (
     <aside className="gui-inspector-shell">
+      {header !== undefined && <div className="gui-inspector-header">{header}</div>}
       <div ref={contentRef} className="gui-inspector">{children}</div>
       <div className="editor-scrollbar" aria-hidden={!metrics.scrollable}>
         <div
@@ -94,7 +95,6 @@ export function InspectorScrollArea({ children, footer }: { children: ReactNode;
           />
         </div>
       </div>
-      {footer !== undefined && <div className="gui-inspector-footer">{footer}</div>}
     </aside>
   );
 }

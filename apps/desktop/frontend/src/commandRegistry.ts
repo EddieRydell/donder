@@ -1,14 +1,15 @@
 import {appWindow,desktop} from "#host";
 import { commands } from "./api";
-import { effectiveEditorViewMode } from "./editorViewMode";
+import { effectiveEditorViewMode, isGuiShell } from "./editorViewMode";
 import { openProjectDialog, runWorkspaceTransition, useTransitionStore } from "./workspaceTransitions";
-import { navigateToText } from "./workspace/navigation";
+import { navigateBackInGui, navigateToText } from "./workspace/navigation";
 import { flushDocumentSync, runSnapshotCommand, useAppStore } from "./store";
-import type { AppCommandId, CommandId, EditorCommandId, KeyBinding, Shortcut, SidebarView } from "./types";
+import type { AppCommandId, CommandId, EditorCommandId, KeyBinding, Shortcut } from "./types";
 import { editTarget, formatShortcut, isMac, matchesShortcut, sameShortcut, shortcut } from "./platform";
 import { activeEditorCommand, editorSurfaceRoot } from "./shortcuts";
 import { dispatchUiEvent, focusSidebar } from "./ui/uiEvents";
 import { openLayerGraph, requestExport, setDocumentUi } from "./ui/gui/documentUi";
+import { useGuiHub } from "./ui/gui/guiHub";
 import { isPerforming, stopPerforming } from "./perform";
 
 export type CommandDefinition = {
@@ -35,7 +36,16 @@ const layersOpen = () => {
 };
 const sequenceOpen = () => useAppStore.getState().guiDocument?.type === "sequence";
 const settings = () => useAppStore.getState().snapshot?.settings;
-const focusingSidebar = (view: SidebarView) => () => { focusSidebar(view); };
+const textShell = () => !isGuiShell(useAppStore.getState().snapshot);
+const canCloseEditor = () => {
+  const state = useAppStore.getState();
+  const snapshot = state.snapshot;
+  if (snapshot === null) return false;
+  if (!isGuiShell(snapshot)) return snapshot.activeFile !== null;
+  if (useGuiHub.getState().returnStack.length > 0) return true;
+  if (state.guiDocument?.type === "project") return false;
+  return snapshot.activeFile !== null;
+};
 /** An undo or redo replaced the document: what the editor selected or was drawing goes. */
 function guiHistoryChanged() {
   setDocumentUi({ focus: null, selection: null });
@@ -70,16 +80,26 @@ const appCommands: Record<AppCommandId, CommandDefinition> = {
     useAppStore.getState().resetGuiLocalState();
   }, ()=>desktop&&hasProject()),
   "file.export": command("Export...", "File", ["fseq", "fpp", "video", "mp4", "dondershow"], requestExport, sequenceOpen),
-  "file.closeEditor": command("Close Editor", "File", ["tab", "file"], async () => {
-    const path = useAppStore.getState().snapshot?.activeFile;
-    if (path !== null && path !== undefined) await runWorkspaceTransition({ type: "closeFile", path });
-  }, () => (useAppStore.getState().snapshot?.activeFile ?? null) !== null, [shortcut("w", { primary: true })]),
+  "file.closeEditor": command("Close Editor", "File", ["tab", "file", "back", "hub"], async () => {
+    const state = useAppStore.getState();
+    const snapshot = state.snapshot;
+    if (snapshot === null) return;
+    if (isGuiShell(snapshot)) {
+      await navigateBackInGui();
+      return;
+    }
+    const path = snapshot.activeFile;
+    if (path !== null) await runWorkspaceTransition({ type: "closeFile", path });
+  }, canCloseEditor, [shortcut("w", { primary: true })]),
   "file.closeWindow": command("Close Window", "File", ["quit", "exit"], async () => {
     await appWindow?.close();
   }, ()=>desktop, [shortcut("w", { primary: true, shift: true })]),
   "file.settings": command("Settings...", "File", ["preferences"], () => {
     dispatchUiEvent("settings");
   }, always, [shortcut(",", { primary: true })]),
+  "file.keybindings": command("Keyboard Shortcuts...", "File", ["keybinds", "keys", "bindings", "hotkeys"], () => {
+    dispatchUiEvent("keybindings");
+  }),
   "edit.undo": command("Undo", "Edit", ["history"], async () => {
     if (effectiveEditorViewMode(useAppStore.getState().snapshot) !== "gui") return;
     await runSnapshotCommand(commands.undoActiveEdit);
@@ -99,8 +119,26 @@ const appCommands: Record<AppCommandId, CommandDefinition> = {
         await navigateToText(snapshot.activeFile, diagnostic?.range ?? null);
         focusSidebar("problems");
       }
-    }, hasProject),
+    }, hasProject, [shortcut("g", { primary: true, shift: true })]),
     checked: () => (settings()?.editorViewMode ?? "gui") === "gui"
+  },
+  "view.togglePreviewWindow": {
+    ...command("Preview Window", "View", ["preview", "window", "output"], async () => {
+      const open = useAppStore.getState().snapshot?.previewOpen ?? false;
+      await runSnapshotCommand(() => commands.setPreviewWindowOpen(!open));
+    }, hasProject, [shortcut("p", { primary: true, alt: true })]),
+    checked: () => useAppStore.getState().snapshot?.previewOpen ?? false
+  },
+  "view.togglePreviewThreeD": {
+    ...command("3D Preview", "View", ["preview", "3d", "orbit", "camera"], async () => {
+      const current = settings();
+      if (current === undefined) return;
+      await runSnapshotCommand(() => commands.updateAppSettings({
+        ...current,
+        previewThreeD: !current.previewThreeD
+      }));
+    }, () => desktop),
+    checked: () => settings()?.previewThreeD ?? false
   },
   "view.toggleSpectrogram": {
     ...command("Show Spectrogram", "View", ["audio", "waveform", "frequency"], async () => {
@@ -124,19 +162,47 @@ const appCommands: Record<AppCommandId, CommandDefinition> = {
     }, hasProject),
     checked: () => settings()?.sequenceMarksLaneOnly ?? false
   },
+  "view.toggleSequenceSnap": {
+    ...command("Snap to Marks & Clips", "View", ["snap", "magnet", "timeline", "sequence"], async () => {
+      const current = settings();
+      if (current === undefined) return;
+      await runSnapshotCommand(() => commands.updateAppSettings({
+        ...current,
+        sequenceSnap: !current.sequenceSnap
+      }));
+    }, hasProject),
+    checked: () => settings()?.sequenceSnap ?? false
+  },
+  "view.toggleSpatialSnap": {
+    ...command("Spatial Grid Snap", "View", ["snap", "grid", "layout", "fixture"], async () => {
+      const current = settings();
+      if (current === undefined) return;
+      await runSnapshotCommand(() => commands.updateAppSettings({
+        ...current,
+        spatialSnap: { ...current.spatialSnap, enabled: !current.spatialSnap.enabled }
+      }));
+    }, hasProject),
+    checked: () => settings()?.spatialSnap.enabled ?? false
+  },
   "view.openLayerGraph": command("Layer Graph", "View", ["composition", "operators"], openLayerGraph, layersOpen),
   "view.toggleProjectTree": command("Toggle Side Bar", "View", ["collapse", "panel"], async () => {
     await runSnapshotCommand(commands.toggleProjectTree);
-  }, always, [shortcut("b", { primary: true })]),
-  "view.focusExplorer": command("Focus Explorer", "View", ["files", "sidebar"], focusingSidebar("explorer")),
-  "view.focusSearch": command("Focus Search", "View", ["find", "sidebar"], focusingSidebar("search")),
-  "view.focusProblems": command("Focus Problems", "View", ["diagnostics", "errors", "sidebar"], focusingSidebar("problems")),
+  }, textShell, [shortcut("b", { primary: true })]),
+  "view.focusExplorer": command("Focus Explorer", "View", ["files", "sidebar"], () => { focusSidebar("explorer"); }, textShell, [shortcut("e", { primary: true, shift: true })]),
+  "view.focusSearch": command("Focus Search", "View", ["find", "sidebar"], () => { focusSidebar("search"); }, textShell, [shortcut("f", { primary: true, shift: true })]),
+  "view.focusProblems": command("Focus Problems", "View", ["diagnostics", "errors", "sidebar"], () => {
+    if (isGuiShell(useAppStore.getState().snapshot)) useGuiHub.getState().setProblemsOpen(true);
+    else focusSidebar("problems");
+  }, always, [shortcut("m", { primary: true, shift: true })]),
   "workbench.commandPalette": command("Command Palette...", "Workbench", ["commands"], () => {
     dispatchUiEvent("openCommandPalette");
   }, always, [shortcut("p", { primary: true, shift: true })]),
   "project.reload": command("Reload / Check Project", "Project", ["refresh", "diagnostics"], async () => {
     await runWorkspaceTransition({ type: "reloadProject" });
   }, hasProject, [shortcut("r", { primary: true })]),
+  "project.repair": command("Repair Project...", "Project", ["fix", "wizard", "errors", "diagnostics", "script"], () => {
+    useGuiHub.getState().openRepairWizard();
+  }, hasProject),
   "perform.stop": command("Stop Performing", "Perform", ["console", "live", "keyboard"], stopPerforming, isPerforming),
 };
 

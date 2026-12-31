@@ -6,10 +6,10 @@ fn tint(p: float) -> float { clamp(p,0.0,1.0) }
 
 effect SkipStone {
  param palette: gradient;
- param travel: curve in 0..1;
+ param motion: curve in 0..1;
  param level: curve in 0..1;
  sample {
-  let t=travel[progress];
+  let t=motion[progress];
   let pos=t*30.0-14.5;
   let x=(pixel.x+14.5)/30.0;
   let u=frac(x*3.0);

@@ -412,4 +412,10 @@ pub enum ProjectGuiEdit {
         /// The name of the device and of its file.
         name: String,
     },
+    /// A new empty fixture definition in a file of its own named `name`.
+    AddFixture { name: String },
+    /// A new linear curve definition in a file of its own named `name`.
+    AddCurve { name: String },
+    /// A new gradient definition in a file of its own named `name`.
+    AddGradient { name: String },
 }

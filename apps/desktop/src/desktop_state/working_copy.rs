@@ -14,7 +14,7 @@ use donder_editor::dto::{
 };
 
 /// A rewrite of one document's text.
-type DocumentChange = Box<dyn FnOnce(&str) -> Result<String, String>>;
+pub(super) type DocumentChange = Box<dyn FnOnce(&str) -> Result<String, String>>;
 
 /// One edit replacing the whole text: a range past the last line ends at the
 /// text's end.
@@ -268,6 +268,16 @@ impl DesktopState {
         changes: Vec<(Utf8PathBuf, DocumentChange)>,
     ) -> Result<AppSnapshot, String> {
         let _authoring = lock_unpoisoned(&self.authoring);
+        self.change_documents_locked(project_epoch, changes, "Checking project")
+    }
+
+    /// Rewrite project documents' text while the caller already holds `authoring`.
+    pub(super) fn change_documents_locked(
+        &self,
+        project_epoch: u32,
+        changes: Vec<(Utf8PathBuf, DocumentChange)>,
+        status: &str,
+    ) -> Result<AppSnapshot, String> {
         let root = self.project_root_path().ok_or("No project is loaded.")?;
         {
             let mut workspace = lock_unpoisoned(&self.workspace);
@@ -295,7 +305,7 @@ impl DesktopState {
             workspace.mark_checking();
         }
         self.recheck();
-        Ok(self.update_snapshot(|snapshot| snapshot.status = "Checking project".into()))
+        Ok(self.update_snapshot(|snapshot| snapshot.status = status.into()))
     }
 
     /// An open document's working text, for an editor that shows it.
@@ -341,13 +351,8 @@ impl DesktopState {
                     cache.request_document(path);
                 }
                 drop(cache);
-                match session.load_sequences(&paths) {
-                    Ok(warnings) => report.diagnostics.extend(warnings),
-                    Err(errors) => {
-                        report.diagnostics.extend(errors);
-                        report.session = None;
-                    }
-                }
+                let (_, loaded_diagnostics) = session.load_sequences_quarantining(&paths);
+                report.diagnostics.extend(loaded_diagnostics);
             }
         }
         let check = donder_language_server::ProjectCheck::new(
@@ -355,6 +360,7 @@ impl DesktopState {
             sources,
             report.diagnostics.clone(),
             std::mem::take(&mut report.index),
+            report.session.clone().map(Arc::new),
         );
         *lock_unpoisoned(&self.checks.project_check) = Some(Arc::new(check));
         self.apply_analysis(report);
@@ -369,10 +375,16 @@ impl DesktopState {
     }
 
     pub(crate) fn working_text(&self, path: &Utf8Path) -> Option<String> {
-        lock_unpoisoned(&self.workspace)
-            .documents
-            .get(path)
-            .map(|document| document.buffer.text.as_ref().clone())
+        let root = {
+            let workspace = lock_unpoisoned(&self.workspace);
+            if let Some(document) = workspace.documents.get(path) {
+                return Some(document.buffer.text.as_ref().clone());
+            }
+            workspace.view.project_root.as_ref().map(Utf8PathBuf::from)
+        };
+        let root = root?;
+        let absolute = super::absolute_root_path(&root, path)?;
+        fs_err::read_to_string(absolute).ok()
     }
 
     pub(super) fn invalidate_prepared_project(&self) {
@@ -564,15 +576,7 @@ impl DesktopState {
         // Undo can restore a snapshot from before another show was opened.
         let paths = self.visible_deferred(&session);
         if !paths.is_empty() {
-            Arc::make_mut(&mut session)
-                .load_sequences(&paths)
-                .map_err(|errors| {
-                    errors
-                        .iter()
-                        .map(ToString::to_string)
-                        .collect::<Vec<_>>()
-                        .join("\n")
-                })?;
+            let _ = Arc::make_mut(&mut session).load_sequences_quarantining(&paths);
         }
         let mut new_documents = BTreeMap::new();
         {
@@ -636,9 +640,10 @@ impl DesktopState {
         let Some(root) = self.project_root_path() else {
             return Ok(self.snapshot());
         };
-        let disk_sources: Arc<SharedSources> = donder_project_io::project_source_texts(&root)
-            .map_err(|error| error.to_string())?
-            .into();
+        let disk_sources: Arc<SharedSources> =
+            donder_project_io::project_editor_source_texts(&root)
+                .map_err(|error| error.to_string())?
+                .into();
         let mut changed = false;
         {
             let mut workspace = lock_unpoisoned(&self.workspace);
@@ -710,6 +715,16 @@ impl DesktopState {
                     workspace.documents.entry(path.clone())
                 {
                     entry.insert(WorkingDocument::new(path, Arc::clone(text)));
+                    changed = true;
+                }
+            }
+            if !changed && let LoadedProject::Ready(session) = &workspace.project {
+                let deferred_paths: Vec<Utf8PathBuf> =
+                    session.deferred_sequences().cloned().collect();
+                if !deferred_paths.is_empty()
+                    && lock_unpoisoned(&self.checks.usage_cache)
+                        .has_disk_changes(&root, &deferred_paths)
+                {
                     changed = true;
                 }
             }
@@ -801,7 +816,7 @@ pub(super) fn read_disk(path: &Utf8Path) -> Result<Option<DiskContents>, String>
 mod tests {
     use super::*;
     use crate::desktop_foundation_tests::tests::starter_copy;
-    use donder_editor::dto::{EditorViewMode, SidebarView};
+    use donder_editor::dto::EditorViewMode;
     use donder_editor::dto::{
         GuiDocument, GuiDocumentRequest, GuiEdit, GuiField, GuiSite, GuiValue, ProjectGuiEdit,
         TransitionDecision, TransitionRequest, TransitionResult, WorkspaceTransition,
@@ -920,16 +935,14 @@ mod tests {
         let invalid = "layer_test: [".to_string();
         edit(&state, invalid.clone());
         let snapshot = state.set_editor_view_mode(EditorViewMode::Gui);
-        assert_eq!(snapshot.project_health, ProjectHealth::Invalid);
-        assert!(matches!(
-            snapshot.settings.editor_view_mode,
-            EditorViewMode::Text
-        ));
-        assert!(matches!(
-            snapshot.workspace_layout.active_sidebar_view,
-            SidebarView::Problems
-        ));
-        assert!(state.project_session().is_none());
+        // Breaking one standalone sequence quarantines it while keeping the rest of the project healthy.
+        assert_eq!(snapshot.project_health, ProjectHealth::Ready);
+        assert!(
+            state
+                .project_session()
+                .unwrap()
+                .is_quarantined(Utf8Path::new(SEQUENCE))
+        );
         assert!(matches!(
             state.get_gui_document(previous).document,
             GuiDocument::Blocked { .. }
@@ -1231,7 +1244,13 @@ mod tests {
                 .map(crate::playing::CompiledShow::Cpu)
                 .map_err(|e| e.to_string()),
         );
-        assert_eq!(state.snapshot().project_health, ProjectHealth::Invalid);
+        assert_eq!(state.snapshot().project_health, ProjectHealth::Ready);
+        assert!(
+            state
+                .project_session()
+                .unwrap()
+                .is_quarantined(Utf8Path::new(SEQUENCE))
+        );
         assert!(lock_unpoisoned(&state.playback.sequence).is_none());
     }
 

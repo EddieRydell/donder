@@ -190,11 +190,11 @@ impl Checker {
             }
             (Operand::Value(_), Operand::Option(name, span))
             | (Operand::Option(name, span), Operand::Value(_)) => {
-                self.error(span, format!("unknown name `{}`", name.as_str()));
+                self.unknown_name_error(span, &name, "");
                 return None;
             }
             (Operand::Option(name, span), Operand::Option(..)) => {
-                self.error(span, format!("unknown name `{}`", name.as_str()));
+                self.unknown_name_error(span, &name, "");
                 return None;
             }
         };
@@ -277,10 +277,16 @@ impl Checker {
                 .position(|candidate| candidate == &option.name)
             {
                 None => {
-                    self.error(
-                        option.span,
-                        format!("`{name}` is not an option of this enum"),
-                    );
+                    let suggestion =
+                        suggest::did_you_mean(name, options.iter().map(Identifier::as_str))
+                            .map(str::to_string);
+                    let message = match &suggestion {
+                        Some(fixed) => format!(
+                            "`{name}` is not an option of this enum; did you mean `{fixed}`?"
+                        ),
+                        None => format!("`{name}` is not an option of this enum"),
+                    };
+                    self.error_with_fix(option.span, message, suggestion);
                     failed = true;
                 }
                 Some(index) if arms[index].is_some() => {
@@ -420,12 +426,26 @@ impl Checker {
             .iter()
             .find(|declaration| declaration.name == field.name)
         else {
-            let message = format!(
-                "`{}` has no field `{}`",
-                option.as_str(),
-                field.name.as_str()
-            );
-            self.error(field.span, message);
+            let suggestion = suggest::did_you_mean(
+                field.name.as_str(),
+                declared.option_fields[index]
+                    .iter()
+                    .map(|candidate| candidate.name.as_str()),
+            )
+            .map(str::to_string);
+            let message = match &suggestion {
+                Some(fixed) => format!(
+                    "`{}` has no field `{}`; did you mean `{fixed}`?",
+                    option.as_str(),
+                    field.name.as_str()
+                ),
+                None => format!(
+                    "`{}` has no field `{}`",
+                    option.as_str(),
+                    field.name.as_str()
+                ),
+            };
+            self.error_with_fix(field.span, message, suggestion);
             return false;
         };
         let slot = program_params(self.params.iter().map(|param| &param.value))
@@ -463,15 +483,22 @@ impl Checker {
                         .typed_constant(Value::Enum(name), Type::Enum(options)),
                 )
             }
-            Type::Enum(_) => {
-                self.error(
-                    span,
-                    format!("`{}` is not an option of this enum", name.as_str()),
-                );
+            Type::Enum(options) => {
+                let suggestion =
+                    suggest::did_you_mean(name.as_str(), options.iter().map(Identifier::as_str))
+                        .map(str::to_string);
+                let message = match &suggestion {
+                    Some(fixed) => format!(
+                        "`{}` is not an option of this enum; did you mean `{fixed}`?",
+                        name.as_str()
+                    ),
+                    None => format!("`{}` is not an option of this enum", name.as_str()),
+                };
+                self.error_with_fix(span, message, suggestion);
                 None
             }
             _ => {
-                self.error(span, format!("unknown name `{}`", name.as_str()));
+                self.unknown_name_error(span, &name, "");
                 None
             }
         }

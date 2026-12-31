@@ -182,6 +182,8 @@ fn set(
             let chosen = chosen_effect(session, effect, &initial_color)?;
             let effect = self::effect(clip)?;
             (effect.definition, _, effect.params) = chosen;
+            effect.raw_params.clear();
+            effect.param_error = None;
             // Played values name the old effect's parameters.
             if let Placement::Played(values) = &mut clip.placement {
                 values.clear();

@@ -26,9 +26,10 @@ impl DesktopState {
         self.set_devices_live(false);
         self.stop_live_output();
         self.invalidate_prepared_project();
+        self.load_project_usage_cache(&root);
         lock_unpoisoned(&self.gui_history).clear();
         let sources: Arc<donder_project_io::SharedSources> =
-            match donder_project_io::project_source_texts(&root) {
+            match donder_project_io::project_editor_source_texts(&root) {
                 Ok(sources) => sources.into(),
                 Err(error) => {
                     return self.snapshot_with_error(&error.to_string());
@@ -96,7 +97,13 @@ impl DesktopState {
         }
         self.accept_check(&root, sources, report);
         self.start_filesystem_watcher(&root);
-        if self.snapshot().project_health == ProjectHealth::Invalid {
+        let current = self.snapshot();
+        if current.project_health == ProjectHealth::Invalid
+            && matches!(
+                current.settings.editor_view_mode,
+                donder_editor::dto::EditorViewMode::Text
+            )
+        {
             self.focus_first_diagnostic();
         }
         if let Some(restore) = restore.filter(|restore| !restore.stale_tabs.is_empty()) {
@@ -138,8 +145,19 @@ impl DesktopState {
         if session.is_none() {
             self.invalidate_prepared_project();
         }
-        let deferred = session.as_ref().map_or(0, |s| s.deferred_sequences().len());
-        self.update_snapshot(|snapshot| {
+        let deferred_report = self.refresh_deferred_usage(session.as_deref());
+        let mut diagnostics = diagnostics;
+        if let Some(session) = &session {
+            super::repair::merge_deferred_diagnostics(
+                &mut diagnostics,
+                session,
+                deferred_report.diagnostics(),
+            );
+        }
+        let script_impact = self.compute_script_impact(session.as_deref(), active.as_deref());
+        let deferred_broken = deferred_report.issues.len();
+        let quarantined = session.as_ref().map_or(0, |s| s.quarantined().len());
+        let snapshot = self.update_snapshot(|snapshot| {
             snapshot.project_health = if session.is_some() {
                 ProjectHealth::Ready
             } else {
@@ -147,19 +165,36 @@ impl DesktopState {
             };
             snapshot.project_entries = entries;
             snapshot.active_document_descriptor = descriptor;
+            snapshot.script_impact = script_impact;
             snapshot.diagnostics = diagnostics;
-            snapshot.status = if deferred > 0 {
-                format!("{deferred} sequences will be checked when opened")
+            snapshot.status = if quarantined > 0 {
+                if quarantined == 1 {
+                    "1 file has errors and was isolated".into()
+                } else {
+                    format!("{quarantined} files have errors and were isolated")
+                }
+            } else if deferred_broken > 0 {
+                if deferred_broken == 1 {
+                    "1 sequence needs repair".into()
+                } else {
+                    format!("{deferred_broken} sequences need repair")
+                }
             } else if session.is_some() {
                 "Project checked".into()
             } else {
-                "Fix the project errors in Text to use GUI editing".into()
+                "Project has errors that need repair".into()
             };
             if session.is_none() {
                 super::show_problems(&mut snapshot.settings, &mut snapshot.workspace_layout);
             }
         });
+        if let Some(check) = lock_unpoisoned(&self.checks.project_check).as_mut() {
+            Arc::make_mut(check).set_diagnostics(&snapshot.diagnostics);
+        }
         if let Some(session) = session {
+            if let Some(root) = self.project_root_path() {
+                self.schedule_usage_scan(&root, snapshot.project_epoch, &session);
+            }
             self.schedule_derivations(&session);
             self.schedule_render_refresh(session);
         }
@@ -192,9 +227,8 @@ impl DesktopState {
         paths: &[Utf8PathBuf],
     ) -> Result<Arc<ProjectSession>, String> {
         let mut candidate = current.clone();
-        let result = candidate.load_sequences(paths);
-        let failed = result.is_err();
-        let diagnostics = result.unwrap_or_else(|errors| errors);
+        let (failed_paths, diagnostics) = candidate.load_sequences_quarantining(paths);
+        let failed = !failed_paths.is_empty();
         // A failed body must continue to be checked until it is fixed.
         let mut cache = lock_unpoisoned(&self.checks.check_cache);
         for path in paths {
@@ -202,48 +236,71 @@ impl DesktopState {
         }
         drop(cache);
         let session = Arc::new(candidate);
+        let entries = workspace_entries(&session);
+        let active = self.snapshot().active_file;
+        let descriptor = active
+            .as_deref()
+            .and_then(|path| descriptor_for_path(&session, Utf8Path::new(path)));
         {
             let mut workspace = lock_unpoisoned(&self.workspace);
-            if failed {
-                workspace.typed_revision = None;
-                workspace.project = LoadedProject::Invalid;
-            } else {
-                workspace.project = LoadedProject::Ready(Arc::clone(&session));
-            }
+            workspace.project = LoadedProject::Ready(Arc::clone(&session));
         }
         if failed {
-            self.invalidate_prepared_project();
             lock_unpoisoned(&self.pending_gui_edit).take();
         }
+        let deferred_report = self.refresh_deferred_usage(Some(&session));
+        let script_impact = self.compute_script_impact(Some(&session), active.as_deref());
         let has_diagnostics = !diagnostics.is_empty();
         let snapshot = self.update_snapshot(|snapshot| {
+            // Drop any summary diagnostics that were synthesized while these paths were deferred.
+            snapshot
+                .diagnostics
+                .retain(|diag| !(paths.contains(&diag.path) && diag.range.is_none()));
             for diagnostic in diagnostics {
                 if !snapshot.diagnostics.contains(&diagnostic) {
                     snapshot.diagnostics.push(diagnostic);
                 }
             }
-            if failed {
-                snapshot.active_document_descriptor = None;
-                snapshot.project_health = ProjectHealth::Invalid;
-                super::show_problems(&mut snapshot.settings, &mut snapshot.workspace_layout);
-                snapshot.status = "Fix the sequence errors in Text to use GUI editing".into();
-            } else {
-                let remaining = session.deferred_sequences().len();
-                snapshot.status = if remaining == 0 {
-                    "Project checked".into()
+            super::repair::merge_deferred_diagnostics(
+                &mut snapshot.diagnostics,
+                &session,
+                deferred_report.diagnostics(),
+            );
+            snapshot.project_entries = entries;
+            snapshot.active_document_descriptor = descriptor;
+            snapshot.script_impact = script_impact;
+            let quarantined = session.quarantined().len();
+            let deferred_broken = deferred_report.issues.len();
+            snapshot.status = if quarantined > 0 {
+                if quarantined == 1 {
+                    "1 file has errors and was isolated".into()
                 } else {
-                    format!("{remaining} sequences will be checked when opened")
-                };
+                    format!("{quarantined} files have errors and were isolated")
+                }
+            } else if deferred_broken > 0 {
+                if deferred_broken == 1 {
+                    "1 sequence needs repair".into()
+                } else {
+                    format!("{deferred_broken} sequences need repair")
+                }
+            } else {
+                "Project checked".into()
+            };
+            if failed {
+                super::show_problems(&mut snapshot.settings, &mut snapshot.workspace_layout);
             }
         });
-        if has_diagnostics && let Some(check) = lock_unpoisoned(&self.checks.project_check).as_mut()
-        {
-            Arc::make_mut(check).set_diagnostics(&snapshot.diagnostics);
-        }
-        if failed {
-            return Err(snapshot.status);
+        if let Some(check) = lock_unpoisoned(&self.checks.project_check).as_mut() {
+            let check = Arc::make_mut(check);
+            check.set_session(Some(Arc::clone(&session)));
+            if has_diagnostics {
+                check.set_diagnostics(&snapshot.diagnostics);
+            }
         }
         self.schedule_derivations(&session);
+        if failed {
+            return Err("This sequence has errors and was isolated. Repair it in Text.".into());
+        }
         Ok(session)
     }
 

@@ -556,7 +556,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #ee0036,
-          edge: #ff1c00,
+          edges: #ff1c00,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -1006,7 +1006,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #ff1c00,
-          edge: #ff9600,
+          edges: #ff9600,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -1640,7 +1640,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #ee0036,
-          edge: #ff0091,
+          edges: #ff0091,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -2391,7 +2391,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #ff1c00,
-          edge: #fff2ce,
+          edges: #fff2ce,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -4292,7 +4292,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #ff9600,
-          edge: #ffffff,
+          edges: #ffffff,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -6261,7 +6261,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #0051ff,
-          edge: #86faff,
+          edges: #86faff,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -7465,7 +7465,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #3000fc,
-          edge: #86faff,
+          edges: #86faff,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -8882,7 +8882,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #0051ff,
-          edge: #ffffff,
+          edges: #ffffff,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -10277,7 +10277,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #9d12ff,
-          edge: #86faff,
+          edges: #86faff,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -11568,7 +11568,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #ff0091,
-          edge: #fff2ce,
+          edges: #fff2ce,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -13011,7 +13011,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #bcff00,
-          edge: #ffffff,
+          edges: #ffffff,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -14919,7 +14919,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #00ffaf,
-          edge: #bcff00,
+          edges: #bcff00,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -17903,7 +17903,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #3000fc,
-          edge: #86faff,
+          edges: #86faff,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -18667,7 +18667,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #ee0036,
-          edge: #fff2ce,
+          edges: #fff2ce,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -20055,7 +20055,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #ff4258,
-          edge: #86faff,
+          edges: #86faff,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -21482,7 +21482,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #ff9600,
-          edge: #fff2ce,
+          edges: #fff2ce,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -22845,7 +22845,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #ff1c00,
-          edge: #ffdd09,
+          edges: #ffdd09,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -26266,7 +26266,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #0051ff,
-          edge: #86faff,
+          edges: #86faff,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -27218,7 +27218,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #9d12ff,
-          edge: #86faff,
+          edges: #86faff,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -28673,7 +28673,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #3000fc,
-          edge: #00ffaf,
+          edges: #00ffaf,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -30172,7 +30172,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #ff0091,
-          edge: #fff2ce,
+          edges: #fff2ce,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -31661,7 +31661,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #ff1c00,
-          edge: #ff9600,
+          edges: #ff9600,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -34438,7 +34438,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #0051ff,
-          edge: #86faff,
+          edges: #86faff,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -35866,7 +35866,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #ff0091,
-          edge: #fff2ce,
+          edges: #fff2ce,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,
@@ -37591,7 +37591,7 @@ Sequence fein_audio {
         effect: stage.Crosslight,
         params: {
           ink: #ff1c00,
-          edge: #ffffff,
+          edges: #ffffff,
           voice: AudioCurve {
             low: 295.0,
             high: 1660.0,

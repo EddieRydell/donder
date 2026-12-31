@@ -115,15 +115,22 @@ impl Parser<'_> {
 
     fn unexpected(&self, what: &str) -> Diagnostic {
         let token = self.peek();
-        let message = match token.kind {
-            TokenKind::Error(error) => error.message().into(),
-            TokenKind::Eof => format!("expected {what}, found the end of the source"),
-            TokenKind::SlashSlash => {
-                format!("expected {what}, found `//`; comments start with `--`, and `//` divides")
-            }
-            _ => format!("expected {what}, found `{}`", self.text(token.span)),
-        };
-        Diagnostic::new(token.span, message)
+        match token.kind {
+            TokenKind::Error(error) => Diagnostic::new(token.span, error.message()),
+            TokenKind::Eof => Diagnostic::new(
+                token.span,
+                format!("expected {what}, found the end of the source"),
+            ),
+            TokenKind::SlashSlash => Diagnostic::new(
+                token.span,
+                format!("expected {what}, found `//`; comments start with `--`, and `//` divides"),
+            )
+            .with_fix("--"),
+            _ => Diagnostic::new(
+                token.span,
+                format!("expected {what}, found `{}`", self.text(token.span)),
+            ),
+        }
     }
 
     /// Open one more syntax tree level at the current token.

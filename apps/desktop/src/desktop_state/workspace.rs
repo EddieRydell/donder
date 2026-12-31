@@ -116,20 +116,25 @@ impl DesktopState {
                 .documents
                 .insert(relative.clone(), document);
         }
-        let descriptor = self
-            .project_session()
-            .and_then(|project| descriptor_for_path(&project, &relative));
-        {
+        let session = self.project_session();
+        let descriptor = session
+            .as_deref()
+            .and_then(|project| descriptor_for_path(project, &relative));
+        let active_path = {
             let mut workspace = lock_unpoisoned(&self.workspace);
             let path = workspace.documents[&relative].buffer.path.clone();
             let document_path = Utf8PathBuf::from(&path);
             if !workspace.tabs.contains(&document_path) {
                 workspace.tabs.push(document_path);
             }
-            workspace.view.active_file = Some(path);
-        }
+            workspace.view.active_file = Some(path.clone());
+            path
+        };
+        let script_impact =
+            self.compute_script_impact(session.as_deref(), Some(active_path.as_str()));
         self.update_snapshot(|snapshot| {
             snapshot.active_document_descriptor = descriptor;
+            snapshot.script_impact = script_impact;
         })
     }
 
@@ -286,7 +291,6 @@ impl DesktopState {
                 workspace.typed_revision = None;
                 workspace.project = LoadedProject::Invalid;
                 workspace.view.project_health = donder_editor::dto::ProjectHealth::Invalid;
-                workspace.view.settings.editor_view_mode = EditorViewMode::Text;
             }
         }
         let persistence_error = self
@@ -359,6 +363,19 @@ impl DesktopState {
                 return workspace.snapshot();
             };
             workspace.tabs.remove(index);
+            // Evict clean large data documents when their tab closes so opened
+            // sequences do not accumulate in RAM.
+            let should_evict = !workspace.tabs.contains(&path.to_path_buf())
+                && path.as_str() != donder_project_io::PROJECT_ROOT_FILE
+                && donder_project_io::source_document_format(path)
+                    == donder_project_io::SourceDocumentFormat::Data
+                && workspace.documents.get(path).is_some_and(|doc| {
+                    !doc.buffer.dirty
+                        && (doc.buffer.text.len() as u64) >= donder_project_io::MIN_DEFER_BYTES
+                });
+            if should_evict {
+                workspace.documents.remove(path);
+            }
             if workspace.view.active_file.as_deref().map(Utf8Path::new) == Some(path) {
                 workspace.view.active_file = workspace
                     .tabs
@@ -371,7 +388,10 @@ impl DesktopState {
         if let Some(next) = next {
             self.open_file_path(&next)
         } else {
-            self.update_snapshot(|snapshot| snapshot.active_document_descriptor = None)
+            self.update_snapshot(|snapshot| {
+                snapshot.active_document_descriptor = None;
+                snapshot.script_impact = None;
+            })
         }
     }
 
@@ -381,13 +401,6 @@ impl DesktopState {
                 return self.snapshot_with_error(&error);
             }
             let _authoring = self.settled_authoring();
-            if self.project_session().is_none() {
-                self.focus_first_diagnostic();
-                return self.update_snapshot(|snapshot| {
-                    super::show_problems(&mut snapshot.settings, &mut snapshot.workspace_layout);
-                    snapshot.status = "Fix the project errors before entering GUI".into();
-                });
-            }
             let mut settings = self.snapshot().settings;
             settings.editor_view_mode = mode;
             return self.update_app_settings_locked(settings);
@@ -557,7 +570,9 @@ impl DesktopState {
         };
         let result = {
             let _filesystem = lock_unpoisoned(&self.filesystem);
-            if absolute_path.is_dir() {
+            if !absolute_path.exists() && project.is_quarantined(Utf8Path::new(path)) {
+                Ok(())
+            } else if absolute_path.is_dir() {
                 fs::remove_dir_all(&absolute_path)
             } else {
                 fs::remove_file(&absolute_path)
@@ -594,13 +609,18 @@ impl DesktopState {
         if path_matches_or_is_child(project.source().entrypoint().path().as_str(), path) {
             return Err("The project entrypoint cannot be deleted.".into());
         }
-        let documents = project
+        let mut documents = Vec::new();
+        for document in project
             .source()
             .documents()
             .keys()
+            .chain(project.quarantined().keys())
             .filter(|document| path_matches_or_is_child(document.path().as_str(), path))
-            .cloned()
-            .collect::<Vec<_>>();
+        {
+            if !documents.contains(document) {
+                documents.push(document.clone());
+            }
+        }
         if documents.is_empty() {
             return Ok((Arc::clone(project), None));
         }

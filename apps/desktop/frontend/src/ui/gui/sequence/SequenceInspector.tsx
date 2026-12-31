@@ -4,7 +4,7 @@ import { commands } from "../../../api";
 import { runGuiEditCommand } from "../../../store";
 import { useMemo, useState } from "react";
 
-import { AudioWaveform, Circle, CircleDot, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
+import { AudioWaveform, Bookmark, Circle, CircleDot, Eye, EyeOff, Layers, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
 
 import type {
   SequenceGuiDocument,
@@ -24,7 +24,7 @@ function putMark(collection: SequenceMarkCollection, index: number, change: { du
   return put(site({ type: "marks", id: collection.id }, { type: "points" }), { type: "marks", marks });
 }
 import { ColorPicker } from "../../ColorPicker";
-import { AddRow, Button, IconButton, NumberField, Problem, Section, Select, Tabs, TextField } from "../../kit";
+import { AddRow, Button, IconButton, NumberField, Problem, Section, Select, Tabs, TextField, type TabOption } from "../../kit";
 import { DescriptionField } from "../DescriptionField";
 import { useFieldProblem } from "../problems";
 import { InspectorScrollArea, Readout } from "../InspectorScrollArea";
@@ -50,10 +50,10 @@ type SelectedMarkEntry = {
   label: string | null;
 };
 
-const SEQUENCE_INSPECTOR_TABS: { value: SequenceInspectorTab; label: string }[] = [
-  { value: "clip", label: "Clip" },
-  { value: "layers", label: "Layers" },
-  { value: "marks", label: "Marks" }
+const SEQUENCE_INSPECTOR_TABS: readonly TabOption<SequenceInspectorTab>[] = [
+  { value: "clip", label: "Clip", icon: SlidersHorizontal },
+  { value: "layers", label: "Layers", icon: Layers },
+  { value: "marks", label: "Marks", icon: Bookmark }
 ];
 
 /** The step a mark time scrubs by, in seconds. */
@@ -61,10 +61,10 @@ const TIME_STEP_SECONDS = 0.01;
 
 export function SequenceInspector({ document }: { document: SequenceGuiDocument }) {
   const [activeTab, setActiveTab] = useState<SequenceInspectorTab>("clip");
-  const footer = <Tabs name="Sequence inspector sections" value={activeTab} options={SEQUENCE_INSPECTOR_TABS} onChange={setActiveTab} />;
+  const header = <Tabs fill name="Sequence inspector sections" value={activeTab} options={SEQUENCE_INSPECTOR_TABS} onChange={setActiveTab} />;
 
   return (
-    <InspectorScrollArea footer={footer}>
+    <InspectorScrollArea header={header}>
       {activeTab === "clip" && <ClipInspectorPanel document={document} />}
       {activeTab === "layers" && <LayerInspectorPanel document={document} />}
       {activeTab === "marks" && <MarkInspectorPanel document={document} />}

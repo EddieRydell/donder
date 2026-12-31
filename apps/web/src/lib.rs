@@ -347,7 +347,6 @@ impl Editor {
         let assets = std::mem::take(&mut self.staged);
         let before = self.session()?;
         let mut candidate = before.clone();
-        let mut paths = affected_paths(before, &request).map_err(|e| format!("{e:?}"))?;
         let mut tree = self.tree()?.clone();
         tree.assets.extend(assets.clone());
         candidate.mount(tree)?;
@@ -369,7 +368,7 @@ impl Editor {
                 }
             }
         }
-        paths.extend(affected_paths(&candidate, &request).map_err(|e| format!("{e:?}"))?);
+        let paths = affected_paths(before, &candidate);
         let changes = donder_editor::repair_changes(before, &candidate.take_repairs());
         if !confirmed && !changes.is_empty() {
             self.pending = Some(Pending {

@@ -126,6 +126,10 @@ const SEQUENCE_COLORS = {
   accent: THEME_COLORS.accent,
   accentSubtle: THEME_COLORS.accentSubtle,
   warning: THEME_COLORS.warning,
+  danger: THEME_COLORS.danger,
+  dangerBg: THEME_COLORS.dangerBg,
+  dangerBorder: THEME_COLORS.dangerBorder,
+  dangerText: THEME_COLORS.dangerText,
   markMarquee: THEME_COLORS.markMarquee,
   markMarqueeFill: THEME_COLORS.markMarqueeFill,
   clipMarqueeFill: THEME_COLORS.clipMarqueeFill,
@@ -594,7 +598,7 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
   useEffect(() => { reapplyMarquee(); }, [marqueeContent, viewport]);
   const visibleRasterClips = useMemo(() => {
     return visibleClips
-      .filter((clip) => clip.clip.content.type === "effect" && clip.rect.x + clip.rect.width >= left && clip.rect.x <= canvasSize.width && clip.rect.y + clip.rect.height >= top && clip.rect.y <= canvasSize.height);
+      .filter((clip) => clip.clip.content.type === "effect" && clip.clip.content.brokenReason === null && clip.rect.x + clip.rect.width >= left && clip.rect.x <= canvasSize.width && clip.rect.y + clip.rect.height >= top && clip.rect.y <= canvasSize.height);
   }, [canvasSize.height, canvasSize.width, left, top, visibleClips]);
   const visibleAutomations = useMemo(() => visibleClips.filter((layout) => layout.clip.content.type === "automation"), [visibleClips]);
   const audioEnvelopes = useAudioEnvelopes(visibleAutomations, requestPaint);
@@ -797,11 +801,27 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
         });
         continue;
       }
-      ctx.fillStyle = SEQUENCE_COLORS.textFaint;
-      ctx.fillRect(clip.rect.x, clip.rect.y, clip.rect.width, clip.rect.height);
-      const raster = clipRasters.raster(clip.clip.id);
-      if (raster !== undefined) {
-        drawClipRaster(ctx, raster, clip.rect);
+      const brokenEffect = clip.clip.content.type === "effect" && clip.clip.content.brokenReason !== null;
+      if (brokenEffect) {
+        ctx.fillStyle = SEQUENCE_COLORS.dangerBg;
+        ctx.fillRect(clip.rect.x, clip.rect.y, clip.rect.width, clip.rect.height);
+        ctx.fillStyle = SEQUENCE_COLORS.danger;
+        ctx.fillRect(clip.rect.x, clip.rect.y, Math.min(3, clip.rect.width), clip.rect.height);
+        if (clip.rect.width >= 20 && clip.clip.content.type === "effect") {
+          ctx.fillStyle = SEQUENCE_COLORS.dangerText;
+          ctx.fillText(
+            fitCanvasLabel(ctx, `! ${clip.clip.content.effectName}`, clip.rect.width - 10),
+            clip.rect.x + 6,
+            clip.rect.y + clip.rect.height / 2 + THEME_METRICS.sequenceLabelYOffset
+          );
+        }
+      } else {
+        ctx.fillStyle = SEQUENCE_COLORS.textFaint;
+        ctx.fillRect(clip.rect.x, clip.rect.y, clip.rect.width, clip.rect.height);
+        const raster = clipRasters.raster(clip.clip.id);
+        if (raster !== undefined) {
+          drawClipRaster(ctx, raster, clip.rect);
+        }
       }
       const automationTargeted = activeAutomationTargetClipIds.has(clip.clip.id);
       if (automationTargeted) {
@@ -813,8 +833,16 @@ export function SequenceCanvas({ document }: { document: SequenceGuiDocument }) 
         ctx.fillRect(clip.rect.x, clip.rect.y, clip.rect.width, clip.rect.height);
       }
       const clipSelected = selectedClipIds.has(clip.clip.id);
-      ctx.strokeStyle = clipSelected ? SEQUENCE_COLORS.clipSelected : hoverResize !== null ? SEQUENCE_COLORS.clipHover : automationTargeted ? SEQUENCE_COLORS.accent : SEQUENCE_COLORS.clipBorder;
-      ctx.lineWidth = clipSelected || hoverResize !== null || automationTargeted ? THEME_METRICS.visualLineWidthStrong : THEME_METRICS.visualLineWidth;
+      ctx.strokeStyle = clipSelected
+        ? SEQUENCE_COLORS.clipSelected
+        : brokenEffect
+          ? SEQUENCE_COLORS.danger
+          : hoverResize !== null
+            ? SEQUENCE_COLORS.clipHover
+            : automationTargeted
+              ? SEQUENCE_COLORS.accent
+              : SEQUENCE_COLORS.clipBorder;
+      ctx.lineWidth = clipSelected || brokenEffect || hoverResize !== null || automationTargeted ? THEME_METRICS.visualLineWidthStrong : THEME_METRICS.visualLineWidth;
       ctx.strokeRect(clip.rect.x + THEME_METRICS.visualHairlineOffset, clip.rect.y + THEME_METRICS.visualHairlineOffset, Math.max(0, clip.rect.width - THEME_METRICS.visualLineWidth), Math.max(0, clip.rect.height - THEME_METRICS.visualLineWidth));
       if (hoverResize === "left" || hoverResize === "right") {
         const handleX = hoverResize === "left" ? clip.rect.x : clip.rect.x + clip.rect.width;
@@ -2011,7 +2039,10 @@ function automationTargetLabel(document: SequenceGuiDocument, target: SequenceAu
   if (node === undefined || node.kind.type !== "operator") {
     throw new Error(`Automation target operator ${target.nodeId} is missing`);
   }
-  return `${graphOperatorDefinition(document.compositionGraph.operatorCatalog, node.kind.operator).displayName}: ${target.param}`;
+  const name = node.kind.brokenReason !== null
+    ? node.kind.operator.objectKey
+    : graphOperatorDefinition(document.compositionGraph.operatorCatalog, node.kind.operator).displayName;
+  return `${name}: ${target.param}`;
 }
 
 /** A filled triangle: pointing right when collapsed, down when expanded. */

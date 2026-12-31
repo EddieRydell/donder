@@ -187,13 +187,15 @@ export class LanguageClient {
 
   private showDiagnostics(uri: string) {
     const model = monaco.editor.getModel(monaco.Uri.parse(uri));
-    if (model === null || !this.options.diagnostics) return;
-    monaco.editor.setModelMarkers(model, MARKER_OWNER, (this.diagnostics.get(uri) ?? []).map((diagnostic) => ({
-      ...toRange(diagnostic.range),
-      severity: diagnostic.severity === 2 ? monaco.MarkerSeverity.Warning : monaco.MarkerSeverity.Error,
-      message: diagnostic.message,
-      ...(diagnostic.code === undefined ? {} : { code: String(diagnostic.code) })
-    })));
+    if (model !== null && this.options.diagnostics) {
+      monaco.editor.setModelMarkers(model, MARKER_OWNER, (this.diagnostics.get(uri) ?? []).map((diagnostic) => ({
+        ...toRange(diagnostic.range),
+        severity: diagnostic.severity === 2 ? monaco.MarkerSeverity.Warning : monaco.MarkerSeverity.Error,
+        message: diagnostic.message,
+        ...(diagnostic.code === undefined ? {} : { code: String(diagnostic.code) })
+      })));
+    }
+    for (const listener of this.diagnosticListeners) listener(uri);
   }
 
   private async initialize() {
@@ -317,7 +319,13 @@ export class LanguageClient {
           const uri = model.uri.toString();
           const diagnostics = (this.diagnostics.get(uri) ?? []).filter((diagnostic) =>
             monaco.Range.areIntersectingOrTouching(toRange(diagnostic.range), range));
-          const actions = await this.request<{ title: string; kind?: string; isPreferred?: boolean; edit?: { changes?: Record<string, TextEdit[]> } }[] | null>(
+          const actions = await this.request<{
+            title: string;
+            kind?: string;
+            isPreferred?: boolean;
+            edit?: { changes?: Record<string, TextEdit[]> };
+            command?: { title: string; command: string; arguments?: unknown[] };
+          }[] | null>(
             "textDocument/codeAction", { textDocument: { uri }, range: fromRange(range), context: { diagnostics } });
           const result: monaco.languages.CodeAction[] = [];
           for (const action of actions ?? []) {
@@ -325,7 +333,14 @@ export class LanguageClient {
               title: action.title,
               ...(action.kind === undefined ? {} : { kind: action.kind }),
               ...(action.isPreferred === undefined ? {} : { isPreferred: action.isPreferred }),
-              edit: { edits: await this.workspaceEdits(action.edit?.changes ?? {}) }
+              ...(action.edit === undefined ? {} : { edit: { edits: await this.workspaceEdits(action.edit.changes ?? {}) } }),
+              ...(action.command === undefined ? {} : {
+                command: {
+                  id: action.command.command,
+                  title: action.command.title,
+                  ...(action.command.arguments === undefined ? {} : { arguments: action.command.arguments })
+                }
+              })
             });
           }
           return { actions: result, dispose: () => {} };
@@ -373,10 +388,31 @@ export class LanguageClient {
   /** The last semantic tokens of each document, for hosts that read colors. */
   readonly tokens = new Map<string, { legend: monaco.languages.SemanticTokensLegend; data: Uint32Array }>();
   private readonly tokenListeners = new Set<(uri: string) => void>();
+  private readonly diagnosticListeners = new Set<(uri: string) => void>();
 
   /** Called with a document's URI whenever its tokens change. */
   onTokens(listener: (uri: string) => void): monaco.IDisposable {
     this.tokenListeners.add(listener);
     return { dispose: () => { this.tokenListeners.delete(listener); } };
+  }
+
+  /** Called with a document's URI whenever its diagnostics change. */
+  onDiagnostics(listener: (uri: string) => void): monaco.IDisposable {
+    this.diagnosticListeners.add(listener);
+    return { dispose: () => { this.diagnosticListeners.delete(listener); } };
+  }
+
+  /** One 1-based anchor position per line on `uri` that has a diagnostic carrying a quick fix. */
+  fixableDiagnostics(uri: string): { lineNumber: number; column: number }[] {
+    const seen = new Set<number>();
+    const result: { lineNumber: number; column: number }[] = [];
+    for (const diagnostic of this.diagnostics.get(uri) ?? []) {
+      if (diagnostic.data === undefined || diagnostic.data === null) continue;
+      const lineNumber = diagnostic.range.start.line + 1;
+      if (seen.has(lineNumber)) continue;
+      seen.add(lineNumber);
+      result.push({ lineNumber, column: diagnostic.range.start.character + 1 });
+    }
+    return result;
   }
 }

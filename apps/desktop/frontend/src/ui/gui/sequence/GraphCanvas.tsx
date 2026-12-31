@@ -83,11 +83,12 @@ export function GraphCanvas({ composition, requestDelete }: {
   const nodes = useMemo<GraphFlowNode[]>(() => graph.nodes.map((node) => {
     const id = String(node.id);
     const size = view.nodeSizes[id];
-    const inputs = graphNodeInputs(node, graph.operatorCatalog);
+    const inputs = graphNodeInputs(node, graph.operatorCatalog, graph.edges);
     const output = node.kind.type !== "root";
     const portHeight = THEME_METRICS.graphNodeHeaderHeight + THEME_METRICS.graphNodeBodyPadding * 2
       + Math.max(inputs.length, output ? 1 : 0) * THEME_METRICS.graphPortRowHeight;
-    const hasControls = node.kind.type === "layer" || (node.kind.type === "operator" && node.kind.params.length > 0);
+    const isBrokenOperator = node.kind.type === "operator" && node.kind.brokenReason !== null;
+    const hasControls = node.kind.type === "layer" || (node.kind.type === "operator" && (node.kind.params.length > 0 || isBrokenOperator));
     const controlsMinHeight = !hasControls ? 0 : node.kind.type === "layer"
       ? THEME_METRICS.graphLayerControlsHeight : THEME_METRICS.graphNodeControlsMinHeight;
     const controlsHeight = node.kind.type === "operator" && hasControls
@@ -102,7 +103,13 @@ export function GraphCanvas({ composition, requestDelete }: {
       draggable: editable, connectable: editable,
       data: {
         kind: node.kind,
-        label: node.kind.type === "layer" ? node.kind.layerName : node.kind.type === "root" ? "Root" : graphOperatorDefinition(graph.operatorCatalog, node.kind.operator).displayName,
+        label: node.kind.type === "layer"
+          ? node.kind.layerName
+          : node.kind.type === "root"
+            ? "Root"
+            : node.kind.brokenReason !== null
+              ? node.kind.operator.objectKey
+              : graphOperatorDefinition(graph.operatorCatalog, node.kind.operator).displayName,
         color: node.kind.type === "layer" ? node.kind.layerColor : null,
         enabled: node.kind.type !== "layer" || node.kind.enabled,
         minHeight, minWidth,
@@ -282,7 +289,8 @@ export function GraphCanvas({ composition, requestDelete }: {
 function GraphNodeView({ id, data, isConnectable }: NodeProps<GraphFlowNode>) {
   const updateNodeInternals = useUpdateNodeInternals();
   useEffect(() => { updateNodeInternals(id); }, [id, data.inputs, data.output, updateNodeInternals]);
-  return <div className={`graph-flow-node-card ${data.kind.type}${data.enabled ? "" : " disabled"}${data.controls === null ? "" : " has-controls"}`} style={data.color === null ? undefined : { borderLeftColor: data.color }}>
+  const broken = data.kind.type === "operator" && data.kind.brokenReason !== null;
+  return <div className={`graph-flow-node-card ${data.kind.type}${data.enabled ? "" : " disabled"}${data.controls === null ? "" : " has-controls"}${broken ? " broken" : ""}`} style={data.color === null ? undefined : { borderLeftColor: data.color }}>
     <NodeResizeControl position="bottom-right" minWidth={data.minWidth} minHeight={data.minHeight} className="graph-flow-resize-corner"
       onResizeEnd={(_, size) => { data.saveSize(id, size.width, size.height); }} />
     <div className="graph-flow-node-title">
@@ -309,12 +317,20 @@ function GraphNodeView({ id, data, isConnectable }: NodeProps<GraphFlowNode>) {
   </div>;
 }
 
-/** The inputs a node shows: an operator's declared inputs, or the root's one input. */
-function graphNodeInputs(node: SequenceGraphNode, catalog: SequenceGraphOperatorDefinition[]): GraphPort[] {
+/** The inputs a node shows: an operator's declared inputs (or connected inputs when broken), or the root's one input. */
+function graphNodeInputs(node: SequenceGraphNode, catalog: SequenceGraphOperatorDefinition[], edges: SequenceGraphEdge[]): GraphPort[] {
   switch (node.kind.type) {
     case "layer": return [];
     case "root": return [{ input: null, label: "Input" }];
-    case "operator": return graphOperatorDefinition(catalog, node.kind.operator).inputs.map((input) => ({ input, label: input }));
+    case "operator": {
+      if (node.kind.brokenReason !== null) {
+        const connected = [...new Set(
+          edges.filter((edge) => edge.toNode === node.id && edge.input !== null).map((edge) => edge.input as string)
+        )];
+        return connected.map((input) => ({ input, label: input }));
+      }
+      return graphOperatorDefinition(catalog, node.kind.operator).inputs.map((input) => ({ input, label: input }));
+    }
   }
 }
 

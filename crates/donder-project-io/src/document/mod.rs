@@ -142,12 +142,34 @@ impl ParsedDocument {
             declarations: vec![(name, ty.span, Declaration::DeferredSequence)],
         })
     }
+
+    pub(crate) fn sequence_header_prefix(prefix: &str) -> Option<(Self, usize)> {
+        let header = donder_frontend::data::declaration_header_prefix(prefix)?;
+        (header.ty.value.as_str() == types::Sequence::TYPE).then(|| {
+            (
+                Self {
+                    imports: header.imports,
+                    declarations: vec![(
+                        header.name,
+                        header.ty.span,
+                        Declaration::DeferredSequence,
+                    )],
+                },
+                header.end,
+            )
+        })
+    }
 }
 
 /// Parse and decode a data document. Every syntax and schema error is
 /// reported; declarations that decode are kept even when others fail.
 pub(crate) fn read(source: &str) -> (ParsedDocument, Vec<Diagnostic>) {
-    let (tree, mut diagnostics) = donder_frontend::data::parse(source);
+    decode_tree(donder_frontend::data::parse(source))
+}
+
+fn decode_tree(
+    (tree, mut diagnostics): (DataDocument, Vec<Diagnostic>),
+) -> (ParsedDocument, Vec<Diagnostic>) {
     let mut decoder = Decoder::default();
     let mut document = ParsedDocument {
         imports: tree.imports,

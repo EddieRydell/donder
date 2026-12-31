@@ -40,7 +40,6 @@ use arrange::arrange_clip_selection;
 pub use clip_match::matching_sequence_clips;
 use edit::edit_sequence;
 use fixture::edit_fixture;
-pub use fixture::{gui_element, open_fixture_definition};
 use layout::edit_layout;
 pub use ownership::renamed_file;
 pub use problem::{check_edit, refusal};

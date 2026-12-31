@@ -229,9 +229,7 @@ impl<'p> Live<'p> {
         let clip = |id| {
             ids.iter()
                 .position(|played| *played == id)
-                .unwrap_or_else(|| {
-                    unreachable!("validation keeps actions on the console's played clips")
-                }) as u16
+                .map(|index| index as u16)
         };
         let collection = |key: &crate::MarkCollectionId| {
             console
@@ -254,55 +252,57 @@ impl<'p> Live<'p> {
                 actions: on
                     .actions
                     .iter()
-                    .map(|action| match action {
-                        Action::Play(play) => RoutedAction::Play {
-                            clip: clip(play.clip),
-                            copies: u16::from(play.copies),
-                            length: match &play.length {
-                                PlayLength::Fixed(duration) => {
-                                    RoutedLength::Fixed(sample_duration(duration))
-                                }
-                                PlayLength::Scaled {
-                                    by,
-                                    shortest,
-                                    longest,
-                                } => RoutedLength::Scaled {
-                                    by: match by {
-                                        LengthSource::Velocity => {
-                                            donder_language::routing::LengthSource::Velocity
-                                        }
-                                        LengthSource::Axis(axis) => {
-                                            donder_language::routing::LengthSource::Axis(control(
-                                                axis,
-                                            ))
-                                        }
+                    .filter_map(|action| {
+                        Some(match action {
+                            Action::Play(play) => RoutedAction::Play {
+                                clip: clip(play.clip)?,
+                                copies: u16::from(play.copies),
+                                length: match &play.length {
+                                    PlayLength::Fixed(duration) => {
+                                        RoutedLength::Fixed(sample_duration(duration))
+                                    }
+                                    PlayLength::Scaled {
+                                        by,
+                                        shortest,
+                                        longest,
+                                    } => RoutedLength::Scaled {
+                                        by: match by {
+                                            LengthSource::Velocity => {
+                                                donder_language::routing::LengthSource::Velocity
+                                            }
+                                            LengthSource::Axis(axis) => {
+                                                donder_language::routing::LengthSource::Axis(
+                                                    control(axis),
+                                                )
+                                            }
+                                        },
+                                        shortest: sample_duration(shortest),
+                                        longest: sample_duration(longest),
                                     },
-                                    shortest: sample_duration(shortest),
-                                    longest: sample_duration(longest),
                                 },
                             },
-                        },
-                        Action::Start { clip: id, length } => RoutedAction::Start {
-                            clip: clip(*id),
-                            length: sample_duration(length),
-                        },
-                        Action::Stop { clip: id } => RoutedAction::Stop { clip: clip(*id) },
-                        Action::Toggle { clip: id, length } => RoutedAction::Toggle {
-                            clip: clip(*id),
-                            length: sample_duration(length),
-                        },
-                        Action::Mark(key) => RoutedAction::Mark {
-                            collection: collection(key),
-                        },
-                        Action::Set { target, window } => RoutedAction::Set {
-                            automation: automations[set
-                                .iter()
-                                .position(|set| *set == target)
-                                .unwrap_or_else(|| {
-                                    unreachable!("set targets list every action's target")
-                                })],
-                            window: (window.low, window.high),
-                        },
+                            Action::Start { clip: id, length } => RoutedAction::Start {
+                                clip: clip(*id)?,
+                                length: sample_duration(length),
+                            },
+                            Action::Stop { clip: id } => RoutedAction::Stop { clip: clip(*id)? },
+                            Action::Toggle { clip: id, length } => RoutedAction::Toggle {
+                                clip: clip(*id)?,
+                                length: sample_duration(length),
+                            },
+                            Action::Mark(key) => RoutedAction::Mark {
+                                collection: collection(key),
+                            },
+                            Action::Set { target, window } => RoutedAction::Set {
+                                automation: automations[set
+                                    .iter()
+                                    .position(|set| *set == target)
+                                    .unwrap_or_else(|| {
+                                        unreachable!("set targets list every action's target")
+                                    })],
+                                window: (window.low, window.high),
+                            },
+                        })
                     })
                     .collect(),
             })
@@ -315,7 +315,9 @@ impl<'p> Live<'p> {
                 always: console
                     .always
                     .iter()
-                    .map(|always| (clip(always.clip), sample_duration(&always.length)))
+                    .filter_map(|always| {
+                        Some((clip(always.clip)?, sample_duration(&always.length)))
+                    })
                     .collect(),
                 clips: routed,
                 ons,

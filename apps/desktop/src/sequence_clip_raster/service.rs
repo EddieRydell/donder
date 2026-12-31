@@ -339,8 +339,18 @@ impl OpenSequence {
             self.bytes = 0;
         }
         let mut clips = HashMap::with_capacity(sequence.composition.clips.len());
-        // Automations draw no raster.
+        // Automations and clips with broken scripts draw no raster.
+        let scripts = project
+            .project()
+            .reusable::<donder_model::ScriptDefinition>();
         for clip in effect_clips(sequence) {
+            if clip
+                .effect()
+                .and_then(|effect| scripts.get(&effect.definition))
+                .is_some_and(donder_model::ScriptDefinition::is_broken)
+            {
+                continue;
+            }
             let id = clip.id.0;
             let entry = match self.clips.remove(&id) {
                 Some(entry) if Arc::ptr_eq(&entry.clip, clip) && !automated.contains(&id) => entry,

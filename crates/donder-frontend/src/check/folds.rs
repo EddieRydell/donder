@@ -267,11 +267,18 @@ impl Checker {
             light,
         } = scan;
         let Some(index) = self.signal(input) else {
-            let message = format!(
-                "`scan` reads an operator input; `{}` is not one",
-                input.name.as_str()
-            );
-            self.error(input.span, message);
+            let suggestion = self.suggest_input(input.name.as_str());
+            let message = match &suggestion {
+                Some(fixed) => format!(
+                    "`scan` reads an operator input; `{}` is not one — did you mean `{fixed}`?",
+                    input.name.as_str()
+                ),
+                None => format!(
+                    "`scan` reads an operator input; `{}` is not one",
+                    input.name.as_str()
+                ),
+            };
+            self.error_with_fix(input.span, message, suggestion);
             return None;
         };
         let decay_span = decay.span;
@@ -318,17 +325,33 @@ impl Checker {
     pub(super) fn neighbor(&mut self, around: &Around, offset: Node) -> Checked<Node> {
         let name = &around.input;
         let Some(input) = self.signal(name) else {
-            let message = format!(
-                "`around` reads an operator input; `{}` is not one",
-                name.name.as_str()
-            );
-            self.error(name.span, message);
+            let suggestion = self.suggest_input(name.name.as_str());
+            let message = match &suggestion {
+                Some(fixed) => format!(
+                    "`around` reads an operator input; `{}` is not one — did you mean `{fixed}`?",
+                    name.name.as_str()
+                ),
+                None => format!(
+                    "`around` reads an operator input; `{}` is not one",
+                    name.name.as_str()
+                ),
+            };
+            self.error_with_fix(name.span, message, suggestion);
             return None;
         };
         Some(self.graph.add(Op::Read {
             input,
             pixel: SignalPixel::Shifted(offset, around.edges),
         }))
+    }
+
+    fn suggest_input(&self, typed: &str) -> Option<String> {
+        if !self.frames.is_empty() {
+            return None;
+        }
+        suggest::did_you_mean(typed, self.inputs.iter().map(|input| input.value.as_str()))
+            .or_else(|| (self.inputs.len() == 1).then(|| self.inputs[0].value.as_str()))
+            .map(str::to_string)
     }
 
     /// A reduction bound, which counts whole iterations; a float rounds down.

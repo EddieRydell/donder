@@ -1,7 +1,7 @@
 use crate::dto::{
-    FixtureGuiDocument, GeometryRenderBounds, GuiCaptureController, GuiDocument, GuiFixtureHandle,
-    GuiLayoutFixture, GuiLayoutFixtureKind, GuiObjectRef, LayoutGuiDocument, Point3Meters,
-    SpatialRenderPixel, SpatialRenderPlan,
+    FixtureGuiDocument, GeometryRenderBounds, GuiDocument, GuiFixtureHandle, GuiLayoutFixture,
+    GuiLayoutFixtureKind, GuiObjectRef, LayoutGuiDocument, Point3Meters, SpatialRenderPixel,
+    SpatialRenderPlan,
 };
 use crate::gui::ResolvedGuiObject;
 use donder_model::FixtureDefinitionId;
@@ -61,26 +61,8 @@ pub(in crate::gui) fn project_fixture(
                 .collect(),
             handles,
             render_plan: plan,
-            capture_controllers: capture_controllers(session),
         },
     }
-}
-
-/// The project's controllers that stream, which can play the capture pattern.
-fn capture_controllers(session: &ProjectSession) -> Vec<GuiCaptureController> {
-    session
-        .project()
-        .controllers()
-        .filter_map(|controller| {
-            let id = controller.id();
-            let universes = controller.object().universes()?;
-            Some(GuiCaptureController {
-                label: session.address_of(id).object().to_string(),
-                source_ref: crate::gui::model::object_ref(session, id),
-                channel_count: universes.channel_count(),
-            })
-        })
-        .collect()
 }
 
 pub(in crate::gui) fn project_layout(

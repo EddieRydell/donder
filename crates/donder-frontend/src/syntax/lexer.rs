@@ -158,6 +158,33 @@ pub(crate) fn data_outline(source: &str) -> Option<Vec<Token>> {
     Some(tokens)
 }
 
+/// Lex only the imports and opening `Type Name {` header from a prefix of a
+/// data document without scanning the body. Returns the synthetic closed token
+/// stream and the byte offset immediately after `{`.
+pub(crate) fn data_header_prefix(prefix: &str) -> Option<(Vec<Token>, usize)> {
+    let mut lexer = Lexer {
+        source: prefix,
+        cursor: 0,
+        mode: LexMode::Data,
+        comments: Vec::new(),
+    };
+    let mut tokens = Vec::new();
+    loop {
+        let token = lexer.next();
+        let kind = token.kind;
+        tokens.push(token);
+        match kind {
+            TokenKind::LeftBrace => break,
+            TokenKind::Eof | TokenKind::Error(_) => return None,
+            _ => {}
+        }
+    }
+    let end = lexer.cursor;
+    tokens.push(lexer.token(TokenKind::RightBrace, end));
+    tokens.push(lexer.token(TokenKind::Eof, end));
+    Some((tokens, end))
+}
+
 struct Lexer<'a> {
     source: &'a str,
     cursor: usize,

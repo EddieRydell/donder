@@ -28,6 +28,7 @@ mod calls;
 mod expressions;
 mod folds;
 mod operators;
+mod suggest;
 mod tuples;
 use tuples::resolve_shape;
 pub(crate) use tuples::{Shape, Val};
@@ -116,7 +117,7 @@ pub(crate) fn check_recording(
             })
         })
         .collect::<Rc<[_]>>();
-    let enums: Rc<[DeclaredEnum]> = check_enums(module.enums, recording, &mut names).into();
+    let enums: Rc<[DeclaredEnum]> = check_enums(module.enums, source, recording, &mut names).into();
     let functions: Rc<[Function]> = module.functions.into();
     let mut diagnostics = enums
         .iter()
@@ -183,6 +184,7 @@ pub(crate) struct DeclaredEnum {
 /// Check every enum declaration: its name, its options and their fields.
 fn check_enums(
     declarations: Vec<EnumDeclaration>,
+    source: &str,
     recording: bool,
     names: &mut Names,
 ) -> Vec<DeclaredEnum> {
@@ -283,7 +285,7 @@ fn check_enums(
             .declaration
             .options
             .iter()
-            .filter_map(|option| check_fields(option, &checked).err())
+            .filter_map(|option| check_fields(option, &checked, source).err())
             .collect::<Vec<_>>();
         checked[index].diagnostics.extend(problems);
     }
@@ -364,6 +366,7 @@ fn check_functions(
         };
         let graph = Expressions::new(types.iter().flat_map(Shape::params).collect(), 0);
         let mut checker = Checker {
+            source: Rc::from(source),
             graph,
             params: Vec::new(),
             inputs: Vec::new(),
@@ -462,6 +465,7 @@ struct Member<T> {
 }
 
 pub(crate) struct Checker {
+    source: Rc<str>,
     pub(crate) graph: Expressions,
     params: Vec<Member<ParamDecl>>,
     inputs: Vec<Member<Identifier>>,
@@ -722,7 +726,7 @@ impl Checker {
                     target: ScriptTarget::Symbol(*option),
                 });
             }
-            match check_param(param, &enums) {
+            match check_param(param, &enums, source) {
                 Ok(value) => params.push(Member {
                     value,
                     symbol: param_symbol,
@@ -777,6 +781,7 @@ impl Checker {
             declaration.inputs.len() as u32,
         );
         let mut checker = Self {
+            source: Rc::from(source),
             graph,
             params,
             inputs,
@@ -840,6 +845,54 @@ impl Checker {
 
     fn error(&mut self, span: TextSpan, message: impl Into<String>) {
         self.diagnostics.push(Diagnostic::new(span, message));
+    }
+
+    fn error_with_fix(&mut self, span: TextSpan, message: impl Into<String>, fix: Option<String>) {
+        let mut diagnostic = Diagnostic::new(span, message);
+        if let Some(replacement) = fix {
+            diagnostic = diagnostic.with_fix(replacement);
+        }
+        self.diagnostics.push(diagnostic);
+    }
+
+    pub(super) fn text(&self, span: TextSpan) -> &str {
+        let start = span.start.min(self.source.len());
+        let end = span.end.min(self.source.len()).max(start);
+        &self.source[start..end]
+    }
+
+    /// Suggest the unique closest in-scope identifier or unique context field.
+    pub(super) fn suggest_name(&self, typed: &str) -> Option<String> {
+        let mut candidates: Vec<&str> =
+            self.scopes.iter().map(|(name, ..)| name.as_str()).collect();
+        if self.frames.is_empty() {
+            candidates.extend(self.params.iter().map(|param| param.value.name.as_str()));
+            candidates.extend(self.inputs.iter().map(|input| input.value.as_str()));
+        }
+        candidates.extend(
+            builtins::CONTEXT
+                .iter()
+                .filter(|value| value.field().is_none())
+                .map(|value| value.name),
+        );
+        if let Some(found) = suggest::did_you_mean(typed, candidates) {
+            return Some(found.to_string());
+        }
+        suggest::unique_context_field(typed).map(str::to_string)
+    }
+
+    pub(super) fn unknown_name_error(&mut self, span: TextSpan, name: &Identifier, hint: &str) {
+        let fix = self.suggest_name(name.as_str());
+        let message = match &fix {
+            Some(suggestion) if hint.is_empty() => {
+                format!(
+                    "unknown name `{}`; did you mean `{suggestion}`?",
+                    name.as_str()
+                )
+            }
+            _ => format!("unknown name `{}`{hint}", name.as_str()),
+        };
+        self.error_with_fix(span, message, fix);
     }
 
     /// Report `message` at the call unless `node` is the same for every
@@ -972,7 +1025,12 @@ impl Checker {
         if super::facts::present(graph, node, &self.present) {
             return Some(());
         }
-        self.error(span, "this number may be missing where an integer is required. Guard with `is_present` or choose a default with `value_or`");
+        let fix = (span.end > span.start).then(|| format!("value_or({}, 0)", self.text(span)));
+        self.error_with_fix(
+            span,
+            "this number may be missing where an integer is required. Guard with `is_present` or choose a default with `value_or`",
+            fix,
+        );
         None
     }
 
@@ -1051,10 +1109,63 @@ pub(crate) fn text_value(text: &str) -> Option<Value> {
     (codes.len() <= donder_language::TEXT_LENGTH).then(|| Value::Array(std::sync::Arc::from(codes)))
 }
 
+fn slice(source: &str, span: TextSpan) -> &str {
+    let start = span.start.min(source.len());
+    let end = span.end.min(source.len()).max(start);
+    &source[start..end]
+}
+
+fn format_float_literal(value: f32) -> String {
+    if value.fract() == 0.0 {
+        format!("{value:.1}")
+    } else {
+        format!("{value}")
+    }
+}
+
+/// Suggest a default range literal for a parameter that omitted `in min..max`,
+/// widening it if an already-authored default lies outside the standard range.
+fn suggested_range_for(ty: &Type, default: Option<&Literal>) -> String {
+    match ty {
+        Type::Int => {
+            let (mut min, mut max) = (0i32, 10i32);
+            if let Some(value) = default.and_then(|lit| whole(&lit.kind)) {
+                if value < min {
+                    min = value;
+                }
+                if value > max {
+                    max = value;
+                }
+            }
+            format!("{min}..{max}")
+        }
+        _ => {
+            let (mut min, mut max) = (0.0f32, 1.0f32);
+            if let Some(value) = default
+                .and_then(|lit| number(&lit.kind))
+                .filter(|v| v.is_finite())
+            {
+                if value < min {
+                    min = value;
+                }
+                if value > max {
+                    max = value;
+                }
+            }
+            format!(
+                "{}..{}",
+                format_float_literal(min),
+                format_float_literal(max)
+            )
+        }
+    }
+}
+
 /// Check one parameter declaration: its type, range and default.
 fn check_param(
     param: &crate::syntax::ast::Param,
     enums: &[DeclaredEnum],
+    source: &str,
 ) -> Result<ParamDecl, Diagnostic> {
     let ty = resolve_param_type(&param.ty, enums)?;
     let span = param.name.span;
@@ -1066,10 +1177,13 @@ fn check_param(
     };
     let range = match (&param.range, ranged) {
         (None, true) => {
+            let suggested = suggested_range_for(&ty, param.default.as_ref());
+            let replacement = format!("{} in {suggested}", slice(source, param.ty.span));
             return Err(Diagnostic::new(
-                span,
-                format!("`{name}` must declare its range, like `in 0.0..1.0`"),
-            ));
+                param.ty.span,
+                format!("`{name}` must declare its range, like `in {suggested}`"),
+            )
+            .with_fix(replacement));
         }
         (Some((min, _)), false) => {
             return Err(Diagnostic::new(
@@ -1090,6 +1204,26 @@ fn check_param(
             };
             match range {
                 Some(range) if range.fits(&ty) => Some(range),
+                Some(ParamRange::Int { min: lo, max: hi }) if lo > hi => {
+                    let swapped =
+                        format!("{}..{}", slice(source, max.span), slice(source, min.span));
+                    return Err(Diagnostic::new(
+                        min.span.to(max.span),
+                        "a range is two finite literals of the parameter's type, minimum first",
+                    )
+                    .with_fix(swapped));
+                }
+                Some(ParamRange::Float { min: lo, max: hi })
+                    if lo.is_finite() && hi.is_finite() && lo > hi =>
+                {
+                    let swapped =
+                        format!("{}..{}", slice(source, max.span), slice(source, min.span));
+                    return Err(Diagnostic::new(
+                        min.span.to(max.span),
+                        "a range is two finite literals of the parameter's type, minimum first",
+                    )
+                    .with_fix(swapped));
+                }
                 _ => {
                     return Err(Diagnostic::new(
                         min.span.to(max.span),
@@ -1114,16 +1248,37 @@ fn check_param(
                 _ => None,
             };
             let Some(value) = value else {
-                let message = match ty {
+                let mut diagnostic = match &ty {
                     Type::Int | Type::Float | Type::Bool | Type::Color | Type::Enum(_) => {
-                        format!("the default of `{name}` must be {}", describe(&ty))
+                        Diagnostic::new(
+                            literal.span,
+                            format!("the default of `{name}` must be {}", describe(&ty)),
+                        )
                     }
-                    _ => format!(
-                        "{} has no literal, so `{name}` has no default",
-                        describe(&ty)
+                    _ => Diagnostic::new(
+                        literal.span,
+                        format!(
+                            "{} has no literal, so `{name}` has no default",
+                            describe(&ty)
+                        ),
                     ),
                 };
-                return Err(Diagnostic::new(literal.span, message));
+                if let (Type::Enum(options), LiteralKind::Name(typed)) = (&ty, &literal.kind)
+                    && let Some(suggestion) = suggest::did_you_mean(
+                        typed.as_str(),
+                        options.iter().map(Identifier::as_str),
+                    )
+                {
+                    diagnostic = Diagnostic::new(
+                        literal.span,
+                        format!(
+                            "the default of `{name}` must be {}; did you mean `{suggestion}`?",
+                            describe(&ty)
+                        ),
+                    )
+                    .with_fix(suggestion);
+                }
+                return Err(diagnostic);
             };
             Some(value)
         }
@@ -1131,7 +1286,7 @@ fn check_param(
     let option_fields = match enum_options(&param.ty, enums) {
         Some(options) => options
             .iter()
-            .map(|option| check_fields(option, enums))
+            .map(|option| check_fields(option, enums, source))
             .collect::<Result<_, _>>()?,
         None => Vec::new(),
     };
@@ -1143,20 +1298,38 @@ fn check_param(
         description: param.description.clone(),
         option_fields,
     };
-    if let Some(default) = &declaration.default
+    if let (Some(default), Some(literal)) = (&declaration.default, &param.default)
         && !declaration.accepts_value(default)
     {
-        return Err(Diagnostic::new(
-            span,
+        let clamped = match (default, &declaration.range) {
+            (Value::Int(value), Some(ParamRange::Int { min, max })) => {
+                Some(value.clamp(min, max).to_string())
+            }
+            (Value::Float(value), Some(ParamRange::Float { min, max })) => {
+                Some(format_float_literal(value.clamp(*min, *max)))
+            }
+            _ => None,
+        };
+        let mut diagnostic = Diagnostic::new(
+            literal.span,
             format!("the default of `{name}` is outside its range"),
-        ));
+        );
+        if let Some(clamped) = clamped {
+            diagnostic = diagnostic.with_fix(clamped);
+        }
+        return Err(diagnostic);
     }
+    let _ = span;
     Ok(declaration)
 }
 
 /// Check an enum option's fields: each a plain value with a default, so an
 /// option chosen anew starts from its fields' defaults.
-fn check_fields(option: &EnumOption, enums: &[DeclaredEnum]) -> Result<Vec<ParamDecl>, Diagnostic> {
+fn check_fields(
+    option: &EnumOption,
+    enums: &[DeclaredEnum],
+    source: &str,
+) -> Result<Vec<ParamDecl>, Diagnostic> {
     let mut fields: Vec<ParamDecl> = Vec::new();
     for field in &option.fields {
         if let Some(diagnostic) = name_diagnostic(NameKind::Member, &field.name) {
@@ -1174,7 +1347,7 @@ fn check_fields(option: &EnumOption, enums: &[DeclaredEnum]) -> Result<Vec<Param
         let declaration = if nested {
             None
         } else {
-            Some(check_param(field, enums)?)
+            Some(check_param(field, enums, source)?)
         };
         let Some(declaration) = declaration.filter(|declaration| {
             matches!(
@@ -1294,10 +1467,27 @@ fn resolve_param_type(ty: &TypeExpr, enums: &[DeclaredEnum]) -> Result<Type, Dia
             None => match enum_options(ty, enums) {
                 Some(options) => enum_type(options)?,
                 None => {
-                    return Err(Diagnostic::new(
-                        ty.span,
-                        format!("unknown type `{}`", name.as_str()),
-                    ));
+                    let suggestion = suggest::type_alias(name.as_str()).or_else(|| {
+                        suggest::did_you_mean(
+                            name.as_str(),
+                            NAMED_TYPES
+                                .iter()
+                                .map(|(candidate, _)| *candidate)
+                                .chain(enums.iter().map(|e| e.declaration.name.name.as_str())),
+                        )
+                    });
+                    let mut diagnostic = match suggestion {
+                        Some(fixed) => Diagnostic::new(
+                            ty.span,
+                            format!("unknown type `{}`; did you mean `{fixed}`?", name.as_str()),
+                        )
+                        .with_fix(fixed),
+                        None => {
+                            Diagnostic::new(ty.span, format!("unknown type `{}`", name.as_str()))
+                        }
+                    };
+                    let _ = &mut diagnostic;
+                    return Err(diagnostic);
                 }
             },
         },

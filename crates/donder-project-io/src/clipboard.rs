@@ -86,6 +86,7 @@ pub fn read_sequence_clipboard(
         session.source.workspace.clone(),
         crate::project_loading::SourceTexts::new(session.workspace(), &overrides),
         cache,
+        false,
     );
     loader
         .detached_sequence(session, &document, &read.document.imports)
